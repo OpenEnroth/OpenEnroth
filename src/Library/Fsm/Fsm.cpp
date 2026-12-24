@@ -24,6 +24,14 @@ void Fsm::update() {
     _performAction(action);
 }
 
+void Fsm::stop() {
+    if (_hasReachedExitState)
+        return;
+
+    _hasReachedExitState = true;
+    _currentState->state->exit();
+}
+
 void Fsm::_goToState(std::string_view stateName) {
     FsmStateEntry *nextState = _getStateByName(stateName);
     if (!nextState)
@@ -78,10 +86,4 @@ FsmStateEntry *Fsm::_getStateByName(std::string_view stateName) {
     if (auto itr = _states.find(stateName); itr != _states.end())
         return itr->second.get();
     return nullptr;
-}
-
-bool Fsm::event(const PlatformEvent *event) {
-    if (_currentState)
-        return _currentState->state->event(event);
-    return false;
 }

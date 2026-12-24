@@ -14,31 +14,26 @@ class Gui;
 void updateFullScreenUiPresentation();
 
 /**
- * Background for `presentFrame()`: black.
- */
-void drawBlackBackground();
-
-/**
- * Background for `presentFrame()`: whatever the last frame has drawn.
- */
-void keepLastFrame();
-
-/**
- * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out and paints the
- * windows, see `paintWindows()`. A loop calls it once a frame, and so do the handlers that show a frame before something
- * slow, like the Arena's "Please wait" one, see `prepareArenaFight()`.
+ * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out, draws the world if the
+ * 3D view shows any of it, and paints the windows over it, see `paintWindows()`. The main loop calls it once a frame, and
+ * so does a handler that shows a frame before something slow, like the Arena's "Please wait" one, see
+ * `prepareArenaFight()`.
  *
  * The interface is laid out over the whole window if the resizable interface is switched on, and at 640x480 units
  * centered in the window if not. A screen whose art is only scaled by whole steps, see `GUIWindow::scalesInWholeSteps()`,
  * is laid out over the whole window at a whole scale when the switch is on, and on the pixels of the vanilla layout when
  * not, see `extendedLegacyUiTransform()`. Popups have no page and draw in the layout of the screen under them. With no
  * page to draw, the frame gets the layout of `updateFullScreenUiPresentation()`.
- *
- * @param drawUnder                     Draws what the windows are painted over: the world, or one of the backgrounds
- *                                      above.
- * @param drawOver                      Draws over the windows, like the cursor.
  */
-void presentFrame(const std::function<void()> &drawUnder, const std::function<void()> &drawOver = {});
+void presentFrame();
+
+/**
+ * Draws a frame like `presentFrame()`, but over what the last one has drawn instead of the world, and without a cursor.
+ * It's for the frames shown while something loads.
+ *
+ * @param drawOver                      Draws over the windows.
+ */
+void presentOverLastFrame(const std::function<void()> &drawOver = {});
 
 /**
  * @return                              The interface of the program, with the pages of its screens.

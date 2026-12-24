@@ -5,15 +5,12 @@
 
 #include "Library/Signals/SignalEndpoint.h"
 
-#include "FsmEventHandler.h"
 #include "FsmAction.h"
 
 /**
  * @brief Implement this abstract class to create a new State that can be added to an Fsm.
- * FsmState derives from FsmEventHandler, enabling reaction to platform application events (such as input, window events, etc.) 
- * by overriding the appropriate functions.
  */
-class FsmState: public FsmEventHandler, public SignalEndpoint {
+class FsmState : public SignalEndpoint {
  public:
     virtual ~FsmState() = default;
 

@@ -519,7 +519,7 @@ GAME_TEST(Issues, Issue388) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.tick(); // The tavern takes keys again from the frame after the one Arcomage returns in.
+    game.tick(); // The board closes a frame after that.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the Arcomage menu.

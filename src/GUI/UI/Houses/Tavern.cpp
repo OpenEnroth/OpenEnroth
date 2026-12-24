@@ -143,8 +143,8 @@ void GUIWindow_Tavern::buyFood() {
 static void playArcomage() {
     back_to_game(); // Closes the popup of a right button that's held.
     BackToHouseMenu();
+    ArcomageGame::startGame();
     pArcomageGame->_window = std::make_unique<GUIWindow_Arcomage>();
-    ArcomageGame::PrepareArcomage();
 }
 
 TopicResult GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {

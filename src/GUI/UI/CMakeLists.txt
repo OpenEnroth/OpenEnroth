@@ -43,7 +43,8 @@ set(GUI_UI_SOURCES
         UISpell.cpp
         UIStatusBar.cpp
         UITransition.cpp
-        UIMessageScroll.cpp)
+        UIMessageScroll.cpp
+        UIMovie.cpp)
 
 set(GUI_UI_HEADERS
         BuffIconRedraw.h
@@ -89,7 +90,8 @@ set(GUI_UI_HEADERS
         UISpell.h
         UIStatusBar.h
         UITransition.h
-        UIMessageScroll.h)
+        UIMessageScroll.h
+        UIMovie.h)
 
 add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
 target_check_style(gui_ui)

@@ -46,11 +46,8 @@ enum class GameState {
     GAME_STATE_CHANGE_LOCATION = 2,
     GAME_STATE_LOADING_GAME = 3,
     GAME_STATE_NEWGAME_OUT_GAMEMENU = 4,
-    GAME_STATE_5 = 5,
     GAME_STATE_GAME_QUITTING_TO_MAIN_MENU = 7,
-    GAME_STATE_PARTY_DIED = 8,
-    GAME_STATE_FINAL_WINDOW = 9,
-    GAME_STATE_A = 10
+    GAME_STATE_PARTY_DIED = 8
 };
 using enum GameState;
 
@@ -105,12 +102,15 @@ class Engine {
     bool draw_debug_outlines();
     void StackPartyTorchLight();
     void DrawParticles();
-    void Draw();
 
     /**
      * Puts the camera where the party's eyes are, looking where the party looks.
      */
     void updateCamera();
+
+    /**
+     * Draws the loaded level into the 3D view, as seen by the party.
+     */
     void drawWorld();
     void drawOverlay();
 
@@ -157,11 +157,11 @@ class Engine {
     MapId _currentLoadedMapId = MAP_INVALID;
     std::optional<MapDestination> _pendingTransition; // Set while a map change is in flight, consumed by the loaders.
     /** NPC that a `SpeakNPC` run by a map load talks to, at the start of the next frame's input. It's polled because
-     * the game loop loads a map after its input and the game over loads one while it runs, and a posted call can't
-     * name a frame that comes next for both. */
+     * a map is loaded after a frame's input or in a handler, and a posted call can't name a frame that comes next for
+     * both. */
     std::optional<int> _pendingDialogueNpcId;
     std::string _lastLoadedSaveFileName; // File name of the last loaded savegame, pre-selected in the save & load menus.
-    std::string _pendingLoadFileName; // Savegame to load when the main menu FSM exits into the game loop.
+    std::string _pendingLoadFileName; // Savegame that the main menu picked, for `PlayingState` to load.
     OverlaySystem &_overlaySystem;
 
     std::unique_ptr<StatusBar> _statusBar;

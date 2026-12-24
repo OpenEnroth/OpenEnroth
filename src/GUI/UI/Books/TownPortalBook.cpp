@@ -127,6 +127,27 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
     setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), colorTable.White, Recti(0, 22, LEGACY_VIEWPORT.w, 0));
 }
 
+/**
+ * Moves the party to a town, or for a town on another map, starts the move there.
+ *
+ * @param town                          Where to go.
+ */
+static void goToTown(const TownPortalData &town) {
+    // TODO(Nik-RE-dev): need separate function for teleportation to other maps
+    if (engine->_currentLoadedMapId == town.mapInfoID) {
+        pParty->pos = town.pos;
+        pParty->uFallStartZ = pParty->pos.z;
+        pParty->_viewYaw = town.viewYaw;
+        pParty->_viewPitch = town.viewPitch;
+    } else {
+        onMapLeave(); // Can open a movie.
+        engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
+        uGameState = GAME_STATE_CHANGE_LOCATION;
+        engine->_pendingTransition = MapDestination(town.mapInfoID, PartyPlacement(town.pos, town.viewYaw, town.viewPitch, 0));
+        Actor::InitializeActors();
+    }
+}
+
 void GUIWindow_TownPortalBook::portalTo(int townId) {
     // check if tp location is unlocked
     if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit])
@@ -134,21 +155,6 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
 
     // begin TP
     autoSave();
-    // if in current map
-    // TODO(Nik-RE-dev): need separate function for teleportation to other maps
-    if (engine->_currentLoadedMapId == townPortalList[townId].mapInfoID) {
-        pParty->pos = townPortalList[townId].pos;
-        pParty->uFallStartZ = pParty->pos.z;
-        pParty->_viewYaw = townPortalList[townId].viewYaw;
-        pParty->_viewPitch = townPortalList[townId].viewPitch;
-    } else {  // if change map
-        onMapLeave();
-        engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
-        uGameState = GAME_STATE_CHANGE_LOCATION;
-        engine->_pendingTransition = MapDestination(townPortalList[townId].mapInfoID,
-                                                    PartyPlacement(townPortalList[townId].pos, townPortalList[townId].viewYaw, townPortalList[townId].viewPitch, 0));
-        Actor::InitializeActors();
-    }
 
     assert(_casterPid.type() == OBJECT_Character);
 
@@ -181,6 +187,7 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
     }
 
     escape(); // Destroys this window.
+    goToTown(townPortalList[townId]);
 }
 
 std::string GUIWindow_TownPortalBook::townHint(int townId) const {

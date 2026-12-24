@@ -39,6 +39,7 @@ class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
 class GUIWindow_BranchlessDialogue;
 class GUIWindow_GameOver;
+class MovieWindow;
 class Character;
 struct NPCData;
 class GraphicsImage;
@@ -51,7 +52,7 @@ struct Item;
  *
  * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place. A
  * window without a page in the tree draws over whatever screen is under it, like a message scroll, or fills the
- * interface's area by itself, like a movie.
+ * interface's area by itself, like the copyright screen.
  */
 class GUIWindow : public SignalEndpoint {
  public:
@@ -88,6 +89,13 @@ class GUIWindow : public SignalEndpoint {
      */
     [[nodiscard]] virtual bool scalesInWholeSteps() const {
         return false;
+    }
+
+    /**
+     * @return                          Whether the mouse cursor shows while the window fills the interface.
+     */
+    [[nodiscard]] virtual bool showsCursor() const {
+        return true;
     }
 
     /**
@@ -265,6 +273,7 @@ extern WindowPtr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow;
 extern WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
 extern WindowPtr<GUIWindow_GameOver> pGameOverWindow;
 extern WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
+extern WindowPtr<MovieWindow> pMovieWindow; // Movie over the running game, see `playMovie()`.
 
 extern Color ui_mainmenu_copyright_color;
 extern Color ui_character_tooltip_header_default_color;
@@ -333,10 +342,6 @@ extern std::shared_ptr<GraphicsImage> ui_btn_npc_left;
 
 extern std::shared_ptr<GraphicsImage> ui_leather_mm6;
 extern std::shared_ptr<GraphicsImage> ui_leather_mm7;
-
-extern MenuType sCurrentMenuID;
-void SetCurrentMenuID(MenuType);
-MenuType GetCurrentMenuID();
 
 extern ScreenType current_screen_type;
 extern ScreenType prev_screen_type;

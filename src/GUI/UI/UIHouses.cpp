@@ -297,7 +297,6 @@ static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_M
 
 static void showGameOverWindow() {
     pGameOverWindow = std::make_unique<GUIWindow_GameOver>();
-    uGameState = GAME_STATE_FINAL_WINDOW;
 }
 
 bool enterHouse(HouseId uHouseID) {

@@ -22,12 +22,12 @@
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 
+#include "Library/Signals/Signal.h"
+
 class GraphicsImage;
 class GUIFont;
 
 bool PlayerCreation_Choose4Skills();
-
-bool PartyCreationUI_Loop();
 
 /**
  * Party creation: the 640x480 screen at the interface scale in the middle of the window, with the four characters,
@@ -42,9 +42,24 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
     virtual void updateWidgets() override;
 
     /**
-     * Cancels party creation, while Escape is enabled.
+     * Emits `cancelled()`.
      */
     virtual void escape() override;
+
+    /**
+     * @return                          Signal emitted when the player accepts the party, which has every bonus point
+     *                                  spent and four skills for each character then.
+     */
+    [[nodiscard]] SignalView<> accepted() {
+        return _accepted.view();
+    }
+
+    /**
+     * @return                          Signal emitted when the player leaves without a party.
+     */
+    [[nodiscard]] SignalView<> cancelled() {
+        return _cancelled.view();
+    }
 
     /**
      * @return                          Index of the selected character, whose stat the plus and minus buttons change.
@@ -64,26 +79,6 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
      * @return                          The stat of the selected row.
      */
     [[nodiscard]] Attribute selectedAttribute() const;
-
-    /**
-     * Makes party creation end with the party at the end of the frame, unless it's cancelled in the same frame.
-     */
-    void accept() {
-        _accepted = true;
-    }
-    [[nodiscard]] bool isAccepted() const {
-        return _accepted;
-    }
-
-    /**
-     * Makes party creation end without a party at the end of the frame.
-     */
-    void cancel() {
-        _cancelled = true;
-    }
-    [[nodiscard]] bool isCancelled() const {
-        return _cancelled;
-    }
 
     /**
      * @param point                     Mouse position in the window.
@@ -151,8 +146,8 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
         std::array<ListItemButton, 7> stats;
     };
 
-    bool _accepted = false;
-    bool _cancelled = false;
+    Signal<> _accepted{this};
+    Signal<> _cancelled{this};
     Duration _errorExpireTime;
     LineEdit _nameEdit; // Over the name in the column of the character that is being named.
     int _nameEditCharacter = 0;

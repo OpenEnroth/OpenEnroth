@@ -221,7 +221,7 @@ void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
 
 void GUIWindow_SaveLoad::showReading() {
     _reading.setText(localization->str(LSTR_READING));
-    presentFrame(keepLastFrame);
+    presentOverLastFrame();
     _reading.setText("");
 }
 

@@ -13,4 +13,5 @@ class GameFsmBuilder {
  private:
     static void _buildIntroVideoSequence(FsmBuilder &fsmBuilder);
     static void _buildMainMenu(FsmBuilder &fsmBuilder);
+    static void _buildGame(FsmBuilder &fsmBuilder);
 };

@@ -42,6 +42,7 @@
 #include "GUI/UI/UIGameOver.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIMessageScroll.h"
+#include "GUI/UI/UIMovie.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -68,10 +69,9 @@ WindowPtr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow; // reading a message
 WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
 WindowPtr<GUIWindow_GameOver> pGameOverWindow;
 WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
+WindowPtr<MovieWindow> pMovieWindow;
 
 std::list<GUIWindow*> lWindowList;
-
-MenuType sCurrentMenuID;
 
 ScreenType current_screen_type = SCREEN_VIDEO;
 ScreenType prev_screen_type;
@@ -120,18 +120,6 @@ constinit const IndexedArray<Color, CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST> u
     {CHARACTER_BUFF_RESIST_WATER,       colorTable.AzureRadiance},
     {CHARACTER_BUFF_WATER_WALK,         colorTable.AzureRadiance},
 };
-
-void SetCurrentMenuID(MenuType uMenu) {
-    sCurrentMenuID = uMenu;
-}
-
-MenuType GetCurrentMenuID() {
-    return sCurrentMenuID;
-}
-
-bool PauseGameDrawing() {
-    return !gameScreen() || !gameScreen()->isWorldShown();
-}
 
 void escapeTopWindow() {
     if (GUIWindow *window = activeWindow())
@@ -710,6 +698,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
 }
 
 void closeAllWindows() {
+    pMovieWindow = nullptr;
     pDialogueWindow = nullptr;
     pGUIWindow_ScrollWindow = nullptr;
     pGUIWindow_CastTargetedSpell = nullptr;

@@ -260,32 +260,26 @@ UNIT_TEST(Gui, Release) {
 
 UNIT_TEST(Gui, Post) {
     // A posted call should run once the handler that posted it returns, before the event is done, and so should the calls
-    // it posts. A call posted outside a handler should wait for the timers. An event loop inside a handler should run its
-    // own handlers' calls and leave the ones of the handler that runs it.
+    // it posts. A call posted outside a handler should run before the next event or timer.
     Gui gui;
-    Shortcut outer(gui.root()), inner(gui.root());
+    Shortcut shortcut(gui.root());
     std::string calls;
-    outer.setActions({INPUT_ACTION_OPEN_QUESTS});
-    inner.setActions({INPUT_ACTION_OPEN_MAP});
-    outer.activated().connect(&gui, [&] {
+    shortcut.setActions({INPUT_ACTION_OPEN_QUESTS});
+    shortcut.activated().connect(&gui, [&] {
         gui.post([&] {
             calls += 'p';
             gui.post([&] { calls += 'q'; });
         });
-        pressKey(&gui, keyboardActionMapping->keyFor(INPUT_ACTION_OPEN_MAP));
-        gui.runTimers();
-        calls += 'o';
-    });
-    inner.activated().connect(&gui, [&] {
-        gui.post([&] { calls += 'j'; });
-        calls += 'i';
+        calls += 'h';
     });
 
-    gui.post([&] { calls += 'w'; });
+    gui.post([&] { calls += 'e'; });
+    EXPECT_EQ(calls, "");
     pressKey(&gui, keyboardActionMapping->keyFor(INPUT_ACTION_OPEN_QUESTS));
-    EXPECT_EQ(calls, "ijopq");
+    EXPECT_EQ(calls, "ehpq");
+    gui.post([&] { calls += 't'; });
     gui.runTimers();
-    EXPECT_EQ(calls, "ijopqw");
+    EXPECT_EQ(calls, "ehpqt");
 }
 
 UNIT_TEST(Gui, MouseOfPages) {

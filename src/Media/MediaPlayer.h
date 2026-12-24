@@ -27,9 +27,6 @@ class MPlayer {
     void Initialize();
     void Unload();
 
-    // TODO(Gerark) Remove this method once we move all the Video to be played in the Fsm
-    void PlayFullscreenMovie(std::string_view pMovieName);
-
     void OpenHouseMovie(std::string_view pMovieName);
 
     /**
@@ -50,7 +47,6 @@ class MPlayer {
     [[nodiscard]] std::shared_ptr<GraphicsImage> houseMovieStill();
 
     bool IsMoviePlaying() const;
-    bool StopMovie();
 
     std::unique_ptr<IMovie> loadFullScreenMovie(std::string_view pFilename);
 
@@ -67,4 +63,4 @@ class MPlayer {
 };
 
 extern MPlayer *pMediaPlayer;
-extern PMovie pMovie_Track;
+extern PMovie pMovie_Track; // Of the house or the entrance shown now.

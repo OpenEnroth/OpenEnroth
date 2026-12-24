@@ -152,41 +152,22 @@ void Engine::updateCamera() {
 }
 
 void Engine::drawWorld() {
-    engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
     updateCamera();
-
-    if (!pMovie_Track) { // A house's window hides the world.
-        render->BeginScene3D();
-
-        // if ( !render->pRenderD3D )
-        // pMouse->DrawCursorToTarget();
-        if (!PauseGameDrawing()) {
-            if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-                pIndoor->Draw();
-            } else {
-                assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
-                pOutdoor->Draw();
-            }
-
-            decal_builder->DrawBloodsplats();
-        }
-        render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+    render->BeginScene3D();
+    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
+        pIndoor->Draw();
+    } else {
+        assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
+        pOutdoor->Draw();
     }
+    decal_builder->DrawBloodsplats();
+    render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
 }
 
 void Engine::drawOverlay() {
     render->flush2D(); // The overlays go over the interface's text too.
     _overlaySystem.drawOverlays();
 }
-
-//----- (0044103C) --------------------------------------------------------
-void Engine::Draw() {
-    presentFrame([this] { drawWorld(); }, [this] {
-        mouse->DrawCursor();
-        drawOverlay();
-    });
-}
-
 
 void Engine::drawDebugText() {
     // TODO(captainurist): function-local statics, move the FPS counter state into Engine.
@@ -875,8 +856,6 @@ void Engine::MM7_Initialize() {
 
     if (engine->config->graphics.GenerateTiles.value())
         engine->resources()->addGeneratedTiles(pTileTable);
-
-    engineFlags |= ENGINE_ESCAPE_ENABLED;
 }
 
 //----- (00465D0B) --------------------------------------------------------
@@ -1131,7 +1110,7 @@ void back_to_game() {
 
     pGUIWindow_ScrollWindow = nullptr;
 
-    if (current_screen_type == SCREEN_GAME && sCurrentMenuID == MENU_NONE && !pGUIWindow_CastTargetedSpell)
+    if (current_screen_type == SCREEN_GAME && !pGUIWindow_CastTargetedSpell)
         gameTimer->setPaused(false);
 }
 

@@ -127,6 +127,21 @@ UNIT_TEST_FIXTURE(FsmTest, TransitionAfterTwoUpdateCalls) {
     EXPECT_TRUE(fsm->hasReachedExitState());
 }
 
+UNIT_TEST_FIXTURE(FsmTest, Stop) {
+    // Stopping the machine should leave the current state once and end the machine, also when the state has no transition
+    // to the exit state.
+    auto state = std::make_unique<MockFsmState>();
+    EXPECT_CALL(*state.get(), enter()).Times(Exactly(1));
+    EXPECT_CALL(*state.get(), exit()).Times(Exactly(1));
+    _addState("OnlyState", std::move(state));
+
+    auto fsm = _createFsm("OnlyState");
+    EXPECT_FALSE(fsm->hasReachedExitState());
+    fsm->stop();
+    EXPECT_TRUE(fsm->hasReachedExitState());
+    fsm->stop();
+}
+
 UNIT_TEST_FIXTURE(FsmTest, WrongTransitionName) {
     auto state1 = std::make_unique<MockFsmState>();
 

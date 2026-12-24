@@ -192,12 +192,12 @@ void onMapLoad() {
     timerGuard = pParty->GetPlayingTime();
 
     for (EventTrigger &triggers : onMapLoadTriggers)
-        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), /* duringMapLoad = */ true), triggers.eventStep + 1);
+        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), EVT_DURING_MAP_LOAD), triggers.eventStep + 1);
 }
 
 void onMapLeave() {
     for (EventTrigger &triggers : onMapLeaveTriggers)
-        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId), triggers.eventStep + 1);
+        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), EVT_DURING_MAP_LEAVE), triggers.eventStep + 1);
 
     // Cleanup timers to avoid firing while map transition is in process
     mapTimers.clear();

@@ -12,7 +12,6 @@
 #include <utility>
 #include <vector>
 
-#include "Application/Game.h"
 #include "Application/GameConfig.h"
 
 #include "Engine/AssetsManager.h"
@@ -50,6 +49,8 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/FrameArt.h"
 #include "GUI/UiPresentation.h"
+
+#include "Io/KeyboardInputHandler.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -505,10 +506,6 @@ void GameScreen::applySkin() {
     setArt(&_quickReference, game_ui_btn_quickref);
     setArt(&_gameSettings, game_ui_btn_settings);
     page()->grid()->invalidate(); // The minimap's widgets have the sizes of the skin's art.
-}
-
-bool GameScreen::isUnderMenu() const {
-    return page()->isVisible() && !gui()->isLive(page()) && !gui()->isCovered(page());
 }
 
 bool GameScreen::isWorldShown() const {

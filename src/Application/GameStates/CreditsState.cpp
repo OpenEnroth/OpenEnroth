@@ -4,8 +4,6 @@
 #include <Engine/Engine.h>
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UICredits.h>
-#include <GUI/UiPresentation.h>
-#include <GUI/Widgets/Gui.h>
 
 #include <memory>
 
@@ -25,13 +23,10 @@ FsmAction CreditsState::enter() {
     _uiCredits->finished().connect(this, goBack);
     _uiCredits->closeRequested().connect(this, goBack);
     current_screen_type = SCREEN_CREATORS;
-    SetCurrentMenuID(MENU_CREDITSPROC);
     return FsmAction::none();
 }
 
 FsmAction CreditsState::update() {
-    gui()->runTimers();
-
     return FsmAction::none();
 }
 

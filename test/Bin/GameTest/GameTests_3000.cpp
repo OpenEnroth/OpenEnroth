@@ -618,7 +618,7 @@ GAME_TEST(Prs, Pr3087b) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION));
+    EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU, SCREEN_PARTY_CREATION));
 }
 
 GAME_TEST(Prs, Pr3087c) {
@@ -751,7 +751,7 @@ GAME_TEST(Prs, Pr3087g) {
 
     EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
     EXPECT_EQ(saveCountTape, tape(0, 1));
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME, SCREEN_MENU, SCREEN_GAME, SCREEN_LOADGAME, SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME, SCREEN_MENU, SCREEN_MAIN_MENU, SCREEN_LOADGAME, SCREEN_GAME));
 }
 
 GAME_TEST(Prs, Pr3087h) {
@@ -1703,7 +1703,7 @@ GAME_TEST(Prs, Pr3087au) {
 GAME_TEST(Prs, Pr3087av) {
     // Of a click on Load and an Esc in the same frame of the main menu's Load screen, the click should be taken and
     // the save loaded.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
     auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
     game.startNewGame(); // Its autosave gives the Load screen a save to load.
     game.goToMainMenu();
@@ -1711,11 +1711,10 @@ GAME_TEST(Prs, Pr3087av) {
     game.pressGuiButton("MainMenu_LoadGame");
     game.tick(2);
     game.pressGuiButton("LoadMenu_Load");
-    game.tick(); // The button clicks after it's drawn pressed.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.skipLoadingScreen();
-    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_LoadingProcInMainMenu, MENU_NONE));
+    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME, SCREEN_GAME));
     EXPECT_EQ(loadedTape, tape(std::string(), "autosave.mm7"));
 }
 
@@ -2045,7 +2044,6 @@ GAME_TEST(Prs, Pr3087bk) {
 
 GAME_TEST(Prs, Pr3087bl) {
     // The keys of the game screen's buttons should do nothing in the main menu.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto screenTape = tapes.screen();
     auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
     game.startNewGame();
@@ -2054,8 +2052,7 @@ GAME_TEST(Prs, Pr3087bl) {
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_MAIN));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU));
     EXPECT_EQ(windowTape, tape(WINDOW_NULL));
 }
 
@@ -2438,7 +2435,6 @@ GAME_TEST(Prs, Pr3087ca) {
 
 GAME_TEST(Prs, Pr3087cb) {
     // Escape should leave the credits for the main menu, whose buttons should take clicks again.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     test.startTaping();
@@ -2450,8 +2446,7 @@ GAME_TEST(Prs, Pr3087cb) {
     game.pressGuiButton("MainMenu_Credits");
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_CREDITSPROC, MENU_MAIN, MENU_CREDITSPROC));
-    EXPECT_EQ(screenTape, tape(SCREEN_CREATORS, SCREEN_GAME, SCREEN_CREATORS));
+    EXPECT_EQ(screenTape, tape(SCREEN_CREATORS, SCREEN_MAIN_MENU, SCREEN_CREATORS));
 }
 
 GAME_TEST(Prs, Pr3087cc) {
@@ -2460,7 +2455,7 @@ GAME_TEST(Prs, Pr3087cc) {
     for (auto [button, frames] : {std::pair("MainMenu_Credits", 1), std::pair("MainMenu_LoadGame", 2)}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
-        auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+        auto screenTape = tapes.screen();
         auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5);
@@ -2473,7 +2468,7 @@ GAME_TEST(Prs, Pr3087cc) {
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
         game.tick(2); // The main menu runs what's left of the frame's input in the next one.
 
-        EXPECT_EQ(menuTape, tape(MENU_MAIN));
+        EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU));
         EXPECT_EQ(loadedTape, tape(std::string()));
     }
 }
@@ -2605,7 +2600,6 @@ GAME_TEST(Prs, Pr3087ci) {
 GAME_TEST(Prs, Pr3087cj) {
     // Of two choices made with their keys in one frame of the main menu, the first should be taken and the second
     // dropped with the main menu.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto screenTape = tapes.screen();
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
@@ -2614,7 +2608,6 @@ GAME_TEST(Prs, Pr3087cj) {
     game.pressAndReleaseKey(PlatformKey::KEY_L); // Load Game.
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_CREDITSPROC));
     EXPECT_EQ(screenTape, tape(SCREEN_CREATORS));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02));
 }
@@ -2942,7 +2935,7 @@ GAME_TEST(Prs, Pr3087cx) {
     test.startTaping();
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     game.moveMouse(322, 421); // The middle of the second card, on the board in the middle of the window.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -3060,7 +3053,7 @@ GAME_TEST(Prs, Pr3087dc) {
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     Pointi towers(320, 100); // Between the towers, where no card is.
     Pointi card(162, 391); // The middle of the second card.
     game.moveMouse(towers);
@@ -3140,14 +3133,14 @@ GAME_TEST(Prs, Pr3087df) {
     test.startTaping();
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     am_Players[0].tower_height = 30; // Harmondale's tavern wins at a tower of 30, the game is over when the turn ends.
     game.moveMouse(arcomageBoardOrigin() + Pointi(162, 391)); // The middle of the second card.
     game.tick();
     game.pressAndReleaseButton(BUTTON_RIGHT);
-    game.tick(22); // The card is discarded and flies to the table for 21 frames, then the turn and the game are over.
+    game.tick(23); // The card is discarded and flies to the table for 21 frames, then the turn and the game are over.
     game.pressAndReleaseButton(BUTTON_LEFT, arcomageBoardOrigin() + Pointi(-50, 240)); // On the bar left of the board.
-    game.tick(2); // The game ends in a frame of its own, the tavern draws the next.
+    game.tick();
 
     EXPECT_EQ(arcomageTape, tape(false, true, false));
     EXPECT_EQ(winsTape, tape(0, 1));
@@ -3164,7 +3157,7 @@ GAME_TEST(Prs, Pr3087dg) {
     test.startTaping();
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
-    game.tick(65); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last two.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     Pointi bar = arcomageBoardOrigin() + Pointi(-50, 240); // On the bar left of the board.
     game.moveMouse(arcomageBoardOrigin() + Pointi(162, 391)); // The middle of the second card, which lights it.
     game.tick();
@@ -3187,7 +3180,7 @@ GAME_TEST(Prs, Pr3087dh) {
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     Pointi towers(320, 100); // Between the towers, where no card is.
     Pointi card(162, 391); // The middle of the second card.
     game.moveMouse(towers);
@@ -3214,7 +3207,7 @@ GAME_TEST(Prs, Pr3087di) {
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     game.moveMouse(162, 391); // The middle of the second card.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -3222,11 +3215,11 @@ GAME_TEST(Prs, Pr3087di) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Resigns while the card flies.
-    game.tick(2); // The game ends in a frame of its own, the tavern takes keys again from the next.
+    game.tick(2); // The board closes in the second frame.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result.
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Play again.
-    game.tick(66); // The board's first frame and the deal, as in the first game.
+    game.tick(65); // The deal, as in the first game.
     game.moveMouse(162, 391);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -3510,7 +3503,6 @@ GAME_TEST(Prs, Pr3087dw) {
     // A key pressed in the first frame of a screen with a tree of its own went to the tree shown before, or nowhere
     // once that one was gone. The main menu's Credits key did nothing in the frame the main menu came back from its
     // load menu in.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
@@ -3521,8 +3513,7 @@ GAME_TEST(Prs, Pr3087dw) {
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_MAIN, MENU_CREDITSPROC));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CREATORS));
+    EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU, SCREEN_CREATORS));
 }
 
 GAME_TEST(Prs, Pr3087dx) {
@@ -3533,7 +3524,7 @@ GAME_TEST(Prs, Pr3087dx) {
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     for (PlatformKey key : {PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT, PlatformKey::KEY_SPACE}) {
         game.pressAndReleaseKey(key);
         game.tick();
@@ -3590,19 +3581,18 @@ GAME_TEST(Prs, Pr3087dz) {
 }
 
 GAME_TEST(Prs, Pr3087ea) {
-    // A key pressed in the frame between the main menu and party creation reached the game screen's shortcuts with no
+    // A key pressed right after New Game in the main menu reached the game screen's shortcuts with no
     // game loaded, and the quest book's key pressed its tome.
     auto pressedTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(); // The main menu closes at the end of the frame, and party creation opens in the next one.
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
     game.tick();
 
     EXPECT_EQ(pressedTape, tape(false));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION));
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
 }
 
 GAME_TEST(Prs, Pr3087eb) {
@@ -3631,7 +3621,7 @@ GAME_TEST(Prs, Pr3087ec) {
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F2);
@@ -3643,7 +3633,7 @@ GAME_TEST(Prs, Pr3087ec) {
 
 GAME_TEST(Prs, Pr3087ed) {
     // Enter that confirms a name typed in party creation should only do that, and not press OK, whose key it is too.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
     auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
@@ -3656,7 +3646,7 @@ GAME_TEST(Prs, Pr3087ed) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(2); // A click on OK would act a frame after the key.
 
-    EXPECT_EQ(menuTape, tape(MENU_CREATEPARTY));
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
     EXPECT_EQ(nameTape, tape("Zoltan", "a"));
 }
 
@@ -4032,7 +4022,7 @@ GAME_TEST(Prs, Pr3087ev) {
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
     }
-    game.tick(); // The game ends in a frame of its own.
+    game.tick(); // The board closes a frame after that.
     for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE})
         game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(type, exit)));
     game.tick();
@@ -4101,7 +4091,7 @@ GAME_TEST(Prs, Pr3087ey) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     game.moveMouse(162, 391); // The middle of the second card.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -4113,7 +4103,7 @@ GAME_TEST(Prs, Pr3087ey) {
 GAME_TEST(Prs, Pr3087ez) {
     // The main menu should have its layout in the frame that opens it, for the frame to show it, and for a click right
     // after it to find its buttons. Load Game should open the save list right after Cancel closed it.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
     game.goToMainMenu();
     test.startTaping();
     Pointi loadGame = inputUiTransform().toPixel(game.guiWidgetRect("MainMenu_LoadGame").center());
@@ -4121,12 +4111,12 @@ GAME_TEST(Prs, Pr3087ez) {
     game.tick();
     game.pressGuiButton("LoadMenu_Cancel");
     game.tick(3); // The pressed button shows for two frames, the main menu opens in the next one.
-    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN));
+    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME, SCREEN_MAIN_MENU));
     for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE})
         game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(type, loadGame)));
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN, MENU_SAVELOAD));
+    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME, SCREEN_MAIN_MENU, SCREEN_LOADGAME));
 }
 
 GAME_TEST(Prs, Pr3087fa) {
@@ -5609,6 +5599,59 @@ GAME_TEST(Prs, Pr3087he) {
     }
 
     EXPECT_EQ(movesTape, tape(false, true, false));
+}
+
+GAME_TEST(Prs, Pr3087hf) {
+    // The movie of the freed King Roland should play when the party leaves Colony Zod with Xenofex dead, and the next map
+    // should load once the movie is over.
+    auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, current_screen_type); });
+    auto killedTape = tapes.questBit(QBIT_XENOFEX_KILLED);
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(false);
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(2600, -1356, 177), 0); // In front of the exit, facing it.
+    test.startTaping();
+    pActors[0].aiState = Dead; // Xenofex.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Skips the movie.
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(screenTape, tape(std::pair(MAP_COLONY_ZOD, SCREEN_INPUT_BLV), std::pair(MAP_COLONY_ZOD, SCREEN_VIDEO),
+                               std::pair(MAP_COLONY_ZOD, SCREEN_GAME), // The loading screen.
+                               std::pair(MAP_LAND_OF_THE_GIANTS, SCREEN_GAME),
+                               std::pair(MAP_LAND_OF_THE_GIANTS, SCREEN_NPC_DIALOGUE))); // Archibald waits there.
+    EXPECT_EQ(killedTape, tape(false, true));
+}
+
+GAME_TEST(Prs, Pr3087hg) {
+    // A right press should skip the movie that plays when the party recalls a Lloyd's Beacon from Colony Zod, and open no
+    // popup.
+    auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, current_screen_type); });
+    auto popupTape = tapes.custom([] { return isHoldingMouseRightButton(); });
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(false);
+    pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(2600, -1356, 177), 0); // In front of the exit, facing it.
+    test.startTaping();
+    pActors[0].aiState = Dead; // Xenofex.
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.tick();
+    game.pressGuiButton("LloydsBook_RecallBeacon");
+    game.tick();
+    game.pressGuiButton("LloydsBook_Slot0");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, {200, 200}); // Skips the movie.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, {200, 200});
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(screenTape, tape(std::pair(MAP_COLONY_ZOD, SCREEN_BOOKS), std::pair(MAP_COLONY_ZOD, SCREEN_VIDEO),
+                               std::pair(MAP_COLONY_ZOD, SCREEN_GAME), // The loading screen.
+                               std::pair(MAP_EMERALD_ISLAND, SCREEN_GAME)));
+    EXPECT_EQ(popupTape, tape(false));
 }
 
 GAME_TEST(Issues, Issue3130) {

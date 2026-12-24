@@ -27,7 +27,6 @@ class Vis;
 struct Decal;
 struct nk_context;
 
-bool PauseGameDrawing();
 
 /**
  * Colors for the up to four color channels of a font texture. Unused channels default to transparent black.

@@ -3,7 +3,7 @@
 #include "Engine/Evt/EvtContext.h"
 
 /**
- * An event paused on a dialogue.
+ * An event paused on a dialogue or a movie.
  */
 struct EvtContinuation {
     EvtContinuation(EvtContext context, int step) : context(context), step(step) {}

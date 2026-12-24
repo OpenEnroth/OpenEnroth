@@ -1379,8 +1379,6 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         }
 
         case SCREEN_GAME: {
-            if (GetCurrentMenuID() > MENU_MAIN) break;
-
             GameScreen *screen = gameScreen();
             Pointi point(pX, pY);
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {

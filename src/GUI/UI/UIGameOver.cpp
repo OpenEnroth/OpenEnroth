@@ -47,8 +47,6 @@ static void returnToHarmondale() {
     PrepareWorld(1);
     Actor::InitializeActors();
 
-    uGameState = GAME_STATE_PLAYING;
-
     for (Character &character : pParty->pCharacters)
         character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 }
@@ -63,7 +61,6 @@ GUIWindow_GameOver::GUIWindow_GameOver() :
     GameOver_Setup();
     _art = assets->getIcon("winbg.pcx");
     saveCertificate();
-    engineFlags |= ENGINE_ESCAPE_ENABLED;
 
     _box.setText(fmt::format(
         "{}\n \n{}\n \n{}\n \n{}",

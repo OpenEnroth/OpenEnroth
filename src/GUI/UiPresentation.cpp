@@ -5,10 +5,16 @@
 #include "Application/GameConfig.h"
 
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Gui.h"
+
+#include "Io/Mouse.h"
+
+#include "Media/MediaPlayer.h"
 
 static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
@@ -42,15 +48,26 @@ void updateFullScreenUiPresentation() {
     render->setUiTransform(screenUiTransform(render->GetPresentDimensions()));
 }
 
-void drawBlackBackground() {
-    render->ClearTarget();
+void presentFrame() {
+    updateUiPresentation();
+    if (gameScreen() && gameScreen()->isWorldShown() && !pMovie_Track) {
+        engine->drawWorld();
+    } else {
+        render->ClearTarget();
+    }
+    render->BeginScene2D();
+    paintWindows();
+    if (!baseWindow() || baseWindow()->showsCursor()) {
+        mouse->DrawCursor();
+    } else {
+        platform->setCursorShown(false);
+    }
+    engine->drawOverlay();
+    render->Present();
 }
 
-void keepLastFrame() {}
-
-void presentFrame(const std::function<void()> &drawUnder, const std::function<void()> &drawOver) {
+void presentOverLastFrame(const std::function<void()> &drawOver) {
     updateUiPresentation();
-    drawUnder();
     render->BeginScene2D();
     paintWindows();
     if (drawOver)

@@ -300,7 +300,7 @@ void prepareArenaFight(ArenaLevel level, GUIWindow *conversation) {
     // TODO(pskelton): This doesnt work properly and we dont want draw calls here
     if (auto *streetConversation = dynamic_cast<GUIWindow_Dialogue *>(conversation))
         streetConversation->setSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
-    engine->Draw();
+    presentFrame();
 
     teleportPartyToArena();
     postEscape(conversation);

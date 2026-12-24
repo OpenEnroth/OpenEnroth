@@ -3,7 +3,6 @@
 #include <memory>
 #include <tuple>
 
-#include "Library/Fsm/FsmEventHandler.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Application/PlatformApplicationAware.h"
@@ -25,6 +24,13 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void UpdateConfigFromWindow(GameConfig *config);
     std::tuple<int, Pointi, Sizei> GetWindowConfigPosition(const GameConfig *config);
     std::tuple<int, Pointi, Sizei> GetWindowRelativePosition(Pointi *position = nullptr);
+
+    /**
+     * @return                          Whether the player closed the window, which ends the program.
+     */
+    [[nodiscard]] bool isClosing() const {
+        return _isClosing;
+    }
 
  private:
     friend class PlatformIntrospection;
@@ -69,5 +75,5 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
 
  private:
     std::shared_ptr<Io::Mouse> mouse = nullptr;
-    bool _closing = false;
+    bool _isClosing = false;
 };

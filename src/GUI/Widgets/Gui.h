@@ -62,7 +62,7 @@ class Gui : public SignalEndpoint {
 
     /**
      * Runs a call once the handler that's running returns, like one that destroys the screen of the button that was
-     * just pressed. A call posted outside a handler runs with the timers.
+     * just pressed. A call posted outside a handler runs before the next event or timer.
      *
      * @param call                      Function to call.
      */
@@ -183,13 +183,9 @@ class Gui : public SignalEndpoint {
     };
 
     /**
-     * Calls a function that calls handlers, and then what they posted. A handler can run an event loop of its own, the
-     * calls that it posted before that wait for it.
-     *
-     * @param function                  Function to call.
+     * Runs the posted calls, and the calls that they post.
      */
-    template<class Function>
-    void runHandlers(Function &&function);
+    void runPosted();
 
     /**
      * @param pixel                     Where an event says that the mouse is, in window pixels.
@@ -271,7 +267,6 @@ class Gui : public SignalEndpoint {
  private:
     std::vector<std::function<void()>> _posted;
     std::vector<Widget *> _focusHistory; // The widgets that `setFocusWidget()` was called for, the last one at the end.
-    int _runningHandlers = 0; // More than one when a handler runs an event loop of its own.
     std::map<PlatformKey, std::unique_ptr<HeldKey>> _heldKeys;
     Pointi _mousePixel = {-1, -1}; // Where the last mouse event was, outside the window before the first one.
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.

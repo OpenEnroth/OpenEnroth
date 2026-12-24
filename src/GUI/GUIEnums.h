@@ -2,24 +2,6 @@
 
 #include "Library/Serialization/SerializationFwd.h"
 
-enum class MenuType {
-    MENU_MAIN = 0,
-    MENU_NEWGAME = 1,
-    MENU_CREDITS = 2,
-    MENU_SAVELOAD = 3,
-    MENU_EXIT_GAME = 4,
-    MENU_5 = 5,
-    MENU_CREATEPARTY = 6,
-    MENU_NAMEPANELESC = 7,
-    MENU_CREDITSPROC = 8,
-    MENU_LoadingProcInMainMenu = 9,
-    MENU_DebugBLVLevel = 10, // Was used to open a debug blv level in vanilla, not used in OE.
-    MENU_CREDITSCLOSE = 11,
-    MENU_MMT_MAIN_MENU = 12,
-    MENU_NONE = -1,
-};
-using enum MenuType;
-
 // TODO(captainurist): check against this:
 //  https://github.com/GrayFace/MMExtension/blob/4d6600f164315f38157591d7f0307a86594c22ef/Scripts/Core/ConstAndBits.lua#L875
 enum class ScreenType {
@@ -39,7 +21,7 @@ enum class ScreenType {
     SCREEN_HOUSE = 13,
     SCREEN_SHOP_INVENTORY = 14,
     SCREEN_CHEST_INVENTORY = 15,
-    SCREEN_VIDEO = 16,
+    SCREEN_VIDEO = 16,          // Vanilla MM7 uses it for the main menu too.
     SCREEN_CHANGE_LOCATION = 17,
     SCREEN_INPUT_BLV = 18,
     SCREEN_BRANCHLESS_NPC_DIALOG = 19,
@@ -59,6 +41,7 @@ enum class ScreenType {
     SCREEN_QUICK_REFERENCE = 0x68,
 
     SCREEN_DEBUG = 999,
+    SCREEN_MAIN_MENU = 1000,    // Vanilla MM7 uses 16.
 };
 using enum ScreenType;
 

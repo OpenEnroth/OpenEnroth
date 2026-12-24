@@ -773,9 +773,9 @@ GAME_TEST(Issues, Issue2186b) {
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
     game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Throw it down the hole.
     test.startTaping();
-    game.tick(30); // It bounces along the railing top, then drops to the hall.
+    game.tick(60); // It bounces along the railing top, then drops to the hall and comes to rest there.
 
-    EXPECT_EQ(armorZTape.back(), tape(129)); // Raised floor along the west side of the hall below.
+    EXPECT_EQ(armorZTape.back(), tape(1)); // On the floor of the hall below.
     EXPECT_EQ(armorSectorTape, tape({4}, {3})); // Upper level, then the hall.
 }
 

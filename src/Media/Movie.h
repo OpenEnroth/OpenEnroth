@@ -16,11 +16,9 @@ class IMovie {
     virtual unsigned int GetHeight() const = 0;
 
     virtual void Play() = 0;
-    virtual bool Stop() = 0;
     virtual bool IsPlaying() const = 0;
     virtual Blob GetFrame() = 0;
     virtual std::string GetFormat() = 0;
-    virtual void PlayBink() = 0;
 
     virtual bool prepare() = 0;
 

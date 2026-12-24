@@ -32,47 +32,41 @@ Widget *Gui::widgetAt(Pointi point) {
     return result == &_root ? nullptr : result;
 }
 
-template<class Function>
-void Gui::runHandlers(Function &&function) {
-    std::vector<std::function<void()>> outerPosted = std::exchange(_posted, {});
-    _runningHandlers++;
-    function();
+void Gui::runPosted() {
     while (!_posted.empty())
         for (const std::function<void()> &call : std::exchange(_posted, {}))
             call();
-    _runningHandlers--;
-    _posted = std::move(outerPosted);
 }
 
 bool Gui::event(const PlatformEvent *event) {
+    runPosted();
     bool taken = false;
-    runHandlers([&] {
-        switch (event->type) {
-        case EVENT_MOUSE_BUTTON_PRESS:
-            taken = mousePress(static_cast<const PlatformMouseEvent *>(event));
-            break;
-        case EVENT_MOUSE_BUTTON_RELEASE:
-            taken = mouseRelease(static_cast<const PlatformMouseEvent *>(event));
-            break;
-        case EVENT_MOUSE_MOVE:
-            taken = mouseMove(static_cast<const PlatformMouseEvent *>(event));
-            break;
-        case EVENT_MOUSE_WHEEL:
-            taken = wheel(static_cast<const PlatformWheelEvent *>(event));
-            break;
-        case EVENT_KEY_PRESS:
-            taken = keyPress(static_cast<const PlatformKeyEvent *>(event));
-            break;
-        case EVENT_KEY_RELEASE:
-            taken = keyRelease(static_cast<const PlatformKeyEvent *>(event));
-            break;
-        case EVENT_WINDOW_DEACTIVATE:
-            _heldKeys.clear();
-            break;
-        default:
-            break;
-        }
-    });
+    switch (event->type) {
+    case EVENT_MOUSE_BUTTON_PRESS:
+        taken = mousePress(static_cast<const PlatformMouseEvent *>(event));
+        break;
+    case EVENT_MOUSE_BUTTON_RELEASE:
+        taken = mouseRelease(static_cast<const PlatformMouseEvent *>(event));
+        break;
+    case EVENT_MOUSE_MOVE:
+        taken = mouseMove(static_cast<const PlatformMouseEvent *>(event));
+        break;
+    case EVENT_MOUSE_WHEEL:
+        taken = wheel(static_cast<const PlatformWheelEvent *>(event));
+        break;
+    case EVENT_KEY_PRESS:
+        taken = keyPress(static_cast<const PlatformKeyEvent *>(event));
+        break;
+    case EVENT_KEY_RELEASE:
+        taken = keyRelease(static_cast<const PlatformKeyEvent *>(event));
+        break;
+    case EVENT_WINDOW_DEACTIVATE:
+        _heldKeys.clear();
+        break;
+    default:
+        break;
+    }
+    runPosted();
     return taken;
 }
 
@@ -81,10 +75,11 @@ void Gui::post(std::function<void()> call) {
 }
 
 void Gui::runTimers() {
-    if (_runningHandlers == 0) // Otherwise the calls wait for the handler that runs this loop.
-        for (const std::function<void()> &call : std::exchange(_posted, {}))
-            runHandlers(call);
-    GuiTimer::runTimers([&](const std::function<void()> &timeout) { runHandlers(timeout); });
+    runPosted();
+    GuiTimer::runTimers([this](const std::function<void()> &timeout) {
+        timeout();
+        runPosted();
+    });
 }
 
 bool Gui::isLive(const Widget *widget) const {

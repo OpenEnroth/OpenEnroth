@@ -231,7 +231,7 @@ void EngineController::hoverGuiButton(std::string_view widgetId) {
 
 void EngineController::goToGame() {
     goToGameOrMainMenu();
-    if (GetCurrentMenuID() == MENU_MAIN)
+    if (current_screen_type == SCREEN_MAIN_MENU)
         throw Exception("Can't go to game from the main menu");
 }
 
@@ -246,9 +246,8 @@ void EngineController::goToInventory(int characterIndex) {
 
 void EngineController::goToMainMenu() {
     goToGameOrMainMenu();
-    if (GetCurrentMenuID() == MENU_MAIN)
+    if (current_screen_type == SCREEN_MAIN_MENU)
         return;
-    assert(GetCurrentMenuID() == MENU_NONE);
 
     ThrowingTicker ticker(this, "Couldn't return to main menu");
 
@@ -262,7 +261,7 @@ void EngineController::goToMainMenu() {
     pressGuiButton("GameMenu_Quit");
     tick(1);
     pressGuiButton("GameMenu_Quit");
-    while (GetCurrentMenuID() != MENU_MAIN)
+    while (current_screen_type != SCREEN_MAIN_MENU)
         ticker.tick();
 }
 
@@ -312,7 +311,7 @@ void EngineController::loadGame(const Blob &savedGame) {
     pressGuiButton("MainMenu_LoadGame");
     tick(4);
     pressGuiButton("LoadMenu_Slot0");
-    tick(2);
+    tick(3); // Traces reset the clock before the load, and the frame that the level loads in decides how their frames round to ticks.
     pressGuiButton("LoadMenu_Load");
     skipLoadingScreen();
 }
@@ -475,8 +474,6 @@ void EngineController::activateCharacter(int characterIndex) {
     assert(characterIndex >= 0 && characterIndex < std::ssize(pParty->pCharacters));
 
     goToGame();
-    if (GetCurrentMenuID() != MENU_NONE)
-        throw Exception("Can't activate a character from the main menu");
 
     if (!pParty->hasActiveCharacter() || pParty->activeCharacterIndex() != characterIndex) {
         pressAndReleaseKey(platformKeyForDigit(characterIndex + 1));
@@ -489,7 +486,7 @@ void EngineController::activateCharacter(int characterIndex) {
 void EngineController::goToGameOrMainMenu() {
     ThrowingTicker ticker(this, "Couldn't return to game");
 
-    // Skip movies.
+    // Skip movies, and wait for the main menu if the game is starting up.
     while (current_screen_type == SCREEN_VIDEO) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick();
@@ -502,14 +499,10 @@ void EngineController::goToGameOrMainMenu() {
     }
 
     // Leave to game screen if we're in the game, or to main menu if we're in menus.
-    while (current_screen_type != SCREEN_GAME || (GetCurrentMenuID() != MENU_MAIN && GetCurrentMenuID() != MENU_NONE)) {
+    while (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_MAIN_MENU) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick(2); // Somehow tick(1) is not enough when we're trying to leave the game loading menu.
     }
-
-    // If game is starting up - wait for main menu to appear.
-    while (GetCurrentMenuID() == MENU_MAIN && lWindowList.empty())
-        ticker.tick();
 }
 
 void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y,

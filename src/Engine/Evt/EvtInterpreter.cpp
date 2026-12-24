@@ -36,8 +36,11 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
+#include "GUI/UI/UIMovie.h"
 #include "GUI/UI/UITransition.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -290,33 +293,29 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_ShowMovie:
         {
             std::string movieName = trimRemoveQuotes(ir.str);
-            if (movieName.length() == 0)
+            if (movieName.empty())
                 break;
-            if (pMediaPlayer->IsMoviePlaying())
-                pMediaPlayer->Unload();
 
-            // Restore the screen type after the movie has played in case we are already in a house
-            auto saveScreenType = current_screen_type;
-            pMediaPlayer->PlayFullscreenMovie(movieName);
-            current_screen_type = saveScreenType;
-
-            if (!movieName.compare("arbiter good")) { // change alignment to good
+            if (movieName == "arbiter good") {
                 pParty->alignment = PartyAlignment::PartyAlignment_Good;
                 SetUserInterface(pParty->alignment);
-            } else if (!movieName.compare("arbiter evil")) { // change alignment to evil
+            } else if (movieName == "arbiter evil") {
                 pParty->alignment = PartyAlignment::PartyAlignment_Evil;
                 SetUserInterface(pParty->alignment);
             }
 
-            // is this block is needed anymore?
-            if (!ir.data.movie_unknown_field || current_screen_type == SCREEN_BOOKS) {
-                if (current_screen_type == SCREEN_BOOKS)
-                    pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
-
-                if (current_screen_type == SCREEN_HOUSE)
-                    pMediaPlayer->OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name);
+            if (_context.moment == EVT_DURING_MAP_LEAVE) { // The map change waits for the movie, see `PlayingState`.
+                playMovie(movieName, [] { pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen); });
+                break;
             }
-            break;
+
+            // Once the current handler is over, or in the next frame for an event of a map load or of the world.
+            gui()->post([movieName, rest = continuation(ir.step + 1)] {
+                auto resume = [rest] { runEvent(rest.context, rest.step); };
+                if (!playMovie(movieName, resume))
+                    resume();
+            });
+            return {EVT_FLOW_YIELD};
         }
         case EVENT_SetSprite:
             setDecorationSprite(ir.data.sprite_texture_descr.cog, ir.data.sprite_texture_descr.is_visible, ir.str);
@@ -387,7 +386,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                          Vec3f(ir.data.spell_descr.tox, ir.data.spell_descr.toy, ir.data.spell_descr.toz));
             break;
         case EVENT_SpeakNPC:
-            if (!_context.duringMapLoad) {
+            if (_context.moment != EVT_DURING_MAP_LOAD) {
                 // TODO(pskeltonm): Fix #2223 stop tutorial message spam - should be data mod
                 if (engine->_currentLoadedMapId == MAP_EMERALD_ISLAND && _context.eventId >= 200 && _context.eventId <= 218) {
                     if (engine->_OE_transientVariables[_context.eventId - 200])
@@ -426,10 +425,10 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 //                     lookups don't check at all.
                 if (!_context.objectPid) // An NPC topic.
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
-                if (!_context.duringMapLoad)
+                if (_context.moment != EVT_DURING_MAP_LOAD)
                     engine->_statusBar->setEvent(pNPCTopics[ir.data.text_id - 1].pText);
             } else {
-                if (!_context.duringMapLoad)
+                if (_context.moment != EVT_DURING_MAP_LOAD)
                     engine->_statusBar->setEvent(levelString(ir.data.text_id));
             }
             break;
@@ -644,7 +643,7 @@ int EvtInterpreter::executeStep(int step) {
     switch (flow.type) {
     default: assert(false); [[fallthrough]];
     case EVT_FLOW_STOP:
-    case EVT_FLOW_YIELD: return -1; // The dialogue the instruction opened holds the rest of the event.
+    case EVT_FLOW_YIELD: return -1; // The dialogue or the movie the instruction opened holds the rest of the event.
     case EVT_FLOW_NEXT: return step + 1;
     case EVT_FLOW_JUMP: return flow.target;
     }
@@ -685,7 +684,7 @@ int EvtInterpreter::checkTopicStep(int step) {
 
 EvtContinuation EvtInterpreter::continuation(int step) const {
     EvtContext context = _context;
-    context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
+    context.moment = EVT_DURING_GAME; // The loading screen is gone by the time the dialogue closes.
     return EvtContinuation(context, step);
 }
 

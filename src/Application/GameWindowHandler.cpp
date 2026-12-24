@@ -15,8 +15,6 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/Components/Control/EngineControlComponent.h"
-#include "Engine/Components/Control/EngineController.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
@@ -150,26 +148,16 @@ void GameWindowHandler::OnScreenshot() {
 }
 
 void GameWindowHandler::OnMouseLeftClick(const PlatformMouseEvent *event) {
-    if (!pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
-        pMediaPlayer->StopMovie();
-
-    if (current_screen_type != SCREEN_VIDEO && !isHoldingMouseRightButton() && !pGUIWindow_ScrollWindow)
+    if (!isHoldingMouseRightButton() && !pGUIWindow_ScrollWindow)
         gui()->event(event);
 }
 
 void GameWindowHandler::OnMouseRightClick(const PlatformMouseEvent *event) {
     Pointi position = mouse->position();
-    gui()->event(event);
-    if (!activeWindow())
-        return; // The menu that was open is about to close.
-    if (pArcomageGame->isInProgress())
-        return; // The house's movie and the popups wait under Arcomage.
-
-    pMediaPlayer->StopMovie();
-
-    // Decide here whether the right-press should enter "show popup" mode.
-    if (current_screen_type == SCREEN_VIDEO || GetCurrentMenuID() == MENU_MAIN)
-        return; // No popup mode on these screens.
+    if (gui()->event(event) || !activeWindow()) // No active window means that the menu that was open is about to close.
+        return;
+    if (pArcomageGame->isInProgress() || current_screen_type == SCREEN_VIDEO || current_screen_type == SCREEN_MAIN_MENU)
+        return; // No popups there.
 
     Sizei size = inputUiTransform().size;
     if (position.x < 1 || position.y < 1 || position.x > size.w - 2 || position.y > size.h - 2) {
@@ -205,12 +193,6 @@ void GameWindowHandler::OnPaint() {
 
 void GameWindowHandler::OnActivated() {
     if (engineFlags & ENGINE_APP_INACTIVE) {
-        // dword_4E98BC_bApplicationActive = 1;
-        //        Resume video playback
-        //          pMediaPlayer->
-        //          if (pMovie_Track)
-        //            pMediaPlayer->bPlaying_Movie = true;
-
         render->Reinitialize();
 
         engineFlags &= ~ENGINE_APP_INACTIVE;
@@ -229,7 +211,7 @@ void GameWindowHandler::OnActivated() {
         }
 
         pAudioPlayer->resumeSounds();
-        if (!GameOverNoSound && !pMovie_Track)  // continue an audio track
+        if (!GameOverNoSound && !pMovie_Track && !pMovieWindow)  // continue an audio track
             pAudioPlayer->MusicResume();
     }
 }
@@ -306,13 +288,9 @@ bool GameWindowHandler::handleCommandKey(PlatformKey key) {
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    if (!event->isAutoRepeat) {
-        if (handleCommandKey(event->key))
-            return true;
-        if (!pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
-            pMediaPlayer->StopMovie();
-    }
-    if (current_screen_type == SCREEN_VIDEO || gui()->event(event))
+    if (!event->isAutoRepeat && handleCommandKey(event->key))
+        return true;
+    if (gui()->event(event))
         return true;
     if (event->isAutoRepeat || !keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, event->key))
         return false;
@@ -399,16 +377,7 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
 }
 
 bool GameWindowHandler::closeEvent(const PlatformWindowEvent *event) {
-    if (_closing)
-        return false;
-    _closing = true;
-
-    // TODO(captainurist): That's a very convoluted way to exit the game, redo this properly once we have a unified
-    //                     event loop.
-    engineFlags &= ~ENGINE_APP_INACTIVE;
-    component<EngineControlComponent>()->runControlRoutine([] (EngineController *game) {
-        game->exitGame();
-    });
+    _isClosing = true;
     return false;
 }
 

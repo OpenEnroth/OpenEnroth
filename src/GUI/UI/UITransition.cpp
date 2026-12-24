@@ -304,11 +304,13 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
     if (pMovie_Track)
         pMediaPlayer->Unload();
     DialogueEnding(); // Destroys this window.
+    back_to_game();
+    onEscape();
 
     bool stayingPut = false;
     if (destination.map() != MAP_INVALID) {
         bool leavingArena = engine->_currentLoadedMapId == MAP_ARENA;
-        onMapLeave();
+        onMapLeave(); // Can open a movie.
         startMapTransition(destination);
         if (leavingArena)
             pParty->GetPlayingTime() += Duration::fromDays(4);
@@ -319,9 +321,6 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
     }
 
     PlayButtonClickSound();
-    DialogueEnding();
-    back_to_game();
-    onEscape();
     if (stayingPut)
         runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
 }

@@ -113,7 +113,7 @@ void GUIProgressBar::drawFullScreen() {
 }
 
 void GUIProgressBar::drawBox() {
-    presentFrame(keepLastFrame, [this] {
+    presentOverLastFrame([this] {
         CanvasPanel box;
         box.setBackground(progressbar_dungeon);
         Picture icon(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks));

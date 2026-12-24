@@ -93,12 +93,6 @@ class GameScreen : public GUIWindow, public PopupHost {
     void applySkin();
 
     /**
-     * @return                          Whether a window that doesn't fill the interface keeps input from the screen,
-     *                                  like the Esc menu.
-     */
-    [[nodiscard]] bool isUnderMenu() const;
-
-    /**
      * @return                          Whether any part of the world shows in the 3D view, so that it has to be drawn.
      */
     [[nodiscard]] bool isWorldShown() const;

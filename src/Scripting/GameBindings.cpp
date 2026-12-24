@@ -62,9 +62,6 @@ sol::table GameBindings::createBindingTable(sol::state_view &solState) const {
 void GameBindings::_registerMiscBindings(sol::state_view &solState, sol::table &table) const {
     //TODO(Gerark) We shouldn't have a misc table but it will disappear soon
     table["misc"] = solState.create_table_with(
-        "goToScreen", sol::as_function([](int screenIndex) {
-        SetCurrentMenuID(MenuType(screenIndex));
-    }),
         "canClassLearn", sol::as_function([](Class classType, Skill skillType) {
         return skillMaxMasteryPerClass[classType][skillType] > MASTERY_NONE;
     })

@@ -10,12 +10,11 @@ set(FSM_HEADERS
         Fsm.h
         FsmAction.h
         FsmBuilder.h
-        FsmEventHandler.h
         FsmState.h
         FsmTypes.h)
 
 add_library(library_fsm STATIC ${FSM_SOURCES} ${FSM_HEADERS})
-target_link_libraries(library_fsm PUBLIC utility library_logger library_platform_filters library_signals)
+target_link_libraries(library_fsm PUBLIC utility library_logger library_signals)
 target_check_style(library_fsm)
 
 if(OE_BUILD_TESTS)

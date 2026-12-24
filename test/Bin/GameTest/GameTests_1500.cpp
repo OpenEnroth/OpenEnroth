@@ -338,18 +338,16 @@ GAME_TEST(Issues, Issue1569) {
 GAME_TEST(Issues, Issue1579a) {
     // Playing a fullscreen movie leaked memory. The ASan build's leak check catches it, this test only has to play one.
     auto screenTape = tapes.screen();
-    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
     auto movieNameTape = tapes.movies();
     engine->config->debug.NoVideo.setValue(false);
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     game.pressGuiButton("PartyCreation_OK");
-    game.tick(10); // Intro Post is playing, PlayBink presents one movie frame per tick.
+    game.tick(10); // Intro Post is playing, a frame of it each tick.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.skipLoadingScreen();
-    EXPECT_CONTAINS(screenTape, SCREEN_VIDEO);
-    EXPECT_EQ(movieTape, tape(false, true, false));
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_VIDEO, SCREEN_GAME));
     EXPECT_EQ(movieNameTape.flatten(), tape("Intro Post"));
 }
 

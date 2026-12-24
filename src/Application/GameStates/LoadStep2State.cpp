@@ -6,7 +6,6 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -47,10 +46,6 @@ class CopyrightWindow : public GUIWindow {
 };
 
 FsmAction LoadStep2State::enter() {
-    // TODO(Gerark) This specific value ENGINE_ESCAPE_ENABLED is checked only in UIPartyCreation.
-    // So, this assignment might be removed after the Party Creation becomes part of the FSM
-    engineFlags |= ENGINE_ESCAPE_ENABLED;
-
     _window = std::make_unique<CopyrightWindow>();
     _isFirstPass = true;
     return FsmAction::none();

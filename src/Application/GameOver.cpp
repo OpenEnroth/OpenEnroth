@@ -1,6 +1,5 @@
 #include "GameOver.h"
 
-#include "Engine/EngineGlobals.h"
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIWindow.h"
@@ -10,7 +9,6 @@
 
 //----- (004BF91E) --------------------------------------------------------
 void GameOver_Setup() {
-    engineFlags &= ~ENGINE_ESCAPE_ENABLED;
     GameOverNoSound = true;
     pAudioPlayer->stopSounds();
 

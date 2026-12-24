@@ -40,9 +40,6 @@ extern "C" {
 
 #include "Utility/Memory/FreeDeleter.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIPainting.h"
-#include "GUI/UiPresentation.h"
 
 using namespace std::chrono_literals; // NOLINT
 
@@ -427,108 +424,6 @@ class Movie : public IMovie {
         return Blob::share(video.last_frame);
     }
 
-    virtual void PlayBink() override {
-        // fix for #39 - choppy sound with bink
-
-        AVPacket packet;
-
-        std::unique_ptr<GraphicsImage> tex;
-
-        // holds decoded audio
-        std::queue<Blob> buffq;
-
-        // loop through once and add all audio packets to queue
-        while (av_read_frame(format_ctx, &packet) >= 0) {
-            if (packet.stream_index == audio.stream_idx) {
-                Blob buffer = audio.decode_frame(&packet);
-                if (buffer) buffq.push(std::move(buffer));
-            }
-            av_packet_unref(&packet);
-        }
-        MM_TRACE("Audio Packets Queued");
-
-        // reset video to start
-        int err = avformat_seek_file(format_ctx, -1, 0, 0, 0, AVSEEK_FLAG_BACKWARD);
-        //int err = av_seek_frame(format_ctx, -1, 0, AVSEEK_FLAG_BACKWARD | AVSEEK_FLAG_ANY);
-        if (err < 0) {
-            MM_WARNING("Seek to start failed! - Exit Movie");
-            return;
-        }
-        start_time = std::chrono::system_clock::now();
-        MM_TRACE("Video stream reset");
-
-        int lastvideopts = -1;
-        int desired_frame_number;
-        auto current_time = std::chrono::system_clock::now();
-        int audioupdaterate = (30.0f * video.frame_len) / 1000.0f;
-
-        // loop through and do video
-        while (av_read_frame(format_ctx, &packet) >= 0) {
-            do {
-                // get playback time - and wait till we need the next frame
-                current_time = std::chrono::system_clock::now();
-                playback_time = (std::chrono::duration_cast<std::chrono::milliseconds>(current_time - start_time)).count();
-                desired_frame_number = (int)((playback_time / video.frame_len)/* + 0.25*/);
-                std::this_thread::sleep_for(5ms);
-            } while (lastvideopts == desired_frame_number);
-
-            // ignore audio packets
-            if (packet.stream_index == audio.stream_idx) {
-                av_packet_unref(&packet); // The continue below skips the unref at the end of the loop.
-                continue;
-            }
-
-            if (packet.stream_index == video.stream_idx) {
-                // check if anymore sound frames still in decoder
-                Blob buffer = audio.decode_frame(NULL);
-                if (buffer) buffq.push(std::move(buffer));
-
-                // stream required sound frames
-                // nwc and intro are 15fps vid but need 30fps sound
-                // jvc is 10fps video but need 30 fps sound
-                for (int i = 0; i < audioupdaterate; i++) {
-                    if (!buffq.empty()) {
-                        provider->Stream16(audio_data_in_device,
-                                            buffq.front().size() / 2,
-                                            buffq.front().data());
-                        buffq.pop();
-                    }
-                }
-
-                // Decode video frame and show
-                lastvideopts = packet.pts;
-                video.decode_frame(&packet);
-
-                if (video.last_frame) {
-                    updateFullScreenUiPresentation();
-                    render->ClearTarget(); // The movie can leave bars at the sides of the window.
-                    render->BeginScene2D();
-                    // create texture from buffer
-                    // TODO(captainurist): no need to copy here.
-                    RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(video.last_frame.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
-                    tex = GraphicsImage::Create(std::move(frameImage));
-
-                    render->DrawPainting(tex, placePainting(render->uiTransform(), tex->size()).rect);
-                    render->Present();
-                }
-            }
-
-            MessageLoopWithWait();
-
-            av_packet_unref(&packet);
-
-            // exit movie
-            if (!playing) break;
-        }
-        // hold for frame length at end of packets
-        std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(video.frame_len)));
-
-        // clean up
-        while (!buffq.empty()) buffq.pop();
-
-        return;
-    }
-
     virtual std::string GetFormat() override {
         return format_ctx->iformat->name;
     }
@@ -540,11 +435,6 @@ class Movie : public IMovie {
     virtual void Play() override {
         start_time = std::chrono::system_clock::now();
         playing = true;
-    }
-
-    virtual bool Stop() override {
-        playing = false;
-        return false;
     }
 
     virtual bool IsPlaying() const override { return playing; }
@@ -772,80 +662,11 @@ std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileN
     return movie;
 }
 
-void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_PLAY_MOVIE, std::string(pFilename));
-
-    if (engine->config->debug.NoVideo.value())
-        return;
-
-    Blob blob = LoadMovie(pFilename);
-    if (!blob)
-        return;
-
-    std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
-    if (!pMovie->LoadFromLOD(blob))
-        return;
-    pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
-
-    gameTimer->setPaused(true);
-    pAudioPlayer->pauseLooping();
-    pAudioPlayer->MusicPause();
-    platform->setCursorShown(false);
-    current_screen_type = SCREEN_VIDEO;
-
-    pMovie_Track->Play();
-
-    if (pMovie->GetFormat() == "bink") {
-        MM_TRACE("bink file");
-        pMovie->PlayBink();
-    } else {
-        std::unique_ptr<GraphicsImage> tex;
-        while (true) {
-            MessageLoopWithWait();
-
-            updateFullScreenUiPresentation();
-            render->ClearTarget();
-            render->BeginScene2D();
-
-            std::this_thread::sleep_for(2ms);
-
-            Blob buffer = pMovie_Track->GetFrame();
-            if (!pMovie_Track->IsPlaying())
-                break;
-
-            if (buffer) {
-                // create texture from buffer
-                // TODO(captainurist): no need to copy here.
-                RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
-                tex = GraphicsImage::Create(std::move(frameImage));
-
-                render->DrawPainting(tex, placePainting(render->uiTransform(), tex->size()).rect);
-            }
-
-            render->Present();
-        }
-    }
-
-    current_screen_type = SCREEN_GAME;
-    pMovie_Track = nullptr;
-
-    // prevent passing an Escape if video stopped by ESC key
-
-    platform->setCursorShown(true);
-}
-
 bool MPlayer::IsMoviePlaying() const {
     if (!pMovie_Track)
         return false;
 
     return pMovie_Track->IsPlaying();
-}
-
-bool MPlayer::StopMovie() {
-    if (pMovie_Track)
-        return pMovie_Track->Stop();
-    return false;
 }
 
 Blob MPlayer::LoadMovie(std::string_view video_name) {
@@ -870,8 +691,6 @@ Blob MPlayer::LoadMovie(std::string_view video_name) {
 }
 
 void MPlayer::Unload() {
-    if (pMovie_Track)
-        pMovie_Track->Stop();
     pMovie_Track = nullptr;
     if (!GameOverNoSound) {
         pAudioPlayer->MusicResume();

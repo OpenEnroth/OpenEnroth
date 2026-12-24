@@ -9,6 +9,7 @@
 #include "Engine/Graphics/FrameLimiter.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
@@ -141,12 +142,12 @@ struct ArcomagePlayer {
  * Where a game of Arcomage is. The phase decides what a frame of the game does, and what a click or a key in it does.
  */
 enum class ArcomagePhase {
-    ARCOMAGE_LOADING,       // The first frame, drawn before the sprites are loaded, shows the board's background.
     ARCOMAGE_PLAYER_TURN,   // The player's turn with no card moving, a click or a key plays or discards a card.
     ARCOMAGE_ANIMATION,     // The player's turn while a card is dealt, played or discarded.
     ARCOMAGE_OPPONENT_TURN, // The opponent plays or discards, and its cards move.
+    ARCOMAGE_MOVE_OVER,     // The last card of a move has landed or the game was resigned, the next frame goes on from it.
     ARCOMAGE_GAME_OVER,     // The loser's buildings fall and fireworks go off until a click or a key.
-    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, it ends in a frame of its own.
+    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, the next frame closes its window.
 };
 using enum ArcomagePhase;
 
@@ -154,7 +155,7 @@ class GUIFont;
 
 /**
  * Window of a game of Arcomage, the board in the middle of the interface, over the tavern, from the tavern's Play to the
- * end of the game. The game draws its frames itself, see `ArcomageGame::runFrame()`.
+ * end of the game. It plays the game a frame at a time, see `ArcomageGame::updateFrame()`.
  */
 class GUIWindow_Arcomage : public GUIWindow {
  public:
@@ -167,6 +168,7 @@ class GUIWindow_Arcomage : public GUIWindow {
 
  private:
     ArcomageBoard _board;
+    GuiTimer _frameTimer;
 };
 
 struct ArcomageGame {
@@ -198,15 +200,14 @@ struct ArcomageGame {
     static void GetCardRect(int uCardID, Recti *pCardRect);
 
     /**
-     * Starts a game, whose frames the main loop then plays with `runFrame()`.
+     * Sets up a game and its first turn.
      */
-    static void PrepareArcomage();
+    static void startGame();
 
     /**
-     * Plays a frame of the game in progress: moves the cards, lets the opponent play and draws the board. The game
-     * ends in a frame of its own, which draws nothing.
+     * Plays a frame of the game: moves the cards, lets the opponent play, and closes the window when the game is over.
      */
-    static void runFrame();
+    static void updateFrame();
 
     /**
      * Draws the game at the interface's origin, 640x480 units big.
@@ -223,7 +224,7 @@ struct ArcomageGame {
     // TODO(captainurist): drop this, fps_limit in config should be the only target fps.
     int _targetFPS = 32;
 
-    ArcomagePhase _phase = ARCOMAGE_LOADING;
+    ArcomagePhase _phase = ARCOMAGE_FINISHED;
     int _gameOverFrames = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
     bool _inputTaken = false; // Whether the frame took its click or key, the game takes one a frame.
     Pointi _mousePos;

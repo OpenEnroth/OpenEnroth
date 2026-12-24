@@ -53,8 +53,6 @@ static constexpr std::array<Class, 9> classesByButton = {CLASS_KNIGHT, CLASS_PAL
 static constexpr std::array<Attribute, 7> statsInRows = {ATTRIBUTE_MIGHT, ATTRIBUTE_INTELLIGENCE, ATTRIBUTE_PERSONALITY, ATTRIBUTE_ENDURANCE,
                                                          ATTRIBUTE_ACCURACY, ATTRIBUTE_SPEED, ATTRIBUTE_LUCK};
 
-bool PartyCreationUI_LoopInternal();
-
 bool PlayerCreation_Choose4Skills() {
     for (const auto& character : pParty->pCharacters) {
         int skills_count = 0;
@@ -74,29 +72,6 @@ bool PlayerCreation_Choose4Skills() {
  */
 static Pointi namePosition(int characterIndex) {
     return {18 + 159 * characterIndex, 124};
-}
-
-void CreateParty_EventLoop() {
-    gui()->runTimers();
-}
-
-bool PartyCreationUI_Loop() {
-    pAudioPlayer->MusicStop();
-    gameTimer->setPaused(true);
-
-    // This call is here b/c otherwise Character::timeToRecovery will be overwritten in the main loop from the
-    // turn-based queue if we're currently in turn-based combat.
-    pTurnEngine->End(false);
-
-    pParty->Reset();
-    pParty->createDefaultParty();
-
-    pNPCStats->pNPCData = pNPCStats->pOriginalNPCData;
-    pNPCStats->pGroups = pNPCStats->pOriginalGroups;
-    pNPCStats->pNPCData[3].flags |= NPC_HIRED; // Lady Margaret.
-
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_PartyCreation>();
-    return !PartyCreationUI_LoopInternal();
 }
 
 //----- (0049695A) --------------------------------------------------------
@@ -366,9 +341,7 @@ void GUIWindow_PartyCreation::updateWidgets() {
 }
 
 void GUIWindow_PartyCreation::escape() {
-    if (!(engineFlags & ENGINE_ESCAPE_ENABLED))
-        return;
-    cancel();
+    _cancelled.emit();
 }
 
 void GUIWindow_PartyCreation::acceptName() {
@@ -507,7 +480,7 @@ void GUIWindow_PartyCreation::tryAcceptParty() {
     if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
         _errorExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4);
     } else {
-        accept();
+        _accepted.emit();
     }
 }
 
@@ -531,158 +504,4 @@ void GUIWindow_PartyCreation::editName(int characterIndex) {
     _screen.moveChild(&_nameEdit, namePosition(characterIndex));
     _nameEdit.setVisible(true);
     _nameEdit.setFocus();
-}
-
-//----- (00497526) --------------------------------------------------------
-bool PartyCreationUI_LoopInternal() {
-    Item item;
-    bool party_not_creation_flag;
-
-    party_not_creation_flag = false;
-
-    auto *window = static_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
-    SetCurrentMenuID(MENU_CREATEPARTY);
-    while (GetCurrentMenuID() == MENU_CREATEPARTY) {
-        MessageLoopWithWait();
-
-        animTimer->tick(); // This one is used for animations.
-
-        // PlayerCreationUI_Draw();
-        // MainMenu_EventLoop();
-        CreateParty_EventLoop();
-        presentFrame(drawBlackBackground);
-        if (window->isCancelled()) {
-            party_not_creation_flag = true;
-            SetCurrentMenuID(MENU_MAIN);
-            continue;
-        }
-        if (window->isAccepted()) {
-            SetCurrentMenuID(MENU_NEWGAME);
-            continue;
-        }
-    }
-
-    pGUIWindow_CurrentMenu = nullptr;
-
-    item.Reset();
-    for (unsigned i = 0; i < 4; ++i) {
-        if (pParty->pCharacters[i].classType == CLASS_KNIGHT)
-            pParty->pCharacters[i].sResMagicBase = 10;
-        // TODO(pskelton): why just CHARACTER_BUFF_RESIST_WATER?
-        pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_RESIST_WATER].Reset();
-        for (MagicSchool page : allMagicSchools()) {
-            if (pParty->pCharacters[i].pActiveSkills[skillForMagicSchool(page)]) {
-                pParty->pCharacters[i].lastOpenedSpellbookPage = page;
-                break;
-            }
-        }
-        pItemTable->generateItem(ITEM_TREASURE_LEVEL_2, RANDOM_ITEM_RING, &item);
-        pParty->pCharacters[i].inventory.add(item);
-
-        pParty->pCharacters[i].health = pParty->pCharacters[i].GetMaxHealth();
-        pParty->pCharacters[i].mana = pParty->pCharacters[i].GetMaxMana();
-        for (Skill j : allSkills()) {
-            if (!pParty->pCharacters[i].pActiveSkills[j]) continue;
-
-            switch (j) {
-            case SKILL_STAFF:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_STAFF));
-                break;
-            case SKILL_SWORD:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_CRUDE_LONGSWORD));
-                break;
-            case SKILL_DAGGER:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_DAGGER));
-                break;
-            case SKILL_AXE:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_CRUDE_AXE));
-                break;
-            case SKILL_SPEAR:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_CRUDE_SPEAR));
-                break;
-            case SKILL_BOW:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_CROSSBOW));
-                break;
-            case SKILL_MACE:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_MACE));
-                break;
-            case SKILL_BLASTER:
-                MM_ERROR("No blasters at startup :p");
-                break;
-            case SKILL_SHIELD:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_WOODEN_BUCKLER));
-                break;
-            case SKILL_LEATHER:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_LEATHER_ARMOR));
-                break;
-            case SKILL_CHAIN:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_CHAIN_MAIL));
-                break;
-            case SKILL_PLATE:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_PLATE_ARMOR));
-                break;
-            case SKILL_FIRE:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_FIRE_BOLT));
-                pParty->pCharacters[i].bHaveSpell[SPELL_FIRE_TORCH_LIGHT] = true;
-                break;
-            case SKILL_AIR:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_FEATHER_FALL));
-                pParty->pCharacters[i].bHaveSpell[SPELL_AIR_WIZARD_EYE] = true;
-                break;
-            case SKILL_WATER:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_POISON_SPRAY));
-                pParty->pCharacters[i].bHaveSpell[SPELL_WATER_AWAKEN] = true;
-                break;
-            case SKILL_EARTH:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_SLOW));
-                pParty->pCharacters[i].bHaveSpell[SPELL_EARTH_STUN] = true;
-                break;
-            case SKILL_SPIRIT:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_BLESS));
-                pParty->pCharacters[i].bHaveSpell[SPELL_SPIRIT_DETECT_LIFE] = true;
-                break;
-            case SKILL_MIND:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_MIND_BLAST));
-                pParty->pCharacters[i].bHaveSpell[SPELL_MIND_REMOVE_FEAR] = true;
-                break;
-            case SKILL_BODY:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_SPELLBOOK_HEAL));
-                pParty->pCharacters[i].bHaveSpell[SPELL_BODY_CURE_WEAKNESS] = true;
-                break;
-            case SKILL_LIGHT:
-            case SKILL_DARK:
-                MM_ERROR("No light/dark magic at startup");
-                break;
-            case SKILL_DIPLOMACY:
-                MM_ERROR("No diplomacy in mm7 (yet)");
-                break;
-            case SKILL_ITEM_ID:
-            case SKILL_REPAIR:
-            case SKILL_MEDITATION:
-            case SKILL_PERCEPTION:
-            case SKILL_TRAP_DISARM:
-            case SKILL_LEARNING:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_POTION_BOTTLE));
-                pParty->pCharacters[i].inventory.add(Item(grng->randomSample(allLevel1Reagents())));
-                break;
-            case SKILL_DODGE:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_LEATHER_BOOTS));
-                break;
-            case SKILL_UNARMED:
-                pParty->pCharacters[i].inventory.add(Item(ITEM_GAUNTLETS));
-                break;
-            case SKILL_CLUB:
-                // pParty->pCharacters[i].inventory.add(Item(ITEM_CLUB));
-                break;
-            default:
-                break;
-            }
-
-            for (InventoryEntry entry : pParty->pCharacters[i].inventory.entries())
-                entry->SetIdentified();
-        }
-    }
-
-    pAudioPlayer->stopSounds();
-    return party_not_creation_flag;
 }

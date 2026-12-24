@@ -172,7 +172,7 @@ static void recallBeacon(LloydBeacon beacon) {
     if (engine->_currentLoadedMapId != beacon.mapId) {
         // TODO(Nik-RE-dev): need separate function for teleportation to other maps
         autoSave();
-        onMapLeave();
+        onMapLeave(); // Can open a movie.
         engine->_pendingTransition = MapDestination(beacon.mapId, PartyPlacement(beacon._partyPos, beacon._partyViewYaw, beacon._partyViewPitch, 0));
         engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
         uGameState = GAME_STATE_CHANGE_LOCATION;
@@ -202,11 +202,13 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     }
     pAudioPlayer->playSpellSound(SPELL_WATER_LLOYDS_BEACON, false, SOUND_MODE_UI);
     if (_recallingBeacon) {
-        recallBeacon(*character.vBeacons[beaconId]);
+        LloydBeacon beacon = *character.vBeacons[beaconId];
+        escape(); // Destroys this window.
+        recallBeacon(beacon);
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
+        escape(); // Destroys this window.
     }
-    escape(); // Destroys this window.
 }
 
 std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {

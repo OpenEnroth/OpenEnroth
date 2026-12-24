@@ -20,6 +20,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -38,7 +39,6 @@ void TurnChange();
 bool IsGameOver();
 int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
                        ArcomageCard *pCard, int mastery);
-void DrawGameUI();
 void DrawSparks();
 void DrawRectanglesForText();
 void DrawPlayersText();
@@ -907,8 +907,8 @@ static void beginTurn() {
 }
 
 /**
- * After the frame that ended a move: another move while the hand is over the limit or the card played gave one, the
- * other player's turn, or the end of the game.
+ * What comes after a move: another move while the hand is over the limit or the card played gave one, the other player's
+ * turn, or the end of the game.
  */
 static void endMove() {
     bool actionsLeft = num_actions_left > 0;
@@ -997,11 +997,8 @@ static void moveFrame() {
         }
     }
 
-    // always redraw
-    DrawGameUI();
-
     if (moveOver) {
-        endMove();
+        pArcomageGame->_phase = ARCOMAGE_MOVE_OVER;
     } else {
         updateMovePhase();
     }
@@ -1070,15 +1067,14 @@ static void gameOverFrame() {
             new_explosion_effect(&explos_coords, 5);
         }
     }
-
-    DrawGameUI();
 }
 
-/**
- * What the game does after its first frame, which it draws before the sprites are loaded: the setup and the first
- * turn.
- */
-static void startGame() {
+void ArcomageGame::startGame() {
+    // TODO(pskelton): stop audio comment?
+    // stop all audio
+
+    pArcomageGame->pGameBackground = assets->getIcon("layout.pcx");
+
     // load in layout pic containing all AM sprites and set fonts
     ArcomageGame::LoadSprites();
     pArcomageGame->pfntComic = assets->pFontComic.get();
@@ -1127,11 +1123,12 @@ static void startGame() {
     // reset timer
     pArcomageGame->_frameLimiter.reset();
 
+    pArcomageGame->_inputTaken = false;
     beginTurn();
 }
 
 /**
- * Ends the game, back to the tavern.
+ * Ends the game, back to the tavern. Destroys the game's window.
  */
 static void finishGame() {
     for (size_t i = 0; i < am_effects_array.size(); ++i) {
@@ -1144,29 +1141,20 @@ static void finishGame() {
     assets->evict(std::move(pArcomageGame->pSprites));
 
     if (pMovie_Track) BackToHouseMenu();
-
-    render->Present(); // The game ends in a frame of its own, which draws nothing.
 }
 
-void ArcomageGame::runFrame() {
-    switch (pArcomageGame->_phase) {
-    case ARCOMAGE_LOADING:
-        DrawGameUI();
-        startGame();
-        break;
-    case ARCOMAGE_GAME_OVER:
-        gameOverFrame();
-        break;
-    case ARCOMAGE_FINISHED:
-        break;
-    default:
-        moveFrame();
-        break;
-    }
+void ArcomageGame::updateFrame() {
+    if (pArcomageGame->_phase == ARCOMAGE_MOVE_OVER)
+        endMove();
 
+    if (pArcomageGame->_phase == ARCOMAGE_FINISHED) {
+        gui()->post(&finishGame);
+    } else if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
+        gameOverFrame();
+    } else {
+        moveFrame();
+    }
     pArcomageGame->_inputTaken = false;
-    if (pArcomageGame->_phase == ARCOMAGE_FINISHED)
-        finishGame();
 }
 
 void SetStartGameData() {
@@ -1362,15 +1350,9 @@ bool IsGameOver() {
     return result;
 }
 
-void DrawGameUI() {
-    presentFrame(drawBlackBackground);
-}
-
 void ArcomageGame::drawBoard() {
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
-    if (!pArcomageGame->pSprites)
-        return; // The first frame of a game is drawn before its sprites are loaded.
 
     // draw gui items
     DrawRectanglesForText();
@@ -1408,6 +1390,8 @@ GUIWindow_Arcomage::GUIWindow_Arcomage() :
     showAsRootPage();
     page()->addChild(&_board, 0, 0);
     _board.setFocus();
+    _frameTimer.timeout().connect(this, &ArcomageGame::updateFrame);
+    _frameTimer.start(0_ticks, 0_ticks); // Every frame.
 }
 
 GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;
@@ -2915,16 +2899,6 @@ void GameResultsApply() {
         if (pParty->uNumArcomageLoses > 1000000)
             pParty->uNumArcomageLoses = 1000000;
     }
-}
-
-void ArcomageGame::PrepareArcomage() {
-    // TODO(pskelton): stop audio comment?
-    // stop all audio
-
-    // load in background pic, the first frame draws it alone
-    pArcomageGame->pGameBackground = assets->getIcon("layout.pcx");
-    pArcomageGame->_phase = ARCOMAGE_LOADING;
-    pArcomageGame->_inputTaken = false;
 }
 
 void SetStartConditions() {
