@@ -988,8 +988,7 @@ GAME_TEST(Issues, Issue2267) {
 
 GAME_TEST(Issues, Issue2279) {
     // Opening the inventory while holding the attack key crashed the game.
-    auto screenTape = tapes.screen();
-    auto activeTape = tapes.activeCharacterIndex();
+    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -1001,9 +1000,7 @@ GAME_TEST(Issues, Issue2279) {
         game.goToGame();
     }
     game.releaseKey(PlatformKey::KEY_A);
-    // Test passes if no crash occurred.
-    EXPECT_CONTAINS(screenTape, SCREEN_CHARACTERS); // The inventory opened between the attacks.
-    EXPECT_CONTAINS(activeTape, -1); // And there were times when everyone was recovering.
+    EXPECT_CONTAINS(screenTape, std::pair(SCREEN_CHARACTERS, -1)); // The inventory was open while everyone recovered.
 }
 
 GAME_TEST(Issues, Issue2289) {
