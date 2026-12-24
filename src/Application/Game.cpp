@@ -953,16 +953,6 @@ void Game::processQueuedMessages() {
                 }
                 continue;
             }
-            case UIMSG_1C:
-                assert(false);
-                if (!pParty->hasActiveCharacter() || current_screen_type != SCREEN_GAME)
-                    continue;
-                assert(false);  // ptr_507BC8 = GUIWindow::Create(0, 0,
-                                // window->GetWidth(), window->GetHeight(),
-                                // WINDOW_68, uMessageParam, 0);
-                current_screen_type = SCREEN_19;
-                gameTimer->setPaused(true);
-                continue;
             case UIMSG_STEALFROMACTOR:
                 if (!pParty->hasActiveCharacter()) continue;
                 if (!pParty->bTurnBasedModeOn) {
