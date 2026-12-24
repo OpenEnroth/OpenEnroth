@@ -712,7 +712,7 @@ GAME_TEST(Issues, Issue1716) {
 }
 
 GAME_TEST(Issues, Issue1717) {
-    // When Immolation burned a monster, the status bar said that the first character had shot it.
+    // The status bar showed the damage from Immolation as a hit by the first character, whoever had cast it.
     auto statusBar = tapes.statusBar();
     auto immoBuff = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].Active(); });
     engine->config->debug.AllMagic.setValue(true);
@@ -720,8 +720,8 @@ GAME_TEST(Issues, Issue1717) {
     game.startNewGame();
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TITAN_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
-    auto hpTape = actorTapes.hp(titanId);
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    auto hpTape = actorTapes.hp(peasantId);
     game.castSpell(3, SPELL_FIRE_IMMOLATION);
     game.tick(100); // Immolation burns once in five minutes.
     EXPECT_EQ(immoBuff, tape(false, true));
