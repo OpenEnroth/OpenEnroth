@@ -1656,21 +1656,40 @@ GAME_TEST(Prs, Pr3087av) {
 }
 
 GAME_TEST(Prs, Pr3087aw) {
-    // A video option's toggle should show the option, and follow a click on it.
-    auto optionTape = tapes.custom([] { return engine->config->graphics.BloodSplats.value(); });
-    auto checkedTape = tapes.custom([] { return checkedState("VideoOptions_BloodSplats"); });
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    game.pressGuiButton("GameMenu_Controls");
-    game.tick();
-    game.pressGuiButton("GameOptions_Video");
-    game.tick();
-    game.pressGuiButton("VideoOptions_BloodSplats");
-    game.tick();
-    EXPECT_EQ(optionTape, tape(true, false));
-    EXPECT_EQ(checkedTape, tape(-1, 1, 0));
+    // Each toggle of the options and of the video options should show its option, and switch it on a click.
+    std::initializer_list<std::pair<std::string_view, ConfigEntry<bool> *>> toggles = {
+        {"GameOptions_WalkSound", &engine->config->settings.WalkSound},
+        {"GameOptions_ShowDamage", &engine->config->settings.ShowHits},
+        {"GameOptions_AlwaysRun", &engine->config->settings.AlwaysRun},
+        {"GameOptions_FlipOnExit", &engine->config->settings.FlipOnExit},
+        {"VideoOptions_BloodSplats", &engine->config->graphics.BloodSplats},
+        {"VideoOptions_ColoredLights", &engine->config->graphics.ColoredLights},
+        {"VideoOptions_Tinting", &engine->config->graphics.Tinting},
+    };
+    for (auto [id, option] : toggles) {
+        SCOPED_TRACE(id);
+        test.prepareForNextTest();
+        auto optionTape = tapes.config(*option);
+        auto checkedTape = tapes.custom([id] { return checkedState(id); });
+        game.startNewGame();
+        option->setValue(true);
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_Controls");
+        game.tick();
+        if (id.starts_with("VideoOptions")) {
+            game.pressGuiButton("GameOptions_Video");
+            game.tick();
+        }
+        for (int i = 0; i < 2; i++) {
+            game.pressGuiButton(id);
+            game.tick();
+        }
+
+        EXPECT_EQ(optionTape, tape(true, false, true));
+        EXPECT_EQ(checkedTape, tape(-1, 1, 0, 1));
+    }
 }
 
 GAME_TEST(Prs, Pr3087ax) {
@@ -5827,6 +5846,135 @@ GAME_TEST(Prs, Pr3087hu) {
             after["Save 0"] = before["Save 0"];
         }
         EXPECT_EQ(after, before);
+    }
+}
+
+GAME_TEST(Prs, Pr3087hv) {
+    // The slider of each volume should change its own level and play a sound.
+    auto levelsTape = tapes.custom([] {
+        const auto &settings = engine->config->settings;
+        return std::tuple(settings.SoundLevel.value(), settings.MusicLevel.value(), settings.VoiceLevel.value());
+    });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick();
+    for (std::string_view slider : {"GameOptions_SoundVolume", "GameOptions_MusicVolume", "GameOptions_VoiceVolume"}) {
+        game.pressAndReleaseButton(BUTTON_LEFT, sliderArrow(slider, SLIDER_SINGLE_STEP_ADD));
+        game.tick();
+    }
+
+    EXPECT_EQ(levelsTape, tape(std::tuple(1, 1, 1), std::tuple(2, 1, 1), std::tuple(2, 2, 1), std::tuple(2, 2, 2)));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_church, SOUND_hurp, SOUND_hf445a));
+}
+
+GAME_TEST(Prs, Pr3087hw) {
+    // A key chosen on the second page of the key bindings should go to the action shown there, and act in the game.
+    auto referenceKeyTape = tapes.config(engine->config->keybindings.QuickReference);
+    auto forwardKeyTape = tapes.config(engine->config->keybindings.Forward);
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick();
+    game.pressGuiButton("GameOptions_KeyBindings");
+    game.tick();
+    game.moveMouse(pViewport.center()); // On the bindings.
+    game.turnWheel(-1);
+    game.tick();
+    game.pressGuiButton("KeyBinding_Key0"); // The quick reference, the page's first action.
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_K, PlatformKey::KEY_ESCAPE, PlatformKey::KEY_ESCAPE, PlatformKey::KEY_K}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(referenceKeyTape, tape(PlatformKey::KEY_Z, PlatformKey::KEY_K));
+    EXPECT_EQ(forwardKeyTape, tape(PlatformKey::KEY_UP)); // The first action of the first page.
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_QUICK_REFERENCE));
+}
+
+GAME_TEST(Prs, Pr3087hx) {
+    // The quick save and the quick load keys should do nothing on the winner's certificate.
+    auto screenTape = tapes.screen();
+    auto goldTape = tapes.gold();
+    auto savesTape = tapes.custom([] { return savesOnDisk(); });
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_LIGHT_PATH); // Castle Lambent locks its throne room for everyone else.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_OSCILLATION_OVERTHRUSTER));
+    NPCData &resurectra = pNPCStats->pNPCData[80];
+    resurectra.house = HOUSE_CASTLE_LAMBENT_THRONE_ROOM;
+    resurectra.dialogue_2_evt_id = 170; // Final Task.
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3456, 12650, 1121), 90); // In front of the throne room's door.
+    pParty->SetGold(300); // The quick save has the 200 of a new party.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
+    game.tick();
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_F5, PlatformKey::KEY_F9}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
+    EXPECT_EQ(goldTape, tape(300));
+    EXPECT_EQ(savesTape.size(), 1);
+}
+
+GAME_TEST(Prs, Pr3087hy) {
+    // The map book's buttons and their keys should zoom the map, and move it each its own way.
+    for (bool keyboard : {false, true}) {
+        SCOPED_TRACE(fmt::format("keyboard={}", keyboard));
+        test.prepareForNextTest();
+        auto viewTape = tapes.custom([] {
+            return std::tuple(viewparams->uMapBookMapZoom, viewparams->sViewCenterX, viewparams->sViewCenterY);
+        });
+        game.startNewGame();
+        pParty->pos = Vec3f(0, 0, 1); // The middle of the map, which can move every way from there.
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick();
+        test.startTaping();
+        for (auto [button, key] : {std::pair("MapBook_ZoomIn", PlatformKey::KEY_ADD), std::pair("MapBook_Up", PlatformKey::KEY_UP),
+                                   std::pair("MapBook_Down", PlatformKey::KEY_DOWN), std::pair("MapBook_Right", PlatformKey::KEY_RIGHT),
+                                   std::pair("MapBook_Left", PlatformKey::KEY_LEFT), std::pair("MapBook_ZoomOut", PlatformKey::KEY_SUBTRACT)}) {
+            if (keyboard) {
+                game.pressAndReleaseKey(key);
+            } else {
+                game.pressGuiButton(button);
+            }
+            game.tick();
+        }
+
+        EXPECT_EQ(viewTape, tape(std::tuple(768, 0, 0), std::tuple(768, 0, 512), std::tuple(768, 0, 0), std::tuple(768, 512, 0),
+                                 std::tuple(768, 0, 0), std::tuple(384, 0, 0)));
+    }
+}
+
+GAME_TEST(Prs, Pr3087hz) {
+    // The exit buttons of the rest screen and of a conversation should go back to the game.
+    for (auto [opener, exit, screen] : {std::tuple("Game_Rest", "Rest_Exit", SCREEN_REST),
+                                        std::tuple("Game_Hireling1", "NpcDialogue_Exit", SCREEN_NPC_DIALOGUE)}) {
+        SCOPED_TRACE(exit);
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        test.startTaping();
+        game.pressGuiButton(opener); // Lady Margaret follows a new party.
+        game.tick();
+        game.pressGuiButton(exit);
+        game.tick();
+
+        EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME));
     }
 }
 
