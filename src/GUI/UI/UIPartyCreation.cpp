@@ -124,8 +124,8 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     for (int i = 0; i < 4; ++i) {
         Column &column = _columns[i];
         _screen.addChild(&column.classIcon, {95 + 159 * i, 50});
-        label(&column.className, colorTable.White, 0, LABEL_ALIGN_LEFT, {91 + 159 * i, 100});
-        label(&column.race, colorTable.White, 0, LABEL_ALIGN_LEFT, {90 + 159 * i, row + 12});
+        label(&column.className, colorTable.White, 67, LABEL_ALIGN_CENTER, {89 + 159 * i, 100}); // In the stone box beside the portrait.
+        label(&column.race, colorTable.White, 67, LABEL_ALIGN_CENTER, {89 + 159 * i, row + 12});
         label(&column.name, colorTable.White, 130, LABEL_ALIGN_LEFT, namePosition(i));
         column.name.setTruncated(true);
     }
@@ -152,6 +152,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
         panel->addChild(label, row, column, 1, columnSpan);
     };
     auto table = [&](GridPanel *panel, const Recti &rect, int columns, int headerHeight) {
+        panel->setBackgroundTransparentForMouseEvents(true);
         panel->setFixedWidth(rect.w);
         panel->grid()->setRow(0, {.minSize = headerHeight});
         for (int column = 0; column < columns; ++column)

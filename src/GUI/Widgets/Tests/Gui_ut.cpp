@@ -113,10 +113,6 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
 
     EXPECT_EQ(press(PlatformKey::KEY_Q), "q");
     EXPECT_EQ(press(PlatformKey::KEY_R), "g");
-    gameRest.setFallback(true);
-    EXPECT_EQ(press(PlatformKey::KEY_R), "b");
-    bookRest.setFallback(true);
-    EXPECT_EQ(press(PlatformKey::KEY_R), "g");
     game.setEnabled(false);
     EXPECT_EQ(press(PlatformKey::KEY_R), "b");
     EXPECT_EQ(press(PlatformKey::KEY_Q), "");
@@ -129,8 +125,8 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
 }
 
 UNIT_TEST(Gui, SharedKey) {
-    // A key that two live shortcuts share should activate the first one, and each press should log a warning that names
-    // the widgets of both.
+    // A key that two live shortcuts share should activate the first one, and its first press should log a warning that
+    // names the widgets of both.
     class RecordingSink : public LogSink {
      public:
         virtual void write(const LogCategory &category, LogLevel level, std::string_view message) override {
@@ -155,9 +151,8 @@ UNIT_TEST(Gui, SharedKey) {
     }
 
     pressKey(&gui, PlatformKey::KEY_R);
-    sendKey(&gui, EVENT_KEY_PRESS, PlatformKey::KEY_R, true);
-    sendKey(&gui, EVENT_KEY_RELEASE, PlatformKey::KEY_R);
-    EXPECT_EQ(activated, "g");
+    pressKey(&gui, PlatformKey::KEY_R);
+    EXPECT_EQ(activated, "gg");
     ASSERT_EQ(sink.messages.size(), 1);
     EXPECT_EQ(sink.messages[0].first, LOG_WARNING);
     for (std::string_view word : {"'R'", "'Game'", "'Book'"})
@@ -165,7 +160,7 @@ UNIT_TEST(Gui, SharedKey) {
 
     game.setEnabled(false);
     pressKey(&gui, PlatformKey::KEY_R);
-    EXPECT_EQ(activated, "gb");
+    EXPECT_EQ(activated, "ggb");
     EXPECT_EQ(sink.messages.size(), 1);
 }
 
@@ -353,8 +348,8 @@ UNIT_TEST(Gui, GrabWhileNotLive) {
 }
 
 UNIT_TEST(Gui, DoubleClick) {
-    // The second press of a double click should count as one only in the panel of the first press, and not on a page
-    // that the first one opened.
+    // The second press of a double click should count as one only on the widget of the first press, and not on its
+    // neighbor, on a page that the first one opened, or after a turn of the wheel.
     TestGui gui;
     CanvasPanel menu, list;
     Button load, slot, otherSlot;
@@ -371,19 +366,21 @@ UNIT_TEST(Gui, DoubleClick) {
     load.clicked().connect(&gui, [&] { list.setVisible(true); });
     gui.layoutIfDirty();
 
-    for (int press = 0; press < 4; press++) {
+    for (int press = 0; press < 5; press++) {
+        if (press == 4)
+            turnWheel(&gui, 1);
         PlatformMouseEvent event;
         event.type = EVENT_MOUSE_BUTTON_PRESS;
         event.button = BUTTON_LEFT;
         event.buttons = BUTTON_LEFT;
-        event.pos = Pointi(press == 3 ? 30 : 10, 10);
+        event.pos = Pointi(press >= 3 ? 30 : 10, 10);
         event.isDoubleClick = press > 0;
         gui.event(&event);
         sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, event.pos);
         gui.layoutIfDirty();
     }
 
-    EXPECT_EQ(clicks, "mss2o2");
+    EXPECT_EQ(clicks, "mss2oo");
 }
 
 UNIT_TEST(Gui, MouseOfPages) {

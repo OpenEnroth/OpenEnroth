@@ -49,7 +49,8 @@ class LineEdit : public Label {
     void startEdit(std::string text);
 
     /**
-     * @return                          Signal emitted when the player presses Enter.
+     * @return                          Signal emitted when the player presses Enter, or a select key that types
+     *                                  nothing.
      */
     [[nodiscard]] SignalView<> accepted() {
         return _accepted.view();

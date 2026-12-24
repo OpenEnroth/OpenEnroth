@@ -50,7 +50,8 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     }
 
     /**
-     * @return                      Whether a slot is selected. False only for a load menu with no saves to show.
+     * @return                      Whether a slot is selected. False only for a load menu that shows no saves, or is
+     *                              still reading them.
      */
     [[nodiscard]] bool hasSelectedSlot() const {
         return _slotList.currentIndex() >= 0;

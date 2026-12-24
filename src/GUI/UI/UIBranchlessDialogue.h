@@ -10,11 +10,10 @@
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/ComposedPicture.h"
 
 /**
  * Button of a dialogue that a letter, a digit, Space, Return, Escape or the interaction key clicks while it has the
- * focus.
+ * focus. It takes the repeats of a held interaction key without a click, since that key can have opened the dialogue.
  */
 class AnyKeyButton : public Button {
  protected:
@@ -37,6 +36,8 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
      */
     virtual void escape() override;
 
+    [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
+
     [[nodiscard]] std::optional<EvtContinuation> continuation() const {
         return _continuation;
     }
@@ -44,7 +45,6 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  private:
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
-    ComposedPicture _emptyStatusBar; // Hides the text of the game screen's.
     AnyKeyButton _closeButton; // Over the whole screen for `EVENT_PressAnyKey`. Otherwise only the keys click it.
 };
 

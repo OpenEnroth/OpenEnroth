@@ -72,19 +72,19 @@ static int floorDiv(int a, int b) {
  *
  * @param image                         Art whose top 148 rows are the minimap area, which reaches 18 rows into the next
  *                                      row of the column.
- * @param size                          Size of the row, see `COLUMN_ROWS`.
+ * @param size                          Size of the row, see `MINIMAP_ROW`.
  * @return                              The art of the row.
  */
 static RgbaImage composeMinimapRow(RgbaImageView image, Sizei size) {
-    int courseHeight = COLUMN_ROWS[0].step;
-    int courses = std::max(0, size.h - COLUMN_ROWS[0].minSize) / courseHeight;
-    RgbaImage result = RgbaImage::solid(Color(), image.width(), MINIMAP_AREA_HEIGHT + courseHeight * courses);
+    int courseHeight = static_cast<int>(MINIMAP_ROW.step);
+    int courses = (size.h - MINIMAP_ROW.minSize + courseHeight / 2) / courseHeight; // The size can be a row off a whole course.
+    RgbaImage result = RgbaImage::solid(Color(), COLUMN_WIDTH, MINIMAP_AREA_HEIGHT + courseHeight * courses);
     struct Part {
         int x0;
         int x1;
         int course;
     };
-    for (Part part : {Part{0, 140, 58}, Part{140, image.width(), 49}}) {
+    for (Part part : {Part{0, 140, 58}, Part{140, COLUMN_WIDTH, 49}}) {
         int w = part.x1 - part.x0;
         pasteImage(&result, cropImage(image, {part.x0, 0, w, part.course}), {part.x0, 0});
         int y = part.course;
@@ -93,7 +93,7 @@ static RgbaImage composeMinimapRow(RgbaImageView image, Sizei size) {
         int rest = MINIMAP_AREA_HEIGHT - part.course - courseHeight;
         pasteImage(&result, cropImage(image, {part.x0, part.course + courseHeight, w, rest}), {part.x0, y});
     }
-    return cropImage(result, {0, 0, result.width(), std::min(size.h, result.height())});
+    return cropImage(result, {0, 0, result.width(), size.h});
 }
 
 /**
@@ -134,13 +134,13 @@ static RgbaImage composeBand(int left, int width) {
 }
 
 /**
- * @param art                           Part of vanilla's band with its end.
+ * @param rect                          Part of vanilla's band with its end.
  * @return                              The end of the band.
  */
-static RgbaImage composeBandEnd(const Recti &art) {
+static RgbaImage composeBandEnd(const Recti &rect) {
     RgbaImage base = RgbaImage::copy(game_ui_bottomframe->rgba());
     blendImage(&base, game_ui_statusbar->rgba(), {0, 0});
-    return cropImage(base, art);
+    return cropImage(base, rect);
 }
 
 /**
@@ -255,17 +255,17 @@ GameScreen::GameScreen() :
     _foodHint({78, 18}, foodText),
     _goldHint({78, 18}, fundsText) {
     setScreenType(SCREEN_GAME);
-    _info.setFixedSize({COLUMN_WIDTH, COLUMN_ROWS[1].minSize});
-    _lower.setFixedSize({COLUMN_WIDTH, COLUMN_ROWS[3].minSize});
+    _info.setFixedSize({COLUMN_WIDTH, INFO_ROW.minSize});
+    _lower.setFixedSize({COLUMN_WIDTH, SHELF_ROW.minSize});
     _bandPanel.setFixedSize({BAND_WIDTH, BAND_HEIGHT});
     _topStrip.setComposer([](Sizei size) { return mirrorTile(game_ui_topframe->rgba(), size); });
     _topStrip.setFixedHeight(VIEW_MARGINS.top);
     _leftStrip.setComposer([](Sizei size) { return mirrorTile(game_ui_leftframe->rgba(), size); });
     _leftStrip.setFixedWidth(VIEW_MARGINS.left);
     _minimapArt.setComposer([](Sizei size) { return composeMinimapRow(game_ui_rightframe->rgba(), size); });
-    _infoArt.setComposer([](Sizei size) { return cropImage(game_ui_rightframe->rgba(), {0, 130, COLUMN_WIDTH, COLUMN_ROWS[1].minSize}); });
+    _infoArt.setComposer([](Sizei size) { return cropImage(game_ui_rightframe->rgba(), {0, MINIMAP_ROW.minSize, COLUMN_WIDTH, INFO_ROW.minSize}); });
     _stones.setComposer([](Sizei size) { return flagstones(size.h); });
-    _lowerArt.setComposer([](Sizei size) { return cropImage(game_ui_rightframe->rgba(), {0, 314, COLUMN_WIDTH, COLUMN_ROWS[3].minSize}); });
+    _lowerArt.setComposer([](Sizei size) { return cropImage(game_ui_rightframe->rgba(), {0, MINIMAP_ROW.minSize + INFO_ROW.minSize, COLUMN_WIDTH, SHELF_ROW.minSize}); });
 
     // The minimap under the frame, with torchlight and wizard eye in the frame's top corners.
     _minimapFrame.setComposer([](Sizei size) { return composeMinimapRow(game_ui_minimap_frame->rgba(), size); });
@@ -282,12 +282,12 @@ GameScreen::GameScreen() :
 
     // The compass in its opening in the end of the minimap's frame, and the party buff icons, with the zoom buttons and
     // the hirelings.
-    _minimapFrameEnd.setComposer([](Sizei size) { return cropImage(game_ui_minimap_frame->rgba(), {0, 130, COLUMN_WIDTH, MINIMAP_AREA_HEIGHT - 130}); });
-    _minimapFrameEnd.setFixedSize({COLUMN_WIDTH, MINIMAP_AREA_HEIGHT - 130});
+    _minimapFrameEnd.setComposer([](Sizei size) { return cropImage(game_ui_minimap_frame->rgba(), {0, MINIMAP_ROW.minSize, COLUMN_WIDTH, MINIMAP_AREA_HEIGHT - MINIMAP_ROW.minSize}); });
+    _minimapFrameEnd.setFixedSize({COLUMN_WIDTH, MINIMAP_AREA_HEIGHT - MINIMAP_ROW.minSize});
     _minimapFrameEnd.setTransparentForMouseEvents(true);
     _info.addChild(&_compass, {73, 6});
     _info.addChild(&_minimapFrameEnd, {0, 0});
-    _buffIcons.setFixedSize({COLUMN_WIDTH, COLUMN_ROWS[1].minSize});
+    _buffIcons.setFixedSize({COLUMN_WIDTH, INFO_ROW.minSize});
     _info.addChild(&_buffIcons, {0, 0});
     setUpButton(&_zoomIn, "Game_ZoomIn", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_IN));
     setUpButton(&_zoomOut, "Game_ZoomOut", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_OUT));

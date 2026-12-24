@@ -3,6 +3,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -92,9 +93,9 @@ class Gui : public SignalEndpoint {
 
     /**
      * Runs the timers that are due, see `GuiTimer`, and presses the held keys again, `AUTO_REPEAT_DELAY` after they
-     * went down and then every `AUTO_REPEAT_INTERVAL`. Every held key repeats, also one pressed before the screen on
-     * top opened. A repeated press has `PlatformKeyEvent::isAutoRepeat` set, and activates only a shortcut that
-     * repeats, see `Shortcut::setRepeat()`.
+     * went down and then every `AUTO_REPEAT_INTERVAL`. Only a key whose press was taken repeats, also when another
+     * screen opened since. A repeated press has `PlatformKeyEvent::isAutoRepeat` set, and activates only a shortcut
+     * that repeats, see `Shortcut::setRepeat()`.
      */
     void runTimers();
 
@@ -170,7 +171,7 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Signal emitted once a frame before the layout, for a screen to copy the game's
+     * @return                          Signal emitted by `update()`, once a frame, for a screen to copy the game's
      *                                  state into its widgets. A handler shouldn't change the game.
      */
     [[nodiscard]] SignalView<> updating() {
@@ -178,14 +179,15 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * Emits `updating()`.
+     * Lays out the tree if it changed, so that the handlers of `updating()` see where the widgets are, and emits that
+     * signal.
      */
     void update();
 
     /**
      * Lays out the tree over the window if anything in it or the size of the window changed since the last layout, and
      * lets every shown widget know, see `Widget::placed()`. It chooses the scale first, see `setScale()`, and updates
-     * `hoverWidget()` last. It runs once a frame, before `paint()`.
+     * `hoverWidget()` last. It has to run before `paint()`.
      */
     void layoutIfDirty();
 
@@ -326,11 +328,12 @@ class Gui : public SignalEndpoint {
     Widget *_focused = nullptr; // The one that was announced last.
     bool _isFocusForgotten = false; // Whether that one left the tree, which isn't announced yet.
     std::map<PlatformKey, std::unique_ptr<HeldKey>> _heldKeys;
+    std::set<PlatformKey> _loggedClashes; // Keys of more than one live shortcut, each logged once.
     Pointi _mousePosition = {-1, -1}; // Of the last mouse event, outside the window before the first one.
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
-    const Widget *_pressedPanel = nullptr; // Parent of the widget that took the last press. Both clicks of a double click go into one panel.
+    const Widget *_pressed = nullptr; // The widget that took the last press. Both clicks of a double click go to one widget.
     Widget *_hovered = nullptr;
     bool _isHoverForgotten = false; // As `_isFocusForgotten`.
     int _layoutNumber = 0; // Of the last layout, counted from 1.

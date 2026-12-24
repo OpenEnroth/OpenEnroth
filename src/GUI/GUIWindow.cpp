@@ -58,7 +58,6 @@
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
-
 WindowPtr<GUIWindow> pPrimaryWindow;
 WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
 WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
@@ -69,13 +68,10 @@ WindowPtr<GUIWindow_GameOver> pGameOverWindow;
 WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
 WindowPtr<MovieWindow> pMovieWindow;
 
-
-
 std::shared_ptr<GraphicsImage> ui_exit_cancel_button_background;
 std::shared_ptr<GraphicsImage> game_ui_right_panel_frame;
 std::shared_ptr<GraphicsImage> dialogue_ui_x_ok_u;
 std::shared_ptr<GraphicsImage> dialogue_ui_x_x_u;
-
 
 std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 std::shared_ptr<GraphicsImage> ui_btn_npc_left;

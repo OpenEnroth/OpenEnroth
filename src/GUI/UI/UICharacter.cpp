@@ -269,7 +269,8 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     _around.clicked().connect(this, inventoryClicked);
     _inventory.clicked().connect(this, inventoryClicked);
 
-    _paperdoll.addTo(column()->window(), column()->top(), "CharacterScreen_Paperdoll");
+    setColumn(&_column);
+    _paperdoll.addTo(_column.window(), _column.top(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
     _detail.clicked().connect(this, &GUIWindow_CharacterRecord::toggleRingView);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
@@ -474,11 +475,11 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
     if (_paperdoll.isRingViewShown()) {
         _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
         _detail.setFixedSize(ui_exit_cancel_button_background->size());
-        column()->bottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
+        _column.bottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
     } else {
         _detail.setImage(nullptr);
         _detail.setFixedSize({30, 30});
-        column()->top()->addChild(&_detail, {132, 300});
+        _column.top()->addChild(&_detail, {132, 300});
     }
 }
 
@@ -644,8 +645,7 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
                                            (character.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color).tag(),
                                            character.uSkillPoints));
 
-    for (Label &none : _noSkills)
-        none.setVisible(true);
+    std::array<bool, 4> hasSkills = {}; // In each group.
     for (SkillRow &row : _skillRows) {
         Skill skill = row.skill;
         int level = character.getSkillValue(skill).level();
@@ -653,7 +653,7 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
             widget->setVisible(level > 0);
         if (level == 0)
             continue;
-        _noSkills[row.group].setVisible(false);
+        hasSkills[row.group] = true;
 
         Mastery mastery = character.getSkillValue(skill).mastery();
         bool investable = skills_max_level[skill] != 1;
@@ -679,6 +679,8 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         row.level.setColor(color);
         row.level.setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
     }
+    for (size_t i = 0; i < _noSkills.size(); i++)
+        _noSkills[i].setVisible(!hasSkills[i]);
 }
 
 std::optional<PopupSubject> GUIWindow_CharacterRecord::popupSubjectAt(Pointi point) {

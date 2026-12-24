@@ -12,6 +12,7 @@
 #include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/WheelNotches.h"
@@ -145,6 +146,7 @@ class GUIWindow_Book : public GameScreenOverlay {
 
  private:
     BookType _type = BOOK_NONE;
+    CanvasPanel _lower;
     Button _exit;
     std::array<Button, 8> _buttons;
     int _buttonCount = 0;

@@ -73,7 +73,8 @@ void GUIWindow_Transition::updateWidgets() {
 
 void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint) {
-    column()->showTablet()->addChild(&_question);
+    setColumn(&_column);
+    _column.showTablet()->addChild(&_question);
     _question.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
     _question.portraitButton()->setEnabled(true);
     _text.setFont(assets->pFontCreate.get());
@@ -83,7 +84,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     _question.content()->addChild(&_text, 0, 0);
 
     _answers.no()->setHint(cancelHint);
-    column()->bottom()->addChild(&_answers, {8, 93});
+    _column.bottom()->addChild(&_answers, {8, 93});
 
     // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
@@ -182,6 +183,8 @@ void GUIWindow_Travel::confirm() {
 
 void GUIWindow_IndoorEntryExit::escape() {
     PlayButtonClickSound();
+    if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
+        playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
     pMediaPlayer->Unload();
     if (npcIdToDismissAfterDialogue) {
         pParty->hirelingScrollPosition = 0;

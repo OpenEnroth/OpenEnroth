@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -104,12 +105,16 @@ static void shareEqually(std::span<const LayoutTrack> tracks, int64_t length, st
 
 /**
  * Splits a length between tracks as `distributeLayoutLength()` does, but without regard to their steps.
+ *
+ * @param tracks                        See `distributeLayoutLength()`.
+ * @param length                        See `distributeLayoutLength()`.
+ * @return                              The sizes of the tracks.
  */
 static std::vector<int> distributeSmoothly(std::span<const LayoutTrack> tracks, int length) {
     std::vector<int> sizes(tracks.size());
     int64_t rest = length;
     for (size_t i = 0; i < tracks.size(); i++) {
-        assert(tracks[i].minSize >= 0 && tracks[i].minSize <= tracks[i].maxSize && tracks[i].stretch >= 0 && tracks[i].step >= 0);
+        assert(tracks[i].minSize >= 0 && tracks[i].minSize <= tracks[i].maxSize && tracks[i].stretch >= 0 && tracks[i].step >= 0.0f);
         if (tracks[i].stretch == 0) {
             sizes[i] = tracks[i].minSize;
             rest -= sizes[i];
@@ -119,13 +124,23 @@ static std::vector<int> distributeSmoothly(std::span<const LayoutTrack> tracks, 
     return sizes;
 }
 
+/**
+ * @param length                        How much larger than its minimum a track is.
+ * @param step                          The track's step.
+ * @return                              What is left of the length after the whole steps in it.
+ */
+static int partOfStep(int length, float step) {
+    double steps = std::ceil((length + 1.0) / step) - 1.0; // The most steps whose sum rounds down to `length` or less.
+    return length - static_cast<int>(steps * step);
+}
+
 std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length) {
     std::vector<LayoutTrack> open(tracks.begin(), tracks.end());
     while (true) {
         std::vector<int> sizes = distributeSmoothly(open, length);
         bool fits = true;
         for (size_t i = 0; i < open.size() && fits; i++) {
-            int extra = open[i].step > 0 ? (sizes[i] - open[i].minSize) % open[i].step : 0;
+            int extra = open[i].step > 0.0f ? partOfStep(sizes[i] - open[i].minSize, open[i].step) : 0;
             if (extra != 0) {
                 open[i] = {.minSize = sizes[i] - extra, .maxSize = sizes[i] - extra};
                 fits = false;

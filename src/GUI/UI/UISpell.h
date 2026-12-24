@@ -49,6 +49,8 @@ class GUIWindow_SpellTarget : public TargetedSpellUI {
     explicit GUIWindow_SpellTarget(CastSpellInfo *spellInfo);
     virtual ~GUIWindow_SpellTarget() override;
 
+    virtual void close() override;
+
  private:
     /**
      * @param pickTarget                Function that makes what's under the mouse the target if the spell takes it, for
@@ -61,6 +63,7 @@ class GUIWindow_SpellTarget : public TargetedSpellUI {
 
  private:
     WorldButton _view;
+    CanvasPanel _band; // Over the status bar and the portraits.
     std::array<CharacterPortrait, 4> _characters = {CharacterPortrait(0), CharacterPortrait(1), CharacterPortrait(2), CharacterPortrait(3)};
     GridPanel _rows; // The rows of the default column, with the hirelings where the game screen has them.
     CanvasPanel _infoPanel;

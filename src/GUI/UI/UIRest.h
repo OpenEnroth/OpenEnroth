@@ -4,6 +4,7 @@
 
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
@@ -74,6 +75,7 @@ class GUIWindow_Rest : public GameScreenOverlay {
     Label _restAndHealLabel;
     Label _foodLabel;
     Label _waitWithoutHealingLabel;
+    GridPanel _date; // The time, the day, the month and the year.
     Label _timeLabel;
     Label _dayLabel;
     Label _monthLabel;

@@ -188,7 +188,7 @@ GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const
         int maxEnd = clampedSum(int64_t(start) + track.maxSize);
         track.minSize = toPixels(end) - toPixels(start);
         track.maxSize = track.maxSize == MAX_LAYOUT_SIZE ? MAX_LAYOUT_SIZE : toPixels(maxEnd) - toPixels(start);
-        track.step = toPixels(track.step);
+        track.step *= scale();
         start = end;
     }
     result.collapsed.assign(count, true);

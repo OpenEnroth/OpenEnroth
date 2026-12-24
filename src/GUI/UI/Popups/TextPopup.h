@@ -25,8 +25,8 @@ class TextPopup : public PopupBox {
 };
 
 /**
- * @param title                         Title of the popup, which names the subject too.
- * @param text                          Text of the popup.
+ * @param title                         Title of the popup.
+ * @param text                          Text of the popup, which names the subject together with the title.
  * @return                              Subject with a `TextPopup`.
  */
 [[nodiscard]] PopupSubject textSubject(std::string title, std::string text);

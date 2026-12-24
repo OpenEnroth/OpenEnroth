@@ -355,7 +355,7 @@ void oracleDialogue() {
 
     // missing item is lich jar and we need to bind soul vessel to lich class character
     // TODO(Nik-RE-dev): this code is walking only through inventory, but item was added to hand, so it will not bind
-    // new item if it was acquired
+    //                   new item if it was acquired
     //                   rather this code will bind jars that already present in inventory to liches that currently do
     //                   not have binded jars
     if (item_id == ITEM_QUEST_LICH_JAR_FULL) {

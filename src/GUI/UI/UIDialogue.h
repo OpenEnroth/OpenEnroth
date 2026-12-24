@@ -12,6 +12,7 @@
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Picture.h"
@@ -75,6 +76,7 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
     ColumnPage _conversation;
     DialogueOptionList _options;
+    ScreenColumn _column;
     Button _exit;
     DialoguePanel _panel;
     ArenaLevel _arenaLevel = ARENA_LEVEL_PAGE;

@@ -1013,7 +1013,7 @@ static void stepPlayedCard() {
 }
 
 /**
- * Moves everything on the board on by a frame, once the frame has done its part of the move.
+ * Moves everything on the board on by a step, once the step has done its part of the move.
  */
 static void stepBoard() {
     stepTableCards();
@@ -1105,16 +1105,16 @@ static void endMove() {
     if (pArcomageGame->_checkExit == 0) {
         // add in pause till keypress here
         pArcomageGame->_phase = ARCOMAGE_GAME_OVER;
-        pArcomageGame->_gameOverFrames = 0;
+        pArcomageGame->_gameOverSteps = 0;
     } else {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
     }
 }
 
 /**
- * A frame of a move. The player's input has acted already, the opponent acts here.
+ * A step of a move. The player's input has acted already, the opponent acts here.
  */
-static void moveFrame() {
+static void moveStep() {
     bool moveOver = pArcomageGame->_forceExit;
 
     // time to start the AIs turn
@@ -1165,14 +1165,14 @@ static void moveFrame() {
 }
 
 /**
- * A frame of the game over screen, which a click or a key leaves.
+ * A step of the game over screen, which a click or a key leaves.
  */
-static void gameOverFrame() {
+static void gameOverStep() {
     Pointi explos_coords;
 
-    pArcomageGame->_gameOverFrames++;
-    if (pArcomageGame->_gameOverFrames >= 8) {
-        pArcomageGame->_gameOverFrames = 0;
+    pArcomageGame->_gameOverSteps++;
+    if (pArcomageGame->_gameOverSteps >= 8) {
+        pArcomageGame->_gameOverSteps = 0;
         if (pArcomageGame->_gameWinner == 1) {
             if (am_Players[1].tower_height > 0) {
                 int div = (am_Players[1].tower_height / 10);
@@ -1301,17 +1301,17 @@ static void finishGame() {
     if (pMovie_Track) BackToHouseMenu();
 }
 
-void ArcomageGame::updateFrame() {
+void ArcomageGame::step() {
     if (pArcomageGame->_phase == ARCOMAGE_MOVE_OVER)
         endMove();
 
     if (pArcomageGame->_phase == ARCOMAGE_FINISHED) {
         finishGame();
     } else if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
-        gameOverFrame();
+        gameOverStep();
         stepBoard();
     } else {
-        moveFrame();
+        moveStep();
         stepBoard();
     }
 }
@@ -1543,8 +1543,8 @@ GUIWindow_Arcomage::GUIWindow_Arcomage() {
     showAsRootPage(GUI_WHOLE_SCALES);
     page()->addChild(&_board, 0, 0);
     _board.setFocus();
-    _frameTimer.timeout().connect(this, &ArcomageGame::updateFrame);
-    _frameTimer.start(0_ticks, 4_ticks); // 32 times a second.
+    _stepTimer.timeout().connect(this, &ArcomageGame::step);
+    _stepTimer.start(0_ticks, 4_ticks); // 32 times a second.
 }
 
 GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;

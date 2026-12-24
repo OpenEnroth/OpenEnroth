@@ -227,7 +227,7 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(SCREEN_SAVEGAME, true) {
     _nameEdit.setColor(colorTable.LaserLemon);
     _nameEdit.setMaxLength(19);
     _nameEdit.setTruncated(true);
-    _nameEdit.setFixedWidth(175); // The cursor goes after it.
+    _nameEdit.setFixedWidth(175);
     _dialog.addChild(&_nameEdit, {0, 0});
     _nameEdit.accepted().connect(this, [this] {
         if (acceptName())
@@ -284,7 +284,7 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(SCREEN_LOADGAME
     _reading.setText(localization->str(LSTR_READING));
     _dialog.addChild(&_reading, {17, 191});
     _readTimer.timeout().connect(this, &GUIWindow_Load::readSlots);
-    _readTimer.startOnce(1_ticks); // In the next frame, reading many saves takes a while.
+    _readTimer.startOnce(2_ticks); // After the next frame is drawn, reading many saves takes a while.
 
     _slotList.slotDoubleClicked().connect(this, [this] { _saveLoad.click(); });
     _saveLoad.clicked().connect(this, [this] {
@@ -305,15 +305,12 @@ void GUIWindow_Load::escape() {
 }
 
 void GUIWindow_Load::quickLoad() {
-    if (_readTimer.isActive())
-        readSlots();
-    auto pos = std::ranges::find(slots(), getCurrentQuickSave(), &SavegameSlot::fileName);
-    if (pos == slots().end()) { // A save that can't be read isn't listed either.
+    std::optional<std::string> fileName = findQuickSave();
+    if (!fileName) {
         MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    _slotList.setCurrentIndex(pos - slots().begin());
-    _saveLoad.click();
+    _loadChosen.emit(*fileName);
 }

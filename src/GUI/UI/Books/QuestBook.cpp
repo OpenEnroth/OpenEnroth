@@ -1,4 +1,3 @@
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,7 +16,6 @@
 #include "GUI/UI/Books/QuestBook.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
 
 GUIWindow_QuestBook::GUIWindow_QuestBook() :
     GUIWindow_Book(BOOK_QUESTS, assets->getIcon("sbquiknot")) {

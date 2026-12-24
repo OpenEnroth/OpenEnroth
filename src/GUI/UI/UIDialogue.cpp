@@ -175,7 +175,8 @@ static void endDialogue() {
 GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
     setScreenType(SCREEN_NPC_DIALOGUE);
 
-    column()->showTablet()->addChild(&_conversation);
+    setColumn(&_column);
+    _column.showTablet()->addChild(&_conversation);
     _conversation.setPortrait(houseNpcs[0].icon);
     _conversation.name()->setFont(assets->pFontArrus.get());
     _conversation.name()->setColor(ui_game_dialogue_npc_name_color);
@@ -189,7 +190,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
     _exit.clicked().connect(this, &GUIWindow_Dialogue::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
-    column()->bottom()->addChild(&_exit, {3, 93});
+    _column.bottom()->addChild(&_exit, {3, 93});
 
     world()->addChild(&_panel, 0, 0);
 
@@ -248,7 +249,7 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
 
 void GUIWindow_Dialogue::startArenaFight(ArenaLevel level) {
     _arenaLevel = level;
-    _arenaTimer.startOnce(1_ticks); // In the next frame, summoning the monsters takes a while.
+    _arenaTimer.startOnce(2_ticks); // After the next frame is drawn, summoning the monsters takes a while.
 }
 
 void GUIWindow_Dialogue::updateWidgets() {

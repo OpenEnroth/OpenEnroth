@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/UI/InventoryView.h"
 #include "GUI/UI/Paperdoll.h"
 #include "GUI/UI/UISpell.h"
@@ -44,6 +45,7 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
  private:
     InventoryView _inventory;
     Button _cancel;
+    ScreenColumn _column;
     Paperdoll _paperdoll;
     GuiTimer _escapeTimer{page()};
 };

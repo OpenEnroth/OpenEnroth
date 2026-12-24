@@ -724,7 +724,7 @@ GAME_TEST(Issues, Issue408) {
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
     EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.
-    EXPECT_EQ(posTape.back(), Vec3f(-17331, 12547, 466)); // Respawns at 465, stands at 466 once the game plays again.
+    EXPECT_EQ(posTape.back(), Vec3f(-17331, 12547, 466)); // Harmondale's respawn point, a unit up once the party stands on the floor.
     ASSERT_EQ(messageBoxesTape.flatten().size(), 1); // Ending message box was displayed.
     EXPECT_TRUE(messageBoxesTape.flatten().front().starts_with("Congratulations Adventurer"));
 }

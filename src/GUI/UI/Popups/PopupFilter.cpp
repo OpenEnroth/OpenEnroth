@@ -99,7 +99,7 @@ bool PopupFilter::mousePressEvent(const PlatformMouseEvent *event) {
 
 bool PopupFilter::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (_isHeld && !(event->buttons & BUTTON_RIGHT))
-        endHold(); // Its release was lost to an overlay.
+        endHold(); // Its release never came.
     if (!_isHeld)
         return false;
 
@@ -116,8 +116,7 @@ bool PopupFilter::mouseReleaseEvent(const PlatformMouseEvent *event) {
 }
 
 bool PopupFilter::activationEvent(const PlatformWindowEvent *event) {
-    if (_isHeld)
-        endHold(); // The release goes to another window.
+    endHold(); // The release goes to another window.
     return false;
 }
 
@@ -154,9 +153,9 @@ void PopupFilter::closePopup() {
     if (!_popup)
         return;
 
+    _subjectName.clear(); // First, because the removal can tell `closeStalePopup()` about a change of the hover.
     _gui->root()->removeChild(&_page);
     _popup = nullptr;
-    _subjectName.clear();
 }
 
 void PopupFilter::closeStalePopup() {

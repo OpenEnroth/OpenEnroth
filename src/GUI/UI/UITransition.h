@@ -12,6 +12,7 @@
 #include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/HouseMovieView.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/UI/UIHouseEnums.h"
 #include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
@@ -62,6 +63,7 @@ class GUIWindow_Transition : public GameScreenOverlay {
     virtual void confirm() = 0;
 
  private:
+    ScreenColumn _column;
     ColumnPage _question;
     Label _text;
     YesNoButtons _answers{"Transition"};

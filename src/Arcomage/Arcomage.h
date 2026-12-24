@@ -6,7 +6,6 @@
 
 #include "ArcomageBoard.h"
 
-
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/GuiTimer.h"
 
@@ -138,15 +137,15 @@ struct ArcomagePlayer {
 };
 
 /**
- * Where a game of Arcomage is. The phase decides what a frame of the game does, and what a click or a key in it does.
+ * Where a game of Arcomage is. The phase decides what a step of the game does, and what a click or a key in it does.
  */
 enum class ArcomagePhase {
     ARCOMAGE_PLAYER_TURN,   // The player's turn with no card moving, a click or a key plays or discards a card.
     ARCOMAGE_ANIMATION,     // The player's turn while a card is dealt, played or discarded.
     ARCOMAGE_OPPONENT_TURN, // The opponent plays or discards, and its cards move.
-    ARCOMAGE_MOVE_OVER,     // The last card of a move has landed or the game was resigned, the next frame goes on from it.
+    ARCOMAGE_MOVE_OVER,     // The last card of a move has landed or the game was resigned, the next step goes on from it.
     ARCOMAGE_GAME_OVER,     // The loser's buildings fall and fireworks go off until a click or a key.
-    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, the next frame closes its window.
+    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, the next step closes its window.
 };
 using enum ArcomagePhase;
 
@@ -154,7 +153,7 @@ class GUIFont;
 
 /**
  * Window of a game of Arcomage, the board over the tavern, from the tavern's Play to the end of the game. It plays the
- * game a step at a time, 32 a second, see `ArcomageGame::updateFrame()`.
+ * game a step at a time, 32 a second, see `ArcomageGame::step()`.
  */
 class GUIWindow_Arcomage : public GUIWindow {
  public:
@@ -165,7 +164,7 @@ class GUIWindow_Arcomage : public GUIWindow {
 
  private:
     ArcomageBoard _board;
-    GuiTimer _frameTimer{page()};
+    GuiTimer _stepTimer{page()};
 };
 
 struct ArcomageGame {
@@ -209,9 +208,9 @@ struct ArcomageGame {
     static void startGame();
 
     /**
-     * Plays a frame of the game: moves the cards, lets the opponent play, and closes the window when the game is over.
+     * Plays a step of the game: moves the cards, lets the opponent play, and closes the window when the game is over.
      */
-    static void updateFrame();
+    static void step();
 
     /**
      * @param art                       Where the board of 640x480 goes.
@@ -223,7 +222,7 @@ struct ArcomageGame {
     }
 
     ArcomagePhase _phase = ARCOMAGE_FINISHED;
-    int _gameOverFrames = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
+    int _gameOverSteps = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
     Pointi _mousePos; // On the 640x480 board, also outside of it.
 
     GUIFont *pfntComic = nullptr;  // ptr_48;

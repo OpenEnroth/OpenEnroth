@@ -43,7 +43,8 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     _cancel.setImage(dialogue_ui_x_x_u);
     view()->addChild(&_cancel, {384, 310});
 
-    _paperdoll.addTo(column()->window(), column()->top(), "CastSpell_Paperdoll");
+    setColumn(&_column);
+    _paperdoll.addTo(_column.window(), _column.top(), "CastSpell_Paperdoll");
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
     _escapeTimer.timeout().connect(this, &GUIWindow_Inventory_CastSpell::escape);

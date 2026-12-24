@@ -13,6 +13,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/Paperdoll.h"
@@ -120,10 +121,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void updateAwardsPage();
 
     /**
-     * Makes the skills page's rows for the active character's skills.
-     */
-
-    /**
      * @offset 0x419100
      */
     void fillAwardsData();
@@ -179,6 +176,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     ScrollBar _awardsScroll;
 
     InventoryGrid _inventory;
+    ScreenColumn _column;
     Paperdoll _paperdoll;
     Button _detail;
     ScreenHotkeys _screenHotkeys{columnPage()};

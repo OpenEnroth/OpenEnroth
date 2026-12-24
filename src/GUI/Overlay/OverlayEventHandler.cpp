@@ -9,30 +9,22 @@ OverlayEventHandler::OverlayEventHandler() : PlatformEventFilter(EVENTS_ALL) {
 }
 
 bool OverlayEventHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    return keyEvent(event->key, event->mods, true);
+    if (event->key == engine->config->keybindings.Console.value() || event->key == engine->config->gamepad.Console.value())
+        return false; // Pass close console keys to the game to handle.
+
+    return ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard;
 }
 
 bool OverlayEventHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
     return false; // The game can have seen the press, before the console opened.
 }
 
-bool OverlayEventHandler::keyEvent(PlatformKey key, PlatformModifiers mods, bool keyPressed) {
-    if (key == engine->config->keybindings.Console.value() || key == engine->config->gamepad.Console.value())
-        return false; // Pass close console keys to the game to handle.
-
-    return ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard;
-}
-
 bool OverlayEventHandler::mousePressEvent(const PlatformMouseEvent *event) {
-    return mouseEvent(event->button, event->pos, true);
+    return ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse;
 }
 
 bool OverlayEventHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
-    return false; // Same here.
-}
-
-bool OverlayEventHandler::mouseEvent(PlatformMouseButton button, const Pointi &pos, bool down) {
-    return ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse;
+    return false; // The game can have seen the press, before the overlay took the mouse.
 }
 
 bool OverlayEventHandler::wheelEvent(const PlatformWheelEvent *event) {

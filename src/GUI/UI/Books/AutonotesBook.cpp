@@ -18,7 +18,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-
 AutonoteType autonoteBookDisplayType;
 
 void GUIWindow_AutonotesBook::recalculateCurrentNotesTypePages() {

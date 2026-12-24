@@ -33,6 +33,8 @@ std::shared_ptr<GraphicsImage> rest_ui_btn_1;
 std::shared_ptr<GraphicsImage> rest_ui_btn_2;
 std::shared_ptr<GraphicsImage> rest_ui_restmain;
 
+static constexpr Recti DATE_BOX = {341, 153, 95, 112}; // Right part of the box with the hourglass.
+
 int foodRequiredToRest;
 Duration remainingRestTime;
 RestType currentRestType;
@@ -195,19 +197,12 @@ GUIWindow_Rest::GUIWindow_Rest() {
 
     struct LabelSpec {
         Label *label;
-        Recti box; // Box of the art that the label is centered in, or starts or ends in.
+        Recti box; // Box of the art that the label is in.
         LabelAlignment alignment;
     };
     for (const LabelSpec &spec : {LabelSpec{&_restAndHealLabel, {16, 146, 171, 37}, LABEL_ALIGN_CENTER},
                                   LabelSpec{&_foodLabel, {188, 152, 44, 25}, LABEL_ALIGN_CENTER},
-                                  LabelSpec{&_waitWithoutHealingLabel, {37, 191, 185, 30}, LABEL_ALIGN_CENTER},
-                                  LabelSpec{&_timeLabel, {341, 160, 95, font->GetHeight()}, LABEL_ALIGN_CENTER},
-                                  LabelSpec{&_dayLabel, {345, 182, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
-                                  LabelSpec{&_monthLabel, {345, 214, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
-                                  LabelSpec{&_yearLabel, {345, 246, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
-                                  LabelSpec{&_dayValue, {345, 182, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT},
-                                  LabelSpec{&_monthValue, {345, 214, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT},
-                                  LabelSpec{&_yearValue, {345, 246, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT}}) {
+                                  LabelSpec{&_waitWithoutHealingLabel, {37, 191, 185, 30}, LABEL_ALIGN_CENTER}}) {
         spec.label->setFont(font);
         spec.label->setColor(colorTable.Diesel, colorTable.StarkWhite);
         spec.label->setAlignment(spec.alignment);
@@ -215,6 +210,27 @@ GUIWindow_Rest::GUIWindow_Rest() {
         spec.label->setFixedHeight(spec.box.h);
         view()->addChild(spec.label, spec.box.topLeft());
     }
+
+    _date.setFixedSize(DATE_BOX.size());
+    _date.grid()->setMargins({4, 0, 4, 0});
+    _date.grid()->setColumn(0, {.stretch = 1});
+    auto dateLabel = [&](Label *label, LabelAlignment alignment, int row) {
+        label->setFont(font);
+        label->setColor(colorTable.Diesel, colorTable.StarkWhite);
+        label->setAlignment(alignment);
+        _date.grid()->setRow(row, {.stretch = 1});
+        _date.addChild(label, row, 0);
+        _date.setAlignment(label, CELL_FILL, CELL_CENTER);
+    };
+    dateLabel(&_timeLabel, LABEL_ALIGN_CENTER, 0);
+    dateLabel(&_dayLabel, LABEL_ALIGN_LEFT, 1);
+    dateLabel(&_dayValue, LABEL_ALIGN_RIGHT, 1);
+    dateLabel(&_monthLabel, LABEL_ALIGN_LEFT, 2);
+    dateLabel(&_monthValue, LABEL_ALIGN_RIGHT, 2);
+    dateLabel(&_yearLabel, LABEL_ALIGN_LEFT, 3);
+    dateLabel(&_yearValue, LABEL_ALIGN_RIGHT, 3);
+    view()->addChild(&_date, DATE_BOX.topLeft());
+
     _restAndHealLabel.setText(std::string(localization->str(LSTR_REST_HEAL_8_HOURS)));
     _waitWithoutHealingLabel.setText(std::string(localization->str(LSTR_WAIT_WITHOUT_HEALING)));
     _dayLabel.setText(std::string(localization->str(LSTR_DAY_CAPITALIZED)));

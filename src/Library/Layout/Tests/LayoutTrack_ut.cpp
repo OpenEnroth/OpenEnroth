@@ -52,6 +52,14 @@ UNIT_TEST(LayoutTrack, Steps) {
     EXPECT_EQ(distributeLayoutLength(tracks, 500), std::vector<int>({350, 20, 130}));
 }
 
+UNIT_TEST(LayoutTrack, FractionalSteps) {
+    // The sum of steps that aren't whole numbers should be rounded, not each of them.
+    std::vector<LayoutTrack> tracks = {{.minSize = 10, .stretch = 1, .step = 68.75f}, {}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 146), std::vector<int>({78, 68}));
+    EXPECT_EQ(distributeLayoutLength(tracks, 147), std::vector<int>({147, 0}));
+    EXPECT_EQ(distributeLayoutLength(tracks, 285), std::vector<int>({285, 0}));
+}
+
 UNIT_TEST(LayoutTrack, Rounding) {
     // What doesn't split evenly should go to the first tracks, one each, so that the sizes add up to the length.
     std::vector<LayoutTrack> tracks = {{.stretch = 1}, {.stretch = 1}, {.stretch = 1}};

@@ -2,6 +2,8 @@
 
 #include "GUI/UI/UIGameScreen.h"
 
+#include "ScreenColumn.h"
+
 GameScreenOverlay::GameScreenOverlay() {
     page()->grid()->setRow(0, {.stretch = 1});
     page()->grid()->setColumn(0, {.stretch = 1});
@@ -19,29 +21,14 @@ GameScreenOverlay::~GameScreenOverlay() = default;
 void GameScreenOverlay::close() {
     GUIWindow::close();
     takeOut(&_columnPage);
-    takeOut(&_band);
 }
 
-ScreenColumn *GameScreenOverlay::column() {
-    if (!_column.parent()) {
-        _columnPage.addChild(&_column, 0, 0, 2, 1);
-        gameScreen()->columnSlot()->setOpaque(&_columnPage, true);
-    }
-    return &_column;
+void GameScreenOverlay::setColumn(ScreenColumn *column) {
+    _columnPage.addChild(column, 0, 0, 2, 1);
+    gameScreen()->columnSlot()->setOpaque(&_columnPage, true);
 }
 
-CanvasPanel *GameScreenOverlay::lower() {
-    if (!_lower.parent()) {
-        _lower.setFixedSize({172, 166});
-        _columnPage.addChild(&_lower, 1, 0);
-    }
-    return &_lower;
-}
-
-CanvasPanel *GameScreenOverlay::band() {
-    if (!_band.parent()) {
-        _band.setBackgroundTransparentForMouseEvents(true);
-        gameScreen()->bandSlot()->addChild(&_band);
-    }
-    return &_band;
+void GameScreenOverlay::setLowerPanel(CanvasPanel *panel) {
+    panel->setFixedSize({VIEW_MARGINS.right, SHELF_ROW.minSize});
+    _columnPage.addChild(panel, 1, 0);
 }

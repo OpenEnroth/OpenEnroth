@@ -1,10 +1,11 @@
 #pragma once
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/UI/GameScreen/ViewPanel.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
+
+class ScreenColumn;
 
 /**
  * Screen over the game screen. It puts `page()` into the view slot, with its panel in the middle of the 3D view, and a
@@ -45,37 +46,29 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          The screen's own right column, which covers the default one from the first call
-     *                                  on.
-     */
-    [[nodiscard]] ScreenColumn *column();
-
-    /**
-     * @return                          The page in the column slot, see-through until `column()` is called. Its first
-     *                                  row takes what the second one leaves.
+     * @return                          The page in the column slot, over the default column, and see-through unless
+     *                                  `setColumn()` is called.
      */
     [[nodiscard]] GridPanel *columnPage() {
         return &_columnPage;
     }
 
     /**
-     * @return                          Panel over the one with food, gold, the bookshelf and the four buttons, at
-     *                                  its size and with points of its art, which vanilla has at (468, 314). It goes
-     *                                  on the screen with the first call.
+     * Shows a right column of the screen's own in place of the default one.
+     *
+     * @param column                    Column to show.
      */
-    [[nodiscard]] CanvasPanel *lower();
+    void setColumn(ScreenColumn *column);
 
     /**
-     * @return                          Page over the status bar and the portraits, see `GameScreen::bandSlot()`, which
-     *                                  vanilla has at (0, 352). It goes on the screen with the first call. It isn't
-     *                                  modal, and only its children take the mouse.
+     * Shows a panel of the screen's over the one with food, gold, the bookshelf and the four buttons, at its size.
+     * Vanilla has that one at (468, 314).
+     *
+     * @param panel                     Panel to show.
      */
-    [[nodiscard]] CanvasPanel *band();
+    void setLowerPanel(CanvasPanel *panel);
 
  private:
     ViewPanel _viewPanel;
     GridPanel _columnPage;
-    ScreenColumn _column;
-    CanvasPanel _lower;
-    CanvasPanel _band;
 };

@@ -17,6 +17,7 @@
 #include "GUI/UI/Houses/HousePage.h"
 #include "GUI/UI/Houses/HouseSpeakers.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -363,6 +364,7 @@ class GUIWindow_House : public GameScreenOverlay {
     std::vector<std::unique_ptr<HousePage>> _pages; // On `_pageStack`, the one on top last.
     HouseSpeakers _speakers; // On the first page.
     GuiTimer _frameTimer{page()}; // Runs where the proprietor needs an active character, see `picksActiveCharacter()`.
+    ScreenColumn _column;
     Button _exit;
     YesNoButtons _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
     Button _viewButton; // The 3D view, which a page can take clicks on.

@@ -241,14 +241,12 @@ inline constexpr Marginsi VIEW_MARGINS = {8, 8, 172, 128};
 
 /**
  * Rows of the default right column: the minimap, which grows by courses of the stones around it, the panel with the
- * party's spells and the hirelings, flagstones for what's left, and the shelf with the books.
+ * party's spells and the hirelings, flagstones for what's left, and the panel with the bookshelf.
  */
-inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{
-    {.minSize = 130, .maxSize = 130 + 4 * 55, .stretch = 1, .step = 55}, // With more courses it would dwarf the column.
-    {.minSize = 184, .maxSize = 184},
-    {},
-    {.minSize = 166, .maxSize = 166}
-}};
+inline constexpr LayoutTrack MINIMAP_ROW = {.minSize = 130, .maxSize = 130 + 4 * 55, .stretch = 1, .step = 55}; // With more courses it would dwarf the column.
+inline constexpr LayoutTrack INFO_ROW = {.minSize = 184, .maxSize = 184};
+inline constexpr LayoutTrack SHELF_ROW = {.minSize = 166, .maxSize = 166};
+inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{MINIMAP_ROW, INFO_ROW, {}, SHELF_ROW}};
 
 /**
  * @return                              The game screen, or null before it exists.

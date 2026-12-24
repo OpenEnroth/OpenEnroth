@@ -173,12 +173,13 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() {
     _quickSpell.setHintFunction([this] { return quickSpellHint(); });
     _quickSpell.setImage(ui_spellbook_btn_quckspell);
     _quickSpell.setPressedImage(ui_spellbook_btn_quckspell_click);
-    lower()->addChild(&_quickSpell, {8, 136});
+    _lower.addChild(&_quickSpell, {8, 136});
     _close.clicked().connect(this, &GUIWindow_Spellbook::escape);
     _close.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _close.setImage(ui_spellbook_btn_close);
     _close.setPressedImage(ui_spellbook_btn_close_click);
-    lower()->addChild(&_close, {93, 136});
+    _lower.addChild(&_close, {93, 136});
+    setLowerPanel(&_lower);
 
     openSpellbook();
     // Sound 48 is absent in MM7

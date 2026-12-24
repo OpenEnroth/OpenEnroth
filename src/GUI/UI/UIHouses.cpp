@@ -365,6 +365,7 @@ bool enterHouse(HouseId uHouseID) {
         }
     }
 
+    window_SpeakInHouse = nullptr; // Telekinesis can open the door of the house that the party is in.
     currentHouseNpc = -1;
 
     prepareHouse(uHouseID);
@@ -700,6 +701,7 @@ void GUIWindow_House::selectProprietorTopic(DialogueId topic) {
 
 void GUIWindow_House::selectTopic(DialogueId topic) {
     assert(currentHouseNpc != -1);
+    pickActiveCharacter();
     if (notice() || !topicText(topic))
         return; // Another character became active since the last frame.
     if (isProprietorPicked()) {
@@ -916,18 +918,19 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : _houseId(houseId) {
     view()->addChild(&_scene, {0, 0});
     view()->addChild(&_panel, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
 
-    _pageStack = column()->showTablet();
+    setColumn(&_column);
+    _pageStack = _column.showTablet();
     _speakers.speakerClicked().connect(this, &GUIWindow_House::pickSpeaker);
 
     _exit.setId("House_Exit");
     _exit.clicked().connect(this, &GUIWindow_House::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
-    column()->bottom()->addChild(&_exit, {3, 93});
+    _column.bottom()->addChild(&_exit, {3, 93});
     _answers.yes()->clicked().connect(this, &GUIWindow_House::confirmTransition);
     _answers.no()->clicked().connect(this, &GUIWindow_House::escape);
     _answers.no()->setHint(std::string(localization->str(LSTR_CANCEL)));
-    column()->bottom()->addChild(&_answers, {8, 93});
+    _column.bottom()->addChild(&_answers, {8, 93});
 }
 
 void GUIWindow_House::updateWidgets() {

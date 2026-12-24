@@ -11,6 +11,7 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/Widgets/FrameArt.h"
 
@@ -32,16 +33,16 @@ DialoguePanel::DialoguePanel() {
 DialoguePanel::~DialoguePanel() = default;
 
 void DialoguePanel::setText(std::string text) {
-    if (text.empty()) {
-        _text.setVisible(false);
+    Sizei view = gameScreen()->viewSlot()->artSize();
+    if (text == _text.text() && view == _view)
         return;
-    }
 
-    _text.setFont(assets->pFontArrus.get());
+    _view = view;
+    _text.setVisible(!text.empty());
     _text.setText(std::move(text));
-    if (_text.textHeight(LEGACY_VIEWPORT.w - TEXT_MARGINS.left - TEXT_MARGINS.right) > LEGACY_VIEWPORT.h) // The view is never smaller.
+    _text.setFont(assets->pFontArrus.get());
+    if (_text.textHeight(view.w - TEXT_MARGINS.left - TEXT_MARGINS.right) > view.h)
         _text.setFont(assets->pFontCreate.get());
-    _text.setVisible(true);
 }
 
 void DialoguePanel::paintBackground(Renderer *renderer) {

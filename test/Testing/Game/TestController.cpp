@@ -14,6 +14,10 @@
 #include "Engine/Components/Deterministic/EngineDeterministicComponent.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
+#include "GUI/UI/Popups/PopupFilter.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
+
 #include "Io/KeyboardController.h"
 #include "Io/Mouse.h"
 
@@ -133,6 +137,11 @@ void TestController::prepareForNextTestInternal() {
     _tapeCallbacks.clear();
     mouse->SetMouseLook(Io::Mouse::MouseLookState::Disabled);
     ::application->component<KeyboardController>()->reset();
+    PlatformWindowEvent focusLost;
+    focusLost.type = EVENT_WINDOW_DEACTIVATE;
+    focusLost.window = ::application->window();
+    gui()->event(&focusLost); // Lets go of the mouse buttons that the last test left pressed.
+    popupFilter()->event(&focusLost);
 
     _controller->goToMainMenu();
     adjustMaxFps(); // Set max fps AFTER going to the main menu, so that the latter one is done quickly.

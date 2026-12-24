@@ -10,7 +10,8 @@ Weather *pWeather = new Weather;
 
 /**
  * @param index                         Index of a snowflake.
- * @return                              Its size in art pixels, and how far it drifts to the sides in a step.
+ * @return                              Its size in art pixels, and how many pixels wide the range is that a step to
+ *                                      the side is picked from.
  */
 static std::pair<int, int> flakeSizeAndDrift(int index) {
     if (index >= 950)

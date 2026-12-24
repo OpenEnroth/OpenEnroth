@@ -38,6 +38,7 @@
 #include "Io/Mouse.h"
 
 #include "Utility/Lambda.h"
+#include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
 
@@ -764,6 +765,7 @@ GAME_TEST(Issues, Issue1290d) {
 GAME_TEST(Issues, Issue1293) {
     // Hovering the black bars of a letterboxed window with the spellbook open asserted. The highlight code indexed the
     // Z-buffer with a mouse position outside the render area.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     for (int y : {-30, 510}) { // Top bar, bottom bar.
         SCOPED_TRACE(fmt::format("y={}", y));
         test.prepareForNextTest();

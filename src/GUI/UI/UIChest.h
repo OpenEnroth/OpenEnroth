@@ -7,6 +7,7 @@
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/InventoryView.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
 /**
@@ -30,7 +31,6 @@ class GUIWindow_Chest : public GameScreenOverlay {
 
     virtual void updateWidgets() override;
 
-
     int chestId() const {
         return _chestId;
     }
@@ -40,6 +40,7 @@ class GUIWindow_Chest : public GameScreenOverlay {
     std::shared_ptr<GraphicsImage> _chestArt;
     InventoryGrid _items;
     InventoryView _inventory;
+    CanvasPanel _lower;
     Button _exit;
     Shortcut _take{&_items};
     ScreenHotkeys _screenHotkeys{columnPage()};

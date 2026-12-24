@@ -12,7 +12,7 @@ struct LayoutTrack {
     int minSize = 0;
     int maxSize = MAX_LAYOUT_SIZE;
     int stretch = 0;
-    int step = 0; // The track is larger than its minimum by a multiple of this, for art that grows in pieces, or 0 for any size.
+    float step = 0.0f; // The track is larger than its minimum by a multiple of this, rounded down, for art that grows in pieces. Any size is fine when it's 0.
 
     [[nodiscard]] friend bool operator==(const LayoutTrack &l, const LayoutTrack &r) = default;
 };

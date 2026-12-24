@@ -11,7 +11,7 @@
 class HintArea : public Widget {
  public:
     /**
-     * @param size                      Size of the area in art pixels.
+     * @param size                      Smallest size of the area in art pixels.
      * @param hintFunction              Makes the text.
      */
     HintArea(Sizei size, std::function<std::string()> hintFunction);

@@ -41,10 +41,12 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     _exit.clicked().connect(this, &GUIWindow_Chest::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
-    lower()->addChild(&_exit, {3, 131});
+    _lower.addChild(&_exit, {3, 131});
+    setLowerPanel(&_lower);
     _items.clicked().connect(this, [this] { Chest::OnChestLeftClick(_items.mousePoint()); });
     _inventory.grid()->clicked().connect(this, [this] {
-        pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid()->mousePoint());
+        if (pParty->hasActiveCharacter())
+            pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid()->mousePoint());
     });
 
     _take.setActions({INPUT_ACTION_INTERACT});

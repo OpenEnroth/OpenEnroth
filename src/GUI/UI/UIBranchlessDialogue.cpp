@@ -1,13 +1,12 @@
 #include <cassert>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "UIBranchlessDialogue.h"
 
 #include "Engine/Engine.h"
-#include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Viewport.h"
@@ -18,7 +17,6 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/FrameArt.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardActionMapping.h"
@@ -67,15 +65,6 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     }
     _closeButton.setFocus();
 
-    _emptyStatusBar.setComposer([](Sizei size) {
-        RgbaImage art = RgbaImage::copy(game_ui_bottomframe->rgba());
-        blendImage(&art, game_ui_statusbar->rgba(), {0, 0});
-        return cropImage(art, Recti({10, 0}, size));
-    });
-    _emptyStatusBar.setTransparentForMouseEvents(true);
-    _emptyStatusBar.setFixedSize({448, 23});
-    band()->addChild(&_emptyStatusBar, {10, 0});
-
     // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a `LineEdit` in the status bar after
     //                   the question, which passes the answer on to the event before the dialogue closes.
 }
@@ -89,6 +78,10 @@ void GUIWindow_BranchlessDialogue::close() {
 
 void GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue();
+}
+
+std::optional<std::string> GUIWindow_BranchlessDialogue::statusPrompt() const {
+    return std::string();
 }
 
 void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation) {

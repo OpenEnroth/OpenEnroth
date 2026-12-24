@@ -119,7 +119,8 @@ static void updateWorld() {
     engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
     endEnchantmentAnimation(); // The last frame drew the end of the glow.
     passEnchantmentAnimationTime(gameTimer->dt());
-    engine->spell_fx_renedrer->passTime(gameTimer->dt());
+    if (!pMovie_Track) // The movie hides the animations over the portraits.
+        engine->spell_fx_renedrer->passTime(gameTimer->dt());
     if (!gameTimer->isPaused())
         pWeather->update();
 }

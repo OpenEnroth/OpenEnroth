@@ -10,8 +10,7 @@ class GraphicsImage;
 
 /**
  * What an NPC says, on a strip of leather along the bottom of the panel, as wide as the panel and as tall as the text.
- * A text too tall for vanilla's 460 by 344 view in the Arrus font is set in the smaller Create font. An empty text
- * shows nothing.
+ * A text too tall for the 3D view in the Arrus font is set in the smaller Create font. An empty text shows nothing.
  */
 class DialoguePanel : public GridPanel {
  public:
@@ -25,6 +24,7 @@ class DialoguePanel : public GridPanel {
 
  private:
     Label _text;
+    Sizei _view; // Size of the 3D view that the text's font is for, in art pixels.
     std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather at the panel's width.
     std::unique_ptr<GraphicsImage> _endcap; // Vanilla's endcap above the leather at the panel's width.
 };

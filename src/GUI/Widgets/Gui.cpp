@@ -119,7 +119,7 @@ void Gui::moveMouse(Pointi position) {
 bool Gui::mousePress(const PlatformMouseEvent *event) {
     moveMouse(event->pos);
     if (_grabButtons & event->button)
-        releaseGrab(event->button); // Its release was lost to an overlay.
+        releaseGrab(event->button); // Its release never came.
 
     if (pressWidget(event)) {
         _takenButtons |= event->button;
@@ -136,15 +136,15 @@ bool Gui::pressWidget(const PlatformMouseEvent *event) {
         return true;
     }
     PlatformMouseEvent press = *event;
-    const Widget *lastPanel = std::exchange(_pressedPanel, nullptr);
+    const Widget *lastPressed = std::exchange(_pressed, nullptr);
     for (Widget *widget = widgetAt(event->pos); widget; widget = widget->parent()) {
-        press.isDoubleClick = event->isDoubleClick && lastPanel && widget->parent() == lastPanel;
+        press.isDoubleClick = event->isDoubleClick && widget == lastPressed;
         _grabber = widget; // First, because the handler can destroy the widget, see `forget()`.
         _grabButtons = event->button;
-        _pressedPanel = widget->parent();
+        _pressed = widget;
         if (widget->event(&press))
             return true;
-        _pressedPanel = nullptr;
+        _pressed = nullptr;
         _grabber = nullptr;
         _grabButtons = {};
     }
@@ -164,7 +164,7 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
     moveMouse(event->pos);
     for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
         if ((_grabButtons & button) && !(event->buttons & button))
-            releaseGrab(button); // Its release was lost to an overlay.
+            releaseGrab(button); // Its release never came.
 
     if (_grabber) {
         _grabber->event(event);
@@ -174,6 +174,7 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
 }
 
 bool Gui::wheel(const PlatformWheelEvent *event) {
+    _pressed = nullptr; // A row of a list can show something else after it.
     updateHover();
     return deliver(_hovered, event);
 }
@@ -190,8 +191,9 @@ bool Gui::keyPress(const PlatformKeyEvent *event) {
         repeat.isAutoRepeat = true;
         deliverKey(&repeat);
     });
-    held->repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
     held->taken = deliverKey(event);
+    if (held->taken)
+        held->repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
     return held->taken;
 }
 
@@ -242,7 +244,10 @@ void Gui::setScale(std::span<const float> steps, const Widget *mustFit) {
 }
 
 void Gui::layoutIfDirty() {
+    int rounds = 0;
     do {
+        assert(rounds < 100);
+        rounds++;
         if (_root.layoutBox()->isDirty()) {
             updateScale();
             _root.layoutBox()->layout(Recti(Pointi(0, 0), _window));
@@ -303,11 +308,9 @@ bool Gui::tryShortcut(const PlatformKeyEvent *event) {
     std::erase_if(matches, [&](const Shortcut *shortcut) {
         return std::ranges::none_of(shortcut->actions(), [&](ActionId action) { return _keys->isBound(action, event->key); });
     });
-    if (!std::ranges::all_of(matches, &Shortcut::isFallback))
-        std::erase_if(matches, [](const Shortcut *shortcut) { return shortcut->isFallback(); });
     if (matches.empty())
         return false;
-    if (matches.size() > 1 && !event->isAutoRepeat) {
+    if (matches.size() > 1 && _loggedClashes.insert(event->key).second) {
         MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', only the first one acts",
                    toString(event->key), matches[0]->parent()->id(), matches[1]->parent()->id());
     }
@@ -363,8 +366,8 @@ void Gui::forget(const Widget *widget) {
         _hovered = nullptr;
         _isHoverForgotten = true;
     }
-    if (_pressedPanel && _pressedPanel->isInside(widget))
-        _pressedPanel = nullptr;
+    if (_pressed && _pressed->isInside(widget))
+        _pressed = nullptr;
 }
 
 void Gui::endGrab() {

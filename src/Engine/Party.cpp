@@ -591,6 +591,22 @@ void Party::ResetPosMiscAndSpellBuffs() {
         buff.Reset();
 }
 
+/**
+ * Picks the pictures that the portraits show at the current moment of their animations.
+ *
+ * @param characters                    Characters to pick the pictures for.
+ */
+static void updatePortraitImages(std::array<Character, 4> *characters) {
+    for (Character &character : *characters) {
+        if (character.IsDead() || character.IsEradicated())
+            continue; // Their pictures aren't in the portrait table.
+        int frame = character.portrait == PORTRAIT_TALK ?
+            character.talkAnimation.currentFrameIndex() :
+            pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait), character.portraitTimePassed);
+        character.portraitImageIndex = frame - 1;
+    }
+}
+
 void Party::resetCharacterEmotions() {
     for (Character &player : this->pCharacters) {
         Condition condition = player.GetMajorConditionIdx();
@@ -603,6 +619,7 @@ void Party::resetCharacterEmotions() {
             player.portrait = portraitForCondition(condition);
         }
     }
+    updatePortraitImages(&pCharacters);
 }
 
 void Party::updateCharactersAndHirelingsEmotions() {
@@ -672,14 +689,7 @@ void Party::updateCharactersAndHirelingsEmotions() {
         }
     }
 
-    for (Character &character : this->pCharacters) {
-        if (character.IsDead() || character.IsEradicated())
-            continue; // Their pictures aren't in the portrait table.
-        int frame = character.portrait == PORTRAIT_TALK ?
-            character.talkAnimation.currentFrameIndex() :
-            pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait), character.portraitTimePassed);
-        character.portraitImageIndex = frame - 1;
-    }
+    updatePortraitImages(&pCharacters);
 
     for (int i = 0; i < 2; ++i) {
         if (!pHirelingsSacrifice[i].inProgress)

@@ -3,7 +3,6 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
-
 class GUIWindow_MercenaryGuild : public GUIWindow_House {
  public:
     explicit GUIWindow_MercenaryGuild(HouseId houseId) : GUIWindow_House(houseId) {}
