@@ -1021,6 +1021,11 @@
             "type": "paint"
         },
         {
+            "randomState": 574,
+            "tickCount": 2900,
+            "type": "paint"
+        },
+        {
             "isAutoRepeat": false,
             "key": "SPACE",
             "mods": "0",
@@ -1031,11 +1036,6 @@
             "key": "SPACE",
             "mods": "0",
             "type": "keyRelease"
-        },
-        {
-            "randomState": 574,
-            "tickCount": 2900,
-            "type": "paint"
         },
         {
             "isAutoRepeat": false,

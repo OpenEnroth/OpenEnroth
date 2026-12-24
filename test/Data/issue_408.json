@@ -1479,12 +1479,6 @@
             "type": "keyPress"
         },
         {
-            "isAutoRepeat": false,
-            "key": "ESCAPE",
-            "mods": "num",
-            "type": "keyRelease"
-        },
-        {
             "randomState": 776624,
             "tickCount": 9300,
             "type": "paint"
@@ -1528,6 +1522,12 @@
             "randomState": 862563,
             "tickCount": 10100,
             "type": "paint"
+        },
+        {
+            "isAutoRepeat": false,
+            "key": "ESCAPE",
+            "mods": "num",
+            "type": "keyRelease"
         },
         {
             "randomState": 675860,

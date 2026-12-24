@@ -1312,6 +1312,11 @@
             "type": "paint"
         },
         {
+            "randomState": 3146,
+            "tickCount": 6800,
+            "type": "paint"
+        },
+        {
             "button": "left",
             "buttons": "none",
             "isDoubleClick": false,
@@ -1320,11 +1325,6 @@
                 "y": 159
             },
             "type": "mouseButtonRelease"
-        },
-        {
-            "randomState": 3146,
-            "tickCount": 6800,
-            "type": "paint"
         },
         {
             "randomState": 3146,
