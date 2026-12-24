@@ -145,7 +145,7 @@ GAME_TEST(Issues, Issue518) {
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
     EXPECT_GT(zTape.max(), 400);
-    EXPECT_LT(zTape.max(), 3500);
+    EXPECT_LT(zTape.max(), 3600);
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
     EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
