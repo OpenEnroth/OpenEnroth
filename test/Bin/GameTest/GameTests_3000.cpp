@@ -20,6 +20,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
@@ -661,6 +662,52 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
+GAME_TEST(Prs, Pr3226) {
+    // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should reach every monster in front
+    // of the party and none behind it.
+
+    // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
+    AccessibleVector<bool> none = {false, false, false, false};
+    AccessibleVector<bool> all = {true, true, true, true};
+    AccessibleVector<bool> inFront = {true, true, false, false};
+    AccessibleVector<bool> behind = {false, false, true, true};
+    AccessibleVector<bool> undeadInFront = {true, false, false, false};
+    AccessibleVector<bool> livingInFront = {false, true, false, false};
+
+    for (auto [spell, wounded, afraid, hasted] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all),
+                                                  std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all),
+                                                  std::tuple(SPELL_MIND_MASS_FEAR, none, livingInFront, all),
+                                                  std::tuple(SPELL_LIGHT_DISPEL_MAGIC, none, none, behind),
+                                                  std::tuple(SPELL_LIGHT_PRISMATIC_LIGHT, inFront, none, all),
+                                                  std::tuple(SPELL_DARK_SOULDRINKER, inFront, none, all)}) {
+        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
+        test.prepareForNextTest();
+        engine->config->debug.AllMagic.setValue(true);
+        game.startNewGame();
+        game.teleportTo(MAP_ARENA, Vec3f(3840, 4600, 1), 90); // Inferno and Prismatic Light only work indoors.
+        test.startTaping();
+        pParty->pCharacters[0].setSkillValue(skillForSpell(spell), CombinedSkillValue(10, MASTERY_GRANDMASTER));
+        for (Character &character : pParty->pCharacters)
+            character.health = 1; // Leaves room for Souldrinker to heal.
+        for (int y : {600, -600}) {
+            game.spawnMonster(pParty->pos + Vec3f(-120, y, 0), MONSTER_VAMPIRE_B, SPAWN_DUMMY);
+            game.spawnMonster(pParty->pos + Vec3f(120, y, 0), MONSTER_TROLL_B, SPAWN_DUMMY);
+        }
+        for (Actor &actor : pActors)
+            actor.buffs[ACTOR_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
+        auto woundedTape = actorTapes.custom({0, 1, 2, 3}, [](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
+        auto afraidTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_AFRAID);
+        auto hastedTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_HASTE);
+        auto partyHpTape = tapes.totalHp();
+        game.castQuickSpell(0, spell);
+
+        EXPECT_EQ(woundedTape.frontBack(), tape(none, wounded));
+        EXPECT_EQ(afraidTape.frontBack(), tape(none, afraid));
+        EXPECT_EQ(hastedTape.frontBack(), tape(all, hasted));
+        EXPECT_EQ(partyHpTape.delta() > 0, spell == SPELL_DARK_SOULDRINKER); // The only one that heals the party.
+    }
 }
 
 GAME_TEST(Issues, Issue3256) {
