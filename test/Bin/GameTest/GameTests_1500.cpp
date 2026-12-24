@@ -267,9 +267,22 @@ GAME_TEST(Issues, Issue1522_2458) {
 }
 
 GAME_TEST(Issues, Issue1524) {
-    // More enemy spells without sound
+    // The Queen of the Dead made no sound when she cast Pain Reflection right after getting hurt.
     auto soundsTape = tapes.sounds();
-    test.playTraceFromTestData("issue_1524.mm7", "issue_1524.json");
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    Actor *queen = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_DUMMY);
+    queen->monsterInfo.spell1UseChance = 0;
+    queen->monsterInfo.spell2UseChance = 100; // Pain Reflection.
+    auto hpTape = actorTapes.hp(queen->id);
+    auto reflectionTape = actorTapes.hasBuff(queen->id, ACTOR_BUFF_PAIN_REFLECTION);
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, queen->id);
+    game.tick(30); // The queen gets over the hit and casts.
+    EXPECT_LT(hpTape.delta(), 0); // The fire bolt hit the queen.
+    EXPECT_EQ(reflectionTape, tape(false, true)); // And she cast pain reflection.
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // pain reflection sound
 }
 
