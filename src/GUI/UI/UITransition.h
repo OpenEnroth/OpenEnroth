@@ -15,6 +15,16 @@ class GUIWindow_Transition : public GUIWindow {
     GUIWindow_Transition(WindowType windowType, ScreenType screenType);
     virtual ~GUIWindow_Transition();
 
+    /**
+     * Takes the party to the place if it can go there. Closes the window.
+     */
+    virtual void confirm() = 0;
+
+    /**
+     * Stays where the party is. Closes the window.
+     */
+    virtual void cancel() = 0;
+
  protected:
     void createButtons(const std::string &okHint, const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg);
 
@@ -28,6 +38,8 @@ class GUIWindow_Travel : public GUIWindow_Transition {
     virtual ~GUIWindow_Travel() {}
 
     virtual void Update() override;
+    virtual void confirm() override;
+    virtual void cancel() override;
 };
 
 class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
@@ -37,45 +49,13 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
     virtual ~GUIWindow_IndoorEntryExit() {}
 
     virtual void Update() override;
-
-    /**
-     * @return                          Where the party goes if the player confirms.
-     */
-    [[nodiscard]] const MapDestination &destination() const { return _destination; }
-
-    /**
-     * @return                          Event paused on this dialogue, to resume if the party stays where it is.
-     */
-    [[nodiscard]] EvtContinuation continuation() const { return _continuation; }
+    virtual void confirm() override;
+    virtual void cancel() override;
 
     std::string _mapName = "";
     int _transitionStringId = 0;
 
  private:
-    MapDestination _destination;
-    EvtContinuation _continuation;
+    MapDestination _destination; // Where the party goes if the player confirms.
+    EvtContinuation _continuation; // Event paused on this dialogue, to resume if the party stays where it is.
 };
-
-/**
- * Takes the party to the neighboring map, with the days, the food and the rest that the trip costs. A flying party, or
- * one at an edge with no map behind it, stays.
- */
-void travelByFoot();
-
-/**
- * Closes the question whether to leave the map, and moves the party back from the map's edge.
- */
-void cancelTravelByFoot();
-
-/**
- * Closes the question whether to enter or leave a place, and does what the party said yes to.
- *
- * @param destination                   Where the party goes, or no map to stay on this one.
- * @param continuation                  Event to resume if the party stays where it is.
- */
-void enterOrLeave(MapDestination destination, EvtContinuation continuation);
-
-/**
- * Closes the question whether to enter or leave a place, and leaves the party where it is.
- */
-void cancelIndoorEntryExit();

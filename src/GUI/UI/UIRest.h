@@ -39,20 +39,21 @@ extern Duration remainingRestTime;
 extern RestType currentRestType;
 
 /**
- * Opens the rest screen, or says why the party can't rest here.
+ * Opens the rest screen, or says why the party can't rest here. Does nothing away from the game screen.
  */
 void openRest();
 
 /**
- * Starts the eight hours of sleep that heal the party and cost food, which monsters can interrupt.
+ * Heals the party for food and starts its eight hours of sleep. If monsters come, the party only loses about an hour
+ * and the rest screen closes. Reports an error if the party already rests or waits, or if it's short of food.
  */
 void startRestAndHeal();
 
 /**
- * Starts to pass time without healing.
+ * Starts to pass time without healing. Reports an error if the party is asleep.
  *
  * @param button                        Button of the rest screen to show pressed.
- * @param hint                          Hint of the button.
+ * @param label                         Text to draw on the pressed button.
  * @param duration                      How long to wait.
  */
-void startWait(GUIButton *button, LstrId hint, Duration duration);
+void startWait(GUIButton *button, LstrId label, Duration duration);
