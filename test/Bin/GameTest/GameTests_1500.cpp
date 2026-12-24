@@ -1306,16 +1306,27 @@ GAME_TEST(Issues, Issue1974) {
 }
 
 GAME_TEST(Issues, Issue1977) {
-    // Mix a potion of water resistance: explodes without fix.
-    // Disabling RNG checks on playback to actually see results even if the explosion uses a `grng` call.
-    // Pre-fix output still ignores the EXPECT's below, playTrace terminates comparing character 3's hp.
+    // Mixing a potion of Water Resistance ended in an explosion.
     auto resultTape = tapes.hasItem(ITEM_POTION_WATER_RESISTANCE);
     auto component1Tape = tapes.hasItem(ITEM_POTION_SHIELD);
     auto component2Tape = tapes.hasItem(ITEM_POTION_HARDEN_ITEM);
-    test.playTraceFromTestData("issue_1977.mm7", "issue_1977.json");
+    auto hpTape = charTapes.hp(3);
+    game.startNewGame();
+    pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER));
+    pParty->pCharacters[3].inventory.clear();
+    pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_POTION_HARDEN_ITEM));
+    pParty->pCharacters[3].inventory.add(Pointi(1, 0), Item(ITEM_POTION_SHIELD));
+    test.startTaping();
+    game.goToInventory(3);
+    game.pressAndReleaseButton(BUTTON_LEFT, 62, 33); // Pick up the shield potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, 30, 33); // Pour it into the harden item potion.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
     EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
     EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
     EXPECT_EQ(component2Tape, tape(true, false));
+    EXPECT_EQ(hpTape.delta(), 0); // No explosion.
 }
 
 GAME_TEST(Issues, Issue1983) {
