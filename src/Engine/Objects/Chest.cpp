@@ -140,11 +140,11 @@ bool Chest::open(int uChestID, Pid objectPid) {
 
 InventoryEntry Chest::entryAt(Pointi mousePos) {
     Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+    // TODO(captainurist): need to use mouse->pickedItemOffset here?
     return chest.inventory.entry(mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryTopLeft));
 }
 
 bool Chest::ChestUI_WritePointedObjectStatusString() {
-    // TODO(captainurist): need to use mouse->pickedItemOffset here?
     InventoryEntry entry = entryAt(mouse->position());
     if (entry) {
         engine->_statusBar->setPermanent(entry->GetDisplayName());

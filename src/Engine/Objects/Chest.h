@@ -39,7 +39,7 @@ struct Chest {
 
     /**
      * @param mousePos                  Position on the screen.
-     * @return                          Item under `mousePos` in the open chest, or an empty entry if there is none.
+     * @return                          Item under `mousePos` in the open chest, or an invalid entry if there is none.
      */
     static InventoryEntry entryAt(Pointi mousePos);
     static bool ChestUI_WritePointedObjectStatusString();
