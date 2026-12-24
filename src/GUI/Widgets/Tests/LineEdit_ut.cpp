@@ -50,7 +50,7 @@ UNIT_TEST(LineEdit, UsedKeys) {
     edit.setDigitsOnly(true);
     edit.setFocus();
     Shortcut shortcut(gui.root());
-    shortcut.setActions({PlatformKey::KEY_F11});
+    shortcut.setActions({PlatformKey::KEY_F11, PlatformKey::KEY_ADD, PlatformKey::KEY_TILDE});
     std::string log;
     edit.accepted().connect(&gui, [&] { log += 'a'; });
     edit.cancelled().connect(&gui, [&] { log += 'c'; });
@@ -61,6 +61,10 @@ UNIT_TEST(LineEdit, UsedKeys) {
     EXPECT_EQ(log, "ac");
     for (PlatformKey key : {PlatformKey::KEY_RETURN, PlatformKey::KEY_ESCAPE})
         EXPECT_TRUE(sendKey(&edit, EVENT_KEY_PRESS, key, true));
+    EXPECT_EQ(log, "ac");
+    for (PlatformKey key : {PlatformKey::KEY_ADD, PlatformKey::KEY_SUBTRACT, PlatformKey::KEY_PERIOD, PlatformKey::KEY_TILDE})
+        EXPECT_TRUE(pressKey(&gui, key));
+    EXPECT_EQ(edit.text(), "");
     EXPECT_EQ(log, "ac");
     EXPECT_FALSE(sendKey(&edit, EVENT_KEY_PRESS, PlatformKey::KEY_DOWN));
     EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_F11));

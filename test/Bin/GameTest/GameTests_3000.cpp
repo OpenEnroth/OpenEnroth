@@ -5847,6 +5847,28 @@ GAME_TEST(Prs, Pr3087hs) {
     EXPECT_CONTAINS(textTape.flatten(), "Identify"); // On the page of Display Inventory.
 }
 
+GAME_TEST(Prs, Pr3087ht) {
+    // Numpad plus and minus should change the selected stat in party creation, but not while a name is typed.
+    auto mightTape = tapes.custom([] { return pParty->pCharacters[0].GetActualStat(ATTRIBUTE_MIGHT); });
+    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SUBTRACT);
+    game.tick();
+    game.pressGuiButton("PartyCreation_Name_0");
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_A, PlatformKey::KEY_SUBTRACT, PlatformKey::KEY_ADD, PlatformKey::KEY_RETURN, PlatformKey::KEY_ADD}) {
+        game.pressAndReleaseKey(key); // The last one comes after the name.
+        game.tick();
+    }
+
+    EXPECT_EQ(mightTape, tape(30, 28, 30));
+    EXPECT_EQ(nameTape, tape("Zoltan", "a"));
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.

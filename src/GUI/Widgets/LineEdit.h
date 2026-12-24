@@ -8,7 +8,8 @@
 
 /**
  * One line of text that the player types, see `startEdit()`. While it has the focus, it shows a blinking cursor and
- * takes the keys that type, Backspace, Enter and Escape. The other keys are left to the shortcuts.
+ * takes the keys that type a character, Backspace, Enter and Escape. A key whose character the field can't hold, like
+ * the numpad's plus, does nothing. The other keys are left to the shortcuts.
  */
 class LineEdit : public Label {
  public:

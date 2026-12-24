@@ -40,6 +40,10 @@ static char charForKey(const PlatformKeyEvent *event) {
     return key == PlatformKey::KEY_SPACE ? ' ' : '\0';
 }
 
+static bool isPunctuationKey(PlatformKey key) {
+    return key >= PlatformKey::KEY_ADD && key <= PlatformKey::KEY_TILDE;
+}
+
 bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
     if (event->key == PlatformKey::KEY_RETURN) {
         if (!event->isAutoRepeat)
@@ -54,6 +58,8 @@ bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
     } else if (char c = charForKey(event)) {
         if (std::ssize(edited) < _maxLength && (!_digitsOnly || std::isdigit(c)))
             edited.push_back(c);
+    } else if (isPunctuationKey(event->key)) {
+        return true;
     } else if (event->key == PlatformKey::KEY_ESCAPE || gui()->keyLookup()->isNavigationKey(NAVIGATION_CANCEL, event->key)) {
         if (!event->isAutoRepeat)
             _cancelled.emit(); // Can destroy the widget.
