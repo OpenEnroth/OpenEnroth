@@ -542,7 +542,7 @@ enum GLOBAL_LOCALIZ_INDEX
 
     LOCSTR_TROUBLE_LOAD = 63, //"Might and Magic VII is having trouble loading
 files.
-                             // Please re-install to fix this problem. Note:
+                              // Please re-install to fix this problem. Note:
 Re-installing will not destroy your save games." LOCSTR_DETAIL_TOGGLE = 64,
 //"Detail Toggle"
 
