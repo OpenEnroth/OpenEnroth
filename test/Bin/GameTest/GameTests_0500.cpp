@@ -1174,7 +1174,7 @@ GAME_TEST(Issues, Issue815) {
 
     EXPECT_EQ(statusTape.count("+25 Intellect and Personality (Temporary)"), 2); // The first drink of each day pays.
     EXPECT_CONTAINS(statusTape, "Refreshing!"); // The second drink on the first day is refused.
-    EXPECT_EQ(intellectTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0})); // Waiting doesn't take the bonus away, only resting does.
+    EXPECT_EQ(intellectTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0})); // Waiting until dawn doesn't take the bonus away, resting would.
     EXPECT_EQ(personalityTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0}));
 }
 
