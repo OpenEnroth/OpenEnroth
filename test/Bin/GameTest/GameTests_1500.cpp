@@ -82,10 +82,21 @@ GAME_TEST(Issues, Issue1502) {
 }
 
 GAME_TEST(Issues, Issue1503) {
-    // Can start new game without 4 skills selected
-    test.playTraceFromTestData("issue_1503.mm7", "issue_1503.json");
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
+    // A new game could be started with fewer than 4 skills selected for a character.
+    auto screenTape = tapes.screen();
+    auto messagesTape = tapes.messageBoxes();
+    test.startTaping();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    game.pressGuiButton("PartyCreation_RemoveSkill4_0");
+    game.tick();
+    game.pressGuiButton("PartyCreation_RemoveSkill3_0");
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.tick(2); // A new game starts on the frame after the click.
     EXPECT_FALSE(PlayerCreation_Choose4Skills());
+    EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION)); // Still in party creation.
 }
 
 GAME_TEST(Issues, Issue1510) {
