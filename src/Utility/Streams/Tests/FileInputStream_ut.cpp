@@ -3,6 +3,7 @@
 #endif
 
 #include <cstdlib>
+#include <limits>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"
@@ -201,6 +202,19 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
     FileOutputStream(tmpfile).write(data.substr(0, 10));
     EXPECT_EQ(in.skip(50), 10);
     EXPECT_EQ(in.position(), 10);
+    EXPECT_EQ(in.readAll(), "");
+}
+
+UNIT_TEST(FileInputStream, LargeSkipOfMaxSize) {
+    // A skip so large that adding it to the position overflows should stop at the end of the file.
+    Path tmpfile = Path("tmp_largeskip_max_size_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write(alphabetTestData(100));
+
+    FileInputStream in(tmpfile, 4);
+    EXPECT_EQ(in.skip(10), 10);
+    EXPECT_EQ(in.skip(std::numeric_limits<size_t>::max()), 90);
+    EXPECT_EQ(in.position(), 100);
     EXPECT_EQ(in.readAll(), "");
 }
 
