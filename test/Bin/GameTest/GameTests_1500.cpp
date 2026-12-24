@@ -669,14 +669,23 @@ GAME_TEST(Issues, Issue1716) {
 }
 
 GAME_TEST(Issues, Issue1717) {
-    // Immolation incorrect damage message.
+    // When Immolation burned a monster, the status bar said that the first character had shot it.
     auto statusBar = tapes.statusBar();
-    auto immoBuff = tapes.custom([]() { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].Active(); });
-    test.playTraceFromTestData("issue_1717.mm7", "issue_1717.json");
+    auto immoBuff = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].Active(); });
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TITAN_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    auto hpTape = actorTapes.hp(titanId);
+    game.castSpell(3, SPELL_FIRE_IMMOLATION);
+    game.tick(100); // Immolation burns once in five minutes.
     EXPECT_EQ(immoBuff, tape(false, true));
     EXPECT_EQ(pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster, 3);
+    EXPECT_LT(hpTape.delta(), 0);
 
-    std::regex regex("Immolation deals [0-9]+ damage to [0-9]+ target\\(s\\)");
+    std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
     EXPECT_CONTAINS(statusBar, [&](const std::string &message) { return std::regex_match(message, regex); });
 }
 
