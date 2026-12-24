@@ -1001,8 +1001,25 @@ GAME_TEST(Issues, Issue491) {
 }
 
 GAME_TEST(Issues, Issue492) {
-    // Check that spells that target all visible actors work.
-    auto experienceTape = charTapes.experiences();
-    test.playTraceFromTestData("issue_492.mm7", "issue_492.json");
-    EXPECT_EQ(experienceTape.frontBack(), tape({279, 311, 266, 260}, {287, 319, 274, 268}));
+    // Souldrinker cast from the spellbook didn't affect any of the monsters in sight.
+    auto experiencesTape = charTapes.experiences();
+    auto hpsTape = charTapes.hps();
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 1;
+    int leftId = game.spawnMonster(pParty->pos + Vec3f(-200, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    int rightId = game.spawnMonster(pParty->pos + Vec3f(200, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    int behindId = game.spawnMonster(pParty->pos - Vec3f(0, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    auto actorHpsTape = actorTapes.hps({leftId, rightId, behindId});
+    test.startTaping();
+    game.castSpell(3, SPELL_DARK_SOULDRINKER);
+    game.tick();
+    EXPECT_LT(actorHpsTape.slice(0).delta(), 0);
+    EXPECT_LT(actorHpsTape.slice(1).delta(), 0);
+    EXPECT_EQ(actorHpsTape.slice(2).delta(), 0); // Out of sight.
+    for (int i = 0; i < 4; i++)
+        EXPECT_EQ(experiencesTape.slice(i).delta(), 4);
+    EXPECT_EQ(hpsTape, tape({1, 1, 1, 1}, {45, 39, 35, 22})); // The party drinks the souls and is back at full health.
 }
