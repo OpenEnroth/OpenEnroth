@@ -10,16 +10,16 @@ class GUIWindow_MercenaryGuild : public GUIWindow_House {
     explicit GUIWindow_MercenaryGuild(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_MercenaryGuild() {}
 
+ protected:
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+
     /**
      * @offset 0x4B6478
      *
      * @brief Mercenary guild in MM6.
      */
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-
- protected:
-    [[nodiscard]] virtual bool showsProprietorTopics() const override;
 
  private:
     /**

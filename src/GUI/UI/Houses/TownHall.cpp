@@ -2,49 +2,43 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstdlib>
 #include <optional>
 #include <vector>
 #include <string>
 
 #include "Engine/Objects/Monsters.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Party.h"
-#include "Engine/mm7_data.h"
-#include "Engine/Engine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIFont.h"
 #include "GUI/UI/UIHouses.h"
 
 #include "Engine/Random/Random.h"
 
-#include "Engine/AssetsManager.h"
+
+void GUIWindow_TownHall::buildPage(HousePage *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
+    } else if (page->dialogue() == DIALOGUE_TOWNHALL_PAY_FINE) {
+        page->addText([] { return fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
+        addAmount(page);
+    } else if (page->dialogue() != DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
+        GUIWindow_House::buildPage(page);
+        return;
+    }
+    page->addText([] { return fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine); }, colorTable.PaleCanary);
+}
 
 std::optional<std::string> GUIWindow_TownHall::proprietorTopicText(DialogueId topic) const {
-    return localization->str(topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT ? LSTR_BOUNTY_HUNT : LSTR_PAY_FINE);
+    if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
+        return localization->str(LSTR_BOUNTY_HUNT);
+    return pParty->uFine ? std::optional<std::string>(localization->str(LSTR_PAY_FINE)) : std::nullopt;
 }
 
-void GUIWindow_TownHall::mainDialogue() {
-    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
-    layOutTopics(colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
-}
-
-void GUIWindow_TownHall::bountyHuntDialogue() {
-    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
-
-    showSpokenText(bountyHuntingText());
-}
-
-void GUIWindow_TownHall::payFineDialogue() {
-    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
-
-    if (!isAskingAmount())
-        return;
-    showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+std::string GUIWindow_TownHall::spokenText() const {
+    return currentDialogue() == DIALOGUE_TOWNHALL_BOUNTY_HUNT ? bountyHuntingText() : GUIWindow_House::spokenText();
 }
 
 void GUIWindow_TownHall::payFine(int amount) {
@@ -64,43 +58,10 @@ void GUIWindow_TownHall::payFine(int amount) {
         pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
 }
 
-void GUIWindow_TownHall::houseSpecificDialogue() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        mainDialogue();
-        break;
-      case DIALOGUE_TOWNHALL_BOUNTY_HUNT:
-        bountyHuntDialogue();
-        break;
-      case DIALOGUE_TOWNHALL_PAY_FINE:
-        payFineDialogue();
-        break;
-      default:
-        break;
-    }
-}
-
 TopicResult GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
-    TopicResult result = GUIWindow_House::houseDialogueOptionSelected(option);
-    if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
+    if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         bountyHuntingDialogueOptionClicked();
-    } else if (option == DIALOGUE_TOWNHALL_PAY_FINE) {
-        askAmount();
-    }
-    return result;
-}
-
-std::vector<DialogueId> GUIWindow_TownHall::listDialogueOptions() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        if (pParty->uFine) {
-            return {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE};
-        } else {
-            return {DIALOGUE_TOWNHALL_BOUNTY_HUNT};
-        }
-      default:
-        return {};
-    }
+    return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
 void GUIWindow_TownHall::amountEntered(int amount) {
@@ -150,7 +111,7 @@ void GUIWindow_TownHall::bountyHuntingDialogueOptionClicked() {
     }
 }
 
-std::string GUIWindow_TownHall::bountyHuntingText() {
+std::string GUIWindow_TownHall::bountyHuntingText() const {
     assert(!_bountyHuntText.empty());
 
     // This happens when you claim a bounty and revisit the town hall the same month.

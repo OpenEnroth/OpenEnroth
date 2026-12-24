@@ -38,8 +38,6 @@ extern std::array<int, 6> teleportYaw;
 
 extern std::array<float, 10> flt_4E4A80;
 
-extern std::array<std::array<int, 6>, 6> pNPCPortraits_x;  // 004E5E50
-extern std::array<std::array<int, 6>, 6> pNPCPortraits_y;  // 004E5EE0
 extern std::array<const char *, 11> pHouse_ExitPictures;
 extern char _4E94D0_light_type;
 extern char _4E94D2_light_type;

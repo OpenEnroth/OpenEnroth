@@ -1,32 +1,29 @@
 #include "Bank.h"
 
 #include <cassert>
-#include <cstdlib>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "GUI/GUIFont.h"
-
-#include "Engine/AssetsManager.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
-#include "Engine/Engine.h"
 
 std::optional<std::string> GUIWindow_Bank::proprietorTopicText(DialogueId topic) const {
     return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
 }
 
-void GUIWindow_Bank::mainDialogue() {
-    showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-    layOutTopics(colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
-}
-
-void GUIWindow_Bank::amountDialogue() {
-    showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-    if (!isAskingAmount())
+void GUIWindow_Bank::buildPage(HousePage *page) {
+    DialogueId dialogue = page->dialogue();
+    if (dialogue == DIALOGUE_MAIN) {
+        addTopics(page, {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
+    } else if (dialogue == DIALOGUE_BANK_PUT_GOLD || dialogue == DIALOGUE_BANK_GET_GOLD) {
+        page->addText([this, dialogue] { return fmt::format("{}\n{}", *proprietorTopicText(dialogue), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
+        addAmount(page);
+    } else {
+        GUIWindow_House::buildPage(page);
         return;
-    showColumnLine(146, fmt::format("{}\n{}", *proprietorTopicText(_currentDialogue), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+    }
+    page->addText([] { return fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank); }, colorTable.PaleCanary);
 }
 
 void GUIWindow_Bank::deposit(int amount) {
@@ -59,43 +56,13 @@ void GUIWindow_Bank::withdraw(int amount) {
     _transactionPerformed = true;
 }
 
-TopicResult GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
-    TopicResult result = GUIWindow_House::houseDialogueOptionSelected(option);
-    if (option == DIALOGUE_BANK_PUT_GOLD || option == DIALOGUE_BANK_GET_GOLD)
-        askAmount();
-    return result;
-}
-
-void GUIWindow_Bank::houseSpecificDialogue() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        mainDialogue();
-        break;
-      case DIALOGUE_BANK_PUT_GOLD:
-      case DIALOGUE_BANK_GET_GOLD:
-        amountDialogue();
-        break;
-      default:
-        break;
-    }
-}
-
-std::vector<DialogueId> GUIWindow_Bank::listDialogueOptions() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        return {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD};
-      default:
-        return {};
-    }
-}
-
 void GUIWindow_Bank::playHouseGoodbyeSpeech() {
     if (_transactionPerformed)
         playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
 }
 
 void GUIWindow_Bank::amountEntered(int amount) {
-    if (_currentDialogue == DIALOGUE_BANK_PUT_GOLD) {
+    if (currentDialogue() == DIALOGUE_BANK_PUT_GOLD) {
         deposit(amount);
     } else {
         withdraw(amount);

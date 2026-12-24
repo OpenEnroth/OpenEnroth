@@ -1,6 +1,5 @@
 #include "DialogueOptionList.h"
 
-#include <algorithm>
 #include <memory>
 #include <optional>
 #include <string>
@@ -14,17 +13,21 @@
 #include "GUI/UI/Popups/SkillPopup.h"
 
 
-static constexpr int TEXT_X = 16;
-static constexpr int TEXT_WIDTH = 144;
-static constexpr int BODY_TOP = 138;
-static constexpr int BODY_HEIGHT = 174;
-static constexpr int MAX_SPACING = 32;
+static constexpr int TEXT_MARGIN = 3; // Of an option's button above and below its text.
+static constexpr int MAX_SPACE = 32; // Between two spread options.
 
-DialogueOptionList::DialogueOptionList() {
-    setFixedSize({172, 352});
+DialogueOptionList::DialogueOptionList(DialogueOptionSpacing spacing) : _spacing(spacing) {
+    grid()->setColumn(0, {.stretch = 1});
+    currentIndexChanged().connect(this, &DialogueOptionList::updateColors);
 }
 
 DialogueOptionList::~DialogueOptionList() = default;
+
+void DialogueOptionList::setColors(Color color, Color currentColor) {
+    _color = color;
+    _currentColor = currentColor;
+    updateColors();
+}
 
 void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
     setCount(std::ssize(topics));
@@ -36,12 +39,14 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
         option.topic = topics[i];
         option.label.setFont(assets->pFontArrus.get());
         option.label.setWordWrap(true);
-        option.label.setFixedWidth(TEXT_WIDTH);
         option.label.setAlignment(LABEL_ALIGN_CENTER);
-        addChild(&option.button, {TEXT_X, 0});
+        option.label.layoutBox()->setMargins({0, TEXT_MARGIN, 0, TEXT_MARGIN});
+        addChild(&option.button, 2 * i + 1, 0);
         setItemButton(i, &option.button);
-        addChild(&option.label, {TEXT_X, 0});
+        addChild(&option.label, 2 * i + 1, 0);
     }
+    updateRows();
+    updateColors();
 }
 
 void DialogueOptionList::setTexts(const std::vector<std::optional<std::string>> &texts) {
@@ -50,14 +55,12 @@ void DialogueOptionList::setTexts(const std::vector<std::optional<std::string>> 
         Option &option = *_options[i];
         option.shown = texts[i].has_value();
         option.label.setText(texts[i].value_or(""));
+        option.button.setHint(_textAsHint ? option.label.text() : std::string());
         option.button.setVisible(option.shown);
         option.label.setVisible(option.shown);
         setItemEnabled(i, !option.label.text().empty());
     }
-}
-
-bool DialogueOptionList::hasShownOptions() const {
-    return std::ranges::any_of(_options, [](const auto &option) { return option->shown; });
+    updateRows();
 }
 
 std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) {
@@ -77,49 +80,30 @@ std::optional<PopupSubject> DialogueOptionList::popupSubjectAt(Pointi point) {
     return skillSubject(pParty->activeCharacterIndex(), skill);
 }
 
-void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOptionSpacing spacing, int topShift) {
-    GUIFont *font = assets->pFontArrus.get();
+void DialogueOptionList::updateRows() {
+    LayoutTrack none = {.maxSize = 0};
+    LayoutTrack outside = none; // Above the first shown option and below the last one.
+    LayoutTrack between = none;
+    if (_spacing == DIALOGUE_OPTIONS_SPREAD) {
+        outside = {.stretch = 1}; // The options get the same share of the height each, with their texts in the middle.
+        between = {.maxSize = MAX_SPACE, .stretch = 2};
+    } else {
+        int space = assets->pFontArrus->GetHeight() - 3 - 2 * TEXT_MARGIN;
+        between = {.minSize = space, .maxSize = space};
+    }
 
-    int allTextHeight = 0;
-    int shownCount = 0;
+    bool isFirst = true;
     for (int i = 0; i < count(); i++) {
-        if (!_options[i]->shown)
-            continue;
-        allTextHeight += font->CalcTextHeight(_options[i]->label.text(), TEXT_WIDTH, 0);
-        shownCount++;
+        bool shown = _options[i]->shown;
+        grid()->setRow(2 * i, !shown ? none : isFirst ? outside : between);
+        isFirst = isFirst && !shown;
     }
+    grid()->setRow(2 * count(), outside);
+    for (int row = 2 * count() + 1; row < grid()->rowCount(); row++)
+        grid()->setRow(row, {}); // Of the options before `setOptions()`.
+}
 
-    // Spread options keep vanilla's gap where the box has room for it, and the block they make is centered in the box.
-    int y = topShift;
-    int gap = 0;
-    if (spacing == DIALOGUE_OPTIONS_SPREAD) {
-        int boxHeight = BODY_HEIGHT - topShift;
-        int between = style.gap - 1; // Between an option's text and the next option, besides the gap.
-        gap = std::min(MAX_SPACING, (boxHeight - allTextHeight) / std::max(shownCount, 1));
-        if (shownCount > 1)
-            gap = std::min(gap, (boxHeight - allTextHeight) / (shownCount - 1) - between); // So that the block fits.
-        gap = std::max(gap, 0);
-        int blockHeight = allTextHeight + (shownCount - 1) * (gap + between);
-        y = BODY_TOP + topShift + (boxHeight - blockHeight) / 2;
-    }
-
-    for (int i = 0; i < count(); i++) {
-        Option &option = *_options[i];
-        if (!option.shown)
-            continue;
-
-        const std::string &text = option.label.text();
-        int textHeight = font->CalcTextHeight(text, TEXT_WIDTH, 0);
-        option.button.setFixedSize({TEXT_WIDTH, textHeight + style.buttonMargin});
-        moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
-        option.button.setHint(style.textAsHint ? text : std::string());
-        option.label.setColor(i == currentIndex() ? style.currentColor : style.color);
-        moveChild(&option.label, {TEXT_X, y});
-
-        if (spacing == DIALOGUE_OPTIONS_DENSE) {
-            y += font->GetHeight() - 3 + textHeight;
-        } else {
-            y += textHeight - 1 + style.gap + gap;
-        }
-    }
+void DialogueOptionList::updateColors() {
+    for (int i = 0; i < _options.size(); i++)
+        _options[i]->label.setColor(i == currentIndex() ? _currentColor : _color);
 }

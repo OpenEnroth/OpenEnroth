@@ -187,6 +187,13 @@ struct ArcomageGame {
      */
     static void escapeGame();
 
+    /**
+     * Gives the choice of the card to the mouse, and lights the card under it.
+     *
+     * @param position                  Where the mouse is, on the 640x480 board or outside of it.
+     */
+    static void moveMouse(Pointi position);
+
     static void selectCardToLeft();
     static void selectCardToRight();
 

@@ -12,20 +12,16 @@ class GUIWindow_Bank : public GUIWindow_House {
     explicit GUIWindow_Bank(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_Bank() {}
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void playHouseGoodbyeSpeech() override;
-
  protected:
-    [[nodiscard]] virtual bool showsProprietorTopics() const override {
-        return true;
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override {
+        return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual void amountEntered(int amount) override;
+    virtual void playHouseGoodbyeSpeech() override;
 
-    void mainDialogue();
-    void amountDialogue();
+ private:
     void deposit(int amount);
     void withdraw(int amount);
 };

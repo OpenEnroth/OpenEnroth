@@ -12,22 +12,17 @@ class GUIWindow_Tavern : public GUIWindow_House {
     explicit GUIWindow_Tavern(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_Tavern() {}
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void updateDialogueOnEscape() override;
-
  protected:
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    [[nodiscard]] virtual std::string spokenText() const override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
-    void mainDialogue();
-    void arcomageRulesDialogue();
-    void arcomageVictoryCondDialogue();
-    void arcomageResultDialogue();
-
+ private:
     /**
      * Rents a room, which leads to the rest screen, if the party can pay.
      *

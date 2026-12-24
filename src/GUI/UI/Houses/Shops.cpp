@@ -1,6 +1,5 @@
 #include "Shops.h"
 
-#include <cstdlib>
 #include <algorithm>
 #include <string>
 #include <array>
@@ -8,7 +7,6 @@
 #include <memory>
 
 #include "Engine/Engine.h"
-#include "Engine/EngineIocContainer.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
@@ -30,6 +28,8 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Popups/ItemPopup.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
@@ -251,9 +251,10 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
 
 GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
     _inventory.grid()->clicked().connect(this, &GUIWindow_Shop::houseScreenClick);
+    _shelves.setVisible(false);
+    _inventory.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
     scene()->addChild(&_inventory, {0, 0});
-    hideSceneContent();
     _throwOutTimer.timeout().connect(this, &GUIWindow_Shop::goBack);
 }
 
@@ -285,74 +286,34 @@ TopicResult GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
     return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
-void GUIWindow_Shop::houseSpecificDialogue() {
-    switch (_currentDialogue) {
+void GUIWindow_Shop::buildPage(HousePage *page) {
+    switch (page->dialogue()) {
       case DIALOGUE_MAIN:
-        mainDialogue();
-        break;
-      case DIALOGUE_SHOP_BUY_STANDARD:
-        shopWaresDialogue(false);
-        break;
-      case DIALOGUE_SHOP_BUY_SPECIAL:
-        shopWaresDialogue(true);
+        if (listShopLearnableSkills().empty()) { // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
+            addTopics(page, {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT}, colorTable.Sunflower);
+        } else {
+            addTopics(page, {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
+        }
         break;
       case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
-        displayEquipmentDialogue();
-        break;
-      case DIALOGUE_SHOP_SELL:
-        sellDialogue();
-        break;
-      case DIALOGUE_SHOP_IDENTIFY:
-        identifyDialogue();
-        break;
-      case DIALOGUE_SHOP_REPAIR:
-        repairDialogue();
+        addTopics(page, listItemServices(), colorTable.Sunflower);
         break;
       case DIALOGUE_LEARN_SKILLS:
-        learnSkillsDialogue(colorTable.Sunflower);
+        addSkills(page, listShopLearnableSkills(), colorTable.Sunflower);
         break;
       default:
+        GUIWindow_House::buildPage(page);
         break;
     }
-}
-
-std::vector<DialogueId> GUIWindow_Shop::listDialogueOptions() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        if (listShopLearnableSkills().empty()) // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
-            return {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT};
-        return {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT, DIALOGUE_LEARN_SKILLS};
-      case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
-        return {DIALOGUE_SHOP_SELL, DIALOGUE_SHOP_IDENTIFY, DIALOGUE_SHOP_REPAIR};
-      case DIALOGUE_LEARN_SKILLS:
-        return listShopLearnableSkills();
-      default:
-        return {};
-    }
-}
-
-void GUIWindow_Shop::updateDialogueOnEscape() {
-    if (_currentDialogue == DIALOGUE_SHOP_SELL || _currentDialogue == DIALOGUE_SHOP_IDENTIFY || _currentDialogue == DIALOGUE_SHOP_REPAIR) {
-        setCurrentDialogue(DIALOGUE_SHOP_DISPLAY_EQUIPMENT);
-        return;
-    }
-    if (_currentDialogue == DIALOGUE_MAIN) {
-        setCurrentDialogue(DIALOGUE_NULL);
-        return;
-    }
-    setCurrentDialogue(DIALOGUE_MAIN);
 }
 
 void GUIWindow_Shop::houseScreenClick() {
-    if (current_screen_type == SCREEN_SHOP_INVENTORY)
-        return; // The character screen over the shop takes the clicks.
-
-    if (!checkIfPlayerCanInteract()) {
+    if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
 
-    switch (_currentDialogue) {
+    switch (currentDialogue()) {
         case DIALOGUE_SHOP_DISPLAY_EQUIPMENT: {
             setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The equipment view counts as the character screen's inventory page.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
@@ -449,7 +410,7 @@ void GUIWindow_Shop::houseScreenClick() {
             int slot = _shelves.itemAt(mouse->position());
             if (slot < 0)
                 return;
-            Item *boughtItem = shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL);
+            Item *boughtItem = shopItem(slot);
 
             float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
             int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
@@ -522,10 +483,8 @@ void GUIWindow_Shop::playHouseGoodbyeSpeech() {
 }
 
 std::optional<PopupSubject> GUIWindow_Shop::popupSubjectAt(Pointi point) {
-    if (_currentDialogue != DIALOGUE_SHOP_BUY_STANDARD && _currentDialogue != DIALOGUE_SHOP_BUY_SPECIAL)
-        return std::nullopt;
     int slot = _shelves.itemAt(point);
-    return slot >= 0 ? itemSubject(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL)) : std::nullopt;
+    return slot >= 0 ? itemSubject(shopItem(slot)) : std::nullopt;
 }
 
 void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
@@ -558,8 +517,23 @@ void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { 
         loc.reputation = 10000;
 }
 
-bool GUIWindow_Shop::showsProprietorTopics() const {
-    return _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || GUIWindow_House::showsProprietorTopics();
+std::optional<HouseNotice> GUIWindow_Shop::proprietorNotice(const HousePage &page) const {
+    if (page.dialogue() == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
+        return std::nullopt;
+    if (std::optional<HouseNotice> result = GUIWindow_House::proprietorNotice(page))
+        return result;
+
+    switch (page.dialogue()) {
+      case DIALOGUE_SHOP_BUY_STANDARD:
+      case DIALOGUE_SHOP_BUY_SPECIAL:
+        return waresNotice();
+      case DIALOGUE_SHOP_SELL:
+      case DIALOGUE_SHOP_IDENTIFY:
+      case DIALOGUE_SHOP_REPAIR:
+        return serviceNotice();
+      default:
+        return std::nullopt;
+    }
 }
 
 std::optional<std::string> GUIWindow_Shop::proprietorTopicText(DialogueId topic) const {
@@ -581,25 +555,50 @@ std::optional<std::string> GUIWindow_Shop::proprietorTopicText(DialogueId topic)
     }
 }
 
-void GUIWindow_Shop::hideSceneContent() {
-    _shelves.setVisible(false);
-    _shelves.clear();
-    _inventory.setVisible(false);
+/**
+ * @param topic                         Topic that shows the shop's wares or the active character's items.
+ * @return                              What the status bar asks for on the topic's page, or none.
+ */
+static std::optional<LstrId> promptForTopic(DialogueId topic) {
+    switch (topic) {
+      case DIALOGUE_SHOP_BUY_STANDARD:
+      case DIALOGUE_SHOP_BUY_SPECIAL:
+        return isStealingModeActive() ? LSTR_STEAL_ITEM : LSTR_SELECT_THE_ITEM_TO_BUY;
+      case DIALOGUE_SHOP_SELL:
+        return LSTR_SELECT_THE_ITEM_TO_SELL;
+      case DIALOGUE_SHOP_IDENTIFY:
+        return LSTR_SELECT_THE_ITEM_TO_IDENTIFY;
+      case DIALOGUE_SHOP_REPAIR:
+        return LSTR_SELECT_THE_ITEM_TO_REPAIR;
+      default:
+        return std::nullopt;
+    }
+}
+
+void GUIWindow_Shop::updateWidgets() {
+    DialogueId dialogue = gui()->isLive(page()) ? currentDialogue() : DIALOGUE_NULL; // The character screen can be over the wares.
+    _shelves.setVisible(dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL);
+    if (_shelves.isVisible()) {
+        for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++) {
+            bool isSold = shopItem(slot)->itemId == ITEM_NULL;
+            _shelves.setItem(slot, isSold ? nullptr : shop_ui_items_in_store[slot], isSold ? Pointi() : shelfPosition(slot));
+        }
+    }
+
+    _inventory.setVisible(dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || dialogue == DIALOGUE_SHOP_SELL ||
+                          dialogue == DIALOGUE_SHOP_IDENTIFY || dialogue == DIALOGUE_SHOP_REPAIR);
+    if (_inventory.isVisible())
+        _inventory.setInventory(&pParty->activeCharacter().inventory);
+
+    if (canCharacterAct())
+        if (std::optional<LstrId> prompt = promptForTopic(dialogue))
+            engine->_statusBar->setForced(localization->str(*prompt), colorTable.White);
+    GUIWindow_House::updateWidgets();
 }
 
 void GUIWindow_Shop::fitView(Sizei viewSize) {
     _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
     setCoveringScene(_inventory.isVisible() ? std::optional(_inventory.artSize()) : std::nullopt);
-}
-
-void GUIWindow_Shop::mainDialogue() {
-    if (checkIfPlayerCanInteract())
-        layOutTopics(colorTable.Sunflower);
-}
-
-void GUIWindow_Shop::displayEquipmentDialogue() {
-    showInventory();
-    layOutTopics(colorTable.Sunflower);
 }
 
 Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {
@@ -740,106 +739,48 @@ std::vector<DialogueId> GUIWindow_AlchemyShop::listShopLearnableSkills() {
     return {DIALOGUE_LEARN_ALCHEMY, DIALOGUE_LEARN_MONSTER_ID};
 }
 
-void GUIWindow_Shop::sellDialogue() {
-    showInventory();
+std::optional<HouseNotice> GUIWindow_Shop::serviceNotice() const {
+    InventoryEntry entry = inventoryEntryUnderMouse();
+    if (!entry)
+        return std::nullopt;
 
-    if (checkIfPlayerCanInteract()) {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_SELL), colorTable.White);
-
-        if (InventoryEntry entry = inventoryEntryUnderMouse()) {
-            MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(entry.get(), buildingType(), houseId(), SHOP_SCREEN_SELL);
-            std::string str = BuildDialogueString(pMerchantsSellPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, entry.get(), houseId(), SHOP_SCREEN_SELL);
-            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
-        }
+    Item *item = entry.get();
+    auto say = [&](std::string_view phrase, ShopScreen screen) {
+        return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), screen), colorTable.White);
+    };
+    auto phraseFor = [&](ShopScreen screen) {
+        return pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), screen);
+    };
+    switch (currentDialogue()) {
+      case DIALOGUE_SHOP_SELL:
+        return say(pMerchantsSellPhrases[phraseFor(SHOP_SCREEN_SELL)], SHOP_SCREEN_SELL);
+      case DIALOGUE_SHOP_IDENTIFY:
+        return say(item->IsIdentified() ? "%24" : pMerchantsIdentifyPhrases[phraseFor(SHOP_SCREEN_IDENTIFY)], SHOP_SCREEN_IDENTIFY);
+      case DIALOGUE_SHOP_REPAIR:
+        return item->flags & ITEM_BROKEN ? std::optional(say(pMerchantsRepairPhrases[phraseFor(SHOP_SCREEN_REPAIR)], SHOP_SCREEN_REPAIR)) : std::nullopt;
+      default:
+        return std::nullopt;
     }
 }
 
-void GUIWindow_Shop::identifyDialogue() {
-    showInventory();
-
-    if (checkIfPlayerCanInteract()) {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_IDENTIFY), colorTable.White);
-
-        if (InventoryEntry entry = inventoryEntryUnderMouse()) {
-            Item *item = entry.get();
-
-            std::string str;
-            if (!item->IsIdentified()) {
-                MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_IDENTIFY);
-                str = BuildDialogueString(pMerchantsIdentifyPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
-            } else {
-                str = BuildDialogueString("%24", pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
-            }
-            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
-        }
-    }
-}
-
-void GUIWindow_Shop::repairDialogue() {
-    showInventory();
-
-    if (checkIfPlayerCanInteract()) {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_REPAIR), colorTable.White);
-
-        InventoryEntry entry = inventoryEntryUnderMouse();
-        if (entry && (entry->flags & ITEM_BROKEN)) {
-            Item *item = entry.get();
-            MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_REPAIR);
-            std::string str = BuildDialogueString(pMerchantsRepairPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_REPAIR);
-            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
-        }
-    }
-}
-
-std::vector<DialogueId> GUIWindow_AlchemyShop::listDialogueOptions() {
-    if (_currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
-        return {DIALOGUE_SHOP_SELL, DIALOGUE_SHOP_IDENTIFY};
-    return GUIWindow_Shop::listDialogueOptions();
-}
-
-void GUIWindow_Shop::shopWaresDialogue(bool isSpecial) {
-    _shelves.setVisible(true);
-    int itemCount = 0;
-    for (int i = 0; i < itemAmountInShop[buildingType()]; ++i) {
-        if (shopItem(i, isSpecial)->itemId != ITEM_NULL) {
-            _shelves.showItem(i, shop_ui_items_in_store[i], shelfPosition(i));
-            ++itemCount;
-        }
-    }
-
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    if (isStealingModeActive()) {
-        engine->_statusBar->setForced(localization->str(LSTR_STEAL_ITEM), colorTable.White);
-    } else {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
-    }
-
-    if (!itemCount) {
+std::optional<HouseNotice> GUIWindow_Shop::waresNotice() const {
+    bool isSoldOut = true;
+    for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++)
+        isSoldOut = isSoldOut && shopItem(slot)->itemId == ITEM_NULL;
+    if (isSoldOut) {
         Duration untilRestock = pParty->PartyTimes.shopNextRefreshTime[houseId()] - pParty->GetPlayingTime();
-        showColumnMessage(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
-        return;
+        return HouseNotice(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
     }
 
     int slot = _shelves.itemAt(mouse->position());
     if (slot < 0)
-        return;
+        return std::nullopt;
 
-    Item *item = shopItem(slot, isSpecial);
-    std::string str;
-    if (!isStealingModeActive()) {
-        MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_BUY);
-        str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
-    } else {
-        str = BuildDialogueString(localization->str(LSTR_STEAL_24), pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
-    }
-    showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
-}
-
-void GUIWindow_Shop::showInventory() {
-    _inventory.setVisible(true);
-    _inventory.setInventory(&pParty->activeCharacter().inventory);
+    Item *item = shopItem(slot);
+    std::string phrase = localization->str(LSTR_STEAL_24);
+    if (!isStealingModeActive())
+        phrase = pMerchantsBuyPhrases[pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_BUY)];
+    return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY), colorTable.White);
 }
 
 // Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
@@ -859,6 +800,6 @@ InventoryEntry GUIWindow_Shop::inventoryEntryUnderMouse() const {
     return _inventory.grid()->entryAt(mouse->position());
 }
 
-Item *GUIWindow_Shop::shopItem(int slot, bool isSpecial) const {
-    return isSpecial ? &pParty->specialItemsInShops[houseId()][slot] : &pParty->standartItemsInShops[houseId()][slot];
+Item *GUIWindow_Shop::shopItem(int slot) const {
+    return currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL ? &pParty->specialItemsInShops[houseId()][slot] : &pParty->standartItemsInShops[houseId()][slot];
 }

@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/GUIFont.h"
 
 #include "Engine/Localization.h"
 #include "Engine/PriceCalculator.h"
@@ -19,8 +18,10 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-bool GUIWindow_Temple::showsProprietorTopics() const {
-    return _currentDialogue == DIALOGUE_MAIN || GUIWindow_House::showsProprietorTopics(); // The temple also heals those who can't act.
+std::optional<HouseNotice> GUIWindow_Temple::proprietorNotice(const HousePage &page) const {
+    if (page.dialogue() == DIALOGUE_MAIN)
+        return std::nullopt; // The temple also heals those who can't act.
+    return GUIWindow_House::proprietorNotice(page);
 }
 
 std::optional<std::string> GUIWindow_Temple::proprietorTopicText(DialogueId topic) const {
@@ -107,27 +108,13 @@ TopicResult GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
     return TOPIC_ACTED;
 }
 
-void GUIWindow_Temple::houseSpecificDialogue() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        layOutTopics(colorTable.PaleCanary);
-        break;
-      case DIALOGUE_LEARN_SKILLS:
-        learnSkillsDialogue(colorTable.PaleCanary);
-        break;
-      default:
-        break;
-    }
-}
-
-std::vector<DialogueId> GUIWindow_Temple::listDialogueOptions() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        return {DIALOGUE_TEMPLE_HEAL, DIALOGUE_TEMPLE_DONATE, DIALOGUE_LEARN_SKILLS};
-      case DIALOGUE_LEARN_SKILLS:
-        return {DIALOGUE_LEARN_UNARMED, DIALOGUE_LEARN_DODGE, DIALOGUE_LEARN_MERCHANT};
-      default:
-        return {};
+void GUIWindow_Temple::buildPage(HousePage *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        addTopics(page, {DIALOGUE_TEMPLE_HEAL, DIALOGUE_TEMPLE_DONATE, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
+    } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
+        addSkills(page, {DIALOGUE_LEARN_UNARMED, DIALOGUE_LEARN_DODGE, DIALOGUE_LEARN_MERCHANT}, colorTable.PaleCanary);
+    } else {
+        GUIWindow_House::buildPage(page);
     }
 }
 

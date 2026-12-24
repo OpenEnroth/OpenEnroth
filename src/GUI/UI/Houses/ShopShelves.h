@@ -20,18 +20,11 @@ class ShopShelves : public CanvasPanel {
     virtual ~ShopShelves() override;
 
     /**
-     * Takes all items off the shelves.
-     */
-    void clear();
-
-    /**
-     * Puts an item on the shelves.
-     *
-     * @param slot                      Slot of the item in the shop.
-     * @param image                     Picture of the item.
+     * @param slot                      Slot in the shop.
+     * @param image                     Picture of the item in the slot, or null when it's empty.
      * @param position                  Top left corner of the picture where vanilla draws it on the 640x480 screen.
      */
-    void showItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position);
+    void setItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position);
 
     /**
      * @param point                     Point in window pixels.

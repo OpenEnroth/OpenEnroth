@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_HOUSES_SOURCES
+        HousePage.cpp
+        HouseSpeakers.cpp
         Tavern.cpp
         Temple.cpp
         Training.cpp
@@ -14,6 +16,8 @@ set(GUI_UI_HOUSES_SOURCES
         ShopShelves.cpp)
 
 set(GUI_UI_HOUSES_HEADERS
+        HousePage.h
+        HouseSpeakers.h
         Tavern.h
         Temple.h
         Training.h

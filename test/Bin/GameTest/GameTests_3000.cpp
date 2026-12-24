@@ -1009,7 +1009,7 @@ GAME_TEST(Prs, Pr3087s) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("NpcDialogue_Option0").topLeft(), Pointi(1608, 480)); // Over the text, in vanilla's box of topics moved down with the column's body.
+    EXPECT_EQ(game.guiWidgetRect("NpcDialogue_Option0").topLeft(), Pointi(1608, 496)); // In the middle of the room under the name.
     game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
@@ -2997,8 +2997,6 @@ GAME_TEST(Prs, Pr3087dc) {
     game.pressButton(BUTTON_RIGHT, towers);
     game.tick();
     game.moveMouse(card);
-    game.tick(); // The board lights the card, the game plays the card that was lit before.
-    game.moveMouse(card + Pointi(1, 0));
     game.tick();
     game.releaseButton(BUTTON_RIGHT, card);
     game.releaseButton(BUTTON_LEFT, card);
@@ -4015,12 +4013,12 @@ GAME_TEST(Prs, Pr3087ey) {
     game.startNewGame();
     test.startTaping();
     openArcomageTopicInHarmondale(game);
+    game.hoverGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick();
     game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
     game.tick();
-    for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) { // Down to Play.
-        game.pressAndReleaseKey(key);
-        game.tick();
-    }
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     game.moveMouse(162, 391); // The middle of the second card.
     game.tick();
@@ -5802,6 +5800,45 @@ GAME_TEST(Prs, Pr3087hq) {
     game.tick();
 
     EXPECT_EQ(boxTape.flatten(), tape(Recti(170, 140, 300, 80))); // Four lines of text.
+}
+
+GAME_TEST(Prs, Pr3087hr) {
+    // A click on the Arcomage board in the same frame as the move there should play the card under the mouse, not the
+    // one it was over before.
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    game.startNewGame();
+    playArcomageInHarmondale(game);
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
+    game.moveMouse({50, 391}); // The first card.
+    game.tick();
+    test.startTaping();
+    game.tick();
+    game.moveMouse({162, 391}); // The second card.
+    game.pressAndReleaseButton(BUTTON_LEFT, {162, 391});
+    game.tick();
+
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44}));
+}
+
+GAME_TEST(Prs, Pr3087hs) {
+    // Escape from a page of a shop should go back to the topic that opened it.
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of The Knight's Blade.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN,
+                            PlatformKey::KEY_ESCAPE}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option1", "HouseDialogue_Option2",
+                              "HouseDialogue_Option0", "HouseDialogue_Option1", "HouseDialogue_Option2"));
+    EXPECT_CONTAINS(textTape.flatten(), "Identify"); // On the page of Display Inventory.
 }
 
 GAME_TEST(Issues, Issue3130) {

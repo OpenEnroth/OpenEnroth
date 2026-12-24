@@ -9,10 +9,11 @@
 #include "Engine/PartyPlacement.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/HouseMovieView.h"
-#include "GUI/UI/NpcPortrait.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIHouseEnums.h"
+#include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
@@ -52,7 +53,7 @@ class GUIWindow_Transition : public GameScreenOverlay {
 
     /**
      * @param title                     Name of the place at the top of the column.
-     * @param text                      The question, centered in the column's text box.
+     * @param text                      The question, centered in the rest of the column.
      */
     void setTexts(std::string_view title, std::string_view text);
 
@@ -68,11 +69,9 @@ class GUIWindow_Transition : public GameScreenOverlay {
     virtual void cancel() = 0;
 
  private:
-    NpcPortrait _icon;
-    Label _title;
+    ColumnPage _question;
     Label _text;
-    Button _yes;
-    Button _no;
+    YesNoButtons _answers{"Transition"};
     Button _viewButton; // The 3D view, which says yes too.
     HouseMovieView _movie;
 };

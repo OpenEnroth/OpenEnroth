@@ -3,6 +3,7 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/ComposedPicture.h"
 #include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/StackPanel.h"
 
 #include "FoodAndGoldCounters.h"
 #include "MinimapIcons.h"
@@ -33,15 +34,6 @@ class ScreenColumn : public GridPanel {
     }
 
     /**
-     * @return                          Panel of vanilla's 352 pixels of the column in `top()`, moved down to stay
-     *                                  centered in a taller column. What vanilla put under the column's header goes
-     *                                  there, at vanilla's positions.
-     */
-    [[nodiscard]] CanvasPanel *body() {
-        return &_body;
-    }
-
-    /**
      * @return                          Panel at the bottom of the column, 128 art pixels high.
      */
     [[nodiscard]] CanvasPanel *bottom() {
@@ -51,8 +43,10 @@ class ScreenColumn : public GridPanel {
     /**
      * Shows the dark tablet of dialogues in the frame's window. The window and the tablet reach down to the bottom
      * panel then, while in a taller column without the tablet flagstones do.
+     *
+     * @return                          Panel over the tablet for the pages of the dialogue, see `ColumnPage`.
      */
-    void showTablet();
+    [[nodiscard]] StackPanel *showTablet();
 
     /**
      * Fits the panels to the size that the column is about to get.
@@ -68,7 +62,7 @@ class ScreenColumn : public GridPanel {
     ComposedPicture _bottomFrame;
     MinimapIcons _minimapIcons;
     CanvasPanel _top;
-    CanvasPanel _body;
+    StackPanel _pages;
     CanvasPanel _bottom;
     FoodAndGoldCounters _counters;
 };

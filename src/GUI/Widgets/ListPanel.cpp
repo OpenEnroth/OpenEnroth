@@ -38,7 +38,7 @@ void ListPanel::setCurrentIndex(int index) {
 }
 
 void ListPanel::setItemButton(int index, ListItemButton *button) {
-    assert(index >= 0 && index < count() && button->parent() == this);
+    assert(index >= 0 && index < count() && button->isInside(this));
     _buttons[index] = button;
 }
 

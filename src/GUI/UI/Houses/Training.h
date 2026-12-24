@@ -14,17 +14,15 @@ class GUIWindow_Training : public GUIWindow_House {
     explicit GUIWindow_Training(HouseId houseId);
     virtual ~GUIWindow_Training() {}
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-
  protected:
+    virtual void buildPage(HousePage *page) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
-    void mainDialogue();
+ private:
     void train();
 
  private:

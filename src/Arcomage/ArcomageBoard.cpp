@@ -17,7 +17,6 @@ void ArcomageBoard::paint(Renderer *renderer) {
 }
 
 void ArcomageBoard::click(PlatformMouseButton button) {
-    mouseControl = true;
     // only accept one input a frame
     if (pArcomageGame->_inputTaken)
         return;
@@ -31,20 +30,20 @@ void ArcomageBoard::click(PlatformMouseButton button) {
 
 bool ArcomageBoard::mousePressEvent(const PlatformMouseEvent *event) {
     _pressedButtons |= event->button;
+    ArcomageGame::moveMouse(boardArt().toArt(event->pos));
     click(event->button);
     return true;
 }
 
 bool ArcomageBoard::mouseReleaseEvent(const PlatformMouseEvent *event) {
     _pressedButtons &= ~PlatformMouseButtons(event->button);
-    mouseControl = true;
+    ArcomageGame::moveMouse(boardArt().toArt(event->pos));
     return true;
 }
 
 bool ArcomageBoard::mouseMoveEvent(const PlatformMouseEvent *event) {
     PlatformMouseButtons held = event->buttons & _pressedButtons; // A move clicks again with what's held since a press on the board.
-    mouseControl = true;
-    pArcomageGame->_mousePos = boardArt().toArt(event->pos);
+    ArcomageGame::moveMouse(boardArt().toArt(event->pos));
     if (held & BUTTON_LEFT)
         click(BUTTON_LEFT);
     if (held & BUTTON_RIGHT)

@@ -84,8 +84,7 @@ TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo
 }
 
 void TargetedSpellUI::escape() {
-    auto windows = std::ranges::subrange(std::next(std::ranges::find(lWindowList, this)), lWindowList.end());
-    GUIWindow *below = *std::ranges::find_if(windows, &GUIWindow::hasPage);
+    GUIWindow *below = *std::next(std::ranges::find(lWindowList, this));
     if (below != pPrimaryWindow.get()) {
         below->escape();
         return;

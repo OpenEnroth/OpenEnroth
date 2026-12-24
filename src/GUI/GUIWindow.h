@@ -69,8 +69,7 @@ inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f
  *
  * Resetting the `WindowPtr` that owns a window closes it, see `close()`. That is safe in the window's own handlers.
  *
- * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place. A
- * window without a page in the tree only adds widgets to another window, like a conversation in a house.
+ * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place.
  */
 class GUIWindow : public SignalEndpoint {
  public:
@@ -90,13 +89,6 @@ class GUIWindow : public SignalEndpoint {
 
     [[nodiscard]] const GridPanel *page() const {
         return &_page;
-    }
-
-    /**
-     * @return                          Whether the window's page is in the tree. A closed window's isn't.
-     */
-    [[nodiscard]] bool hasPage() const {
-        return _page.parent();
     }
 
     /**

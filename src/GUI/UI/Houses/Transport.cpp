@@ -7,10 +7,8 @@
 #include <vector>
 
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/GUIFont.h"
 
 #include "Engine/Data/HouseEnumFunctions.h"
-#include "Engine/AssetsManager.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/SaveLoad.h"
@@ -115,22 +113,14 @@ std::optional<std::string> GUIWindow_Transport::proprietorTopicText(DialogueId t
     return localization->format(LSTR_D_DAYS_TO_S, getTravelTimeTransportDays(routes[slot]), pMapTable->pInfos[route.uMapInfoID].name);
 }
 
-void GUIWindow_Transport::mainDialogue() {
-    assert(pParty->hasActiveCharacter());
-
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    int price = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
-    std::string travelCost = localization->format(LSTR_TRAVEL_COST_D_GOLD, price);
-    int startingOffset = assets->pFontArrus->CalcTextHeight(travelCost, SIDE_TEXT_BOX_WIDTH, 0) + (assets->pFontArrus->GetHeight() - 3) + 146;
-
-    if (dialogue()->options()->hasShownOptions()) {
-        showColumnLine(146, travelCost, colorTable.White);
-        layOutTopics(colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
-    } else {
-        showColumnMessage(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White, COLUMN_MESSAGE_REPLY);
-    }
+std::optional<HouseNotice> GUIWindow_Transport::proprietorNotice(const HousePage &page) const {
+    if (page.dialogue() != DIALOGUE_MAIN)
+        return std::nullopt;
+    if (std::optional<HouseNotice> result = GUIWindow_House::proprietorNotice(page))
+        return result;
+    if (!offersTopics(page))
+        return HouseNotice(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White);
+    return std::nullopt;
 }
 
 TopicResult GUIWindow_Transport::payForTrip(DialogueId topic) {
@@ -161,7 +151,7 @@ TopicResult GUIWindow_Transport::payForTrip(DialogueId topic) {
         }
 
         pParty->activeCharacter().playReaction(pSpeech);
-        setCurrentDialogue(topic);
+        openPage(topic);
         _paidRouteId = routeId;
         _departure.startOnce(Duration::fromRealtimeMilliseconds(houseSoundLengthMs(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL)));
         return TOPIC_OPENED;
@@ -187,34 +177,24 @@ void GUIWindow_Transport::depart() {
         pParty->_viewYaw = route.arrival_view_yaw;
     }
 
-    houseDialogueGoBackToTop();
+    goBackToFirstPage();
     goBack();
 }
 
-void GUIWindow_Transport::houseSpecificDialogue() {
-    assert(pParty->hasActiveCharacter());
-
-    if (_currentDialogue == DIALOGUE_MAIN)
-        mainDialogue();
-}
-
-void GUIWindow_Transport::updateDialogueOnEscape() {
-    if (_paidRouteId)
-        return; // The party has paid and can't go back to the menu.
-    GUIWindow_House::updateDialogueOnEscape();
+void GUIWindow_Transport::buildPage(HousePage *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        page->addText([this] {
+            return localization->format(LSTR_TRAVEL_COST_D_GOLD, PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
+        }, colorTable.White);
+        addTopics(page, {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4},
+                  colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
+    } else {
+        GUIWindow_House::buildPage(page);
+    }
 }
 
 TopicResult GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
     return payForTrip(option);
-}
-
-std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        return {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4};
-      default:
-        return {};
-    }
 }
 
 int GUIWindow_Transport::getTravelTimeTransportDays(int schedule_id) const {

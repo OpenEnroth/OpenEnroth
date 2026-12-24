@@ -82,39 +82,20 @@ void GUIWindow_Transition::updateWidgets() {
 
 void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint) {
-    column()->showTablet();
+    column()->showTablet()->addChild(&_question);
+    _question.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
+    _question.portraitButton()->setEnabled(true);
+    _text.setFont(assets->pFontCreate.get());
+    _text.setColor(colorTable.White);
+    _text.setWordWrap(true);
+    _text.setAlignment(LABEL_ALIGN_CENTER);
+    _question.content()->addChild(&_text, 0, 0);
 
-    _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
-    _icon.button()->setHint(okHint);
-    column()->top()->addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
-    for (Label *label : {&_title, &_text}) {
-        label->setFont(assets->pFontCreate.get());
-        label->setColor(colorTable.White);
-        label->setWordWrap(true);
-        label->setAlignment(LABEL_ALIGN_CENTER);
-    }
-    _title.setFixedWidth(126);
-    _text.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-    _text.setFixedHeight(212);
-    column()->top()->addChild(&_title, {25, 4});
-    column()->body()->addChild(&_text, {16, 101});
-
-    _no.setId("Transition_No");
-    _no.setActions({INPUT_ACTION_TRANSITION_NO});
-    _no.setHint(cancelHint);
-    _no.setFixedSize({75, 33});
-    _no.setImage(dialogue_ui_x_x_u, {0, 6});
-    _yes.setId("Transition_Yes");
-    _yes.setActions({INPUT_ACTION_TRANSITION_YES, INPUT_ACTION_INTERACT});
-    _yes.setHint(okHint);
-    _yes.setFixedSize({75, 33});
-    _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    column()->bottom()->addChild(&_no, {88, 93}); // Before Yes, so that a key for both says no.
-    column()->bottom()->addChild(&_yes, {8, 93});
+    _answers.no()->setHint(cancelHint);
+    column()->bottom()->addChild(&_answers, {8, 93});
 
     // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
-    _viewButton.setHint(okHint);
     if (pMovie_Track) {
         _viewButton.setFixedSize({460, 344});
         view()->setFixedSize({460, 344});
@@ -126,16 +107,16 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
         world()->addChild(&_viewButton, 0, 0);
     }
 
-    for (Button *button : {&_yes, _icon.button(), &_viewButton})
+    for (Button *button : {_answers.yes(), _question.portraitButton(), &_viewButton}) {
+        button->setHint(okHint);
         button->clicked().connect(this, &GUIWindow_Transition::confirm);
-    _no.clicked().connect(this, &GUIWindow_Transition::cancel);
+    }
+    _answers.no()->clicked().connect(this, &GUIWindow_Transition::cancel);
 }
 
 void GUIWindow_Transition::setTexts(std::string_view title, std::string_view text) {
-    _title.setText(std::string(title));
-    _title.setVisible(!title.empty());
+    _question.title()->setText(std::string(title));
     _text.setText(std::string(text));
-    _text.setVisible(!text.empty());
 }
 
 static void stayAfterTravelQuestion() {

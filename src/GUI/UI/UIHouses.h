@@ -5,7 +5,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "Engine/Tables/HouseTable.h"
@@ -15,30 +14,16 @@
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/HouseMovieView.h"
-#include "GUI/UI/NpcPortrait.h"
+#include "GUI/UI/Houses/HousePage.h"
+#include "GUI/UI/Houses/HouseSpeakers.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/LineEdit.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/GuiTimer.h"
 
 #include "Utility/IndexedArray.h"
 
 #include "UIHouseEnums.h"
-
-// Right hand side dialogue writing constants
-constexpr int SIDE_TEXT_BOX_WIDTH = 144;
-constexpr int SIDE_TEXT_BOX_POS_Y = 113;
-
-/**
- * Box in the right column of a house that a message is centered in, where vanilla centers it.
- */
-enum class ColumnMessageBox {
-    COLUMN_MESSAGE_NOTICE,          // Notices like "Please try back in", and the question of a dungeon entrance.
-    COLUMN_MESSAGE_REPLY,           // Under the speaker's name, for what the speaker says about an item or a service.
-    COLUMN_MESSAGE_WHOLE_COLUMN,    // All of vanilla's column under the title, in a house that shows nobody.
-};
-using enum ColumnMessageBox;
 
 void BackToHouseMenu();
 
@@ -53,22 +38,6 @@ void createHouseUI(HouseId houseId);
  * @offset 0x44622E
  */
 bool enterHouse(HouseId uHouseID);
-
-/**
- * Backs the house dialogue up one level, the way the player's escape does. The level above a house option comes from
- * `GUIWindow_House::updateDialogueOnEscape`. At the speaker's menu the speaker is deselected and the dialogue window
- * closes when the running handler returns.
- *
- * @return                              Whether there is more to back out of. In a house with one NPC, the call
- *                                      that deselects it already returns `false`. With several NPCs it returns
- *                                      `true`, and the next call `false`.
- */
-bool houseDialogueGoBack();
-
-/**
- * Backs the house dialogue all the way out, to the house screen with no speaker selected. Doesn't leave the house.
- */
-void houseDialogueGoBackToTop();
 
 /**
  * @offset 0x4B1E92
@@ -94,7 +63,8 @@ using enum HouseNpcType;
 
 struct HouseNpcDesc {
     HouseNpcType type = HOUSE_PROPRIETOR;
-    std::string label = "";
+    std::string label = ""; // Status bar text over the portrait.
+    std::string name = ""; // Text under the portrait.
     std::shared_ptr<GraphicsImage> icon;
     MapId targetMapID = MAP_INVALID;
     NPCData *npc = nullptr;
@@ -104,92 +74,24 @@ struct HouseNpcDesc {
  * What a topic of the proprietor's did when the player picked it, see `GUIWindow_House::houseDialogueOptionSelected()`.
  */
 enum class TopicResult {
-    TOPIC_OPENED,   // Opened its page.
+    TOPIC_OPENED,   // Opened its page, or a screen in place of the house, as renting a room does.
     TOPIC_ACTED,    // Acted and left the current page open.
-    TOPIC_LEFT,     // Closed the house and opened the screen that takes its place, as renting a room does.
 };
 using enum TopicResult;
 
 /**
- * Topics of a conversation in a house, over the house's window, which gives them their texts. The house's exit steps
- * the conversation back, and ends it from its main topics.
- */
-class GUIWindow_HouseDialogue : public GUIWindow {
- public:
-    /**
-     * @param house                     House whose column the topics go into.
-     */
-    explicit GUIWindow_HouseDialogue(GUIWindow_House *house);
-    virtual ~GUIWindow_HouseDialogue() override;
-
-    virtual void close() override;
-
-    /**
-     * Does the house's Escape, which backs the conversation up a level or leaves the house.
-     */
-    virtual void escape() override;
-
-    /**
-     * Replaces the topics and shows them if there are any, see `setTopicsShown()`.
-     *
-     * @param topics                    The topics.
-     * @param speaker                   Who says them, the proprietor or another NPC, which the ids of the topics'
-     *                                  buttons tell apart.
-     */
-    void setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker);
-
-    /**
-     * @param shown                     Whether the topics are shown. They take input and the conversation's focus then.
-     */
-    void setTopicsShown(bool shown);
-
-    /**
-     * Removes the topics.
-     */
-    void clearTopics();
-
-    [[nodiscard]] DialogueOptionList *options() {
-        return &_options;
-    }
-
- private:
-    DialogueOptionList _options;
-};
-
-/**
- * Question whether to go through a house into a dungeon, with Yes and No over the four buttons and the dungeon's
- * picture as a button that says yes. The house's window shows the dungeon's name and picture.
- */
-class GUIWindow_HouseTransition : public GUIWindow {
- public:
-    /**
-     * @param house                     House whose column the controls go into.
-     * @param hint                      Status bar text over the controls that say yes.
-     */
-    GUIWindow_HouseTransition(GUIWindow_House *house, std::string_view hint);
-    virtual ~GUIWindow_HouseTransition() override;
-
-    virtual void close() override;
-
-    /**
-     * Says no, with the house's Escape.
-     */
-    virtual void escape() override;
-
- private:
-    Button _yes;
-    Button _no;
-    Button _portrait;
-};
-
-/**
  * Inside a house: the house's movie in the middle of the 3D view, with what the speaker says at its bottom. The right
- * column has the house's name, the people to talk to, and once one is picked, the conversation.
+ * column has a stack of pages. The first one shows the people to talk to. Picking one opens a page with their topics,
+ * and a topic can open a page of its own. Escape and the exit button close the page on top, and on the first page they
+ * leave the house. In a house with one person their topics are the page to leave from.
  */
 class GUIWindow_House : public GameScreenOverlay {
  public:
-    using GameScreenOverlay::column; // For the house's conversations, which are in it.
-
+    /**
+     * Creates the window without pages, see `openFirstPage()`.
+     *
+     * @param houseId                   The house, whose people are in `houseNpcs`.
+     */
     explicit GUIWindow_House(HouseId houseId);
     virtual ~GUIWindow_House() override;
 
@@ -203,9 +105,19 @@ class GUIWindow_House : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * Backs the conversation up a level, and from its top, leaves the house.
+     * Opens the page with the people to talk to, and if there's one, talks to them.
+     */
+    void openFirstPage();
+
+    /**
+     * Goes back a page, or leaves the house where there's none to go back to.
      */
     void goBack();
+
+    /**
+     * Goes back to the page with the people to talk to, without leaving the house.
+     */
+    void goBackToFirstPage();
 
     HouseType buildingType() const {
         return houseTable[houseId()].uType;
@@ -215,88 +127,51 @@ class GUIWindow_House : public GameScreenOverlay {
         return _houseId;
     }
 
+    /**
+     * @return                          Topic whose page is open, see `HousePage`.
+     */
     DialogueId currentDialogue() const {
-        return _currentDialogue;
+        return _pages.empty() ? DIALOGUE_NULL : _pages.back()->dialogue();
     }
 
     /**
-     * @return                          Whether the player is typing an amount of gold, see `askAmount()`.
+     * @return                          Whether the player is typing an amount of gold, see `addAmount()`.
      */
     [[nodiscard]] bool isAskingAmount() const {
-        return _amount.isVisible();
+        return !_pages.empty() && _pages.back()->amount();
     }
 
+ protected:
     /**
-     * Opens a page of the house. An amount being typed on the page that it takes the place of is dropped.
+     * Adds to a new page what the house has on it. The base class has the people to talk to for the first page.
      *
-     * @param dialogue                  Topic whose page to open, `DIALOGUE_MAIN` for the topics, or `DIALOGUE_NULL` when
-     *                                  no one is talked to.
+     * @param page                      Page of the proprietor's or the first one. It's already on the screen.
      */
-    void setCurrentDialogue(DialogueId dialogue);
+    virtual void buildPage(HousePage *page);
 
     /**
-     * @return                          The conversation window with topics that the house opened, or null when none
-     *                                  is open.
+     * @param page                      Page of the proprietor's.
+     * @return                          What the page shows in place of its content, or none if it shows the content. The
+     *                                  base class has the reasons why the house does nothing for the active character.
      */
-    [[nodiscard]] GUIWindow_HouseDialogue *dialogue() const {
-        return _dialogue;
-    }
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const;
 
     /**
-     * Opens a conversation window without topics in `pDialogueWindow`, or empties the one that is open.
-     *
-     * @return                          The conversation window.
+     * @param topic                     Topic on a page of the proprietor's that has no notice.
+     * @return                          Text of the topic, or none when the proprietor doesn't offer it to the active
+     *                                  character. A skill is offered to a character who can learn it.
      */
-    GUIWindow_HouseDialogue *openDialogue();
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const;
 
     /**
-     * Lets the house know that its conversation window is going away.
-     *
-     * @param dialogue                  The window being closed.
-     */
-    void forgetDialogue(GUIWindow_HouseDialogue *dialogue);
-
-    void houseNPCDialogue();
-    void initializeProprietorDialogue();
-    void initializeNPCDialogue(int npc);
-    void initializeNPCDialogueButtons(std::vector<DialogueId> optionList);
-
-    /**
-     * Shows that the active character can't do anything in the conversation, for the frame about to be drawn, if that's
-     * so.
-     *
-     * @return                          Whether there's an active character who can act. Without an active character
-     *                                  it's false and nothing is shown. With one it's true when no conversation is
-     *                                  open.
-     */
-    bool checkIfPlayerCanInteract();
-
-    /**
-     * Lays the topics of the conversation out for the frame about to be drawn.
-     *
-     * @param currentColor              Color of the current topic, see `DialogueOptionList`.
-     * @param topOptionShift            Art pixels the topics start further down. With dense spacing, the y where the
-     *                                  first topic starts.
-     * @param spacing                   How the topics are stacked.
-     */
-    void layOutTopics(Color currentColor, int topOptionShift = 0, DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
-
-    /**
-     * Opens the page of a topic of the proprietor's, by making the topic the current dialogue, or does what a topic
-     * that has no page does. Of those the base class has the skills, which the active character learns.
+     * Opens the page of a topic of the proprietor's, or does what a topic that has no page does. Of those the base
+     * class has the skills, which the active character learns.
      *
      * @param option                    The topic.
      * @return                          What the topic did.
      */
     virtual TopicResult houseDialogueOptionSelected(DialogueId option);
 
-    virtual void houseSpecificDialogue();
-    virtual std::vector<DialogueId> listDialogueOptions();
-    virtual void updateDialogueOnEscape();
-    virtual void houseScreenClick();
-    virtual void playHouseGoodbyeSpeech();
-
- protected:
     /**
      * @return                          Whether the first character who can act becomes active for the proprietor when
      *                                  there's no active one.
@@ -306,55 +181,77 @@ class GUIWindow_House : public GameScreenOverlay {
     }
 
     /**
-     * @return                          Whether the proprietor's topics are shown, which takes an active character who
-     *                                  can act, unless the house says otherwise.
+     * @return                          Whether the party can close a page now.
      */
-    [[nodiscard]] virtual bool showsProprietorTopics() const;
+    [[nodiscard]] virtual bool canGoBack() const {
+        return true;
+    }
 
     /**
-     * @param topic                     Topic of the proprietor's, while `showsProprietorTopics()`.
-     * @return                          Text of the topic, or none when the proprietor doesn't offer it to the active
-     *                                  character. A skill is offered to a character who can learn it.
+     * @return                          What is said on the page on top, or an empty text. The base class has what an NPC
+     *                                  says.
      */
-    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const;
+    [[nodiscard]] virtual std::string spokenText() const;
 
     /**
-     * Shows a line of text centered in the right column's text box for the frame about to be drawn.
-     *
-     * @param y                         Top of the text in vanilla's column, see `ScreenColumn::body()`.
-     * @param text                      The text, which can wrap.
-     * @param color                     Color of the text.
-     */
-    void showColumnLine(int y, std::string_view text, Color color);
-
-    /**
-     * Asks the player to type an amount of gold in the right column. Enter gives it to `amountEntered()`, and then the
-     * house goes back, as it does with Escape.
-     */
-    void askAmount();
-
-    /**
-     * @param amount                    Amount of gold that the player typed.
+     * @param amount                    Amount of gold that the player typed, see `addAmount()`.
      */
     virtual void amountEntered(int amount) {}
 
-    /**
-     * Shows a text centered in a box of the right column for the frame about to be drawn.
-     *
-     * @param text                      The text.
-     * @param color                     Color of the text.
-     * @param box                       Box the text is centered in.
-     * @param font                      Font of the text, Arrus when null.
-     */
-    void showColumnMessage(std::string_view text, Color color, ColumnMessageBox box = COLUMN_MESSAGE_NOTICE, GUIFont *font = nullptr);
+    virtual void houseScreenClick() {}
+    virtual void playHouseGoodbyeSpeech() {}
 
     /**
-     * Shows what the speaker says at the bottom of the 3D view for the frame about to be drawn. An empty text leaves
-     * the panel as it is.
+     * Opens a page over the others.
      *
-     * @param text                      What the speaker says.
+     * @param dialogue                  Topic of the page.
+     * @return                          The page.
      */
-    void showSpokenText(std::string_view text);
+    HousePage *openPage(DialogueId dialogue);
+
+    /**
+     * @param page                      Page to add topics to.
+     * @param topics                    The topics.
+     * @param currentColor              Color of the current one.
+     * @param spacing                   How they are stacked.
+     */
+    void addTopics(HousePage *page, const std::vector<DialogueId> &topics, Color currentColor,
+                   DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
+
+    /**
+     * @param page                      Page to add skills to learn to, with what learning one costs above them.
+     * @param skills                    Topics of the skills.
+     * @param currentColor              Color of the current one.
+     */
+    void addSkills(HousePage *page, const std::vector<DialogueId> &skills, Color currentColor);
+
+    /**
+     * @param page                      Page to add a field to in which the player types an amount of gold. Enter gives it
+     *                                  to `amountEntered()` and goes back, and so does losing the focus, without the
+     *                                  amount.
+     */
+    void addAmount(HousePage *page);
+
+    /**
+     * @param page                      Page of the proprietor's.
+     * @return                          Whether the proprietor offers the active character one of the topics on it.
+     */
+    [[nodiscard]] bool offersTopics(const HousePage &page) const;
+
+    /**
+     * @return                          Notice that the proprietor has no skill to teach the active character.
+     */
+    [[nodiscard]] HouseNotice nothingToLearnNotice() const;
+
+    /**
+     * @return                          Line with what learning a skill costs the active character.
+     */
+    [[nodiscard]] std::string skillCostText() const;
+
+    /**
+     * @return                          Whether there's an active character who can act.
+     */
+    [[nodiscard]] static bool canCharacterAct();
 
     /**
      * @return                          Panel in the 3D view, 460 by 344 art pixels unless `setCoveringScene()` changes
@@ -365,29 +262,78 @@ class GUIWindow_House : public GameScreenOverlay {
     }
 
     /**
-     * Hides what the house shows in `scene()`, before the frame's dialogue shows what it needs.
-     */
-    virtual void hideSceneContent() {}
-
-    /**
      * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
      *                                  picture, what the speaker says and the click area of the 3D view hide under it.
      *                                  Empty gives them back, at `VIEW_OPENING_SIZE`.
      */
     void setCoveringScene(std::optional<Sizei> size);
 
-    void learnSkillsDialogue(Color currentColor);
-
+ protected:
     HouseId _houseId = HOUSE_INVALID;
-    DialogueId _currentDialogue = DIALOGUE_NULL;
     std::shared_ptr<GraphicsImage> _shopBackground; // Only shops and guilds have one.
     bool _transactionPerformed = false;
 
  private:
     /**
+     * Opens the page of somebody in the house, their topics or, for a way into another map, the question whether to go.
+     *
+     * @param speaker                   Index in `houseNpcs`.
+     * @offset 0x4B4224
+     */
+    void pickSpeaker(int speaker);
+
+    /**
+     * Opens a page with topics that an NPC's topic leads to, in place of the last such page.
+     *
+     * @param topics                    The topics.
+     */
+    void openNpcTopics(const std::vector<DialogueId> &topics);
+
+    /**
+     * Closes the page on top, or does nothing while the party can't go back.
+     *
+     * @return                          Whether there was a page to go back to.
+     */
+    bool goBackOnePage();
+
+    void closePage();
+
+    /**
+     * Fits the controls beside the pages to the page on top.
+     */
+    void pageChanged();
+
+    /**
+     * Does what a click on a topic of the page on top does, if whoever the party talks to still offers it.
+     *
+     * @param topic                     The topic.
+     */
+    void selectTopic(DialogueId topic);
+
+    /**
      * @offset 0x4BCACC
      */
-    void selectProprietorDialogueOption(DialogueId option);
+    void selectProprietorTopic(DialogueId topic);
+
+    /**
+     * @param topic                     Topic of the NPC whom the party talks to.
+     * @return                          Whether that ends the conversation.
+     */
+    [[nodiscard]] bool selectNpcTopic(DialogueId topic);
+
+    /**
+     * Offers to hire the NPC whom the party talks to.
+     *
+     * TODO(Nik-RE-dev): untested until houses NPC can join the party
+     *
+     * @offset 0x4B40E6
+     */
+    void openHiringTopics();
+
+    /**
+     * Goes through the way into another map that the party picked.
+     */
+    void confirmTransition();
 
     /**
      * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay.
@@ -397,36 +343,26 @@ class GUIWindow_House : public GameScreenOverlay {
     void learnSelectedSkill(Skill skill);
 
     /**
-     * @param topic                     Topic of the open conversation.
+     * @return                          Notice of the page on top, see `proprietorNotice()`.
+     */
+    [[nodiscard]] std::optional<HouseNotice> notice() const;
+
+    /**
+     * @param topic                     Topic of the page on top, when it has no notice.
      * @return                          Text of the topic, or none when whoever the party talks to doesn't offer it now.
      */
     [[nodiscard]] std::optional<std::string> topicText(DialogueId topic) const;
 
-    /**
-     * Brings the topics of the open conversation up to date with the party: gives each one its text, and hides the
-     * ones that whoever the party talks to doesn't offer now. First makes a character active if there's none and the
-     * proprietor `picksActiveCharacter()`.
-     */
-    void updateTopics();
-
-    void hideFrameContent();
-
-    void showNpcHouseNameAndTitle(NPCData *npcData);
-    void showNpcHouseGreetingMessage(NPCData *npcData);
+    void pickActiveCharacter();
 
  private:
-    GUIWindow_HouseDialogue *_dialogue = nullptr; // Owned by `pDialogueWindow`, forgotten when that closes.
-    Label _title;
-    std::array<NpcPortrait, 6> _portraits;
-    std::array<Label, 6> _portraitNames;
-    NpcPortrait _speaker;
-    Label _speakerName;
-    std::array<Label, 3> _lines;
-    int _shownLines = 0;
-    LineEdit _amount; // Shown while the house asks for an amount.
-    Label _message;
+    StackPanel *_pageStack = nullptr; // On the column's tablet.
+    std::vector<std::unique_ptr<HousePage>> _pages; // On `_pageStack`, the one on top last.
+    HouseSpeakers _speakers; // On the first page.
+    GuiTimer _frameTimer{page()}; // Runs where the proprietor needs an active character, see `picksActiveCharacter()`.
     Button _exit;
-    Button _viewButton; // The 3D view, which a conversation can take clicks on.
+    YesNoButtons _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
+    Button _viewButton; // The 3D view, which a page can take clicks on.
     HouseMovieView _movie;
     CanvasPanel _scene;
     DialoguePanel _panel;

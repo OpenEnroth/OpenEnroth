@@ -73,10 +73,10 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
-     * @return                          Where the current slot's name goes in the list, or none when the slot is scrolled
-     *                                  out of the rows.
+     * @return                          Top left corner of the current slot's name in the list, or none when the slot is
+     *                                  scrolled out of the rows.
      */
-    [[nodiscard]] std::optional<Recti> currentNameRect() const;
+    [[nodiscard]] std::optional<Pointi> currentNamePosition() const;
 
     /**
      * @param visible                   Whether the current slot shows its name. It doesn't while a text field is over it.

@@ -40,39 +40,40 @@ std::optional<std::string> GUIWindow_Tavern::proprietorTopicText(DialogueId topi
       case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
         return localization->str(LSTR_VICTORY_CONDITIONS);
       case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
-        return localization->str(LSTR_PLAY);
+        return pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK) ? std::optional<std::string>(localization->str(LSTR_PLAY)) : std::nullopt;
       default:
         return GUIWindow_House::proprietorTopicText(topic);
     }
 }
 
-void GUIWindow_Tavern::mainDialogue() {
-    if (checkIfPlayerCanInteract())
-        layOutTopics(colorTable.PaleCanary);
-}
-
-void GUIWindow_Tavern::arcomageRulesDialogue() {
-    showSpokenText(pNPCTopics[354].pText);
-}
-
-void GUIWindow_Tavern::arcomageVictoryCondDialogue() {
-    showSpokenText(pNPCTopics[arcomageTopicForTavern(houseId())].pText);
-}
-
-void GUIWindow_Tavern::arcomageResultDialogue() {
-    if (pArcomageGame->isInProgress())
-        return;
-    std::string pText;
-    if (pArcomageGame->_gameWinner) {
-        if (pArcomageGame->_gameWinner == 1) {
-            pText = localization->str(LSTR_YOU_WON);
-        } else {
-            pText = localization->str(LSTR_YOU_LOST);
-        }
-    } else {
-        pText = localization->str(LSTR_A_TIE);
+std::optional<HouseNotice> GUIWindow_Tavern::proprietorNotice(const HousePage &page) const {
+    switch (page.dialogue()) {
+      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
+      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
+      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
+        return std::nullopt;
+      default:
+        return GUIWindow_House::proprietorNotice(page);
     }
-    showColumnMessage(pText, colorTable.PaleCanary, COLUMN_MESSAGE_REPLY);
+}
+
+std::string GUIWindow_Tavern::spokenText() const {
+    switch (currentDialogue()) {
+      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
+        return pNPCTopics[354].pText;
+      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
+        return pNPCTopics[arcomageTopicForTavern(houseId())].pText;
+      default:
+        return GUIWindow_House::spokenText();
+    }
+}
+
+static std::string arcomageResultText() {
+    if (pArcomageGame->isInProgress())
+        return {};
+    if (!pArcomageGame->_gameWinner)
+        return localization->str(LSTR_A_TIE);
+    return localization->str(pArcomageGame->_gameWinner == 1 ? LSTR_YOU_WON : LSTR_YOU_LOST);
 }
 
 /**
@@ -105,14 +106,13 @@ TopicResult GUIWindow_Tavern::payForRoom() {
     if (pParty->GetGold() >= pPriceRoom) {
         pParty->TakeGold(pPriceRoom);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_RENT_ROOM);
-        setCurrentDialogue(DIALOGUE_NULL);
-        houseDialogueGoBack();
+        goBackToFirstPage();
         playHouseGoodbyeSpeech();
         std::shared_ptr<GraphicsImage> still = pMediaPlayer->houseMovieStill();
         pMediaPlayer->Unload();
 
         rentRoom(houseId(), std::move(still));
-        return TOPIC_LEFT;
+        return TOPIC_OPENED;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
@@ -158,60 +158,26 @@ TopicResult GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
     return result;
 }
 
-void GUIWindow_Tavern::houseSpecificDialogue() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-      case DIALOGUE_TAVERN_ARCOMAGE_MAIN:
-        mainDialogue();
-        break;
-      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
-        arcomageRulesDialogue();
-        break;
-      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
-        arcomageVictoryCondDialogue();
-        break;
-      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
-        arcomageResultDialogue();
-        break;
-      case DIALOGUE_LEARN_SKILLS:
-        learnSkillsDialogue(colorTable.PaleCanary);
-        break;
-      default:
-        break;
-    }
-}
-
-std::vector<DialogueId> GUIWindow_Tavern::listDialogueOptions() {
-    switch (_currentDialogue) {
+void GUIWindow_Tavern::buildPage(HousePage *page) {
+    switch (page->dialogue()) {
       case DIALOGUE_MAIN:
         if (houseId() == HOUSE_TAVERN_EMERALD_ISLAND) {
-            return {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS};
+            addTopics(page, {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
         } else {
-            return {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS, DIALOGUE_TAVERN_ARCOMAGE_MAIN};
+            addTopics(page, {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS, DIALOGUE_TAVERN_ARCOMAGE_MAIN}, colorTable.PaleCanary);
         }
+        break;
       case DIALOGUE_LEARN_SKILLS:
-        return {DIALOGUE_LEARN_STEALING, DIALOGUE_LEARN_TRAP_DISARM, DIALOGUE_LEARN_PERCEPTION};
+        addSkills(page, {DIALOGUE_LEARN_STEALING, DIALOGUE_LEARN_TRAP_DISARM, DIALOGUE_LEARN_PERCEPTION}, colorTable.PaleCanary);
+        break;
       case DIALOGUE_TAVERN_ARCOMAGE_MAIN:
-        if (pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK)) {
-            return {DIALOGUE_TAVERN_ARCOMAGE_RULES, DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS, DIALOGUE_TAVERN_ARCOMAGE_RESULT};
-        } else {
-            return {DIALOGUE_TAVERN_ARCOMAGE_RULES, DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS};
-        }
+        addTopics(page, {DIALOGUE_TAVERN_ARCOMAGE_RULES, DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS, DIALOGUE_TAVERN_ARCOMAGE_RESULT}, colorTable.PaleCanary);
+        break;
+      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
+        page->addText(&arcomageResultText, colorTable.PaleCanary);
+        break;
       default:
-        return {};
+        GUIWindow_House::buildPage(page);
+        break;
     }
-}
-
-void GUIWindow_Tavern::updateDialogueOnEscape() {
-    if (_currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RULES ||
-        _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS ||
-        _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
-        setCurrentDialogue(DIALOGUE_TAVERN_ARCOMAGE_MAIN);
-        return;
-    }
-    if (_currentDialogue == DIALOGUE_MAIN) {
-        setCurrentDialogue(DIALOGUE_NULL);
-        return;
-    }
-    setCurrentDialogue(DIALOGUE_MAIN);
 }

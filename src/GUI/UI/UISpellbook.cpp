@@ -158,6 +158,8 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     }
     _page.setArrowsActivate(true);
     _page.setFollowMode(LIST_FOLLOWS_NOTHING);
+    _icons.setBackgroundTransparentForMouseEvents(true);
+    _page.addChild(&_icons, 0, 0);
     view()->addChild(&_page, {0, 0});
     _page.setFocus();
 
@@ -261,7 +263,7 @@ void GUIWindow_Spellbook::openSpellbook() {
 
     MagicSchool chapter = player.lastOpenedSpellbookPage;
     view()->setBackground(ui_spellbook_school_backgrounds[chapter]);
-    _page.setFixedSize(ui_spellbook_school_backgrounds[chapter]->size());
+    _icons.setFixedSize(ui_spellbook_school_backgrounds[chapter]->size());
     for (MagicSchool school : allMagicSchools())
         if (_schools[school])
             _schools[school]->setChecked(school == chapter);
@@ -282,7 +284,7 @@ void GUIWindow_Spellbook::openSpellbook() {
         });
         button->setFixedSize(SBPageSSpellsTextureList[index + 1]->size());
         button->setHoverImage(SBPageCSpellsTextureList[index + 1]);
-        _page.addChild(button, {iconPos.Xpos, iconPos.Ypos});
+        _icons.addChild(button, {iconPos.Xpos, iconPos.Ypos});
     }
     _page.setCount(std::ssize(_spells));
     for (int i = 0; i < _page.count(); i++)

@@ -196,7 +196,8 @@ GUIWindow::GUIWindow(WindowType windowType) : eWindowType(windowType) {
     MM_TRACE("New window: {}", toString(windowType));
     lWindowList.push_front(this);
     gui()->updating().connect(this, [this] {
-        if (hasPage() && _page.isVisible() && !isUnderRootPage(&_page))
+        bool isOpen = _page.parent(); // A closed window is deleted later.
+        if (isOpen && _page.isVisible() && !isUnderRootPage(&_page))
             updateWidgets();
     });
 }
@@ -785,7 +786,7 @@ void UI_Create() {
 }
 
 GUIWindow *activeWindow() {
-    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) { return window->hasPage() && gui()->isLive(window->page()); });
+    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) { return gui()->isLive(window->page()); });
     return pos == lWindowList.end() ? nullptr : *pos;
 }
 

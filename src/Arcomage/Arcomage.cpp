@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
@@ -19,12 +20,10 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
-#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
-
 
 #include "Utility/IndexedArray.h"
 
@@ -49,9 +48,9 @@ void DrawBeastsCount(const ArtScale &art, std::string_view str, Pointi *pXY);
 void DrawPlayersTowers(const ArtScale &art);
 void DrawPlayersWall(const ArtScale &art);
 void DrawCards(const ArtScale &art);
-void DrawCardAnimation(const ArtScale &art, int animation_stage);
+void DrawMovingCards(const ArtScale &art);
 int GetPlayerHandCardCount(int player_num);
-int DrawCardsRectangles(const ArtScale &art, int player_num);
+void DrawHandOutlines(const ArtScale &art);
 bool DiscardCard(int player_num, int card_slot_index);
 bool PlayCard(int player_num, int card_slot_num);
 bool CanCardBePlayed(int player_num, int hand_card_indx);
@@ -883,6 +882,143 @@ bool OpponentsAITurn(int player_num) {
 }
 
 /**
+ * @param player_num                    Player.
+ * @return                              Slot of each card in the player's hand, and its rectangle on the board.
+ */
+static std::vector<std::pair<int, Recti>> handCardRects(int player_num) {
+    const ArcomagePlayer &player = am_Players[player_num];
+    int card_count = GetPlayerHandCardCount(player_num);
+    int card_spacing = (LEGACY_SCREEN_SIZE.w - 96 * card_count) / (card_count + 1);
+
+    std::vector<std::pair<int, Recti>> result;
+    int x = card_spacing;
+    for (int slot = 0; slot < card_count; slot++) {
+        if (player.cards_at_hand[slot] == -1)
+            continue;
+        Pointi shift = Player_Cards_Shift ? player.card_shift[slot] : Pointi();
+        result.emplace_back(slot, Recti(x + shift.x, 327 + shift.y, 96, 128));
+        x += card_spacing + 96;
+    }
+    return result;
+}
+
+/**
+ * @return                              Slot of the player's card that is under the mouse or that the keys are on, -1 if
+ *                                      there is none.
+ */
+static int findLitCard() {
+    for (auto [slot, rect] : handCardRects(0))
+        if (mouseControl ? rect.contains(pArcomageGame->_mousePos) : slot == current_card_slot_index)
+            return slot;
+    return mouseControl ? -1 : std::max(current_card_slot_index - 1, 0);
+}
+
+static int findFreeTableSlot() {
+    return std::ranges::find(shown_cards, -1, &AcromageCardOnTable::uCardId) - shown_cards.begin();
+}
+
+/**
+ * Moves the cards on the table back to the deck once the table is being cleared.
+ */
+static void stepTableCards() {
+    if (!hide_card_anim_runnning)
+        return;
+
+    if (hide_card_anim_count > 0) {
+        hide_card_anim_count--;
+        for (AcromageCardOnTable &card : shown_cards)
+            if (card.uCardId != -1)
+                card.hide_anim_pos += card.hide_anim_spd;
+        return;
+    }
+
+    hide_card_anim_runnning = 0;
+    hide_card_anim_start = 0;
+    hide_card_anim_count = 5;
+    for (AcromageCardOnTable &card : shown_cards) {
+        card.uCardId = -1;
+        card.hide_anim_pos = card.table_pos;
+        card.discarded = 0;
+    }
+}
+
+/**
+ * Moves the card drawn from the deck to its slot in the hand.
+ */
+static void stepDrawnCard() {
+    if (drawn_card_slot_index == -1)
+        return;
+
+    if (drawn_card_anim_cnt >= 9) {
+        anim_card_pos_drawncard = Pointi(120, 18);
+        int card_count = GetPlayerHandCardCount(current_player_num);
+        int card_spacing = (LEGACY_SCREEN_SIZE.w - 96 * card_count) / (card_count + 1);
+        Pointi target(drawn_card_slot_index * (card_spacing + 96) + card_spacing, 327);
+        if (Player_Cards_Shift)
+            target += am_Players[current_player_num].card_shift[drawn_card_slot_index];
+        anim_card_spd_drawncard = (target - anim_card_pos_drawncard) / 10;
+    }
+    anim_card_pos_drawncard += anim_card_spd_drawncard;
+    if (drawn_card_anim_cnt == 0)
+        drawn_card_slot_index = -1;
+}
+
+/**
+ * Moves the discarded card from the hand to the table.
+ */
+static void stepDiscardedCard() {
+    if (discarded_card_id == -1)
+        return;
+
+    if (animation_stage > 10) {
+        anim_card_pos_playdiscard += anim_card_spd_playdiscard;
+    } else if (animation_stage == 10) {
+        AcromageCardOnTable &card = shown_cards[findFreeTableSlot()];
+        card.uCardId = discarded_card_id;
+        card.discarded = 1;
+        discarded_card_id = -1;
+    }
+}
+
+/**
+ * Moves the played card to the middle of the board, where it takes effect, and then to the table.
+ */
+static void stepPlayedCard() {
+    constexpr Pointi middle(272, 173);
+    if (played_card_id == -1)
+        return;
+
+    if (animation_stage > 15) {
+        anim_card_pos_playdiscard += anim_card_spd_playdiscard;
+    } else if (animation_stage == 15) {
+        anim_card_pos_playdiscard = middle;
+        ApplyCardToPlayer(current_player_num, played_card_id);
+    } else if (animation_stage == 5) {
+        anim_card_spd_playdiscard = (shown_cards[findFreeTableSlot()].table_pos - middle) / 5;
+    } else if (animation_stage > 0 && animation_stage < 5) {
+        anim_card_pos_playdiscard += anim_card_spd_playdiscard;
+    } else if (animation_stage == 0) {
+        shown_cards[findFreeTableSlot()].uCardId = played_card_id;
+        played_card_id = -1;
+    }
+}
+
+/**
+ * Moves everything on the board on by a frame, once the frame has done its part of the move.
+ */
+static void stepBoard() {
+    stepTableCards();
+    stepDrawnCard();
+    stepDiscardedCard();
+    stepPlayedCard();
+    if (current_player_num == 0)
+        current_card_slot_index = findLitCard(); // The card under a still mouse changes too.
+    for (am_effects_struct &effect : am_effects_array)
+        if (effect.have_effect)
+            effect.explosion_eff->UpdateEffect();
+}
+
+/**
  * Sets the phase of the next frame of a move from whose turn it is and what moves on the board. The input of a frame
  * acts in the phase the frame starts in.
  */
@@ -1088,6 +1224,13 @@ static void gameOverFrame() {
     }
 }
 
+void ArcomageGame::moveMouse(Pointi position) {
+    mouseControl = true;
+    pArcomageGame->_mousePos = position;
+    if (current_player_num == 0)
+        current_card_slot_index = findLitCard();
+}
+
 void ArcomageGame::startGame() {
     // TODO(pskelton): stop audio comment?
     // stop all audio
@@ -1144,6 +1287,7 @@ void ArcomageGame::startGame() {
 
     pArcomageGame->_inputTaken = false;
     beginTurn();
+    stepBoard(); // The frame timer starts in the next frame.
 }
 
 /**
@@ -1170,8 +1314,10 @@ void ArcomageGame::updateFrame() {
         finishGame();
     } else if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         gameOverFrame();
+        stepBoard();
     } else {
         moveFrame();
+        stepBoard();
     }
     pArcomageGame->_inputTaken = false;
 }
@@ -1380,15 +1526,8 @@ void ArcomageGame::drawBoard(const ArtScale &art) {
     DrawPlayersWall(art);
     DrawPlayersText(art);
 
-    DrawCardAnimation(art, animation_stage);
-
-    if (current_player_num == 0)
-        current_card_slot_index = DrawCardsRectangles(art, current_player_num);
-
-    // update explosion effects
-    for (size_t i = 0; i < am_effects_array.size(); ++i)
-        if (am_effects_array[i].have_effect)
-            am_effects_array[i].explosion_eff->UpdateEffect();
+    DrawMovingCards(art);
+    DrawHandOutlines(art);
     DrawSparks(art);
 
     // draw texts
@@ -1815,52 +1954,14 @@ void DrawCards(const ArtScale &art) {
     }
 
     //  draw shown cards on table
-    for (int table_cards = 0; table_cards < 10; ++table_cards) {
-        if (hide_card_anim_runnning == 0) {
-            // cards stationary
-            if (shown_cards[table_cards].uCardId != -1) {
-                // draw card - greyed out
-                pArcomageGame->GetCardRect(shown_cards[table_cards].uCardId, &pSrcXYZW);
-                drawSprite(art, pSrcXYZW, shown_cards[table_cards].hide_anim_pos, colorTable.Gray);
-            }
-            if (shown_cards[table_cards].discarded != 0) {
-                // draw discarded text
-                pTargetXY.x = shown_cards[table_cards].hide_anim_pos.x + 12;
-                pTargetXY.y = shown_cards[table_cards].hide_anim_pos.y + 40;
-                pSrcXYZW.x = 843;
-                pSrcXYZW.y = 200;
-                pSrcXYZW.w = 916 - pSrcXYZW.x;
-                pSrcXYZW.h = 216 - pSrcXYZW.y;
-                drawSprite(art, pSrcXYZW, pTargetXY);
-            }
-        } else if (hide_card_anim_count <= 0) {
-            // animation finished
-            if (table_cards == 9) {
-                // reset anim at last card
-                hide_card_anim_runnning = 0;
-                hide_card_anim_start = 0;
-                hide_card_anim_count = 5;
-            }
-
-            // reset table slot
-            shown_cards[table_cards].uCardId = -1;
-            shown_cards[table_cards].hide_anim_pos.x = shown_cards[table_cards].table_pos.x;
-            shown_cards[table_cards].hide_anim_pos.y = shown_cards[table_cards].table_pos.y;
-            shown_cards[table_cards].discarded = 0;
-        } else {
-            // animation
-            if (shown_cards[table_cards].uCardId != -1) {
-                // update position and draw
-                shown_cards[table_cards].hide_anim_pos.x += shown_cards[table_cards].hide_anim_spd.x;
-                shown_cards[table_cards].hide_anim_pos.y += shown_cards[table_cards].hide_anim_spd.y;
-                pArcomageGame->GetCardRect(shown_cards[table_cards].uCardId, &pSrcXYZW);
-                drawSprite(art, pSrcXYZW, shown_cards[table_cards].hide_anim_pos, colorTable.Gray);
-            }
-        }
+    for (const AcromageCardOnTable &card : shown_cards) {
+        if (card.uCardId == -1)
+            continue;
+        pArcomageGame->GetCardRect(card.uCardId, &pSrcXYZW);
+        drawSprite(art, pSrcXYZW, card.hide_anim_pos, colorTable.Gray);
+        if (card.discarded && !hide_card_anim_runnning)
+            drawSprite(art, Recti(843, 200, 73, 16), card.hide_anim_pos + Pointi(12, 40)); // "Discarded".
     }
-
-    // update hide card anim
-    if (hide_card_anim_runnning != 0) --hide_card_anim_count;
 
     // blank deck card
     pSrcXYZW.x = 192;
@@ -1872,171 +1973,18 @@ void DrawCards(const ArtScale &art) {
     drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
 }
 
-void DrawCardAnimation(const ArtScale &art, int animation_stage) {
-    // draws any card currently in animation stage
-    // draw - discard - play
-
-    Recti pSrcXYZW;
-    Pointi pTargetXY;
-
-    // drawing card anim
-    if (drawn_card_slot_index != -1) {
-        if (drawn_card_anim_cnt >= 9) {
-            // animation start so calcualte posiotn and speeds
-            anim_card_pos_drawncard.y = 18;
-            anim_card_pos_drawncard.x = 120;
-            int card_count = GetPlayerHandCardCount(current_player_num);
-            int card_spacing = (LEGACY_SCREEN_SIZE.w - (96 * card_count)) / (card_count + 1);
-
-            int targetx = drawn_card_slot_index * (card_spacing + 96) + card_spacing;
-            int targety = 327;
-
-            if (Player_Cards_Shift) {
-                targetx += am_Players[current_player_num].card_shift[drawn_card_slot_index].x;
-                targety += am_Players[current_player_num].card_shift[drawn_card_slot_index].y;
-            }
-
-            anim_card_spd_drawncard.x = (targetx - (signed)anim_card_pos_drawncard.x) / 10;
-            anim_card_spd_drawncard.y = (targety - (signed)anim_card_pos_drawncard.y) / 10;
-
-            // move the card
-            anim_card_pos_drawncard.y += anim_card_spd_drawncard.y;
-            anim_card_pos_drawncard.x += anim_card_spd_drawncard.x;
-
-            // draw the blank card at animation position
-            pSrcXYZW.x = 192;
-            pSrcXYZW.y = 0;
-            pSrcXYZW.w = 288 - pSrcXYZW.x;
-            pSrcXYZW.h = 128 - pSrcXYZW.y;
-            drawSprite(art, pSrcXYZW, anim_card_pos_drawncard);
-        } else {
-            // animation is running - update position and draw
-            pSrcXYZW.x = 192;
-            pSrcXYZW.y = 0;
-            pSrcXYZW.w = 288 - pSrcXYZW.x;
-            pSrcXYZW.h = 128 - pSrcXYZW.y;
-            anim_card_pos_drawncard.x += anim_card_spd_drawncard.x;
-            anim_card_pos_drawncard.y += anim_card_spd_drawncard.y;
-            drawSprite(art, pSrcXYZW, anim_card_pos_drawncard);
-
-            // reset if animation is finished
-            if (!drawn_card_anim_cnt) drawn_card_slot_index = -1;
-        }
-    }
-    // end drawing card from deck anim
-
-    // discard card anim
+void DrawMovingCards(const ArtScale &art) {
+    Recti source;
+    if (drawn_card_slot_index != -1)
+        drawSprite(art, Recti(192, 0, 96, 128), anim_card_pos_drawncard); // Its back.
     if (discarded_card_id != -1) {
-        // anim runs 20 -> 10
-        if (animation_stage <= 10) {
-            if (animation_stage == 10) {
-                // card has reached its destination - find first table slot
-                int card_slot = 0;
-                for (card_slot = 0; card_slot < 10; ++card_slot) {
-                    if (shown_cards[card_slot].uCardId == -1) {
-                        // set card to slot
-                        shown_cards[card_slot].uCardId = discarded_card_id;
-                        shown_cards[card_slot].discarded = 1;
-                        break;
-                    }
-                }
-
-                // update positiona and draw
-                pArcomageGame->GetCardRect(discarded_card_id, &pSrcXYZW);
-                pTargetXY.x = shown_cards[card_slot].table_pos.x;
-                pTargetXY.y = shown_cards[card_slot].table_pos.y;
-                drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
-
-                // reset discard anim
-                discarded_card_id = -1;
-            }
-        } else {
-            // update pos and draw
-            pArcomageGame->GetCardRect(discarded_card_id, &pSrcXYZW);
-            anim_card_pos_playdiscard.x += anim_card_spd_playdiscard.x;
-            anim_card_pos_playdiscard.y += anim_card_spd_playdiscard.y;
-            drawSprite(art, pSrcXYZW, anim_card_pos_playdiscard, colorTable.Gray);
-        }
+        pArcomageGame->GetCardRect(discarded_card_id, &source);
+        drawSprite(art, source, anim_card_pos_playdiscard, colorTable.Gray);
     }
-    // end discard card anim
-
-    // play card anim
     if (played_card_id != -1) {
-        // 20 -> 16 move to play position
-        if (animation_stage > 15.0) {
-            // update positiona and draw
-            pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
-            anim_card_pos_playdiscard.x += anim_card_spd_playdiscard.x;
-            anim_card_pos_playdiscard.y += anim_card_spd_playdiscard.y;
-            drawSprite(art, pSrcXYZW, anim_card_pos_playdiscard);
-            return;
-        }
-
-        // 15 -> 6 hold and play card
-        if (animation_stage > 5) {
-            if (animation_stage == 15) // Card arrived at center, execute effects.
-                ApplyCardToPlayer(current_player_num, played_card_id);
-
-            // draw in centre
-            pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
-            pTargetXY.x = 272;
-            pTargetXY.y = 173;
-            drawSprite(art, pSrcXYZW, pTargetXY);
-            return;
-        }
-
-        // 5 set up move to table positon
-        if (animation_stage == 5.0) {
-            // find slots and update speeds
-            anim_card_pos_playdiscard.x = 272;
-            anim_card_pos_playdiscard.y = 173;
-            int v17;
-            for (v17 = 0; v17 < 10; ++v17)
-                if (shown_cards[v17].uCardId == -1)
-                    break;
-            anim_card_spd_playdiscard.x = ((int)shown_cards[v17].table_pos.x - 272) / 5;
-            anim_card_spd_playdiscard.y = ((int)shown_cards[v17].table_pos.y - 173) / 5;
-
-            // draw card in position
-            pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
-            pTargetXY.x = 272;
-            pTargetXY.y = 173;
-            drawSprite(art, pSrcXYZW, pTargetXY);
-            return;
-        }
-
-        // 4-> 1  move to table slot
-        if (animation_stage > 0) {
-            // update position and draw
-            pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
-            anim_card_pos_playdiscard.x += anim_card_spd_playdiscard.x;
-            anim_card_pos_playdiscard.y += anim_card_spd_playdiscard.y;
-            drawSprite(art, pSrcXYZW, anim_card_pos_playdiscard, colorTable.Gray);
-            return;
-        }
-
-        // 0 draw in table pos and reset
-        if (animation_stage == 0) {
-            // find free table slot
-            int v19;
-            for (v19 = 0; v19 < 10; ++v19) {
-                if (shown_cards[v19].uCardId == -1) {
-                    shown_cards[v19].uCardId = played_card_id;
-                    break;
-                }
-            }
-
-            // update position and draw
-            pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
-            pTargetXY.x = shown_cards[v19].table_pos.x;
-            pTargetXY.y = shown_cards[v19].table_pos.y;
-            drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
-
-            // reset anim
-            played_card_id = -1;
-        }
+        pArcomageGame->GetCardRect(played_card_id, &source);
+        drawSprite(art, source, anim_card_pos_playdiscard, animation_stage < 5 ? colorTable.Gray : colorTable.White);
     }
-    // end play card anim
 }
 
 void ArcomageGame::GetCardRect(int uCardID, Recti *pCardRect) {
@@ -2059,62 +2007,15 @@ int GetPlayerHandCardCount(int player_num) {
     return card_count;
 }
 
-signed int DrawCardsRectangles(const ArtScale &art, int player_num) {
-    // draws the framing rectangle around cards on hover
-    Recti pRect;
-    Color color;
-
-    // only do for the human player
-    if (am_Players[player_num].IsHisTurn) {
-        // calc spacings and first card position
-        int card_count = GetPlayerHandCardCount(player_num);
-        int card_spacing = (LEGACY_SCREEN_SIZE.w - 96 * card_count) / (card_count + 1);
-        pRect.y = 327;
-        pRect.h = 455 - pRect.y;
-        pRect.x = card_spacing;
-        int card_offset = pRect.x + 96;
-        pRect.w = card_offset - pRect.x;
-
-        // loop through hand of cards
-        for (int hand_index = 0; hand_index < card_count; hand_index++) {
-            // if there is a card
-            if (am_Players[player_num].cards_at_hand[hand_index] != -1) {
-                // shift rectangle co ords
-                if (Player_Cards_Shift) {
-                    pRect.x += am_Players[player_num].card_shift[hand_index].x;
-                    pRect.y += am_Players[player_num].card_shift[hand_index].y;
-                }
-
-                // see if mouse is hovering
-                if (mouseControl && pRect.contains(pArcomageGame->_mousePos) || mouseControl == false && current_card_slot_index == hand_index) {
-                    if (CanCardBePlayed(player_num, hand_index)) {
-                        color = colorTable.White;
-                    } else {
-                        color = colorTable.Red;
-                    }
-
-                    // draw outline and return
-                    drawOutline(art, pRect, color);
-                    return hand_index;
-                }
-
-                drawOutline(art, pRect, colorTable.Black);
-
-                // unshift rectangle co ords
-                if (Player_Cards_Shift) {
-                    pRect.x -= am_Players[player_num].card_shift[hand_index].x;
-                    pRect.y -= am_Players[player_num].card_shift[hand_index].y;
-                }
-
-                // shift offsets along a card width
-                pRect.x += card_offset;
-            }
-        }
+void DrawHandOutlines(const ArtScale &art) {
+    if (current_player_num != 0)
+        return;
+    for (auto [slot, rect] : handCardRects(0)) {
+        bool isLit = slot == current_card_slot_index;
+        drawOutline(art, rect, !isLit ? colorTable.Black : CanCardBePlayed(0, slot) ? colorTable.White : colorTable.Red);
+        if (isLit)
+            return;
     }
-
-    if (mouseControl == false) return std::max(current_card_slot_index - 1, 0);
-    // no card hovered
-    return -1;
 }
 
 bool DiscardCard(int player_num, int card_slot_index) {

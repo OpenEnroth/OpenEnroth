@@ -12,6 +12,8 @@ struct LayoutTrack {
     int minSize = 0;
     int maxSize = MAX_LAYOUT_SIZE;
     int stretch = 0;
+
+    [[nodiscard]] friend bool operator==(const LayoutTrack &l, const LayoutTrack &r) = default;
 };
 
 /**

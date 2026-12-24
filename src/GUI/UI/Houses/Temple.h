@@ -13,18 +13,17 @@ class GUIWindow_Temple : public GUIWindow_House {
     explicit GUIWindow_Temple(HouseId houseId);
     virtual ~GUIWindow_Temple() {}
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void playHouseGoodbyeSpeech() override;
-
  protected:
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual void playHouseGoodbyeSpeech() override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;
     }
-    [[nodiscard]] virtual bool showsProprietorTopics() const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
+ private:
     void heal();
     void donate();
 

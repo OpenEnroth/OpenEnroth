@@ -8,20 +8,17 @@
 ShopShelves::ShopShelves(std::shared_ptr<GraphicsImage> shelves) {
     setBackgroundTransparentForMouseEvents(true);
     setBackground(std::move(shelves));
-    for (Picture &item : _items)
+    for (Picture &item : _items) {
+        item.setVisible(false);
         addChild(&item, {0, 0});
+    }
 }
 
 ShopShelves::~ShopShelves() = default;
 
-void ShopShelves::clear() {
-    for (Picture &item : _items)
-        item.setVisible(false);
-}
-
-void ShopShelves::showItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position) {
+void ShopShelves::setItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position) {
+    _items[slot].setVisible(image != nullptr);
     _items[slot].setImage(std::move(image));
-    _items[slot].setVisible(true);
     moveChild(&_items[slot], position - LEGACY_VIEWPORT.topLeft());
 }
 

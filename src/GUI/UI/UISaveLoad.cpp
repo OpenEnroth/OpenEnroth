@@ -263,10 +263,10 @@ void GUIWindow_Save::save() {
 }
 
 void GUIWindow_Save::updateWidgets() {
-    std::optional<Recti> nameRect = _slotList.currentNameRect();
-    if (nameRect)
-        _dialog.moveChild(&_nameEdit, SLOT_LIST_POSITION + nameRect->topLeft());
-    _nameEdit.setVisible(_isEditingName && nameRect);
+    std::optional<Pointi> namePosition = _slotList.currentNamePosition();
+    if (namePosition)
+        _dialog.moveChild(&_nameEdit, SLOT_LIST_POSITION + *namePosition);
+    _nameEdit.setVisible(_isEditingName && namePosition);
     _slotList.setCurrentNameVisible(!_nameEdit.isVisible());
     GUIWindow_SaveLoad::updateWidgets();
 }

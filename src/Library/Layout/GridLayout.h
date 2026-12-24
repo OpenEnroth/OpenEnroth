@@ -22,10 +22,10 @@ using enum CellAlignment;
  * children can share a cell. A child fills its cells unless `setAlignment()` says otherwise.
  *
  * Each track, a row or a column, is as large as the largest minimum of the children that sit in it alone, and at most
- * as large as the smallest maximum of those children. When the two disagree the minimum wins. A track that no visible
- * child sits in keeps its minimum, unless it has a stretch above zero. Such a track with no minimum and no stretch
- * takes no space and gets no spacing around it, and is how an unused row or column disappears. A child that spans
- * several tracks makes them grow when they are too small for its minimum, its maximum is not taken into account.
+ * as large as the smallest maximum of those of them that fill it. When the two disagree the minimum wins. A track that
+ * no visible child sits in keeps its minimum, unless it has a stretch above zero. Such a track with no minimum and no
+ * stretch takes no space and gets no spacing around it, and is how an unused row or column disappears. A child that
+ * spans several tracks makes them grow when they are too small for its minimum, its maximum is not taken into account.
  *
  * How the length of the grid is split between its tracks is described at `distributeLayoutLength()`.
  */

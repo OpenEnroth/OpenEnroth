@@ -1,6 +1,5 @@
 #include "GUI/UI/UIPartyCreation.h"
 
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <memory>
@@ -184,21 +183,19 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         select.setFixedSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
-    _stats.setFixedSize(LEGACY_SCREEN_SIZE);
+    _stats.grid()->setColumnSpacing(158 - 120);
     _stats.setCount(4 * 7);
     _stats.setColumnRows(7);
     _stats.setEnterActivates(false); // It's the key of the OK button.
-    _screen.addChild(&_stats, {0, 0});
+    _screen.addChild(&_stats, {23, 169});
     _stats.setFocus();
-    int overlap = std::max(0, 21 - row); // Vanilla's stats cover 21 rows, as a button includes its bottom row, and are a row of text apart. The stat above takes the rows they share.
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
             ListItemButton &button = _columns[i].stats[k];
-            int shared = k == 0 ? 0 : overlap;
             button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
             button.clicked().connect(this, [this, i] { selectCharacter(i); });
-            button.setFixedSize({120, 20 - shared});
-            _stats.addChild(&button, {23 + 158 * i, 169 + k * row + shared});
+            button.setFixedSize({120, row});
+            _stats.addChild(&button, k, i);
             _stats.setItemButton(7 * i + k, &button);
         }
     }

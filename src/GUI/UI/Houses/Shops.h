@@ -16,12 +16,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     explicit GUIWindow_Shop(HouseId houseId);
     virtual ~GUIWindow_Shop() override;
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void updateDialogueOnEscape() override;
-    virtual void houseScreenClick() override;
-    virtual void playHouseGoodbyeSpeech() override;
+    virtual void updateWidgets() override;
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
     /**
@@ -30,19 +25,26 @@ class GUIWindow_Shop : public GUIWindow_House {
     void processStealingResult(int stealingResult, int fineToAdd);
 
  protected:
-    [[nodiscard]] virtual bool showsProprietorTopics() const override;
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual void hideSceneContent() override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual void houseScreenClick() override;
+    virtual void playHouseGoodbyeSpeech() override;
     virtual void fitView(Sizei viewSize) override;
 
  private:
-    void mainDialogue();
-    void displayEquipmentDialogue();
-    void sellDialogue();
-    void identifyDialogue();
-    void repairDialogue();
-    void shopWaresDialogue(bool isSpecial);
-    void showInventory();
+    /**
+     * @return                          What the shopkeeper says about the wares: about the one under the mouse, or when to
+     *                                  come back for new ones.
+     */
+    [[nodiscard]] std::optional<HouseNotice> waresNotice() const;
+
+    /**
+     * @return                          What the shopkeeper says about buying, identifying or repairing the item under the
+     *                                  mouse, or none when that's no item for the service.
+     */
+    [[nodiscard]] std::optional<HouseNotice> serviceNotice() const;
 
     /**
      * @return                          The active character's item under the mouse in the shop's inventory screens.
@@ -51,10 +53,9 @@ class GUIWindow_Shop : public GUIWindow_House {
 
     /**
      * @param slot                      Slot on the shelves.
-     * @param isSpecial                 Whether it's a slot of the special wares.
-     * @return                          The shop's item in the slot.
+     * @return                          The shop's item in the slot, of the wares that are shown.
      */
-    [[nodiscard]] Item *shopItem(int slot, bool isSpecial) const;
+    [[nodiscard]] Item *shopItem(int slot) const;
 
     /**
      * @param slot                      Slot of an item on the shelves, whose picture is `shop_ui_items_in_store[slot]`.
@@ -64,6 +65,13 @@ class GUIWindow_Shop : public GUIWindow_House {
 
     virtual void generateShopItems(bool isSpecial) = 0;
     virtual std::vector<DialogueId> listShopLearnableSkills() = 0;
+
+    /**
+     * @return                          Topics of what the shop does with the party's own items.
+     */
+    [[nodiscard]] virtual std::vector<DialogueId> listItemServices() const {
+        return {DIALOGUE_SHOP_SELL, DIALOGUE_SHOP_IDENTIFY, DIALOGUE_SHOP_REPAIR};
+    }
 
  private:
     ShopShelves _shelves;
@@ -117,12 +125,15 @@ class GUIWindow_AlchemyShop : public GUIWindow_MagicAlchemyShop {
     explicit GUIWindow_AlchemyShop(HouseId houseId) : GUIWindow_MagicAlchemyShop(houseId) {}
     virtual ~GUIWindow_AlchemyShop() {}
 
-    virtual std::vector<DialogueId> listDialogueOptions() override;
+ protected:
     virtual void playHouseGoodbyeSpeech() override;
 
  private:
     virtual void generateShopItems(bool isSpecial) override;
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
+    [[nodiscard]] virtual std::vector<DialogueId> listItemServices() const override {
+        return {DIALOGUE_SHOP_SELL, DIALOGUE_SHOP_IDENTIFY};
+    }
 };
 
 extern std::array<std::shared_ptr<GraphicsImage>, 12> shop_ui_items_in_store;

@@ -297,24 +297,24 @@ void GameMenuPage::leaveMenu(const std::function<void()> &action) {
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     game_ui_menu_options = assets->getIcon("options");
     view()->setBackground(game_ui_menu_options);
-    _buttons.setFixedSize(game_ui_menu_options->size());
-    view()->addChild(&_buttons, {0, 0});
+    _buttons.grid()->setColumnSpacing(8);
+    _buttons.grid()->setRowSpacing(14);
+    view()->addChild(&_buttons, {11, 147}); // On the menu's six stone tiles.
 
     struct Spec {
         ListItemButton *button;
         std::string_view id;
-        Pointi position;
         InputAction action;
         LstrId hint;
     };
-    // In the order the arrow keys go through them.
+    // In the order the arrow keys go through them, down the left column and then the right one.
     const std::array<Spec, 6> specs = {{
-        {&_newGame, "GameMenu_NewGame", {11, 147}, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
-        {&_saveGame, "GameMenu_SaveGame", {11, 201}, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
-        {&_loadGame, "GameMenu_LoadGame", {11, 255}, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
-        {&_controls, "GameMenu_Controls", {233, 147}, INPUT_ACTION_OPEN_OPTIONS, LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
-        {&_quit, "GameMenu_Quit", {233, 201}, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
-        {&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}
+        {&_newGame, "GameMenu_NewGame", INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
+        {&_saveGame, "GameMenu_SaveGame", INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
+        {&_loadGame, "GameMenu_LoadGame", INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
+        {&_controls, "GameMenu_Controls", INPUT_ACTION_OPEN_OPTIONS, LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
+        {&_quit, "GameMenu_Quit", INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
+        {&_resume, "GameMenu_Resume", INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}
     }};
     _buttons.setCount(specs.size());
     _buttons.setFollowMode(LIST_FOLLOWS_MOUSE);
@@ -322,7 +322,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
         const Spec &spec = specs[i];
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
         spec.button->setFixedSize({214, 40});
-        _buttons.addChild(spec.button, spec.position);
+        _buttons.addChild(spec.button, i % 3, i / 3);
         _buttons.setItemButton(i, spec.button);
     }
     _newGame.clicked().connect(this, [this] { confirm(CONFIRM_NEW_GAME, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW, &_newGameRequested); });

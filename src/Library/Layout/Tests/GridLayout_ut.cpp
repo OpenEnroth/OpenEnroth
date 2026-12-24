@@ -269,9 +269,9 @@ UNIT_TEST(GridLayout, HeightForWidthPastMaximum) {
 }
 
 UNIT_TEST(GridLayout, Alignment) {
-    // An aligned child should get the size it needs at its side of the cell.
+    // An aligned child should get the size it needs at its side of the cell, and its maximum shouldn't limit the cell.
     LeafBox a;
-    a.setMinSize({10, 20});
+    a.setFixedSize({10, 20});
     GridLayout grid;
     grid.addChild(&a, 0, 0);
     grid.setRow(0, {.stretch = 1});
@@ -285,6 +285,7 @@ UNIT_TEST(GridLayout, Alignment) {
     grid.polish();
     EXPECT_EQ(a.geometry(), Recti(90, 15, 10, 20));
 
+    a.setMaxSize({MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
     grid.setAlignment(&a, CELL_FILL, CELL_START);
     grid.polish();
     EXPECT_EQ(a.geometry(), Recti(0, 0, 100, 20));

@@ -171,18 +171,13 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_NPC_DIALOGUE;
 
-    column()->showTablet();
-
-    _portrait.setPortrait(houseNpcs[0].icon);
-    _portrait.button()->setEnabled(false);
-    column()->top()->addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
-    _name.setFont(assets->pFontArrus.get());
-    _name.setColor(ui_game_dialogue_npc_name_color);
-    _name.setWordWrap(true);
-    _name.setFixedWidth(146);
-    _name.setAlignment(LABEL_ALIGN_CENTER);
-    column()->top()->addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
-    column()->body()->addChild(&_options, {0, 0});
+    column()->showTablet()->addChild(&_conversation);
+    _conversation.setPortrait(houseNpcs[0].icon);
+    _conversation.name()->setFont(assets->pFontArrus.get());
+    _conversation.name()->setColor(ui_game_dialogue_npc_name_color);
+    _conversation.content()->addChild(&_options, 0, 0);
+    _options.setColors(ui_game_dialogue_option_normal_color, ui_game_dialogue_option_highlight_color);
+    _options.setTextAsHint(true);
     _options.setFollowMode(LIST_FOLLOWS_MOUSE);
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
 
@@ -248,7 +243,7 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
 
 void GUIWindow_Dialogue::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
-    _name.setText(NameAndTitle(pNPC));
+    _conversation.name()->setText(NameAndTitle(pNPC));
     _panel.setText(_spokenText.value_or(spokenText(pNPC)));
 
     bool arenaWon = false;
@@ -274,8 +269,6 @@ void GUIWindow_Dialogue::updateWidgets() {
         texts.push_back(std::move(text));
     }
     _options.setTexts(texts);
-    _options.layOut({.gap = 0, .buttonMargin = 1, .color = ui_game_dialogue_option_normal_color,
-                     .currentColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
 }
 
 std::string GUIWindow_Dialogue::spokenText(NPCData *pNPC) const {

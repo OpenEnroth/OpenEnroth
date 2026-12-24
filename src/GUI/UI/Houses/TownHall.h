@@ -14,30 +14,26 @@ class GUIWindow_TownHall : public GUIWindow_House {
     explicit GUIWindow_TownHall(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_TownHall() {}
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-
     /**
      * @return   Text to show after the player has clicked on the "Bounty Hunt" dialogue option.
      */
-    std::string bountyHuntingText();
+    [[nodiscard]] std::string bountyHuntingText() const;
 
     static MonsterId randomMonsterForHunting(HouseId townhall);
 
  protected:
-    [[nodiscard]] virtual bool showsProprietorTopics() const override {
-        return true;
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override {
+        return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    [[nodiscard]] virtual std::string spokenText() const override;
     virtual void amountEntered(int amount) override;
 
-    void mainDialogue();
-    void bountyHuntDialogue();
-    void payFineDialogue();
+ private:
     void payFine(int amount);
 
- private:
     /**
      * Handler for the "Bounty Hunt" dialogue option in a town hall.
      *

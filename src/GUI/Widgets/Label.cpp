@@ -57,8 +57,11 @@ void Label::setTruncated(bool truncated) {
 }
 
 void Label::paint(Renderer *renderer) {
-    ArtScale art = this->art();
+    const Marginsi &margins = layoutBox()->margins();
+    ArtScale art = this->art().translated({margins.left, margins.top});
     Sizei area = artSize();
+    area.w -= margins.left + margins.right;
+    area.h -= margins.top + margins.bottom;
     std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
     if (textLines.empty())
         return;

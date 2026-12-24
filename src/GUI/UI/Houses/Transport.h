@@ -13,16 +13,16 @@ class GUIWindow_Transport : public GUIWindow_House {
     explicit GUIWindow_Transport(HouseId houseId);
     virtual ~GUIWindow_Transport() {}
 
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseSpecificDialogue() override;
-    virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void updateDialogueOnEscape() override;
-
  protected:
+    virtual void buildPage(HousePage *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    [[nodiscard]] virtual bool canGoBack() const override {
+        return !_paidRouteId; // Once the party has paid, it waits for the departure.
+    }
 
-    void mainDialogue();
-
+ private:
     /**
      * Takes the gold for a trip and has the party wait on an empty page until it departs, or tells it that it can't
      * pay.

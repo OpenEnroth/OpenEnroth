@@ -1,6 +1,5 @@
 #include "ScreenColumn.h"
 
-#include <algorithm>
 #include <string>
 
 #include "Engine/AssetsManager.h"
@@ -39,7 +38,7 @@ static RgbaImage composeFrame(Sizei size, bool tablet) {
 }
 
 ScreenColumn::ScreenColumn() {
-    for (CanvasPanel *panel : {&_window, &_top, &_body, &_bottom})
+    for (Panel *panel : std::initializer_list<Panel *>{&_window, &_top, &_pages, &_bottom})
         panel->setBackgroundTransparentForMouseEvents(true);
     for (CanvasPanel *panel : {&_window, &_top}) {
         panel->setMinSize({172, 352});
@@ -54,8 +53,6 @@ ScreenColumn::ScreenColumn() {
     _bottomFrame.setFixedSize({172, 128});
     _frame.setComposer([this](Sizei size) { return composeFrame(size, _tablet.parent()); });
     _frame.setFixedWidth(172);
-    _body.setFixedSize({172, 352});
-    _top.addChild(&_body, {0, 0});
     _counters.setFont(assets->pFontSmallnum.get());
     _bottom.setFixedSize({172, 128});
     _bottom.addChild(&_counters, {0, 29});
@@ -65,17 +62,19 @@ ScreenColumn::ScreenColumn() {
     addChild(&_bottomFrame, 1, 0);
     addChild(&_minimapIcons, 0, 0);
     addChild(&_top, 0, 0);
+    addChild(&_pages, 0, 0);
     addChild(&_bottom, 1, 0);
     grid()->setRow(0, {.stretch = 1});
 }
 
 ScreenColumn::~ScreenColumn() = default;
 
-void ScreenColumn::showTablet() {
+StackPanel *ScreenColumn::showTablet() {
     _window.addChild(&_tablet, {9, 0});
+    return &_pages;
 }
 
 void ScreenColumn::fit(int topHeight) {
     _tablet.setFixedSize({161, topHeight + 2}); // Vanilla's tablet is two pixels taller than the column's window.
-    _top.moveChild(&_body, {0, std::max(0, (topHeight - 352) / 2)});
+    _pages.setFixedSize({172, topHeight});
 }

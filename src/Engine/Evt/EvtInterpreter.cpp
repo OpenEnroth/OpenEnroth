@@ -39,8 +39,6 @@
 #include "GUI/UI/UIMovie.h"
 #include "GUI/UI/UITransition.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -261,11 +259,10 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             _transition = EVT_TRANSITION_STARTED;
             if (current_screen_type == SCREEN_HOUSE) {
                 if (uGameState == GAME_STATE_CHANGE_LOCATION) {
-                    houseDialogueGoBackToTop();
+                    window_SpeakInHouse->goBackToFirstPage();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse = nullptr;
                     current_screen_type = SCREEN_GAME;
-                    pDialogueWindow = nullptr;
                 }
                 return {EVT_FLOW_STOP};
             }
@@ -476,7 +473,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             if (ir.data.npc_topic_descr.index == 5) npc->dialogue_6_evt_id = ir.data.npc_topic_descr.event_id;
             if (ir.data.npc_topic_descr.npc_id == 8) {
                 if (ir.data.npc_topic_descr.event_id == 78) {
-                    houseDialogueGoBack();
+                    window_SpeakInHouse->goBackToFirstPage();
                     window_SpeakInHouse = nullptr;
                     if (enterHouse(HOUSE_DARK_GUILD_PIT)) {
                         createHouseUI(HOUSE_DARK_GUILD_PIT);
@@ -492,7 +489,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
 #if 0
             if (window_SpeakInHouse) {
                 if (window_SpeakInHouse->houseId() == HOUSE_BODY_GUILD_MASTER_ERATHIA) {
-                    houseDialogueGoBack();
+                    window_SpeakInHouse->goBackToFirstPage();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse->Release();
                     if (enterHouse(HOUSE_BODY_GUILD_MASTER_ERATHIA)) {

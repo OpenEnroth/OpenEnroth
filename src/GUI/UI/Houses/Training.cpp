@@ -6,7 +6,6 @@
 #include "GUI/UI/Houses/Training.h"
 
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/GUIFont.h"
 
 #include "Engine/Localization.h"
 #include "Engine/PriceCalculator.h"
@@ -39,11 +38,6 @@ std::optional<std::string> GUIWindow_Training::proprietorTopicText(DialogueId to
     if (character.experience < expForNextLevel)
         return localization->format(LSTR_YOU_NEED_D_MORE_EXPERIENCE_TO_TRAIN_TO, expForNextLevel - character.experience, character.uLevel + 1);
     return localization->format(LSTR_TRAIN_TO_LEVEL_D_FOR_D_GOLD, character.uLevel + 1, pPrice);
-}
-
-void GUIWindow_Training::mainDialogue() {
-    if (checkIfPlayerCanInteract())
-        layOutTopics(colorTable.Sunflower);
 }
 
 void GUIWindow_Training::train() {
@@ -98,26 +92,12 @@ TopicResult GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
     return TOPIC_ACTED;
 }
 
-void GUIWindow_Training::houseSpecificDialogue() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        mainDialogue();
-        break;
-      case DIALOGUE_LEARN_SKILLS:
-        learnSkillsDialogue(colorTable.Sunflower);
-        break;
-      default:
-        break;
-    }
-}
-
-std::vector<DialogueId> GUIWindow_Training::listDialogueOptions() {
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        return {DIALOGUE_TRAINING_HALL_TRAIN, DIALOGUE_LEARN_SKILLS};
-      case DIALOGUE_LEARN_SKILLS:
-        return {DIALOGUE_LEARN_ARMSMASTER, DIALOGUE_LEARN_BODYBUILDING};
-      default:
-        return {};
+void GUIWindow_Training::buildPage(HousePage *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        addTopics(page, {DIALOGUE_TRAINING_HALL_TRAIN, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
+    } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
+        addSkills(page, {DIALOGUE_LEARN_ARMSMASTER, DIALOGUE_LEARN_BODYBUILDING}, colorTable.Sunflower);
+    } else {
+        GUIWindow_House::buildPage(page);
     }
 }

@@ -33,14 +33,20 @@ static int alignedOffset(CellAlignment alignment, int free) {
     return alignment == CELL_END ? free : 0;
 }
 
-static void setTrack(std::vector<LayoutTrack> *tracks, int index, const LayoutTrack &track) {
+/**
+ * @return                              Whether that changes the tracks.
+ */
+static bool setTrack(std::vector<LayoutTrack> *tracks, int index, LayoutTrack track) {
     assert(index >= 0);
     assert(track.minSize >= 0 && track.minSize <= MAX_LAYOUT_SIZE && track.maxSize >= 0 && track.stretch >= 0);
 
+    track.maxSize = std::min(track.maxSize, MAX_LAYOUT_SIZE);
+    if (static_cast<size_t>(index) < tracks->size() && (*tracks)[index] == track)
+        return false;
     if (tracks->size() <= static_cast<size_t>(index))
         tracks->resize(index + 1);
     (*tracks)[index] = track;
-    (*tracks)[index].maxSize = std::min(track.maxSize, MAX_LAYOUT_SIZE);
+    return true;
 }
 
 void GridLayout::addChild(LayoutBox *child, int row, int column, int rowSpan, int columnSpan) {
@@ -76,13 +82,13 @@ void GridLayout::centerMiddleCell() {
 }
 
 void GridLayout::setRow(int row, const LayoutTrack &track) {
-    setTrack(&_rows, row, track);
-    invalidate();
+    if (setTrack(&_rows, row, track))
+        invalidate();
 }
 
 void GridLayout::setColumn(int column, const LayoutTrack &track) {
-    setTrack(&_columns, column, track);
-    invalidate();
+    if (setTrack(&_columns, column, track))
+        invalidate();
 }
 
 void GridLayout::setRowSpacing(int spacing) {
@@ -194,7 +200,8 @@ GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const
         int start = axis == AXIS_COLUMNS ? cell.column : cell.row;
         int size = axis == AXIS_COLUMNS ? cell.columnSpan : cell.rowSpan;
         int minSize = axis == AXIS_COLUMNS ? child->minSize().w : child->minSize().h;
-        int maxSize = axis == AXIS_COLUMNS ? child->maxSize().w : child->maxSize().h;
+        CellAlignment alignment = axis == AXIS_COLUMNS ? cell.horizontal : cell.vertical;
+        int maxSize = alignment != CELL_FILL ? MAX_LAYOUT_SIZE : axis == AXIS_COLUMNS ? child->maxSize().w : child->maxSize().h;
         if (axis == AXIS_ROWS && columns && child->hasHeightForWidth()) {
             int width = columns->extent(cell.column, cell.columnSpan).second;
             minSize = child->heightForWidth(cell.horizontal == CELL_FILL ? width : child->minSize().w);

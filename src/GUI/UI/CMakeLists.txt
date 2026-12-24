@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
         CertificateText.cpp
+        ColumnPage.cpp
         CreditsText.cpp
         DialogueOptionList.cpp
         DialoguePanel.cpp
@@ -38,10 +39,12 @@ set(GUI_UI_SOURCES
         UISpell.cpp
         UIStatusBar.cpp
         UITransition.cpp
-        UIMovie.cpp)
+        UIMovie.cpp
+        YesNoButtons.cpp)
 
 set(GUI_UI_HEADERS
         CertificateText.h
+        ColumnPage.h
         CreditsText.h
         DialogueOptionList.h
         DialoguePanel.h
@@ -79,7 +82,8 @@ set(GUI_UI_HEADERS
         UISpell.h
         UIStatusBar.h
         UITransition.h
-        UIMovie.h)
+        UIMovie.h
+        YesNoButtons.h)
 
 add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
 target_check_style(gui_ui)

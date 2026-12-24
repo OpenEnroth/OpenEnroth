@@ -8,12 +8,11 @@
 #include "Engine/PartyEnums.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
-#include "GUI/UI/NpcPortrait.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 
 class Actor;
@@ -74,8 +73,7 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
  private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
     std::optional<std::string> _spokenText; // Instead of what the topic says.
-    NpcPortrait _portrait;
-    Label _name;
+    ColumnPage _conversation;
     DialogueOptionList _options;
     Button _exit;
     DialoguePanel _panel;

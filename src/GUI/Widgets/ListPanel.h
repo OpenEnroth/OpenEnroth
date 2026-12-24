@@ -5,7 +5,7 @@
 
 #include "Library/Signals/Signal.h"
 
-#include "CanvasPanel.h"
+#include "GridPanel.h"
 #include "KeyLookup.h"
 
 class ListItemButton;
@@ -26,16 +26,16 @@ using enum ListFollowMode;
  * `setArrowsRepeat()` says otherwise.
  *
  * The list knows its items only as indices from 0 to `count()`, which of them are enabled, and the button of each if
- * it has one. What an item is, the widgets that show it and how the current one looks are up to whoever uses the list.
- * A list with a button for each item adds the buttons as children and names them with `setItemButton()`. The mouse then
- * makes an item the current one through its button, and a key that activates the item clicks it. A list that shows a
- * part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked, and brings the
- * current item into view on `currentIndexChanged()`.
+ * it has one. What an item is, the widgets that show it and how the current one looks are up to whoever uses the list,
+ * and so is the grid that they are in. A list with a button for each item names the buttons with `setItemButton()`. The
+ * mouse then makes an item the current one through its button, and a key that activates the item clicks it. A list that
+ * shows a part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked, and brings
+ * the current item into view on `currentIndexChanged()`.
  *
  * The keys reach a list that has the focus, so a screen gives it to its list with `setFocus()` when it opens. The mouse
  * goes through the list where it has no children.
  */
-class ListPanel : public CanvasPanel {
+class ListPanel : public GridPanel {
  public:
     ListPanel();
     virtual ~ListPanel() override;
@@ -93,7 +93,7 @@ class ListPanel : public CanvasPanel {
 
     /**
      * @param index                     Index of the item.
-     * @param button                    Button that shows the item, one of `children()`. It has to stay until
+     * @param button                    Button that shows the item, inside the list. It has to stay until
      *                                  `setCount()` replaces the item.
      */
     void setItemButton(int index, ListItemButton *button);

@@ -13,14 +13,13 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Utility/String/Format.h"
 
-static constexpr int ROW_HEIGHT = 21;
-static constexpr Pointi NAME_POSITION = {6, 1}; // Of the first row.
 static constexpr int NAME_WIDTH = 185;
 
 SaveSlotList::SaveSlotList(std::string_view idPrefix) {
-    setFixedSize({212, static_cast<int>(_rows.size()) * ROW_HEIGHT});
+    grid()->setRowSpacing(3);
+    grid()->setColumn(0, {.minSize = 6});
+    grid()->setColumn(2, {.minSize = 3});
     setArrowsRepeat(true);
     setWrapAround(false);
     currentIndexChanged().connect(this, [this] {
@@ -36,13 +35,14 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
             if (scrollPosition() + i < count())
                 _slotDoubleClicked.emit();
         });
-        addChild(&button, {0, ROW_HEIGHT * i});
+        addChild(&button, i, 0, 1, 2);
 
         Label &name = _rows[i].name;
         name.setFont(assets->pFontSmallnum.get());
         name.setTruncated(true);
         name.setFixedWidth(NAME_WIDTH);
-        addChild(&name, NAME_POSITION + Pointi(0, ROW_HEIGHT * i));
+        addChild(&name, i, 1);
+        setAlignment(&name, CELL_FILL, CELL_CENTER);
     }
 
     _scrollBar.setId(fmt::format("{}_Scroll", idPrefix));
@@ -51,7 +51,8 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
     _scrollBar.setPageStep(_rows.size());
     _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, -17}, assets->getIcon("ar_dn_dn"), {0, 107}); // The arrows win the rows they share with the track.
     _scrollBar.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    addChild(&_scrollBar, {194, 1});
+    addChild(&_scrollBar, 0, 3, _rows.size());
+    setAlignment(&_scrollBar, CELL_START, CELL_CENTER);
 }
 
 SaveSlotList::~SaveSlotList() = default;
@@ -66,11 +67,11 @@ void SaveSlotList::setName(int index, std::string name) {
     _names[index] = std::move(name);
 }
 
-std::optional<Recti> SaveSlotList::currentNameRect() const {
+std::optional<Pointi> SaveSlotList::currentNamePosition() const {
     int row = currentIndex() - scrollPosition();
     if (currentIndex() == -1 || row < 0 || row >= _rows.size())
         return std::nullopt;
-    return Recti(NAME_POSITION + Pointi(0, ROW_HEIGHT * row), Sizei(NAME_WIDTH, assets->pFontSmallnum->GetHeight()));
+    return art().toArt(_rows[row].name.rect().topLeft());
 }
 
 void SaveSlotList::updateRows() {
