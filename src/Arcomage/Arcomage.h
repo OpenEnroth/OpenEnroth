@@ -6,7 +6,6 @@
 
 #include "ArcomageBoard.h"
 
-#include "Engine/Graphics/FrameLimiter.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -155,12 +154,14 @@ class GUIFont;
 
 /**
  * Window of a game of Arcomage, the board over the tavern, from the tavern's Play to the end of the game. It plays the
- * game a frame at a time, see `ArcomageGame::updateFrame()`.
+ * game a step at a time, 32 a second, see `ArcomageGame::updateFrame()`.
  */
 class GUIWindow_Arcomage : public GUIWindow {
  public:
     GUIWindow_Arcomage();
     virtual ~GUIWindow_Arcomage() override;
+
+    virtual void close() override;
 
  private:
     ArcomageBoard _board;
@@ -221,15 +222,8 @@ struct ArcomageGame {
         return _window != nullptr;
     }
 
-    // TODO(captainurist): advance the Arcomage animations with time, they advance once per frame now, so the
-    //                     frame rate decides how fast the game plays.
-    FrameLimiter _frameLimiter;
-    // TODO(captainurist): drop this, fps_limit in config should be the only target fps.
-    int _targetFPS = 32;
-
     ArcomagePhase _phase = ARCOMAGE_FINISHED;
     int _gameOverFrames = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
-    bool _inputTaken = false; // Whether the frame took its click or key, the game takes one a frame.
     Pointi _mousePos; // On the 640x480 board, also outside of it.
 
     GUIFont *pfntComic = nullptr;  // ptr_48;

@@ -102,11 +102,14 @@ static void shareEqually(std::span<const LayoutTrack> tracks, int64_t length, st
     }
 }
 
-std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length) {
+/**
+ * Splits a length between tracks as `distributeLayoutLength()` does, but without regard to their steps.
+ */
+static std::vector<int> distributeSmoothly(std::span<const LayoutTrack> tracks, int length) {
     std::vector<int> sizes(tracks.size());
     int64_t rest = length;
     for (size_t i = 0; i < tracks.size(); i++) {
-        assert(tracks[i].minSize >= 0 && tracks[i].minSize <= tracks[i].maxSize && tracks[i].stretch >= 0);
+        assert(tracks[i].minSize >= 0 && tracks[i].minSize <= tracks[i].maxSize && tracks[i].stretch >= 0 && tracks[i].step >= 0);
         if (tracks[i].stretch == 0) {
             sizes[i] = tracks[i].minSize;
             rest -= sizes[i];
@@ -114,4 +117,21 @@ std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int
     }
     shareEqually(tracks, shareByStretch(tracks, rest, sizes), sizes);
     return sizes;
+}
+
+std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length) {
+    std::vector<LayoutTrack> open(tracks.begin(), tracks.end());
+    while (true) {
+        std::vector<int> sizes = distributeSmoothly(open, length);
+        bool fits = true;
+        for (size_t i = 0; i < open.size() && fits; i++) {
+            int extra = open[i].step > 0 ? (sizes[i] - open[i].minSize) % open[i].step : 0;
+            if (extra != 0) {
+                open[i] = {.minSize = sizes[i] - extra, .maxSize = sizes[i] - extra};
+                fits = false;
+            }
+        }
+        if (fits)
+            return sizes;
+    }
 }

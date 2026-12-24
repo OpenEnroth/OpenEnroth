@@ -23,9 +23,10 @@ PopupSubject skillSubject(int characterIndex, Skill skill) {
     std::string text = localization->skillDescription(skill);
     if (!localization->skillDescriptionNormal(skill).empty()) {
         text += "\n\n";
-        for (Mastery mastery : allSkillMasteries())
+        for (Mastery mastery : allSkillMasteries()) {
             text += fmt::format("{::}{}\t{:03}:\t{:03}{}\t000\n", GetSkillColor(character.classType, skill, mastery).tag(),
                                 localization->masteryName(mastery), nameWidth + 3, nameWidth + 10, localization->skillDescription(skill, mastery));
+        }
     }
 
     int bonus = character.getActualSkillValue(skill).level() - character.getSkillValue(skill).level();

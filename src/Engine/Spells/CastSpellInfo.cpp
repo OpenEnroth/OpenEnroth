@@ -2940,6 +2940,11 @@ void CastSpellInfoHelpers::cancelSpellCastInProgress() {
     }
 }
 
+void CastSpellInfoHelpers::clearSpellQueue() {
+    cancelSpellCastInProgress();
+    pCastSpellInfo.fill(CastSpellInfo());
+}
+
 void pushSpellOrRangedAttack(SpellId spell,
                              int casterIndex,
                              CombinedSkillValue skill_value,

@@ -22,9 +22,7 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
     grid()->setColumn(2, {.minSize = 3});
     setArrowsRepeat(true);
     setWrapAround(false);
-    currentIndexChanged().connect(this, [this] {
-        _scrollBar.setValue(std::clamp(scrollPosition(), currentIndex() - static_cast<int>(_rows.size()) + 1, currentIndex()));
-    });
+    currentIndexChanged().connect(this, &SaveSlotList::showCurrent);
 
     for (int i = 0; i < _rows.size(); i++) {
         Button &button = _rows[i].button;
@@ -49,7 +47,7 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
     _scrollBar.setTrack({0, 17, 17, 107});
     _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
     _scrollBar.setPageStep(_rows.size());
-    _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, -17}, assets->getIcon("ar_dn_dn"), {0, 107}); // The arrows win the rows they share with the track.
+    _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, -17}, assets->getIcon("ar_dn_dn"), {0, 107});
     _scrollBar.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
     addChild(&_scrollBar, 0, 3, _rows.size());
     setAlignment(&_scrollBar, CELL_START, CELL_CENTER);
@@ -65,6 +63,10 @@ void SaveSlotList::setNames(std::vector<std::string> names) {
 
 void SaveSlotList::setName(int index, std::string name) {
     _names[index] = std::move(name);
+}
+
+void SaveSlotList::showCurrent() {
+    _scrollBar.setValue(std::clamp(scrollPosition(), currentIndex() - static_cast<int>(_rows.size()) + 1, currentIndex()));
 }
 
 std::optional<Pointi> SaveSlotList::currentNamePosition() const {

@@ -64,6 +64,11 @@ void GUIWindow_Inventory_CastSpell::updateWidgets() {
 }
 
 void GUIWindow_Inventory_CastSpell::escape() {
+    bool isPicked = !(spellInfo()->flags & ON_CAST_TargetedEnchantment);
+    if (isPicked && spellInfo()->uSpellID != SPELL_NONE) {
+        escapeAfter(Duration()); // The spell is cast later in the frame, and the window has to be there for it.
+        return;
+    }
     closeCastWindow();
 }
 

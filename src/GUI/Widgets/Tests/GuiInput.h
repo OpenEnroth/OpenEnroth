@@ -21,7 +21,7 @@ class TestKeys : public KeyLookup {
         case NAVIGATION_DOWN: return key == PlatformKey::KEY_DOWN;
         case NAVIGATION_LEFT: return key == PlatformKey::KEY_LEFT;
         case NAVIGATION_RIGHT: return key == PlatformKey::KEY_RIGHT;
-        case NAVIGATION_SELECT: return key == PlatformKey::KEY_RETURN;
+        case NAVIGATION_SELECT: return key == PlatformKey::KEY_RETURN || key == PlatformKey::KEY_GAMEPAD_A || key == PlatformKey::KEY_S;
         case NAVIGATION_CANCEL: return key == PlatformKey::KEY_GAMEPAD_B || key == PlatformKey::KEY_C;
         }
         return false;

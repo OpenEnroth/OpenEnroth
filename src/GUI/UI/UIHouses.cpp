@@ -661,7 +661,7 @@ bool GUIWindow_House::selectNpcTopic(DialogueId topic) {
         return false;
     }
 
-    bool isOver = selectSpecialNPCTopicSelection(topic, pCurrentNPCInfo, this);
+    bool isOver = selectSpecialNPCTopicSelection(topic, pCurrentNPCInfo);
 
     if (topic != DIALOGUE_HIRE_FIRE) {
         if (topic == DIALOGUE_PROFESSION_DETAILS) {
@@ -939,9 +939,9 @@ void GUIWindow_House::updateWidgets() {
     if (!pageNotice) {
         page->updateTexts();
         if (DialogueOptionList *topics = page->topics()) {
-            std::vector<std::optional<std::string>> texts;
+            std::vector<std::string> texts;
             for (int i = 0; i < topics->count(); i++)
-                texts.push_back(topicText(topics->topic(i)));
+                texts.push_back(topicText(topics->topic(i)).value_or(""));
             topics->setTexts(texts);
         }
     }
@@ -961,7 +961,6 @@ void GUIWindow_House::goBack() {
     }
     playHouseGoodbyeSpeech();
     pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
-    pMediaPlayer->Unload();
 
     onEscape();
 }
@@ -970,7 +969,7 @@ GUIWindow_House::~GUIWindow_House() = default;
 
 void GUIWindow_House::close() {
     GameScreenOverlay::close();
-    engine->_statusBar->clearForced(); // The prompt the last frame set would show on the next one.
+    pMediaPlayer->Unload();
 
     houseNpcs.clear();
 

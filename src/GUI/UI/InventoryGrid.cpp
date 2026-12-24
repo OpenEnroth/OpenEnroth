@@ -48,7 +48,7 @@ InventoryEntry InventoryGrid::entryAt(Pointi point) const {
 
 std::optional<PopupSubject> InventoryGrid::popupSubjectAt(Pointi point) {
     InventoryEntry entry = entryAt(point);
-    return entry ? itemSubject(entry.get()) : std::nullopt;
+    return entry ? inventoryItemSubject(entry.get()) : std::nullopt;
 }
 
 void InventoryGrid::paint(Renderer *renderer) {

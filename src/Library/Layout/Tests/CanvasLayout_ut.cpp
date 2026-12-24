@@ -33,9 +33,25 @@ UNIT_TEST(CanvasLayout, Placement) {
 
     b.setVisible(true);
     canvas.moveChild(&a, {0, 0});
-    canvas.polish();
+    canvas.layout(canvas.geometry());
     EXPECT_EQ(a.geometry(), Recti(5, 6, 10, 20));
     EXPECT_EQ(b.geometry(), Recti(45, 56, 30, 5));
+}
+
+UNIT_TEST(CanvasLayout, FractionalScale) {
+    // Boxes that touch on the canvas should touch at a scale that rounds their edges too.
+    CanvasLayout canvas;
+    LeafBox boxes[3];
+    for (int i = 0; i < 3; i++) {
+        boxes[i].setFixedSize({17, 10});
+        canvas.addChild(&boxes[i], {17 * i, 0});
+    }
+    canvas.setScale(1.25f);
+
+    canvas.layout(Recti(0, 0, 100, 20));
+    EXPECT_EQ(boxes[0].geometry(), Recti(0, 0, 21, 12));
+    EXPECT_EQ(boxes[1].geometry(), Recti(21, 0, 21, 12));
+    EXPECT_EQ(boxes[2].geometry(), Recti(42, 0, 22, 12));
 }
 
 UNIT_TEST(CanvasLayout, Rectangle) {

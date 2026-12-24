@@ -52,7 +52,8 @@ class ListGui : public SignalEndpoint {
 
 UNIT_TEST(ListPanel, UpAndDown) {
     // Up and down should move the current item past the disabled ones and around the ends, and tell each change. A held
-    // key should move it once, unless the list lets the arrows repeat. The only item should take the keys without a change.
+    // key should move it once, unless the list lets the arrows repeat. The only item should take the keys without a
+    // change.
     ListGui screen(5);
     screen.list.setItemEnabled(1, false);
     screen.list.setItemEnabled(4, false);
@@ -91,8 +92,8 @@ UNIT_TEST(ListPanel, WrapAround) {
 }
 
 UNIT_TEST(ListPanel, LeftAndRight) {
-    // Left and right should go to the same row of the columns beside, past a disabled item there, and go on where there's
-    // no such item. Without columns they should go on.
+    // Left and right should go to the same row of the columns beside, past a disabled item there, and go on where
+    // there's no such item. Without columns they should go on.
     ListGui screen(8);
     EXPECT_FALSE(screen.press(PlatformKey::KEY_RIGHT));
     screen.list.setColumnRows(3);
@@ -109,8 +110,8 @@ UNIT_TEST(ListPanel, LeftAndRight) {
 
 UNIT_TEST(ListPanel, DisabledCurrent) {
     // A list should have no current item while its current item is disabled, and the select key should do nothing then.
-    // The item should be the current one again once it's enabled, unless the arrows, which start from it, picked another
-    // one. Replaced items should all be enabled, with the first one current. All of that should be told.
+    // The item should be the current one again once it's enabled, unless the arrows, which start from it, picked
+    // another one. Replaced items should all be enabled, with the first one current. All of that should be told.
     ListGui screen(3);
     screen.list.setCurrentIndex(1);
     screen.list.setItemEnabled(1, false);
@@ -138,8 +139,7 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
 
 UNIT_TEST(ListPanel, Activate) {
     // The select key should activate the current item once, however long it's held and also when the arrows repeat, and
-    // not be used by a list that it doesn't activate in. In a list whose arrows activate, each of the four should activate the
-    // item they leave current, also when it stays.
+    // not be used by a list that it doesn't activate in.
     ListGui screen(2);
     screen.list.setArrowsRepeat(true);
     screen.list.setCurrentIndex(1);
@@ -150,13 +150,25 @@ UNIT_TEST(ListPanel, Activate) {
     screen.list.setEnterActivates(false);
     EXPECT_FALSE(screen.press(PlatformKey::KEY_RETURN));
     EXPECT_TRUE(screen.activated.empty());
+}
 
-    screen.list.setArrowsActivate(true);
-    screen.changes.clear();
-    for (PlatformKey arrow : {PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT, PlatformKey::KEY_UP, PlatformKey::KEY_LEFT})
+UNIT_TEST(ListPanel, NoCurrentItem) {
+    // A list without a current item should activate nothing, and an arrow should bring it to its first or last enabled
+    // item.
+    ListGui screen(4);
+    screen.list.setItemEnabled(0, false);
+    screen.list.setColumnRows(2);
+    std::vector<int> indices;
+    for (PlatformKey arrow : {PlatformKey::KEY_DOWN, PlatformKey::KEY_UP, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
+        screen.list.setCurrentIndex(-1);
+        indices.push_back(screen.list.currentIndex());
+        EXPECT_TRUE(screen.press(PlatformKey::KEY_RETURN));
         EXPECT_TRUE(screen.press(arrow));
-    EXPECT_EQ(screen.activated, std::vector({1, 1, 0, 0}));
-    EXPECT_EQ(screen.changes, std::vector({1, 0}));
+        indices.push_back(screen.list.currentIndex());
+    }
+
+    EXPECT_EQ(indices, std::vector({-1, 1, -1, 3, -1, 1, -1, 3}));
+    EXPECT_TRUE(screen.activated.empty());
 }
 
 UNIT_TEST(ListPanel, Mouse) {
@@ -219,8 +231,9 @@ UNIT_TEST(ListPanel, MouseOutOfTree) {
 }
 
 UNIT_TEST(ListPanel, ItemButtons) {
-    // A key that activates an item should click the item's button. The item at a point should be the one whose button is
-    // on top there. A button should stand for no item once the items are replaced, and for its new item once it has one.
+    // A key that activates an item should click the item's button. The item at a point should be the one whose button
+    // is on top there. A button should stand for no item once the items are replaced, and for its new item once it has
+    // one.
     ListGui screen(3);
     CanvasPanel canvas;
     canvas.setFixedSize({20, 40});
@@ -286,8 +299,6 @@ UNIT_TEST(ListPanel, UsedKeys) {
     screen.list.setColumnRows(2);
     screen.list.setEnterActivates(false);
     EXPECT_EQ(wanted(), std::vector({PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT}));
-    screen.list.setArrowsActivate(true);
-    EXPECT_EQ(wanted(), std::vector({PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_LEFT, PlatformKey::KEY_RIGHT}));
     screen.list.setEnterActivates(true);
     screen.list.setCount(0);
     EXPECT_EQ(wanted(), std::vector<PlatformKey>());

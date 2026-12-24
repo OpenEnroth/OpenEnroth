@@ -61,9 +61,11 @@ static Pointi placePopup(PopupPlacement placement, Sizei popup, Sizei window, co
     return Pointi();
 }
 
-PopupFilter::PopupFilter(Gui *gui) : PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE}), _gui(gui) {
+PopupFilter::PopupFilter(Gui *gui) : PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE,
+                                                          EVENT_WINDOW_DEACTIVATE}), _gui(gui) {
     _page.setTransparentForMouseEvents(true);
-    _gui->hoverChanged().connect(this, &PopupFilter::onHoverChanged);
+    _gui->hoverChanged().connect(this, &PopupFilter::closeStalePopup);
+    _gui->updating().connect(this, &PopupFilter::closeStalePopup);
 }
 
 PopupFilter::~PopupFilter() = default;
@@ -96,6 +98,8 @@ bool PopupFilter::mousePressEvent(const PlatformMouseEvent *event) {
 }
 
 bool PopupFilter::mouseMoveEvent(const PlatformMouseEvent *event) {
+    if (_isHeld && !(event->buttons & BUTTON_RIGHT))
+        endHold(); // Its release was lost to an overlay.
     if (!_isHeld)
         return false;
 
@@ -107,12 +111,22 @@ bool PopupFilter::mouseReleaseEvent(const PlatformMouseEvent *event) {
     if (_isHeld && event->button != BUTTON_RIGHT)
         return false;
 
+    endHold();
+    return false;
+}
+
+bool PopupFilter::activationEvent(const PlatformWindowEvent *event) {
+    if (_isHeld)
+        endHold(); // The release goes to another window.
+    return false;
+}
+
+void PopupFilter::endHold() {
     closePopup();
     _hasReacted = false;
     if (_isHeld && currentScreenType() == SCREEN_GAME && !pGUIWindow_CastTargetedSpell)
         gameTimer->setPaused(false);
     _isHeld = false;
-    return false;
 }
 
 std::optional<PopupSubject> PopupFilter::subjectAt(Pointi point) const {
@@ -145,7 +159,7 @@ void PopupFilter::closePopup() {
     _subjectName.clear();
 }
 
-void PopupFilter::onHoverChanged() {
+void PopupFilter::closeStalePopup() {
     if (_subjectName.empty())
         return;
 

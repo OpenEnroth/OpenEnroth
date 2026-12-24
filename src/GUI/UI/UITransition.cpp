@@ -102,7 +102,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
         button->setHint(okHint);
         button->clicked().connect(this, &GUIWindow_Transition::confirm);
     }
-    _answers.no()->clicked().connect(this, &GUIWindow_Transition::cancel);
+    _answers.no()->clicked().connect(this, &GUIWindow_Transition::escape);
 }
 
 void GUIWindow_Transition::setTexts(std::string_view title, std::string_view text) {
@@ -110,7 +110,7 @@ void GUIWindow_Transition::setTexts(std::string_view title, std::string_view tex
     _text.setText(std::string(text));
 }
 
-static void stayAfterTravelQuestion() {
+void GUIWindow_Travel::escape() {
     PlayButtonClickSound();
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
@@ -141,10 +141,6 @@ GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(SCREEN_CHANGE_LOCATI
     text += "\n \n";
     text += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
     setTexts(pMapTable->pInfos[destinationMap].name, text);
-}
-
-void GUIWindow_Travel::escape() {
-    stayAfterTravelQuestion();
 }
 
 static void travelByFoot() {
@@ -184,17 +180,8 @@ void GUIWindow_Travel::confirm() {
     travelByFoot();
 }
 
-void GUIWindow_Travel::cancel() {
+void GUIWindow_IndoorEntryExit::escape() {
     PlayButtonClickSound();
-    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
-    DialogueEnding();
-}
-
-static void stayAfterEntryQuestion() {
-    PlayButtonClickSound();
-    if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
-        playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
     pMediaPlayer->Unload();
     if (npcIdToDismissAfterDialogue) {
         pParty->hirelingScrollPosition = 0;
@@ -203,6 +190,7 @@ static void stayAfterEntryQuestion() {
         npcIdToDismissAfterDialogue = 0;
     }
     DialogueEnding();
+    onEscape();
 }
 
 //----- (00444839) --------------------------------------------------------
@@ -262,10 +250,6 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
     setTexts(pMapTable->pInfos[map_id].name, text);
 }
 
-void GUIWindow_IndoorEntryExit::escape() {
-    stayAfterEntryQuestion();
-}
-
 /**
  * Enters or leaves a place as the question asked, closing the question's window.
  *
@@ -301,11 +285,4 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
 void GUIWindow_IndoorEntryExit::confirm() {
     assert(pDialogueWindow.get() == this);
     enterOrLeave(_destination, _continuation);
-}
-
-void GUIWindow_IndoorEntryExit::cancel() {
-    PlayButtonClickSound();
-    pMediaPlayer->Unload();
-    DialogueEnding();
-    onEscape();
 }

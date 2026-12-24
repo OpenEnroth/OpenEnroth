@@ -18,7 +18,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-std::shared_ptr<GraphicsImage> ui_book_quests_background;
 
 GUIWindow_QuestBook::GUIWindow_QuestBook() :
     GUIWindow_Book(BOOK_QUESTS, assets->getIcon("sbquiknot")) {

@@ -48,13 +48,6 @@ class ScreenColumn : public GridPanel {
      */
     [[nodiscard]] StackPanel *showTablet();
 
-    /**
-     * Fits the panels to the size that the column is about to get.
-     *
-     * @param topHeight                 Height of the column above its bottom panel, in art pixels.
-     */
-    void fit(int topHeight);
-
  private:
     CanvasPanel _window;
     ComposedPicture _tablet;

@@ -62,14 +62,15 @@ void Label::paint(Renderer *renderer) {
     Sizei area = artSize();
     area.w -= margins.left + margins.right;
     area.h -= margins.top + margins.bottom;
-    std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
+    int wrapWidth = _wordWrap ? this->wrapWidth(layoutBox()->contentRect().w) : 0;
+    std::vector<std::string> textLines = lines(wrapWidth);
     if (textLines.empty())
         return;
 
     GUIFont::notifyTextDrawn(_text);
 
     int lineHeight = _font->GetHeight() - _lineSpacing;
-    int y = (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;
+    int y = (area.h - textHeight(wrapWidth)) / 2;
     Color color = _color;
     int cell = 0; // Vanilla's cell codes move the text, and a line starts in the cell where the last one moved it.
     for (std::string &line : textLines) {
@@ -80,7 +81,7 @@ void Label::paint(Renderer *renderer) {
         int width = _font->GetLineWidth(line);
         int x = 0;
         if (_alignment == LABEL_ALIGN_CENTER) {
-            x += (area.w - width) / 2;
+            x += std::max(0, (area.w - width) / 2); // A line that's too long loses its end.
         } else if (_alignment == LABEL_ALIGN_RIGHT) {
             x += area.w - width;
         }
@@ -115,12 +116,15 @@ int Label::textHeight(int width) const {
     return static_cast<int>(textLines.size()) * pitch + (_stacked ? 0 : _lineSpacing);
 }
 
+int Label::wrapWidth(int width) const {
+    return std::max(ArtScale{.factor = layoutBox()->scale()}.toArt(Pointi(width, 0)).x, 1);
+}
+
 void Label::updateSize() {
     if (_wordWrap) {
         box()->setContentSizes({0, 0});
         box()->setHeightForWidth([this](int width) {
-            ArtScale art{.factor = layoutBox()->scale()};
-            return art.edge(textHeight(std::max(art.toArt(Pointi(width, 0)).x, 1))); // The most of the art that fits.
+            return ArtScale{.factor = layoutBox()->scale()}.edge(textHeight(wrapWidth(width)));
         });
         return;
     }

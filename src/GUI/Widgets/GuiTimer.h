@@ -75,5 +75,5 @@ class GuiTimer : public SignalEndpoint {
     Duration _interval;
     Duration _deadline; // Of the next timeout.
     bool _singleShot = false;
-    Signal<> _timeout{this};
+    Signal<> _timeout;
 };

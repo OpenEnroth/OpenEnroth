@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "Engine/ArenaEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Decoration.h"
@@ -146,7 +147,12 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
         return;
     }
 
-    bool isOver = selectSpecialNPCTopicSelection(option, speakingNPC, dialogue);
+    if (option >= DIALOGUE_ARENA_SELECT_PAGE && option <= DIALOGUE_ARENA_SELECT_LORD) {
+        dialogue->startArenaFight(arenaLevelForDialogue(option));
+        return;
+    }
+
+    bool isOver = selectSpecialNPCTopicSelection(option, speakingNPC);
 
     if (option == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
         currentSpeakingActor->aiState = Removed;
@@ -187,6 +193,11 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
 
     world()->addChild(&_panel, 0, 0);
 
+    _arenaTimer.timeout().connect(this, [this] {
+        prepareArenaFight(_arenaLevel);
+        escape();
+    });
+
     NPCData *speakingNPC = getNPCData(speakingNpcId);
     std::vector<DialogueId> optionList;
 
@@ -204,9 +215,6 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
                 speakingNPC->profession == NPC_PROFESSION_CHAPLAIN ||
                 speakingNPC->profession == NPC_PROFESSION_PIPER || speakingNPC->profession == NPC_PROFESSION_FALLEN_WIZARD) {
                 optionList.push_back(DIALOGUE_USE_HIRED_NPC_ABILITY);
-                // TODO(Nik-RE-dev): this is for compatability. Previously when NPC can use ability, dialogue allocated 4 buttons unconditionally.
-                //                   Without it many test will fail because of changed buttons positions.
-                optionList.push_back(DIALOGUE_NULL);
             }
         }
     } else {
@@ -238,10 +246,16 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     updateWidgets();
 }
 
+void GUIWindow_Dialogue::startArenaFight(ArenaLevel level) {
+    _arenaLevel = level;
+    _arenaTimer.startOnce(1_ticks); // In the next frame, summoning the monsters takes a while.
+}
+
 void GUIWindow_Dialogue::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _conversation.name()->setText(NameAndTitle(pNPC));
-    _panel.setText(_spokenText.value_or(spokenText(pNPC)));
+    _panel.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
+                                          : spokenText(pNPC));
 
     bool arenaWon = false;
     if (pParty->arenaState == ARENA_STATE_FIGHTING) {
@@ -258,7 +272,7 @@ void GUIWindow_Dialogue::updateWidgets() {
         arenaWon = num_dead_actors == pActors.size();
     }
 
-    std::vector<std::optional<std::string>> texts;
+    std::vector<std::string> texts;
     for (int i = 0; i < _options.count(); i++) {
         std::string text = npcDialogueOptionString(_options.topic(i), pNPC);
         if (arenaWon)
@@ -294,7 +308,7 @@ std::string GUIWindow_Dialogue::spokenText(NPCData *pNPC) const {
         return std::string(localization->str(LSTR_YOU_ALREADY_WON_THIS_TRIP_TO_THE_ARENA));
 
     default:
-        if (_displayedDialogue >= DIALOGUE_SCRIPTED_LINE_1 && _displayedDialogue < DIALOGUE_SCRIPTED_LINE_6 &&
+        if (_displayedDialogue >= DIALOGUE_SCRIPTED_LINE_1 && _displayedDialogue <= DIALOGUE_SCRIPTED_LINE_6 &&
             branchless_dialogue_str.empty()) {
             return current_npc_text;
         }

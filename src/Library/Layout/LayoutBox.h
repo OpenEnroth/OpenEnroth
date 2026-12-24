@@ -169,9 +169,9 @@ class LayoutBox {
     }
 
     /**
-     * @return                          Size in art pixels that `geometry()` shows. It's the smallest one that covers the
-     *                                  rectangle, but within the limits of the size, so for a box of a fixed size it's
-     *                                  that one, however `geometry()` was rounded.
+     * @return                          Size in art pixels that `geometry()` shows. It's the smallest one that covers
+     *                                  the rectangle, but within the limits of the size, so for a box of a fixed size
+     *                                  it's that one, however `geometry()` was rounded.
      */
     [[nodiscard]] Sizei artSize() const;
 
@@ -198,11 +198,6 @@ class LayoutBox {
      * function.
      */
     void invalidate();
-
-    /**
-     * Lays this box out again in its current geometry if it's dirty. This is for the root of a tree.
-     */
-    void polish();
 
  protected:
     struct Sizes {
@@ -248,7 +243,7 @@ class LayoutBox {
 
     /**
      * @param art                       Length in art pixels, zero or more.
-     * @return                          The length in screen pixels, `MAX_LAYOUT_SIZE` for that length and above.
+     * @return                          The length in screen pixels, `MAX_LAYOUT_SIZE` from a quarter of that length on.
      */
     [[nodiscard]] int toPixels(int art) const;
 

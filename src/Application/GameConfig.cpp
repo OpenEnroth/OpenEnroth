@@ -5,8 +5,6 @@
 #include <utility>
 #include <vector>
 
-#include "Library/Logger/Logger.h"
-
 GameConfig::GameConfig() = default;
 GameConfig::~GameConfig() = default;
 

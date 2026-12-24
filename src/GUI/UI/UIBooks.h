@@ -10,7 +10,7 @@
 #include "Engine/LocalizationEnums.h"
 
 #include "GUI/UI/GameScreen/ScreenHotkeys.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
@@ -113,11 +113,6 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @return                          How many entries are shown.
      */
     int showEntries(const std::vector<std::string> &entries, Color color);
-
-    /**
-     * @return                          Top left corner of the pages on the screen.
-     */
-    [[nodiscard]] Pointi origin();
 
  protected:
     std::shared_ptr<GraphicsImage> ui_book_button8_off;

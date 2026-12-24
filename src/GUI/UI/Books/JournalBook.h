@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <vector>
 
 #include "GUI/UI/UIBooks.h"
@@ -8,6 +9,11 @@ struct GUIWindow_JournalBook : public GUIWindow_Book {
     virtual ~GUIWindow_JournalBook() {}
 
  private:
+    struct Page {
+        std::string title; // Of the event, on its first page.
+        std::string text;
+    };
+
     void nextPage();
     void previousPage();
     void showPage();
@@ -15,6 +21,5 @@ struct GUIWindow_JournalBook : public GUIWindow_Book {
  private:
     Label _page;
     int _currentIdx = 0;
-    std::vector<int> _journalIdx;
-    std::vector<int> _journalEntryPage;
+    std::vector<Page> _pages;
 };

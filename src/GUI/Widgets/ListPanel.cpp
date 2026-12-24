@@ -30,7 +30,7 @@ void ListPanel::setItemEnabled(int index, bool enabled) {
 }
 
 void ListPanel::setCurrentIndex(int index) {
-    assert(index >= 0 && index < count());
+    assert(index >= -1 && index < count());
     int oldIndex = currentIndex();
     _current = index;
     if (currentIndex() != oldIndex)
@@ -66,11 +66,12 @@ bool ListPanel::keyPressEvent(const PlatformKeyEvent *event) {
 
     if (int next = arrow ? nextIndex(*arrow) : -1; next >= 0)
         setCurrentIndex(next);
-    if (int index = currentIndex(); index >= 0 && (!arrow || _arrowsActivate)) {
-        if (_buttons[index])
+    if (int index = currentIndex(); !arrow && index >= 0) {
+        if (_buttons[index]) {
             _buttons[index]->click(); // Can destroy the list, and so can the signal.
-        else
+        } else {
             _activated.emit(index);
+        }
     }
     return true;
 }
@@ -106,13 +107,19 @@ std::optional<NavigationAction> ListPanel::takenArrow(PlatformKey key) const {
         if (keys->isNavigationKey(arrow, key))
             return arrow;
     for (NavigationAction arrow : {NAVIGATION_LEFT, NAVIGATION_RIGHT})
-        if (keys->isNavigationKey(arrow, key) && (_arrowsActivate || nextIndex(arrow) >= 0))
+        if (keys->isNavigationKey(arrow, key) && nextIndex(arrow) >= 0)
             return arrow;
     return std::nullopt;
 }
 
 int ListPanel::nextIndex(NavigationAction arrow) const {
-    if (arrow == NAVIGATION_UP || arrow == NAVIGATION_DOWN) {
+    bool isVertical = arrow == NAVIGATION_UP || arrow == NAVIGATION_DOWN;
+    if (_current < 0 && (isVertical || _columnRows > 0)) {
+        bool isBackward = arrow == NAVIGATION_UP || arrow == NAVIGATION_LEFT;
+        for (int i = 0; i < count(); i++)
+            if (int index = isBackward ? count() - 1 - i : i; _enabled[index])
+                return index;
+    } else if (isVertical) {
         int step = arrow == NAVIGATION_DOWN ? 1 : -1;
         int itemsToEnd = arrow == NAVIGATION_DOWN ? count() - 1 - _current : _current;
         for (int i = 1; i <= (_wrapAround ? count() - 1 : itemsToEnd); i++)

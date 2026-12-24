@@ -1,20 +1,26 @@
 #include "GamepadKeyFilter.h"
 
+#include <algorithm>
+#include <set>
+#include <utility>
+
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEventHandler.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 
 GamepadKeyFilter::GamepadKeyFilter() :
-    PlatformEventFilter({EVENT_WINDOW_DEACTIVATE, EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE, EVENT_GAMEPAD_AXIS}) {}
+    PlatformEventFilter({EVENT_WINDOW_DEACTIVATE, EVENT_GAMEPAD_DISCONNECTED, EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE, EVENT_GAMEPAD_AXIS}) {}
 
-void GamepadKeyFilter::updateKey(PlatformKey key, bool isDown) {
-    if (isDown == _heldKeys.contains(key))
-        return;
+void GamepadKeyFilter::updateKey(const PlatformGamepad *gamepad, PlatformKey key, bool isDown) {
+    auto isHeld = [&] { return std::ranges::any_of(_heldKeys, [&](const auto &held) { return held.second == key; }); };
+    bool wasHeld = isHeld();
     if (isDown) {
-        _heldKeys.insert(key);
+        _heldKeys.emplace(gamepad, key);
     } else {
-        _heldKeys.erase(key);
+        _heldKeys.erase({gamepad, key});
     }
+    if (isHeld() == wasHeld)
+        return;
 
     PlatformKeyEvent event;
     event.type = isDown ? EVENT_KEY_PRESS : EVENT_KEY_RELEASE;
@@ -28,13 +34,20 @@ bool GamepadKeyFilter::activationEvent(const PlatformWindowEvent *event) {
     return false;
 }
 
+bool GamepadKeyFilter::gamepadConnectionEvent(const PlatformGamepadEvent *event) {
+    for (auto [gamepad, key] : std::set(_heldKeys))
+        if (gamepad == event->gamepad)
+            updateKey(gamepad, key, false);
+    return false;
+}
+
 bool GamepadKeyFilter::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
-    updateKey(event->key, true);
+    updateKey(event->gamepad, event->key, true);
     return true;
 }
 
 bool GamepadKeyFilter::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) {
-    updateKey(event->key, false);
+    updateKey(event->gamepad, event->key, false);
     return true;
 }
 
@@ -59,9 +72,13 @@ static PlatformKey negativeAxisKey(PlatformKey axis) {
 
 bool GamepadKeyFilter::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
     // TODO(captainurist): this is temporary, we need separate axis enum and proper axis handling
-    // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
-    updateKey(event->axis, event->value >= 0.5);
+    // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event
+    // processing.
+    auto isPushed = [&](PlatformKey key, float value) {
+        return value >= (_heldKeys.contains({event->gamepad, key}) ? 0.4f : 0.5f); // A stick held halfway trembles.
+    };
+    updateKey(event->gamepad, event->axis, isPushed(event->axis, event->value));
     if (PlatformKey key = negativeAxisKey(event->axis); key != PlatformKey::KEY_NONE)
-        updateKey(key, event->value <= -0.5);
+        updateKey(event->gamepad, key, isPushed(key, -event->value));
     return true;
 }

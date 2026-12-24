@@ -211,6 +211,6 @@ class Button : public Widget {
     ButtonTextColors _textColors;
     bool _checked = false;
     GuiTimer _pressedTimer{this}; // Runs while the button shows pressed.
-    Signal<> _clicked{this};
-    Signal<> _doubleClicked{this};
+    Signal<> _clicked;
+    Signal<> _doubleClicked;
 };

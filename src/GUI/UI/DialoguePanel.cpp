@@ -37,11 +37,10 @@ void DialoguePanel::setText(std::string text) {
         return;
     }
 
-    GUIFont *font = assets->pFontArrus.get();
-    if (font->CalcTextHeight(text, LEGACY_VIEWPORT.w, TEXT_INDENT) + 7 > 344) // Vanilla's strip doesn't fit.
-        font = assets->pFontCreate.get();
-    _text.setFont(font);
+    _text.setFont(assets->pFontArrus.get());
     _text.setText(std::move(text));
+    if (_text.textHeight(LEGACY_VIEWPORT.w - TEXT_MARGINS.left - TEXT_MARGINS.right) > LEGACY_VIEWPORT.h) // The view is never smaller.
+        _text.setFont(assets->pFontCreate.get());
     _text.setVisible(true);
 }
 

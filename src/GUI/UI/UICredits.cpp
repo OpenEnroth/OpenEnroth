@@ -13,7 +13,6 @@
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIPainting.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/UiPresentation.h"
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
@@ -27,14 +26,8 @@ GUICredits::GUICredits() {
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
     _text = std::make_unique<CreditsText>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
 
-    page()->addChild(_text.get(), 1, 1);
-    page()->grid()->setColumn(2, {.stretch = 1});
-    page()->grid()->setRow(2, {.stretch = 1});
-    gui()->aboutToLayOut().connect(this, [this](Sizei size) {
-        Pointi position = panelOverPainting(size, _mm6TitleTexture->size(), creditsRect);
-        page()->grid()->setColumn(0, {.minSize = position.x, .maxSize = position.x});
-        page()->grid()->setRow(0, {.minSize = position.y, .maxSize = position.y});
-    });
+    _overArt.addChild(_text.get(), [this](Sizei, Sizei area) { return panelOverPainting(area, _mm6TitleTexture->size(), creditsRect); });
+    page()->addChild(&_overArt, 0, 0);
 
     _scrollTimer.timeout().connect(this, [this] {
         if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.

@@ -356,7 +356,7 @@ class GameConfig : public Config {
         Key FlyDown = {this, INPUT_ACTION_FLY_DOWN, "fly_down", PlatformKey::KEY_GAMEPAD_L2, "Fly down key."};
         Key FlyUp = {this, INPUT_ACTION_FLY_UP, "fly_up", PlatformKey::KEY_GAMEPAD_R2, "Fly up key."};
         Key Forward = {this, INPUT_ACTION_MOVE_FORWARD, "forward", PlatformKey::KEY_GAMEPAD_LEFTSTICK_UP, "Move forward key."};
-        Key Jump = {this, INPUT_ACTION_JUMP, "jump", PlatformKey::KEY_GAMEPAD_Y, "Jump key."};
+        Key Jump = {this, INPUT_ACTION_JUMP, "jump", PlatformKey::KEY_GAMEPAD_R2, "Jump key."};
         Key Land = {this, INPUT_ACTION_FLY_LAND, "land", PlatformKey::KEY_GAMEPAD_R3, "Land key."};
         Key Left = {this, INPUT_ACTION_TURN_LEFT, "left", PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT, "Turn left key."};
         Key LookDown = {this, INPUT_ACTION_LOOK_DOWN, "look_down", PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN, "Look down key."};
@@ -384,7 +384,6 @@ class GameConfig : public Config {
         Key SaveGame = {this, INPUT_ACTION_SAVE_GAME, "save_game", PlatformKey::KEY_GAMEPAD_Y, "Save Game menu key."};
         Key LoadGame = {this, INPUT_ACTION_LOAD_GAME, "load_game", PlatformKey::KEY_GAMEPAD_X, "Load Game menu key."};
         Key ExitGame = {this, INPUT_ACTION_EXIT_GAME, "exit_game", PlatformKey::KEY_GAMEPAD_BACK, "Exit Game key."};
-        Key ReturnToGame = {this, INPUT_ACTION_BACK_TO_GAME, "return_to_game", PlatformKey::KEY_GAMEPAD_B, "Return to Game mode key."};
         Key Controls = {this, INPUT_ACTION_OPEN_CONTROLS, "controls", PlatformKey::KEY_GAMEPAD_L1, "Controls change menu key."};
         Key Options = {this, INPUT_ACTION_OPEN_OPTIONS, "options", PlatformKey::KEY_GAMEPAD_R1, "Options menu key."};
         Key Credits = {this, INPUT_ACTION_SHOW_CREDITS, "credits", PlatformKey::KEY_GAMEPAD_Y, "Credits menu key."};
@@ -393,7 +392,6 @@ class GameConfig : public Config {
         Key Minus = {this, INPUT_ACTION_PARTY_CREATION_DEC, "minus", PlatformKey::KEY_GAMEPAD_L1, "Minus button in New Party Creation menu."};
         Key Plus = {this, INPUT_ACTION_PARTY_CREATION_INC, "plus", PlatformKey::KEY_GAMEPAD_R1, "Plus button in New Party Creation menu."};
         Key Yes = {this, INPUT_ACTION_TRANSITION_YES, "yes", PlatformKey::KEY_GAMEPAD_A, "Yes answer key."};
-        Key No = {this, INPUT_ACTION_TRANSITION_NO, "no", PlatformKey::KEY_GAMEPAD_B, "No answer key."};
         Key Rest8Hours = {this, INPUT_ACTION_REST_HEAL, "rest_8_hours", PlatformKey::KEY_GAMEPAD_BACK, "Rest for 8 hours key in Rest menu."};
         Key WaitTillDawn = {this, INPUT_ACTION_REST_WAIT_TILL_DAWN, "wait_till_dawn", PlatformKey::KEY_GAMEPAD_Y, "Wait till dawn key in Rest menu."};
         Key WaitHour = {this, INPUT_ACTION_REST_WAIT_1_HOUR, "wait_hour", PlatformKey::KEY_GAMEPAD_X, "Wait one hour key in Rest menu."};

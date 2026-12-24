@@ -17,9 +17,6 @@ void ArcomageBoard::paint(Renderer *renderer) {
 }
 
 void ArcomageBoard::click(PlatformMouseButton button) {
-    // only accept one input a frame
-    if (pArcomageGame->_inputTaken)
-        return;
     pArcomageGame->_checkExit = 0;
     if (button == BUTTON_RIGHT) {
         ArcomageGame::discardLitCard();
@@ -29,25 +26,20 @@ void ArcomageBoard::click(PlatformMouseButton button) {
 }
 
 bool ArcomageBoard::mousePressEvent(const PlatformMouseEvent *event) {
-    _pressedButtons |= event->button;
+    if (event->button != BUTTON_LEFT && event->button != BUTTON_RIGHT)
+        return false;
     ArcomageGame::moveMouse(boardArt().toArt(event->pos));
     click(event->button);
     return true;
 }
 
 bool ArcomageBoard::mouseReleaseEvent(const PlatformMouseEvent *event) {
-    _pressedButtons &= ~PlatformMouseButtons(event->button);
     ArcomageGame::moveMouse(boardArt().toArt(event->pos));
     return true;
 }
 
 bool ArcomageBoard::mouseMoveEvent(const PlatformMouseEvent *event) {
-    PlatformMouseButtons held = event->buttons & _pressedButtons; // A move clicks again with what's held since a press on the board.
     ArcomageGame::moveMouse(boardArt().toArt(event->pos));
-    if (held & BUTTON_LEFT)
-        click(BUTTON_LEFT);
-    if (held & BUTTON_RIGHT)
-        click(BUTTON_RIGHT); // With both held the play wins, the game takes one input a frame.
     return true;
 }
 
@@ -64,10 +56,6 @@ bool ArcomageBoard::keyPressEvent(const PlatformKeyEvent *event) {
 }
 
 void ArcomageBoard::pressKey(PlatformKey key) {
-    // only accept one input a frame
-    if (pArcomageGame->_inputTaken)
-        return;
-
     if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
         ArcomageGame::escapeGame();
     } else if (pArcomageGame->_checkExit == 1) {

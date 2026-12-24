@@ -25,8 +25,8 @@ using enum InventoryGridLook;
 /**
  * Widget with the cells of an inventory somewhere in it, 32 by 32 art pixels each, and the items in them. While the
  * party holds an item, the cells it would go to are shaded. The handler of a click gets the mouse position relative to
- * the first cell from `mousePoint()`. The status bar shows the name of the item under the mouse, and a right press opens
- * its popup.
+ * the first cell from `mousePoint()`. The status bar shows the name of the item under the mouse, and a right press
+ * opens its popup.
  */
 class InventoryGrid : public Widget, public PopupSource {
  public:
@@ -109,5 +109,5 @@ class InventoryGrid : public Widget, public PopupSource {
     Pointi _gridOrigin;
     InventoryGridLook _look = INVENTORY_GRID_PLAIN;
     bool _usesHeldItem = false;
-    Signal<> _clicked{this};
+    Signal<> _clicked;
 };

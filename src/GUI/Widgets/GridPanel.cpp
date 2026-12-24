@@ -1,5 +1,7 @@
 #include "GridPanel.h"
 
+#include <utility>
+
 GridPanel::GridPanel() {
     setLayoutBox(&_grid);
 }
@@ -15,4 +17,8 @@ void GridPanel::addChild(Widget *child, int row, int column, int rowSpan, int co
 
 void GridPanel::setAlignment(const Widget *child, CellAlignment horizontal, CellAlignment vertical) {
     _grid.setAlignment(child->layoutBox(), horizontal, vertical);
+}
+
+std::pair<CellAlignment, CellAlignment> GridPanel::alignment(const Widget *child) const {
+    return _grid.alignment(child->layoutBox());
 }

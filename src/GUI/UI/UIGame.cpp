@@ -58,9 +58,6 @@
 
 #include "Library/Logger/Logger.h"
 
-std::array<int, 8> BtnTurnCoord = {
-    {0xA4, 0x5D, 0x16, 0xB, 0x5, 0xD, 0x7, 0x3B}};
-
 std::shared_ptr<GraphicsImage> game_ui_statusbar;
 std::shared_ptr<GraphicsImage> game_ui_rightframe;
 std::shared_ptr<GraphicsImage> game_ui_topframe;
@@ -127,18 +124,6 @@ int game_ui_torchLight = -1;
 bool bFlashHistoryBook;
 bool bFlashAutonotesBook;
 bool bFlashQuestBook;
-
-/**
- * @param button                        Button to set up.
- * @param id                            Id for tests, or empty.
- * @param action                        Action whose key presses the button, or `INPUT_ACTION_INVALID` for none.
- * @param hint                          Status bar text.
- */
-static void setUpMenuButton(Button *button, std::string_view id, InputAction action, std::string_view hint) {
-    button->setId(std::string(id));
-    button->setActions({action});
-    button->setHint(std::string(hint));
-}
 
 /**
  * Leaves the Esc menu for the quick save, or plays the error sound when there's none.
@@ -212,10 +197,7 @@ static void openLoadMenu() {
     engine->_statusBar->clearEvent();
     auto menu = std::make_unique<GUIWindow_Load>(true);
     menu->loadChosen().connect(menu.get(), [menu = menu.get()](const std::string &fileName) {
-        menu->leaveMenu([fileName] {
-            loadGame(fileName);
-            uGameState = GAME_STATE_LOADING_GAME;
-        });
+        menu->leaveMenu([fileName] { requestLoad(fileName); });
     });
     menu->closeRequested().connect(menu.get(), [] { showGameMenu(); });
     menu->quickLoadRequested().connect(menu.get(), [menu = menu.get()] { menu->quickLoad(); });
@@ -259,7 +241,6 @@ GameMenuPage::GameMenuPage(GameMenuPlace place) {
         page()->grid()->setColumn(0, {.stretch = 1});
         page()->addChild(&_viewPanel, 0, 0);
         _viewPanel.setFrameStyle(VIEW_FRAME_STONE);
-        gui()->aboutToLayOut().connect(this, [this](Sizei size) { _viewPanel.fit(viewSizeIn(size)); });
     }
     takeEscape();
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
@@ -304,7 +285,9 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() {
     _buttons.setFollowMode(LIST_FOLLOWS_MOUSE);
     for (int i = 0; i < specs.size(); i++) {
         const Spec &spec = specs[i];
-        setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
+        spec.button->setId(std::string(spec.id));
+        spec.button->setActions({spec.action});
+        spec.button->setHint(std::string(localization->str(spec.hint)));
         spec.button->setFixedSize({214, 40});
         _buttons.addChild(spec.button, i % 3, i / 3);
         _buttons.setItemButton(i, spec.button);
@@ -420,22 +403,20 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
     view()->setBackground(game_ui_options_controls[0]);
 
-    setUpMenuButton(&_return, "KeyBinding_Return", INPUT_ACTION_INVALID, "");
+    _return.setId("KeyBinding_Return");
     _return.clicked().connect(this, &GUIWindow_GameKeyBindings::escape);
     _return.setFixedSize({214, 40});
     view()->addChild(&_return, {233, 294});
-    setUpMenuButton(&_page2, "", INPUT_ACTION_INVALID, "");
     _page2.setFixedSize({108, 20});
     view()->addChild(&_page2, {119, 294});
-    setUpMenuButton(&_page1, "", INPUT_ACTION_INVALID, "");
     _page1.setFixedSize({108, 20});
-    view()->addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
-    setUpMenuButton(&_options, "KeyBinding_Options", INPUT_ACTION_INVALID, "");
+    view()->addChild(&_page1, {11, 294});
+    _options.setId("KeyBinding_Options");
     _options.setFixedSize({108, 20});
     view()->addChild(&_options, {11, 316});
-    setUpMenuButton(&_default, "KeyBinding_Default", INPUT_ACTION_INVALID, "");
+    _default.setId("KeyBinding_Default");
     _default.setFixedSize({108, 20});
-    view()->addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
+    view()->addChild(&_default, {119, 316});
     _page1.setCheckedImage(game_ui_options_controls[3]);
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
@@ -448,25 +429,28 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
         pAudioPlayer->playUISound(SOUND_chimes);
     });
 
-    // The art has a cell for each action's name and its key, 19 pixels high on a pitch of 21. A key's cell is its
-    // button, and the names sit 4 pixels inside their cells.
+    // The art has a cell for each action's name and one for its key, and a gap between the two halves of the table.
+    for (auto [column, width] : {std::pair(0, 104), std::pair(1, 110), std::pair(2, 9), std::pair(3, 104), std::pair(4, 110)})
+        _table.grid()->setColumn(column, {.minSize = width});
+    for (int row = 0; row < ROWS; row++)
+        _table.grid()->setRow(row, {.minSize = 19});
+    _table.grid()->setRowSpacing(2);
+    view()->addChild(&_table, {11, 134});
+
     for (int i = 0; i < 2 * ROWS; i++) {
-        int column = i / ROWS;
         int row = i % ROWS;
-        Pointi actionCell(11 + 223 * column, 134 + 21 * row);
-        Pointi keyCell(115 + 223 * column, 134 + 21 * row);
-        setUpMenuButton(&_keys[i], fmt::format("KeyBinding_Key{}", i), INPUT_ACTION_INVALID, "");
-        _keys[i].setFixedSize({110, 19});
-        view()->addChild(&_keys[i], keyCell);
+        int column = 3 * (i / ROWS);
+        _keys[i].setId(fmt::format("KeyBinding_Key{}", i));
+        _table.addChild(&_keys[i], row, column + 1);
         _keys[i].clicked().connect(this, [this, i] { changeKey(i); });
         _keys[i].keyChosen().connect(this, [this, i] { bindKey(_keys[i].key()); });
 
         for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
             label->setFont(assets->pFontLucida.get());
-            label->setFixedHeight(19);
+            label->layoutBox()->setMargins({4, 0, 0, 0});
         }
-        view()->addChild(&_actionNames[i], actionCell + Pointi(4, 0));
-        view()->addChild(&_keyNames[i], keyCell + Pointi(4, 0));
+        _table.addChild(&_actionNames[i], row, column);
+        _table.addChild(&_keyNames[i], row, column + 1);
     }
 
     showPage(0);
@@ -563,11 +547,12 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
     game_ui_menu_options_video_gamma_positions[9] = assets->getIcon("convol00");
     view()->setBackground(game_ui_menu_options_video_background);
 
-    setUpMenuButton(&_return, "VideoOptions_Return", INPUT_ACTION_INVALID, "");
+    _return.setId("VideoOptions_Return");
     _return.clicked().connect(this, &GUIWindow_GameVideoOptions::escape);
     _return.setFixedSize({214, 40});
     view()->addChild(&_return, {233, 294});
 
+    _gamma.setId("VideoOptions_Gamma");
     _gamma.setTrack({21, 0, 170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
@@ -588,7 +573,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
     for (const Toggle &toggle : {Toggle{&_bloodSplats, "VideoOptions_BloodSplats", game_ui_menu_options_video_bloodsplats, 272},
                                  Toggle{&_coloredLights, "VideoOptions_ColoredLights", game_ui_menu_options_video_coloredlights, 294},
                                  Toggle{&_tinting, "VideoOptions_Tinting", game_ui_menu_options_video_tinting, 316}}) {
-        setUpMenuButton(toggle.button, toggle.id, INPUT_ACTION_INVALID, "");
+        toggle.button->setId(std::string(toggle.id));
         toggle.button->setFixedSize({214, 18});
         toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a pixel inside.
         view()->addChild(toggle.button, {11, toggle.y});
@@ -654,13 +639,10 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
     std::array<int, 3> turnSpeeds = {128, 64, 0};
     std::array<int, 3> turnSpeedX = {14, 85, 156};
     for (int i = 0; i < 3; i++) {
-        setUpMenuButton(&_turnSpeeds[i], "", INPUT_ACTION_INVALID, "");
         _turnSpeeds[i].setFixedSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
         _turnSpeeds[i].setCheckedImage(options_menu_skin.uTextureID_TurnSpeed[2 - i]);
         view()->addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
         _turnSpeeds[i].clicked().connect(this, [speed = turnSpeeds[i]] {
-            if (speed)
-                pParty->_viewYaw = speed * pParty->_viewYaw / speed;
             engine->config->settings.TurnSpeed.setValue(speed);
         });
     }
@@ -684,7 +666,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
                                  Toggle{&_showDamage, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, {120, 295}},
                                  Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, {12, 317}},
                                  Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, {120, 317}}}) {
-        setUpMenuButton(toggle.button, toggle.id, INPUT_ACTION_INVALID, "");
+        toggle.button->setId(std::string(toggle.id));
         toggle.button->setFixedSize(toggle.image->size());
         toggle.button->setCheckedImage(toggle.image);
         view()->addChild(toggle.button, toggle.position);
@@ -708,7 +690,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
         slider.setTrack({20, 0, 172, 17});
         slider.setStepWidth(17);
         slider.setMaximum(9);
-        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0}); // The right arrow wins the column it shares with the track.
+        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0});
         bindSlider(this, &slider, volume.level);
         view()->addChild(&slider, {235, volume.y});
     }
@@ -726,14 +708,17 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
             pAudioPlayer->playSound(SOUND_hf445a, SOUND_MODE_SPEECH);
     });
 
-    setUpMenuButton(&_return, "GameOptions_Return", INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
+    _return.setId("GameOptions_Return");
+    _return.setHint(std::string(localization->str(LSTR_RETURN_TO_GAME)));
     _return.clicked().connect(this, &GUIWindow_GameOptions::escape);
     _return.setFixedSize({214, 40});
     view()->addChild(&_return, {233, 294});
-    setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", INPUT_ACTION_PASS, "");
+    _keyBindings.setId("GameOptions_KeyBindings");
+    _keyBindings.setActions({INPUT_ACTION_PASS});
     _keyBindings.setFixedSize({214, 40});
     view()->addChild(&_keyBindings, {11, 132});
-    setUpMenuButton(&_video, "GameOptions_Video", INPUT_ACTION_OPEN_OPTIONS, "");
+    _video.setId("GameOptions_Video");
+    _video.setActions({INPUT_ACTION_OPEN_OPTIONS});
     _video.setFixedSize({214, 40});
     view()->addChild(&_video, {11, 186});
     _keyBindings.clicked().connect(this, [] { showMenuPage<GUIWindow_GameKeyBindings>(); });
@@ -764,9 +749,10 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         }
     }
 
+    bool isActive = pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == uPlayerID;
     if (currentScreenType() == SCREEN_GAME) {
         if (pParty->hasActiveCharacter()) {
-            if (pParty->activeCharacterIndex() != uPlayerID) {
+            if (!isActive) {
                 if (player->timeToRecovery || !player->CanAct())
                     return;
 
@@ -783,7 +769,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
 
     if (currentScreenType() == SCREEN_CHEST) {
-        if (pParty->activeCharacterIndex() == uPlayerID) {
+        if (isActive) {
             setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
             pGUIWindow_CurrentChest->showInventory();
             return;
@@ -794,29 +780,13 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
     }
     if (currentScreenType() != SCREEN_HOUSE) {
-        if (currentScreenType() == SCREEN_SHOP_INVENTORY || currentScreenType() == SCREEN_CHEST_INVENTORY) {
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (currentScreenType() != SCREEN_CHEST_INVENTORY) {
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (pParty->activeCharacterIndex() == uPlayerID) {
-            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
-            pGUIWindow_CurrentChest->showInventory();
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (player->timeToRecovery)
-            return;
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
     if (window_SpeakInHouse->isAskingAmount())
         return;
 
-    if (pParty->activeCharacterIndex() != uPlayerID) {
+    if (!isActive) {
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }

@@ -63,6 +63,6 @@ Recti ScrollBar::thumbRect() const {
         return {};
     Recti result = firstThumbRect();
     if (maximum() > 0)
-        result.y += value() * art().edge(_thumbTravel) / maximum();
+        result.y += static_cast<int>(std::lround(static_cast<double>(value()) * art().edge(_thumbTravel) / maximum()));
     return result;
 }

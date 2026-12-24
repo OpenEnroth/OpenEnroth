@@ -137,8 +137,7 @@ void GUIWindow_LloydsBook::showBeacons() {
         Pointi preview = Pointi(lloydsBeaconsPreviewXs[beaconId], lloydsBeaconsPreviewYs[beaconId]) - LEGACY_VIEWPORT.topLeft();
         _previews[beaconId].setImage(beacon.image);
         _names[beaconId].setText(pMapTable->pInfos[beacon.mapId].name);
-        int nameHeight = assets->pFontBookLloyds->CalcTextHeight(pMapTable->pInfos[beacon.mapId].name, 92, 0); // Vanilla's measure.
-        view()->moveChild(&_names[beaconId], preview - Pointi(0, 6 + nameHeight));
+        view()->moveChild(&_names[beaconId], preview - Pointi(0, _names[beaconId].textHeight(92)));
 
         CivilDuration d = (beacon.uBeaconTime - pParty->GetPlayingTime()).toCivilDuration();
         if (d.days > 0) {

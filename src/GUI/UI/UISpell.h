@@ -6,7 +6,7 @@
 #include "GUI/UI/GameScreen/CharacterPortrait.h"
 #include "GUI/UI/GameScreen/HirelingsRow.h"
 #include "GUI/UI/GameScreen/WorldButton.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
@@ -24,8 +24,8 @@ class TargetedSpellUI : public GameScreenOverlay {
     explicit TargetedSpellUI(CastSpellInfo *spellInfo);
 
     /**
-     * Cancels the spell and closes the window. Over a screen on the game screen, like the character screen, it does the
-     * `escape()` of that screen instead, and the spell waits on.
+     * Closes the window without casting the spell. Over a screen on the game screen, like the character screen, it does
+     * the `escape()` of that screen instead, and the spell waits on.
      */
     virtual void escape() override;
 
@@ -49,8 +49,6 @@ class GUIWindow_SpellTarget : public TargetedSpellUI {
     explicit GUIWindow_SpellTarget(CastSpellInfo *spellInfo);
     virtual ~GUIWindow_SpellTarget() override;
 
-    virtual void prepareLayout(Sizei viewSize, int columnHeight) override;
-
  private:
     /**
      * @param pickTarget                Function that makes what's under the mouse the target if the spell takes it, for
@@ -64,7 +62,7 @@ class GUIWindow_SpellTarget : public TargetedSpellUI {
  private:
     WorldButton _view;
     std::array<CharacterPortrait, 4> _characters = {CharacterPortrait(0), CharacterPortrait(1), CharacterPortrait(2), CharacterPortrait(3)};
-    GridPanel _info; // Has the hirelings where the game screen does.
+    GridPanel _rows; // The rows of the default column, with the hirelings where the game screen has them.
     CanvasPanel _infoPanel;
     HirelingsRow _hirelings;
 };

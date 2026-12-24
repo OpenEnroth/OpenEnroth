@@ -5,6 +5,7 @@ set(GUI_UI_GAMESCREEN_SOURCES
         CharacterPortrait.cpp
         CharacterSlot.cpp
         FoodAndGoldCounters.cpp
+        GameScreenOverlay.cpp
         GameViewport.cpp
         HirelingButton.cpp
         HirelingsRow.cpp
@@ -25,6 +26,7 @@ set(GUI_UI_GAMESCREEN_HEADERS
         CharacterPortrait.h
         CharacterSlot.h
         FoodAndGoldCounters.h
+        GameScreenOverlay.h
         GameViewport.h
         HirelingButton.h
         HirelingsRow.h

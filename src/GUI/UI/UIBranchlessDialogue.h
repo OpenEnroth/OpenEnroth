@@ -8,13 +8,13 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/DialoguePanel.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ComposedPicture.h"
 
 /**
- * Button of a dialogue that a letter, a digit, Space, Return or Escape clicks while it has the focus. It keeps the
- * other keys from the game, except for the one that makes the next character active.
+ * Button of a dialogue that a letter, a digit, Space, Return, Escape or the interaction key clicks while it has the
+ * focus.
  */
 class AnyKeyButton : public Button {
  protected:
@@ -22,8 +22,8 @@ class AnyKeyButton : public Button {
 };
 
 /**
- * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by a letter, a digit, Space,
- * Return or Escape. The status bar is empty while it's shown.
+ * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by the keys of `AnyKeyButton`.
+ * The status bar is empty while it's shown.
  */
 class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  public:

@@ -96,7 +96,8 @@ class Label : public Widget {
 
     /**
      * @param truncated                 Whether a line wider than the label is cut after the last character that fits,
-     *                                  like vanilla's text in a rectangle. The label can be narrower than its text then.
+     *                                  like vanilla's text in a rectangle. The label can be narrower than its text
+     *                                  then.
      */
     void setTruncated(bool truncated);
 
@@ -114,6 +115,12 @@ class Label : public Widget {
 
  private:
     void updateSize();
+
+    /**
+     * @param width                     Width of the label inside its margins, in window pixels.
+     * @return                          Width to break lines at in art pixels, the most that fits.
+     */
+    [[nodiscard]] int wrapWidth(int width) const;
 
     /**
      * @param width                     Width to break lines at in art pixels, or 0 to break only at line feeds.

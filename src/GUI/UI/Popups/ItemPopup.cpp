@@ -75,9 +75,10 @@ static std::string magicText(const Item &item) {
         return item.potionPower ? fmt::format("{}: {}", localization->str(LSTR_POWER), item.potionPower) : std::string();
     if (item.isReagent())
         return fmt::format("{}: {}", localization->str(LSTR_POWER), item.GetReagentPower());
-    if (item.standardEnchantment)
+    if (item.standardEnchantment) {
         return fmt::format("{}: {} +{}", localization->str(LSTR_SPECIAL),
                            pItemTable->standardEnchantments[*item.standardEnchantment].attributeName, item.standardEnchantmentStrength);
+    }
     if (item.specialEnchantment != ITEM_ENCHANTMENT_NULL)
         return fmt::format("{}: {}", localization->str(LSTR_SPECIAL), pItemTable->specialEnchantments[item.specialEnchantment].description);
     if (item.isWand())
@@ -156,25 +157,21 @@ void ItemPopup::addDetails(const Item &item) {
     }
 }
 
-/**
- * Makes the popup of an item, see `itemSubject()`.
- *
- * @param item                          The item.
- * @return                              The popup.
- */
-static std::unique_ptr<PopupBox> openItemPopup(Item *item) {
-    if (pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct()) {
-        auto box = std::make_unique<ParchmentBox>(POPUP_BESIDE_MOUSE);
-        box->setText(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS)), WIDTH);
-        return box;
-    }
-
-    popupFilter()->react(pParty->inspectItem(item));
-    return std::make_unique<ItemPopup>(*item);
-}
-
 std::optional<PopupSubject> itemSubject(Item *item) {
     if (item->itemId == ITEM_NULL)
         return std::nullopt;
-    return PopupSubject{fmt::format("{}", fmt::ptr(item)), [item] { return openItemPopup(item); }};
+    return PopupSubject{fmt::format("{}", fmt::ptr(item)), [item] {
+        popupFilter()->react(pParty->inspectItem(item));
+        return std::make_unique<ItemPopup>(*item);
+    }};
+}
+
+std::optional<PopupSubject> inventoryItemSubject(Item *item) {
+    if (item->itemId == ITEM_NULL || !pParty->hasActiveCharacter() || pParty->activeCharacter().CanAct())
+        return itemSubject(item);
+    return PopupSubject{fmt::format("{} unidentified", fmt::ptr(item)), [] {
+        auto box = std::make_unique<ParchmentBox>(POPUP_BESIDE_MOUSE);
+        box->setText(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS)), WIDTH);
+        return box;
+    }};
 }

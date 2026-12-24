@@ -136,11 +136,6 @@ void LayoutBox::invalidate() {
     }
 }
 
-void LayoutBox::polish() {
-    if (_dirty)
-        layout(_geometry);
-}
-
 int LayoutBox::calculateHeightForWidth(int width) const {
     return minSize().h - toPixels(_margins.top) - toPixels(_margins.bottom);
 }

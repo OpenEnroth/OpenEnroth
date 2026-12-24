@@ -163,8 +163,15 @@ char hide_card_anim_start;
 char hide_card_anim_runnning;
 int hide_card_anim_count;
 
-static bool isTurnPhase(ArcomagePhase phase) {
-    return phase == ARCOMAGE_PLAYER_TURN || phase == ARCOMAGE_ANIMATION || phase == ARCOMAGE_OPPONENT_TURN;
+static bool isGameOver(ArcomagePhase phase) {
+    return phase == ARCOMAGE_GAME_OVER || phase == ARCOMAGE_FINISHED;
+}
+
+/**
+ * @return                              Whether the player can play or discard a card.
+ */
+static bool canPlay() {
+    return pArcomageGame->_phase == ARCOMAGE_PLAYER_TURN && !playdiscard_anim_start;
 }
 
 /**
@@ -182,10 +189,9 @@ static void discardOverLimit() {
 }
 
 void ArcomageGame::playLitCard() {
-    pArcomageGame->_inputTaken = true;
     if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
-    } else if (pArcomageGame->_phase == ARCOMAGE_PLAYER_TURN) {
+    } else if (canPlay()) {
         if (need_to_discard_card) {
             // any mouse - try and discard
             discardOverLimit();
@@ -198,10 +204,9 @@ void ArcomageGame::playLitCard() {
 }
 
 void ArcomageGame::discardLitCard() {
-    pArcomageGame->_inputTaken = true;
     if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
-    } else if (pArcomageGame->_phase == ARCOMAGE_PLAYER_TURN) {
+    } else if (canPlay()) {
         if (need_to_discard_card) {
             discardOverLimit();
         } else if (DiscardCard(current_player_num, current_card_slot_index)) {
@@ -213,10 +218,9 @@ void ArcomageGame::discardLitCard() {
 }
 
 void ArcomageGame::escapeGame() {
-    pArcomageGame->_inputTaken = true;
     if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
-    } else if (isTurnPhase(pArcomageGame->_phase)) {
+    } else if (!isGameOver(pArcomageGame->_phase)) {
         if (pArcomageGame->_checkExit == 1) {
             pArcomageGame->_gameOver = 1;
             pArcomageGame->_gameWinner = 2;
@@ -229,8 +233,7 @@ void ArcomageGame::escapeGame() {
 }
 
 void ArcomageGame::selectCardToLeft() {
-    pArcomageGame->_inputTaken = true;
-    if (!isTurnPhase(pArcomageGame->_phase))
+    if (isGameOver(pArcomageGame->_phase))
         return;
     int maxIndex = GetPlayerHandCardCount(0) - 1;
     if (current_card_slot_index <= 0) {
@@ -241,8 +244,7 @@ void ArcomageGame::selectCardToLeft() {
 }
 
 void ArcomageGame::selectCardToRight() {
-    pArcomageGame->_inputTaken = true;
-    if (!isTurnPhase(pArcomageGame->_phase))
+    if (isGameOver(pArcomageGame->_phase))
         return;
     int maxIndex = GetPlayerHandCardCount(0) - 1;
     if (current_card_slot_index == -1 || current_card_slot_index >= maxIndex) {
@@ -892,19 +894,19 @@ static std::vector<std::pair<int, Recti>> handCardRects(int player_num) {
 
     std::vector<std::pair<int, Recti>> result;
     int x = card_spacing;
-    for (int slot = 0; slot < card_count; slot++) {
-        if (player.cards_at_hand[slot] == -1)
-            continue;
-        Pointi shift = Player_Cards_Shift ? player.card_shift[slot] : Pointi();
-        result.emplace_back(slot, Recti(x + shift.x, 327 + shift.y, 96, 128));
-        x += card_spacing + 96;
+    for (int slot = 0; result.size() < card_count; slot++) {
+        if (player.cards_at_hand[slot] != -1) {
+            Pointi shift = Player_Cards_Shift ? player.card_shift[slot] : Pointi();
+            result.emplace_back(slot, Recti(x + shift.x, 327 + shift.y, 96, 128));
+        }
+        x += card_spacing + 96; // A card that was just played leaves its place empty.
     }
     return result;
 }
 
 /**
- * @return                              Slot of the player's card that is under the mouse or that the keys are on, -1 if
- *                                      there is none.
+ * @return                              Slot of the player's card that is under the mouse, or -1. With the keys, slot of
+ *                                      the card that they're on, or the slot before when that card is gone.
  */
 static int findLitCard() {
     for (auto [slot, rect] : handCardRects(0))
@@ -913,8 +915,13 @@ static int findLitCard() {
     return mouseControl ? -1 : std::max(current_card_slot_index - 1, 0);
 }
 
+/**
+ * @return                              Slot for the next card on the table. On a full table that's the last slot, where
+ *                                      the card covers another one.
+ */
 static int findFreeTableSlot() {
-    return std::ranges::find(shown_cards, -1, &AcromageCardOnTable::uCardId) - shown_cards.begin();
+    int result = std::ranges::find(shown_cards, -1, &AcromageCardOnTable::uCardId) - shown_cards.begin();
+    return std::min(result, static_cast<int>(shown_cards.size()) - 1);
 }
 
 /**
@@ -998,7 +1005,9 @@ static void stepPlayedCard() {
     } else if (animation_stage > 0 && animation_stage < 5) {
         anim_card_pos_playdiscard += anim_card_spd_playdiscard;
     } else if (animation_stage == 0) {
-        shown_cards[findFreeTableSlot()].uCardId = played_card_id;
+        AcromageCardOnTable &card = shown_cards[findFreeTableSlot()];
+        card.uCardId = played_card_id;
+        card.discarded = 0;
         played_card_id = -1;
     }
 }
@@ -1019,8 +1028,7 @@ static void stepBoard() {
 }
 
 /**
- * Sets the phase of the next frame of a move from whose turn it is and what moves on the board. The input of a frame
- * acts in the phase the frame starts in.
+ * Sets the phase of the next step of a move from whose turn it is and what moves on the board.
  */
 static void updateMovePhase() {
     if (am_Players[current_player_num].IsHisTurn != 1) {
@@ -1033,8 +1041,8 @@ static void updateMovePhase() {
 }
 
 /**
- * Starts a move of the current player, which lasts until a card it played or discarded has landed with no action left,
- * or until the game is resigned.
+ * Starts a move of the current player, which lasts until a card it played or discarded has landed with at
+ * most one action left, or until the game is resigned.
  */
 static void beginMove() {
     // reset player turn
@@ -1062,8 +1070,8 @@ static void beginTurn() {
 }
 
 /**
- * What comes after a move: another move while the hand is over the limit or the card played gave one, the other player's
- * turn, or the end of the game.
+ * What comes after a move: another move while the hand is over the limit or the card played gave one, the other
+ * player's turn, or the end of the game.
  */
 static void endMove() {
     bool actionsLeft = num_actions_left > 0;
@@ -1107,9 +1115,6 @@ static void endMove() {
  * A frame of a move. The player's input has acted already, the opponent acts here.
  */
 static void moveFrame() {
-    if (engine->config->graphics.FPSLimit.value() > 0)
-        pArcomageGame->_frameLimiter.tick(pArcomageGame->_targetFPS);
-
     bool moveOver = pArcomageGame->_forceExit;
 
     // time to start the AIs turn
@@ -1163,9 +1168,6 @@ static void moveFrame() {
  * A frame of the game over screen, which a click or a key leaves.
  */
 static void gameOverFrame() {
-    if (engine->config->graphics.FPSLimit.value() > 0)
-        pArcomageGame->_frameLimiter.tick(pArcomageGame->_targetFPS);
-
     Pointi explos_coords;
 
     pArcomageGame->_gameOverFrames++;
@@ -1282,12 +1284,7 @@ void ArcomageGame::startGame() {
     pArcomageGame->_checkExit = 0;
     pArcomageGame->_gameOver = 0;
 
-    // reset timer
-    pArcomageGame->_frameLimiter.reset();
-
-    pArcomageGame->_inputTaken = false;
     beginTurn();
-    stepBoard(); // The frame timer starts in the next frame.
 }
 
 /**
@@ -1300,8 +1297,6 @@ static void finishGame() {
     }
 
     pArcomageGame->_window.reset();
-    assets->evict(std::move(pArcomageGame->pGameBackground));
-    assets->evict(std::move(pArcomageGame->pSprites));
 
     if (pMovie_Track) BackToHouseMenu();
 }
@@ -1319,7 +1314,6 @@ void ArcomageGame::updateFrame() {
         moveFrame();
         stepBoard();
     }
-    pArcomageGame->_inputTaken = false;
 }
 
 void SetStartGameData() {
@@ -1515,6 +1509,11 @@ bool IsGameOver() {
     return result;
 }
 
+static void drawCenteredText(const ArtScale &art, std::string_view text, int y) {
+    Pointi position((640 - pArcomageGame->pfntComic->GetLineWidth(text)) / 2, y);
+    am_DrawText(art, text, &position);
+}
+
 void ArcomageGame::drawBoard(const ArtScale &art) {
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, art.rect(Pointi(), pArcomageGame->pGameBackground->size()));
@@ -1532,14 +1531,11 @@ void ArcomageGame::drawBoard(const ArtScale &art) {
 
     // draw texts
     if (pArcomageGame->_checkExit) {
-        std::string t = "Are you sure you want to resign?\n    Press ESC again to confirm";
-        Pointi p(200, 200);
-        am_DrawText(art, t, &p);
+        drawCenteredText(art, "Are you sure you want to resign?", 200);
+        drawCenteredText(art, "Press ESC again to confirm", 200 + pArcomageGame->pfntComic->GetHeight());
     }
     if (pArcomageGame->_gameOver) {
-        std::string t = "Game Over!";
-        Pointi p(270, 200);
-        am_DrawText(art, t, &p);
+        drawCenteredText(art, "Game Over!", 200);
     }
 }
 
@@ -1548,10 +1544,16 @@ GUIWindow_Arcomage::GUIWindow_Arcomage() {
     page()->addChild(&_board, 0, 0);
     _board.setFocus();
     _frameTimer.timeout().connect(this, &ArcomageGame::updateFrame);
-    _frameTimer.start(0_ticks, 0_ticks); // Every frame.
+    _frameTimer.start(0_ticks, 4_ticks); // 32 times a second.
 }
 
 GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;
+
+void GUIWindow_Arcomage::close() {
+    assets->evict(std::move(pArcomageGame->pGameBackground));
+    assets->evict(std::move(pArcomageGame->pSprites));
+    GUIWindow::close();
+}
 
 void DrawRectanglesForText(const ArtScale &art) {
     Recti pSrcRect;
@@ -2030,13 +2032,7 @@ bool DiscardCard(int player_num, int card_slot_index) {
         anim_card_pos_playdiscard.x = am_Players[player_num].card_shift[card_slot_index].x + (card_slot_index * (card_spacing + 96) + card_spacing);
         anim_card_pos_playdiscard.y = am_Players[player_num].card_shift[card_slot_index].y + 327;
 
-        // find first free table slot
-        int table_slot = 0;
-        if (!hide_card_anim_start) {
-            for (table_slot = 0; table_slot < 10; ++table_slot)
-                if (shown_cards[table_slot].uCardId == -1)
-                    break;
-        }
+        int table_slot = hide_card_anim_start ? 0 : findFreeTableSlot(); // The first card of a turn clears the table.
 
         anim_card_spd_playdiscard.x = ((int)shown_cards[table_slot].table_pos.x - (int)anim_card_pos_playdiscard.x) / 10;
         anim_card_spd_playdiscard.y = ((int)shown_cards[table_slot].table_pos.y - (int)anim_card_pos_playdiscard.y) / 10;

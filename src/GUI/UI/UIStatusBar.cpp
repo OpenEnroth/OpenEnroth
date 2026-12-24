@@ -1,19 +1,8 @@
 #include "UIStatusBar.h"
 
-#include <optional>
 #include <string>
-#include <utility>
 
-#include "Engine/AssetsManager.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/Localization.h"
-#include "Engine/mm7_data.h"
-
-#include "Engine/Graphics/Renderer/Renderer.h"
-
-#include "GUI/GUIFont.h"
-
-#include "GUI/UI/UIGame.h"
 
 const std::string &StatusBar::get() {
     if (_eventStatusExpireTime) {
@@ -21,18 +10,6 @@ const std::string &StatusBar::get() {
     } else {
         return _statusString;
     }
-}
-
-void StatusBar::setForced(std::string_view str, Color color) {
-    _forced = ForcedText{std::string(str), color};
-}
-
-std::optional<StatusBar::ForcedText> StatusBar::takeForced() {
-    return std::exchange(_forced, std::nullopt);
-}
-
-void StatusBar::clearForced() {
-    _forced.reset();
 }
 
 void StatusBar::update() {
@@ -53,7 +30,6 @@ void StatusBar::clearPermanent() {
 void StatusBar::clearAll() {
     _statusString.clear();
     clearEvent();
-    clearForced();
 }
 
 void StatusBar::setEvent(std::string_view str) {

@@ -22,7 +22,6 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
-#include "GUI/UiPresentation.h"
 
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"
@@ -173,8 +172,6 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(ScreenType type, bool inGame) :
     }
     _dialog.addChild(&_location, {232, 149 - assets->pFontSmallnum->GetHeight()});
     _dialog.addChild(&_time, {232, 253});
-    _reading.setFont(assets->pFontSmallnum.get());
-    _dialog.addChild(&_reading, {17, 191});
 }
 
 GUIWindow_SaveLoad::~GUIWindow_SaveLoad() = default;
@@ -220,15 +217,9 @@ void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
     }
 }
 
-void GUIWindow_SaveLoad::showReading() {
-    _reading.setText(localization->str(LSTR_READING));
-    presentOverLastFrame();
-    _reading.setText("");
-}
-
 GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(SCREEN_SAVEGAME, true) {
     // The currently loaded save is selected, so that just clicking the save button saves over it. There might be none,
-    // e.g. when playing a new game - then it's the new save slot, which is shown first.
+    // e.g. when playing a new game. Then it's the new save slot, which is shown first.
     setSlots(saveMenuSlots());
 
     _nameEdit.setId("SaveMenu_Name");
@@ -275,6 +266,7 @@ void GUIWindow_Save::updateWidgets() {
 
 void GUIWindow_Save::editName(std::string name) {
     _isEditingName = true;
+    _slotList.showCurrent();
     _nameEdit.startEdit(std::move(name));
     updateWidgets(); // Puts the field over the slot's name.
 }
@@ -288,9 +280,11 @@ bool GUIWindow_Save::acceptName() {
 }
 
 GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(SCREEN_LOADGAME, ingame) {
-    showReading();
-
-    setSlots(loadMenuSlots());
+    _reading.setFont(assets->pFontSmallnum.get());
+    _reading.setText(localization->str(LSTR_READING));
+    _dialog.addChild(&_reading, {17, 191});
+    _readTimer.timeout().connect(this, &GUIWindow_Load::readSlots);
+    _readTimer.startOnce(1_ticks); // In the next frame, reading many saves takes a while.
 
     _slotList.slotDoubleClicked().connect(this, [this] { _saveLoad.click(); });
     _saveLoad.clicked().connect(this, [this] {
@@ -300,11 +294,19 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(SCREEN_LOADGAME
     updateWidgets();
 }
 
+void GUIWindow_Load::readSlots() {
+    _readTimer.stop();
+    _reading.setVisible(false);
+    setSlots(loadMenuSlots());
+}
+
 void GUIWindow_Load::escape() {
     _closeRequested.emit();
 }
 
 void GUIWindow_Load::quickLoad() {
+    if (_readTimer.isActive())
+        readSlots();
     auto pos = std::ranges::find(slots(), getCurrentQuickSave(), &SavegameSlot::fileName);
     if (pos == slots().end()) { // A save that can't be read isn't listed either.
         MM_ERROR("No quick save could be found!");

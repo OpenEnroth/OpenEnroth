@@ -11,6 +11,8 @@
 #include <span>
 #include <vector>
 
+#include "Arcomage/Arcomage.h"
+
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
@@ -36,6 +38,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/Popups/PopupBorder.h"
+#include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGameOver.h"
@@ -73,8 +76,6 @@ std::shared_ptr<GraphicsImage> game_ui_right_panel_frame;
 std::shared_ptr<GraphicsImage> dialogue_ui_x_ok_u;
 std::shared_ptr<GraphicsImage> dialogue_ui_x_x_u;
 
-std::shared_ptr<GraphicsImage> ui_buttdesc2;
-std::shared_ptr<GraphicsImage> ui_buttyes2;
 
 std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 std::shared_ptr<GraphicsImage> ui_btn_npc_left;
@@ -688,20 +689,23 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
 }
 
 void closeAllWindows() {
+    // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
+    //                     So we hack. Find a better way.
+    bool wasPaused = gameTimer->isPaused();
+
+    popupFilter()->closePopup();
     pMovieWindow = nullptr;
     pDialogueWindow = nullptr;
     pGUIWindow_CastTargetedSpell = nullptr;
     pGameOverWindow = nullptr;
     pGUIWindow_BranchlessDialogue = nullptr;
+    pArcomageGame->_window = nullptr;
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
     assert(gameScreen()->overlays().empty() && "Leaking GUIWindows");
 
-    // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
-    //                     So we hack. Find a better way.
-    bool wasPaused = gameTimer->isPaused();
     pMediaPlayer->Unload();
     gameTimer->setPaused(wasPaused);
 }
@@ -753,9 +757,7 @@ void UI_Create() {
     ui_leather_mm7 = assets->getIcon("LEATHER");
     ui_leather_mm6 = assets->getIcon("ibground");
     dialogue_ui_x_x_u = assets->getIcon("x_x_u");
-    ui_buttdesc2 = assets->getIcon("BUTTESC2");
     dialogue_ui_x_ok_u = assets->getIcon("x_ok_u");
-    ui_buttyes2 = assets->getIcon("BUTTYES2");
 
     game_ui_tome_quests = assets->getIcon("ib-td1-A");
     game_ui_tome_autonotes = assets->getIcon("ib-td2-A");
@@ -805,6 +807,6 @@ GUIWindow *baseWindow() {
 }
 
 ScreenType currentScreenType() {
-    const GUIWindow *window = findWindow([](const GUIWindow *window) { return window->screenType().has_value(); });
+    const GUIWindow *window = findWindow([](const GUIWindow *window) { return window->page()->isVisible() && window->screenType(); });
     return window ? *window->screenType() : SCREEN_VIDEO;
 }

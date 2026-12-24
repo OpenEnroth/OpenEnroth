@@ -25,7 +25,8 @@ static std::string typedText(LineEdit *edit, std::initializer_list<PlatformKey> 
 }
 
 UNIT_TEST(LineEdit, Typing) {
-    // The field should type letters, digits and spaces up to its length, and Backspace should delete the last character.
+    // The field should type letters, digits and spaces up to its length, and Backspace should delete the last
+    // character.
     TestGui gui;
     LineEdit edit;
     gui.root()->addChild(&edit);
@@ -71,20 +72,26 @@ UNIT_TEST(LineEdit, UsedKeys) {
     EXPECT_EQ(log, "acs");
 }
 
-UNIT_TEST(LineEdit, CancelKey) {
-    // A key that cancels should cancel the edit, unless it types a character.
+UNIT_TEST(LineEdit, NavigationKeys) {
+    // A key that selects or cancels should end the edit, once, unless it types a character.
     TestGui gui;
     LineEdit edit;
+    Widget list;
     gui.root()->addChild(&edit);
-    int cancels = 0;
-    edit.cancelled().connect(&gui, [&] { cancels++; });
+    gui.root()->addChild(&list);
+    std::string log;
+    edit.accepted().connect(&gui, [&] { log += 'a'; });
+    edit.cancelled().connect(&gui, [&] { log += 'c'; list.setFocus(); });
     edit.startEdit("a");
 
-    EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_C));
-    EXPECT_EQ(edit.text(), "ac");
-    EXPECT_EQ(cancels, 0);
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_S})
+        EXPECT_TRUE(pressKey(&gui, key));
+    EXPECT_EQ(edit.text(), "acs");
+    EXPECT_EQ(log, "");
+    EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_GAMEPAD_A));
+    EXPECT_EQ(std::exchange(log, {}), "a");
     EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_GAMEPAD_B));
-    EXPECT_EQ(cancels, 1);
+    EXPECT_EQ(log, "c");
 }
 
 UNIT_TEST(LineEdit, FocusLoss) {

@@ -309,7 +309,7 @@ GAME_TEST(Issues, Issue290) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(2); // The payment goes through, then the town hall goes back to its topics.
+    game.tick(2); // The payment goes through, and the next frame shouldn't take it again.
     EXPECT_EQ(fineTape, tape(1000, 999));
     EXPECT_EQ(goldTape, tape(2000, 1999));
 }
@@ -724,7 +724,7 @@ GAME_TEST(Issues, Issue408) {
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
     EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.
-    EXPECT_EQ(posTape.back(), Vec3f(-17331, 12547, 466)); // Harmondale's respawn point.
+    EXPECT_EQ(posTape.back(), Vec3f(-17331, 12547, 466)); // Respawns at 465, stands at 466 once the game plays again.
     ASSERT_EQ(messageBoxesTape.flatten().size(), 1); // Ending message box was displayed.
     EXPECT_TRUE(messageBoxesTape.flatten().front().starts_with("Congratulations Adventurer"));
 }

@@ -138,9 +138,15 @@ struct SpellFxRenderer {
     void SetPartyBuffAnim(SpellId uSpellID);
     void FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiffuseColor, Duration uFadeTime);
     void _4A8BFC_prismatic_light();
+    /**
+     * Passes the time of the screen fade, of Prismatic Light, and of the buff animations over the portraits.
+     *
+     * @param dt                        Time that passed.
+     */
+    void passTime(Duration dt);
     void RenderSpecialEffects();
     /**
-     * Advances the buff animation over a character's portrait and draws it.
+     * Draws the buff animation over a character's portrait, if there is one.
      *
      * @param characterIndex            Index of the character.
      * @param art                       Where the animation goes.

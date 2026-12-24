@@ -51,6 +51,7 @@ void PopupBox::paint(Renderer *renderer) {
     Sizei size = artSize();
     renderer->SetUIClipRect(art().rect(Recti(STONE, STONE, size.w - 2 * STONE, size.h - 2 * STONE))); // A tall item doesn't fit a small window.
     paintChildren(renderer);
+    renderer->flush2D(); // Batched text is clipped when it's drawn.
     renderer->ResetUIClipRect();
 }
 

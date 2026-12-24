@@ -10,6 +10,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
@@ -24,7 +25,6 @@ void GameUI_LoadPlayerPortraitsAndVoices();
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
 void GameUI_WritePointedObjectStatusString();
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
-void buttonbox(int x, int y, std::string_view text, int col);
 
 /**
  * Shows the Esc menu itself, in place of its page that's open, like the options, if there's one.
@@ -39,7 +39,7 @@ using enum GameMenuPlace;
 
 /**
  * The Esc menu or one of its pages, or the main menu's load menu. It's modal over the whole game screen, so nothing of
- * that acts under it, and the game waits while it's open, see `Game::gameLoop()`.
+ * that acts under it, and the world waits while it's open, see `PlayingState::update()`.
  */
 class GameMenuPage : public GUIWindow {
  public:
@@ -81,7 +81,7 @@ class GameMenuPage : public GUIWindow {
  private:
     ViewPanel _viewPanel;
     Shortcut _quickLoad{page()};
-    Signal<> _quickLoadRequested{this};
+    Signal<> _quickLoadRequested;
 };
 
 /**
@@ -148,9 +148,9 @@ class GUIWindow_GameMenu : public GameMenuPage {
     ListItemButton _controls;
     ListItemButton _quit;
     ListItemButton _resume;
-    Signal<> _resumeRequested{this};
-    Signal<> _newGameRequested{this};
-    Signal<> _quitRequested{this};
+    Signal<> _resumeRequested;
+    Signal<> _newGameRequested;
+    Signal<> _quitRequested;
 };
 
 /**
@@ -206,7 +206,7 @@ class KeyBindingButton : public Button {
  private:
     bool _waiting = false;
     PlatformKey _key = PlatformKey::KEY_NONE;
-    Signal<> _keyChosen{this};
+    Signal<> _keyChosen;
 };
 
 /**
@@ -254,7 +254,7 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
  private:
     int _page = 0;
     InputAction _waitingAction = INPUT_ACTION_INVALID; // Whose key is being chosen.
-    std::unordered_map<InputAction, PlatformKey> _keyMap; // Applied when the page closes.
+    std::unordered_map<InputAction, PlatformKey> _keyMap; // Applied by `escape()` and the Default button.
     std::unordered_set<InputAction> _conflicts; // Actions that share a key.
     WheelNotches _wheelNotches;
     Button _return;
@@ -262,6 +262,7 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
     Button _page2;
     Button _default;
     Button _options;
+    GridPanel _table; // Two halves, each with a column for the actions and one for their keys.
     std::array<KeyBindingButton, 2 * ROWS> _keys;
     std::array<Label, 2 * ROWS> _actionNames;
     std::array<Label, 2 * ROWS> _keyNames;
@@ -361,9 +362,6 @@ struct OptionsMenuSkin {
     std::shared_ptr<GraphicsImage> uTextureID_TurnSpeed[3];               // 507C64
     std::shared_ptr<GraphicsImage> uTextureID_ArrowLeft;                  // 507C70
     std::shared_ptr<GraphicsImage> uTextureID_ArrowRight;                 // 507C74
-    std::shared_ptr<GraphicsImage> uTextureID_unused_0;                   // 507C78
-    std::shared_ptr<GraphicsImage> uTextureID_unused_1;                   // 507C7C
-    std::shared_ptr<GraphicsImage> uTextureID_unused_2;                   // 507C80
     std::shared_ptr<GraphicsImage> uTextureID_FlipOnExit;                 // 507C84
     std::shared_ptr<GraphicsImage> uTextureID_SoundLevels[10];            // 507C88
     std::shared_ptr<GraphicsImage> uTextureID_AlwaysRun;                  // 507CB0

@@ -63,6 +63,12 @@ static void explode(InventoryEntry entry, int level) {
     escapeTopWindow();
 }
 
+/**
+ * Mixes the held potion with another one, which can blow up.
+ *
+ * @param entry                         Potion to mix it with.
+ * @return                              False for two of the same potion, which don't mix.
+ */
 static bool mixPotions(InventoryEntry entry) {
     Character &character = pParty->activeCharacter();
     const Item &held = pParty->pPickedItem;
@@ -106,6 +112,12 @@ static bool mixPotions(InventoryEntry entry) {
     return true;
 }
 
+/**
+ * Recharges a wand with the held potion.
+ *
+ * @param entry                         Item under the mouse.
+ * @return                              Whether the potion goes with the item, also when that only made an error sound.
+ */
 static bool rechargeWand(InventoryEntry entry) {
     if (!entry->isWand())
         return false;
@@ -125,6 +137,12 @@ static bool rechargeWand(InventoryEntry entry) {
     return true;
 }
 
+/**
+ * Hardens an item with the held potion.
+ *
+ * @param entry                         Item under the mouse.
+ * @return                              Whether the potion goes with the item, also when that only made an error sound.
+ */
 static bool hardenItem(InventoryEntry entry) {
     if (entry->IsBroken() || isArtifact(entry->itemId)) {
         pAudioPlayer->playUISound(SOUND_error);
@@ -140,6 +158,12 @@ static bool hardenItem(InventoryEntry entry) {
     return true;
 }
 
+/**
+ * Enchants a weapon for a while with the held potion.
+ *
+ * @param entry                         Item under the mouse.
+ * @return                              Whether the potion goes with the item, also when that only made an error sound.
+ */
 static bool enchantWeapon(InventoryEntry entry) {
     if (entry->IsBroken() || isArtifact(entry->itemId) || entry->isPassiveEquipment() || entry->isWand() || isAncientWeapon(entry->itemId)) {
         pAudioPlayer->playUISound(SOUND_error);
@@ -162,6 +186,12 @@ static bool enchantWeapon(InventoryEntry entry) {
     return true;
 }
 
+/**
+ * Makes a potion of the held reagent.
+ *
+ * @param entry                         Item under the mouse.
+ * @return                              Whether it's an empty bottle.
+ */
 static bool brewPotion(InventoryEntry entry) {
     if (entry->itemId != ITEM_POTION_BOTTLE)
         return false;
@@ -210,6 +240,8 @@ bool useHeldItemOn(InventoryEntry entry) {
     ItemId held = pParty->pPickedItem.itemId;
     if (held == ITEM_NULL || held == ITEM_POTION_BOTTLE || !pParty->activeCharacter().CanAct())
         return false;
+    if (!pParty->activeCharacter().inventory.contains(entry))
+        return false; // Another character became active since the last frame.
     if (isPotion(held) && isPotion(entry->itemId))
         return mixPotions(entry);
     if (held == ITEM_POTION_RECHARGE_ITEM)

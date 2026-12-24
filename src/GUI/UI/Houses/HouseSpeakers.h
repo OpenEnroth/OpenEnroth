@@ -39,5 +39,5 @@ class HouseSpeakers : public GridPanel {
     };
 
     std::vector<std::unique_ptr<Speaker>> _speakers;
-    Signal<int> _speakerClicked{this};
+    Signal<int> _speakerClicked;
 };

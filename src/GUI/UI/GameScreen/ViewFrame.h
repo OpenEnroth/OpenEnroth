@@ -1,7 +1,9 @@
 #pragma once
 
+#include <memory>
+
 #include "GUI/UI/Popups/PopupBorder.h"
-#include "GUI/Widgets/ComposedPicture.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Library/Geometry/Size.h"
 
@@ -15,36 +17,43 @@ enum class ViewFrameStyle {
 };
 using enum ViewFrameStyle;
 
+class GraphicsImage;
+
 /**
  * @param style                         Border around the panel.
  * @param panelSize                     Size of a window's panel in the middle of the 3D view, in art pixels.
- * @param viewSize                      Size of the 3D view, in art pixels.
+ * @param view                          Widget with the size of the 3D view.
  * @return                              Whether the 3D view is wide enough for the border around the panel, false for
  *                                      no border. A view too low for it gets the border's sides, see `ViewFrame`.
  */
-[[nodiscard]] bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
+[[nodiscard]] bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, const Widget *view);
 
 /**
- * Border around a window's panel in the 3D view, in one of the styles of `ViewFrameStyle`. When the view is too low
- * for the whole border, it has only its left and right sides, from the view's top to its bottom.
+ * Border around a panel in the middle of the 3D view, in one of the styles of `ViewFrameStyle`. The widget has the
+ * size of the view. It draws nothing when the view isn't wide enough for the border, and only the left and right sides,
+ * from the view's top to its bottom, when it's too low for the rest.
  */
-class ViewFrame : public ComposedPicture {
+class ViewFrame : public Widget {
  public:
-    ViewFrame();
+    /**
+     * @param panel                     Panel that the border goes around. Without a size it gets none.
+     */
+    explicit ViewFrame(const Widget *panel);
     virtual ~ViewFrame() override;
 
-    /**
-     * Sizes the border to go around a window's panel, or hides it when the 3D view isn't wide enough for it.
-     *
-     * @param style                     Border around the panel, `VIEW_FRAME_NONE` for none.
-     * @param panelSize                 Size of the panel in the middle of the 3D view, in art pixels.
-     * @param viewSize                  Size of the 3D view, in art pixels.
-     */
-    void fit(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
+    void setStyle(ViewFrameStyle style) {
+        _style = style;
+    }
+
+    [[nodiscard]] ViewFrameStyle style() const {
+        return _style;
+    }
 
     virtual void paint(Renderer *renderer) override;
 
  private:
+    const Widget *_panel = nullptr;
     ViewFrameStyle _style = VIEW_FRAME_NONE;
-    PopupBorderEdges _edges = POPUP_BORDER_ALL;
+    std::unique_ptr<GraphicsImage> _chain; // The chain as it was last drawn, with `_chainEdges`.
+    PopupBorderEdges _chainEdges = POPUP_BORDER_ALL;
 };

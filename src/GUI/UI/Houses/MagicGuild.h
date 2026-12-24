@@ -13,6 +13,7 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     virtual ~GUIWindow_MagicGuild() override;
 
     virtual void updateWidgets() override;
+    [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  protected:
@@ -29,8 +30,8 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     void generateSpellBooksForGuild();
 
     /**
-     * @return                          What the guild says about the books on sale: about the one under the mouse, or when
-     *                                  to come back for new ones.
+     * @return                          What the guild says about the books on sale: about the one under the mouse, or
+     *                                  when to come back for new ones.
      */
     [[nodiscard]] std::optional<HouseNotice> booksNotice() const;
 

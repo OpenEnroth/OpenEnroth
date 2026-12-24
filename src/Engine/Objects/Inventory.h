@@ -256,6 +256,14 @@ class Inventory {
         return const_cast<Inventory *>(this)->entry(index);
     }
 
+    /**
+     * @param entry                     Entry of any inventory.
+     * @return                          Whether it's an item in this one.
+     */
+    [[nodiscard]] bool contains(const InventoryConstEntry &entry) const {
+        return entry && entry._inventory == this;
+    }
+
     [[nodiscard]] bool canAdd(Pointi position, Sizei size) const;
     [[nodiscard]] bool canAdd(Pointi position, const Item &item) const {
         return canAdd(position, item.inventorySize());
@@ -398,6 +406,7 @@ class CharacterInventory : private Inventory {
     using Inventory::functionalEquipment;
     using Inventory::entry;
     using Inventory::functionalEntry;
+    using Inventory::contains;
     using Inventory::canAdd;
     using Inventory::add;
     using Inventory::tryAdd;

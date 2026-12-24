@@ -46,14 +46,6 @@ class GUIFont {
     int GetHeight() const;
 
     /**
-     * @param width                     Width of the rect to position the text in.
-     * @param str                       Text to position.
-     * @return                          X-offset for a call to `drawLine()` to make the text aligned, or 0 if the text
-     *                                  overflows.
-     */
-    int AlignText_Center(int width, std::string_view str);
-
-    /**
      * @param str                       Text to check.
      * @return                          Width of the first line of `str`, in pixels. Note that `\t` counts as a line
      *                                  break as it essentially starts a new table column.
@@ -67,23 +59,6 @@ class GUIFont {
      * @return                          Length of substring that fits into maxWidth.
      */
     int GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int &resultWidth);
-
-    /**
-     * @param str                       Text to check.
-     * @param width                     Width of the window that the text should fit into.
-     * @param x                         Where does the text start relative to the window's left border?
-     * @return                          Wrapped text height, in pixels.
-     */
-    int CalcTextHeight(std::string_view str, int width, int x);
-
-    /**
-     * @param str                       Multipage text to page-wrap.
-     * @param pageSize                  Size of a single page, in pixels.
-     * @param x                         Where does the text start relative to the page's left border?
-     * @param page                      Page number to get the text for, starts at 0.
-     * @return                          Text at the given `page`. Note that this function doesn't cut the text's tail.
-     */
-    std::string GetPageText(std::string_view str, Sizei pageSize, int x, int page);
 
     /**
      * Draws one line of text. Color tags are followed, tabs and right-justify markers are skipped, and the line ends at
@@ -100,7 +75,7 @@ class GUIFont {
 
     void DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
 
-    std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
+    std::string WrapText(std::string_view inString, int width, int uX);
 
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
@@ -110,7 +85,7 @@ class GUIFont {
      * @param inString                  Text to wrap.
      * @param pFontSecond               Font of the lines that start with `_`.
      * @param width                     Width to wrap at.
-     * @param x                         Where the first line starts.
+     * @param x                         Where every line starts.
      * @return                          The text with line feeds where it wraps.
      */
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
@@ -127,7 +102,6 @@ class GUIFont {
     void drawGlyph(char c, const ArtScale &art, Pointi position, const TextColors &colors);
 
  private:
-    std::string _name;
     LodFont _font;
     AtlasLayout _layout;
     std::unique_ptr<GraphicsImage> _texture;

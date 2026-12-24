@@ -21,11 +21,39 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/GameScreen/CharacterFace.h"
+#include "GUI/UI/Popups/PopupBox.h"
 #include "GUI/Widgets/Picture.h"
 
 #include "Library/Color/ColorTable.h"
 
 static constexpr int WIDTH = 400;
+
+/**
+ * Popup of a character of the party: health, mana, condition, quick spell and active spells.
+ */
+class CharacterPopup : public PopupBox {
+ public:
+    /**
+     * @param index                     Index of the character.
+     */
+    explicit CharacterPopup(int index);
+};
+
+/**
+ * Popup of the spells on the whole party, with the time they have left.
+ */
+class PartySpellsPopup : public PopupBox {
+ public:
+    PartySpellsPopup();
+};
+
+/**
+ * Popup that tells what a hireling or a follower does for the party.
+ */
+class HirelingPopup : public PopupBox {
+ public:
+    explicit HirelingPopup(NPCData *npc);
+};
 
 static constexpr IndexedArray<Color, PARTY_BUFF_FIRST, PARTY_BUFF_LAST> partyBuffColors = {
     {PARTY_BUFF_RESIST_AIR,             colorTable.Anakiwa},
@@ -112,16 +140,16 @@ CharacterPopup::CharacterPopup(int index) : PopupBox(POPUP_OVER_VIEW) {
     addChild(lines, 0, 1);
 
     GridPanel *spells = makeSpellGrid(this);
-    for (CharacterBuff buff : character.pCharacterBuffs.indices())
-        if (character.pCharacterBuffs[buff].Active())
+    for (CharacterBuff buff : character.pCharacterBuffs.indices()) {
+        if (character.pCharacterBuffs[buff].Active()) {
             addSpellRow(this, spells, localization->characterBuffName(buff), ui_game_character_record_playerbuff_colors[buff],
                         MakeDateTimeString(character.pCharacterBuffs[buff].GetExpireTime() - pParty->GetPlayingTime()));
+        }
+    }
     bool hasSpells = spells->grid()->rowCount() > 0;
     addChild(makeText(arrus, colorTable.White, localization->format(LSTR_ACTIVE_SPELLS_S, hasSpells ? "" : localization->str(LSTR_NONE))), 1, 0, 1, 2);
     addChild(spells, 2, 0, 1, 2);
 }
-
-CharacterPopup::~CharacterPopup() = default;
 
 //----- (0041D73D) --------------------------------------------------------
 PartySpellsPopup::PartySpellsPopup() : PopupBox(POPUP_OVER_VIEW) {
@@ -144,8 +172,6 @@ PartySpellsPopup::PartySpellsPopup() : PopupBox(POPUP_OVER_VIEW) {
         addChild(makeTitle(assets->pFontComic.get(), colorTable.White, localization->str(LSTR_NONE)), 1, 0);
     }
 }
-
-PartySpellsPopup::~PartySpellsPopup() = default;
 
 HirelingPopup::HirelingPopup(NPCData *npc) : PopupBox(POPUP_OVER_VIEW) {
     GUIFont *arrus = assets->pFontArrus.get();
@@ -173,8 +199,6 @@ HirelingPopup::HirelingPopup(NPCData *npc) : PopupBox(POPUP_OVER_VIEW) {
     setAlignment(portrait, CELL_CENTER, CELL_START);
     setAlignment(body, CELL_FILL, CELL_START);
 }
-
-HirelingPopup::~HirelingPopup() = default;
 
 PopupSubject characterSubject(int index) {
     return {fmt::format("character {}", index), [index] { return std::make_unique<CharacterPopup>(index); }};

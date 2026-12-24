@@ -49,16 +49,16 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
     updateColors();
 }
 
-void DialogueOptionList::setTexts(const std::vector<std::optional<std::string>> &texts) {
+void DialogueOptionList::setTexts(const std::vector<std::string> &texts) {
     assert(texts.size() == _options.size());
     for (int i = 0; i < count(); i++) {
         Option &option = *_options[i];
-        option.shown = texts[i].has_value();
-        option.label.setText(texts[i].value_or(""));
+        option.shown = !texts[i].empty();
+        option.label.setText(texts[i]);
         option.button.setHint(_textAsHint ? option.label.text() : std::string());
         option.button.setVisible(option.shown);
         option.label.setVisible(option.shown);
-        setItemEnabled(i, !option.label.text().empty());
+        setItemEnabled(i, option.shown);
     }
     updateRows();
 }

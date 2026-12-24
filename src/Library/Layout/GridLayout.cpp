@@ -74,6 +74,13 @@ void GridLayout::setAlignment(const LayoutBox *child, CellAlignment horizontal, 
     invalidate();
 }
 
+std::pair<CellAlignment, CellAlignment> GridLayout::alignment(const LayoutBox *child) const {
+    auto pos = std::ranges::find(children(), child);
+    assert(pos != children().end());
+    const Cell &cell = _cells[pos - children().begin()];
+    return {cell.horizontal, cell.vertical};
+}
+
 void GridLayout::centerMiddleCell() {
     for (int track : {0, 2}) {
         setRow(track, {.stretch = 1});
@@ -175,9 +182,14 @@ GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const
 
     Tracks result;
     result.tracks = settings;
-    for (LayoutTrack &track : result.tracks) {
-        track.minSize = toPixels(track.minSize);
-        track.maxSize = toPixels(track.maxSize);
+    int start = 0;
+    for (LayoutTrack &track : result.tracks) { // Rounds where the tracks end, so that the rounding doesn't add up.
+        int end = clampedSum(int64_t(start) + track.minSize);
+        int maxEnd = clampedSum(int64_t(start) + track.maxSize);
+        track.minSize = toPixels(end) - toPixels(start);
+        track.maxSize = track.maxSize == MAX_LAYOUT_SIZE ? MAX_LAYOUT_SIZE : toPixels(maxEnd) - toPixels(start);
+        track.step = toPixels(track.step);
+        start = end;
     }
     result.collapsed.assign(count, true);
     result.spacing = toPixels(axis == AXIS_COLUMNS ? _columnSpacing : _rowSpacing);

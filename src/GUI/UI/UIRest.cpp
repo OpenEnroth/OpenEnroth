@@ -27,7 +27,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-std::shared_ptr<GraphicsImage> rest_ui_btn_4;
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
 std::shared_ptr<GraphicsImage> rest_ui_btn_3;
 std::shared_ptr<GraphicsImage> rest_ui_btn_1;
@@ -41,12 +40,8 @@ RestType currentRestType;
 static void prepareToLoadRestUI() {
     pGUIWindow_CurrentMenu = nullptr;
     gameTimer->setPaused(true);
-    if (currentRestType != REST_HEAL) {
-        gameScreen()->restButton()->showPressed();
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    }
-    remainingRestTime = Duration();
-    currentRestType = REST_NONE;
+    gameScreen()->restButton()->showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 static void calculateRequiredFood() {
@@ -140,8 +135,6 @@ static void closeRest() {
         pOutdoor->UpdateSunlightVectors();
         pOutdoor->UpdateFog();
     }
-    remainingRestTime = Duration();
-    currentRestType = REST_NONE;
     onEscape();
 }
 
@@ -156,7 +149,6 @@ GUIWindow_Rest::GUIWindow_Rest() {
     rest_ui_btn_1 = assets->getIcon("restb1");
     rest_ui_btn_2 = assets->getIcon("restb2");
     rest_ui_btn_3 = assets->getIcon("restb3");
-    rest_ui_btn_4 = assets->getIcon("restb4");
     rest_ui_btn_exit = assets->getIcon("restexit");
 
     view()->setBackground(rest_ui_restmain);
@@ -231,7 +223,6 @@ GUIWindow_Rest::GUIWindow_Rest() {
 
     _frameTimer.timeout().connect(this, &GUIWindow_Rest::passFrame);
     _frameTimer.start(Duration(), Duration());
-    passFrame(); // The timer starts in the next frame, and a rented room starts resting in this one.
     updateWidgets();
 }
 
@@ -239,6 +230,12 @@ GUIWindow_Rest::~GUIWindow_Rest() {
     std::shared_ptr<GraphicsImage> sky = _sky.image();
     _sky.setImage(nullptr);
     assets->evict(std::move(sky));
+}
+
+void GUIWindow_Rest::close() {
+    remainingRestTime = Duration();
+    currentRestType = REST_NONE;
+    GameScreenOverlay::close();
 }
 
 void GUIWindow_Rest::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {

@@ -30,16 +30,15 @@ class ArcomageBoard : public Widget {
 
  private:
     /**
-     * What a press on the board does, and a move with the button held since then.
+     * What a press on the board does.
      *
      * @param button                    The button, left to play the lit card and right to discard it.
      */
     static void click(PlatformMouseButton button);
 
     /**
-     * What a key does during a game: Escape asks whether to resign, and resigns
-     * when asked already, any other key takes the question back, and the Arcomage actions play or discard the lit card
-     * or light the card beside it. The game takes one click or key a frame.
+     * What a key does during a game: Escape asks whether to resign, and resigns when asked already, any other key
+     * takes the question back, and the Arcomage actions play or discard the lit card or light the card beside it.
      *
      * @param key                       The key pressed.
      */
@@ -49,7 +48,4 @@ class ArcomageBoard : public Widget {
      * @return                          Where the 640x480 board goes, as of the last layout.
      */
     [[nodiscard]] ArtScale boardArt() const;
-
- private:
-    PlatformMouseButtons _pressedButtons; // Held since a press on the board.
 };

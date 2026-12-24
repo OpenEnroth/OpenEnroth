@@ -1,5 +1,6 @@
 #include "LineEdit.h"
 
+#include <algorithm>
 #include <cctype>
 #include <string>
 #include <utility>
@@ -21,10 +22,13 @@ void LineEdit::startEdit(std::string text) {
 }
 
 void LineEdit::focusChanged() {
-    if (!gui() || !isVisible() || isFocused())
-        return;
-    gui()->focusChanged().disconnect(this);
-    _watchesFocus = false;
+    if (gui() && isVisible() && !isFocused())
+        cancel();
+}
+
+void LineEdit::cancel() {
+    if (std::exchange(_watchesFocus, false))
+        gui()->focusChanged().disconnect(this); // Whoever is told can take the focus away, which would cancel again.
     _cancelled.emit(); // Can destroy the widget.
 }
 
@@ -45,12 +49,6 @@ static bool isPunctuationKey(PlatformKey key) {
 }
 
 bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
-    if (event->key == PlatformKey::KEY_RETURN) {
-        if (!event->isAutoRepeat)
-            _accepted.emit(); // Can destroy the widget.
-        return true;
-    }
-
     std::string edited = text();
     if (event->key == PlatformKey::KEY_BACKSPACE) {
         if (!edited.empty())
@@ -58,11 +56,15 @@ bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
     } else if (char c = charForKey(event)) {
         if (std::ssize(edited) < _maxLength && (!_digitsOnly || std::isdigit(c)))
             edited.push_back(c);
+    } else if (event->key == PlatformKey::KEY_RETURN || gui()->keyLookup()->isNavigationKey(NAVIGATION_SELECT, event->key)) {
+        if (!event->isAutoRepeat)
+            _accepted.emit(); // Can destroy the widget.
+        return true;
     } else if (isPunctuationKey(event->key)) {
         return true;
     } else if (event->key == PlatformKey::KEY_ESCAPE || gui()->keyLookup()->isNavigationKey(NAVIGATION_CANCEL, event->key)) {
         if (!event->isAutoRepeat)
-            _cancelled.emit(); // Can destroy the widget.
+            cancel();
         return true;
     } else {
         return false;
@@ -82,5 +84,7 @@ void LineEdit::paint(Renderer *renderer) {
     } else if (alignment() == LABEL_ALIGN_RIGHT) {
         x = area.w;
     }
+    if (isTruncated())
+        x = std::min(x, area.w - font()->GetLineWidth("_"));
     font()->drawLine("_", art().translated({x, (area.h - font()->GetHeight()) / 2}), color(), color(), shadowColor());
 }

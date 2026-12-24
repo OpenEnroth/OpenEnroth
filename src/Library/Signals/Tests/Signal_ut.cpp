@@ -16,7 +16,7 @@ class SignalTestEmitter : public SignalEndpoint {
     }
 
  private:
-    Signal<int> _valueChanged{this};
+    Signal<int> _valueChanged;
 };
 
 class SignalTestReceiver : public SignalEndpoint {

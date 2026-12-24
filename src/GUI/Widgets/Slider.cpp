@@ -39,24 +39,18 @@ bool Slider::mouseReleaseEvent(const PlatformMouseEvent *event) {
 bool Slider::wheelEvent(const PlatformWheelEvent *event) {
     auto stepUp = [&] { triggerAction(SLIDER_SINGLE_STEP_ADD); };
     auto stepDown = [&] { triggerAction(SLIDER_SINGLE_STEP_SUB); };
-    if (_orientation == SLIDER_HORIZONTAL) {
-        _wheelNotches.turn(event, stepUp, stepDown);
-    } else {
-        _wheelNotches.turn(event, stepDown, stepUp);
-    }
+    _wheelNotches.turn(event, stepUp, stepDown);
     return true;
 }
 
 void Slider::paintThumb(Renderer *renderer) {
     if (!_thumb)
         return;
-    int offset = value() * _stepWidth;
-    Pointi stepOffset = _orientation == SLIDER_HORIZONTAL ? Pointi(offset, 0) : Pointi(0, offset);
+    Pointi stepOffset(value() * _stepWidth, 0);
     renderer->DrawQuad2D(_thumb, art().rect(track().topLeft() + _thumbOffset + stepOffset, _thumb->size()));
 }
 
 int Slider::stepAt(Pointi point) const {
-    Pointi offset = art().toArt(point) - track().topLeft();
-    int along = _orientation == SLIDER_HORIZONTAL ? offset.x : offset.y;
-    return along < 0 ? -1 : along / _stepWidth;
+    int offset = art().toArt(point).x - track().x;
+    return offset < 0 ? -1 : offset / _stepWidth;
 }

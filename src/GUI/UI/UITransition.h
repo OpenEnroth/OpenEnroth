@@ -11,7 +11,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/HouseMovieView.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/UI/UIHouseEnums.h"
 #include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
@@ -40,7 +40,7 @@ class GUIWindow_Transition : public GameScreenOverlay {
 
  protected:
     /**
-     * Builds the window's widgets. The controls that say yes call `confirm()`, and No calls `cancel()`.
+     * Builds the window's widgets. The controls that say yes call `confirm()`, and No calls `escape()`.
      *
      * @param icon                      Picture of the place.
      * @param frame                     Whether the picture is in a portrait frame.
@@ -60,11 +60,6 @@ class GUIWindow_Transition : public GameScreenOverlay {
      * Takes the party to the place if it can go there. Closes the window.
      */
     virtual void confirm() = 0;
-
-    /**
-     * Stays where the party is. Closes the window.
-     */
-    virtual void cancel() = 0;
 
  private:
     ColumnPage _question;
@@ -86,7 +81,6 @@ class GUIWindow_Travel : public GUIWindow_Transition {
 
  private:
     virtual void confirm() override;
-    virtual void cancel() override;
 };
 
 class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
@@ -105,7 +99,6 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 
  private:
     virtual void confirm() override;
-    virtual void cancel() override;
 
  private:
     MapDestination _destination; // Where the party goes if the player confirms.

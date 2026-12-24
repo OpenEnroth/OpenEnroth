@@ -2,17 +2,18 @@
 
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
+#include "Engine/ArenaEnums.h"
 #include "Engine/PartyEnums.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Picture.h"
 
 class Actor;
@@ -59,11 +60,11 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     void setTopics(const std::vector<DialogueId> &topics);
 
     /**
-     * @param text                      What the NPC says until the conversation ends, whatever topic is shown.
+     * Shows that the Arena Master summons the monsters, and then starts the fight, which ends the conversation.
+     *
+     * @param level                     Level of the fight.
      */
-    void setSpokenText(std::string text) {
-        _spokenText = std::move(text);
-    }
+    void startArenaFight(ArenaLevel level);
 
     virtual void updateWidgets() override;
 
@@ -72,18 +73,18 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
  private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
-    std::optional<std::string> _spokenText; // Instead of what the topic says.
     ColumnPage _conversation;
     DialogueOptionList _options;
     Button _exit;
     DialoguePanel _panel;
+    ArenaLevel _arenaLevel = ARENA_LEVEL_PAGE;
+    GuiTimer _arenaTimer{page()};
 };
 
 void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor = nullptr);
 
 /**
- * Drops the rest of the frame's input and starts a conversation with an actor's NPC. Does nothing without an active
- * character.
+ * Starts a conversation with an actor's NPC. Does nothing without an active character.
  *
  * @param actorId                       Actor to talk to.
  */

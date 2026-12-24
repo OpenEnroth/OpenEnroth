@@ -36,7 +36,7 @@ UNIT_TEST(FloatingLayout, Inside) {
 
     point = {95, -3};
     layout.invalidate();
-    layout.polish();
+    layout.layout(layout.geometry());
     EXPECT_EQ(a.geometry(), Recti(90, 0, 10, 20));
 }
 

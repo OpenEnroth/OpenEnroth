@@ -16,6 +16,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/CanvasPanel.h"
@@ -84,11 +85,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
      */
     void setSlots(std::vector<SavegameSlot> slots);
 
-    /**
-     * Draws the menu over the last frame, with "Reading..." in the list, for the frame in which the saves are read.
-     */
-    void showReading();
-
  protected:
     CanvasPanel _dialog;
     SaveSlotList _slotList; // With an item for each of `slots()`.
@@ -102,7 +98,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     Picture _thumbnail;
     Label _location;
     Label _time;
-    Label _reading;
 
     CanvasPanel _mainMenuFrame; // In the main menu.
 };
@@ -145,7 +140,7 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
  private:
     LineEdit _nameEdit; // Over the selected save's name in the list.
     bool _isEditingName = false;
-    Signal<std::string, std::string> _saveChosen{this};
+    Signal<std::string, std::string> _saveChosen;
 };
 
 class GUIWindow_Load : public GUIWindow_SaveLoad {
@@ -178,8 +173,13 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     void quickLoad();
 
  private:
-    Signal<std::string> _loadChosen{this};
-    Signal<> _closeRequested{this};
+    void readSlots();
+
+ private:
+    Label _reading; // Shown until the saves are read.
+    GuiTimer _readTimer{page()};
+    Signal<std::string> _loadChosen;
+    Signal<> _closeRequested;
 };
 
 /**

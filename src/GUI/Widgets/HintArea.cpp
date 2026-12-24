@@ -4,6 +4,6 @@
 #include <utility>
 
 HintArea::HintArea(Sizei size, std::function<std::string()> hintFunction) {
-    setFixedSize(size);
+    setMinSize(size);
     setHintFunction(std::move(hintFunction));
 }

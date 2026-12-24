@@ -21,8 +21,9 @@ class GraphicsImage;
 /**
  * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
  * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
- * last drawn. Clicks go to a button over it, `clickArea()`, and come out of `leftClicked()`. A right press there uses the
- * potion or the reagent that the party holds on the item at the point, see `useHeldItemOn()`, or opens the item's popup.
+ * last drawn. Clicks go to a button over it and come out of `leftClicked()`. A right press there uses
+ * the potion or the reagent that the party holds on the item at the point, see `useHeldItemOn()`, or opens the item's
+ * popup.
  */
 class Paperdoll : public Widget {
  public:
@@ -38,10 +39,6 @@ class Paperdoll : public Widget {
      * @param clickId                   Id of the click area, for tests.
      */
     void addTo(CanvasPanel *columnWindow, CanvasPanel *columnTop, std::string_view clickId);
-
-    [[nodiscard]] Button *clickArea() {
-        return &_clickArea;
-    }
 
     /**
      * @return                          Signal of a left click on the click area, with the mouse position in art pixels
@@ -114,7 +111,7 @@ class Paperdoll : public Widget {
     bool _ringViewShown = false;
     HitMap<int> _hitMap; // Inventory indices of the items on the doll, in art pixels from the widget's top left corner.
     ClickArea _clickArea{this};
-    Signal<Pointi, ItemSlot, bool> _leftClicked{this};
+    Signal<Pointi, ItemSlot, bool> _leftClicked;
 };
 
 void CharacterUI_LoadPaperdollTextures();

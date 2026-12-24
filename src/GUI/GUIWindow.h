@@ -93,8 +93,8 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
-     * @return                          What `currentScreenType()` says while the window is on top, or none for a window that
-     *                                  counts as the screen under it.
+     * @return                          What `currentScreenType()` says while the window is on top, or none for a window
+     *                                  that counts as the screen under it.
      */
     [[nodiscard]] std::optional<ScreenType> screenType() const {
         return _screenType;
@@ -113,6 +113,14 @@ class GUIWindow : public SignalEndpoint {
      * updated.
      */
     virtual void updateWidgets() {}
+
+    /**
+     * @return                          What the status bar tells the player to do while the window is on top, in place
+     *                                  of the status, or nothing.
+     */
+    [[nodiscard]] virtual std::optional<std::string> statusPrompt() const {
+        return std::nullopt;
+    }
 
     /**
      * Paints what's under the widgets of `page()`.
@@ -237,13 +245,14 @@ using WindowPtr = std::unique_ptr<T, WindowDeleter>;
 [[nodiscard]] GUIWindow *baseWindow();
 
 /**
- * @return                              Type of the topmost window that has one, see `GUIWindow::screenType()`, or
- *                                      `SCREEN_VIDEO` when there is none, like at startup.
+ * @return                              Type of the topmost window that shows and has one, see
+ *                                      `GUIWindow::screenType()`, or `SCREEN_VIDEO` when there is none, like at
+ *                                      startup.
  */
 [[nodiscard]] ScreenType currentScreenType();
 
 /**
- * Closes every window over the game screen and goes back to it. Also drops the deferred input and unloads the movie.
+ * Closes every window over the game screen and goes back to it. Also closes the popup and unloads the movie.
  */
 void closeAllWindows();
 
@@ -294,10 +303,6 @@ void closeTargetedSpellWindow();
  * active one, if the active one can't act or is recovering.
  */
 void onEscape();
-
-/**
- * @offset 0x4637E0
- */
 
 /**
  * @offset 0x495461
@@ -374,8 +379,6 @@ extern std::shared_ptr<GraphicsImage> game_ui_right_panel_frame;
 extern std::shared_ptr<GraphicsImage> dialogue_ui_x_ok_u;
 extern std::shared_ptr<GraphicsImage> dialogue_ui_x_x_u;
 
-extern std::shared_ptr<GraphicsImage> ui_buttdesc2;
-extern std::shared_ptr<GraphicsImage> ui_buttyes2;
 
 extern std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 extern std::shared_ptr<GraphicsImage> ui_btn_npc_left;

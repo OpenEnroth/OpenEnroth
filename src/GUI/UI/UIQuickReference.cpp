@@ -33,41 +33,42 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() {
         ui_game_quickref_background = assets->getIcon("quikref");
     view()->setBackground(ui_game_quickref_background);
 
-    // The names are on the top line of the art, the other rows start under it and follow the font.
-    int rowHeight = assets->pFontArrus->GetHeight() + 1;
-    auto rowY = [rowHeight](int row) { return row == 0 ? 10 : 39 + (row - 1) * rowHeight; };
+    _table.grid()->setColumn(0, {.minSize = 67});
+    for (int i = 0; i < _cells.size(); i++)
+        _table.grid()->setColumn(i + 1, {.minSize = 94});
+    _table.grid()->setRow(0, {.minSize = 29}); // The names are on the top line of the art, the other rows start under it.
+    for (int row = 1; row < ROW_COUNT; row++)
+        _table.grid()->setRow(row, {.minSize = assets->pFontArrus->GetHeight() + 1});
+    view()->addChild(&_table, {14, 10});
+
+    auto addCell = [this](Label *label, int row, int column, int width) {
+        label->setFont(assets->pFontArrus.get());
+        label->setFixedWidth(width);
+        label->setTruncated(true);
+        _table.addChild(label, row, column);
+        _table.setAlignment(label, CELL_START, CELL_START);
+    };
 
     std::array<LstrId, ROW_COUNT> headings = {
         LSTR_NAME, LSTR_LEVEL, LSTR_CLASS, LSTR_HP, LSTR_SP, LSTR_AC, LSTR_ATTACK, LSTR_DMG, LSTR_SHOOT, LSTR_DMG,
         LSTR_SKILLS, LSTR_POINTS, LSTR_COND, LSTR_QSPELL
     };
     for (int row = 0; row < ROW_COUNT; row++) {
-        Label &heading = _headings[row];
-        heading.setFont(assets->pFontArrus.get());
-        heading.setFixedWidth(60);
-        heading.setTruncated(true);
-        heading.setText(localization->str(headings[row]));
-        view()->addChild(&heading, {14, rowY(row)});
+        _headings[row].setText(localization->str(headings[row]));
+        addCell(&_headings[row], row, 0, 60);
     }
 
-    for (int i = 0; i < _cells.size(); i++) {
-        for (int row = 0; row < ROW_COUNT; row++) {
-            Label &cell = _cells[i][row];
-            cell.setFont(assets->pFontArrus.get());
-            cell.setFixedWidth(84);
-            cell.setTruncated(true);
-            view()->addChild(&cell, {81 + 94 * i, rowY(row)});
-        }
-    }
+    for (int i = 0; i < _cells.size(); i++)
+        for (int row = 0; row < ROW_COUNT; row++)
+            addCell(&_cells[i][row], row, i + 1, 84);
 
-    // Reputation and fame sit 4 pixels inside the ends of the dark box, which runs from 11 to 371.
     _reputation.setFont(assets->pFontArrus.get());
-    _reputation.setFixedWidth(200);
-    view()->addChild(&_reputation, {15, 315});
     _fame.setFont(assets->pFontArrus.get());
-    _fame.setFixedWidth(150);
-    _fame.setAlignment(LABEL_ALIGN_RIGHT);
-    view()->addChild(&_fame, {367 - 150, 315});
+    _totals.setFixedWidth(352);
+    _totals.grid()->setColumn(0, {.stretch = 1});
+    _totals.addChild(&_reputation, 0, 0);
+    _totals.addChild(&_fame, 0, 1);
+    view()->addChild(&_totals, {15, 315}); // In the dark box of the art, 4 pixels from its ends.
 
     _exit.setId("QuickReference_Exit");
     _exit.clicked().connect(this, &GUIWindow_QuickReference::escape);

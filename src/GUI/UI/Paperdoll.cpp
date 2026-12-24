@@ -654,7 +654,7 @@ static void CharacterUI_DrawItem(const ArtScale &art, int x, int y, Item *item, 
  * @param player                        Character whose paperdoll it is.
  * @param art                           Where the paperdoll goes.
  */
-static void CharacterUI_DrawRingView(Character *player, const ArtScale &art) {
+static void drawRingView(Character *player, const ArtScale &art) {
     render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, art.rect(Pointi(6, 0), ui_character_inventory_paperdoll_rings_background->size()));
 
     for (int i = 0; i < 6; ++i)
@@ -697,7 +697,7 @@ InventoryEntry Paperdoll::entryAt(Pointi point) const {
 
 std::optional<PopupSubject> Paperdoll::ClickArea::popupSubjectAt(Pointi point) {
     InventoryEntry entry = _paperdoll->entryAt(point);
-    return entry ? itemSubject(entry.get()) : std::nullopt;
+    return entry ? inventoryItemSubject(entry.get()) : std::nullopt;
 }
 
 bool Paperdoll::ClickArea::mousePressEvent(const PlatformMouseEvent *event) {
@@ -737,7 +737,7 @@ void Paperdoll::paint(Renderer *renderer) {
     _hitMap.clear();
     CharacterUI_DrawPaperdoll(_character, art(), _ringViewShown, _ringViewShown ? nullptr : &_hitMap);
     if (_ringViewShown)
-        CharacterUI_DrawRingView(_character, art());
+        drawRingView(_character, art());
 }
 
 //----- (0043BCA7) --------------------------------------------------------

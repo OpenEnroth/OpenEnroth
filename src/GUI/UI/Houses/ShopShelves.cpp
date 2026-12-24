@@ -25,7 +25,7 @@ void ShopShelves::setItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi
 int ShopShelves::itemAt(Pointi point) const {
     if (!isVisible())
         return -1;
-    for (int i = 0; i < _items.size(); i++)
+    for (int i = static_cast<int>(_items.size()) - 1; i >= 0; i--) // The last ones are drawn on top.
         if (_items[i].isVisible() && _items[i].rect().contains(point))
             return i;
     return -1;

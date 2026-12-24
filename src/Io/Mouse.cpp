@@ -1,7 +1,5 @@
 #include "Mouse.h"
 
-#include <cstdlib>
-#include <list>
 #include <memory>
 
 #include "Engine/Engine.h"
@@ -40,8 +38,6 @@ void Io::Mouse::SetCursorBitmapFromItemID(ItemId uItemID) {
     SetCursorImage(pItemTable->items[uItemID].iconName);
 }
 
-void Io::Mouse::SetCurrentCursorBitmap() { SetCursorImage(this->cursor_name); }
-
 void Io::Mouse::SetCursorImage(std::string_view name) {
     if (!this->bInitialized)
         return;
@@ -49,44 +45,16 @@ void Io::Mouse::SetCursorImage(std::string_view name) {
     if (this->cursor_name != name)
         this->cursor_name = name;
 
-    ClearCursor();
     if (name == "MICON1" && !engine->config->graphics.AlwaysCustomCursor.value()) { // Arrow cursor.
-        this->_arrowCursor = true;
         platform->setCursorShown(true);
         this->cursor_img = nullptr;
     } else { // Cursor is item or another bitmap.
         this->cursor_img = assets->getIcon(name);
-        this->AllocCursorSystemMem();
-        this->_arrowCursor = false;
     }
 }
 
-void Io::Mouse::ClearCursor() {
-    free(this->pCursorBitmap_sysmem);
-    this->pCursorBitmap_sysmem = nullptr;
-    free(this->pCursorBitmap2_sysmem);
-    this->pCursorBitmap2_sysmem = nullptr;
-}
-
-void Io::Mouse::AllocCursorSystemMem() {
-    if (!pCursorBitmap_sysmem)
-        pCursorBitmap_sysmem = (uint16_t *)DoAllocCursorMem();
-    if (!pCursorBitmap2_sysmem)
-        pCursorBitmap2_sysmem = (uint8_t *)DoAllocCursorMem();
-}
-
-void *Io::Mouse::DoAllocCursorMem() { return nullptr; }
-
 void Io::Mouse::Initialize() {
     this->bInitialized = true;
-
-    // this->field_8 = 0;//Ritor1: result incorrect uMouseX,
-    // this->uMouseY in _469AE4()
-
-    this->pCursorBitmapPos.x = 0;
-    this->pCursorBitmapPos.y = 0;
-    this->pCursorBitmap_sysmem = nullptr;
-    this->pCursorBitmap2_sysmem = nullptr;
 
     SetCursorImage("MICON3");
     SetCursorImage("MICON2");
@@ -96,21 +64,22 @@ void Io::Mouse::Initialize() {
         SetMouseLook(MouseLookState::Suspended);
 }
 
-void Io::Mouse::DrawCursor() {
+void Io::Mouse::updateMouseLook() {
     bool isReadingScroll = popupFilter()->popup() && !popupFilter()->isHeld();
-    // manage mouse look state - if only game screen is active and no overlay (console) is open, try enable
     if (activeWindow() == pPrimaryWindow.get() && !isReadingScroll && !engine->isOverlayOpen()) {
         RestoreMouseLook();
     } else {
         SetMouseLook(Suspended);
     }
+}
 
+void Io::Mouse::DrawCursor() {
     // for party held item
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         render->EndTextNew(); // The held item goes over the text drawn so far.
         DrawPickedItem();
         // TODO(pskelton): consider this in future - hide cursor when holding item
-        //platform->setCursorShown(false);
+        platform->setCursorShown(_mouseLook != MouseLookState::Enabled);
     } else {
         // for other cursor img ie target mouse
         if (this->cursor_img) {
@@ -123,53 +92,6 @@ void Io::Mouse::DrawCursor() {
             platform->setCursorShown(true);
         }
     }
-
-    /*
-      if (this->bInitialized) {
-        if (!this->field_8 && this->bActive && !this->_arrowCursor) //Uninitialized
-    memory access(this->field_8) pMouse->_469AE4(); this->field_F4 = 1; if (this->_arrowCursor) { this->field_F4 =
-    0; return;
-        }
-
-        if (this->uMouseX < 0 || this->uMouseY < 0 ||
-    this->uMouseX > window->GetWidth() - 1 || this->uMouseY >
-    window->GetHeight() - 1) { this->field_F4 = 0; return;
-        }
-
-        this->pCursorBitmapRect_x = this->uMouseX;
-        this->pCursorBitmapRect_w = this->uMouseY + this->field_5C[0];
-    //Ritor1: Maybe this->field_5C[0] - cursor width this->pCursorBitmapRect_y =
-    this->uMouseY; this->pCursorBitmapRect_z = this->uMouseX +
-    this->uCursorBitmapPitch; //Ritor1: Maybe this->uCursorBitmapPitch - cursor
-    height if (this->uMouseX < 0) this->pCursorBitmapRect_x = 0; if
-    (this->uMouseY < 0) this->pCursorBitmapRect_y = 0; if
-    (this->pCursorBitmapRect_z > window->GetWidth()) this->pCursorBitmapRect_z =
-    window->GetWidth(); if (this->pCursorBitmapRect_w > window->GetHeight())
-          this->pCursorBitmapRect_w = window->GetHeight();
-        this->bActive = false;
-        this->uCursorBitmapWidth = this->pCursorBitmapRect_z -
-    this->pCursorBitmapRect_x; this->uCursorBitmapHeight =
-    this->pCursorBitmapRect_w - this->pCursorBitmapRect_y; if (this->bRedraw) {
-          unsigned int v9 = 0;
-          if (pMouse->ptr_90) {
-            v9 = 2 * pMouse->uCursorBitmapPitch;
-          }
-
-          Vec2i point;
-          point.x = pCursorBitmapPos.x;
-          point.y = pCursorBitmapPos.y;
-
-          Vec4_int_ rect;
-          rect.x = pCursorBitmapRect_x;
-          rect.y = pCursorBitmapRect_y;
-          rect.w = pCursorBitmapRect_w;
-          rect.z = pCursorBitmapRect_z;
-
-    //      render->_4A6DF5(pCursorBitmap_sysmem, v9, &point, &rect);
-    this->bRedraw = false;
-        }
-      }
-    */
 }
 
 void Io::Mouse::DrawPickedItem() {

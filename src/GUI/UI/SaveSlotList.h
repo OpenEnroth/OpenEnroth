@@ -15,7 +15,7 @@
 
 /**
  * The slots in the save or the load menu, an item for each. Seven rows show the names of the slots from the scroll
- * position on, and a scroll bar is right of them. The panel is 212 by 147 art pixels, over that part of the menu's art.
+ * position on, and a scroll bar is right of them. The panel goes over that part of the menu's art.
  *
  * An arrow key stops at the first and the last slot, repeats while it's held, and scrolls the current slot into the
  * rows. A click on a row makes its slot the current one.
@@ -58,8 +58,8 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
-     * @return                          Signal of a click on a row. Its slot is the current one by then, unless the row is
-     *                                  below the last slot.
+     * @return                          Signal of a click on a row. Its slot is the current one by then, unless the row
+     *                                  is below the last slot.
      */
     [[nodiscard]] SignalView<> rowClicked() {
         return _rowClicked.view();
@@ -73,20 +73,22 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
+     * Scrolls the current slot into the rows, if it's out of them.
+     */
+    void showCurrent();
+
+    /**
      * @return                          Top left corner of the current slot's name in the list, or none when the slot is
      *                                  scrolled out of the rows.
      */
     [[nodiscard]] std::optional<Pointi> currentNamePosition() const;
 
     /**
-     * @param visible                   Whether the current slot shows its name. It doesn't while a text field is over it.
+     * @param visible                   Whether the current slot shows its name. It doesn't while a text field is over
+     *                                  it.
      */
     void setCurrentNameVisible(bool visible) {
         _currentNameVisible = visible;
-    }
-
-    [[nodiscard]] bool isCurrentNameVisible() const {
-        return _currentNameVisible;
     }
 
     /**
@@ -107,6 +109,6 @@ class SaveSlotList : public ListPanel {
     std::array<Row, 7> _rows;
     ScrollBar _scrollBar;
     bool _currentNameVisible = true;
-    Signal<> _rowClicked{this};
-    Signal<> _slotDoubleClicked{this};
+    Signal<> _rowClicked;
+    Signal<> _slotDoubleClicked;
 };

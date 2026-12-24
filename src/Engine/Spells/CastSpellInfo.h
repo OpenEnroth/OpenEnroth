@@ -26,6 +26,11 @@ void castSpell();
  * @offset 0x00427D48
  */
 void cancelSpellCastInProgress();
+
+/**
+ * Drops all spells in the queue, also the ones that have their target already.
+ */
+void clearSpellQueue();
 };  // namespace CastSpellInfoHelpers
 
 class GUIWindow;

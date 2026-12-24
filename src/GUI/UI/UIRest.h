@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Label.h"
@@ -37,6 +37,8 @@ class GUIWindow_Rest : public GameScreenOverlay {
      * Closes the rest screen. A rest that's in progress passes the rest of its time at once.
      */
     virtual void escape() override;
+
+    virtual void close() override;
 
  private:
     /**

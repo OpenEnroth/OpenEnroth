@@ -16,16 +16,10 @@
  */
 class SignalBase {
  public:
-    explicit SignalBase(SignalEndpoint *owner) : _owner(owner) {
-        assert(owner);
-    }
+    SignalBase() = default;
 
     SignalBase(const SignalBase &) = delete;
     SignalBase &operator=(const SignalBase &) = delete;
-
-    [[nodiscard]] SignalEndpoint *owner() const {
-        return _owner;
-    }
 
     /**
      * @param receiver                  Endpoint whose connections to drop. Destroying an endpoint calls this for each
@@ -45,9 +39,6 @@ class SignalBase {
         assert(pos != receiver->_incoming.end());
         receiver->_incoming.erase(pos);
     }
-
- private:
-    SignalEndpoint *_owner = nullptr;
 };
 
 template<class... Args>
@@ -105,10 +96,7 @@ class SignalView {
 template<class... Args>
 class Signal final : public SignalBase {
  public:
-    /**
-     * @param owner                     Endpoint that emits the signal, it holds it as a member.
-     */
-    explicit Signal(SignalEndpoint *owner) : SignalBase(owner) {}
+    Signal() = default;
 
     ~Signal() {
         *_alive = false;
@@ -142,8 +130,8 @@ class Signal final : public SignalBase {
 
     /**
      * @param receiver                  Endpoint whose function to call.
-     * @param method                    Member function of the receiver's class or of a base of it. It takes the signal's
-     *                                  arguments or none.
+     * @param method                    Member function of the receiver's class or of a base of it. It takes the
+     *                                  signal's arguments or none.
      */
     template<class Receiver, class Method> requires std::is_member_function_pointer_v<Method>
     void connect(Receiver *receiver, Method method) {
@@ -165,8 +153,8 @@ class Signal final : public SignalBase {
     }
 
     /**
-     * Calls the connected functions in the order they were connected. Connections made during the call wait for the next
-     * emission.
+     * Calls the connected functions in the order they were connected. Connections made during the call wait for the
+     * next emission.
      *
      * @return                          Whether the signal still exists. A slot can destroy its owner.
      */

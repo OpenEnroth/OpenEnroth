@@ -207,13 +207,14 @@ static void addAttacks(DetailTable *table, const MonsterInfo &monster, const Mon
         table->addRow(localization->str(LSTR_DAMAGE), std::move(damage));
     };
 
-    // TODO(captainurist): Display ranged attack as "Ranged attack". The table is laid out now, so it can have the room.
+    // TODO(captainurist): Display ranged attack as "Ranged attack".
     if (knowledge.attacks) {
         addAttack(displayNameForDamageType(monster.attack1Type, localization),
                   damageText(monster.attack1DamageDiceRolls, monster.attack1DamageDiceSides, monster.attack1DamageBonus));
-        if (extended && monster.attack2Chance > 0 && (monster.attack2DamageDiceRolls > 0 || monster.attack2DamageBonus > 0))
+        if (extended && monster.attack2Chance > 0 && (monster.attack2DamageDiceRolls > 0 || monster.attack2DamageBonus > 0)) {
             addAttack(displayNameForDamageType(monster.attack2Type, localization),
                       damageText(monster.attack2DamageDiceRolls, monster.attack2DamageDiceSides, monster.attack2DamageBonus));
+        }
     } else {
         addAttack(localization->str(LSTR_UNKNOWN_VALUE), localization->str(LSTR_UNKNOWN_VALUE));
     }
@@ -348,7 +349,8 @@ static SpeechId monsterSpeech(const Actor &actor) {
 }
 
 PopupSubject monsterSubject(int actorId) {
-    return {fmt::format("actor {}", actorId), [actorId] {
+    int characterId = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1; // What the popup says depends on the character's skill.
+    return {fmt::format("actor {} for character {}", actorId, characterId), [actorId] {
         popupFilter()->react(monsterSpeech(pActors[actorId]));
         return std::make_unique<MonsterPopup>(actorId);
     }};

@@ -15,6 +15,7 @@
 #include "Engine/Graphics/Overlays.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
+#include "Engine/Graphics/Weather.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Objects/Actor.h"
@@ -118,6 +119,9 @@ static void updateWorld() {
     engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
     endEnchantmentAnimation(); // The last frame drew the end of the glow.
     passEnchantmentAnimationTime(gameTimer->dt());
+    engine->spell_fx_renedrer->passTime(gameTimer->dt());
+    if (!gameTimer->isPaused())
+        pWeather->update();
 }
 
 /**
@@ -213,9 +217,12 @@ FsmAction PlayingState::enter() {
 }
 
 FsmAction PlayingState::update() {
-    if (gui()->isLive(gameScreen()->page())) {
+    if (uGameState == GAME_STATE_LOADING_GAME) {
+        // The world that the party leaves doesn't run on.
+    } else if (gui()->isLive(gameScreen()->page())) {
         updateWorld();
     } else { // The world, the portraits' emotions and the status bar's messages stand still under the Esc menu.
+        engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0; // The last frame drew them.
         GameUI_WritePointedObjectStatusString();
         pParty->updateDelayedReaction();
     }
@@ -237,8 +244,10 @@ FsmAction PlayingState::update() {
         break;
     case GAME_STATE_LOADING_GAME:
         gameTimer->setPaused(true);
-        engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
+        engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows(); // The open screens close while they still have their party.
+        loadGame(std::exchange(engine->_pendingLoadFileName, {}));
         GameUI_LoadPlayerPortraitsAndVoices();
+        engine->spell_fx_renedrer->resetPlayerBuffAnims();
         startLevel(true);
         break;
     case GAME_STATE_PARTY_DIED:
@@ -252,7 +261,9 @@ FsmAction PlayingState::update() {
 }
 
 void PlayingState::exit() {
+    engine->_pendingLoadFileName.clear(); // For a load and a new game asked for in the same frame.
     gameTimer->setPaused(true);
+    animTimer->setPaused(false); // The menus animate by it.
     engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
     gameScreen()->setShown(false);
     pParty->pPickedItem.Reset(); // The cursor would show it in the menus.

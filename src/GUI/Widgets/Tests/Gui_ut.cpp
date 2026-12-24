@@ -90,7 +90,7 @@ UNIT_TEST(Gui, ShortcutAfterFocus) {
 
 UNIT_TEST(Gui, ShortcutsOfPages) {
     // A shortcut should act while its widget is live, so not under a modal page and not on a hidden or a disabled one.
-    // Of two for the same key the first one should act.
+    // Of two for the same key the first one should act, unless it's a fallback.
     TestGui gui;
     CanvasPanel game, book, menu;
     gui.root()->addChild(&game);
@@ -112,6 +112,10 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
     };
 
     EXPECT_EQ(press(PlatformKey::KEY_Q), "q");
+    EXPECT_EQ(press(PlatformKey::KEY_R), "g");
+    gameRest.setFallback(true);
+    EXPECT_EQ(press(PlatformKey::KEY_R), "b");
+    bookRest.setFallback(true);
     EXPECT_EQ(press(PlatformKey::KEY_R), "g");
     game.setEnabled(false);
     EXPECT_EQ(press(PlatformKey::KEY_R), "b");
@@ -301,8 +305,8 @@ UNIT_TEST(Gui, Hover) {
 }
 
 UNIT_TEST(Gui, Release) {
-    // A release should be taken when its press was, also when the press closed the screen of its widget, and left to the
-    // next handler otherwise.
+    // A release should be taken when its press was, also when the press closed the screen of its widget, and left to
+    // the next handler otherwise.
     TestGui gui;
     auto screen = std::make_unique<CanvasPanel>();
     Button close;
@@ -319,6 +323,67 @@ UNIT_TEST(Gui, Release) {
     EXPECT_EQ(screen, nullptr);
     EXPECT_FALSE(sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_RIGHT, {10, 10}));
     EXPECT_TRUE(sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, {10, 10}));
+}
+
+UNIT_TEST(Gui, GrabWhileNotLive) {
+    // A press should go to the modal page that opened while a button under it was held, also with another button still
+    // down.
+    TestGui gui;
+    CanvasPanel game, movie;
+    Button topic, skip;
+    std::string clicks;
+    for (auto [page, button, name] : {std::tuple(&game, &topic, 't'), std::tuple(&movie, &skip, 's')}) {
+        button->setFixedSize({20, 20});
+        button->clicked().connect(&gui, [&clicks, name] { clicks += name; });
+        gui.root()->addChild(page);
+        page->addChild(button, {0, 0});
+    }
+    gui.root()->setModal(&movie, true);
+    movie.setVisible(false);
+    topic.clicked().connect(&gui, [&] { movie.setVisible(true); });
+    gui.layoutIfDirty();
+
+    sendMouse(&gui, EVENT_MOUSE_BUTTON_PRESS, BUTTON_LEFT, {10, 10});
+    sendMouse(&gui, EVENT_MOUSE_BUTTON_PRESS, BUTTON_RIGHT, {10, 10});
+    gui.layoutIfDirty();
+    sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, {10, 10});
+    sendMouse(&gui, EVENT_MOUSE_BUTTON_PRESS, BUTTON_LEFT, {10, 10});
+
+    EXPECT_EQ(clicks, "ts");
+}
+
+UNIT_TEST(Gui, DoubleClick) {
+    // The second press of a double click should count as one only in the panel of the first press, and not on a page
+    // that the first one opened.
+    TestGui gui;
+    CanvasPanel menu, list;
+    Button load, slot, otherSlot;
+    std::string clicks;
+    for (auto [page, button, x, name] : {std::tuple(&menu, &load, 0, 'm'), std::tuple(&list, &slot, 0, 's'), std::tuple(&list, &otherSlot, 20, 'o')}) {
+        button->setFixedSize({20, 20});
+        button->clicked().connect(&gui, [&clicks, name] { clicks += name; });
+        button->doubleClicked().connect(&gui, [&clicks] { clicks += '2'; });
+        page->addChild(button, {x, 0});
+    }
+    gui.root()->addChild(&menu);
+    gui.root()->addChild(&list);
+    list.setVisible(false);
+    load.clicked().connect(&gui, [&] { list.setVisible(true); });
+    gui.layoutIfDirty();
+
+    for (int press = 0; press < 4; press++) {
+        PlatformMouseEvent event;
+        event.type = EVENT_MOUSE_BUTTON_PRESS;
+        event.button = BUTTON_LEFT;
+        event.buttons = BUTTON_LEFT;
+        event.pos = Pointi(press == 3 ? 30 : 10, 10);
+        event.isDoubleClick = press > 0;
+        gui.event(&event);
+        sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, event.pos);
+        gui.layoutIfDirty();
+    }
+
+    EXPECT_EQ(clicks, "mss2o2");
 }
 
 UNIT_TEST(Gui, MouseOfPages) {
@@ -354,15 +419,28 @@ UNIT_TEST(Gui, MouseOfPages) {
     EXPECT_EQ(taking(), Widgets(&world, &topic, &topic));
 }
 
+class LayoutCounter : public Widget {
+ public:
+    explicit LayoutCounter(int *count) : _count(count) {}
+
+    virtual void placed() override {
+        ++*_count;
+    }
+
+ private:
+    int *_count = nullptr;
+};
+
 UNIT_TEST(Gui, LayoutIfDirty) {
-    // The tree should be laid out the first time, after a page was added, removed, shown or hidden, after a widget changed
-    // its size, and when the window has another size, and not otherwise.
+    // The tree should be laid out the first time, after a page was added, removed, shown or hidden, after a widget
+    // changed its size, and when the window has another size, and not otherwise.
     TestGui gui;
     CanvasPanel base;
     std::unique_ptr<CanvasPanel> over;
     Button button;
     int layouts = 0;
-    gui.aboutToLayOut().connect(&gui, [&] { layouts++; });
+    LayoutCounter counter(&layouts);
+    gui.root()->addChild(&counter);
     gui.root()->addChild(&base);
     base.addChild(&button, {0, 0});
     auto layoutsAfter = [&](const std::function<void()> &change) {
@@ -385,12 +463,10 @@ UNIT_TEST(Gui, LayoutIfDirty) {
 
 UNIT_TEST(Gui, Scale) {
     // The tree should be scaled by the largest step at which the given widget fits the window, and by less than the
-    // smallest one in a window that's too small for it. A screen that adapts should be told its size in art pixels.
+    // smallest one in a window that's too small for it. An empty window should change nothing.
     TestGui gui;
     CanvasPanel page;
-    std::vector<Sizei> sizes;
     page.setFixedSize({640, 480});
-    gui.aboutToLayOut().connect(&gui, [&](Sizei size) { sizes.push_back(size); });
     gui.root()->addChild(&page);
     gui.setScale(std::vector({1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f}), &page);
     auto scaleFor = [&](Sizei window) {
@@ -401,14 +477,12 @@ UNIT_TEST(Gui, Scale) {
 
     std::vector<float> scales;
     for (Sizei window : {Sizei(640, 480), Sizei(799, 600), Sizei(800, 600), Sizei(1366, 768), Sizei(1440, 900), Sizei(1920, 1080),
-                         Sizei(2560, 1440), Sizei(5120, 2880), Sizei(320, 480), Sizei(0, 0)})
+                         Sizei(2560, 1440), Sizei(5120, 2880), Sizei(320, 480), Sizei(320, 0)})
         scales.push_back(scaleFor(window));
-    EXPECT_EQ(scales, std::vector({1.0f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f, 0.5f, 1.0f}));
+    EXPECT_EQ(scales, std::vector({1.0f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f, 0.5f, 0.5f}));
     EXPECT_EQ(scaleFor({1366, 768}), 1.5f);
-    EXPECT_EQ(sizes.back(), Sizei(910, 512));
     page.setFixedSize({1000, 480});
     EXPECT_EQ(scaleFor({1366, 768}), 1.25f);
-    EXPECT_EQ(sizes.back(), Sizei(1092, 614));
 }
 
 UNIT_TEST(Gui, ScaleOfPages) {

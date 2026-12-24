@@ -16,6 +16,14 @@ class LeafBox : public LayoutBox {
      */
     void setContentSizes(Sizei min, Sizei max = {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
 
+    [[nodiscard]] Sizei minContentSize() const {
+        return _minContentSize;
+    }
+
+    [[nodiscard]] Sizei maxContentSize() const {
+        return _maxContentSize;
+    }
+
     /**
      * @param function                  Function for `heightForWidth()` to call, or null for a box whose height doesn't
      *                                  depend on its width. It gets the width without the margins in screen pixels,

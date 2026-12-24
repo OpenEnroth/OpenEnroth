@@ -93,7 +93,7 @@ UNIT_TEST(LayoutBox, Invalidate) {
     EXPECT_TRUE(middle.isDirty());
     EXPECT_TRUE(leaf.isDirty());
 
-    root.polish();
+    root.layout(root.geometry());
     EXPECT_FALSE(root.isDirty());
     EXPECT_FALSE(middle.isDirty());
     EXPECT_FALSE(leaf.isDirty());
@@ -111,11 +111,11 @@ UNIT_TEST(LayoutBox, CleanBoxIsSkipped) {
     EXPECT_EQ(recording.layoutChildrenCount, 1);
 
     sibling.setMinSize({5, 5});
-    root.polish();
+    root.layout(root.geometry());
     EXPECT_EQ(recording.layoutChildrenCount, 1);
 
     recording.invalidate();
-    root.polish();
+    root.layout(root.geometry());
     EXPECT_EQ(recording.layoutChildrenCount, 2);
 
     recording.layout({0, 0, 20, 20});
@@ -123,7 +123,7 @@ UNIT_TEST(LayoutBox, CleanBoxIsSkipped) {
 }
 
 UNIT_TEST(LayoutBox, MovedBox) {
-    // A clean box that is moved without getting a new size should report its new geometry, and polishing it should
+    // A clean box that is moved without getting a new size should report its new geometry, and laying it out should
     // keep it in place.
     LeafBox box;
     box.layout({0, 0, 10, 10});
@@ -133,7 +133,7 @@ UNIT_TEST(LayoutBox, MovedBox) {
     EXPECT_EQ(box.geometry(), Recti(5, 5, 10, 10));
 
     box.invalidate();
-    box.polish();
+    box.layout(box.geometry());
     EXPECT_FALSE(box.isDirty());
     EXPECT_EQ(box.geometry(), Recti(5, 5, 10, 10));
 }
@@ -152,7 +152,7 @@ UNIT_TEST(LayoutBox, HiddenChild) {
 
     leaf.setVisible(true);
     EXPECT_TRUE(root.isDirty());
-    root.polish();
+    root.layout(root.geometry());
     EXPECT_EQ(leaf.geometry(), Recti(10, 20, 30, 40));
 
     leaf.setVisible(true);
@@ -242,8 +242,8 @@ UNIT_TEST(LayoutBox, SetSizes) {
 }
 
 UNIT_TEST(LayoutBox, FixedWidthHeight) {
-    // A box with height for width should need the height for its width when only one width is allowed. A smallest height
-    // can make it taller, and only a largest one can make it lower.
+    // A box with height for width should need the height for its width when only one width is allowed. A smallest
+    // height can make it taller, and only a largest one can make it lower.
     LeafBox leaf;
     leaf.setHeightForWidth(&wrappedTextHeight);
     EXPECT_EQ(leaf.minSize(), Sizei(0, 0));
@@ -279,8 +279,8 @@ UNIT_TEST(LayoutBox, ContentRect) {
 }
 
 UNIT_TEST(LayoutBox, SetMargins) {
-    // New margins should move the children on the next polish, and setting the same margins again should change
-    // nothing.
+    // New margins should move the children the next time it's laid out, and setting the same margins again should
+    // change nothing.
     LeafBox leaf;
     GridLayout layout;
     layout.addChild(&leaf, 0, 0);
@@ -288,7 +288,7 @@ UNIT_TEST(LayoutBox, SetMargins) {
     EXPECT_EQ(leaf.geometry(), Recti(0, 0, 100, 100));
 
     layout.setMargins({10, 20, 30, 40});
-    layout.polish();
+    layout.layout(layout.geometry());
     EXPECT_EQ(leaf.geometry(), Recti(10, 20, 60, 40));
 
     layout.setMargins({10, 20, 30, 40});
@@ -296,7 +296,8 @@ UNIT_TEST(LayoutBox, SetMargins) {
 }
 
 UNIT_TEST(LayoutBox, ArtSize) {
-    // A box of a fixed size should show that size of art at any scale, and another one the art that covers its geometry.
+    // A box of a fixed size should show that size of art at any scale, and another one the art that covers its
+    // geometry.
     for (float scale : {0.3f, 0.78125f, 1.0f, 1.25f, 1.75f, 3.0f}) {
         for (int size = 0; size < 200; size++) {
             LeafBox leaf;

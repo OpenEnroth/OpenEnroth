@@ -18,7 +18,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-std::shared_ptr<GraphicsImage> ui_book_autonotes_background;
 
 AutonoteType autonoteBookDisplayType;
 
@@ -55,7 +54,7 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
     ui_book_button7_off = assets->getIcon("tab-an-4a");
     ui_book_button8_off = assets->getIcon("tab-an-8a");
 
-    addPageTabs("AutonotesBook", {50, 34}, LSTR_SCROLL_DOWN, LSTR_SCROLL_UP, [this] { previousPage(); }, [this] { nextPage(); });
+    addPageTabs("AutonotesBook", {50, 34}, LSTR_SCROLL_UP, LSTR_SCROLL_DOWN, [this] { previousPage(); }, [this] { nextPage(); });
 
     struct NoteTab {
         Pointi position;

@@ -11,8 +11,8 @@
 class GraphicsImage;
 
 /**
- * What a screen shows over the 3D view: a panel in the middle of it, with a border. Around the panel a larger view shows
- * the world, or a backdrop in its place, dimmed and blurred.
+ * What a screen shows over the 3D view: a panel in the middle of it, with a border. Around the panel a larger view
+ * shows the world, or a backdrop in its place, dimmed and blurred.
  */
 class ViewPanel : public StackPanel {
  public:
@@ -20,7 +20,8 @@ class ViewPanel : public StackPanel {
     virtual ~ViewPanel() override;
 
     /**
-     * @return                          Panel in the middle, which has the size of its background, or the one set for it.
+     * @return                          Panel in the middle, which has the size of its background, or the one set for
+     *                                  it.
      */
     [[nodiscard]] CanvasPanel *center() {
         return &_center;
@@ -46,15 +47,15 @@ class ViewPanel : public StackPanel {
 
     /**
      * @param style                     Border around `center()`, for art that vanilla framed with the 3D view's edges.
-     *                                  It shows when the view is wide enough for it, and only its sides when the view is
-     *                                  too low for the rest.
+     *                                  It shows when the view is wide enough for it, and only its sides when the view
+     *                                  is too low for the rest.
      */
     void setFrameStyle(ViewFrameStyle style) {
-        _frameStyle = style;
+        _frame.setStyle(style);
     }
 
     [[nodiscard]] ViewFrameStyle frameStyle() const {
-        return _frameStyle;
+        return _frame.style();
     }
 
     /**
@@ -91,31 +92,26 @@ class ViewPanel : public StackPanel {
     }
 
     /**
-     * Fits the border, and `coversWorld()`, to the size that the view is about to get.
-     *
-     * @param viewSize                  Size of the 3D view, in art pixels.
+     * @param viewSize                  Size of the 3D view in screen pixels.
+     * @return                          Whether nothing of the world shows in it, because it's hidden or `center()`
+     *                                  fills the view.
      */
-    void fit(Sizei viewSize);
-
-    /**
-     * @return                          Whether nothing of the world shows, because it's hidden or `center()` fills the
-     *                                  view, as of the last call of `fit()`.
-     */
-    [[nodiscard]] bool coversWorld() const {
-        return _hidesWorld || _fillsView;
+    [[nodiscard]] bool coversWorld(Sizei viewSize) const {
+        return _hidesWorld || fillsView(viewSize);
     }
 
  protected:
     virtual void paintBackground(Renderer *renderer) override;
 
  private:
-    ViewFrameStyle _frameStyle = VIEW_FRAME_NONE;
+    [[nodiscard]] bool fillsView(Sizei viewSize) const;
+
+ private:
     std::shared_ptr<GraphicsImage> _backdrop;
     bool _hidesWorld = false;
     bool _dimsWorld = true;
-    bool _fillsView = false;
 
-    ViewFrame _frame;
-    GridPanel _around;
     CanvasPanel _center;
+    ViewFrame _frame{&_center};
+    GridPanel _around;
 };

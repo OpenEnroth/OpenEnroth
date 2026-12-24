@@ -300,12 +300,12 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 SetUserInterface(pParty->alignment);
             }
 
-            if (_context.moment == EVT_DURING_MAP_LEAVE) { // The map change waits for the movie, see `PlayingState`.
+            if (_context.moment == EVT_MOMENT_MAP_LEAVE) { // The map change waits for the movie, see `PlayingState`.
                 playMovie(movieName, [] { pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen); });
                 break;
             }
 
-            if (_context.moment == EVT_DURING_MAP_LOAD) {
+            if (_context.moment == EVT_MOMENT_MAP_LOAD) {
                 engine->_pendingEvent = continuation(ir.step);
                 return {EVT_FLOW_YIELD};
             }
@@ -383,7 +383,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                          Vec3f(ir.data.spell_descr.tox, ir.data.spell_descr.toy, ir.data.spell_descr.toz));
             break;
         case EVENT_SpeakNPC:
-            if (_context.moment != EVT_DURING_MAP_LOAD) {
+            if (_context.moment != EVT_MOMENT_MAP_LOAD) {
                 // TODO(pskeltonm): Fix #2223 stop tutorial message spam - should be data mod
                 if (engine->_currentLoadedMapId == MAP_EMERALD_ISLAND && _context.eventId >= 200 && _context.eventId <= 218) {
                     if (engine->_OE_transientVariables[_context.eventId - 200])
@@ -422,10 +422,10 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 //                     lookups don't check at all.
                 if (!_context.objectPid) // An NPC topic.
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
-                if (_context.moment != EVT_DURING_MAP_LOAD)
+                if (_context.moment != EVT_MOMENT_MAP_LOAD)
                     engine->_statusBar->setEvent(pNPCTopics[ir.data.text_id - 1].pText);
             } else {
-                if (_context.moment != EVT_DURING_MAP_LOAD)
+                if (_context.moment != EVT_MOMENT_MAP_LOAD)
                     engine->_statusBar->setEvent(levelString(ir.data.text_id));
             }
             break;
@@ -472,7 +472,8 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             if (ir.data.npc_topic_descr.index == 5) npc->dialogue_6_evt_id = ir.data.npc_topic_descr.event_id;
             if (ir.data.npc_topic_descr.npc_id == 8) {
                 if (ir.data.npc_topic_descr.event_id == 78) {
-                    window_SpeakInHouse->goBackToFirstPage();
+                    if (window_SpeakInHouse)
+                        window_SpeakInHouse->goBackToFirstPage();
                     window_SpeakInHouse = nullptr;
                     if (enterHouse(HOUSE_DARK_GUILD_PIT)) {
                         createHouseUI(HOUSE_DARK_GUILD_PIT);
@@ -681,7 +682,7 @@ int EvtInterpreter::checkTopicStep(int step) {
 
 EvtContinuation EvtInterpreter::continuation(int step) const {
     EvtContext context = _context;
-    context.moment = EVT_DURING_GAME; // The loading screen is gone by the time the dialogue closes.
+    context.moment = EVT_MOMENT_GAME; // The loading screen is gone by the time the event goes on.
     return EvtContinuation(context, step);
 }
 

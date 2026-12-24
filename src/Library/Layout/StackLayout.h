@@ -24,7 +24,9 @@ class StackLayout : public LayoutBox {
     void addChild(LayoutBox *child, StackFit fit = STACK_FIT_FILL);
 
  protected:
+    [[nodiscard]] virtual bool hasHeightForWidth() const override;
     [[nodiscard]] virtual Sizes calculateSizes() const override;
+    [[nodiscard]] virtual int calculateHeightForWidth(int width) const override;
     virtual void layoutChildren() override;
     virtual void childRemoved(size_t index) override;
 

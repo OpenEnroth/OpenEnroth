@@ -14,7 +14,7 @@ class ListItemButton;
  * What makes an item of a `ListPanel` the current one, besides the arrow keys.
  */
 enum class ListFollowMode {
-    LIST_FOLLOWS_NOTHING,
+    LIST_FOLLOWS_NOTHING,       // Whoever handles the clicks calls `setCurrentIndex()`.
     LIST_FOLLOWS_PRESS,         // A press of the left mouse button on the item's button.
     LIST_FOLLOWS_MOUSE,         // The mouse coming over the item's button.
 };
@@ -63,16 +63,16 @@ class ListPanel : public GridPanel {
     void setItemEnabled(int index, bool enabled);
 
     /**
-     * @return                          Index of the current item, or -1 when the list has none. A current item that gets
-     *                                  disabled is the current one again once it's enabled, unless another one became
-     *                                  the current one, and the arrow keys start from it.
+     * @return                          Index of the current item, or -1 when the list has none. A current item that
+     *                                  gets disabled is the current one again once it's enabled, unless another one
+     *                                  became the current one, and the arrow keys start from it.
      */
     [[nodiscard]] int currentIndex() const {
         return _current >= 0 && _enabled[_current] ? _current : -1;
     }
 
     /**
-     * @param index                     Index of the item to make the current one.
+     * @param index                     Index of the item to make the current one, or -1 for none.
      */
     void setCurrentIndex(int index);
 
@@ -127,18 +127,6 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param activates                 Whether each arrow key activates the current item, after it moved or stayed. None
-     *                                  does by default.
-     */
-    void setArrowsActivate(bool activates) {
-        _arrowsActivate = activates;
-    }
-
-    [[nodiscard]] bool arrowsActivate() const {
-        return _arrowsActivate;
-    }
-
-    /**
      * @param repeat                    Whether an arrow key moves the current item again while it's held, as in
      *                                  `QListView`. It doesn't by default.
      */
@@ -164,8 +152,8 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param rows                      How many items a column has, for items that are in columns side by side, or 0 for
-     *                                  items that left and right don't move between, as by default.
+     * @param rows                      How many items a column has, for items that are in columns side by side, or 0
+     *                                  for items that left and right don't move between, as by default.
      */
     void setColumnRows(int rows) {
         _columnRows = rows;
@@ -190,8 +178,10 @@ class ListPanel : public GridPanel {
      * item, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
      * `setColumnRows()`, and don't go past the first and the last column. The select key activates the current item.
      *
-     * A list without items uses no keys. Left and right are the list's only where there's an item to go to or they
-     * activate the current one, and the select key only if it activates.
+     * Without a current item, up and left go to the last one, and down and right to the first.
+     *
+     * A list without items uses no keys. Left and right are the list's only where there's an item to go to, and the
+     * select key only if it activates.
      *
      * @param event                     The press.
      * @return                          Whether the key is one of the list's, also when a repeated press does nothing.
@@ -234,10 +224,9 @@ class ListPanel : public GridPanel {
     int _current = -1; // Can be disabled, see `currentIndex()`.
     ListFollowMode _followMode = LIST_FOLLOWS_PRESS;
     bool _enterActivates = true;
-    bool _arrowsActivate = false;
     bool _arrowsRepeat = false;
     bool _wrapAround = true;
     int _columnRows = 0;
-    Signal<> _currentIndexChanged{this};
-    Signal<int> _activated{this};
+    Signal<> _currentIndexChanged;
+    Signal<int> _activated;
 };

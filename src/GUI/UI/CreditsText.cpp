@@ -16,8 +16,6 @@ CreditsText::CreditsText(GUIFont *font, GUIFont *headingFont, std::string_view t
     std::string wrapped = font->FitTwoFontStringInWindow(text, headingFont, size.w, 0);
     int y = size.h;
     for (std::string_view line : split(std::string_view(wrapped)).by('\n')) {
-        if (line.empty())
-            break; // Vanilla stops at the first empty line.
         bool heading = line.starts_with('_');
         Line &entry = _lines.emplace_back();
         entry.font = heading ? headingFont : font;

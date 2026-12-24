@@ -39,13 +39,14 @@ static bool closesDialogue(const PlatformKeyEvent *event) {
         (event->key >= PlatformKey::KEY_A && event->key <= PlatformKey::KEY_Z) ||
         (event->key >= PlatformKey::KEY_DIGIT_0 && event->key <= PlatformKey::KEY_DIGIT_9) ||
         event->key == PlatformKey::KEY_SPACE || event->key == PlatformKey::KEY_RETURN ||
-        keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, event->key);
+        keyboardActionMapping->isBound(INPUT_ACTION_INTERACT, event->key) || keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, event->key);
 }
 
 bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
     if (!closesDialogue(event))
-        return !keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, event->key); // Which still makes the next character active.
-    click();
+        return false;
+    if (!event->isAutoRepeat || !keyboardActionMapping->isBound(INPUT_ACTION_INTERACT, event->key)) // Held, it opened this dialogue.
+        click();
     return true;
 }
 
@@ -75,8 +76,8 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     _emptyStatusBar.setFixedSize({448, 23});
     band()->addChild(&_emptyStatusBar, {10, 0});
 
-    // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a `LineEdit` in the status bar after the
-    //                   question, which passes the answer on to the event before the dialogue closes.
+    // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a `LineEdit` in the status bar after
+    //                   the question, which passes the answer on to the event before the dialogue closes.
 }
 
 GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() = default;

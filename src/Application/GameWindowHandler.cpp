@@ -161,17 +161,15 @@ void GameWindowHandler::OnActivated() {
 
         engineFlags &= ~ENGINE_APP_INACTIVE;
 
-        if (!pArcomageGame->isInProgress()) {
-            if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
-                engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
-            } else {
-                gameTimer->setPaused(false);
-            }
-            if (engineFlags & ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE) {
-                engineFlags &= ~ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE;
-            } else {
-                animTimer->setPaused(false);
-            }
+        if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
+            engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
+        } else {
+            gameTimer->setPaused(false);
+        }
+        if (engineFlags & ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE) {
+            engineFlags &= ~ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE;
+        } else {
+            animTimer->setPaused(false);
         }
 
         pAudioPlayer->resumeSounds();
@@ -288,8 +286,8 @@ bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
 bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     PlatformMouseEvent press = atCursor(event);
-    if (event->button == BUTTON_LEFT && popupFilter()->popup())
-        return false; // A popup isn't clicked, and nothing under it is.
+    if (event->button == BUTTON_LEFT && (popupFilter()->popup() || (popupFilter()->isHeld() && currentScreenType() == SCREEN_GAME)))
+        return false; // A popup isn't clicked, and nothing is while the right button stops the time.
     if (!gui()->event(&press))
         popupFilter()->event(&press);
     return false;
@@ -342,8 +340,9 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
     if (event->type == EVENT_WINDOW_ACTIVATE) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
-        OnDeactivated();
         gui()->event(event);
+        popupFilter()->event(event); // Before the pause, a popup's own pause ends with it.
+        OnDeactivated();
     }
     return false;
 }

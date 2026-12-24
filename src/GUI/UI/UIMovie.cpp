@@ -16,7 +16,6 @@
 
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIPainting.h"
-#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"

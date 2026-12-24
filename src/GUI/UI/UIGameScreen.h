@@ -31,6 +31,8 @@
 #include "GUI/Widgets/StackPanel.h"
 #include "GUI/Widgets/WheelNotches.h"
 
+#include "Library/Layout/LayoutTrack.h"
+
 class GameScreenOverlay;
 class GraphicsImage;
 
@@ -58,7 +60,6 @@ class GameScreen : public GUIWindow {
     virtual void updateWidgets() override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
-    virtual void paint(Renderer *renderer) override;
 
     /**
      * Opens the Esc menu.
@@ -114,15 +115,6 @@ class GameScreen : public GUIWindow {
     }
 
     /**
-     * @return                          Height of the minimap's panel at the top of the default column, in art pixels.
-     *                                  When the interface changes its size, it changes before
-     *                                  `GameScreenOverlay::prepareLayout()` is called.
-     */
-    [[nodiscard]] int minimapHeight() const {
-        return _minimapHeight;
-    }
-
-    /**
      * Opens a book of the bookshelf in place of the screen shown, if any, or closes it when it's open.
      *
      * @param book                      The book.
@@ -143,7 +135,8 @@ class GameScreen : public GUIWindow {
     void toggleQuickReference();
 
     /**
-     * @return                          The panel in the middle of the 3D view, or the view itself when no screen shows one.
+     * @return                          The panel in the middle of the 3D view, or the view itself when no screen shows
+     *                                  one.
      */
     [[nodiscard]] const Widget *viewCenter() const;
 
@@ -152,8 +145,6 @@ class GameScreen : public GUIWindow {
     }
 
  private:
-    [[nodiscard]] RgbaImage composeBand(Sizei size) const;
-
     void zoomIn();
     void zoomOut();
 
@@ -168,16 +159,12 @@ class GameScreen : public GUIWindow {
     void openGameMenu();
 
     /**
-     * Fits the grids and the windows' panels to the size of the interface, see `Gui::aboutToLayOut()`.
-     *
-     * @param size                      Size of the interface in art pixels.
+     * Marks the pages of the view slot that show nothing of the world as opaque, and lets only the lowest panel over
+     * the world dim it.
      */
-    void prepareLayout(Sizei size);
+    void updateOverlays();
 
  private:
-    int _bandOffset = 0; // From the left end of the band to the portraits' panel, in art pixels.
-    int _minimapHeight = 0;
-    GraphicsImage *_rightPanel = nullptr; // Image the right column was composed from.
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
     bool _bookFlashOn = false;
 
@@ -197,14 +184,15 @@ class GameScreen : public GUIWindow {
     ComposedPicture _lowerArt;
 
     WheelNotches _wheelNotches;
-    CanvasPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
+    GridPanel _minimap; // The map under its frame, torchlight and wizard eye.
     MinimapView _minimapView;
-    MinimapCompass _compass;
-    ComposedPicture _minimapFrame; // Reaches into the info panel.
+    ComposedPicture _minimapFrame;
     HintArea _dateTime;
     MinimapIcons _minimapIcons;
 
-    CanvasPanel _info; // Party buff icons, zoom buttons, hirelings. The compass is the minimap's, under its frame.
+    CanvasPanel _info; // The compass under the end of the minimap's frame, party buff icons, zoom buttons, hirelings.
+    MinimapCompass _compass;
+    ComposedPicture _minimapFrameEnd;
     PartyBuffIcons _buffIcons;
     CanvasPanel _zoomRow; // The zoom buttons, where the wheel zooms the minimap.
     Button _zoomIn;
@@ -227,8 +215,12 @@ class GameScreen : public GUIWindow {
     Button _quickReference;
     Button _gameSettings;
 
-    GridPanel _bandGrid; // Keeps the portraits centered on the band.
-    ComposedPicture _band;
+    GridPanel _band; // Keeps the portraits in its middle.
+    ComposedPicture _bandLeft;
+    ComposedPicture _bandCenter;
+    ComposedPicture _bandRight;
+    ComposedPicture _bandLeftEnd;
+    ComposedPicture _bandRightEnd;
     StackPanel _bandSlot;
     CanvasPanel _bandPanel; // Status bar text and the four characters.
     Label _status;
@@ -243,104 +235,20 @@ class GameScreen : public GUIWindow {
 };
 
 /**
- * Screen over the game screen. It puts `page()` into the view slot, with its panel in the middle of the 3D view, and a
- * page into the column slot, see `GameScreen`. Both are modal, so that the world, the buttons of the default column and
- * their keys don't act under the screen. The portraits and their keys do.
- */
-class GameScreenOverlay : public GUIWindow {
- public:
-    GameScreenOverlay();
-    virtual ~GameScreenOverlay() override;
-
-    virtual void close() override;
-
-    /**
-     * Fits the screen to the game screen's layout. The game screen calls it before every layout.
-     *
-     * @param viewSize                  Size that the 3D view will have, in art pixels.
-     * @param columnHeight              Height of the right column above its bottom panel, in art pixels.
-     */
-    virtual void prepareLayout(Sizei viewSize, int columnHeight);
-
-    /**
-     * @return                          What `page()` shows over the 3D view.
-     */
-    [[nodiscard]] ViewPanel *viewPanel() {
-        return &_viewPanel;
-    }
-
-    [[nodiscard]] const ViewPanel *viewPanel() const {
-        return &_viewPanel;
-    }
-
- protected:
-    /**
-     * Sizes the panel of `view()` for the 3D view it goes in.
-     *
-     * @param viewSize                  Size of the 3D view in art pixels.
-     */
-    virtual void fitView(Sizei viewSize) {}
-
-    /**
-     * @return                          Panel of the screen in the middle of the 3D view, see `ViewPanel::center()`.
-     */
-    [[nodiscard]] CanvasPanel *view() {
-        return _viewPanel.center();
-    }
-
-    /**
-     * @return                          Panel that fills the 3D view under `view()`, see `ViewPanel::around()`.
-     */
-    [[nodiscard]] GridPanel *world() {
-        return _viewPanel.around();
-    }
-
-    /**
-     * @return                          The screen's own right column, which covers the default one from the first call
-     *                                  on.
-     */
-    [[nodiscard]] ScreenColumn *column();
-
-    /**
-     * @return                          The page in the column slot, see-through until `column()` is called. Its first
-     *                                  row takes what the second one leaves.
-     */
-    [[nodiscard]] GridPanel *columnPage() {
-        return &_columnPage;
-    }
-
-    /**
-     * @return                          Panel over the one with food, gold, the bookshelf and the four buttons, at
-     *                                  its size and with points of its art, which vanilla has at (468, 314). It goes
-     *                                  on the screen with the first call.
-     */
-    [[nodiscard]] CanvasPanel *lower();
-
-    /**
-     * @return                          Page over the status bar and the portraits, see `GameScreen::bandSlot()`, which
-     *                                  vanilla has at (0, 352). It goes on the screen with the first call. It isn't
-     *                                  modal, and only its children take the mouse.
-     */
-    [[nodiscard]] CanvasPanel *band();
-
- private:
-    ViewPanel _viewPanel;
-    GridPanel _columnPage;
-    ScreenColumn _column;
-    CanvasPanel _lower;
-    CanvasPanel _band;
-};
-
-/**
  * What is around the 3D view in the interface, in art pixels: the strips, the right column and the band.
  */
 inline constexpr Marginsi VIEW_MARGINS = {8, 8, 172, 128};
 
 /**
- * @param size                          Size of the interface in art pixels.
- * @return                              Size of the 3D view in it.
+ * Rows of the default right column: the minimap, which grows by courses of the stones around it, the panel with the
+ * party's spells and the hirelings, flagstones for what's left, and the shelf with the books.
  */
-[[nodiscard]] Sizei viewSizeIn(Sizei size);
+inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{
+    {.minSize = 130, .maxSize = 130 + 4 * 55, .stretch = 1, .step = 55}, // With more courses it would dwarf the column.
+    {.minSize = 184, .maxSize = 184},
+    {},
+    {.minSize = 166, .maxSize = 166}
+}};
 
 /**
  * @return                              The game screen, or null before it exists.

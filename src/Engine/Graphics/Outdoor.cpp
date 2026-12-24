@@ -200,7 +200,6 @@ void OutdoorLocation::Draw() {
     pOutdoor->ExecDraw();
 
     engine->DrawParticles();
-    // pWeather->Draw(); // GameScreen::paint() already calls this once a frame, a second call doubles the snow speed.
     trail_particle_generator.UpdateParticles();
 }
 
@@ -1604,7 +1603,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     arrangeSpriteObjects();
     pGameLoadingUI_ProgressBar->Progress();
     pOutdoor->InitalizeActors(mapid);
-    pWeather->Initialize(VIEW_OPENING_SIZE);
+    pWeather->Initialize();
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->_viewPitch = pParty->_viewPitch;
     pOutdoor->UpdateSunlightVectors();

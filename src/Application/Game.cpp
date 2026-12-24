@@ -12,6 +12,8 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
+#include "Io/Mouse.h"
+
 #include "Library/Fsm/Fsm.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 
@@ -31,14 +33,15 @@ int Game::run() {
     const auto *windowHandler = _application->component<GameWindowHandler>();
     std::unique_ptr<Fsm> fsm = GameFsmBuilder::buildFsm("Start");
     while (!fsm->hasReachedExitState() && !windowHandler->isClosing()) {
-        _application->processMessages();
-        if (engineFlags & ENGINE_APP_INACTIVE) {
+        if (engineFlags & ENGINE_APP_INACTIVE)
             _application->waitForMessages();
+        _application->processMessages();
+        if (engineFlags & ENGINE_APP_INACTIVE)
             continue;
-        }
 
         gui()->runTimers();
         fsm->update();
+        mouse->updateMouseLook();
         presentFrame();
     }
     fsm->stop();

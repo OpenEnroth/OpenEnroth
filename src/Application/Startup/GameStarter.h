@@ -48,6 +48,7 @@ class GameStarter {
 
  private:
     void initialize();
+    void releaseGui();
 
     static void resolveUserPath(Environment *environment, GameStarterOptions *options);
     static void resolveDataPath(Environment *environment, GameStarterOptions *options);

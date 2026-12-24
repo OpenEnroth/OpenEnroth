@@ -1,24 +1,35 @@
-#include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/Graphics/Weather.h"
+
+#include <utility>
 
 #include "Engine/Engine.h"
-
-#include "Engine/Graphics/Weather.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Random/Random.h"
 
 Weather *pWeather = new Weather;
 
-void Weather::DrawSnow(const ArtScale &art) {
-    for (unsigned int i = 0; i < Screen_Coord.size(); ++i) {
-        int size = 1;
-        int base = 3;
-        if (i >= 950) {
-            size = 4;
-            base = 10;
-        } else if (i >= 700) {
-            size = 2;
-            base = 5;
-        }
+/**
+ * @param index                         Index of a snowflake.
+ * @return                              Its size in art pixels, and how far it drifts to the sides in a step.
+ */
+static std::pair<int, int> flakeSizeAndDrift(int index) {
+    if (index >= 950)
+        return {4, 10};
+    if (index >= 700)
+        return {2, 5};
+    return {1, 3};
+}
 
+bool Weather::isSnowing() const {
+    return bRenderSnow && engine->config->graphics.Snow.value();
+}
+
+void Weather::update() {
+    if (!isSnowing())
+        return;
+
+    for (int i = 0; i < Screen_Coord.size(); ++i) {
+        auto [size, base] = flakeSizeAndDrift(i);
         Screen_Coord[i].x += vrng->random(base) - base / 2;
         Screen_Coord[i].y += vrng->random(size) + size;
         if (Screen_Coord[i].x < 0) {
@@ -30,25 +41,31 @@ void Weather::DrawSnow(const ArtScale &art) {
             Screen_Coord[i].y = 0;
             Screen_Coord[i].x = vrng->random(_size.w - size);
         }
+    }
+}
 
+void Weather::Initialize() {
+    for (Pointi &point : Screen_Coord) {
+        point.x = vrng->random(_size.w);
+        point.y = vrng->random(_size.h);
+    }
+}
+
+void Weather::setSize(Sizei size) {
+    if (_size == size)
+        return;
+    _size = size;
+    Initialize();
+}
+
+void Weather::Draw(const ArtScale &art) const {
+    if (!isSnowing())
+        return;
+
+    for (int i = 0; i < Screen_Coord.size(); ++i) {
+        int size = flakeSizeAndDrift(i).first;
         render->FillRect(art.rect(Screen_Coord[i], Sizei(size, size)), colorTable.White);
     }
-}
-
-void Weather::Initialize(Sizei size) {
-    _size = size;
-    for (Pointi &point : Screen_Coord) {
-        point.x = vrng->random(size.w);
-        point.y = vrng->random(size.h);
-    }
-}
-
-void Weather::Draw(const ArtScale &art, Sizei size) {
-    if (!bRenderSnow || !engine->config->graphics.Snow.value())
-        return;
-    if (_size != size)
-        Initialize(size);
-    DrawSnow(art);
 }
 
 bool Weather::OnPlayerTurn(int dangle) {

@@ -8,6 +8,8 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 /**
  * @param value                         Food or gold.
@@ -32,6 +34,10 @@ FoodAndGoldCounters::FoodAndGoldCounters() {
     addChild(&_food, {0, 0});
     addChild(&_gold, {87, 0});
     applySkin();
+    ::gui()->updating().connect(this, [this] {
+        _food.setText(toCompactString(pParty->GetFood()));
+        _gold.setText(toCompactString(pParty->GetGold()));
+    });
 }
 
 FoodAndGoldCounters::~FoodAndGoldCounters() = default;
@@ -45,10 +51,4 @@ void FoodAndGoldCounters::setFont(GUIFont *font) {
 void FoodAndGoldCounters::applySkin() {
     _food.setColor(uGameUIFontMain, uGameUIFontShadow);
     _gold.setColor(uGameUIFontMain, uGameUIFontShadow);
-}
-
-void FoodAndGoldCounters::paint(Renderer *renderer) {
-    _food.setText(toCompactString(pParty->GetFood()));
-    _gold.setText(toCompactString(pParty->GetGold()));
-    CanvasPanel::paint(renderer);
 }

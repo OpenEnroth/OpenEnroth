@@ -28,9 +28,9 @@ using enum DialogueOptionSpacing;
 /**
  * Options of a dialogue from top to bottom, each a button with its text centered and wrapped in it.
  *
- * The current option follows the mouse, and the dialog select key clicks it. An option that's hidden or has an empty
- * text is a disabled item of the list. When the current option becomes one, the arrow keys still start from it, as
- * vanilla's keys stay on a hidden topic.
+ * The current option follows the mouse, and the dialog select key clicks it. A hidden option is a disabled item of the
+ * list. When the current option becomes one, the arrow keys still start from it, as vanilla's keys stay on a hidden
+ * topic.
  *
  * A right press on a skill that the active character can learn there opens the skill's popup.
  */
@@ -65,12 +65,11 @@ class DialogueOptionList : public ListPanel, public PopupSource {
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
     /**
-     * Gives the options their texts, and shows the ones that have one. A hidden option takes no room and no input. One
-     * with an empty text keeps its place, where only a click finds it.
+     * Gives the options their texts, and shows the ones that have one. A hidden option takes no room and no input.
      *
-     * @param texts                     Text of each option, or none for an option to hide.
+     * @param texts                     Text of each option, or an empty text for an option to hide.
      */
-    void setTexts(const std::vector<std::optional<std::string>> &texts);
+    void setTexts(const std::vector<std::string> &texts);
 
     /**
      * @return                          Signal of a click on an option, with its topic, emitted where the click is
@@ -113,5 +112,5 @@ class DialogueOptionList : public ListPanel, public PopupSource {
     Color _currentColor;
     bool _textAsHint = false;
     std::vector<std::unique_ptr<Option>> _options;
-    Signal<DialogueId> _topicClicked{this};
+    Signal<DialogueId> _topicClicked;
 };

@@ -1,5 +1,6 @@
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Localization.h"
@@ -16,6 +17,10 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Utility/String/Format.h"
+#include "Utility/String/Split.h"
+
+static constexpr Sizei PAGE_SIZE(360, 264);
 
 GUIWindow_JournalBook::GUIWindow_JournalBook() :
     GUIWindow_Book(BOOK_JOURNAL, assets->getIcon("sbplayrnot")) {
@@ -26,46 +31,38 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
 
     // The page is as wide as vanilla's, centered on the parchment.
     _page.setFont(assets->pFontBookOnlyShadow.get());
-    _page.setFixedWidth(360);
+    _page.setFixedWidth(PAGE_SIZE.w);
     _page.setColor(ui_book_journal_text_color, ui_book_journal_text_shadow);
-    view()->addChild(&_page, {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - 360) / 2, 62});
+    view()->addChild(&_page, {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - PAGE_SIZE.w) / 2, 62});
 
-    Recti journal_window(48, 70, 360, 264);
-    journal_window.h = (assets->pFontBookOnlyShadow->GetHeight() - 3) * 264 / assets->pFontBookOnlyShadow->GetHeight() - 3;
-
+    GUIFont *font = assets->pFontBookOnlyShadow.get();
+    int linesPerPage = (PAGE_SIZE.h - _page.lineSpacing()) / (font->GetHeight() - _page.lineSpacing());
     for (int i = 0; i < pParty->PartyTimes.HistoryEventTimes.size(); i++) {
-        if (pParty->PartyTimes.HistoryEventTimes[i].isValid()) {
-            if (!pHistoryTable->historyLines[i + 1].pText.empty()) {
-                NPCData dummyNpc;
-                std::string str = BuildDialogueString(pHistoryTable->historyLines[i + 1].pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_SCREEN_INVALID, &pParty->PartyTimes.HistoryEventTimes[i]);
-                int pTextHeight = assets->pFontBookOnlyShadow->CalcTextHeight(str, journal_window.w, 1);
-                int pages = ((pTextHeight - (assets->pFontBookOnlyShadow->GetHeight() - 3)) / (signed int)journal_window.h) + 1;
-                for (int j = 0; j < pages; ++j) {
-                    _journalIdx.push_back(i + 1);
-                    _journalEntryPage.push_back(j);
-                }
+        if (!pParty->PartyTimes.HistoryEventTimes[i].isValid())
+            continue;
+        const HistoryData &event = pHistoryTable->historyLines[i + 1];
+        if (event.pText.empty())
+            continue;
+
+        NPCData dummyNpc;
+        std::string text = BuildDialogueString(event.pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_SCREEN_INVALID, &pParty->PartyTimes.HistoryEventTimes[i]);
+        text = font->WrapText(text, PAGE_SIZE.w, 0);
+        int line = 0;
+        for (std::string_view lineText : split(std::string_view(text)).by('\n')) {
+            if (line % linesPerPage == 0) {
+                _pages.push_back({line == 0 ? event.pPageTitle : std::string(), std::string(lineText)});
+            } else {
+                _pages.back().text += fmt::format("\n{}", lineText);
             }
+            line++;
         }
     }
 
     showPage();
 }
 
-static std::string pageLines(GUIFont *font, const std::string &text, int pageHeight) {
-    int lineHeight = font->GetHeight() - 3;
-    int y = 0;
-    for (size_t i = 0; i < text.size(); i++) {
-        if (text[i] != '\n')
-            continue;
-        y += lineHeight;
-        if (y + lineHeight > pageHeight)
-            return text.substr(0, i);
-    }
-    return text;
-}
-
 void GUIWindow_JournalBook::nextPage() {
-    if (_currentIdx + 1 >= _journalIdx.size())
+    if (_currentIdx + 1 >= _pages.size())
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
     _currentIdx++;
@@ -82,19 +79,9 @@ void GUIWindow_JournalBook::previousPage() {
 
 void GUIWindow_JournalBook::showPage() {
     _previousPageTab->setChecked(_currentIdx == 0);
-    _nextPageTab->setChecked(_currentIdx + 1 >= _journalIdx.size());
+    _nextPageTab->setChecked(_currentIdx + 1 >= _pages.size());
 
-    if (_journalIdx.empty()) {
-        setTitle({}, ui_book_journal_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
-        return;
-    }
-
-    const HistoryData &line = pHistoryTable->historyLines[_journalIdx[_currentIdx]];
-    setTitle(_journalEntryPage[_currentIdx] ? std::string() : line.pPageTitle, ui_book_journal_title_color,
-             Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
-
-    NPCData dummyNpc;
-    std::string str = BuildDialogueString(line.pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_SCREEN_INVALID,
-                                          &pParty->PartyTimes.HistoryEventTimes[_journalIdx[_currentIdx] - 1]);
-    _page.setText(pageLines(assets->pFontBookOnlyShadow.get(), assets->pFontBookOnlyShadow->GetPageText(str, {360, 264}, 1, _journalEntryPage[_currentIdx]), 264));
+    std::string title = _pages.empty() ? std::string() : _pages[_currentIdx].title;
+    setTitle(title, ui_book_journal_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
+    _page.setText(_pages.empty() ? std::string() : _pages[_currentIdx].text);
 }

@@ -53,7 +53,7 @@ class AnyConfigEntry : public SignalEndpoint {
     }
 
     /**
-     * @return                          Signal for each change of the value, emitted in `setValue()`.
+     * @return                          Signal for each change through `setValue()`. `reset()` doesn't emit it.
      */
     [[nodiscard]] SignalView<> changed() {
         return _changed.view();
@@ -72,5 +72,5 @@ class AnyConfigEntry : public SignalEndpoint {
     std::any _defaultValue;
     std::any _value;
     Validator _validator = nullptr;
-    Signal<> _changed{this};
+    Signal<> _changed;
 };

@@ -101,8 +101,8 @@ class AbstractSlider : public Widget {
     [[nodiscard]] Recti addLineRect() const;
 
     /**
-     * Moves the value as the player would, see `valueEdited()`, and emits `actionTriggered()`. The arrows, the track
-     * and the wheel all act through it, as through `QAbstractSlider::triggerAction()`.
+     * Moves the value as the player would, see `valueEdited()`, and emits `actionTriggered()`. The arrows, the wheel
+     * and a scroll bar's track act through it, as through `QAbstractSlider::triggerAction()`.
      *
      * @param action                    The step to make.
      */
@@ -194,7 +194,7 @@ class AbstractSlider : public Widget {
     GuiTimer _repeatTimer{this}; // Of `_heldArrow`, while the mouse is on it.
     Arrow *_clickedArrow = nullptr; // The last one.
     GuiTimer _clickedTimer{this}; // Runs while `_clickedArrow` shows pressed, also when it isn't held that long.
-    Signal<> _valueChanged{this};
-    Signal<> _valueEdited{this};
-    Signal<SliderAction> _actionTriggered{this};
+    Signal<> _valueChanged;
+    Signal<> _valueEdited;
+    Signal<SliderAction> _actionTriggered;
 };

@@ -71,6 +71,7 @@ GameStarter::GameStarter(GameStarterOptions options): _options(std::move(options
         initialize();
     } catch (const std::exception &e) {
         MM_CRITICAL("Terminated with exception: {}", e.what());
+        releaseGui();
         throw;
     }
 }
@@ -157,8 +158,8 @@ void GameStarter::initialize() {
     // 3. `EngineTraceSimpleRecorder` should be placed in the chain after `EngineDeterministicComponent`. Deterministic
     //    component updates tick count in `swapBuffers()`, and then trace component stores the updated value in a
     //    recorded `PaintEvent`.
-    // 4. `GameWindowHandler` takes the events that the interface uses. The trace components should come before it to see
-    //    them all, and `KeyboardController` after it to see only the keys that are left for the world.
+    // 4. `GameWindowHandler` takes the events that the interface uses. The trace components should come before it to
+    //    see them all, and `KeyboardController` after it to see only the keys that are left for the world.
     // 5. `GamepadKeyFilter` should come before `GameWindowHandler`, which knows only keys.
     // 6. `GameTraceHandler` should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest menu.
     _application->installComponent(std::make_unique<EngineControlComponent>());
@@ -226,11 +227,7 @@ GameStarter::~GameStarter() {
     _application->removeComponent<EngineControlComponent>(); // Join the control thread first.
 
     _game.reset();
-    pPrimaryWindow.reset(); // Still alive if Game::run was never called.
-    _popupFilter.reset();
-    ::setPopupFilter(nullptr);
-    _gui.reset();
-    ::setGui(nullptr);
+    releaseGui();
     _engine.reset();
     _overlaySystem.reset();
     _scriptingSystem.reset();
@@ -244,6 +241,17 @@ GameStarter::~GameStarter() {
     ::window = nullptr;
     ::eventHandler = nullptr;
     ::openGLContext = nullptr;
+}
+
+void GameStarter::releaseGui() {
+    if (pPrimaryWindow) { // `Game::run()` was never called, or it threw.
+        closeAllWindows();
+        pPrimaryWindow.reset();
+    }
+    _popupFilter.reset();
+    ::setPopupFilter(nullptr);
+    _gui.reset();
+    ::setGui(nullptr);
 }
 
 void GameStarter::resolveUserPath(Environment *environment, GameStarterOptions *options) {

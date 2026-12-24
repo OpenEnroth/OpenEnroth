@@ -47,16 +47,22 @@ ScreenColumn::ScreenColumn() {
     for (ComposedPicture *picture : {&_frame, &_bottomFrame})
         picture->setTransparentForMouseEvents(true);
     _tablet.setComposer([](Sizei size) {
-        return growHeight(assets->getIcon(tabletNames[pParty->alignment])->rgba(), size.h, 16);
+        // Vanilla's tablet is 161 pixels wide and two pixels taller than the column's window.
+        RgbaImage tablet = growHeight(assets->getIcon(tabletNames[pParty->alignment])->rgba(), size.h + 2, 16);
+        RgbaImage result = RgbaImage::solid(Color(0, 0, 0, 0), size);
+        pasteImage(&result, cropImage(tablet, {0, 0, 161, size.h}), {9, 0});
+        return result;
     });
-    _bottomFrame.setComposer([](Sizei size) { return cropImage(game_ui_right_panel_frame->rgba(), Recti({0, 352}, size)); });
+    _tablet.setVisible(false);
+    _bottomFrame.setComposer([](Sizei size) { return cropImage(game_ui_right_panel_frame->rgba(), {0, 352, 172, 128}); });
     _bottomFrame.setFixedSize({172, 128});
-    _frame.setComposer([this](Sizei size) { return composeFrame(size, _tablet.parent()); });
+    _frame.setComposer([this](Sizei size) { return composeFrame(size, _tablet.isVisible()); });
     _frame.setFixedWidth(172);
     _counters.setFont(assets->pFontSmallnum.get());
     _bottom.setFixedSize({172, 128});
     _bottom.addChild(&_counters, {0, 29});
 
+    addChild(&_tablet, 0, 0);
     addChild(&_window, 0, 0);
     addChild(&_frame, 0, 0);
     addChild(&_bottomFrame, 1, 0);
@@ -70,11 +76,6 @@ ScreenColumn::ScreenColumn() {
 ScreenColumn::~ScreenColumn() = default;
 
 StackPanel *ScreenColumn::showTablet() {
-    _window.addChild(&_tablet, {9, 0});
+    _tablet.setVisible(true);
     return &_pages;
-}
-
-void ScreenColumn::fit(int topHeight) {
-    _tablet.setFixedSize({161, topHeight + 2}); // Vanilla's tablet is two pixels taller than the column's window.
-    _pages.setFixedSize({172, topHeight});
 }

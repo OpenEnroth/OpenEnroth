@@ -23,6 +23,7 @@
 #include "Io/Mouse.h"
 
 #include "GUI/UI/GameScreen/CharacterSlot.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 
 static void pickActor() {
@@ -111,12 +112,6 @@ GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : Targete
 
 GUIWindow_SpellTarget::~GUIWindow_SpellTarget() = default;
 
-void GUIWindow_SpellTarget::prepareLayout(Sizei viewSize, int columnHeight) {
-    TargetedSpellUI::prepareLayout(viewSize, columnHeight);
-    int minimapHeight = gameScreen()->minimapHeight();
-    _info.grid()->setRow(0, {.minSize = minimapHeight, .maxSize = minimapHeight});
-}
-
 void GUIWindow_SpellTarget::targetView(void (*pickTarget)()) {
     _view.clicked().connect(this, pickTarget);
 }
@@ -132,8 +127,10 @@ void GUIWindow_SpellTarget::targetHirelings() {
     _hirelings.applySkin();
     for (int i = 0; i < 2; i++)
         _hirelings.portrait(i)->clicked().connect(this, [i] { pickHireling(i); });
-    _infoPanel.setFixedSize({172, 184});
+    _infoPanel.setFixedSize({VIEW_MARGINS.right, COLUMN_ROWS[1].minSize});
     _infoPanel.addChild(&_hirelings, HIRELINGS_POSITION);
-    _info.addChild(&_infoPanel, 1, 0);
-    columnPage()->addChild(&_info, 0, 0);
+    for (int row = 0; row < COLUMN_ROWS.size(); row++)
+        _rows.grid()->setRow(row, COLUMN_ROWS[row]);
+    _rows.addChild(&_infoPanel, 1, 0);
+    columnPage()->addChild(&_rows, 0, 0, 2, 1);
 }

@@ -12,6 +12,7 @@ struct LayoutTrack {
     int minSize = 0;
     int maxSize = MAX_LAYOUT_SIZE;
     int stretch = 0;
+    int step = 0; // The track is larger than its minimum by a multiple of this, for art that grows in pieces, or 0 for any size.
 
     [[nodiscard]] friend bool operator==(const LayoutTrack &l, const LayoutTrack &r) = default;
 };
@@ -21,7 +22,8 @@ struct LayoutTrack {
  * minimums, in proportion to their stretch, as with Qt's stretch factors or `fr` in CSS. So tracks with the same
  * stretch have the same size, unless that's outside the limits of one of them. Such a track gets the limit, and the
  * others divide the rest. What's left when every stretching track is at its maximum goes to the other tracks in equal
- * parts, up to their maximum, and what none of them can take stays unused at the end.
+ * parts, up to their maximum, and what none of them can take stays unused at the end. What a track with steps can't use
+ * for a whole step goes to the others in the same way.
  *
  * @param tracks                        Tracks to size, `minSize <= maxSize` for each.
  * @param length                        Length to split. When it's below the sum of the minimums, every track gets its

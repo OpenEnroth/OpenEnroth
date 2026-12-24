@@ -16,7 +16,7 @@
 #include "GUI/UI/HouseMovieView.h"
 #include "GUI/UI/Houses/HousePage.h"
 #include "GUI/UI/Houses/HouseSpeakers.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -151,8 +151,9 @@ class GUIWindow_House : public GameScreenOverlay {
 
     /**
      * @param page                      Page of the proprietor's.
-     * @return                          What the page shows in place of its content, or none if it shows the content. The
-     *                                  base class has the reasons why the house does nothing for the active character.
+     * @return                          What the page shows in place of its content, or none if it shows the content.
+     *                                  The base class has the reasons why the house does nothing for the active
+     *                                  character.
      */
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const;
 
@@ -188,8 +189,8 @@ class GUIWindow_House : public GameScreenOverlay {
     }
 
     /**
-     * @return                          What is said on the page on top, or an empty text. The base class has what an NPC
-     *                                  says.
+     * @return                          What is said on the page on top, or an empty text. The base class has what an
+     *                                  NPC says.
      */
     [[nodiscard]] virtual std::string spokenText() const;
 
@@ -226,8 +227,8 @@ class GUIWindow_House : public GameScreenOverlay {
     void addSkills(HousePage *page, const std::vector<DialogueId> &skills, Color currentColor);
 
     /**
-     * @param page                      Page to add a field to in which the player types an amount of gold. Enter gives it
-     *                                  to `amountEntered()` and goes back, and so does losing the focus, without the
+     * @param page                      Page to add a field to in which the player types an amount of gold. Enter gives
+     *                                  it to `amountEntered()` and goes back, and so does losing the focus, without the
      *                                  amount.
      */
     void addAmount(HousePage *page);
@@ -290,9 +291,9 @@ class GUIWindow_House : public GameScreenOverlay {
     void openNpcTopics(const std::vector<DialogueId> &topics);
 
     /**
-     * Closes the page on top, or does nothing while the party can't go back.
+     * Puts away the item in the hand and closes the page on top, unless the party can't go back.
      *
-     * @return                          Whether there was a page to go back to.
+     * @return                          Whether the party stays in the house.
      */
     bool goBackOnePage();
 
@@ -311,6 +312,8 @@ class GUIWindow_House : public GameScreenOverlay {
     void selectTopic(DialogueId topic);
 
     /**
+     * @param topic                     Topic of the proprietor's that the party picked.
+     *
      * @offset 0x4BCACC
      */
     void selectProprietorTopic(DialogueId topic);

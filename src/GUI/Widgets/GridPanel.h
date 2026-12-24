@@ -1,5 +1,7 @@
 #pragma once
 
+#include <utility>
+
 #include "Library/Layout/GridLayout.h"
 
 #include "Panel.h"
@@ -24,6 +26,12 @@ class GridPanel : public Panel {
      * @param vertical                  How it takes the height of its cells.
      */
     void setAlignment(const Widget *child, CellAlignment horizontal, CellAlignment vertical);
+
+    /**
+     * @param child                     One of `children()`.
+     * @return                          How it takes the width and the height of its cells.
+     */
+    [[nodiscard]] std::pair<CellAlignment, CellAlignment> alignment(const Widget *child) const;
 
  private:
     GridLayout _grid;

@@ -1,3 +1,5 @@
+#include <vector>
+
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/GridLayout.h"
@@ -62,8 +64,8 @@ UNIT_TEST(GridLayout, TrackSettings) {
 }
 
 UNIT_TEST(GridLayout, Stretch) {
-    // The tracks with a stretch should divide the width in proportion to it, up to their maximums, and the others should
-    // grow once those are full.
+    // The tracks with a stretch should divide the width in proportion to it, up to their maximums, and the others
+    // should grow once those are full.
     LeafBox a, b, c;
     setSizes(&a, {10, 10}, {MAX_LAYOUT_SIZE, 10});
     setSizes(&b, {10, 10}, {50, 10});
@@ -81,7 +83,7 @@ UNIT_TEST(GridLayout, Stretch) {
     EXPECT_EQ(c.geometry(), Recti(180, 0, 20, 10));
 
     grid.setColumn(0, {.maxSize = 30, .stretch = 1});
-    grid.polish();
+    grid.layout(grid.geometry());
     EXPECT_EQ(a.geometry(), Recti(0, 0, 30, 10));
     EXPECT_EQ(b.geometry(), Recti(30, 0, 50, 10));
     EXPECT_EQ(c.geometry(), Recti(80, 0, 120, 10));
@@ -103,13 +105,13 @@ UNIT_TEST(GridLayout, EmptyTracks) {
     EXPECT_EQ(b.geometry(), Recti(15, 0, 10, 10));
 
     grid.setColumn(1, {.minSize = 7});
-    grid.polish();
+    grid.layout(grid.geometry());
     EXPECT_EQ(grid.minSize().w, 37);
     EXPECT_EQ(grid.maxSize().w, 37);
     EXPECT_EQ(b.geometry(), Recti(27, 0, 10, 10));
 
     grid.setColumn(1, {.stretch = 1});
-    grid.polish();
+    grid.layout(grid.geometry());
     EXPECT_EQ(grid.maxSize().w, MAX_LAYOUT_SIZE);
     EXPECT_EQ(b.geometry(), Recti(90, 0, 10, 10));
 }
@@ -263,16 +265,17 @@ UNIT_TEST(GridLayout, Alignment) {
     grid.setColumn(0, {.stretch = 1});
 
     grid.setAlignment(&a, CELL_START, CELL_END);
+    EXPECT_EQ(grid.alignment(&a), std::pair(CELL_START, CELL_END));
     grid.layout({0, 0, 100, 50});
     EXPECT_EQ(a.geometry(), Recti(0, 30, 10, 20));
 
     grid.setAlignment(&a, CELL_END, CELL_CENTER);
-    grid.polish();
+    grid.layout(grid.geometry());
     EXPECT_EQ(a.geometry(), Recti(90, 15, 10, 20));
 
     a.setMaxSize({MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
     grid.setAlignment(&a, CELL_FILL, CELL_START);
-    grid.polish();
+    grid.layout(grid.geometry());
     EXPECT_EQ(a.geometry(), Recti(0, 0, 100, 20));
 }
 
@@ -297,6 +300,25 @@ UNIT_TEST(GridLayout, AlignedHeightForWidth) {
     grid.setAlignment(&text, CELL_START, CELL_START);
     grid.layout({0, 0, 200, 90});
     EXPECT_EQ(text.geometry(), Recti(30, 0, 45, 40));
+}
+
+UNIT_TEST(GridLayout, FractionalScale) {
+    // Rows that fill the grid in art pixels should fill it at a scale that rounds their sizes, with no pixel left for a
+    // row that takes what remains.
+    LeafBox boxes[4];
+    GridLayout grid;
+    for (int row = 0; row < 4; row++)
+        grid.addChild(&boxes[row], row, 0);
+    grid.setRow(0, {.minSize = 130, .maxSize = 130});
+    grid.setRow(1, {.minSize = 184, .maxSize = 184});
+    grid.setRow(3, {.minSize = 166, .maxSize = 166});
+    grid.setScale(1.25f);
+
+    grid.layout({0, 0, 200, 600});
+    std::vector<Recti> rows;
+    for (const LeafBox &box : boxes)
+        rows.push_back(box.geometry());
+    EXPECT_EQ(rows, std::vector({Recti(0, 0, 200, 162), Recti(0, 162, 200, 230), Recti(0, 392, 200, 0), Recti(0, 392, 200, 208)}));
 }
 
 UNIT_TEST(GridLayout, RemovedChild) {

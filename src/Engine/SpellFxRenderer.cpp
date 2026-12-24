@@ -1262,6 +1262,16 @@ void SpellFxRenderer::_4A8BFC_prismatic_light() {  // for SPELL_LIGHT_PRISMATIC_
                 .animationLength;
 }
 
+void SpellFxRenderer::passTime(Duration dt) {
+    uFadeTime = std::max(0_ticks, uFadeTime - dt);
+    uAnimLength = std::max(0_ticks, uAnimLength - dt);
+    for (PlayerBuffAnim &buff : pCharacterBuffs) {
+        buff.uSpellAnimTimeElapsed += dt;
+        if (buff.uSpellAnimTimeElapsed >= buff.uSpellAnimTime)
+            buff.bRender = false;
+    }
+}
+
 //----- (004A8C27) --------------------------------------------------------
 void SpellFxRenderer::RenderSpecialEffects() {
     double fadeProgress;         // st7@4 (renamed from v4)
@@ -1282,14 +1292,12 @@ void SpellFxRenderer::RenderSpecialEffects() {
         if (fadeAmount > 0.9) fadeAmount = 1.0 - (fadeAmount - 0.9) * 10.0;
         fadeAlpha = fadeAmount;
         render->ScreenFade(uFadeColor, fadeAlpha);
-        uFadeTime -= gameTimer->dt();
     }
 
     if (uAnimLength > 0_ticks) {
         // prismatic light
         animElapsed = pSpriteFrameTable->pSpriteSFrames[pSpriteFrameTable->FastFindSprite("spell84")].animationLength - uAnimLength;
         prismaticFrame = pSpriteFrameTable->GetFrame(pSpriteFrameTable->FastFindSprite("spell84"), animElapsed);
-        uAnimLength -= gameTimer->dt();
 
         render->DrawSpecialEffectsQuad(prismaticFrame->sprites[0], prismaticFrame->paletteId);
     }
@@ -1301,17 +1309,11 @@ void SpellFxRenderer::resetPlayerBuffAnims() {
 
 //----- (004A902A) --------------------------------------------------------
 void SpellFxRenderer::drawCharacterBuffAnim(int characterIndex, const ArtScale &art) {
-    PlayerBuffAnim *buff = &pCharacterBuffs[characterIndex];
-    if (!buff->bRender)
+    const PlayerBuffAnim &buff = pCharacterBuffs[characterIndex];
+    if (!buff.bRender)
         return;
 
-    buff->uSpellAnimTimeElapsed += gameTimer->dt();
-    if (buff->uSpellAnimTimeElapsed >= buff->uSpellAnimTime) {
-        buff->bRender = false;
-        return;
-    }
-
-    std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(buff->uSpellIconID, buff->uSpellAnimTimeElapsed);
+    std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(buff.uSpellIconID, buff.uSpellAnimTimeElapsed);
     render->DrawQuad2D(icon, art.rect(Pointi(), icon->size()));
 }
 

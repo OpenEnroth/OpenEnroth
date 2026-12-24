@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <deque>
 #include <vector>
 #include <string>
 #include <memory>
@@ -11,7 +12,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/GameScreen/ScreenHotkeys.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/Paperdoll.h"
@@ -79,9 +80,10 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
      */
     struct SkillRow {
         Skill skill = SKILL_INVALID;
-        std::unique_ptr<Button> button;
-        std::unique_ptr<Label> name;
-        std::unique_ptr<Label> level;
+        int group = 0; // Weapons, magic, armor or misc.
+        Button button;
+        Label name;
+        Label level;
     };
 
     /**
@@ -120,14 +122,13 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     /**
      * Makes the skills page's rows for the active character's skills.
      */
-    void createSkillRows();
-    void releaseSkillRows();
 
     /**
      * @offset 0x419100
      */
     void fillAwardsData();
     std::string getAchievedAwardsString(int idx);
+    [[nodiscard]] std::unique_ptr<Label> makeAwardLabel(int index);
 
     void placeDetailButton();
     void toggleRingView();
@@ -137,7 +138,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     int _awardsCharacterId = -1;
     int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.
     std::vector<AwardId> _achievedAwardsList;
-    int _skillsCharacterId = -1; // Whose skill rows are made, or -1.
 
     Button _around; // Takes the clicks around the page, like vanilla's button over the top left of the screen did.
     Button _statsTab;
@@ -169,7 +169,8 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::array<Label, 4> _skillGroupNames;
     std::array<Label, 4> _skillGroupLevels;
     std::array<Label, 4> _noSkills;
-    std::vector<SkillRow> _skillRows;
+    std::array<GridPanel, 2> _skillsGrids; // Weapons and magic, armor and misc.
+    std::deque<SkillRow> _skillRows; // Of every skill, the widgets in it can't move.
 
     WheelNotches _wheelNotches; // Over the awards page.
     CanvasPanel _awardsPage;

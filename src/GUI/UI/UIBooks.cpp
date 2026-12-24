@@ -133,32 +133,27 @@ int GUIWindow_Book::showEntries(const std::vector<std::string> &entries, Color c
     // The entries are as wide as vanilla's and centered on the parchment, and a page takes the entries that fit before
     // the bottom of the parchment.
     constexpr int width = 360;
-    constexpr int pageEnd = BOOK_PARCHMENT.h - 24;
+    constexpr int pageEnd = BOOK_PARCHMENT.h - 18;
     int left = BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - width) / 2;
     GUIFont *font = assets->pFontBookOnlyShadow.get();
     int y = 62;
     for (const std::string &text : entries) {
-        int height = font->CalcTextHeight(text, width, 0); // What vanilla spaces the entries by.
-        if (!_entries.empty() && y + height > pageEnd)
-            break;
-
-        std::unique_ptr<Label> &label = _entries.emplace_back(std::make_unique<Label>());
+        std::unique_ptr<Label> label = std::make_unique<Label>();
         label->setFont(font);
         label->setWordWrap(true);
         label->setFixedWidth(width);
         label->setColor(color);
         label->setText(text);
+        int height = label->textHeight(width);
+        if (!_entries.empty() && y + height > pageEnd)
+            break;
         view()->addChild(label.get(), {left, y});
+        _entries.push_back(std::move(label));
 
         std::unique_ptr<Picture> &divider = _dividers.emplace_back(std::make_unique<Picture>());
         divider->setImage(ui_book_quest_div_bar);
-        view()->addChild(divider.get(), {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - ui_book_quest_div_bar->width()) / 2, y + height + 12});
-        y += height + 24;
+        view()->addChild(divider.get(), {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - ui_book_quest_div_bar->width()) / 2, y + height + 6});
+        y += height + 18;
     }
     return _entries.size();
 }
-
-Pointi GUIWindow_Book::origin() {
-    return view()->rect().topLeft();
-}
-

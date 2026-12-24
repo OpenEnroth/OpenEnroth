@@ -17,6 +17,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual ~GUIWindow_Shop() override;
 
     virtual void updateWidgets() override;
+    [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
     /**
@@ -31,18 +32,17 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseScreenClick() override;
     virtual void playHouseGoodbyeSpeech() override;
-    virtual void fitView(Sizei viewSize) override;
 
  private:
     /**
-     * @return                          What the shopkeeper says about the wares: about the one under the mouse, or when to
-     *                                  come back for new ones.
+     * @return                          What the shopkeeper says about the wares: about the one under the mouse, or when
+     *                                  to come back for new ones.
      */
     [[nodiscard]] std::optional<HouseNotice> waresNotice() const;
 
     /**
-     * @return                          What the shopkeeper says about buying, identifying or repairing the item under the
-     *                                  mouse, or none when that's no item for the service.
+     * @return                          What the shopkeeper says about buying, identifying or repairing the item under
+     *                                  the mouse, or none when that's no item for the service.
      */
     [[nodiscard]] std::optional<HouseNotice> serviceNotice() const;
 

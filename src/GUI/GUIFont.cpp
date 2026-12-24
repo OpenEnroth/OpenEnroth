@@ -38,7 +38,6 @@ GUIFont::~GUIFont() {
 std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
     std::unique_ptr<GUIFont> result = std::make_unique<GUIFont>();
 
-    result->_name = pFontFile;
     result->_font = engine->resources()->font(pFontFile);
     result->CreateFontTex();
 
@@ -101,11 +100,6 @@ int GUIFont::GetHeight() const {
     return _font.height();
 }
 
-int GUIFont::AlignText_Center(int width, std::string_view str) {
-    int position = (width - GetLineWidth(str)) / 2;
-    return (position < 0) ? 0 : position;
-}
-
 int GUIFont::GetLineWidth(std::string_view str) {
     int resultWidth = 0;
     GetTextLenLimitedByWidth(str, INT_MAX, resultWidth);
@@ -139,61 +133,6 @@ int GUIFont::GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int& r
         }
     }
     return len;
-}
-
-int GUIFont::CalcTextHeight(std::string_view str, int width, int x) {
-    if (str.empty())
-        return 0;
-
-    int height = _font.height() - 6;
-    std::string wrappedStr = WrapText(str, width, x);
-    for (int i = 0, len = wrappedStr.length(); i < len; ++i) {
-        switch (wrappedStr[i]) {
-        case '\n': // New line.
-            height += _font.height() - 3;
-            break;
-        case '\f': // Color tag.
-            i += 5;
-            break;
-        case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Right-justify, offset from the right border.
-            i += 3;
-            break;
-        default:
-            break;
-        }
-    }
-
-    return height;
-}
-
-std::string GUIFont::GetPageText(std::string_view str, Sizei pageSize, int x, int page) {
-    if (str.empty())
-        return {};
-
-    int height = 0;
-    std::string wrappedText = WrapText(str, pageSize.w, x);
-    for (int i = 0, len = wrappedText.length(); i < len; ++i) {
-        switch (wrappedText[i]) {
-        case '\n': // New line.
-            height += _font.height() - 3;
-            if (height >= page * (pageSize.h - (_font.height() - 3)))
-                return wrappedText.substr(i);
-            break;
-        case '\f': // Color tag.
-            i += 5;
-            break;
-        case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Right-justify, offset from the right border.
-            i += 3;
-            break;
-        default:
-            break;
-        }
-        if (height >= page * pageSize.h)
-            break;
-    }
-    return wrappedText;
 }
 
 Color GUIFont::drawLine(std::string_view text, const ArtScale &art, Color startColor, Color defaultColor, Color shadowColor) {
@@ -231,7 +170,7 @@ Color GUIFont::drawLine(std::string_view text, const ArtScale &art, Color startC
     return color;
 }
 
-std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool return_on_carriage) {
+std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
     assert(uX < width);
 
     if (inString.empty())
@@ -266,9 +205,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool
             i += 5;
             break;
         case '\r': // Right-justify, offset from the right border.
-            if (!return_on_carriage)
-                return std::string(inString); // TODO(captainurist): this return is very sus.
-            break;
+            return std::string(inString); // TODO(captainurist): this return is very sus.
         case ' ':
             lineWidth += _font.metrics(c).width;
             newlinePos = i;
@@ -277,7 +214,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool
             if (!_font.supports(c))
                 break;
 
-            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width) {
+            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width || i == lastCopyPos) { // At least one character.
                 if (i > newlinePos)
                     lineWidth += _font.metrics(c).leftSpacing;
                 lineWidth += _font.metrics(c).width;

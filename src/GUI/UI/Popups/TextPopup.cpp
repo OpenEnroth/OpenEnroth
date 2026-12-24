@@ -15,6 +15,8 @@
 
 #include "Library/Color/ColorTable.h"
 
+#include "Utility/String/Format.h"
+
 //----- (004179BC) --------------------------------------------------------
 TextPopup::TextPopup(std::string title, std::string text, int width, PopupPlacement placement) : PopupBox(placement) {
     setFixedWidth(width);
@@ -25,7 +27,7 @@ TextPopup::TextPopup(std::string title, std::string text, int width, PopupPlacem
 TextPopup::~TextPopup() = default;
 
 PopupSubject textSubject(std::string title, std::string text) {
-    return {title, [=] { return std::make_unique<TextPopup>(title, text); }};
+    return {fmt::format("{}\n{}", title, text), [=] { return std::make_unique<TextPopup>(title, text); }}; // The text can depend on the active character.
 }
 
 PopupSubject hintSubject(std::string hint, int width, PopupPlacement placement) {

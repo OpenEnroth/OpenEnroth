@@ -9,6 +9,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "AutoRepeat.h"
+#include "Gui.h"
 
 AbstractSlider::AbstractSlider() {
     _repeatTimer.timeout().connect(this, &AbstractSlider::repeatHeldArrow);
@@ -158,6 +159,8 @@ void AbstractSlider::updateSize() {
 }
 
 void AbstractSlider::repeatHeldArrow() {
+    if (!gui()->isLive(this))
+        return;
     SliderAction action = _heldArrow->action;
     bool atEnd = _value == (action == SLIDER_SINGLE_STEP_SUB ? 0 : _maximum);
     if (!atEnd)

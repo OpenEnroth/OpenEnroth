@@ -73,40 +73,33 @@ static void drawMinimap(const Recti &rect, float scale, int artZoom) {
         // TODO(captainurist): function-local static that owns a texture, make it a member.
         static std::unique_ptr<GraphicsImage> minimaptemp;
 
-        bool partymoved = true;  // TODO(pskelton): actually check for party movement
+        int imageWidth = viewparams->location_minimap->width(); // Assume a square image.
 
-        if (partymoved) {
-            int imageWidth = viewparams->location_minimap->width(); // Assume a square image.
+        // Party position in fixpoint image coordinates.
+        // Map is 2^16 by 2^16 in in-game coords, but (0, 0) is in the center of the map.
+        int partyx16 = static_cast<int>(pParty->pos.x + 32768) * imageWidth;
+        int partyy16 = static_cast<int>(32768 - pParty->pos.y) * imageWidth;
 
-            // Party position in fixpoint image coordinates.
-            // Map is 2^16 by 2^16 in in-game coords, but (0, 0) is in the center of the map.
-            int partyx16 = static_cast<int>(pParty->pos.x + 32768) * imageWidth;
-            int partyy16 = static_cast<int>(32768 - pParty->pos.y) * imageWidth;
+        // Top-left corner position in fixpoint image coordinates.
+        int startx16 = partyx16 - (rect.w << 16) / (2 * zoom) * imageWidth;
+        int starty16 = partyy16 - (rect.h << 16) / (2 * zoom) * imageWidth;
 
-            // Top-left corner position in fixpoint image coordinates.
-            int startx16 = partyx16 - (rect.w << 16) / (2 * zoom) * imageWidth;
-            int starty16 = partyy16 - (rect.h << 16) / (2 * zoom) * imageWidth;
-
-            // TODO(pskelton): could stretch texture rather than rescale
-            RgbaImage minimapImage = RgbaImage::solid(Color(), rect.size());
-            const RgbaImage &source = viewparams->location_minimap->rgba();
-            int step16 = (1 << 16) * imageWidth / zoom;
-            for (int dstY = 0, srcY16 = starty16; dstY < rect.h; ++dstY, srcY16 += step16) {
-                std::span<Color> dstLine = minimapImage[dstY];
-                // A map taller than vanilla's reaches past the edge of the image near the map's edge, where the edge
-                // row is repeated.
-                std::span<const Color> srcLine = source[std::clamp(srcY16 >> 16, 0, source.height() - 1)];
-                for (int dstX = 0, srcX16 = startx16; dstX < rect.w; ++dstX, srcX16 += step16)
-                    dstLine[dstX] = srcLine[std::clamp(srcX16 >> 16, 0, source.width() - 1)];
-            }
-
-            // draw image
-            minimaptemp = GraphicsImage::Create(std::move(minimapImage));
-            render->DrawQuad2D(minimaptemp, rect);
-        } else {
-            // no need to update map - just redraw
-            render->DrawQuad2D(minimaptemp, rect);
+        // TODO(pskelton): could stretch texture rather than rescale
+        RgbaImage minimapImage = RgbaImage::solid(Color(), rect.size());
+        const RgbaImage &source = viewparams->location_minimap->rgba();
+        int step16 = (1 << 16) * imageWidth / zoom;
+        for (int dstY = 0, srcY16 = starty16; dstY < rect.h; ++dstY, srcY16 += step16) {
+            std::span<Color> dstLine = minimapImage[dstY];
+            // A map taller than vanilla's reaches past the edge of the image near the map's edge, where the edge
+            // row is repeated.
+            std::span<const Color> srcLine = source[std::clamp(srcY16 >> 16, 0, source.height() - 1)];
+            for (int dstX = 0, srcX16 = startx16; dstX < rect.w; ++dstX, srcX16 += step16)
+                dstLine[dstX] = srcLine[std::clamp(srcX16 >> 16, 0, source.width() - 1)];
         }
+
+        // draw image
+        minimaptemp = GraphicsImage::Create(std::move(minimapImage));
+        render->DrawQuad2D(minimaptemp, rect);
     } else if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         render->FillRect(rect, colorTable.NavyBlue);
         uNumBlueFacesInBLVMinimap = 0;
@@ -116,11 +109,7 @@ static void drawMinimap(const Recti &rect, float scale, int artZoom) {
 
             if (pIndoor->faces[pOutline->uFace1ID].Visible() &&
                 pIndoor->faces[pOutline->uFace2ID].Visible()) {
-                if (pOutline->uFlags & 1 || pIndoor->faces[pOutline->uFace1ID].attributes & FACE_SeenByParty ||
-                    pIndoor->faces[pOutline->uFace2ID].attributes & FACE_SeenByParty) {
-                    pOutline->uFlags = pOutline->uFlags | 1;
-                    pIndoor->_visible_outlines[i >> 3] |= 1 << (7 - i % 8);
-
+                if (pOutline->uFlags & 1) {
                     // Outdoor map size is 65536 x 65536, so we're normalizing the coords the same way it's done for
                     // outdoor maps.
                     Vec2f Vert1 = (pIndoor->vertices[pIndoor->mapOutlines[i].uVertex1ID] - pParty->pos).xy() / 65536.0f;
@@ -285,5 +274,6 @@ std::string MinimapView::hintAt(Pointi point) const {
 }
 
 void MinimapView::paint(Renderer *renderer) {
-    drawMinimap(rect(), art().factor, viewparams->uMinimapZoom);
+    if (!rect().isEmpty())
+        drawMinimap(rect(), art().factor, viewparams->uMinimapZoom);
 }

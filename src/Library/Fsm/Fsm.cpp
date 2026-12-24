@@ -47,7 +47,7 @@ void Fsm::_goToState(std::string_view stateName) {
 }
 
 void Fsm::_performAction(FsmAction &action) {
-    if (action)
+    if (action && !_hasReachedExitState) // The state can stop the machine.
         _executeTransition(action.transitionName());
 }
 

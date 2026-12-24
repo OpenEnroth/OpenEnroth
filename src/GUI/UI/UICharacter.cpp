@@ -192,7 +192,7 @@ static constexpr Recti SKILLS_RIGHT_BOX(235, 38, 213, 264);
 static constexpr Recti AWARDS_BOX(11, 39, 410, 263);
 static constexpr int TEXT_INSET = 6; // From the left and right edges of a box to its text.
 static constexpr int COMBAT_SPACING = 16; // Between the combat names and their values.
-static constexpr int AWARD_SPACING = 8; // Between two awards.
+static constexpr int AWARD_SPACING = 2; // Between two awards.
 
 static CharacterPage reopenPage = CHARACTER_PAGE_STATS; // The page the next character screen opens on.
 
@@ -262,7 +262,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     }
     _exit.clicked().connect(this, &GUIWindow_CharacterRecord::escape);
     auto inventoryClicked = [this] {
-        if (_page == CHARACTER_PAGE_INVENTORY) // The stats page takes the clicks around it too, and does nothing with them.
+        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The stats page takes the clicks around it too, and does nothing with them.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
     };
     gameScreen()->viewBorder()->clicked().connect(this, inventoryClicked);
@@ -364,6 +364,40 @@ void GUIWindow_CharacterRecord::setUpStatsPage() {
     _conditionGrid.addChild(&_quickSpell, 2, 0);
 }
 
+static std::string skillUpHint(Skill skill) {
+    if (!pParty->hasActiveCharacter())
+        return {};
+    const Character &character = pParty->activeCharacter();
+    int level = character.getSkillValue(skill).level();
+    int requiredSkillPoints = level + 1;
+    if (skills_max_level[skill] <= level)
+        return std::string(localization->str(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL));
+    if (character.uSkillPoints < requiredSkillPoints)
+        return localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillPoints - character.uSkillPoints);
+    return localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillPoints);
+}
+
+static void raiseSkill(Skill skill) {
+    if (!pParty->hasActiveCharacter())
+        return;
+    Character *character = &pParty->activeCharacter();
+    CombinedSkillValue skillValue = character->getSkillValue(skill);
+    if (!skillValue.level())
+        return; // Another character became active since the last frame.
+    int cost = skillValue.level() + 1;
+
+    if (character->uSkillPoints < cost) {
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS);
+    } else if (skillValue.level() < skills_max_level[skill]) {
+        character->setSkillValue(skill, CombinedSkillValue::increaseLevel(skillValue));
+        character->uSkillPoints -= cost;
+        character->playReaction(SPEECH_SKILL_INCREASE);
+        pAudioPlayer->playUISound(SOUND_quest);
+    } else {
+        engine->_statusBar->setEvent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
+    }
+}
+
 void GUIWindow_CharacterRecord::setUpSkillsPage() {
     _skillsPage.setFixedSize({460, 344});
     view()->addChild(&_skillsPage, {0, 0});
@@ -377,19 +411,46 @@ void GUIWindow_CharacterRecord::setUpSkillsPage() {
     _skillsPage.addChild(&_skillsSkillPoints, headerPosition);
 
     std::array<LstrId, 4> groupNames = {LSTR_WEAPONS, LSTR_MAGIC, LSTR_ARMOR, LSTR_MISC};
+    std::array<std::initializer_list<Skill>, 4> skillsInGroups = {allWeaponSkills(), allMagicSkills(), allArmorSkills(), allMiscSkills()};
     for (int i = 0; i < 4; i++) {
         const Recti &box = i < 2 ? SKILLS_LEFT_BOX : SKILLS_RIGHT_BOX;
-        Sizei size(box.w - 2 * TEXT_INSET, font->GetHeight());
-        setUpLabel(&_skillGroupNames[i], font, LABEL_ALIGN_LEFT, size);
-        setUpLabel(&_skillGroupLevels[i], font, LABEL_ALIGN_RIGHT, size);
-        setUpLabel(&_noSkills[i], assets->pFontLucida.get(), LABEL_ALIGN_LEFT, {size.w, assets->pFontLucida->GetHeight()});
+        GridPanel &panel = _skillsGrids[i / 2];
+        if (i % 2 == 0) {
+            panel.setFixedWidth(box.w - 2 * TEXT_INSET);
+            panel.grid()->setColumn(0, {.stretch = 1});
+            _skillsPage.addChild(&panel, {box.x + TEXT_INSET, 2 * assets->pFontLucida->GetHeight() + 5});
+        } else {
+            panel.grid()->setRow(panel.grid()->rowCount(), {.minSize = assets->pFontLucida->GetHeight() - 7}); // Between the two groups.
+        }
+
+        // A row for each skill of the group, or one for "None". A row takes no room while it's hidden.
+        auto addCell = [&panel](Label *label, GUIFont *font, LabelAlignment alignment, int row) {
+            label->setFont(font);
+            label->setAlignment(alignment);
+            label->setStacked(true);
+            panel.addChild(label, row, 0);
+        };
+        int row = panel.grid()->rowCount();
+        addCell(&_skillGroupNames[i], font, LABEL_ALIGN_LEFT, row);
+        addCell(&_skillGroupLevels[i], font, LABEL_ALIGN_RIGHT, row);
+        addCell(&_noSkills[i], assets->pFontLucida.get(), LABEL_ALIGN_LEFT, row + 1);
         _skillGroupNames[i].setColor(ui_character_header_text_color);
         _skillGroupLevels[i].setColor(ui_character_header_text_color);
         _skillGroupNames[i].setText(std::string(localization->str(groupNames[i])));
         _skillGroupLevels[i].setText(std::string(localization->str(LSTR_LEVEL)));
         _noSkills[i].setText(std::string(localization->str(LSTR_NONE)));
-        for (Label *label : {&_skillGroupNames[i], &_skillGroupLevels[i], &_noSkills[i]})
-            _skillsPage.addChild(label, {box.x + TEXT_INSET, box.y}); // Moved to their rows with the skills.
+        for (Skill skill : skillsInGroups[i]) {
+            SkillRow &skillRow = _skillRows.emplace_back();
+            skillRow.skill = skill;
+            skillRow.group = i;
+            skillRow.button.setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
+            skillRow.button.clicked().connect(this, [skill] { raiseSkill(skill); });
+            skillRow.button.setHintFunction([skill] { return skillUpHint(skill); });
+            row = panel.grid()->rowCount();
+            panel.addChild(&skillRow.button, row, 0);
+            addCell(&skillRow.name, assets->pFontLucida.get(), LABEL_ALIGN_LEFT, row);
+            addCell(&skillRow.level, assets->pFontLucida.get(), LABEL_ALIGN_RIGHT, row);
+        }
     }
 }
 
@@ -425,7 +486,7 @@ void GUIWindow_CharacterRecord::setPage(CharacterPage page) {
     _page = page;
     reopenPage = page;
 
-    // The stats and inventory pages take the clicks around the page, the others have buttons there.
+    // The stats and inventory pages take the clicks around the page.
     _around.setEnabled(page == CHARACTER_PAGE_STATS || page == CHARACTER_PAGE_INVENTORY);
     _inventory.setVisible(page == CHARACTER_PAGE_INVENTORY);
     _statsPage.setVisible(page == CHARACTER_PAGE_STATS);
@@ -485,9 +546,6 @@ void GUIWindow_CharacterRecord::updateWidgets() {
         assert(false);
         break;
     }
-    if (_page != CHARACTER_PAGE_SKILLS)
-        releaseSkillRows();
-
     _paperdoll.setCharacter(player);
 }
 
@@ -563,6 +621,15 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
     return str;
 }
 
+std::unique_ptr<Label> GUIWindow_CharacterRecord::makeAwardLabel(int index) {
+    std::unique_ptr<Label> result = std::make_unique<Label>();
+    result->setFont(assets->pFontArrus.get());
+    result->setWordWrap(true);
+    result->setColor(ui_character_award_color[pAwards[_achievedAwardsList[index]].uPriority % 6]);
+    result->setText(getAchievedAwardsString(index));
+    return result;
+}
+
 //----- (0041A2C1) --------------------------------------------------------
 int GetSizeInInventorySlots(int uNumPixels) {
     if (uNumPixels < 14)
@@ -571,113 +638,23 @@ int GetSizeInInventorySlots(int uNumPixels) {
     return ((uNumPixels - 14) >> 5) + 1;
 }
 
-static std::string skillUpHint(Skill skill) {
-    const Character &character = pParty->activeCharacter();
-    int level = character.getSkillValue(skill).level();
-    int requiredSkillPoints = level + 1;
-    if (skills_max_level[skill] <= level)
-        return std::string(localization->str(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL));
-    if (character.uSkillPoints < requiredSkillPoints)
-        return localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillPoints - character.uSkillPoints);
-    return localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillPoints);
-}
-
-static void raiseSkill(Skill skill) {
-    Character *character = &pParty->activeCharacter();
-    CombinedSkillValue skillValue = character->getSkillValue(skill);
-    int cost = skillValue.level() + 1;
-
-    if (character->uSkillPoints < cost) {
-        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS);
-    } else if (skillValue.level() < skills_max_level[skill]) {
-        character->setSkillValue(skill, CombinedSkillValue::increaseLevel(skillValue));
-        character->uSkillPoints -= cost;
-        character->playReaction(SPEECH_SKILL_INCREASE);
-        pAudioPlayer->playUISound(SOUND_quest);
-    } else {
-        engine->_statusBar->setEvent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
-    }
-}
-
-void GUIWindow_CharacterRecord::createSkillRows() {
-    releaseSkillRows();
-    _skillsCharacterId = pParty->activeCharacterIndex();
-    const Character &character = pParty->activeCharacter();
-
-    GUIFont *font = assets->pFontLucida.get();
-    int pitch = font->GetHeight() - 3;
-
-    // A group's header, then a row for each skill the character has, or "None", on vanilla's rows. The second group
-    // of a column starts where vanilla's does under the first one's last row.
-    auto placeGroup = [&](int group, const Recti &box, int top, std::initializer_list<Skill> skills) {
-        Pointi header(box.x + TEXT_INSET, top);
-        _skillsPage.moveChild(&_skillGroupNames[group], header);
-        _skillsPage.moveChild(&_skillGroupLevels[group], header);
-
-        int y = top;
-        int rows = 0;
-        for (Skill skill : skills) {
-            if (!character.getSkillValue(skill).level())
-                continue;
-
-            y += pitch;
-            SkillRow &row = _skillRows.emplace_back();
-            row.skill = skill;
-            row.button = std::make_unique<Button>();
-            row.name = std::make_unique<Label>();
-            row.level = std::make_unique<Label>();
-            Sizei size(box.w - 2 * TEXT_INSET, pitch);
-            row.button->setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
-            row.button->clicked().connect(this, [skill] { raiseSkill(skill); });
-            row.button->setHintFunction([skill] { return skillUpHint(skill); });
-            row.button->setFixedSize(size);
-            setUpLabel(row.name.get(), font, LABEL_ALIGN_LEFT, {size.w, font->GetHeight()});
-            setUpLabel(row.level.get(), font, LABEL_ALIGN_RIGHT, {size.w, font->GetHeight()});
-            Pointi position(box.x + TEXT_INSET, y);
-            _skillsPage.addChild(row.button.get(), position);
-            _skillsPage.addChild(row.name.get(), position);
-            _skillsPage.addChild(row.level.get(), position);
-            rows++;
-        }
-
-        _noSkills[group].setVisible(rows == 0);
-        if (rows == 0) {
-            y += pitch;
-            _skillsPage.moveChild(&_noSkills[group], {box.x + TEXT_INSET, y});
-        }
-        return y;
-    };
-
-    int top = 2 * font->GetHeight() + 5;
-    int y = placeGroup(0, SKILLS_LEFT_BOX, top, allWeaponSkills());
-    placeGroup(1, SKILLS_LEFT_BOX, y + 2 * font->GetHeight() - 10, allMagicSkills());
-    y = placeGroup(2, SKILLS_RIGHT_BOX, top, allArmorSkills());
-    placeGroup(3, SKILLS_RIGHT_BOX, y + 2 * font->GetHeight() - 10, allMiscSkills());
-}
-
-void GUIWindow_CharacterRecord::releaseSkillRows() {
-    if (_skillsCharacterId == -1)
-        return;
-    _skillsCharacterId = -1;
-
-    for (SkillRow &row : _skillRows)
-        for (Widget *widget : std::initializer_list<Widget *>{row.button.get(), row.name.get(), row.level.get()})
-            _skillsPage.removeChild(widget);
-    _skillRows.clear();
-}
-
 void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
-    if (_skillsCharacterId != pParty->activeCharacterIndex())
-        createSkillRows();
-
     _skillsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_SKILLS_FOR), ui_character_header_text_color.tag(), character.name));
     _skillsSkillPoints.setText(fmt::format("{}: {::}{}", localization->str(LSTR_SKILL_POINTS),
                                            (character.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color).tag(),
                                            character.uSkillPoints));
 
+    for (Label &none : _noSkills)
+        none.setVisible(true);
     for (SkillRow &row : _skillRows) {
         Skill skill = row.skill;
         int level = character.getSkillValue(skill).level();
+        for (Widget *widget : std::initializer_list<Widget *>{&row.button, &row.name, &row.level})
+            widget->setVisible(level > 0);
+        if (level == 0)
+            continue;
+        _noSkills[row.group].setVisible(false);
+
         Mastery mastery = character.getSkillValue(skill).mastery();
         bool investable = skills_max_level[skill] != 1;
 
@@ -685,7 +662,7 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         Color masteryColor = ui_character_header_text_color;
         if (character.uSkillPoints > level && investable)
             color = ui_character_skill_upgradeable_color;
-        if (row.button->isHovered()) {
+        if (row.button.isHovered()) {
             if (character.uSkillPoints > level && skills_max_level[skill] > level && investable) {
                 color = ui_character_bonus_text_color;
             } else {
@@ -697,10 +674,10 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         std::string name(localization->skillName(skill));
         if (mastery != MASTERY_NOVICE)
             name = fmt::format("{} {::}{}", name, masteryColor.tag(), localization->masteryName(mastery));
-        row.name->setColor(color);
-        row.name->setText(std::move(name));
-        row.level->setColor(color);
-        row.level->setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
+        row.name.setColor(color);
+        row.name.setText(std::move(name));
+        row.level.setColor(color);
+        row.level.setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
     }
 }
 
@@ -720,7 +697,7 @@ std::optional<PopupSubject> GUIWindow_CharacterRecord::popupSubjectAt(Pointi poi
 
 Skill GUIWindow_CharacterRecord::skillAt(Pointi point) const {
     for (const SkillRow &row : _skillRows)
-        if (row.button->rect().contains(point))
+        if (row.button.isVisible() && row.button.rect().contains(point))
             return row.skill;
     return SKILL_INVALID;
 }
@@ -847,18 +824,12 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
         _awardsPage.removeChild(label.get());
     _awardLabels.clear();
 
-    GUIFont *font = assets->pFontArrus.get();
     int width = AWARDS_BOX.w - 2 * TEXT_INSET;
     int y = AWARDS_BOX.y + TEXT_INSET;
     for (int i = start; i < _achievedAwardsList.size(); i++) {
-        std::string text = getAchievedAwardsString(i);
-        std::unique_ptr<Label> label = std::make_unique<Label>();
-        label->setFont(font);
-        label->setWordWrap(true);
+        std::unique_ptr<Label> label = makeAwardLabel(i);
         label->setFixedWidth(width);
-        label->setColor(ui_character_award_color[pAwards[_achievedAwardsList[i]].uPriority % 6]);
-        int height = font->CalcTextHeight(text, width, 0); // What vanilla spaces the awards by, and fillAwardsData() too.
-        label->setText(std::move(text));
+        int height = label->textHeight(width);
         if (y + height > AWARDS_BOX.y + AWARDS_BOX.h - TEXT_INSET && !_awardLabels.empty())
             break; // Shown when the list is scrolled down.
         _awardsPage.addChild(label.get(), {AWARDS_BOX.x + TEXT_INSET, y});
@@ -868,6 +839,8 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
 }
 
 void GUIWindow_CharacterRecord::fillAwardsData() {
+    if (!pParty->hasActiveCharacter())
+        return;
     const Character &character = pParty->activeCharacter();
 
     _awardsCharacterId = pParty->activeCharacterIndex();
@@ -882,13 +855,12 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
     std::ranges::stable_sort(_achievedAwardsList, std::less{}, [](AwardId award) { return pAwards[award].uPriority; });
 
     // The last value shows the last awards that fit.
-    GUIFont *font = assets->pFontArrus.get();
     int width = AWARDS_BOX.w - 2 * TEXT_INSET;
     int space = AWARDS_BOX.h - 2 * TEXT_INSET;
     int maximum = _achievedAwardsList.size();
     int height = 0;
     while (maximum > 0) {
-        height += font->CalcTextHeight(getAchievedAwardsString(maximum - 1), width, 0) + (height ? AWARD_SPACING : 0);
+        height += makeAwardLabel(maximum - 1)->textHeight(width) + (height ? AWARD_SPACING : 0);
         if (height > space && maximum < _achievedAwardsList.size())
             break;
         maximum--;
@@ -899,6 +871,9 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
 
 //----- (00468F8A) --------------------------------------------------------
 void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown) {
+    if (!pParty->hasActiveCharacter())
+        return;
+
     ItemSlot pos = ITEM_SLOT_INVALID;
 
     // uint16_t v5; // ax@7

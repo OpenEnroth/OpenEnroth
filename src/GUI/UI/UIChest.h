@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "GUI/UI/GameScreen/ScreenHotkeys.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/InventoryView.h"
 #include "GUI/Widgets/Button.h"
@@ -30,7 +30,6 @@ class GUIWindow_Chest : public GameScreenOverlay {
 
     virtual void updateWidgets() override;
 
-    virtual void fitView(Sizei viewSize) override;
 
     int chestId() const {
         return _chestId;

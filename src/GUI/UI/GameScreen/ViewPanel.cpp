@@ -27,8 +27,7 @@ static Recti centeredCrop(Sizei size, Sizei aspect) {
 ViewPanel::ViewPanel() {
     _around.grid()->setRow(0, {.stretch = 1});
     _around.grid()->setColumn(0, {.stretch = 1});
-    _frame.setVisible(false);
-    addChild(&_frame, STACK_FIT_CENTER);
+    addChild(&_frame);
     addChild(&_around);
     addChild(&_center, STACK_FIT_CENTER);
 }
@@ -39,16 +38,13 @@ void ViewPanel::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
     _backdrop = std::move(backdrop);
 }
 
-void ViewPanel::fit(Sizei viewSize) {
-    if (!hasCenter())
-        return;
-    Sizei size = _center.artSize();
-    _frame.fit(_frameStyle, size, viewSize);
-    _fillsView = size.w >= viewSize.w && size.h >= viewSize.h;
+bool ViewPanel::fillsView(Sizei viewSize) const {
+    Sizei size = _center.minSize();
+    return hasCenter() && size.w >= viewSize.w && size.h >= viewSize.h;
 }
 
 void ViewPanel::paintBackground(Renderer *renderer) {
-    if (!hasCenter() || _fillsView || (!_hidesWorld && !_dimsWorld))
+    if (!hasCenter() || fillsView(rect().size()) || (!_hidesWorld && !_dimsWorld))
         return;
 
     if (_hidesWorld) {

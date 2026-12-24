@@ -672,6 +672,15 @@ void Party::updateCharactersAndHirelingsEmotions() {
         }
     }
 
+    for (Character &character : this->pCharacters) {
+        if (character.IsDead() || character.IsEradicated())
+            continue; // Their pictures aren't in the portrait table.
+        int frame = character.portrait == PORTRAIT_TALK ?
+            character.talkAnimation.currentFrameIndex() :
+            pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait), character.portraitTimePassed);
+        character.portraitImageIndex = frame - 1;
+    }
+
     for (int i = 0; i < 2; ++i) {
         if (!pHirelingsSacrifice[i].inProgress)
             continue;

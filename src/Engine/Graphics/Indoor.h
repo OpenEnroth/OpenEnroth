@@ -224,6 +224,11 @@ struct IndoorLocation {
     void Draw();
 
     /**
+     * Puts the lines between the faces that the party has seen on the automap.
+     */
+    void revealMapOutlines();
+
+    /**
      * @offset 0x4488F7
      */
     void toggleLight(signed int uLightID, unsigned int bToggle);

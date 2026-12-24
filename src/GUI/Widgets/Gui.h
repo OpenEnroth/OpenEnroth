@@ -69,15 +69,16 @@ class Gui : public SignalEndpoint {
      * - The mouse hits what the last layout placed, see `Widget::isPlaced()`. A press goes to the widget under it, and
      *   then to the panels above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
      *   release of a button whose press was taken is taken too.
-     * - A key press goes to the focus widget, then to the panels above it until one takes it, and then to the first live
-     *   shortcut for the key in the order of the tree. More than one is a clash, which is logged. The release of a key
-     *   whose press was taken is taken too. The presses that the player's system repeats do nothing, because the `Gui`
-     *   repeats the held keys itself, see `runTimers()`.
-     * - A new size of the window and the window losing the focus are only noted, they are never taken.
+     * - A key press goes to the focus widget, then to the panels above it until one takes it, and then to the first
+     *   live shortcut for the key in the order of the tree. More than one is a clash, which is logged. The release of a
+     *   key whose press was taken is taken too. The presses that the player's system repeats do nothing, because the
+     *   `Gui` repeats the held keys itself, see `runTimers()`.
+     * - A new size of the window and the window losing the focus are never taken. The keys held then are up, and a
+     *   mouse grab ends.
      *
      * @param event                     The platform's event, with mouse positions in window pixels.
-     * @return                          Whether a widget or a shortcut took it. An event that isn't taken is for the next
-     *                                  handler.
+     * @return                          Whether a widget or a shortcut took it. An event that isn't taken is for the
+     *                                  next handler.
      */
     bool event(const PlatformEvent *event);
 
@@ -90,17 +91,17 @@ class Gui : public SignalEndpoint {
     void deleteLater(std::unique_ptr<SignalEndpoint> object);
 
     /**
-     * Runs the timers that are due, see `GuiTimer`, and presses the held keys again, `AUTO_REPEAT_DELAY` after they went
-     * down and then every `AUTO_REPEAT_INTERVAL`. Every held key repeats, also one pressed before the screen on top
-     * opened. A repeated press has `PlatformKeyEvent::isAutoRepeat` set, and activates only a shortcut that repeats, see
-     * `Shortcut::setRepeat()`.
+     * Runs the timers that are due, see `GuiTimer`, and presses the held keys again, `AUTO_REPEAT_DELAY` after they
+     * went down and then every `AUTO_REPEAT_INTERVAL`. Every held key repeats, also one pressed before the screen on
+     * top opened. A repeated press has `PlatformKeyEvent::isAutoRepeat` set, and activates only a shortcut that
+     * repeats, see `Shortcut::setRepeat()`.
      */
     void runTimers();
 
     /**
      * @param widget                    Widget in the tree.
-     * @return                          Whether it takes input: it's shown and enabled, and no page over it blocks it, see
-     *                                  `Panel::isBlocked()`.
+     * @return                          Whether it takes input: it's shown and enabled, and no page over it blocks it,
+     *                                  see `Panel::isBlocked()`.
      */
     [[nodiscard]] bool isLive(const Widget *widget) const;
 
@@ -156,8 +157,8 @@ class Gui : public SignalEndpoint {
      * the widgets that are shown the one given last counts, so when it's gone, the scale is chosen for the one before.
      *
      * @param steps                     Window pixels that an art pixel can take, in ascending order.
-     * @param mustFit                   Widget in the tree, like the page of a screen. Its smallest size is measured at a
-     *                                  scale of 1.
+     * @param mustFit                   Widget in the tree, like the page of a screen. Its smallest size is measured at
+     *                                  a scale of 1.
      */
     void setScale(std::span<const float> steps, const Widget *mustFit);
 
@@ -180,15 +181,6 @@ class Gui : public SignalEndpoint {
      * Emits `updating()`.
      */
     void update();
-
-    /**
-     * @return                          Signal with the size of the window in art pixels, rounded down, for a screen
-     *                                  that adjusts its grids to the size. It's emitted before each layout, once its scale
-     *                                  is set.
-     */
-    [[nodiscard]] SignalView<Sizei> aboutToLayOut() {
-        return _aboutToLayOut.view();
-    }
 
     /**
      * Lays out the tree over the window if anything in it or the size of the window changed since the last layout, and
@@ -305,6 +297,11 @@ class Gui : public SignalEndpoint {
     void forget(const Widget *widget);
 
     /**
+     * Ends the grab with the releases of its buttons.
+     */
+    void endGrab();
+
+    /**
      * Gives the widget that grabs the mouse the release of a button.
      *
      * @param button                    One of `_grabButtons`.
@@ -333,6 +330,7 @@ class Gui : public SignalEndpoint {
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
+    const Widget *_pressedPanel = nullptr; // Parent of the widget that took the last press. Both clicks of a double click go into one panel.
     Widget *_hovered = nullptr;
     bool _isHoverForgotten = false; // As `_isFocusForgotten`.
     int _layoutNumber = 0; // Of the last layout, counted from 1.
@@ -341,9 +339,8 @@ class Gui : public SignalEndpoint {
     bool _isScaleChosen = false; // Whether the scale is the one for the window, `_scaledFor` and `_scaledSize`.
     const Widget *_scaledFor = nullptr;
     Sizei _scaledSize; // Smallest size of `_scaledFor` at the chosen scale.
-    Signal<> _focusChanged{this};
-    Signal<> _hoverChanged{this};
-    Signal<> _updating{this};
-    Signal<Sizei> _aboutToLayOut{this};
+    Signal<> _focusChanged;
+    Signal<> _hoverChanged;
+    Signal<> _updating;
     StackPanel _root;
 };

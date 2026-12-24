@@ -149,6 +149,9 @@ void GUIWindow_MagicGuild::houseScreenClick() {
         return;
 
     Item &boughtItem = pParty->spellBooksInGuilds[houseId()][slot];
+    if (boughtItem.itemId == ITEM_NULL)
+        return; // Bought since the last frame.
+
     float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
     int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem.GetValue(), fPriceMultiplier);
 
@@ -175,7 +178,7 @@ void GUIWindow_MagicGuild::houseScreenClick() {
 
 std::optional<PopupSubject> GUIWindow_MagicGuild::popupSubjectAt(Pointi point) {
     int slot = _shelves.itemAt(point);
-    if (slot < 0)
+    if (slot < 0 || pParty->spellBooksInGuilds[houseId()][slot].itemId == ITEM_NULL)
         return std::nullopt;
     return spellSubject(spellForSpellbook(pParty->spellBooksInGuilds[houseId()][slot].itemId), MASTERY_NOVICE);
 }
@@ -226,10 +229,14 @@ void GUIWindow_MagicGuild::updateWidgets() {
             bool isSold = pParty->spellBooksInGuilds[houseId()][slot].itemId == ITEM_NULL;
             _shelves.setItem(slot, isSold ? nullptr : shop_ui_items_in_store[slot], {32 + 70 * (slot % 6), slot < 6 ? 90 : 250});
         }
-        if (canCharacterAct())
-            engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
     }
     GUIWindow_House::updateWidgets();
+}
+
+std::optional<std::string> GUIWindow_MagicGuild::statusPrompt() const {
+    if (currentDialogue() != DIALOGUE_GUILD_BUY_BOOKS || !canCharacterAct())
+        return std::nullopt;
+    return std::string(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY));
 }
 
 std::optional<HouseNotice> GUIWindow_MagicGuild::booksNotice() const {

@@ -15,7 +15,6 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"

@@ -3,7 +3,6 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
-void MercenaryGuildDialog();
 
 class GUIWindow_MercenaryGuild : public GUIWindow_House {
  public:

@@ -7,32 +7,17 @@
 
 class GraphicsImage;
 
-enum class SliderOrientation {
-    SLIDER_HORIZONTAL,
-    SLIDER_VERTICAL,
-};
-using enum SliderOrientation;
-
 /**
  * Track of steps with the thumb drawn over the step of the value. The player clicks a step, drags the thumb along the
- * steps, turns the mouse wheel and steps with the arrows, see `setArrows()`. The steps go right, or down on a vertical
- * slider.
+ * steps, turns the mouse wheel and steps with the arrows, see `setArrows()`.
  */
 class Slider : public AbstractSlider {
  public:
     Slider();
     virtual ~Slider() override;
 
-    void setOrientation(SliderOrientation orientation) {
-        _orientation = orientation;
-    }
-
-    [[nodiscard]] SliderOrientation orientation() const {
-        return _orientation;
-    }
-
     /**
-     * @param width                     Width of one step of the track in art pixels, or height on a vertical slider.
+     * @param width                     Width of one step of the track in art pixels.
      */
     void setStepWidth(int width) {
         _stepWidth = width;
@@ -67,7 +52,6 @@ class Slider : public AbstractSlider {
     [[nodiscard]] int stepAt(Pointi point) const;
 
  private:
-    SliderOrientation _orientation = SLIDER_HORIZONTAL;
     int _stepWidth = 1;
     std::shared_ptr<GraphicsImage> _thumb;
     Pointi _thumbOffset;

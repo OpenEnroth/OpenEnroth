@@ -25,6 +25,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Popups/ItemPopup.h"
@@ -411,6 +412,8 @@ void GUIWindow_Shop::houseScreenClick() {
             if (slot < 0)
                 return;
             Item *boughtItem = shopItem(slot);
+            if (boughtItem->itemId == ITEM_NULL)
+                return; // Bought since the last frame.
 
             float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
             int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
@@ -585,20 +588,21 @@ void GUIWindow_Shop::updateWidgets() {
         }
     }
 
-    _inventory.setVisible(dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || dialogue == DIALOGUE_SHOP_SELL ||
-                          dialogue == DIALOGUE_SHOP_IDENTIFY || dialogue == DIALOGUE_SHOP_REPAIR);
-    if (_inventory.isVisible())
+    bool showsInventory = pParty->hasActiveCharacter() && // Nobody is after the last one has drunk a potion.
+                          (dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || dialogue == DIALOGUE_SHOP_SELL ||
+                           dialogue == DIALOGUE_SHOP_IDENTIFY || dialogue == DIALOGUE_SHOP_REPAIR);
+    _inventory.setVisible(showsInventory);
+    if (showsInventory) {
         _inventory.setInventory(&pParty->activeCharacter().inventory);
-
-    if (canCharacterAct())
-        if (std::optional<LstrId> prompt = promptForTopic(dialogue))
-            engine->_statusBar->setForced(localization->str(*prompt), colorTable.White);
+        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, gameScreen()->viewSlot()));
+    }
+    setCoveringScene(showsInventory ? std::optional(_inventory.artSize()) : std::nullopt);
     GUIWindow_House::updateWidgets();
 }
 
-void GUIWindow_Shop::fitView(Sizei viewSize) {
-    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    setCoveringScene(_inventory.isVisible() ? std::optional(_inventory.artSize()) : std::nullopt);
+std::optional<std::string> GUIWindow_Shop::statusPrompt() const {
+    std::optional<LstrId> prompt = canCharacterAct() ? promptForTopic(currentDialogue()) : std::nullopt;
+    return prompt ? std::optional<std::string>(localization->str(*prompt)) : std::nullopt;
 }
 
 Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {
@@ -797,7 +801,7 @@ void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
 }
 
 InventoryEntry GUIWindow_Shop::inventoryEntryUnderMouse() const {
-    return _inventory.grid()->entryAt(mouse->position());
+    return pParty->activeCharacter().inventory.entry(mapToInventoryGrid(_inventory.mousePoint(), Pointi(0, 0))); // Another character can be active since the last frame.
 }
 
 Item *GUIWindow_Shop::shopItem(int slot) const {

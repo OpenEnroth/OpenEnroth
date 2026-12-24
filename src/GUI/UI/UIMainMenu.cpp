@@ -19,7 +19,6 @@
 #include "GUI/Widgets/FrameArt.h"
 #include "GUI/Widgets/Widget.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/UiPresentation.h"
 
 #include "Io/Mouse.h"
 
@@ -153,14 +152,8 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() {
         _swordPanel.addChild(spec.button, spec.position - _swordRect.topLeft());
     }
 
-    page()->addChild(&_swordPanel, 1, 1);
-    page()->grid()->setColumn(2, {.stretch = 1});
-    page()->grid()->setRow(2, {.stretch = 1});
-    gui()->aboutToLayOut().connect(this, [this](Sizei size) {
-        Pointi position = panelOverPainting(size, _painting->size(), _swordRect);
-        page()->grid()->setColumn(0, {.minSize = position.x, .maxSize = position.x});
-        page()->grid()->setRow(0, {.minSize = position.y, .maxSize = position.y});
-    });
+    _overArt.addChild(&_swordPanel, [this](Sizei, Sizei area) { return panelOverPainting(area, _painting->size(), _swordRect); });
+    page()->addChild(&_overArt, 0, 0);
 
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });

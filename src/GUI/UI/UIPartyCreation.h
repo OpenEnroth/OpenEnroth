@@ -16,6 +16,7 @@
 #include "GUI/UI/ScrollingSky.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/ListItemButton.h"
@@ -106,7 +107,8 @@ class GUIWindow_PartyCreation : public GUIWindow {
 
  private:
     /**
-     * The stats of the characters side by side. Left and right select another character with the sound of a click on it.
+     * The stats of the characters side by side. Left and right select another character with the sound of a click on
+     * it.
      */
     class StatList : public ListPanel {
      protected:
@@ -133,8 +135,8 @@ class GUIWindow_PartyCreation : public GUIWindow {
         std::array<ListItemButton, 7> stats;
     };
 
-    Signal<> _accepted{this};
-    Signal<> _cancelled{this};
+    Signal<> _accepted;
+    Signal<> _cancelled;
     Duration _errorExpireTime;
     LineEdit _nameEdit; // Over the name in the column of the character that is being named.
     int _nameEditCharacter = 0;
@@ -156,9 +158,12 @@ class GUIWindow_PartyCreation : public GUIWindow {
     Picture _frame;
     Picture _arrowLeft;
     Picture _arrowRight;
+    GridPanel _skillsTable; // A column for each character.
+    GridPanel _availableSkillsTable;
     Label _availableSkillsHeader;
     std::array<Label, 9> _availableSkills;
     std::array<Button, 9> _availableSkillButtons;
+    GridPanel _classTable;
     Label _classHeader;
     std::array<Label, 9> _classNames;
     std::array<Button, 9> _classButtons;

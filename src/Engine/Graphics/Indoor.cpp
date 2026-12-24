@@ -196,9 +196,21 @@ void IndoorLocation::Draw() {
     PrepareDrawLists_BLV();
     if (pBLVRenderParams->uPartySectorID)
         DrawIndoorFaces();
+    revealMapOutlines();
     render->TransformBillboards();
     engine->DrawParticles();
     trail_particle_generator.UpdateParticles();
+}
+
+void IndoorLocation::revealMapOutlines() {
+    for (size_t i = 0; i < mapOutlines.size(); ++i) {
+        const BLVFace &face1 = faces[mapOutlines[i].uFace1ID];
+        const BLVFace &face2 = faces[mapOutlines[i].uFace2ID];
+        if (face1.Visible() && face2.Visible() && (face1.attributes | face2.attributes) & FACE_SeenByParty) {
+            mapOutlines[i].uFlags |= 1;
+            _visible_outlines[i >> 3] |= 1 << (7 - i % 8);
+        }
+    }
 }
 
 //----- (004AE5BA) --------------------------------------------------------

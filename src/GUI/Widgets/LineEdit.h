@@ -8,8 +8,9 @@
 
 /**
  * One line of text that the player types, see `startEdit()`. While it has the focus, it shows a blinking cursor and
- * takes the keys that type a character, Backspace, Enter and Escape. A key whose character the field can't hold, like
- * the numpad's plus, does nothing. The other keys are left to the shortcuts.
+ * takes the keys that type a character, Backspace, Enter, Escape and the keys for `NAVIGATION_SELECT` and
+ * `NAVIGATION_CANCEL`. A key whose character the field can't hold, like the numpad's plus, does nothing. The other keys
+ * are left to the shortcuts.
  */
 class LineEdit : public Label {
  public:
@@ -40,8 +41,8 @@ class LineEdit : public Label {
     }
 
     /**
-     * Shows the field with a text and gives it the focus for the player to edit it. The field has to be in the tree of a
-     * `Gui`. While the field is hidden, it takes no keys, and the edit goes on when it's shown again.
+     * Shows the field with a text and gives it the focus for the player to edit it. The field has to be in the tree of
+     * a `Gui`. While the field is hidden, it takes no keys, and the edit goes on when it's shown again.
      *
      * @param text                      Text to start with.
      */
@@ -73,10 +74,15 @@ class LineEdit : public Label {
  private:
     void focusChanged();
 
+    /**
+     * Ends the edit with `cancelled()`. Can destroy the field.
+     */
+    void cancel();
+
  private:
     int _maxLength = 32767;
     bool _digitsOnly = false;
     bool _watchesFocus = false; // Whether `focusChanged()` is connected, from the start of an edit.
-    Signal<> _accepted{this};
-    Signal<> _cancelled{this};
+    Signal<> _accepted;
+    Signal<> _cancelled;
 };

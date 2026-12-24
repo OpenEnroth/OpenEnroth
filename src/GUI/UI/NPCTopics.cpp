@@ -36,7 +36,6 @@
 
 #include "Utility/String/Ascii.h"
 
-int membershipOrTrainingApproved;
 int topicEventId; // event id of currently viewed scripted NPC event
 DialogueId guildMembershipNPCTopicId;
 
@@ -272,23 +271,9 @@ DialogueId arenaMainDialogue() {
     }
 }
 
-/**
- * Teleports the party into the arena and summons the monsters of the fight.
- *
- * @offset 0x4BC109
- *
- * @param level                         Level of the fight.
- * @param conversation                  Window of the conversation with the Arena Master.
- */
-void prepareArenaFight(ArenaLevel level, GUIWindow *conversation) {
+void prepareArenaFight(ArenaLevel level) {
     pParty->arenaState = ARENA_STATE_FIGHTING;
     pParty->arenaLevel = level;
-
-    // TODO(pskelton): This doesnt work properly and we dont want draw calls here
-    if (auto *streetConversation = dynamic_cast<GUIWindow_Dialogue *>(conversation))
-        streetConversation->setSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
-    presentFrame();
-
     teleportPartyToArena();
 
     int characterMaxLevel = std::ranges::max(pParty->pCharacters | std::views::transform(&Character::GetActualLevel));
@@ -369,8 +354,10 @@ void oracleDialogue() {
     }
 
     // missing item is lich jar and we need to bind soul vessel to lich class character
-    // TODO(Nik-RE-dev): this code is walking only through inventory, but item was added to hand, so it will not bind new item if it was acquired
-    //                   rather this code will bind jars that already present in inventory to liches that currently do not have binded jars
+    // TODO(Nik-RE-dev): this code is walking only through inventory, but item was added to hand, so it will not bind
+    // new item if it was acquired
+    //                   rather this code will bind jars that already present in inventory to liches that currently do
+    //                   not have binded jars
     if (item_id == ITEM_QUEST_LICH_JAR_FULL) {
         for (int i = 0; i < pParty->pCharacters.size(); i++) {
             if (pParty->pCharacters[i].classType == CLASS_LICH) {
@@ -395,83 +382,99 @@ void oracleDialogue() {
 }
 
 /**
- * @offset 0x4B29F2
+ * What a guild or a teacher answers to the party.
  */
-const std::string &joinGuildOptionString() {
+struct TopicOffer {
+    std::string text; // The topic's label: the offer, or why there is none.
+    int price = 0;
+    bool isApproved = false;
+};
+
+/**
+ * @return                              The character who asks a guild or a teacher: the active one, or the first one
+ *                                      who can act when nobody is active, `nullptr` if there is none.
+ */
+static Character *askingCharacter() {
+    if (pParty->hasActiveCharacter())
+        return &pParty->activeCharacter();
+    auto pos = std::ranges::find_if(pParty->pCharacters, &Character::CanAct);
+    return pos != pParty->pCharacters.end() ? &*pos : nullptr;
+}
+
+/**
+ * @offset 0x4B29F2
+ *
+ * @return                              The offer of the guild that the party asked about last.
+ */
+static TopicOffer guildMembershipOffer() {
     GuildId guild_id = static_cast<GuildId>(topicEventId - 400);
     static const int dialogue_base = 110;
     AwardId guildMembershipAwardBit = membershipAwardForGuild(guild_id);
+    int price = priceForMembership[guild_id];
 
-    membershipOrTrainingApproved = false;
-    gold_transaction_amount = priceForMembership[guild_id];
-
-    // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter())
-        pParty->setActiveToFirstCanAct();  // avoid nzi
-
-    if (pParty->activeCharacter().CanAct()) {
-        if (pParty->activeCharacter()._achievedAwardsBits[guildMembershipAwardBit]) {
-            return pNPCTopics[dialogue_base + 13].pText;
-        } else if (gold_transaction_amount <= pParty->GetGold()) {
-            membershipOrTrainingApproved = true;
-            return pNPCTopics[dialogue_base + std::to_underlying(guild_id)].pText;
-        } else {
-            return pNPCTopics[dialogue_base + 14].pText;
-        }
-    } else {
-        return pNPCTopics[dialogue_base + 12].pText;
-    }
+    const Character *character = askingCharacter();
+    if (!character || !character->CanAct())
+        return {pNPCTopics[dialogue_base + 12].pText};
+    if (character->_achievedAwardsBits[guildMembershipAwardBit])
+        return {pNPCTopics[dialogue_base + 13].pText};
+    if (price > pParty->GetGold())
+        return {pNPCTopics[dialogue_base + 14].pText};
+    return {pNPCTopics[dialogue_base + std::to_underlying(guild_id)].pText, price, true};
 }
 
 /**
  * @offset 0x4B254D
+ *
+ * @return                              The offer of the teacher whom the party asked last.
  */
-std::string masteryTeacherOptionString() {
+static TopicOffer masteryTeacherOffer() {
     int teacherLevel = (topicEventId - 200) % 3;
     Skill skillBeingTaught = static_cast<Skill>((topicEventId - 200) / 3);
-    Character *activePlayer = &pParty->activeCharacter();
+    const Character *activePlayer = askingCharacter();
+    if (!activePlayer)
+        return {pNPCTopics[122].pText};
     Class pClassType = activePlayer->classType;
     Mastery currClassMaxMastery = skillMaxMasteryPerClass[pClassType][skillBeingTaught];
     Mastery masteryLevelBeingTaught = static_cast<Mastery>(teacherLevel + 2);
 
-    membershipOrTrainingApproved = false;
+    int price = 0;
 
     if (currClassMaxMastery < masteryLevelBeingTaught) {
         if (skillMaxMasteryPerClass[getTier2Class(pClassType)][skillBeingTaught] >= masteryLevelBeingTaught) {
-            return localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_TO_LEARN, localization->className(getTier2Class(pClassType)));
+            return {localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_TO_LEARN, localization->className(getTier2Class(pClassType)))};
         } else if (skillMaxMasteryPerClass[getTier3LightClass(pClassType)][skillBeingTaught] >= masteryLevelBeingTaught &&
                 skillMaxMasteryPerClass[getTier3DarkClass(pClassType)][skillBeingTaught] >= masteryLevelBeingTaught) {
-            return localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_OR_S_TO,
+            return {localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_OR_S_TO,
                     localization->className(getTier3LightClass(pClassType)),
-                    localization->className(getTier3DarkClass(pClassType)));
+                    localization->className(getTier3DarkClass(pClassType)))};
         } else if (skillMaxMasteryPerClass[getTier3LightClass(pClassType)][skillBeingTaught] >= masteryLevelBeingTaught) {
-            return localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_TO_LEARN, localization->className(getTier3LightClass(pClassType)));
+            return {localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_TO_LEARN, localization->className(getTier3LightClass(pClassType)))};
         } else if (skillMaxMasteryPerClass[getTier3DarkClass(pClassType)][skillBeingTaught] >= masteryLevelBeingTaught) {
-            return localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_TO_LEARN, localization->className(getTier3DarkClass(pClassType)));
+            return {localization->format(LSTR_YOU_HAVE_TO_BE_PROMOTED_TO_S_TO_LEARN, localization->className(getTier3DarkClass(pClassType)))};
         } else {
-            return localization->format(LSTR_THIS_SKILL_LEVEL_CAN_NOT_BE_LEARNED_BY, localization->className(pClassType));
+            return {localization->format(LSTR_THIS_SKILL_LEVEL_CAN_NOT_BE_LEARNED_BY, localization->className(pClassType))};
         }
     }
 
     // Not in your condition!
     if (!activePlayer->CanAct())
-        return std::string(pNPCTopics[122].pText);
+        return {pNPCTopics[122].pText};
 
     // You must know the skill before you can become an expert in it!
     int skillLevel = activePlayer->getSkillValue(skillBeingTaught).level();
     if (!skillLevel)
-        return std::string(pNPCTopics[131].pText);
+        return {pNPCTopics[131].pText};
 
     // You are already have this mastery in this skill.
     Mastery skillMastery = activePlayer->getSkillValue(skillBeingTaught).mastery();
     if (std::to_underlying(skillMastery) > teacherLevel + 1)
-        return std::string(pNPCTopics[teacherLevel + 128].pText);
+        return {pNPCTopics[teacherLevel + 128].pText};
 
     bool canLearn = true;
 
     if (masteryLevelBeingTaught == MASTERY_EXPERT) {
         canLearn = skillLevel >= 4;
-        gold_transaction_amount = expertSkillMasteryCost[skillBeingTaught];
+        price = expertSkillMasteryCost[skillBeingTaught];
     }
 
     if (masteryLevelBeingTaught == MASTERY_MASTER) {
@@ -495,7 +498,7 @@ std::string masteryTeacherOptionString() {
             break;
         }
         canLearn = canLearn && (skillLevel >= 7) && (skillMastery == MASTERY_EXPERT);
-        gold_transaction_amount = masterSkillMasteryCost[skillBeingTaught];
+        price = masterSkillMasteryCost[skillBeingTaught];
     }
 
     if (masteryLevelBeingTaught == MASTERY_GRANDMASTER) {
@@ -516,21 +519,20 @@ std::string masteryTeacherOptionString() {
             break;
         }
         canLearn = canLearn && (skillLevel >= 10) && (skillMastery == MASTERY_MASTER);
-        gold_transaction_amount = grandmasterSkillMasteryCost[skillBeingTaught];
+        price = grandmasterSkillMasteryCost[skillBeingTaught];
     }
 
     // You don't meet the requirements, and cannot be taught until you do.
     if (!canLearn)
-        return std::string(pNPCTopics[127].pText);
+        return {pNPCTopics[127].pText};
 
     // You don't have enough gold!
-    if (gold_transaction_amount > pParty->GetGold())
-        return std::string(pNPCTopics[124].pText);
+    if (price > pParty->GetGold())
+        return {pNPCTopics[124].pText};
 
-    membershipOrTrainingApproved = true;
-
-    return localization->format(LSTR_BECOME_S_IN_S_FOR_LU_GOLD, localization->masteryNameLong(masteryLevelBeingTaught),
-                                      localization->skillName(skillBeingTaught), gold_transaction_amount);
+    std::string text = localization->format(LSTR_BECOME_S_IN_S_FOR_LU_GOLD, localization->masteryNameLong(masteryLevelBeingTaught),
+                                            localization->skillName(skillBeingTaught), price);
+    return {std::move(text), price, true};
 }
 
 std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData) {
@@ -562,9 +564,9 @@ std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData) {
       case DIALOGUE_PROFESSION_DETAILS:
         return localization->str(LSTR_MORE_INFORMATION);
       case DIALOGUE_MASTERY_TEACHER_LEARN:
-        return masteryTeacherOptionString();
+        return masteryTeacherOffer().text;
       case DIALOGUE_MAGIC_GUILD_JOIN:
-        return joinGuildOptionString();
+        return guildMembershipOffer().text;
       case DIALOGUE_ARENA_SELECT_LORD:
         return localization->str(LSTR_ARENA_DIFFICULTY_LORD);
       case DIALOGUE_ARENA_SELECT_KNIGHT:
@@ -673,24 +675,22 @@ std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic) {
 }
 
 
-bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation) {
+bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData) {
     if (topic == DIALOGUE_MASTERY_TEACHER_LEARN) {
-        if (membershipOrTrainingApproved) {
-            if (pParty->hasActiveCharacter()) {
-                uint8_t teacherLevel = (topicEventId - 200) % 3;
-                Skill skillBeingTaught = static_cast<Skill>((topicEventId - 200) / 3);
-                Mastery newMastery = static_cast<Mastery>(teacherLevel + 2);
-                CombinedSkillValue skillValue = CombinedSkillValue::increaseMastery(pParty->activeCharacter().getSkillValue(skillBeingTaught), newMastery);
-                pParty->activeCharacter().setSkillValue(skillBeingTaught, skillValue);
-                pParty->activeCharacter().playReaction(SPEECH_SKILL_MASTERY_INC);
-                pParty->TakeGold(gold_transaction_amount);
-                return true;
-            }
+        if (TopicOffer offer = masteryTeacherOffer(); offer.isApproved) {
+            Character *character = askingCharacter();
+            uint8_t teacherLevel = (topicEventId - 200) % 3;
+            Skill skillBeingTaught = static_cast<Skill>((topicEventId - 200) / 3);
+            Mastery newMastery = static_cast<Mastery>(teacherLevel + 2);
+            character->setSkillValue(skillBeingTaught, CombinedSkillValue::increaseMastery(character->getSkillValue(skillBeingTaught), newMastery));
+            character->playReaction(SPEECH_SKILL_MASTERY_INC);
+            pParty->TakeGold(offer.price);
+            return true;
         }
     } else if (topic == DIALOGUE_MAGIC_GUILD_JOIN) {
-        if (membershipOrTrainingApproved) {
+        if (TopicOffer offer = guildMembershipOffer(); offer.isApproved) {
             AwardId guildMembershipAwardBit = membershipAwardForGuild(static_cast<GuildId>(topicEventId - 400));
-            pParty->TakeGold(gold_transaction_amount, true);
+            pParty->TakeGold(offer.price, true);
             for (Character &player : pParty->pCharacters)
                 player.giveAward(guildMembershipAwardBit);
 
@@ -723,15 +723,11 @@ bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
                 break;
             }
 
-            if (pParty->hasActiveCharacter())
-                pParty->activeCharacter().playReaction(SPEECH_JOINED_GUILD);
+            askingCharacter()->playReaction(SPEECH_JOINED_GUILD);
             return true;
         }
     } else if (topic == DIALOGUE_PROFESSION_DETAILS) {
         dialogue_show_profession_details = ~dialogue_show_profession_details;
-    } else if (topic >= DIALOGUE_ARENA_SELECT_PAGE && topic <= DIALOGUE_ARENA_SELECT_LORD) {
-        prepareArenaFight(arenaLevelForDialogue(topic), conversation);
-        return true;
     } else if (topic == DIALOGUE_USE_HIRED_NPC_ABILITY) {
         int hirelingId;
         for (hirelingId = 0; hirelingId < pParty->pHirelings.size(); hirelingId++)

@@ -13,7 +13,7 @@ bool OverlayEventHandler::keyPressEvent(const PlatformKeyEvent *event) {
 }
 
 bool OverlayEventHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
-    return keyEvent(event->key, event->mods, false);
+    return false; // The game can have seen the press, before the console opened.
 }
 
 bool OverlayEventHandler::keyEvent(PlatformKey key, PlatformModifiers mods, bool keyPressed) {
@@ -28,7 +28,7 @@ bool OverlayEventHandler::mousePressEvent(const PlatformMouseEvent *event) {
 }
 
 bool OverlayEventHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
-    return mouseEvent(event->button, event->pos, false);
+    return false; // Same here.
 }
 
 bool OverlayEventHandler::mouseEvent(PlatformMouseButton button, const Pointi &pos, bool down) {

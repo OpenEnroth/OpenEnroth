@@ -10,7 +10,7 @@
 #include "Engine/Spells/SpellEnums.h"
 
 #include "GUI/UI/GameScreen/ScreenHotkeys.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/ListItemButton.h"
@@ -19,8 +19,8 @@
 #include "Library/Signals/Signal.h"
 
 /**
- * List of the spells on a page of the spellbook. While it has the focus, the key that makes the next character active on
- * other screens is for turning the page.
+ * List of the spells on a page of the spellbook, whose current item is the selected spell. While it has the focus, the
+ * key that makes the next character active on other screens is for turning the page.
  */
 class SpellbookPage : public ListPanel {
  public:
@@ -35,16 +35,15 @@ class SpellbookPage : public ListPanel {
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
  private:
-    Signal<> _turned{this};
+    Signal<> _turned;
 };
 
 /**
  * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
  * spell and close the book over the four buttons of the right column.
  *
- * Up and down go through the spells of the open page and click each one they get to. Left and right go nowhere and
- * click the same spell again, which casts it if it's selected. The keys start from the page's first spell, and a click
- * with the mouse doesn't change which spell they go on from.
+ * The arrow keys go through the spells of the open page and select them. The select key casts the selected spell, and
+ * so does a click on it. A click on another spell selects that one.
  */
 class GUIWindow_Spellbook : public GameScreenOverlay {
  public:
@@ -64,9 +63,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
      * @return                          The spell selected on the open page, which a click on its icon casts, or
      *                                  `SPELL_NONE`.
      */
-    [[nodiscard]] SpellId selectedSpell() const {
-        return _selectedSpell;
-    }
+    [[nodiscard]] SpellId selectedSpell() const;
 
  protected:
     /**
@@ -105,12 +102,16 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     /**
      * Selects a spell of the open page, or closes the book and casts the spell if it's selected already.
      *
-     * @param spell                     Spell of the clicked icon.
+     * @param index                     Index of the clicked spell in `_spells`.
      */
-    void selectSpell(SpellId spell);
+    void clickSpell(int index);
 
     void installOrRemoveQuickSpell();
-    void setSelectedSpell(SpellId spell);
+
+    /**
+     * Shows which spell of the open page is the selected one.
+     */
+    void updateSpellImages();
 
     /**
      * @return                          Status bar text of the button that sets or removes the quick spell.
@@ -118,7 +119,6 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     [[nodiscard]] std::string quickSpellHint() const;
 
  private:
-    SpellId _selectedSpell = SPELL_NONE;
     SpellbookPage _page; // With an item for each of `_spells`.
     CanvasPanel _icons; // In `_page`, with the buttons at the places on the page's painting.
     std::vector<std::pair<SpellId, std::unique_ptr<ListItemButton>>> _spells; // Of the open page, on `_icons`.

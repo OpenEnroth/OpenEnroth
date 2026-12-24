@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/LeafBox.h"
@@ -37,6 +39,37 @@ UNIT_TEST(StackLayout, Placement) {
     EXPECT_EQ(filling.geometry(), Recti(5, 6, 200, 100));
     EXPECT_EQ(centered.geometry(), Recti(90, 46, 30, 20));
     EXPECT_EQ(large.geometry(), Recti(5, 46, 300, 20));
+}
+
+UNIT_TEST(StackLayout, HeightForWidth) {
+    // A stack should be as high as its highest child needs at the stack's width, where a centered child keeps its
+    // smallest width.
+    StackLayout stack;
+    stack.setMargins({0, 5, 0, 0});
+    LeafBox filling, centered;
+    for (LeafBox *box : {&filling, &centered})
+        box->setHeightForWidth([](int width) { return 2000 / std::max(width, 1); });
+    centered.setMinSize({20, 0});
+    stack.addChild(&filling);
+    EXPECT_EQ(stack.heightForWidth(50), 45);
+    stack.addChild(&centered, STACK_FIT_CENTER);
+    EXPECT_EQ(stack.heightForWidth(50), 105);
+
+    stack.layout(Recti(0, 0, 50, 205));
+    EXPECT_EQ(filling.geometry(), Recti(0, 5, 50, 200));
+    EXPECT_EQ(centered.geometry(), Recti(15, 55, 20, 100));
+}
+
+UNIT_TEST(StackLayout, FractionalScale) {
+    // A centered child should be in the middle of a stack at its scaled size.
+    StackLayout stack;
+    LeafBox box;
+    box.setFixedSize({40, 20});
+    stack.addChild(&box, STACK_FIT_CENTER);
+    stack.setScale(1.25f);
+
+    stack.layout(Recti(0, 0, 100, 65));
+    EXPECT_EQ(box.geometry(), Recti(25, 20, 50, 25));
 }
 
 UNIT_TEST(StackLayout, RemoveChild) {

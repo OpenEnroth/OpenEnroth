@@ -67,12 +67,15 @@ bool Gui::route(const PlatformEvent *event) {
     case EVENT_KEY_RELEASE:
         return keyRelease(static_cast<const PlatformKeyEvent *>(event));
     case EVENT_WINDOW_RESIZE:
+        if (static_cast<const PlatformResizeEvent *>(event)->size.isEmpty())
+            return false; // Nothing shows in it, like in a window dragged up to its title bar.
         _window = static_cast<const PlatformResizeEvent *>(event)->size;
         _isScaleChosen = false;
         _root.layoutBox()->invalidate();
         return false;
     case EVENT_WINDOW_DEACTIVATE:
         _heldKeys.clear();
+        endGrab();
         return false;
     default:
         return false;
@@ -116,7 +119,7 @@ void Gui::moveMouse(Pointi position) {
 bool Gui::mousePress(const PlatformMouseEvent *event) {
     moveMouse(event->pos);
     if (_grabButtons & event->button)
-        releaseGrab(event->button); // Its release was lost to an overlay or to the window losing focus.
+        releaseGrab(event->button); // Its release was lost to an overlay.
 
     if (pressWidget(event)) {
         _takenButtons |= event->button;
@@ -132,11 +135,16 @@ bool Gui::pressWidget(const PlatformMouseEvent *event) {
         _grabber->event(event);
         return true;
     }
+    PlatformMouseEvent press = *event;
+    const Widget *lastPanel = std::exchange(_pressedPanel, nullptr);
     for (Widget *widget = widgetAt(event->pos); widget; widget = widget->parent()) {
+        press.isDoubleClick = event->isDoubleClick && lastPanel && widget->parent() == lastPanel;
         _grabber = widget; // First, because the handler can destroy the widget, see `forget()`.
         _grabButtons = event->button;
-        if (widget->event(event))
+        _pressedPanel = widget->parent();
+        if (widget->event(&press))
             return true;
+        _pressedPanel = nullptr;
         _grabber = nullptr;
         _grabButtons = {};
     }
@@ -156,7 +164,7 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
     moveMouse(event->pos);
     for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
         if ((_grabButtons & button) && !(event->buttons & button))
-            releaseGrab(button); // Its release was lost to an overlay or to the window losing focus.
+            releaseGrab(button); // Its release was lost to an overlay.
 
     if (_grabber) {
         _grabber->event(event);
@@ -183,10 +191,8 @@ bool Gui::keyPress(const PlatformKeyEvent *event) {
         deliverKey(&repeat);
     });
     held->repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
-    bool taken = deliverKey(event);
-    if (auto pos = _heldKeys.find(event->key); pos != _heldKeys.end()) // A handler can run a loop that gets the release.
-        pos->second->taken = taken;
-    return taken;
+    held->taken = deliverKey(event);
+    return held->taken;
 }
 
 bool Gui::keyRelease(const PlatformKeyEvent *event) {
@@ -223,6 +229,7 @@ std::string Gui::hint() const {
 }
 
 void Gui::update() {
+    layoutIfDirty();
     handle([this] { _updating.emit(); });
 }
 
@@ -235,14 +242,15 @@ void Gui::setScale(std::span<const float> steps, const Widget *mustFit) {
 }
 
 void Gui::layoutIfDirty() {
-    if (_root.layoutBox()->isDirty()) {
-        _layoutNumber++;
-        updateScale();
-        _aboutToLayOut.emit(Sizei(static_cast<int>(_window.w / scaleFactor()), static_cast<int>(_window.h / scaleFactor())));
-        _root.layoutBox()->layout(Recti(Pointi(0, 0), _window));
-        place(&_root, true);
-    }
-    liveChanged(); // The layout moves the widgets, and a destructor leaves its change to be announced here.
+    do {
+        if (_root.layoutBox()->isDirty()) {
+            updateScale();
+            _root.layoutBox()->layout(Recti(Pointi(0, 0), _window));
+            _layoutNumber++;
+            place(&_root, true);
+        }
+        liveChanged(); // The layout moves the widgets, and a destructor leaves its change to be announced here.
+    } while (_root.layoutBox()->isDirty()); // Whoever is told that another widget is under the mouse can change the tree.
 }
 
 void Gui::updateScale() {
@@ -295,11 +303,14 @@ bool Gui::tryShortcut(const PlatformKeyEvent *event) {
     std::erase_if(matches, [&](const Shortcut *shortcut) {
         return std::ranges::none_of(shortcut->actions(), [&](ActionId action) { return _keys->isBound(action, event->key); });
     });
+    if (!std::ranges::all_of(matches, &Shortcut::isFallback))
+        std::erase_if(matches, [](const Shortcut *shortcut) { return shortcut->isFallback(); });
     if (matches.empty())
         return false;
-    if (matches.size() > 1 && !event->isAutoRepeat)
+    if (matches.size() > 1 && !event->isAutoRepeat) {
         MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', only the first one acts",
                    toString(event->key), matches[0]->parent()->id(), matches[1]->parent()->id());
+    }
     if (!event->isAutoRepeat || matches[0]->isRepeat())
         matches[0]->activate();
     return true;
@@ -312,6 +323,8 @@ void Gui::setFocusWidget(Widget *widget) {
 }
 
 void Gui::liveChanged() {
+    if (_grabber && !isLive(_grabber))
+        endGrab();
     updateFocus();
     updateHover();
 }
@@ -345,13 +358,19 @@ void Gui::forget(const Widget *widget) {
         if (timer->_parent->isInside(widget))
             timer->stop();
     if (_grabber && _grabber->isInside(widget))
-        for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
-            if (_grabButtons & button)
-                releaseGrab(button);
+        endGrab();
     if (_hovered && _hovered->isInside(widget)) {
         _hovered = nullptr;
         _isHoverForgotten = true;
     }
+    if (_pressedPanel && _pressedPanel->isInside(widget))
+        _pressedPanel = nullptr;
+}
+
+void Gui::endGrab() {
+    for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
+        if (_grabButtons & button)
+            releaseGrab(button);
 }
 
 void Gui::releaseGrab(PlatformMouseButton button) {

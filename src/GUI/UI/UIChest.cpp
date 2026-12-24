@@ -13,6 +13,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Engine.h"
 
+#include "GUI/UI/UIGameScreen.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -74,14 +75,10 @@ void GUIWindow_Chest::updateWidgets() {
     bool inventory = screenType() == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
     _items.setVisible(!inventory);
     _inventory.setVisible(inventory);
-    if (inventory)
+    if (inventory) {
         _inventory.setInventory(&pParty->activeCharacter().inventory);
+        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, gameScreen()->viewSlot()));
+    }
     view()->setBackground(inventory ? nullptr : _chestArt);
-}
-
-void GUIWindow_Chest::fitView(Sizei viewSize) {
-    if (!_inventory.isVisible())
-        return;
-    _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    view()->setFixedSize(_inventory.artSize());
+    view()->setFixedSize(inventory ? _inventory.artSize() : _chestArt->size());
 }

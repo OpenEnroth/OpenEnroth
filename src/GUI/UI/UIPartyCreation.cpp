@@ -33,20 +33,10 @@
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
-static constexpr Recti AVAILABLE_SKILLS_BOX(6, 395, 311, 79); // Inside of the box of available skills in makeme.pcx.
-
-static Recti availableSkillCell(int k, int row) {
-    int column = k / 3;
-    int left = AVAILABLE_SKILLS_BOX.x + AVAILABLE_SKILLS_BOX.w * column / 3;
-    int right = AVAILABLE_SKILLS_BOX.x + AVAILABLE_SKILLS_BOX.w * (column + 1) / 3;
-    return Recti(left, 417 + row * (k % 3), right - left, row);
-}
-
-static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486};
-static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549};
-static constexpr std::array<int, 4> selectX = {5, 163, 321, 479};
-static constexpr std::array<int, 4> frameX = {12, 171, 329, 488};
-static constexpr std::array<int, 3> classX = {323, 388, 453};
+static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486}; // Of the arrows to the previous face and voice.
+static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549}; // Of the arrows to the next ones.
+static constexpr std::array<int, 4> selectX = {5, 163, 321, 479}; // Of the button that selects the character.
+static constexpr std::array<int, 4> frameX = {12, 171, 329, 488}; // Of the frame around the selected portrait.
 static constexpr std::array<Class, 9> classesByButton = {CLASS_KNIGHT, CLASS_PALADIN, CLASS_RANGER, CLASS_CLERIC, CLASS_DRUID,
                                                          CLASS_SORCERER, CLASS_ARCHER, CLASS_MONK, CLASS_THIEF};
 static constexpr std::array<Attribute, 7> statsInRows = {ATTRIBUTE_MIGHT, ATTRIBUTE_INTELLIGENCE, ATTRIBUTE_PERSONALITY, ATTRIBUTE_ENDURANCE,
@@ -110,7 +100,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     _title.setFixedWidth(640);
     _title.setAlignment(LABEL_ALIGN_CENTER);
     _title.setText(std::string(localization->str(LSTR_C_R_E_A_T_E_P_A_R_T_Y)));
-    _screen.addChild(&_title, {1, 0});
+    _screen.addChild(&_title, {0, 0});
 
     auto label = [&](Label *label, Color color, int width, LabelAlignment alignment, Pointi position) {
         label->setFont(font);
@@ -138,40 +128,9 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
         label(&column.race, colorTable.White, 0, LABEL_ALIGN_LEFT, {90 + 159 * i, row + 12});
         label(&column.name, colorTable.White, 130, LABEL_ALIGN_LEFT, namePosition(i));
         column.name.setTruncated(true);
-        label(&column.skillsHeader, colorTable.Tacha, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 291});
-        column.skillsHeader.setText(skillsHeader);
-        for (int k = 0; k < 7; ++k) {
-            label(&column.statNames[k], colorTable.White, 0, LABEL_ALIGN_LEFT, {32 + 158 * i, 169 + k * row});
-            column.statNames[k].setText(std::string(localization->attributeName(statsInRows[k])));
-            label(&column.statValues[k], colorTable.White, 40, LABEL_ALIGN_RIGHT, {98 + 158 * i, 169 + k * row});
-        }
-        for (int k = 0; k < 4; ++k)
-            label(&column.skills[k], colorTable.White, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 311 + k * row});
     }
 
-    label(&_availableSkillsHeader, colorTable.Tacha, AVAILABLE_SKILLS_BOX.w, LABEL_ALIGN_CENTER, {AVAILABLE_SKILLS_BOX.x, 395});
-    _availableSkillsHeader.setText(std::string(localization->str(LSTR_AVAILABLE_SKILLS)));
-    for (int k = 0; k < 9; ++k) {
-        Recti cell = availableSkillCell(k, row);
-        label(&_availableSkills[k], colorTable.White, cell.w, LABEL_ALIGN_CENTER, cell.topLeft());
-    }
-
-    std::string classHeader(localization->str(LSTR_CLASS));
-    for (char &c : classHeader)
-        c = toupper(c); // TODO(captainurist): #unicode this won't work for Russian localization.
-    label(&_classHeader, colorTable.Tacha, 193, LABEL_ALIGN_CENTER, {324, 395});
-    _classHeader.setText(classHeader);
-    for (int k = 0; k < 9; ++k) {
-        label(&_classNames[k], colorTable.White, 65, LABEL_ALIGN_CENTER, {classX[k / 3], 417 + row * (k % 3)});
-        _classNames[k].setText(std::string(localization->className(classesByButton[k])));
-    }
-
-    label(&_bonusHeader, colorTable.Tacha, 70, LABEL_ALIGN_CENTER, {543, 394}); // Between the minus and plus buttons.
-    _bonusHeader.setText(std::string(localization->str(LSTR_BONUS_1)));
-    label(&_bonus, colorTable.White, 70, LABEL_ALIGN_CENTER, {543, 410});
-
-    // Buttons, the ones vanilla checks first on top: the columns under the rest. A stat is over its column, and a click
-    // on it does what the column's does.
+    // The columns go under the other controls. A click on a stat also does what a click on its column does.
     static constexpr std::array<InputAction, 4> selectActions = {INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2,
                                                                  INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
     for (int i = 0; i < 4; ++i) {
@@ -182,6 +141,55 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
         select.setFixedSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
+
+    auto cell = [&](GridPanel *panel, Label *label, Color color, LabelAlignment alignment, int row, int column, int columnSpan = 1) {
+        label->setFont(font);
+        label->setLineSpacing(2);
+        label->setStacked(true);
+        label->setColor(color);
+        label->setAlignment(alignment);
+        label->setTruncated(true);
+        panel->addChild(label, row, column, 1, columnSpan);
+    };
+    auto table = [&](GridPanel *panel, const Recti &rect, int columns, int headerHeight) {
+        panel->setFixedWidth(rect.w);
+        panel->grid()->setRow(0, {.minSize = headerHeight});
+        for (int column = 0; column < columns; ++column)
+            panel->grid()->setColumn(column, {.stretch = 1});
+        _screen.addChild(panel, rect.topLeft());
+    };
+    table(&_skillsTable, {8, 291, 4 * 150 + 3 * 8, 0}, 4, 20);
+    _skillsTable.grid()->setColumnSpacing(8);
+    for (int i = 0; i < 4; ++i) {
+        cell(&_skillsTable, &_columns[i].skillsHeader, colorTable.Tacha, LABEL_ALIGN_CENTER, 0, i);
+        _columns[i].skillsHeader.setText(skillsHeader);
+        for (int k = 0; k < 4; ++k)
+            cell(&_skillsTable, &_columns[i].skills[k], colorTable.White, LABEL_ALIGN_CENTER, k + 1, i);
+    }
+
+    table(&_availableSkillsTable, {8, 395, 307, 0}, 3, 22);
+    _availableSkillsTable.grid()->setColumn(2, {.minSize = 108}); // Fits "Body Building".
+    cell(&_availableSkillsTable, &_availableSkillsHeader, colorTable.Tacha, LABEL_ALIGN_CENTER, 0, 0, 3);
+    _availableSkillsHeader.setText(std::string(localization->str(LSTR_AVAILABLE_SKILLS)));
+    for (int k = 0; k < 9; ++k)
+        cell(&_availableSkillsTable, &_availableSkills[k], colorTable.White, LABEL_ALIGN_CENTER, k % 3 + 1, k / 3);
+
+    std::string classHeader(localization->str(LSTR_CLASS));
+    for (char &c : classHeader)
+        c = toupper(c); // TODO(captainurist): #unicode this won't work for Russian localization.
+    table(&_classTable, {323, 395, 195, 0}, 3, 22);
+    cell(&_classTable, &_classHeader, colorTable.Tacha, LABEL_ALIGN_CENTER, 0, 0, 3);
+    _classHeader.setText(classHeader);
+    for (int k = 0; k < 9; ++k) {
+        cell(&_classTable, &_classNames[k], colorTable.White, LABEL_ALIGN_CENTER, k % 3 + 1, k / 3);
+        _classNames[k].setText(std::string(localization->className(classesByButton[k])));
+    }
+
+    label(&_bonusHeader, colorTable.Tacha, 70, LABEL_ALIGN_CENTER, {543, 394}); // Between the minus and plus buttons.
+    _bonusHeader.setText(std::string(localization->str(LSTR_BONUS_1)));
+    label(&_bonus, colorTable.White, 70, LABEL_ALIGN_CENTER, {543, 410});
+
+    // The buttons that vanilla checks first are on top.
     _stats.grid()->setColumnSpacing(158 - 120);
     _stats.setCount(4 * 7);
     _stats.setColumnRows(7);
@@ -193,9 +201,14 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
             ListItemButton &button = _columns[i].stats[k];
             button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
             button.clicked().connect(this, [this, i] { selectCharacter(i); });
-            button.setFixedSize({120, row});
+            button.setFixedWidth(120);
             _stats.addChild(&button, k, i);
             _stats.setItemButton(7 * i + k, &button);
+            cell(&_stats, &_columns[i].statNames[k], colorTable.White, LABEL_ALIGN_LEFT, k, i);
+            _columns[i].statNames[k].layoutBox()->setMargins({9, 0, 0, 0});
+            _columns[i].statNames[k].setText(std::string(localization->attributeName(statsInRows[k])));
+            cell(&_stats, &_columns[i].statValues[k], colorTable.White, LABEL_ALIGN_RIGHT, k, i);
+            _columns[i].statValues[k].layoutBox()->setMargins({0, 0, 5, 0});
         }
     }
     std::shared_ptr<GraphicsImage> left = assets->getIcon("presleft");
@@ -225,22 +238,18 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
                 button.setId(fmt::format("PartyCreation_RemoveSkill{}_{}", k + 1, i));
                 button.clicked().connect(this, [this, i, k] { removeSkill(i, k); });
             }
-            button.setFixedSize({150, row});
-            _screen.addChild(&button, {8 + 158 * i, 311 + k * row}); // On the skill's text.
+            _skillsTable.addChild(&button, k + 1, i);
         }
     }
     for (int k = 0; k < 9; ++k) {
         _classButtons[k].setId(fmt::format("PartyCreation_Class{}", std::to_underlying(classesByButton[k])));
         _classButtons[k].clicked().connect(this, [this, classType = classesByButton[k]] { changeClass(classType); });
-        _classButtons[k].setFixedSize({65, row});
-        _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
+        _classTable.addChild(&_classButtons[k], k % 3 + 1, k / 3);
     }
     for (int k = 0; k < 9; ++k) {
-        Recti cell = availableSkillCell(k, row);
         _availableSkillButtons[k].setId(fmt::format("PartyCreation_AvailableSkill{}", k));
         _availableSkillButtons[k].clicked().connect(this, [this, k] { chooseAvailableSkill(k); });
-        _availableSkillButtons[k].setFixedSize(cell.size());
-        _screen.addChild(&_availableSkillButtons[k], cell.topLeft());
+        _availableSkillsTable.addChild(&_availableSkillButtons[k], k % 3 + 1, k / 3);
     }
     struct Spec {
         Button *button;
@@ -270,12 +279,14 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     _nameEdit.setId("PartyCreation_Name");
     _nameEdit.setFont(font);
     _nameEdit.setFixedWidth(130);
+    _nameEdit.setTruncated(true);
     _nameEdit.setMaxLength(15);
     _nameEdit.setVisible(false);
     _nameEdit.accepted().connect(this, &GUIWindow_PartyCreation::acceptName);
     _nameEdit.cancelled().connect(this, [this] { _nameEdit.setVisible(false); });
     _screen.addChild(&_nameEdit, {0, 0});
 
+    _error.setTransparentForMouseEvents(true);
     _screen.addChild(&_error, {170, 140});
     updateWidgets();
 }
@@ -315,11 +326,6 @@ void GUIWindow_PartyCreation::updateWidgets() {
     for (int k = 0; k < 9; ++k) {
         Skill skill = selected.GetSkillIdxByOrder(k + 4);
         std::string text(localization->skillName(skill));
-        // Trim skills that are too long.
-        if (text.size() > 13)
-            text.resize(12);
-        if (text == "Body Building")
-            text = "Body Build";
         if (text.starts_with(' '))
             text.clear();
         _availableSkills[k].setText(text);
@@ -450,12 +456,12 @@ void GUIWindow_PartyCreation::stepVoice(int characterIndex, int step) {
 
 void GUIWindow_PartyCreation::increaseAttribute() {
     pParty->pCharacters[selectedCharacter()].IncreaseAttribute(selectedAttribute());
-    pAudioPlayer->playUISound(SOUND_ClickMinus); // Vanilla MM7 plays the minus click for the plus button.
+    pAudioPlayer->playUISound(SOUND_ClickPlus);
 }
 
 void GUIWindow_PartyCreation::decreaseAttribute() {
     pParty->pCharacters[selectedCharacter()].DecreaseAttribute(selectedAttribute());
-    pAudioPlayer->playUISound(SOUND_ClickPlus); // Vanilla MM7 plays the plus click for the minus button.
+    pAudioPlayer->playUISound(SOUND_ClickMinus);
 }
 
 void GUIWindow_PartyCreation::chooseAvailableSkill(int index) {

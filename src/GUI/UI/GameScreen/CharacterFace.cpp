@@ -17,11 +17,7 @@ std::shared_ptr<GraphicsImage> characterFace(int index) {
     if (character.IsDead())
         return game_ui_player_face_dead;
 
-    int frame = character.portrait == PORTRAIT_TALK ?
-        character.talkAnimation.currentFrameIndex() :
-        pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait), character.portraitTimePassed);
-    character.portraitImageIndex = frame - 1;
-    return game_ui_player_faces[index][frame - 1];
+    return game_ui_player_faces[index][character.portraitImageIndex];
 }
 
 CharacterFace::CharacterFace(int index) : _index(index) {

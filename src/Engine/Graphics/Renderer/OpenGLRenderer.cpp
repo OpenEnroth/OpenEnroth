@@ -213,6 +213,8 @@ RgbaImage OpenGLRenderer::ReadScreenPixels() {
     resolveFrame();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, _frameFramebuffer);
     glReadPixels(0, 0, outputPresent.w, outputPresent.h, GL_RGBA, GL_UNSIGNED_BYTE, result.pixels().data());
+    for (Color &pixel : result.pixels())
+        pixel.a = 255; // Blending leaves its own alpha in the frame, and the window ignores it.
     return result;
 }
 
@@ -685,6 +687,7 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(int width, int height) {
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
 
+    bindFrameFramebuffer(); // Tests save the game from inside `swapBuffers()`, where framebuffer 0 is bound.
     BeginScene3D();
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Draw();
@@ -1944,6 +1947,7 @@ GLuint OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, const Recti &
 
     glViewport(0, 0, size.w, size.h);
     glDisable(GL_SCISSOR_TEST);
+    GLboolean isBlending = glIsEnabled(GL_BLEND);
     glDisable(GL_BLEND);
 
     xbrshader.use();
@@ -1959,6 +1963,8 @@ GLuint OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, const Recti &
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, frameDrawFramebuffer());
     glBindTexture(GL_TEXTURE_2D, 0);
     glEnable(GL_SCISSOR_TEST);
+    if (isBlending)
+        glEnable(GL_BLEND);
     glViewport(0, 0, outputPresent.w, outputPresent.h);
 
     _upscaledTextures.emplace(key, result);
@@ -2129,7 +2135,7 @@ void OpenGLRenderer::EndTextNew() {
     textshader.use();
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); // The shader outputs premultiplied colors.
 
     TextUniforms uniforms;
     uniforms.projection = projmat;
@@ -2145,6 +2151,7 @@ void OpenGLRenderer::EndTextNew() {
     glDrawArrays(GL_TRIANGLES, 0, _textVertices.size());
     drawcalls++;
 
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     textshader.unuse();
     _textBuffer.unbind();
 
@@ -2219,8 +2226,8 @@ void OpenGLRenderer::flush2D() {
 void OpenGLRenderer::swapBuffers() {
     freeUnusedUpscaledTextures();
     presentFrame();
-    bindFrameFramebuffer(); // Test code runs inside the swap, and reads and draws the frame too.
-    openGLContext->swapBuffers();
+    openGLContext->swapBuffers(); // On macOS this shows nothing unless framebuffer 0 is bound.
+    bindFrameFramebuffer();
 
     if (!_texturesForDeletion.empty()) {
         glDeleteTextures(_texturesForDeletion.size(), _texturesForDeletion.data());
@@ -3562,9 +3569,14 @@ bool OpenGLRenderer::ReloadShaders() {
 
     _lineBuffer.reset();
     _lineVertices.clear();
+    _lineQuadVertices.clear();
 
     _twodBuffer.reset();
     _twodVertices.clear();
+    _twodFilters.clear();
+    for (const auto &[_, texture] : _upscaledTextures)
+        _texturesForDeletion.push_back(texture.id);
+    _upscaledTextures.clear();
 
     _billboardBuffer.reset();
     if (paltex2D) {

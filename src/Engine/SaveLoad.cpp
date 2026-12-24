@@ -34,7 +34,6 @@
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -55,7 +54,9 @@ void loadGame(std::string_view fileName) {
     engine->_lastLoadedSaveFileName = fileName;
 
     // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
-    CastSpellInfoHelpers::cancelSpellCastInProgress();
+    CastSpellInfoHelpers::clearSpellQueue();
+    engine->_pendingEvent.reset();
+    engine->_pendingDialogueNpcId.reset();
     setCharacterScreenPage(CHARACTER_PAGE_STATS);
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
@@ -264,6 +265,11 @@ void quickSaveGame() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
+void requestLoad(std::string_view fileName) {
+    engine->_pendingLoadFileName = fileName;
+    uGameState = GAME_STATE_LOADING_GAME;
+}
+
 void quickLoadGame() {
     std::optional<std::string> fileName = findQuickSave();
     if (!fileName) {
@@ -272,8 +278,7 @@ void quickLoadGame() {
         return;
     }
 
-    loadGame(*fileName);
-    uGameState = GAME_STATE_LOADING_GAME;
+    requestLoad(*fileName);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 

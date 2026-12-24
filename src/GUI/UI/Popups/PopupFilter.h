@@ -18,8 +18,9 @@ class Gui;
  * Shows the popups of the right mouse button. It gets the mouse events that the interface leaves, see `Gui::event()`.
  *
  * While the button is held, the popup is about what's under the mouse: the first subject that the widget there or a
- * panel above it has, see `PopupSource`. When the mouse moves to another subject, that one's popup opens in place of the
- * last one. The mouse goes through a popup. The game stands still while the button is held on the game screen.
+ * panel above it has, see `PopupSource`. When the mouse moves to another subject, that one's popup opens in place of
+ * the last one, and it closes when the window loses the focus. The mouse goes through a popup. The game stands still
+ * while the button is held on the game screen.
  */
 class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
  public:
@@ -36,6 +37,11 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
      * @param popup                     Popup to show.
      */
     void show(std::unique_ptr<PopupBox> popup);
+
+    /**
+     * Closes the open popup, if any. While the button is held, the next move of the mouse can open another one.
+     */
+    void closePopup();
 
     /**
      * @return                          The open popup, or null.
@@ -63,6 +69,7 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseReleaseEvent(const PlatformMouseEvent *event) override;
+    virtual bool activationEvent(const PlatformWindowEvent *event) override;
 
  private:
     /**
@@ -77,12 +84,17 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
      * @param point                     Mouse position in window pixels.
      */
     void openPopupAt(Pointi point);
-    void closePopup();
 
     /**
-     * Closes the popup when its subject is gone from under the mouse, for a screen that opened or closed.
+     * Closes the popup when it's no longer about what's under the mouse, for a screen that opened or closed or another
+     * character who became active.
      */
-    void onHoverChanged();
+    void closeStalePopup();
+
+    /**
+     * Ends what the press of the right button started.
+     */
+    void endHold();
 
  private:
     Gui *_gui;

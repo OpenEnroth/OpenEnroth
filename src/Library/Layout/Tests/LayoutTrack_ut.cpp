@@ -44,6 +44,14 @@ UNIT_TEST(LayoutTrack, StretchUpToMaximum) {
     EXPECT_EQ(distributeLayoutLength(tracks, 100), std::vector<int>({10, 20, 35, 35}));
 }
 
+UNIT_TEST(LayoutTrack, Steps) {
+    // A track with steps should grow by whole steps up to its maximum, and leave the rest to the other tracks.
+    std::vector<LayoutTrack> tracks = {{.minSize = 130, .maxSize = 350, .stretch = 1, .step = 55}, {.minSize = 20, .maxSize = 20}, {}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 204), std::vector<int>({130, 20, 54}));
+    EXPECT_EQ(distributeLayoutLength(tracks, 205), std::vector<int>({185, 20, 0}));
+    EXPECT_EQ(distributeLayoutLength(tracks, 500), std::vector<int>({350, 20, 130}));
+}
+
 UNIT_TEST(LayoutTrack, Rounding) {
     // What doesn't split evenly should go to the first tracks, one each, so that the sizes add up to the length.
     std::vector<LayoutTrack> tracks = {{.stretch = 1}, {.stretch = 1}, {.stretch = 1}};

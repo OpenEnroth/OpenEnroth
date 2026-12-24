@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "LayoutBox.h"
@@ -59,6 +60,12 @@ class GridLayout : public LayoutBox {
      *                                  `LayoutBox::hasHeightForWidth()`.
      */
     void setAlignment(const LayoutBox *child, CellAlignment horizontal, CellAlignment vertical);
+
+    /**
+     * @param child                     One of the children of this layout.
+     * @return                          How the child takes the width and the height of its cells.
+     */
+    [[nodiscard]] std::pair<CellAlignment, CellAlignment> alignment(const LayoutBox *child) const;
 
     /**
      * Makes the grid three rows and three columns whose outer ones stretch, so that a child of a fixed size in the

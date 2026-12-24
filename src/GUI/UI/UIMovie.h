@@ -13,8 +13,8 @@
 class IMovie;
 
 /**
- * Movie that fills the interface until it's over, or until a key or a mouse button skips it. The game's clock, the music
- * and the looping sounds stop for it.
+ * Movie that fills the interface until it's over, or until a key or a mouse button skips it. The game's clock, the
+ * music and the looping sounds stop for it.
  */
 class MovieWindow : public GUIWindow {
  public:
@@ -63,7 +63,7 @@ class MovieWindow : public GUIWindow {
     SkipArea _skipArea{this};
     GuiTimer _frameTimer{page()};
     bool _wasGamePaused = false;
-    Signal<> _finished{this};
+    Signal<> _finished;
 };
 
 /**

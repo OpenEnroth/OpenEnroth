@@ -4,6 +4,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CreditsText.h"
+#include "GUI/Widgets/FloatingPanel.h"
 #include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Signals/Signal.h"
@@ -44,8 +45,9 @@ class GUICredits : public GUIWindow {
     std::unique_ptr<GUIFont> _fontQuick;
     std::unique_ptr<GUIFont> _fontCChar;
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
+    FloatingPanel _overArt;
     std::unique_ptr<CreditsText> _text;
     GuiTimer _scrollTimer{page()};
-    Signal<> _finished{this};
-    Signal<> _closeRequested{this};
+    Signal<> _finished;
+    Signal<> _closeRequested;
 };

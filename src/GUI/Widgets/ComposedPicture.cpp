@@ -26,12 +26,9 @@ void ComposedPicture::paint(Renderer *renderer) {
         return;
 
     Sizei size = artSize();
-    if (_image && _image->size() != size)
-        recompose();
-    if (!_image) {
-        RgbaImage image = _composer(size);
-        assert(image.size() == size);
-        _image = GraphicsImage::Create(std::move(image));
+    if (!_image || _imageSize != size) {
+        _image = GraphicsImage::Create(_composer(size));
+        _imageSize = size;
     }
     renderer->SetUIClipRect(rect());
     renderer->DrawQuad2D(_image, art().rect(Pointi(), size));
