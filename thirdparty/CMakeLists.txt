@@ -87,11 +87,16 @@ if(OE_BUILD_TESTS)
     add_subdirectory(googletest EXCLUDE_FROM_ALL)
 
     # On Windows, googletest frees a finished thread's data from a detached thread, which can run after main has
-    # returned and crash in a torn down CRT. This turns those threads off, and tests can't assert in parallel then.
+    # returned and crash in a torn down CRT. This builds googletest without the line that starts it.
     if(OE_BUILD_PLATFORM STREQUAL "windows")
+        file(READ googletest/googletest/src/gtest-port.cc GTEST_PORT_SOURCE)
+        string(REPLACE "StartWatcherThreadFor(current_thread);" "" GTEST_PORT_PATCHED "${GTEST_PORT_SOURCE}")
+        if(GTEST_PORT_PATCHED STREQUAL GTEST_PORT_SOURCE)
+            message(FATAL_ERROR "Googletest doesn't call StartWatcherThreadFor anymore, the patch needs an update.")
+        endif()
+        file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/googletest_patched/src/gtest-port.cc "${GTEST_PORT_PATCHED}")
         foreach(GTEST_TARGET gtest gmock) # On MSVC gmock compiles its own copy of googletest.
-            target_compile_definitions(${GTEST_TARGET} PUBLIC GTEST_IS_THREADSAFE=0)
-            target_compile_options(${GTEST_TARGET} PRIVATE "/FI${CMAKE_CURRENT_SOURCE_DIR}/googletest_auto_handle.h")
+            target_include_directories(${GTEST_TARGET} BEFORE PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/googletest_patched)
         endforeach()
     endif()
 endif()
