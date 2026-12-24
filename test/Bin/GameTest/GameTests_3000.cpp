@@ -5903,7 +5903,7 @@ GAME_TEST(Prs, Pr3087hx) {
     // The quick save and the quick load keys should do nothing on the winner's certificate.
     auto screenTape = tapes.screen();
     auto goldTape = tapes.gold();
-    auto savesTape = tapes.custom([] { return savesOnDisk(); });
+    auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
     game.startNewGame();
     pParty->_questBits.set(QBIT_LIGHT_PATH); // Castle Lambent locks its throne room for everyone else.
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_OSCILLATION_OVERTHRUSTER));
@@ -5928,7 +5928,7 @@ GAME_TEST(Prs, Pr3087hx) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
     EXPECT_EQ(goldTape, tape(300));
-    EXPECT_EQ(savesTape.size(), 1);
+    EXPECT_EQ(savesTape, tape(2)); // The autosave of the new game and the quick save.
 }
 
 GAME_TEST(Prs, Pr3087hy) {
