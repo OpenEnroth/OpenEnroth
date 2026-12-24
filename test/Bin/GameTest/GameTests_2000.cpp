@@ -318,15 +318,29 @@ GAME_TEST(Issues, Issue2074) {
 }
 
 GAME_TEST(Issues, Issue2075) {
-    // Paralyze works on dead enemies
-    auto turnBased = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    // Paralyze cast on a corpse brought the monster back to life.
+    auto turnBased = tapes.turnBasedMode();
     auto statusTape = tapes.statusBar();
-    auto actorsTape = tapes.custom([] { return pActors[2].aiState; });
-    test.playTraceFromTestData("issue_2075.mm7", "issue_2075.json");
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, goblinId);
+    game.tick(15); // The goblin dies and falls to the ground.
+    auto stateTape = actorTapes.aiState(goblinId);
+    auto paralyzedTape = actorTapes.hasBuff(goblinId, ACTOR_BUFF_PARALYZED);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(10); // The monsters' turn goes by.
+    game.castSpell(pParty->activeCharacterIndex(), SPELL_LIGHT_PARALYZE);
+    game.pointMouseAtActor(goblinId);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
     EXPECT_TRUE(turnBased.back());
     EXPECT_CONTAINS(statusTape, "Spell failed");
-    EXPECT_EQ(actorsTape.back(), Dead);
-    EXPECT_EQ(actorsTape.size(), 1);
+    EXPECT_EQ(stateTape, tape(Dead));
+    EXPECT_EQ(paralyzedTape, tape(false));
 }
 
 GAME_TEST(Prs, Pr2083) {
