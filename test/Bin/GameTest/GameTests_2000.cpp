@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "Testing/Game/GameTest.h"
@@ -521,13 +522,22 @@ GAME_TEST(Issues, Issue2116) {
 }
 
 GAME_TEST(Issues, Issue2117) {
-    // Jumping down from Celeste crashes the game.
+    // Jumping down from Celeste crashed the game.
     auto mapTape = tapes.map();
-    auto posTape = tapes.custom([] { return pParty->pos; });
-    test.playTraceFromTestData("issue_2117.mm7", "issue_2117.json");
-    EXPECT_EQ(mapTape.front(), MAP_CELESTE);
-    EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
-    EXPECT_TRUE(posTape.contains(Vec3f(8146, 4379, 3700))); // Via the dodgy teleport step.
+    auto placeTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pos); });
+    std::pair dodgyPlace(MAP_BRACADA_DESERT, Vec3f(8146, 4379, 3700));
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    for (int i = 0; i < 50 && !placeTape.contains(dodgyPlace); i++) { // The event picks one of six teleport steps at random.
+        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262);
+        game.pressKey(PlatformKey::KEY_UP);
+        game.skipLoadingScreen();
+        game.releaseKey(PlatformKey::KEY_UP);
+        game.tick();
+        EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
+    }
+    EXPECT_TRUE(placeTape.contains(dodgyPlace)); // Via the dodgy teleport step.
 }
 
 GAME_TEST(Issues, Issue2118) {
