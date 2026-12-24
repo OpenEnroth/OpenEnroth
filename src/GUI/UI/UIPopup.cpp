@@ -21,7 +21,6 @@
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Random/Random.h"
-#include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/PortraitFrameTable.h"
 #include "Engine/Spells/Spells.h"
@@ -43,7 +42,6 @@
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -1767,15 +1765,8 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                     LSTR_S_IS_IN_NO_CONDITION_TO_S,
                     pParty->activeCharacter().name,
                     localization->str(LSTR_IDENTIFY_ITEMS)));
-            } else {
-                // this could be put into a chest function
-
-                Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
-                Pointi inventoryPos = mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryOffset);
-
-                InventoryEntry entry = chest.inventory.entry(inventoryPos);
-                if (entry)
-                    GameUI_DrawItemInfo(entry.get());
+            } else if (InventoryEntry entry = Chest::entryAt(mousePos)) {
+                GameUI_DrawItemInfo(entry.get());
             }
             break;
         }

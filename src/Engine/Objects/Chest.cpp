@@ -138,14 +138,13 @@ bool Chest::open(int uChestID, Pid objectPid) {
     return true;
 }
 
+InventoryEntry Chest::entryAt(Pointi mousePos) {
+    Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+    return chest.inventory.entry(mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryTopLeft));
+}
+
 bool Chest::ChestUI_WritePointedObjectStatusString() {
-    Chest *chest = &vChests[pGUIWindow_CurrentChest->chestId()];
-
-    Pointi mousePos = mouse->position();
-    // TODO(captainurist): need to use mouse->pickedItemOffset here?
-    Pointi inventoryPos = mapToInventoryGrid(mousePos, chestTable[chest->chestTypeId].inventoryOffset);
-
-    InventoryEntry entry = chest->inventory.entry(inventoryPos);
+    InventoryEntry entry = entryAt(mouse->position());
     if (entry) {
         engine->_statusBar->setPermanent(entry->GetDisplayName());
         uLastPointedObjectID = Pid::dummy();
@@ -222,7 +221,7 @@ void Chest::OnChestLeftClick() {
     Chest *chest = &vChests[uChestID];
 
     Pointi mousePos = mouse->position();
-    Pointi inventoryPos = mapToInventoryGrid(mousePos + mouse->pickedItemOffset, chestTable[chest->chestTypeId].inventoryOffset, &pParty->pPickedItem);
+    Pointi inventoryPos = mapToInventoryGrid(mousePos + mouse->pickedItemOffset, chestTable[chest->chestTypeId].inventoryTopLeft, &pParty->pPickedItem);
 
     if (pParty->pPickedItem.itemId != ITEM_NULL) {  // item held
         std::optional<Pointi> pos;
@@ -245,7 +244,7 @@ void Chest::OnChestLeftClick() {
             if (item.isGold()) {
                 pParty->partyFindsGold(item.goldAmount, GOLD_RECEIVE_SHARE);
             } else {
-                Pointi offset = mousePos + mouse->pickedItemOffset - chestTable[chest->chestTypeId].inventoryOffset - (inventoryPos * 32);
+                Pointi offset = mousePos + mouse->pickedItemOffset - chestTable[chest->chestTypeId].inventoryTopLeft - (inventoryPos * 32);
 
                 std::shared_ptr<GraphicsImage> tex = assets->getIcon(item.GetIconName());
                 offset -= Pointi(itemOffset(tex->width()), itemOffset(tex->height()));

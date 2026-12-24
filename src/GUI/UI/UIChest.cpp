@@ -32,8 +32,8 @@ void GUIWindow_Chest::Update() {
     } else if (current_screen_type == SCREEN_CHEST) {
         int uChestID = _chestId;
         int chestDescId = vChests[uChestID].chestTypeId;
-        int chest_offs_x = chestTable[chestDescId].inventoryOffset.x;
-        int chest_offs_y = chestTable[chestDescId].inventoryOffset.y;
+        int chest_offs_x = chestTable[chestDescId].inventoryTopLeft.x;
+        int chest_offs_y = chestTable[chestDescId].inventoryTopLeft.y;
         int chestWidthCells = chestTable[chestDescId].size.w;
         int chestHeghtCells = chestTable[chestDescId].size.h;
 

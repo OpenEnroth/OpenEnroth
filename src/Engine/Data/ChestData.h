@@ -8,5 +8,5 @@
 struct ChestData {
     std::string textureName; // Chest texture (in icons.lod).
     Sizei size; // Size in inventory cells.
-    Pointi inventoryOffset; // Offset of the inventory matrix inside the chest texture.
+    Pointi inventoryTopLeft; // Screen position of the inventory grid's top left corner.
 };

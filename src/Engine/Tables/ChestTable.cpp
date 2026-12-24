@@ -15,7 +15,7 @@ void initializeChests() {
     // So we just skip loading it, the sizes and offsets were hardcoded into the binary anyway.
     for (size_t i = 0; i < chestTable.size(); i++) {
         chestTable[i].size = Sizei(chestWidthsByType[i], chestHeightsByType[i]);
-        chestTable[i].inventoryOffset = Pointi(chestPixelOffsetX[i], chestPixelOffsetY[i]);
+        chestTable[i].inventoryTopLeft = Pointi(chestPixelOffsetX[i], chestPixelOffsetY[i]);
         chestTable[i].textureName = fmt::format("chest{:02}", i + 1);
     }
 }
