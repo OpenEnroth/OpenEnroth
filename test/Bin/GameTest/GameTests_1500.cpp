@@ -100,12 +100,18 @@ GAME_TEST(Issues, Issue1503) {
 }
 
 GAME_TEST(Issues, Issue1510) {
-    // Enemies not attacking the party when in melee range
-    auto partyHealth = tapes.totalHp();
-    auto actorDistTape = actorTapes.custom(2, [](const Actor& a) { return (a.pos - pParty->pos).length(); });
-    test.playTraceFromTestData("issue_1510.mm7", "issue_1510.json");
-    EXPECT_LT(partyHealth.back(), partyHealth.front());
-    EXPECT_LE(actorDistTape.max(), meleeRange);
+    // A wizard in melee range of the party stood there and didn't attack.
+    auto hpTape = tapes.totalHp();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 188);
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+    int wizardId = game.spawnMonster(Vec3f(-1964, -3260, -95), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
+    auto distanceTape = actorTapes.custom(wizardId, [] (const Actor &actor) { return (actor.pos - pParty->pos).length(); });
+    game.tick(100); // The wizard shoots at the party.
+    EXPECT_LT(hpTape.back(), hpTape.front());
+    EXPECT_LE(distanceTape.max(), meleeRange);
 }
 
 GAME_TEST(Issues, Issue1511) {
