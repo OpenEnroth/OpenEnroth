@@ -73,9 +73,27 @@ An invariant is an assert, not a comment.
 
 Production code never narrates past bugs. A test does the opposite, its first line names the bug it guards against. "Gold piles were generated with 0 gold" is the shape. When a comment does mention a past bug, say it was a bug. "We used to keep the old buffer" reads like a choice. "This used to be a heap buffer overflow" doesn't.
 
+# Interface
+
+The interface is being rewritten from hand-placed windows to a widget tree, screen by screen. #3087 holds the design. These rules are for every change to the interface:
+* Lay things out, don't place them. Rows and text get their positions from the layout, not from numbers in the code. A control that's painted into a picture is the exception, it sits where the picture has it.
+* *NEVER* post a message for the next frame. Call the function that does the work.
+* The program gets one event loop. *NEVER* add a loop that reads input or draws frames on its own.
+* There is one interface. *NEVER* add a switch between the old one and the new one, or a mode that keeps the 640x480 one. The PR that moves a screen deletes the screen's old code.
+* At 640x480 a screen looks close to the original, not identical. The game window is stricter, it matches the original art and only its click areas may differ. Don't use "looks the same as master" as a check.
+* Where the original interface is inconsistent, puts something in the wrong place or makes no sense, do it right.
+* Rewrite a trace test in code before a change to the interface breaks it, in a PR of its own that comes first. The new test presses controls by name, not by position. A trace test that the change doesn't break stays as it is.
+
+How to work on it:
+* A PR for master moves one screen or does one other thing, and changes at most 500 lines. A commit does one thing.
+* Port a screen from the current code on master, not from an old copy of it, so that fixes made since then stay.
+* Before you rewrite a mechanism for the second time, show the human the new design and wait for an answer.
+* When one of these rules looks wrong for a case, tell the human before you write the code.
+* Say in the PR description what the PR did to the leftovers of the old interface: old windows, `UIMSG_` values, loops that read input, `addMessageNextFrame()` calls and `clear()` calls on the message queue.
+
 # Game tests
 
-You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. An existing trace test that desyncs after your change gets retraced, as `HACKING.md` describes. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save.
+You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. When a change to the game's logic desyncs an existing trace test, retrace it, as `HACKING.md` describes. For a change to the interface, see Interface. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save.
 
 A test reproduces what a player would do and checks what a player would see:
 * Reproduce the scenario from the issue, as the issue describes it. A test of something nearby that happens to break too is not a test for this issue. A second scenario is welcome as its own test, but the original one comes first.
