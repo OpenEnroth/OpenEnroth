@@ -1058,10 +1058,28 @@ GAME_TEST(Issues, Issue784) {
 }
 
 GAME_TEST(Issues, Issue790) {
-    // Test that pressing New Game button in game menu works
-    auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_790.mm7", "issue_790.json");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
+    // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
+    for (bool isLoadedGame : {false, true}) {
+        SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto statusTape = tapes.statusBar();
+        game.startNewGame();
+        if (isLoadedGame)
+            game.loadGame(game.saveGame());
+        test.startTaping();
+        game.tick();
+
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 126, 175); // New Game.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 126, 175); // Confirm.
+        game.tick(2);
+
+        EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
+    }
 }
 
 GAME_TEST(Issues, Issue792) {
