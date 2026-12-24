@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Library/Geometry/Rect.h"
+#include "Library/Layout/ArtScale.h"
 #include "Library/Layout/LeafBox.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Signals/SignalEndpoint.h"
@@ -51,30 +52,39 @@ class Widget : public SignalEndpoint {
         return _layoutBox;
     }
 
+    /**
+     * @return                          Smallest size of the widget in screen pixels.
+     */
     [[nodiscard]] Sizei minSize() const {
         return _layoutBox->minSize();
     }
 
     /**
-     * @param size                      Smallest size of the widget in place of the one its content needs, see
-     *                                  `LayoutBox::setMinSize()`.
+     * @param size                      Smallest size of the widget in place of the one its content needs, in art
+     *                                  pixels, see `LayoutBox::setMinSize()`.
      */
     void setMinSize(Sizei size) {
         _layoutBox->setMinSize(size);
     }
 
+    /**
+     * @return                          Largest size of the widget in screen pixels.
+     */
     [[nodiscard]] Sizei maxSize() const {
         return _layoutBox->maxSize();
     }
 
     /**
-     * @param size                      Largest size of the widget in place of the one its content allows, see
-     *                                  `LayoutBox::setMaxSize()`.
+     * @param size                      Largest size of the widget in place of the one its content allows, in art
+     *                                  pixels, see `LayoutBox::setMaxSize()`.
      */
     void setMaxSize(Sizei size) {
         _layoutBox->setMaxSize(size);
     }
 
+    /**
+     * @param size                      The one size of the widget, in art pixels.
+     */
     void setFixedSize(Sizei size) {
         _layoutBox->setFixedSize(size);
     }
@@ -138,9 +148,22 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @return                          Rectangle of the widget in interface units, as of the last layout.
+     * @return                          Rectangle of the widget in window pixels, as of the last layout.
      */
     [[nodiscard]] Recti rect() const;
+
+    /**
+     * @return                          Where art with its corner at the corner of `rect()` goes. A widget paints
+     *                                  vanilla's art through it, and turns a mouse position into a place in the art.
+     */
+    [[nodiscard]] ArtScale art() const;
+
+    /**
+     * @return                          Size in art pixels that `rect()` shows. It's the smallest one that covers the
+     *                                  rectangle, or for a widget of a fixed size just that, when rounding made the
+     *                                  rectangle a pixel larger or smaller.
+     */
+    [[nodiscard]] Sizei artSize() const;
 
     /**
      * @return                          Whether the last layout placed the widget. It places the shown ones, so not one
@@ -241,15 +264,7 @@ class Widget : public SignalEndpoint {
     virtual void placed() {}
 
     /**
-     * @return                          Area in interface units where the widget takes the mouse, `rect()` unless the
-     *                                  widget says otherwise.
-     */
-    [[nodiscard]] virtual Recti hitRect() const {
-        return rect();
-    }
-
-    /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          The widget that takes the mouse at the point: the topmost of the children that
      *                                  does, see `children()`, then this one, see `hitTest()`, or null when nothing
      *                                  there takes the mouse. A widget that isn't live or that the last layout
@@ -260,13 +275,13 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] Widget *widgetAt(Pointi point);
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Whether the widget itself takes the mouse at the point, as
-     *                                  `QAbstractButton::hitButton()`: inside `hitRect()` unless the widget says
+     *                                  `QAbstractButton::hitButton()`: inside `rect()` unless the widget says
      *                                  otherwise.
      */
     [[nodiscard]] virtual bool hitTest(Pointi point) const {
-        return hitRect().contains(point);
+        return rect().contains(point);
     }
 
     /**
@@ -276,7 +291,7 @@ class Widget : public SignalEndpoint {
      * widget doesn't take goes to the panel it's in. A widget that takes a press grabs the mouse, as in Qt: until every
      * button pressed since is up, all mouse events go to it alone, wherever the mouse is.
      *
-     * @param event                     The event, with mouse positions in interface units.
+     * @param event                     The event, with mouse positions in window pixels.
      * @return                          Whether the widget took it.
      */
     virtual bool event(const PlatformEvent *event);
@@ -346,10 +361,3 @@ class Widget : public SignalEndpoint {
  * @return                              The box's geometry in the coordinates of the root of its tree.
  */
 [[nodiscard]] Recti rootGeometry(const LayoutBox *box);
-
-/**
- * @param rect                          Rectangle of a widget.
- * @return                              The rectangle and the column and row after it, where a widget that was a button
- *                                      in vanilla takes the mouse too. Vanilla's rectangles were closed intervals.
- */
-[[nodiscard]] Recti vanillaHitRect(Recti rect);

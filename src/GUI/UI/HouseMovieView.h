@@ -5,7 +5,7 @@
 class GraphicsImage;
 
 /**
- * The house movie that plays, at its natural size of 460 by 344 units. Shows nothing when no house movie plays.
+ * The house movie that plays, at its natural size of 460 by 344 art pixels. Shows nothing when no house movie plays.
  */
 class HouseMovieView : public Widget {
  public:

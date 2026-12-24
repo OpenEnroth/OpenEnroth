@@ -1,9 +1,14 @@
 #include "Engine/Graphics/ParticleEngine.h"
 
+#include <algorithm>
+
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Timer.h"
+
+#include "GUI/Widgets/Gui.h"
+#include "GUI/UiPresentation.h"
 
 #include "Utility/Math/TrigLut.h"
 
@@ -105,12 +110,13 @@ void ParticleEngine::Draw() {
 
     DrawParticles_BLV();
     if (pLines.uNumLines) {
+        int width = std::max(1, static_cast<int>(gui()->scale()));
         render->BeginLines2D();
         for (int i = 0; i < pLines.uNumLines; i++)
             render->RasterLine2D(pLines.pLineVertices[i * 2].pos.xy().toInt(),
                                  pLines.pLineVertices[i * 2 + 1].pos.xy().toInt(),
                                  pLines.pLineVertices[i * 2].diffuse,
-                                 pLines.pLineVertices[i * 2 + 1].diffuse);
+                                 pLines.pLineVertices[i * 2 + 1].diffuse, width);
         render->EndLines2D();
     }
 }

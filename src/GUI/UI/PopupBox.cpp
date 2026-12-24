@@ -13,23 +13,26 @@
 #include "GUI/GUIFont.h"
 #include "GUI/UI/PopupBorder.h"
 #include "GUI/UI/UIPopup.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/Mouse.h"
 
 //----- (004151D9) --------------------------------------------------------
-static void drawPopupArt(const Recti &area) {
+static void drawPopupArt(const ArtScale &art, Sizei size) {
     if (!parchment)
         return;
 
-    render->SetUIClipRect(area);
-    for (int y = area.y; y < area.y + area.h; y += parchment->height())
-        for (int x = area.x; x < area.x + area.w; x += parchment->width())
-            render->DrawQuad2D(parchment, {x, y});
+    render->SetUIClipRect(art.rect(Pointi(), size));
+    for (int y = 0; y < size.h; y += parchment->height())
+        for (int x = 0; x < size.w; x += parchment->width())
+            render->DrawQuad2D(parchment, art.rect(Pointi(x, y), parchment->size()));
     render->ResetUIClipRect();
-    drawPopupBorder(area, POPUP_BORDER_ALL);
+    drawPopupBorder(art, size, POPUP_BORDER_ALL);
 }
 
 PopupBox::PopupBox() {
+    layoutBox()->setScale(::gui()->scale()); // A box over a screen isn't in the tree.
     setBackgroundTransparentForMouseEvents(true);
 }
 
@@ -61,7 +64,7 @@ void PopupBox::show(Recti area) {
 
 void PopupBox::showAt(Recti area) {
     setFixedSize(area.size());
-    layoutBox()->layout(area);
+    layoutBox()->layout(::gui()->root()->art().rect(area));
     paint(render);
 }
 
@@ -71,8 +74,8 @@ void PopupBox::paint(Renderer *renderer) {
     renderer->flush2D(); // Text is drawn after the quads, so the text under the box goes out before it.
     paintBackground(renderer);
     if (_clipped) {
-        Recti area = rect();
-        renderer->SetUIClipRect(Recti(area.x + 12, area.y + 12, area.w - 24, area.h - 24));
+        Sizei size = artSize();
+        renderer->SetUIClipRect(art().rect(Recti(12, 12, size.w - 24, size.h - 24)));
     }
     paintChildren(renderer);
     if (_clipped)
@@ -80,28 +83,28 @@ void PopupBox::paint(Renderer *renderer) {
 }
 
 void PopupBox::paintBackground(Renderer *renderer) {
-    Recti area = rect();
-    drawPopupArt(area);
+    drawPopupArt(art(), artSize());
 }
 
 Recti placePopup(Recti area) {
     area.h = std::max(area.h, PopupBox::MIN_HEIGHT);
-    Sizei screen = render->GetRenderDimensions();
-    Pointi cursor = EngineIocContainer::ResolveMouse()->position();
+    const Widget *root = ::gui()->root();
+    Pointi screen = root->art().toArt(root->rect().bottomRight());
+    Pointi cursor = root->art().toArt(EngineIocContainer::ResolveMouse()->position());
     if (area.x < 0) {
         area.x = 0;
         area.y = cursor.y + 30;
-    } else if (area.x + area.w > screen.w) {
-        area.x = screen.w - area.w;
+    } else if (area.x + area.w > screen.x) {
+        area.x = screen.x - area.w;
         area.y = cursor.y + 30;
     }
     if (area.y < 0) {
         area.y = cursor.y + 30;
-    } else if (area.y + area.h > screen.h) {
+    } else if (area.y + area.h > screen.y) {
         area.y = cursor.y - area.h - 30;
     }
-    area.x = std::clamp(area.x, 0, std::max(0, screen.w - area.w));
-    area.y = std::clamp(area.y, 0, std::max(0, screen.h - 1 - area.h)); // The mouse can be below a letterboxed interface.
-    area.h = std::min(area.h, screen.h - 1 - area.y);
+    area.x = std::clamp(area.x, 0, std::max(0, screen.x - area.w));
+    area.y = std::clamp(area.y, 0, std::max(0, screen.y - 1 - area.h));
+    area.h = std::min(area.h, screen.y - 1 - area.y);
     return area;
 }

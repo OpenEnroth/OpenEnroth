@@ -28,9 +28,6 @@ GameTestOptions GameTestOptions::parse(int argc, char **argv) {
         "--speed", result.speed,
         "Playback speed, default is infinite, use '1.0' for realtime playback.")->option_text("SPEED");
     app->add_flag(
-        "--new-ui", result.newUi,
-        "Run with the resizable interface switched on.")->group(otherOptions);
-    app->add_flag(
         "--tracing-rng", result.tracingRng,
         "Use random number generators that print stack trace on each call.")->group(otherOptions);
     app->add_option(

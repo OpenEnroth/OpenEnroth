@@ -20,6 +20,7 @@
 #include "GUI/UI/FullScreenPicture.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Picture.h"
 
 #include "Utility/IndexedArray.h"
@@ -100,11 +101,11 @@ bool GUIProgressBar::IsActive() {
 }
 
 void GUIProgressBar::drawFullScreen() {
-    updateFullScreenUiPresentation();
     render->ClearTarget(); // The picture can leave bars at the sides of the window.
     render->BeginScene2D();
 
     FullScreenPicture picture(loading_bg);
+    picture.layoutBox()->layout(Recti(Pointi(), render->GetPresentDimensions()));
     FullScreenLoadingBar bar(&picture, progressbar_loading, static_cast<float>(uProgressCurrent) / uProgressMax);
     picture.paint(render);
     bar.paint(render);
@@ -120,7 +121,8 @@ void GUIProgressBar::drawBox() {
         box.addChild(&icon, Pointi(20, 24));
         LoadingBar bar(static_cast<int>(std::lround(113.0 * uProgressCurrent / uProgressMax)));
         box.addChild(&bar, Pointi(94, 42));
-        Sizei size = progressbar_dungeon->size();
+        box.layoutBox()->setScale(gui()->scale());
+        Sizei size = box.minSize();
         box.layoutBox()->layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
         box.paint(render);
     });

@@ -71,13 +71,13 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     }
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Skill of the skills page's row at the point, or `SKILL_INVALID`.
      */
     [[nodiscard]] Skill skillAt(Pointi point) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Row of the stats page at the point, numbered down the left boxes, then down
      *                                  the right ones, then the skill points, or -1.
      */
@@ -217,7 +217,7 @@ void openInventory();
  * clicked item, or makes it the target of the spell that waits for an item. A held scroll whose spell targets an item
  * closes the character screen at once, so the call can destroy the window that holds the paperdoll.
  *
- * @param point                         Mouse position in units from the paperdoll's top left corner.
+ * @param point                         Mouse position in art pixels from the paperdoll's top left corner.
  * @param clickedSlot                   Slot the paperdoll shows at the point, see `Paperdoll::slotAt()`.
  * @param ringViewShown                 Whether the paperdoll shows the close-up of the hands.
  */

@@ -30,21 +30,21 @@ CreditsText::CreditsText(GUIFont *font, GUIFont *headingFont, std::string_view t
 
 CreditsText::~CreditsText() = default;
 
-bool CreditsText::scroll(float units) {
-    _scroll += units;
+bool CreditsText::scroll(float distance) {
+    _scroll += distance;
     return _scroll >= _height;
 }
 
 void CreditsText::paint(Renderer *renderer) {
-    Recti area = rect();
-    renderer->SetUIClipRect(area);
-    int pixels = static_cast<int>(_scroll * renderer->uiTransform().scale); // The text moves pixel by pixel.
+    renderer->SetUIClipRect(rect());
+    ArtScale art = this->art();
+    art.origin.y -= static_cast<int>(_scroll * art.factor); // The text moves pixel by pixel.
+    Sizei size = artSize();
     for (const Line &line : _lines) {
-        int y = area.y + line.y;
-        if (y - _scroll + line.font->GetHeight() < area.y || y - _scroll > area.y + area.h)
+        if (line.y - _scroll + line.font->GetHeight() < 0 || line.y - _scroll > size.h)
             continue;
-        int x = area.x + std::max(0, (area.w - line.font->GetLineWidth(line.text)) / 2);
-        line.font->drawLine(line.text, {x, y}, line.color, line.color, colorTable.Black, {0, -pixels});
+        int x = std::max(0, (size.w - line.font->GetLineWidth(line.text)) / 2);
+        line.font->drawLine(line.text, art.translated({x, line.y}), line.color, line.color, colorTable.Black);
     }
     renderer->flush2D(); // The text has to go out while the clip rect is set.
     renderer->ResetUIClipRect();

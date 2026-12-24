@@ -13,10 +13,9 @@ MinimapCompass::MinimapCompass() {
 }
 
 void MinimapCompass::paint(Renderer *renderer) {
-    Recti rect = this->rect();
-    renderer->SetUIClipRect(rect);
-    Recti strip(Pointi(rect.x - 256, rect.y), game_ui_minimap_compass->size());
-    Pointi slide(std::lround(pParty->_viewYaw * 0.1171875 * renderer->uiTransform().scale), 0); // In pixels, so that it slides smoothly at any scale.
-    renderer->DrawQuad2D(game_ui_minimap_compass, Recti(Pointi(0, 0), strip.size()), strip, colorTable.White, slide);
+    renderer->SetUIClipRect(rect());
+    Recti strip = art().rect(Pointi(-256, 0), game_ui_minimap_compass->size());
+    strip.x += std::lround(pParty->_viewYaw * 0.1171875 * art().factor);
+    renderer->DrawQuad2D(game_ui_minimap_compass, strip);
     renderer->ResetUIClipRect();
 }

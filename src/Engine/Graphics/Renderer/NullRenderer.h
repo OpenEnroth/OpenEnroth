@@ -19,7 +19,7 @@ class NullRenderer : public BaseRenderer {
 
     virtual void BeginLines2D() override;
     virtual void EndLines2D() override;
-    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) override;
+    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor, int width) override;
 
     virtual void BeginScene3D() override;
 
@@ -35,26 +35,25 @@ class NullRenderer : public BaseRenderer {
 
     virtual void SetUIClipRect(const Recti &rect) override;
     virtual void ResetUIClipRect() override;
-    virtual Recti uiClipRect() const override;
 
-    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) override;
+    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
-    virtual void blurRect(const Recti &rect) override;
+    virtual void blurRect(const Recti &rect, float sigma) override;
 
-    virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
+    virtual void BlendTextures(const Recti &dstRect, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;
 
-    virtual void BeginTextNew(Ptr<GraphicsImage> texture) override;
+    virtual void BeginTextNew(Ptr<GraphicsImage> texture, float scale) override;
     virtual void EndTextNew() override;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) override;
+    virtual void DrawTextNew(const Recti &srcRect, Pointi dstPoint, const TextColors &colors) override;
 
     virtual void DrawOutdoorBuildings() override;
 
     virtual void DrawOutdoorSky() override;
     virtual void DrawOutdoorTerrain() override;
 
-    virtual RgbaImage MakeViewportScreenshot(int width, int height, const UiTransform &transform) override;
+    virtual RgbaImage MakeViewportScreenshot(int width, int height) override;
     virtual RgbaImage MakeFullScreenshot() override;
 
     virtual void BeginDecals() override;
@@ -77,7 +76,4 @@ class NullRenderer : public BaseRenderer {
 
     virtual void beginOverlays() override;
     virtual void endOverlays() override;
-
- private:
-    Recti _clipRect;
 };

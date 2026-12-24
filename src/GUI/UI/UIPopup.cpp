@@ -233,7 +233,7 @@ uint64_t GetExperienceRequiredForLevel(int level);
 
 /**
  * @return                              Mouse position relative to the first cell of the inventory the screen shows, in
- *                                      units.
+ *                                      art pixels.
  */
 static Pointi inventoryMousePoint() {
     if (current_screen_type == SCREEN_CHEST_INVENTORY)
@@ -249,6 +249,13 @@ Pointi GameUI_PopupOffset(PopupAnchor anchor) {
 }
 
 /**
+ * @return                              Mouse position in the window in art pixels, which popups are placed in.
+ */
+static Pointi popupMousePoint() {
+    return gui()->root()->art().toArt(mouse->position());
+}
+
+/**
  * @param size                          Size of a popup about what's under the mouse.
  * @return                              Where vanilla puts it, moved like the other popups: right of the mouse in the
  *                                      left half of the screen and left of it in the right half, near the top of the
@@ -256,7 +263,7 @@ Pointi GameUI_PopupOffset(PopupAnchor anchor) {
  */
 static Recti popupBesideMouse(Sizei size) {
     Pointi offset = GameUI_PopupOffset();
-    int mouseX = mouse->position().x;
+    int mouseX = popupMousePoint().x;
     int x = mouseX <= 320 + offset.x ? mouseX + 30 : mouseX - size.w - 30;
     return Recti(x, 40 + offset.y, size.w, size.h);
 }
@@ -270,7 +277,7 @@ static void CharacterUI_DrawTooltip(std::string_view title, std::string_view con
     PopupBox box;
     box.addTitle(assets->pFontCreate.get(), {12, 12}, 360, colorTable.White, fmt::format("{::}{}\f00000", ui_character_tooltip_header_default_color.tag(), title));
     box.addText(assets->pFontSmallnum.get(), {13, 12 + lucidaHeight}, 355, colorTable.White, std::string(content));
-    box.show(Recti(128 + GameUI_PopupOffset().x, mouse->position().y + 30, 384, height));
+    box.show(Recti(128 + GameUI_PopupOffset().x, popupMousePoint().y + 30, 384, height));
 }
 
 //----- (0041D895) --------------------------------------------------------
@@ -293,7 +300,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
 
     int imageWidth = inspect_item_image->width();
     int column = std::max(88, imageWidth);
-    int pictureX = 12 + (column - imageWidth) / 2; // Right of the border's 12 units.
+    int pictureX = 12 + (column - imageWidth) / 2; // Right of the border's 12 pixels.
     int textX = 12 + column;
     auto pictureY = [&](int boxHeight) { return 12 + (boxHeight - 24 - inspect_item_image->height()) / 2; };
 
@@ -1130,7 +1137,7 @@ static void showSpellPopup(SpellId spell, int y, Skill skill, Mastery mastery) {
 
 //----- (00410B28) --------------------------------------------------------
 void DrawSpellDescriptionPopup(SpellId spell_id) {
-    Pointi pt = mouse->position();
+    Pointi pt = popupMousePoint();
     Pointi offset = GameUI_PopupOffset();
     int y = pt.y <= 250 + offset.y ? pt.y + 30 : 30 + offset.y;
 
@@ -1215,7 +1222,7 @@ void showSpellbookInfo(ItemId spellbook) {
     assert(isSpellbook(spellbook));
     SpellId spell = spellForSpellbook(spellbook);
 
-    Pointi cursorPos = EngineIocContainer::ResolveMouse()->position();
+    Pointi cursorPos = popupMousePoint();
     Pointi offset = GameUI_PopupOffset();
     int popupVertPos = 30 + offset.y;
     if (cursorPos.y <= 320 + offset.y)
@@ -1413,7 +1420,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
 
             std::string hint = static_cast<GUIWindow_MapBook *>(pGUIWindow_CurrentMenu.get())->hintUnderMouse();
             if (!hint.empty()) {
-                showMessageBox(Recti(pX + 5, pY + 5, assets->pFontArrus->GetLineWidth(hint) + 32, 64), hint);
+                showMessageBox(Recti(popupMousePoint() + Pointi(5, 5), Sizei(assets->pFontArrus->GetLineWidth(hint) + 32, 64)), hint);
             }
             break;
         }

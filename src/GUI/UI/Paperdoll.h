@@ -40,9 +40,9 @@ class Paperdoll : public Widget {
     }
 
     /**
-     * @return                          Signal of a left click on the click area, with the mouse position in units from
-     *                                  the widget's top left corner, the slot at it, see `slotAt()`, and whether the
-     *                                  ring view shows.
+     * @return                          Signal of a left click on the click area, with the mouse position in art pixels
+     *                                  from the widget's top left corner, the slot at it, see `slotAt()`, and whether
+     *                                  the ring view shows.
      */
     [[nodiscard]] SignalView<Pointi, ItemSlot, bool> leftClicked() {
         return _leftClicked.view();
@@ -66,12 +66,12 @@ class Paperdoll : public Widget {
     }
 
     /**
-     * @return                          Mouse position in units from the widget's top left corner.
+     * @return                          Mouse position in art pixels from the widget's top left corner.
      */
     [[nodiscard]] Pointi mousePoint() const;
 
     /**
-     * @param point                     Point in units from the widget's top left corner.
+     * @param point                     Point in art pixels from the widget's top left corner.
      * @return                          Slot of the equipped item drawn at the point. On the close-up of the hands it's
      *                                  the slot of the ring, amulet or gauntlets cell at the point, empty or not.
      *                                  `ITEM_SLOT_INVALID` when there's none.
@@ -79,7 +79,7 @@ class Paperdoll : public Widget {
     [[nodiscard]] ItemSlot slotAt(Pointi point) const;
 
     /**
-     * @param point                     Point in units from the widget's top left corner.
+     * @param point                     Point in art pixels from the widget's top left corner.
      * @return                          Whether the point is over the doll's left hand, where a dagger or a sword
      *                                  dropped on the doll goes into the off hand.
      */
@@ -90,7 +90,7 @@ class Paperdoll : public Widget {
  private:
     Character *_character = nullptr;
     bool _ringViewShown = false;
-    HitMap<int> _hitMap; // Inventory indices of the items on the doll, in units from the widget's top left corner.
+    HitMap<int> _hitMap; // Inventory indices of the items on the doll, in art pixels from the widget's top left corner.
     Button _clickArea;
     Signal<Pointi, ItemSlot, bool> _leftClicked{this};
 };

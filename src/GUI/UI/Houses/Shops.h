@@ -32,7 +32,7 @@ class GUIWindow_Shop : public GUIWindow_House {
  protected:
     /**
      * @return                          Mouse position relative to the first cell of the active character's inventory
-     *                                  that the shop shows, in units.
+     *                                  that the shop shows, in art pixels.
      */
     [[nodiscard]] Pointi inventoryMousePoint() const;
 

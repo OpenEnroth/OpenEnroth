@@ -21,9 +21,9 @@ enum class InventoryGridLook {
 using enum InventoryGridLook;
 
 /**
- * Widget with the cells of an inventory somewhere in it, 32 by 32 units each, and the items in them. While the party
- * holds an item, the cells it would go to are shaded. The handler of a click gets the mouse position relative to the
- * first cell from `mousePoint()`.
+ * Widget with the cells of an inventory somewhere in it, 32 by 32 art pixels each, and the items in them. While the
+ * party holds an item, the cells it would go to are shaded. The handler of a click gets the mouse position relative to
+ * the first cell from `mousePoint()`.
  */
 class InventoryGrid : public Widget {
  public:
@@ -58,7 +58,7 @@ class InventoryGrid : public Widget {
     }
 
     /**
-     * @param point                     Point relative to the first cell's top left corner, in units.
+     * @param point                     Point relative to the first cell's top left corner, in art pixels.
      * @return                          The cell where the held item's top left corner goes with the mouse at the
      *                                  point, or the cell under the point when the party holds nothing. It can be
      *                                  outside the grid.
@@ -66,7 +66,7 @@ class InventoryGrid : public Widget {
     [[nodiscard]] static Pointi cellAt(Pointi point);
 
     /**
-     * @return                          Mouse position relative to the first cell's top left corner, in units.
+     * @return                          Mouse position relative to the first cell's top left corner, in art pixels.
      */
     [[nodiscard]] Pointi mousePoint() const;
 
@@ -76,11 +76,6 @@ class InventoryGrid : public Widget {
     [[nodiscard]] SignalView<> clicked() {
         return _clicked.view();
     }
-
-    /**
-     * @return                          `rect()` and the column and row after it, see `vanillaHitRect()`.
-     */
-    [[nodiscard]] virtual Recti hitRect() const override;
 
     virtual void paint(Renderer *renderer) override;
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;

@@ -1,38 +1,37 @@
 #pragma once
 
-#include "Engine/Graphics/Renderer/UiTransform.h"
-
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Size.h"
 
 /**
- * Where a full-screen painting goes when it fills the interface's area at whatever factor fits, like the main menu's.
+ * Where a full-screen painting goes when it fills an area at whatever factor fits, like the main menu's.
  */
 struct PaintingPlacement {
-    Recti rect; // In window pixels. When the factor is the interface scale, the rectangle is on whole units.
-    float factor = 1.0f; // Window pixels per painting pixel.
+    Recti rect;
+    float factor = 1.0f; // Size of a pixel of the painting.
 };
 
 /**
- * @param transform                     Where the interface goes in the window.
+ * @param area                          Area to fill, in any units.
  * @param paintingSize                  Size of the painting in its pixels.
- * @return                              Where the painting goes in the window.
+ * @return                              Where the painting goes, in the middle of the area, in the units of the area.
  */
-[[nodiscard]] PaintingPlacement placePainting(const UiTransform &transform, Sizei paintingSize);
+[[nodiscard]] PaintingPlacement placePainting(const Recti &area, Sizei paintingSize);
 
 /**
  * @param placement                     Where the painting is.
- * @param area                          Part of the painting in its pixels.
- * @return                              Where the part is in window pixels.
+ * @param part                          Part of the painting in its pixels.
+ * @return                              Where the part is, in the units of the placement.
  */
-[[nodiscard]] Recti paintingPixels(const PaintingPlacement &placement, const Recti &area);
+[[nodiscard]] Recti placedPart(const PaintingPlacement &placement, const Recti &part);
 
 /**
- * @param transform                     Where the interface goes in the window.
- * @param placement                     Where the painting is.
- * @param area                          Part of the painting in its pixels.
- * @return                              Top left corner in interface units of a panel as many units big as the part is
- *                                      pixels, centered over the part and kept inside the interface.
+ * @param size                          Size of the interface in art pixels.
+ * @param paintingSize                  Size of the painting that fills it, in its pixels.
+ * @param part                          Part of the painting in its pixels.
+ * @return                              Top left corner of a panel as big as the part, centered over the part and kept
+ *                                      inside the interface, in art pixels. The painting can be scaled more than the
+ *                                      panel.
  */
-[[nodiscard]] Pointi panelOverPainting(const UiTransform &transform, const PaintingPlacement &placement, const Recti &area);
+[[nodiscard]] Pointi panelOverPainting(Sizei size, Sizei paintingSize, const Recti &part);

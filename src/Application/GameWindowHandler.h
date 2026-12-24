@@ -49,7 +49,7 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     /**
      * @param event                     Mouse event.
      * @return                          The event for the interface, at the crosshair with mouse look, see
-     *                                  `Io::Mouse::pixel()`.
+     *                                  `Io::Mouse::position()`.
      */
     [[nodiscard]] PlatformMouseEvent atCursor(const PlatformMouseEvent *event) const;
 

@@ -38,7 +38,7 @@ class PopupHost {
 /**
  * @param anchor                        Part of the screen that the popup keeps vanilla's distance from.
  * @return                              `PopupHost::popupOffset()` of `baseWindow()`, or zero for a window that isn't
- *                                      one.
+ *                                      one, in art pixels.
  */
 [[nodiscard]] Pointi GameUI_PopupOffset(PopupAnchor anchor = POPUP_ANCHOR_VIEW);
 

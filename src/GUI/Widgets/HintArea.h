@@ -11,8 +11,7 @@
 class HintArea : public Widget {
  public:
     /**
-     * @param size                      Size of the area. Vanilla areas were closed intervals, a unit larger than their
-     *                                  stated size.
+     * @param size                      Size of the area in art pixels.
      * @param hintFunction              Makes the text.
      */
     HintArea(Sizei size, std::function<std::string()> hintFunction);

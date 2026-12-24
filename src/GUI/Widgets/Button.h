@@ -189,11 +189,6 @@ class Button : public Widget {
         return _pressedTimer.isActive();
     }
 
-    /**
-     * @return                          `rect()` and the column and row after it, see `vanillaHitRect()`.
-     */
-    [[nodiscard]] virtual Recti hitRect() const override;
-
     virtual void paint(Renderer *renderer) override;
 
  protected:

@@ -42,5 +42,5 @@ void ParchmentBox::paint(Renderer *renderer) {
 void showMessageBox(const Recti &area, std::string text) {
     ParchmentBox box;
     box.setText(std::move(text), area.w);
-    box.showAt(Recti(placePopup(area).topLeft(), box.minSize()));
+    box.showAt(Recti(placePopup(area).topLeft(), box.artSize()));
 }

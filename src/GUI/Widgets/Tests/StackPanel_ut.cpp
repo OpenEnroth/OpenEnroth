@@ -71,7 +71,7 @@ UNIT_TEST(StackPanel, MouseUnderModalPage) {
     stack.addChild(&modal, STACK_FIT_CENTER);
     stack.setModal(&modal, true);
     gui.root()->addChild(&stack);
-    gui.layoutIfDirty({.size = {100, 100}});
+    gui.layoutIfDirty({100, 100});
 
     EXPECT_EQ(stack.widgetAt({50, 50}), &modal);
     EXPECT_EQ(stack.widgetAt({5, 5}), &stack);

@@ -9,7 +9,7 @@ class GraphicsImage;
 
 /**
  * Bar of a monster's hit points, with its end caps outside the widget. The bar is as long as the monster's full hit
- * points, from 25 to 200 units, and it's green, yellow or red by the share of them that the monster has left.
+ * points, from 25 to 200 art pixels, and it's green, yellow or red by the share of them that the monster has left.
  *
  * @offset 0x41AF52
  */

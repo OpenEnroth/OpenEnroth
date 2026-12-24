@@ -8,7 +8,7 @@
 class GraphicsImage;
 
 /**
- * Picture that fills the interface's area at whatever factor fits, see `placePainting()`.
+ * Picture that fills the widget's rectangle at whatever factor fits, see `placePainting()`.
  */
 class FullScreenPicture : public Widget {
  public:
@@ -19,7 +19,7 @@ class FullScreenPicture : public Widget {
     virtual ~FullScreenPicture() override;
 
     /**
-     * @return                          Where the picture goes in the frame being drawn.
+     * @return                          Where the picture goes in the window.
      */
     [[nodiscard]] PaintingPlacement placement() const;
 

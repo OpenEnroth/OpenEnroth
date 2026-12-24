@@ -35,7 +35,7 @@ bool MovieWindow::SkipArea::mousePressEvent(const PlatformMouseEvent *event) {
 }
 
 MovieWindow::MovieWindow(std::unique_ptr<IMovie> movie) :
-    GUIWindow(WINDOW_MOVIE, {0, 0}, render->GetRenderDimensions()), _movie(std::move(movie)) {
+    GUIWindow(WINDOW_MOVIE), _movie(std::move(movie)) {
     showAsRootPage();
     page()->addChild(&_skipArea, 0, 0);
     _skipArea.setFocus();
@@ -63,7 +63,7 @@ MovieWindow::~MovieWindow() {
 
 void MovieWindow::paint(Renderer *renderer) {
     if (GraphicsImage *frame = _movie->frame())
-        renderer->DrawPainting(frame, placePainting(gui()->uiTransform(), frame->size()).rect);
+        renderer->DrawPainting(frame, placePainting(page()->rect(), frame->size()).rect);
 }
 
 void MovieWindow::finish() {

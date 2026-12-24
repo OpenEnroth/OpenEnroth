@@ -3,6 +3,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Layout/ArtScale.h"
 #include "Engine/Objects/Item.h"
 
 #include "Utility/Ptr.h"
@@ -37,12 +38,12 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldIt
  * Draws an item as the inventory shows it: with its enchantment animation while it's being enchanted, red when it's
  * broken, and green when it's unidentified and marked.
  *
- * @param position                      Top left corner of the item's image, in units.
+ * @param art                           Where the item's image goes.
  * @param item                          The item.
  * @param texture                       Image of the item.
  * @param markUnidentified              Whether an unidentified item is drawn green.
  */
-void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);
+void drawInventoryItem(const ArtScale &art, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);
 
 /**
  * Starts the enchantment animation of an item, in place of one that still runs.

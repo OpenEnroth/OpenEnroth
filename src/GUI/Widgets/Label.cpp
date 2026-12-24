@@ -55,7 +55,8 @@ void Label::setTruncated(bool truncated) {
 }
 
 void Label::paint(Renderer *renderer) {
-    Recti area = rect();
+    ArtScale art = this->art();
+    Sizei area = artSize();
     std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
     if (textLines.empty())
         return;
@@ -64,7 +65,7 @@ void Label::paint(Renderer *renderer) {
         engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
 
     int lineHeight = _font->GetHeight() - _lineSpacing;
-    int y = area.y + (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;
+    int y = (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;
     Color color = _color;
     int cell = 0; // Vanilla's cell codes move the text, and a line starts in the cell where the last one moved it.
     for (std::string &line : textLines) {
@@ -73,7 +74,7 @@ void Label::paint(Renderer *renderer) {
             line.resize(_font->GetTextLenLimitedByWidth(line, area.w, lineWidth));
         }
         int width = _font->GetLineWidth(line);
-        int x = area.x;
+        int x = 0;
         if (_alignment == LABEL_ALIGN_CENTER) {
             x += (area.w - width) / 2;
         } else if (_alignment == LABEL_ALIGN_RIGHT) {
@@ -85,7 +86,7 @@ void Label::paint(Renderer *renderer) {
         while (!rest.empty()) {
             size_t code = rest.find_first_of("\t\r");
             std::string_view piece = rest.substr(0, code);
-            color = _font->drawLine(piece, {x, y}, color, _color, _shadowColor);
+            color = _font->drawLine(piece, art.translated({x, y}), color, _color, _shadowColor);
             if (code == std::string_view::npos || code + 4 > rest.size())
                 break;
             int offset = std::strtol(std::string(rest.substr(code + 1, 3)).c_str(), nullptr, 10);
@@ -93,9 +94,9 @@ void Label::paint(Renderer *renderer) {
             rest = rest.substr(code + 4);
             if (kind == '\t') { // Move to a cell, offset from the left edge.
                 cell = offset;
-                x = area.x + offset;
+                x = offset;
             } else { // Right-justify the rest of the line, offset from the right edge.
-                x = area.x + area.w - _font->GetLineWidth(rest) - offset;
+                x = area.w - _font->GetLineWidth(rest) - offset;
             }
         }
         y += lineHeight;
@@ -113,7 +114,10 @@ int Label::textHeight(int width) const {
 void Label::updateSize() {
     if (_wordWrap) {
         box()->setContentSizes({0, 0});
-        box()->setHeightForWidth([this](int width) { return textHeight(std::max(width, 1)); });
+        box()->setHeightForWidth([this](int width) {
+            ArtScale art{.factor = layoutBox()->scale()};
+            return art.edge(textHeight(std::max(art.toArt(Pointi(width, 0)).x, 1))); // The most of the art that fits.
+        });
         return;
     }
 

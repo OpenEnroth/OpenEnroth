@@ -171,7 +171,7 @@ UNIT_TEST(ListPanel, Mouse) {
         screen.list.addChild(&buttons[i], {0, 40 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
-    screen.gui.layoutIfDirty({.size = {640, 480}});
+    screen.gui.layoutIfDirty({640, 480});
 
     buttons[2].setActions({INPUT_ACTION_OPEN_QUESTS});
 
@@ -214,7 +214,7 @@ UNIT_TEST(ListPanel, ItemButtons) {
         screen.list.addChild(&buttons[i], {0, 10 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
-    screen.gui.layoutIfDirty({.size = {640, 480}});
+    screen.gui.layoutIfDirty({640, 480});
     auto indicesAt = [&] {
         std::vector<int> result;
         for (int y : {5, 15, 25, 35, 45})

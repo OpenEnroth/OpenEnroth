@@ -452,8 +452,8 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
         pAudioPlayer->playUISound(SOUND_chimes);
     });
 
-    // The art has a cell for each action's name and its key, 19 units high on a pitch of 21. A key's cell is its
-    // button, and the names sit 4 units inside their cells.
+    // The art has a cell for each action's name and its key, 19 pixels high on a pitch of 21. A key's cell is its
+    // button, and the names sit 4 pixels inside their cells.
     for (int i = 0; i < 2 * ROWS; i++) {
         int column = i / ROWS;
         int row = i % ROWS;
@@ -593,7 +593,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
                                  Toggle{&_tinting, "VideoOptions_Tinting", game_ui_menu_options_video_tinting, 316}}) {
         setUpMenuButton(toggle.button, toggle.id, INPUT_ACTION_INVALID, "");
         toggle.button->setFixedSize({214, 18});
-        toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a unit inside.
+        toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a pixel inside.
         view()->addChild(toggle.button, {11, toggle.y});
     }
     bindToggle(this, &_bloodSplats, engine->config->graphics.BloodSplats);
@@ -622,7 +622,7 @@ void GUIWindow_GameVideoOptions::updateWidgets() {
 }
 
 void GUIWindow_GameVideoOptions::updateGammaPreview() {
-    _gammaPreview.setImage(GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform())));
+    _gammaPreview.setImage(GraphicsImage::Create(render->MakeViewportScreenshot(155, 117)));
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
@@ -846,8 +846,7 @@ void GameUI_WritePointedObjectStatusString() {
     Pointi mousePos = mouse->position();
     pX = mousePos.x;
     pY = mousePos.y;
-    Sizei renDims = inputUiTransform().size;
-    if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
+    if (!gui()->root()->rect().contains(mousePos))
         return;
 
     if (std::string hint = gui()->hint(); !hint.empty()) {
@@ -860,7 +859,6 @@ void GameUI_WritePointedObjectStatusString() {
         Pointi legacyMouse = GameUI_LegacyPoint(mousePos); // The vanilla code below works in vanilla coordinates.
         pX = legacyMouse.x;
         pY = legacyMouse.y;
-        renDims = LEGACY_UI_SIZE;
     }
 
     if (current_screen_type == SCREEN_GAME) {
@@ -933,8 +931,8 @@ void GameUI_WritePointedObjectStatusString() {
             return;
         }
     } else if (current_screen_type == SCREEN_CHEST) {
-        if (pX <= (renDims.w - 1) * 0.73125 &&
-            pY <= (renDims.h - 1) * 0.73125) {  // if in chest area
+        if (pX <= (LEGACY_SCREEN_SIZE.w - 1) * 0.73125 &&
+            pY <= (LEGACY_SCREEN_SIZE.h - 1) * 0.73125) {  // if in chest area
             if (Chest::ChestUI_WritePointedObjectStatusString()) {
                 return;
             } else if (uLastPointedObjectID) {  // not found so reset
@@ -990,15 +988,12 @@ void GameUI_WritePointedObjectStatusString() {
 
         // else if inventory
 
-        for (GUIWindow *pWindow : lWindowList) {
-            // ?? if we get here nothing is curos over??
-            if (uLastPointedObjectID)  // not found so reset
-                engine->_statusBar->clearPermanent();
-            uLastPointedObjectID = Pid();
+        // ?? if we get here nothing is curos over??
+        if (uLastPointedObjectID)  // not found so reset
+            engine->_statusBar->clearPermanent();
+        uLastPointedObjectID = Pid();
+        return;
 
-            if (pWindow->frameRect.h == 480)
-                return; // A full-screen window covers the ones behind it.
-        }
         // The game never gets to this point even in the original. It's also
         // bugged(neither branch displays anything).
         // TODO(_) fix these and move them up before the window check loop.

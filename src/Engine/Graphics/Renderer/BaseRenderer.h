@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "Renderer.h"
-#include "UiTransform.h"
 
 #include "Utility/Ptr.h"
 
@@ -29,35 +28,18 @@ class BaseRenderer : public Renderer {
     virtual void MakeParticleBillboardAndPush(const Particle& p) override;
 
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) override;
-    virtual void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait_Sprite, int Y_Offset) override;
     virtual void DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) override;
     virtual void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() override;
 
     virtual bool Reinitialize(bool firstInit) override;
 
-    virtual Sizei GetRenderDimensions() override;
     virtual Sizei GetPresentDimensions() override;
 
-    virtual const UiTransform &uiTransform() const override;
-    virtual const UiTransform &presentedUiTransform() const override;
-    virtual void setUiTransform(const UiTransform &transform) override;
-
  protected:
-    /**
-     * Called when a frame is complete, right before it's swapped onto the screen. Its transform becomes the
-     * `presentedUiTransform()`, and the next frame starts with the vanilla layout.
-     */
-    void finishFrame();
-
     unsigned int NextBillboardIndex();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
 
  protected:
     Sizei outputPresent = {0, 0}; // Window size in pixels.
-    UiTransform _uiTransform;
-    UiTransform _presentedUiTransform; // Transform of the frame on screen.
-
- private:
-    void updateRenderDimensions();
 };

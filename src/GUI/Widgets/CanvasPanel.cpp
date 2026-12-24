@@ -36,5 +36,5 @@ void CanvasPanel::moveChild(Widget *child, Pointi position) {
 
 void CanvasPanel::paintBackground(Renderer *renderer) {
     if (_background)
-        renderer->DrawQuad2D(_background, rect().topLeft());
+        renderer->DrawQuad2D(_background, art().rect(Pointi(), _background->size()));
 }

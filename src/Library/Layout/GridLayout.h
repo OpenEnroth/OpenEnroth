@@ -50,8 +50,8 @@ class GridLayout : public LayoutBox {
      * limits and no stretch.
      *
      * @param row                       Row to set, zero or more.
-     * @param track                     Settings for the row. Its minimum raises the minimum that comes from the
-     *                                  children, its maximum lowers their maximum.
+     * @param track                     Settings for the row, in art pixels. Its minimum raises the minimum that comes
+     *                                  from the children, its maximum lowers their maximum.
      */
     void setRow(int row, const LayoutTrack &track);
     void setColumn(int column, const LayoutTrack &track);
@@ -65,7 +65,7 @@ class GridLayout : public LayoutBox {
     }
 
     /**
-     * @param spacing                   Space between two neighboring rows that take space, zero or more.
+     * @param spacing                   Space between two neighboring rows that take space, in art pixels, zero or more.
      */
     void setRowSpacing(int spacing);
     void setColumnSpacing(int spacing);
@@ -116,8 +116,8 @@ class GridLayout : public LayoutBox {
      * @param columns                   Placed columns when getting the rows, so that children with height for
      *                                  width report their height at the width of their cells. Null to use the
      *                                  minimum heights of the children.
-     * @return                          Limits and stretch of every track, as they follow from the settings and from
-     *                                  the visible children.
+     * @return                          Limits in screen pixels and stretch of every track, as they follow from the
+     *                                  settings and from the visible children.
      */
     [[nodiscard]] Tracks tracks(Axis axis, const Placement *columns) const;
 

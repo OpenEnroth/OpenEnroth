@@ -159,7 +159,7 @@ void GameWindowHandler::OnMouseRightClick(const PlatformMouseEvent *event) {
     if (pArcomageGame->isInProgress() || current_screen_type == SCREEN_VIDEO || current_screen_type == SCREEN_MAIN_MENU)
         return; // No popups there.
 
-    Sizei size = inputUiTransform().size;
+    Sizei size = render->GetPresentDimensions();
     if (position.x < 1 || position.y < 1 || position.x > size.w - 2 || position.y > size.h - 2) {
         back_to_game(); // Explicit cancel via edge of screen.
         return;
@@ -272,7 +272,7 @@ void GameWindowHandler::OnToggleWindowMode() {
 
 PlatformMouseEvent GameWindowHandler::atCursor(const PlatformMouseEvent *event) const {
     PlatformMouseEvent result = *event;
-    result.pos = mouse->pixel();
+    result.pos = mouse->position();
     return result;
 }
 
@@ -303,7 +303,7 @@ bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
 }
 
 bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
-    mouse->setPixel(event->pos);
+    mouse->setPosition(event->pos);
     if (!pArcomageGame->isInProgress())
         mouse->DoMouseLook(event->rel);
     PlatformMouseEvent move = atCursor(event);
@@ -312,7 +312,7 @@ bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
 }
 
 bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
-    mouse->setPixel(event->pos);
+    mouse->setPosition(event->pos);
     PlatformMouseEvent press = atCursor(event);
     if (event->button == BUTTON_LEFT) {
         OnMouseLeftClick(&press);
@@ -323,7 +323,7 @@ bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
 }
 
 bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
-    mouse->setPixel(event->pos);
+    mouse->setPosition(event->pos);
     PlatformMouseEvent release = atCursor(event);
     gui()->event(&release);
     if (event->button == BUTTON_RIGHT || (event->button == BUTTON_LEFT && !isHoldingMouseRightButton()))

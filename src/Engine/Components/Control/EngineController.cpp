@@ -71,21 +71,6 @@ class ThrowingTicker {
 };
 } // anonymous namespace
 
-/**
- * @param point                         Point in interface units.
- * @return                              Window pixel for a mouse event that finds the mouse at the point.
- */
-static Pointi windowPixel(Pointi point) {
-    return inputUiTransform().toPixel(point);
-}
-
-/**
- * @return                              Mouse position in the interface units that the next event finds it in.
- */
-static Pointi mousePosition() {
-    return mouse->position();
-}
-
 EngineController::EngineController(EngineControlStateHandle state): _state(std::move(state)) {}
 
 EngineController::~EngineController() = default;
@@ -144,7 +129,7 @@ void EngineController::pressButton(PlatformMouseButton button, Pointi point, boo
 }
 
 void EngineController::pressButton(PlatformMouseButton button, bool isDoubleClick) {
-    pressButton(button, mousePosition(), isDoubleClick);
+    pressButton(button, mouse->position(), isDoubleClick);
 }
 
 void EngineController::releaseButton(PlatformMouseButton button, int x, int y) {
@@ -156,7 +141,7 @@ void EngineController::releaseButton(PlatformMouseButton button, Pointi point) {
 }
 
 void EngineController::releaseButton(PlatformMouseButton button) {
-    releaseButton(button, mousePosition());
+    releaseButton(button, mouse->position());
 }
 
 void EngineController::moveMouse(int x, int y) {
@@ -165,7 +150,7 @@ void EngineController::moveMouse(int x, int y) {
     event->window = ::application->window();
     event->button = BUTTON_NONE;
     event->buttons = _heldButtons;
-    event->pos = windowPixel({ x, y });
+    event->pos = Pointi(x, y);
     event->isDoubleClick = false;
     postEvent(std::move(event));
 }
@@ -207,7 +192,7 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             pressKey(key);
-    pressAndReleaseButton(button, mousePosition());
+    pressAndReleaseButton(button, mouse->position());
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             releaseKey(key);
@@ -519,7 +504,7 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
         _heldButtons &= ~PlatformMouseButtons(button);
     }
     event->buttons = _heldButtons;
-    event->pos = windowPixel({ x, y });
+    event->pos = Pointi(x, y);
     event->isDoubleClick = isDoubleClick;
     postEvent(std::move(event));
 }

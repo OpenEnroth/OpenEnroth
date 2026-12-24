@@ -7,6 +7,7 @@
 
 #include "Library/Color/Color.h"
 #include "Library/Geometry/Point.h"
+#include "Library/Layout/ArtScale.h"
 #include "Library/LodFormats/LodFont.h"
 
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -40,8 +41,8 @@ class GUIFont {
     /**
      * @param width                     Width of the rect to position the text in.
      * @param str                       Text to position.
-     * @return                          X-offset for a call to `DrawTextLine` to make the text aligned, or 0 if the
-     *                                  text overflows.
+     * @return                          X-offset for a call to `drawLine()` to make the text aligned, or 0 if the text
+     *                                  overflows.
      */
     int AlignText_Center(int width, std::string_view str);
 
@@ -78,33 +79,19 @@ class GUIFont {
     std::string GetPageText(std::string_view str, Sizei pageSize, int x, int page);
 
     /**
-     * Draws a single line of text. If provided text has more than a single line, only the 1st line is drawn.
-     *
-     * @param text                      Input line of text.
-     * @param startColor                Color that the text should be started to be drawn with - this allows feeding
-     *                                  in the color returned from the previous call to maintain correct color when
-     *                                  the text is split into multiple lines.
-     * @param defaultColor              The color that the text should return to on hitting a default color tag.
-     * @param position                  Position to draw the text line at.
-     * @return                          Color that was used to draw text at the end of the line.
-     */
-    Color DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position);
-
-    /**
      * Draws one line of text. Color tags are followed, tabs and right-justify markers are skipped, and the line ends at
      * a line feed.
      *
      * @param text                      Line of text.
-     * @param position                  Top left corner of the line, in interface units.
+     * @param art                       Where the line goes, with its top left corner at the origin.
      * @param startColor                Color of the text up to the first color tag.
      * @param defaultColor              Color a default color tag switches to.
      * @param shadowColor               Color of the shadow.
-     * @param pixelOffset               How far to move the line from `position`, in window pixels.
      * @return                          Color of the text at the end of the line.
      */
-    Color drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor, Pointi pixelOffset = {});
+    Color drawLine(std::string_view text, const ArtScale &art, Color startColor, Color defaultColor, Color shadowColor);
 
-    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
+    void DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
 
     std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
 
@@ -126,11 +113,11 @@ class GUIFont {
      * Draws a glyph.
      *
      * @param c                         Character to draw.
-     * @param position                  Top left corner of the glyph in vanilla metrics, in interface units.
+     * @param art                       Where the text goes.
+     * @param position                  Top left corner of the glyph in the text.
      * @param colors                    Colors of the text and of its shadow.
-     * @param pixelOffset               How far to move the glyph from `position`, in window pixels.
      */
-    void drawGlyph(char c, Pointi position, const TextColors &colors, Pointi pixelOffset);
+    void drawGlyph(char c, const ArtScale &art, Pointi position, const TextColors &colors);
 
  private:
     std::string _name;

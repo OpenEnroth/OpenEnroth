@@ -7,7 +7,7 @@
 
 #include "Core/Time/Duration.h"
 
-#include "Library/Geometry/Point.h"
+#include "Library/Layout/ArtScale.h"
 
 class GraphicsImage;
 
@@ -33,9 +33,9 @@ class TurnBasedOverlay {
     /**
      * @offset 0x00441964
      *
-     * @param position                  Top left corner of the icon, in interface units. Vanilla has it at (394, 288).
+     * @param art                       Where the icon goes. Vanilla has it at (394, 288).
      */
-    void draw(Pointi position);
+    void draw(const ArtScale &art);
 
  private:
     const std::shared_ptr<GraphicsImage> &currentIcon() const;

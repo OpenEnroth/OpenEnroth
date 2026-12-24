@@ -18,7 +18,7 @@ class HudPanel : public CanvasPanel {
     }
 
     /**
-     * @return                          How far the panel is from its vanilla place.
+     * @return                          How far the panel is from its vanilla place, in art pixels.
      */
     [[nodiscard]] Pointi offset() const;
 

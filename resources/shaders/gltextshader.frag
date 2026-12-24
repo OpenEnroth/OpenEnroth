@@ -8,7 +8,8 @@ out vec4 FragColour;
 uniform sampler2D texture0;
 
 void main() {
-    // Texture channels hold per-channel color weights summing to 1, so this multiplication blends the four
-    // per-channel colors passed in the columns of the colours matrix.
-    FragColour = colours * texture(texture0, texuv);
+    // Alpha is what the glyph covers, and red, green and blue are the weights of the first three colors in it. What they
+    // leave is the weight of the fourth.
+    vec4 texel = texture(texture0, texuv);
+    FragColour = colours * vec4(texel.rgb, texel.a - texel.r - texel.g - texel.b);
 }

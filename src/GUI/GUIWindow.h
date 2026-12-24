@@ -58,10 +58,8 @@ class GUIWindow : public SignalEndpoint {
  public:
     /**
      * @param windowType                Type of the window.
-     * @param position                  Vanilla's position of the window.
-     * @param dimensions                Vanilla's size of the window.
      */
-    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions);
+    explicit GUIWindow(WindowType windowType);
     virtual ~GUIWindow() override;
 
     /**
@@ -81,14 +79,6 @@ class GUIWindow : public SignalEndpoint {
      */
     [[nodiscard]] bool hasPage() const {
         return _page.parent();
-    }
-
-    /**
-     * @return                          Whether the interface is laid out at whole scales only, while the window fills
-     *                                  it.
-     */
-    [[nodiscard]] virtual bool scalesInWholeSteps() const {
-        return false;
     }
 
     /**
@@ -126,9 +116,8 @@ class GUIWindow : public SignalEndpoint {
     virtual void escape() {}
 
     static void InitializeGUI();
-    static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
+    static void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
-    Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
 
  protected:

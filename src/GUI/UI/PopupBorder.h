@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Library/Geometry/Rect.h"
+#include "Library/Geometry/Size.h"
+#include "Library/Layout/ArtScale.h"
 
 /**
  * Which edges of a popup border are drawn.
@@ -12,10 +13,11 @@ enum class PopupBorderEdges {
 using enum PopupBorderEdges;
 
 /**
- * Draws the stone border of popups in the party's skin around the inside of a rectangle. Its stone is 7 units thick
- * on every side.
+ * Draws the stone border of popups in the party's skin around the inside of a rectangle. Its stone is 7 art pixels
+ * thick on every side.
  *
- * @param area                          Rectangle in units.
+ * @param art                           Where the rectangle goes.
+ * @param size                          Size of the rectangle in art pixels.
  * @param edges                         Which edges to draw.
  */
-void drawPopupBorder(const Recti &area, PopupBorderEdges edges);
+void drawPopupBorder(const ArtScale &art, Sizei size, PopupBorderEdges edges);

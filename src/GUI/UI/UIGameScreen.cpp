@@ -59,9 +59,12 @@
 
 #include "Utility/IndexedArray.h"
 
+static constexpr int MINIMAP_HEIGHT = 130; // Of the minimap's panel in vanilla's column, without extra courses of stones.
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
 static constexpr Color VIEW_DIMMING(0, 0, 0, 166); // Darkens what the 3D view shows behind a window.
+static constexpr float VIEW_BLUR = 10.0f; // Sigma of the blur of what the 3D view shows behind a window.
+static constexpr Marginsi VIEW_MARGINS = {8, 8, 172, 128}; // The strips, the right column and the band around the 3D view.
 
 static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> columnTabletNames = {
     {PartyAlignment_Good, "evt02-b"},
@@ -124,23 +127,18 @@ static RgbaImage flagstones(int height) {
 }
 
 /**
- * @param size                          Size of the right column.
- * @param tablet                        Whether the frame's window reaches down to the column's bottom panel, for a
- *                                      dialogue tablet. Otherwise flagstones fill what vanilla's column doesn't have.
+ * @param size                          Size of the right column above its bottom panel.
+ * @param tablet                        Whether the frame's window fills it, for a dialogue tablet. Otherwise flagstones
+ *                                      fill what vanilla's column doesn't have.
  * @return                              The paperdoll's frame for the column, with a transparent window.
  */
 static RgbaImage composeColumnFrame(Sizei size, bool tablet) {
-    RgbaImageView frame = game_ui_right_panel_frame->rgba();
+    RgbaImage frame = cropImage(game_ui_right_panel_frame->rgba(), {0, 0, 172, 352});
+    if (tablet || size.h <= frame.height())
+        return growHeight(frame, size.h, 16);
     RgbaImage result = RgbaImage::solid(Color(), size);
-    int gap = size.h - 480;
-    if (tablet && gap > 0) {
-        pasteImage(&result, growHeight(cropImage(frame, {0, 0, 172, 352}), 352 + gap, 16), {0, 0});
-    } else {
-        pasteImage(&result, cropImage(frame, {0, 0, 172, 352}), {0, 0});
-        if (gap > 0)
-            pasteImage(&result, flagstones(gap), {0, 352});
-    }
-    pasteImage(&result, cropImage(frame, {0, 352, 172, 128}), {0, size.h - 128});
+    pasteImage(&result, frame, {0, 0});
+    pasteImage(&result, flagstones(size.h - frame.height()), {0, frame.height()});
     return result;
 }
 
@@ -263,8 +261,8 @@ static void cycleActiveCharacter() {
 }
 
 GameScreen::GameScreen() :
-    GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()),
-    _minimap({468, 0, 172, 130}),
+    GUIWindow(WINDOW_GAME_UI),
+    _minimap({468, 0, 172, MINIMAP_HEIGHT}),
     _dateTime({139, 117}, dateTimeText),
     _info({468, 130, 172, 184}),
     _lower({468, 314, 172, 166}),
@@ -280,9 +278,13 @@ GameScreen::GameScreen() :
     _band.setComposer([this](Sizei size) { return composeBand(size); });
     _band.setMinSize({468, 128});
     _band.setMaxSize({MAX_LAYOUT_SIZE, 128});
-    _columnArt.setComposer([this](Sizei size) { return composeRightColumn(size); });
-    _columnArt.setMinSize({172, 480});
-    _columnArt.setMaxSize({172, MAX_LAYOUT_SIZE});
+    _minimapArt.setComposer([](Sizei size) {
+        RgbaImage grown = growMinimapArea(cropImage(game_ui_rightframe->rgba(), {0, 0, 172, 148}), (size.h - MINIMAP_HEIGHT) / COURSE_HEIGHT);
+        return cropImage(grown, Recti(Pointi(), size));
+    });
+    _infoArt.setComposer([](Sizei) { return cropImage(game_ui_rightframe->rgba(), {0, 130, 172, 184}); });
+    _stones.setComposer([](Sizei size) { return flagstones(size.h); });
+    _lowerArt.setComposer([](Sizei) { return cropImage(game_ui_rightframe->rgba(), {0, 314, 172, 166}); });
 
     // The minimap and the compass under the frame, which reaches into the info panel, with torchlight and wizard eye
     // in the frame's top corners.
@@ -403,13 +405,15 @@ GameScreen::GameScreen() :
 
     _bandGrid.addChild(&_band, 0, 0, 1, 3);
     _bandGrid.addChild(&_bandPanel, 0, 1);
-    _bandGrid.grid()->setColumn(0, {.stretch = 1});
     _bandGrid.grid()->setColumn(2, {.stretch = 1});
 
     // The minimap at the top, the bookshelf at the bottom, flagstones between the info panel and the bookshelf. The
     // minimap's frame reaches into the info panel, and is drawn under it.
     _lowerSlot.addChild(&_lower);
-    _column.addChild(&_columnArt, 0, 0, 4, 1);
+    _column.addChild(&_minimapArt, 0, 0);
+    _column.addChild(&_infoArt, 1, 0);
+    _column.addChild(&_stones, 2, 0);
+    _column.addChild(&_lowerArt, 3, 0);
     _column.addChild(&_minimap, 0, 0);
     _column.addChild(&_info, 1, 0);
     _column.addChild(&_lowerSlot, 3, 0);
@@ -476,7 +480,8 @@ void GameScreen::updateWidgets() {
 void GameScreen::paint(Renderer *renderer) {
     if (_rightPanel != game_ui_rightframe.get()) {
         _rightPanel = game_ui_rightframe.get();
-        _columnArt.recompose();
+        for (ComposedPicture *picture : {&_minimapArt, &_infoArt, &_lowerArt})
+            picture->recompose();
     }
 }
 
@@ -489,7 +494,7 @@ void GameScreen::escape() {
 }
 
 void GameScreen::applySkin() {
-    for (ComposedPicture *picture : {&_topStrip, &_leftStrip, &_band, &_columnArt, &_minimapFrame})
+    for (ComposedPicture *picture : {&_topStrip, &_leftStrip, &_band, &_minimapArt, &_infoArt, &_stones, &_lowerArt, &_minimapFrame})
         picture->recompose();
     _counters.applySkin();
 
@@ -525,18 +530,18 @@ std::vector<Widget *> GameScreen::inactiveWidgets(CharacterInput characters, Hir
 std::optional<int> GameScreen::characterAt(Pointi point) const {
     if (!_bandPanel.isVisible() || !_bandPanel.rect().contains(point))
         return std::nullopt;
-    return (point.x - _bandPanel.rect().x) / 118;
+    return _bandPanel.art().toArt(point).x / 118;
 }
 
 bool GameScreen::isOverBuffIcons(Pointi point) const {
-    return _info.isVisible() && Recti(_info.rect().topLeft() + Pointi(8, 110), Sizei(161, 61)).contains(point);
+    return _info.isVisible() && _info.art().rect(Recti(8, 110, 161, 61)).contains(point);
 }
 
 std::optional<int> GameScreen::hirelingAt(Pointi point) const {
     if (!_info.isVisible())
         return std::nullopt;
     for (int i = 0; i < 2; i++)
-        if (_hirelings[i].hitRect().contains(point))
+        if (_hirelings[i].rect().contains(point))
             return i;
     return std::nullopt;
 }
@@ -544,32 +549,32 @@ std::optional<int> GameScreen::hirelingAt(Pointi point) const {
 std::optional<std::string> GameScreen::minimapHintAt(Pointi point) const {
     if (!_minimap.isVisible() || !_minimap.rect().contains(point))
         return std::nullopt;
-    return _minimapView.hintAt(point - _minimapView.rect().topLeft());
+    return _minimapView.hintAt(point);
 }
 
 Pointi GameScreen::legacyPoint(Pointi point) const {
-    if (page()->rect().size() == LEGACY_UI_SIZE)
-        return point; // Everything is where vanilla has it.
+    if (page()->artSize() == LEGACY_SCREEN_SIZE)
+        return page()->art().toArt(point); // Everything is where vanilla has it.
 
     for (const LegacyRegion &region : legacyRegions())
-        if (region.rect.contains(point))
-            return point - region.rect.topLeft() + region.legacyRect.topLeft();
+        if (region.art.rect(Pointi(), region.legacyRect.size()).contains(point))
+            return region.art.toArt(point) + region.legacyRect.topLeft();
     return Pointi(-1, -1);
 }
 
 Pointi GameScreen::popupOffset(PopupAnchor anchor) const {
     std::vector<GameScreenOverlay *> overlays = this->overlays();
     auto pos = std::ranges::find_if(overlays, &GameScreenOverlay::hasView);
-    Recti frame = pos != overlays.end() ? (*pos)->viewPanelRect() : _viewport.rect();
+    const Widget *frame = pos != overlays.end() ? (*pos)->viewPanel() : &_viewport;
     Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
-    int x = frame.center().x - legacy.center().x;
+    int x = page()->art().toArt(frame->rect().center()).x - legacy.center().x;
     if (anchor == POPUP_ANCHOR_PORTRAITS)
         return Pointi(x, _bandPanel.offset().y);
     if (anchor == POPUP_ANCHOR_PARTY_INFO)
         return Pointi(x, _info.offset().y);
     if (anchor == POPUP_ANCHOR_MINIMAP)
-        return Pointi(_minimap.offset().x, _minimap.offset().y + _minimap.rect().h - _minimap.legacyRect().h);
-    return Pointi(x, frame.y - legacy.y);
+        return Pointi(_minimap.offset().x, _minimap.offset().y + _minimap.artSize().h - _minimap.legacyRect().h);
+    return Pointi(x, page()->art().toArt(frame->rect().topLeft()).y - legacy.y);
 }
 
 bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
@@ -618,39 +623,44 @@ void GameScreen::prepareLayout(Sizei size) {
     auto *overlay = dynamic_cast<GameScreenOverlay *>(activeWindow());
     _status.setVisible(!overlay || overlay->showsStatusText());
 
-    _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
-
-    Recti viewRect(8, 8, size.w - 8 - 172, size.h - 8 - 128); // What the strips, the right column and the band leave.
+    Sizei viewSize(size.w - VIEW_MARGINS.left - VIEW_MARGINS.right, size.h - VIEW_MARGINS.top - VIEW_MARGINS.bottom);
     for (GameScreenOverlay *overlay : overlays) {
-        overlay->prepareLayout(viewRect, size);
+        overlay->prepareLayout(viewSize, size.h - 128);
         if (overlay->place() == OVERLAY_ON_VIEW)
             _viewSlot.setOpaque(overlay->page(), overlay->coversWorld());
     }
 
-    int growth = COURSE_HEIGHT * _courses;
-    _minimap.setFixedSize({172, 130 + growth});
+    int bandOffset = std::max(0, size.w - 172 - 468) / 8 * 4; // A multiple of 4 is a whole number of pixels at any scale.
+    _bandGrid.grid()->setColumn(0, {.minSize = bandOffset, .maxSize = bandOffset});
+    if (_bandOffset != bandOffset) {
+        _bandOffset = bandOffset;
+        _band.recompose();
+    }
+
+    int courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
+    int growth = COURSE_HEIGHT * courses;
+    _minimap.setFixedSize({172, MINIMAP_HEIGHT + growth});
     _dateTime.setFixedSize({139, 117 + growth});
     _minimapView.setFixedSize({137, 117 + growth});
     _compass.setFixedSize({26, game_ui_minimap_compass ? game_ui_minimap_compass->height() : 0});
     _minimap.moveChild(&_compass, {73, 136 + growth});
     _minimapFrame.setFixedSize({game_ui_minimap_frame ? game_ui_minimap_frame->width() : 0, 148 + growth});
-    _minimapIcons.setFixedSize({172, 130 + growth});
+    _minimapIcons.setFixedSize({172, MINIMAP_HEIGHT + growth});
 }
 
 std::vector<GameScreen::LegacyRegion> GameScreen::legacyRegions() const {
     std::vector<LegacyRegion> result;
     for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
         if (panel->isVisible())
-            result.push_back({panel->legacyRect(), Recti(panel->rect().topLeft(), panel->legacyRect().size())});
+            result.push_back({panel->legacyRect(), panel->art()});
     for (const GameScreenOverlay *overlay : overlays()) { // The first region that holds a point wins.
-        if (overlay->hasView()) {
-            Recti rect = overlay->viewPanelRect();
-            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), rect.size()), rect});
-        }
+        if (overlay->hasView())
+            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), overlay->viewPanel()->artSize()), overlay->viewPanel()->art()});
         if (const Widget *column = overlay->shownColumn()) {
-            Recti rect = column->rect();
-            result.push_back({Recti(468, 0, 172, 352), Recti(rect.x, rect.y, 172, 352)});
-            result.push_back({Recti(468, 352, 172, 128), Recti(rect.x, rect.y + rect.h - 128, 172, 128)});
+            result.push_back({Recti(468, 0, 172, 352), column->art()});
+            ArtScale bottom = column->art();
+            bottom.origin.y = column->rect().bottomRight().y - bottom.edge(128);
+            result.push_back({Recti(468, 352, 172, 128), bottom});
         }
     }
     return result;
@@ -670,10 +680,10 @@ RgbaImage GameScreen::composeBand(Sizei size) const {
     if (size.w == base.width())
         return base;
 
-    int dx = _bandPanel.offset().x;
+    int dx = _bandOffset;
 
     // Plain slab from the clean columns between the portraits, then bays where more portraits would be on the
-    // 115 unit pitch, then the portraits themselves.
+    // 115 pixel pitch, then the portraits themselves.
     std::array plain = {cropImage(base, {108, 0, 28, 128}), cropImage(base, {223, 0, 26, 128}), cropImage(base, {337, 0, 26, 128})};
     std::array<RgbaImageView, 3> plainViews = {plain[0], plain[1], plain[2]};
     RgbaImage result = crossfadeTile(plainViews, size.w, 8);
@@ -697,21 +707,6 @@ RgbaImage GameScreen::composeBand(Sizei size) const {
         pasteImage(&result, i % 2 ? mirrored : ledge, {x, 0});
     pasteImage(&result, cropImage(base, {0, 0, 10, 23}), {0, 0});
     pasteImage(&result, cropImage(base, {458, 0, 10, 23}), {size.w - 10, 0});
-    return result;
-}
-
-RgbaImage GameScreen::composeRightColumn(Sizei size) const {
-    RgbaImageView panel = game_ui_rightframe->rgba();
-    int gap = size.h - 480 - COURSE_HEIGHT * _courses;
-    if (_courses == 0 && gap == 0)
-        return RgbaImage::copy(panel.pixels().data(), panel.size());
-
-    RgbaImage result = RgbaImage::solid(Color(), size);
-    pasteImage(&result, growMinimapArea(cropImage(panel, {0, 0, 172, 148}), _courses), {0, 0});
-    pasteImage(&result, cropImage(panel, {0, 148, 172, 166}), {0, 148 + COURSE_HEIGHT * _courses});
-    if (gap > 0)
-        pasteImage(&result, flagstones(gap), {0, 314 + COURSE_HEIGHT * _courses});
-    pasteImage(&result, cropImage(panel, {0, 314, 172, 166}), {0, size.h - 166});
     return result;
 }
 
@@ -821,7 +816,7 @@ void GameScreen::openGameMenu() {
 }
 
 GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :
-    GUIWindow(type, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(type) {
     gameScreen()->viewSlot()->addChild(page());
     gameScreen()->viewSlot()->setModal(page(), true);
     _mouseBlock.emplace(gameScreen()->inactiveWidgets(characters, hirelings));
@@ -829,7 +824,7 @@ GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters,
 }
 
 GameScreenOverlay::GameScreenOverlay(WindowType type, OverlayPlace place) :
-    GUIWindow(type, {0, 0}, render->GetRenderDimensions()), _place(place) {
+    GUIWindow(type), _place(place) {
     assert(place != OVERLAY_ON_VIEW);
     if (place == OVERLAY_ALONE) {
         showAsRootPage();
@@ -837,6 +832,7 @@ GameScreenOverlay::GameScreenOverlay(WindowType type, OverlayPlace place) :
     } else {
         gui()->root()->addChild(page());
         gui()->root()->setModal(page(), true);
+        page()->grid()->setMargins(VIEW_MARGINS);
         setUpPage();
     }
 }
@@ -862,38 +858,32 @@ void GameScreenOverlay::paint(Renderer *renderer) {
     auto below = std::next(std::ranges::find(overlays, this));
     if (std::any_of(below, overlays.end(), [](const GameScreenOverlay *overlay) { return overlay->hasView(); }))
         return;
-    if (_view.minSize() == _viewRect.size())
-        return; // Nothing shows around the panel.
+    if (_fillsView)
+        return;
 
+    Recti view = _viewStack.rect();
     if (GraphicsImage *backdrop = viewBackdrop()) {
-        Recti pixels = gui()->uiTransform().toPixels(_viewRect);
-        renderer->DrawPainting(backdrop, pixels, centeredCrop(backdrop->size(), pixels.size()));
+        renderer->DrawPainting(backdrop, view, centeredCrop(backdrop->size(), view.size()));
     } else if (_hidesWorld) {
-        renderer->FillRect(_viewRect, Color(0, 0, 0));
+        renderer->FillRect(view, Color(0, 0, 0));
         return;
     }
-    renderer->blurRect(_viewRect);
-    renderer->FillRect(_viewRect, VIEW_DIMMING);
+    renderer->blurRect(view, VIEW_BLUR * _viewStack.art().factor);
+    renderer->FillRect(view, VIEW_DIMMING);
 }
 
-void GameScreenOverlay::prepareLayout(const Recti &viewRect, Sizei size) {
-    _viewRect = viewRect;
-    if (_place == OVERLAY_ON_GAME_SCREEN)
-        page()->grid()->setMargins(Marginsi(viewRect.x, viewRect.y, size.w - viewRect.x - viewRect.w, size.h - viewRect.y - viewRect.h));
-
+void GameScreenOverlay::prepareLayout(Sizei viewSize, int columnHeight) {
     if (hasView()) {
-        fitView(viewRect.size());
-        Sizei panelSize = _view.minSize();
-        _viewFrame.fit(_viewFrameStyle, panelSize, viewRect.size());
-        _coversWorld = _hidesWorld || (panelSize.w >= viewRect.w && panelSize.h >= viewRect.h);
+        fitView(viewSize);
+        Sizei panelSize = _view.artSize();
+        _viewFrame.fit(_viewFrameStyle, panelSize, viewSize);
+        _fillsView = panelSize.w >= viewSize.w && panelSize.h >= viewSize.h;
+        _coversWorld = _hidesWorld || _fillsView;
     } else {
-        _viewFrame.fit(VIEW_FRAME_NONE, {}, viewRect.size());
+        _viewFrame.fit(VIEW_FRAME_NONE, {}, viewSize);
     }
 
-    int columnHeight = size.h - 128; // Above its bottom panel.
-    _columnTop.setFixedSize({172, columnHeight});
-    _columnWindow.setFixedSize({172, columnHeight});
-    _tablet.setFixedSize({161, columnHeight + 2}); // Vanilla's tablet is two units taller than the column's window.
+    _tablet.setFixedSize({161, columnHeight + 2}); // Vanilla's tablet is two pixels taller than the column's window.
     if (_columnBody.parent())
         _columnTop.moveChild(&_columnBody, {0, std::max(0, (columnHeight - 352) / 2)});
 }
@@ -945,7 +935,13 @@ void GameScreenOverlay::addColumn() {
         return;
     for (CanvasPanel *panel : {&_columnWindow, &_columnTop, &_columnBody, &_columnBottom})
         panel->setBackgroundTransparentForMouseEvents(true);
-    _columnFrame.setTransparentForMouseEvents(true);
+    for (CanvasPanel *panel : {&_columnWindow, &_columnTop}) {
+        panel->setMinSize({172, 352});
+        panel->setMaxSize({172, MAX_LAYOUT_SIZE});
+    }
+    for (ComposedPicture *picture : {&_columnFrame, &_columnBottomFrame})
+        picture->setTransparentForMouseEvents(true);
+    _columnBottomFrame.setComposer([](Sizei) { return cropImage(game_ui_right_panel_frame->rgba(), {0, 352, 172, 128}); });
     _columnFrame.setComposer([this](Sizei size) { return composeColumnFrame(size, _tablet.parent()); });
     _columnBody.setFixedSize({172, 352});
     _columnTop.addChild(&_columnBody, {0, 0});
@@ -954,7 +950,8 @@ void GameScreenOverlay::addColumn() {
     _columnBottom.addChild(&_counters, {0, 29});
 
     _column.addChild(&_columnWindow, 0, 0);
-    _column.addChild(&_columnFrame, 0, 0, 2, 1);
+    _column.addChild(&_columnFrame, 0, 0);
+    _column.addChild(&_columnBottomFrame, 1, 0);
     _column.addChild(&_minimapIcons, 0, 0);
     _column.addChild(&_columnTop, 0, 0);
     _column.addChild(&_columnBottom, 1, 0);

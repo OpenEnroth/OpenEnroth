@@ -81,5 +81,5 @@ void GUIWindow_Chest::fitView(Sizei viewSize) {
     if (!_inventory.isVisible())
         return;
     _inventory.setTrimmed(viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    view()->setFixedSize(_inventory.minSize());
+    view()->setFixedSize(_inventory.artSize());
 }

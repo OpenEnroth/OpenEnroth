@@ -34,8 +34,8 @@ bool ScrollBar::mousePressEvent(const PlatformMouseEvent *event) {
 bool ScrollBar::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (!_grabOffset || _thumbTravel <= 0)
         return AbstractSlider::mouseMoveEvent(event);
-    int top = event->pos.y - *_grabOffset - trackRect().y - _thumbOffset.y;
-    editValue(static_cast<int>(std::lround(static_cast<double>(top) * maximum() / _thumbTravel)));
+    int top = event->pos.y - *_grabOffset - firstThumbRect().y;
+    editValue(static_cast<int>(std::lround(static_cast<double>(top) * maximum() / art().edge(_thumbTravel))));
     return true;
 }
 
@@ -52,12 +52,18 @@ bool ScrollBar::wheelEvent(const PlatformWheelEvent *event) {
 
 void ScrollBar::paintThumb(Renderer *renderer) {
     if (_thumb)
-        renderer->DrawQuad2D(_thumb, thumbRect().topLeft());
+        renderer->DrawQuad2D(_thumb, thumbRect());
+}
+
+Recti ScrollBar::firstThumbRect() const {
+    return art().rect(track().topLeft() + _thumbOffset, _thumb->size());
 }
 
 Recti ScrollBar::thumbRect() const {
     if (!_thumb)
         return {};
-    int y = maximum() > 0 ? value() * _thumbTravel / maximum() : 0;
-    return Recti(trackRect().topLeft() + _thumbOffset + Pointi(0, y), _thumb->size());
+    Recti result = firstThumbRect();
+    if (maximum() > 0)
+        result.y += value() * art().edge(_thumbTravel) / maximum();
+    return result;
 }

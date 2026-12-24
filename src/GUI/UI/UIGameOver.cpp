@@ -52,7 +52,7 @@ static void returnToHarmondale() {
 }
 
 GUIWindow_GameOver::GUIWindow_GameOver() :
-    GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_GAME_OVER) {
     showAsRootPage();
     takeEscape();
     gameTimer->setPaused(true);
@@ -76,11 +76,9 @@ GUIWindow_GameOver::GUIWindow_GameOver() :
     page()->addChild(&_canvas, 0, 0);
     page()->addChild(&_advanceButton, 0, 0);
     gui()->aboutToLayOut().connect(this, [this](Sizei size) {
-        const UiTransform &transform = gui()->uiTransform();
-        PaintingPlacement placement = placePainting(transform, _art->size());
         _canvas.setFixedSize(size);
-        _canvas.moveChild(&_text, panelOverPainting(transform, placement, Recti(TEXT_POSITION, _text.minSize())));
-        _canvas.moveChild(&_box, panelOverPainting(transform, placement, Recti(BOX_POSITION, _box.minSize())));
+        _canvas.moveChild(&_text, panelOverPainting(size, _art->size(), Recti(TEXT_POSITION, _text.artSize())));
+        _canvas.moveChild(&_box, panelOverPainting(size, _art->size(), Recti(BOX_POSITION, _box.artSize())));
     });
 }
 
@@ -92,7 +90,7 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
 }
 
 void GUIWindow_GameOver::paint(Renderer *renderer) {
-    renderer->DrawPainting(_art.get(), placePainting(gui()->uiTransform(), _art->size()).rect);
+    renderer->DrawPainting(_art.get(), placePainting(page()->rect(), _art->size()).rect);
 }
 
 void GUIWindow_GameOver::escape() {
@@ -111,27 +109,23 @@ void GUIWindow_GameOver::advance() {
 }
 
 void GUIWindow_GameOver::saveCertificate() {
-    UiTransform transform = render->uiTransform();
-    UiTransform capture = legacyUiTransform(render->GetPresentDimensions());
-    if (capture.scale > 1.0f)
-        capture = UiTransform{1.0f, Pointi(0, 0), LEGACY_UI_SIZE}; // MM7_Win.Pcx is 640x480, one pixel per unit.
-    render->Present();
-    render->setUiTransform(capture); // After presenting, which sets the transform of the next frame.
+    Sizei window = render->GetPresentDimensions();
+    ArtScale art; // MM7_Win.Pcx has the art as it is, so it's drawn that way, or smaller in a window too small for that.
+    art.factor = std::min({1.0f, static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h});
     render->BeginScene2D();
-    render->DrawQuad2D(_art, {0, 0});
-    _text.layoutBox()->layout(Recti(TEXT_POSITION, _text.minSize()));
+    render->DrawQuad2D(_art, art.rect(Pointi(), LEGACY_SCREEN_SIZE));
+    _text.layoutBox()->setScale(art.factor);
+    _text.layoutBox()->layout(Recti(art.point(TEXT_POSITION), _text.minSize()));
     _text.paint(render);
     render->flush2D();
 
-    // One pixel per interface unit, whatever the window size.
-    RgbaImage window = render->MakeFullScreenshot();
-    RgbaImage pixels = RgbaImage::uninitialized(LEGACY_UI_SIZE);
+    RgbaImage screenshot = render->MakeFullScreenshot();
+    RgbaImage pixels = RgbaImage::uninitialized(LEGACY_SCREEN_SIZE);
     for (int y = 0; y < pixels.height(); y++) {
         for (int x = 0; x < pixels.width(); x++) {
-            Pointi pixel = render->uiTransform().toPixel({x, y});
-            pixels[y][x] = window[std::clamp(pixel.y, 0, window.height() - 1)][std::clamp(pixel.x, 0, window.width() - 1)];
+            Pointi pixel = art.point({x, y});
+            pixels[y][x] = screenshot[std::min(pixel.y, screenshot.height() - 1)][std::min(pixel.x, screenshot.width() - 1)];
         }
     }
     ufs->write("MM7_Win.Pcx", pcx::encode(pixels));
-    render->setUiTransform(transform);
 }

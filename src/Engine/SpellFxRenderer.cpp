@@ -1300,7 +1300,7 @@ void SpellFxRenderer::resetPlayerBuffAnims() {
 }
 
 //----- (004A902A) --------------------------------------------------------
-void SpellFxRenderer::drawCharacterBuffAnim(int characterIndex, Pointi position) {
+void SpellFxRenderer::drawCharacterBuffAnim(int characterIndex, const ArtScale &art) {
     PlayerBuffAnim *buff = &pCharacterBuffs[characterIndex];
     if (!buff->bRender)
         return;
@@ -1312,7 +1312,7 @@ void SpellFxRenderer::drawCharacterBuffAnim(int characterIndex, Pointi position)
     }
 
     std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(buff->uSpellIconID, buff->uSpellAnimTimeElapsed);
-    render->DrawQuad2D(icon, position);
+    render->DrawQuad2D(icon, art.rect(Pointi(), icon->size()));
 }
 
 //----- (004A90A0) --------------------------------------------------------

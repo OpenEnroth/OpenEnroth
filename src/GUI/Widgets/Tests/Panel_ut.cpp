@@ -17,7 +17,7 @@ UNIT_TEST(Panel, MouseThrough) {
     panel.addChild(&child, {0, 0});
     gui.root()->addChild(&under);
     gui.root()->addChild(&panel);
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     Pointi onChild = child.rect().center();
     Pointi onBackground = panel.rect().topLeft() + Pointi(50, 50);
 

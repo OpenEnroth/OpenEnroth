@@ -161,7 +161,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
         escape(); // Destroys this window.
     });
     _cancel.setPressedImage(assets->getIcon("x_d"));
-    _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
+    _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a pixel left.
 
     _dialog.addChild(&_thumbnail, {268, 163});
     for (Label *label : {&_location, &_time}) {

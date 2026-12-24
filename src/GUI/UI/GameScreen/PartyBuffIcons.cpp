@@ -47,13 +47,12 @@ PartyBuffIcons::PartyBuffIcons() {
 
 //----- (0044162D) --------------------------------------------------------
 void PartyBuffIcons::paint(Renderer *renderer) {
-    Pointi infoOrigin = rect().topLeft();
     for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
         if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
             std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
             AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
             int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-            renderer->DrawQuad2D(icon, layout[frame], infoOrigin + BUFF_ICON_POSITIONS[i]);
+            renderer->DrawQuad2D(icon, layout[frame], art().rect(BUFF_ICON_POSITIONS[i], layout[frame].size()));
         }
     }
 }

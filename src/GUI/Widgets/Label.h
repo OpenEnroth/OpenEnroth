@@ -19,9 +19,9 @@ using enum LabelAlignment;
 /**
  * Text in one font. Lines break at line feeds, and with word wrap also where the label's width ends, in which case the
  * label's height follows its width. Each line is aligned on its own, and the lines are centered vertically in the
- * label's rectangle. Vanilla's cell codes work in it: `\tNNN` moves the text NNN units right of the label's left
- * edge, for the lines after it too, and `\rNNN` ends the line NNN units left of the right edge. The mouse goes through
- * a label to what's under it.
+ * label's rectangle. Vanilla's cell codes work in it: `\tNNN` moves the text NNN art pixels right of the label's left
+ * edge, for the lines after it too, and `\rNNN` ends the line NNN of them left of the right edge. The mouse goes
+ * through a label to what's under it.
  */
 class Label : public Widget {
  public:
@@ -74,7 +74,7 @@ class Label : public Widget {
     }
 
     /**
-     * @param spacing                   Units that lines are closer together than the font is tall, 3 by default like
+     * @param spacing                   Pixels that lines are closer together than the font is tall, 3 by default like
      *                                  vanilla's text.
      */
     void setLineSpacing(int spacing);
@@ -96,8 +96,8 @@ class Label : public Widget {
     virtual void paint(Renderer *renderer) override;
 
     /**
-     * @param width                     Width to break lines at, or 0 to break only at line feeds.
-     * @return                          Height of the label's text with lines broken at that width.
+     * @param width                     Width to break lines at in art pixels, or 0 to break only at line feeds.
+     * @return                          Height of the label's text with lines broken at that width, in the same pixels.
      */
     [[nodiscard]] int textHeight(int width) const;
 
@@ -105,7 +105,7 @@ class Label : public Widget {
     void updateSize();
 
     /**
-     * @param width                     Width to break lines at, or 0 to break only at line feeds.
+     * @param width                     Width to break lines at in art pixels, or 0 to break only at line feeds.
      * @return                          The lines of the text.
      */
     [[nodiscard]] std::vector<std::string> lines(int width) const;

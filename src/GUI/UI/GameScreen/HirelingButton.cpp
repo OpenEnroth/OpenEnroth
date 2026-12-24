@@ -1,5 +1,7 @@
 #include "HirelingButton.h"
 
+#include <memory>
+
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
@@ -12,7 +14,7 @@
 #include "GUI/GUIWindow.h"
 
 //----- (00491F87) --------------------------------------------------------
-static void drawHireling(int slot, Pointi position) {
+static void drawHireling(int slot, const ArtScale &art) {
     if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))
         return;
 
@@ -22,13 +24,13 @@ static void drawHireling(int slot, Pointi position) {
     if (i >= buf.Size())
         return;
 
-    render->DrawQuad2D(assets->getIcon(fmt::format("NPC{:03}", buf.Get(i)->portraitId)), position);
+    std::shared_ptr<GraphicsImage> portrait = assets->getIcon(fmt::format("NPC{:03}", buf.Get(i)->portraitId));
+    render->DrawQuad2D(portrait, art.rect(Pointi(), portrait->size()));
 
     // Dark sacrifice animation.
     if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i)->inProgress) {
-        render->DrawQuad2D(
-            pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime),
-            position);
+        std::shared_ptr<GraphicsImage> frame = pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime);
+        render->DrawQuad2D(frame, art.rect(Pointi(), frame->size()));
     }
 }
 
@@ -39,6 +41,6 @@ HirelingButton::HirelingButton(int slot) : _slot(slot) {
 }
 
 void HirelingButton::paint(Renderer *renderer) {
-    drawHireling(_slot, rect().topLeft() + Pointi(-2, 3)); // The portraits sit a little off their buttons.
+    drawHireling(_slot, art().translated({-2, 3})); // The portraits sit a little off their buttons.
     Button::paint(renderer);
 }

@@ -103,13 +103,6 @@ class GameScreen : public GUIWindow, public PopupHost {
     [[nodiscard]] std::vector<GameScreenOverlay *> overlays() const;
 
     /**
-     * @return                          Rectangle of the 3D view in interface units.
-     */
-    [[nodiscard]] Recti viewRect() const {
-        return _viewport.rect();
-    }
-
-    /**
      * @return                          The 3D view, its icons, and the pages of the windows over them.
      */
     [[nodiscard]] StackPanel *viewSlot() {
@@ -148,33 +141,33 @@ class GameScreen : public GUIWindow, public PopupHost {
     [[nodiscard]] std::vector<Widget *> inactiveWidgets(CharacterInput characters, HirelingInput hirelings);
 
     /**
-     * @param point                     Point in interface units.
-     * @return                          Character whose 118-unit slice of the band is at the point, sliced like
+     * @param point                     Point in window pixels.
+     * @return                          Character whose 118 pixel wide slice of the band is at the point, sliced like
      *                                  vanilla's, or nothing.
      */
     [[nodiscard]] std::optional<int> characterAt(Pointi point) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Whether the point is in vanilla's area of the buff popup, around the party buff
      *                                  icons.
      */
     [[nodiscard]] bool isOverBuffIcons(Pointi point) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          0 or 1 for the hireling portrait at the point, or nothing.
      */
     [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Hint of the minimap for the point, or nothing when it isn't on the minimap.
      */
     [[nodiscard]] std::optional<std::string> minimapHintAt(Pointi point) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          The point of the vanilla 640x480 layout that shows the same part of a panel,
      *                                  for code that hit-tests against literal coordinates. A point outside every
      *                                  panel is `(-1, -1)`.
@@ -183,11 +176,11 @@ class GameScreen : public GUIWindow, public PopupHost {
 
     /**
      * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
-     * @return                          How far popups move from where vanilla draws them. Vanilla places them against
-     *                                  its 3D view, so they follow the screen in the middle of the view, or the 3D view
-     *                                  itself when no screen is there: centered the same way, and as far below its top.
-     *                                  A popup about the portraits, the panel under the minimap or the minimap moves
-     *                                  with that part instead.
+     * @return                          How far popups move from where vanilla draws them, in art pixels. Vanilla places
+     *                                  them against its 3D view, so they follow the screen in the middle of the view,
+     *                                  or the 3D view itself when no screen is there: centered the same way, and as far
+     *                                  below its top. A popup about the portraits, the panel under the minimap or the
+     *                                  minimap moves with that part instead.
      */
     [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
@@ -213,13 +206,12 @@ class GameScreen : public GUIWindow, public PopupHost {
      */
     struct LegacyRegion {
         Recti legacyRect;
-        Recti rect; // Where that part is now, with the same size.
+        ArtScale art; // Where that part is now.
     };
 
     [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
-    [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
 
     void zoomIn();
     void zoomOut();
@@ -260,12 +252,12 @@ class GameScreen : public GUIWindow, public PopupHost {
     /**
      * Fits the grids and the windows' panels to the size of the interface, see `Gui::aboutToLayOut()`.
      *
-     * @param size                      Size of the interface in units.
+     * @param size                      Size of the interface in art pixels.
      */
     void prepareLayout(Sizei size);
 
  private:
-    int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
+    int _bandOffset = 0; // From the left end of the band to the portraits' panel, in art pixels.
     GraphicsImage *_rightPanel = nullptr; // Image the right column was composed from.
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
     bool _bookFlashOn = false;
@@ -280,7 +272,10 @@ class GameScreen : public GUIWindow, public PopupHost {
 
     SwitchPanel _columnSlot;
     GridPanel _column; // The default column, of the panels below.
-    ComposedPicture _columnArt;
+    ComposedPicture _minimapArt; // The column's art, a picture for each row of the grid.
+    ComposedPicture _infoArt;
+    ComposedPicture _stones;
+    ComposedPicture _lowerArt;
 
     WheelNotches _wheelNotches;
     HudPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
@@ -379,10 +374,10 @@ class GameScreenOverlay : public GUIWindow {
     /**
      * Fits the window to the game screen's layout. The game screen calls it before every layout.
      *
-     * @param viewRect                  Where the 3D view will be.
-     * @param size                      Size of the interface in units.
+     * @param viewSize                  Size that the 3D view will have, in art pixels.
+     * @param columnHeight              Height of the right column above its bottom panel, in art pixels.
      */
-    void prepareLayout(const Recti &viewRect, Sizei size);
+    void prepareLayout(Sizei viewSize, int columnHeight);
 
     /**
      * @return                          Whether the status bar shows its text while the window is on top.
@@ -399,10 +394,10 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Rectangle of the panel of `view()`, which has to be there.
+     * @return                          The panel of `view()`, which has to be there.
      */
-    [[nodiscard]] Recti viewPanelRect() const {
-        return _view.rect();
+    [[nodiscard]] const Widget *viewPanel() const {
+        return &_view;
     }
 
     /**
@@ -424,7 +419,7 @@ class GameScreenOverlay : public GUIWindow {
     /**
      * Sizes the panel of `view()` for the 3D view it goes in.
      *
-     * @param viewSize                  Size of the 3D view in units.
+     * @param viewSize                  Size of the 3D view in art pixels.
      */
     virtual void fitView(Sizei viewSize) {}
 
@@ -482,23 +477,23 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel *lower();
 
     /**
-     * @return                          Panel at the top of the right column, 172 units wide and reaching down to the
-     *                                  column's bottom panel. Vanilla has its top 352 units at (468, 0). With the
-     *                                  first call the window's column takes the place of the minimap and the panels
-     *                                  under it. Only the panel's children take the mouse, as in the ones below.
+     * @return                          Panel at the top of the right column, 172 art pixels wide and reaching down to
+     *                                  the column's bottom panel. Vanilla has its top 352 at (468, 0). With the first
+     *                                  call the window's column takes the place of the minimap and the panels under it.
+     *                                  Only the panel's children take the mouse, as in the ones below.
      */
     CanvasPanel *columnTop();
 
     /**
-     * @return                          Panel of vanilla's 352 units of the column in `columnTop()`, moved down to stay
+     * @return                          Panel of vanilla's 352 pixels of the column in `columnTop()`, moved down to stay
      *                                  centered in a taller column. What vanilla put under the column's header goes
      *                                  there, at vanilla's positions.
      */
     CanvasPanel *columnBody();
 
     /**
-     * @return                          Panel at the bottom of the right column, 172 by 128 units, with the food and
-     *                                  gold counters.
+     * @return                          Panel at the bottom of the right column, 172 by 128 art pixels, with the food
+     *                                  and gold counters.
      */
     CanvasPanel *columnBottom();
 
@@ -533,7 +528,7 @@ class GameScreenOverlay : public GUIWindow {
     ViewFrameStyle _viewFrameStyle = VIEW_FRAME_NONE;
     bool _hidesWorld = false;
     bool _coversWorld = false; // As of the last layout.
-    Recti _viewRect; // As of the last layout.
+    bool _fillsView = false; // Whether nothing shows around the panel, as of the last layout.
 
     StackPanel _viewStack; // What `page()` has over the 3D view.
     ViewFrame _viewFrame; // Around the panel, only its sides when the view is too low for it.
@@ -545,7 +540,8 @@ class GameScreenOverlay : public GUIWindow {
     GridPanel _column;
     CanvasPanel _columnWindow;
     ComposedPicture _tablet;
-    ComposedPicture _columnFrame;
+    ComposedPicture _columnFrame; // Around the column's window.
+    ComposedPicture _columnBottomFrame;
     MinimapIcons _minimapIcons;
     CanvasPanel _columnTop;
     CanvasPanel _columnBody;
@@ -559,8 +555,8 @@ class GameScreenOverlay : public GUIWindow {
 [[nodiscard]] GameScreen *gameScreen();
 
 /**
- * @param point                         Mouse position in interface units.
+ * @param point                         Mouse position in window pixels.
  * @return                              The point of the vanilla game screen it is over when the game screen is shown,
- *                                      see `GameScreen::legacyPoint()`, or `point` otherwise.
+ *                                      see `GameScreen::legacyPoint()`, or `point` in art pixels otherwise.
  */
 [[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);

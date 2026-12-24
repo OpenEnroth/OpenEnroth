@@ -18,7 +18,6 @@
 #include "Engine/Engine.h"
 #include "Engine/Timer.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Renderer/UiTransform.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"

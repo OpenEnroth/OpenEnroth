@@ -35,6 +35,18 @@ Recti Widget::rect() const {
     return rootGeometry(_layoutBox);
 }
 
+ArtScale Widget::art() const {
+    return {rect().topLeft(), _layoutBox->scale()};
+}
+
+Sizei Widget::artSize() const {
+    ArtScale art{.factor = _layoutBox->scale()};
+    Sizei size = art.coveringSize(rect().size());
+    Sizei min = art.coveringSize(minSize());
+    Sizei max = art.coveringSize(maxSize());
+    return Sizei(std::clamp(size.w, min.w, max.w), std::clamp(size.h, min.h, max.h));
+}
+
 bool Widget::isPlaced() const {
     const Gui *gui = this->gui();
     return gui && isVisible() && _layoutNumber == gui->_layoutNumber;
@@ -143,10 +155,4 @@ Recti rootGeometry(const LayoutBox *box) {
         result.y += parent->geometry().y;
     }
     return result;
-}
-
-Recti vanillaHitRect(Recti rect) {
-    rect.w++;
-    rect.h++;
-    return rect;
 }

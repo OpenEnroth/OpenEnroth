@@ -40,7 +40,7 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
     void escapeAfter(Duration delay);
 
     /**
-     * @return                          Mouse position relative to the first cell of the inventory, in units.
+     * @return                          Mouse position relative to the first cell of the inventory, in art pixels.
      */
     [[nodiscard]] Pointi inventoryMousePoint() const {
         return _inventory.mousePoint();

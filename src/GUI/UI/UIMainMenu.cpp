@@ -123,7 +123,7 @@ static Recti opaqueBounds(RgbaImageView image) {
 }
 
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
-    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_MAIN_MENU) {
     showAsRootPage();
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
@@ -156,9 +156,8 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
     page()->addChild(&_swordPanel, 1, 1);
     page()->grid()->setColumn(2, {.stretch = 1});
     page()->grid()->setRow(2, {.stretch = 1});
-    gui()->aboutToLayOut().connect(this, [this] {
-        const UiTransform &transform = gui()->uiTransform();
-        Pointi position = panelOverPainting(transform, placePainting(transform, _painting->size()), _swordRect);
+    gui()->aboutToLayOut().connect(this, [this](Sizei size) {
+        Pointi position = panelOverPainting(size, _painting->size(), _swordRect);
         page()->grid()->setColumn(0, {.minSize = position.x, .maxSize = position.x});
         page()->grid()->setRow(0, {.minSize = position.y, .maxSize = position.y});
     });
@@ -171,11 +170,11 @@ GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
 void GUIWindow_MainMenu::paint(Renderer *renderer) {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
-    PaintingPlacement placement = placePainting(gui()->uiTransform(), _painting->size());
-    if (placement.factor == 1.0f && gui()->uiTransform().scale == 1.0f) {
+    PaintingPlacement placement = placePainting(page()->rect(), _painting->size());
+    if (placement.factor == 1.0f) {
         renderer->DrawPainting(_title, placement.rect);
     } else {
         renderer->DrawPainting(_painting, placement.rect);
-        renderer->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
+        renderer->DrawQuad2D(_sword, _swordPanel.rect());
     }
 }

@@ -6,8 +6,9 @@
 #include "Library/Platform/Interface/PlatformEvents.h"
 
 /**
- * Arcomage's board, which fills its screen. The game's drawing code draws it in 640x480 units in the middle, and the
- * mouse goes to the game in the same units, also off the board, on the bars around it.
+ * Arcomage's board, which fills its screen. The game's drawing code draws its 640x480 pixels in the middle, scaled by a
+ * whole number unless the window is smaller than that. The mouse goes to the game in the board's pixels, also off the
+ * board, on the bars around it.
  */
 class ArcomageBoard : public Widget {
  public:
@@ -45,9 +46,9 @@ class ArcomageBoard : public Widget {
     static void pressKey(PlatformKey key);
 
     /**
-     * @return                          Top left corner of the 640x480 board in interface units, as of the last layout.
+     * @return                          Where the 640x480 board goes, as of the last layout.
      */
-    [[nodiscard]] Pointi boardOrigin() const;
+    [[nodiscard]] ArtScale boardArt() const;
 
  private:
     PlatformMouseButtons _pressedButtons; // Held since a press on the board.

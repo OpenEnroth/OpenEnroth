@@ -37,9 +37,6 @@ int platformMain(int argc, char **argv) {
 
         int exitCode = 0;
         starter.runInstrumented([&] (EngineController *game) {
-            if (opts.newUi)
-                engine->config->graphics.NewUi.setValue(true);
-
             NativeFileSystem tfs(opts.testPath);
             TestController test(game, &tfs, opts.speed);
             GameTest::init(game, &test);

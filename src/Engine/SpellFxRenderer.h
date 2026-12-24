@@ -12,6 +12,7 @@
 #include "Library/Geometry/Point.h"
 
 #include "Library/Geometry/Vec.h"
+#include "Library/Layout/ArtScale.h"
 
 #include "Utility/Ptr.h"
 
@@ -142,9 +143,9 @@ struct SpellFxRenderer {
      * Advances the buff animation over a character's portrait and draws it.
      *
      * @param characterIndex            Index of the character.
-     * @param position                  Top left corner of the animation, in interface units.
+     * @param art                       Where the animation goes.
      */
-    void drawCharacterBuffAnim(int characterIndex, Pointi position);
+    void drawCharacterBuffAnim(int characterIndex, const ArtScale &art);
     void loadEffectBitmaps();
 
     int field_0 = 0;  // count of have many stored in array_4

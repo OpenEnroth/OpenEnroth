@@ -8,8 +8,8 @@
 class OvalButton : public Button {
  public:
     /**
-     * @param point                     Point in interface units.
-     * @return                          Whether the point is in the oval inscribed in `hitRect()`.
+     * @param point                     Point in window pixels.
+     * @return                          Whether the point is in the oval inscribed in `rect()`.
      */
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
 };

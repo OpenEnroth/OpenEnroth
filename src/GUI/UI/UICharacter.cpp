@@ -639,7 +639,7 @@ void GUIWindow_CharacterRecord::createSkillRows() {
             row.button = std::make_unique<Button>();
             row.name = std::make_unique<Label>();
             row.level = std::make_unique<Label>();
-            Sizei size(box.w - 2 * TEXT_INSET, pitch - 1); // The hit area, a unit taller, ends at the next row.
+            Sizei size(box.w - 2 * TEXT_INSET, pitch);
             row.button->setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
             row.button->clicked().connect(this, [skill] { raiseSkill(skill); });
             row.button->setHintFunction([skill] { return skillUpHint(skill); });
@@ -719,7 +719,7 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
 
 Skill GUIWindow_CharacterRecord::skillAt(Pointi point) const {
     for (const SkillRow &row : _skillRows)
-        if (row.button->hitRect().contains(point))
+        if (row.button->rect().contains(point))
             return row.skill;
     return SKILL_INVALID;
 }
@@ -748,7 +748,7 @@ int GUIWindow_CharacterRecord::statAt(Pointi point) const {
     if (find(_levelGrid, _level) || find(_combatGrid, _combat) || find(_resistancesGrid, _resistances))
         return index;
     Recti skillPoints = _statsSkillPoints.rect(); // The label spans the header, its text is right-aligned in it.
-    int textWidth = assets->pFontArrus->GetLineWidth(_statsSkillPoints.text());
+    int textWidth = _statsSkillPoints.art().edge(assets->pFontArrus->GetLineWidth(_statsSkillPoints.text()));
     if (Recti(skillPoints.x + skillPoints.w - textWidth, skillPoints.y, textWidth, skillPoints.h).contains(point))
         return index;
     return -1;

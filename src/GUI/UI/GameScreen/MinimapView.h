@@ -12,8 +12,7 @@ class MinimapView : public Widget {
     MinimapView();
 
     /**
-     * @param point                     Point in units from the widget's top left corner. Points past the map's edges
-     *                                  are on the map's scale too.
+     * @param point                     Point in window pixels. Points past the map's edges are on the map's scale too.
      * @return                          Hint for that point of the map.
      */
     [[nodiscard]] std::string hintAt(Pointi point) const;

@@ -10,7 +10,8 @@
 class GraphicsImage;
 
 /**
- * Image made for the size the widget gets, for frame art that has to grow. The image is made again only when the size
+ * Image made for the size the widget gets, for frame art that has to grow. The image is made in art pixels, large
+ * enough to cover the widget, and what's over the widget's edges is cut off. It's made again only when the size
  * changes. The limits of the size are left to the owner.
  */
 class ComposedPicture : public Widget {
@@ -22,7 +23,8 @@ class ComposedPicture : public Widget {
     virtual ~ComposedPicture() override;
 
     /**
-     * @param composer                  Function that makes the image for a size. Its result must have that size.
+     * @param composer                  Function that makes the image for a size, see `artSize()`. Its result must have
+     *                                  that size.
      */
     void setComposer(Composer composer);
 

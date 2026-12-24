@@ -8,6 +8,8 @@
 #include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Size.h"
 
+#include "ArtScale.h"
+
 /**
  * Width or height that a box reports as its maximum when it can grow without limit. No box reports a size above it.
  * It's far enough below the largest `int` that a hundred of them add up without overflowing.
@@ -17,6 +19,9 @@ inline constexpr int MAX_LAYOUT_SIZE = 1 << 24;
 /**
  * Node of a layout tree. A box reports how small and how large it can be. A parent box reads that from its children
  * and gives each of them a rectangle inside itself.
+ *
+ * The rectangles are in screen pixels, and so is everything that a box reports. The numbers that are set on a box, like
+ * a margin or a fixed size, are in art pixels, which `scale()` turns into screen pixels.
  *
  * Boxes don't own each other. Whoever creates a box owns it, and a box takes itself out of the tree when it's
  * destroyed.
@@ -47,6 +52,21 @@ class LayoutBox {
      */
     void removeChild(LayoutBox *child);
 
+    /**
+     * @return                          Screen pixels that one art pixel takes.
+     */
+    [[nodiscard]] float scale() const {
+        return _scale;
+    }
+
+    /**
+     * Sets the scale of this box and of every box in it, shown or hidden. A box that's added takes the scale of its
+     * parent, so outside code only calls this for the root of a tree.
+     *
+     * @param scale                     Screen pixels that one art pixel takes, above zero.
+     */
+    void setScale(float scale);
+
     [[nodiscard]] bool isVisible() const {
         return _visible;
     }
@@ -58,6 +78,9 @@ class LayoutBox {
      */
     void setVisible(bool visible);
 
+    /**
+     * @return                          Margins in art pixels.
+     */
     [[nodiscard]] const Marginsi &margins() const {
         return _margins;
     }
@@ -66,7 +89,7 @@ class LayoutBox {
      * Sets the space kept free along the edges of this box. The sizes of the box include it, and children are laid
      * out in `contentRect()`.
      *
-     * @param margins                   Margins, each of them from zero to `MAX_LAYOUT_SIZE`.
+     * @param margins                   Margins in art pixels, each of them from zero to `MAX_LAYOUT_SIZE`.
      */
     void setMargins(const Marginsi &margins);
 
@@ -87,7 +110,7 @@ class LayoutBox {
     /**
      * Sets the smallest size of this box, with its margins, in place of the one that follows from what's in it.
      *
-     * @param size                      Size, with -1 for a component that follows from what's in the box.
+     * @param size                      Size in art pixels, with -1 for a component that follows from what's in the box.
      */
     void setMinSize(Sizei size);
 
@@ -103,7 +126,7 @@ class LayoutBox {
      * Sets the largest size of this box, with its margins, in place of the one that follows from what's in it. The
      * smallest size is cut to it too, unless that was set.
      *
-     * @param size                      Size, with -1 for a component that follows from what's in the box.
+     * @param size                      Size in art pixels, with -1 for a component that follows from what's in the box.
      */
     void setMaxSize(Sizei size);
 
@@ -215,7 +238,26 @@ class LayoutBox {
      */
     void appendChild(LayoutBox *child);
 
+    /**
+     * @param art                       Length in art pixels, zero or more.
+     * @return                          The length in screen pixels, `MAX_LAYOUT_SIZE` for that length and above.
+     */
+    [[nodiscard]] int toPixels(int art) const;
+
+    [[nodiscard]] Sizei toPixels(Sizei art) const {
+        return Sizei(toPixels(art.w), toPixels(art.h));
+    }
+
+    /**
+     * @return                          Where art with its corner at the corner of `contentRect()` goes.
+     */
+    [[nodiscard]] ArtScale contentArt() const {
+        return {contentRect().topLeft(), _scale};
+    }
+
  private:
+    void applyScale(float scale);
+
     [[nodiscard]] const Sizes &sizes() const;
 
     /**
@@ -227,7 +269,8 @@ class LayoutBox {
  private:
     LayoutBox *_parent = nullptr;
     std::vector<LayoutBox *> _children;
-    Sizei _minLimit = {-1, -1}; // As set, -1 for a component that wasn't.
+    float _scale = 1.0f;
+    Sizei _minLimit = {-1, -1}; // In art pixels as set, -1 for a component that wasn't.
     Sizei _maxLimit = {-1, -1};
     Marginsi _margins;
     bool _visible = true;

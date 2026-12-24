@@ -76,7 +76,7 @@ static Pointi namePosition(int characterIndex) {
 
 //----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
-    GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_PARTY_CREATION) {
     showAsRootPage();
     takeEscape();
     current_screen_type = SCREEN_PARTY_CREATION;
@@ -100,7 +100,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     // The screen in the middle of the window.
     page()->grid()->centerMiddleCell();
     _background.setImage(_backgroundImage);
-    _screen.setFixedSize(LEGACY_UI_SIZE);
+    _screen.setFixedSize(LEGACY_SCREEN_SIZE);
     page()->addChild(&_background, 1, 1);
     page()->addChild(&_sky, 1, 1);
     page()->addChild(&_screen, 1, 1);
@@ -184,7 +184,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         select.setFixedSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
-    _stats.setFixedSize(LEGACY_UI_SIZE);
+    _stats.setFixedSize(LEGACY_SCREEN_SIZE);
     _stats.setCount(4 * 7);
     _stats.setColumnRows(7);
     _stats.setEnterActivates(false); // It's the key of the OK button.
@@ -340,6 +340,10 @@ void GUIWindow_PartyCreation::updateWidgets() {
     }
 }
 
+Pointi GUIWindow_PartyCreation::popupOffset(PopupAnchor anchor) const {
+    return gui()->root()->art().toArt(_screen.rect().topLeft());
+}
+
 void GUIWindow_PartyCreation::escape() {
     _cancelled.emit();
 }
@@ -351,7 +355,7 @@ void GUIWindow_PartyCreation::acceptName() {
 }
 
 std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
-    auto isAt = [&](const Button &button) { return button.isVisible() && button.hitRect().contains(point); };
+    auto isAt = [&](const Button &button) { return button.isVisible() && button.rect().contains(point); };
 
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 4; ++k) {

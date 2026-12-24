@@ -12,7 +12,6 @@
 #include "Utility/Ptr.h"
 
 #include "TextureRenderId.h"
-#include "UiTransform.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/RenderEntities.h"
 
@@ -57,10 +56,20 @@ class Renderer {
 
     virtual void BeginLines2D() = 0;
     virtual void EndLines2D() = 0;
-    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) = 0;
 
-    void RasterLine2D(Pointi a, Pointi b, Color color) {
-        RasterLine2D(a, b, color, color);
+    /**
+     * Draws a line from one square of `width` by `width` window pixels up to another, without the last one.
+     *
+     * @param a                         Top left corner of the first square, in window pixels.
+     * @param b                         Top left corner of the last square, in window pixels.
+     * @param acolor                    Color at the start.
+     * @param bcolor                    Color at the end.
+     * @param width                     Width of the line in window pixels.
+     */
+    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor, int width = 1) = 0;
+
+    void RasterLine2D(Pointi a, Pointi b, Color color, int width = 1) {
+        RasterLine2D(a, b, color, color, width);
     }
 
     virtual void BeginScene3D() = 0;
@@ -82,36 +91,44 @@ class Renderer {
     virtual void BeginScene2D() = 0;
     virtual void ScreenFade(Color color, float t) = 0;
 
+    /**
+     * @param rect                      Rectangle in window pixels to clip 2D drawing to.
+     */
     virtual void SetUIClipRect(const Recti &rect) = 0;
     virtual void ResetUIClipRect() = 0;
 
     /**
-     * @return                          Rectangle in interface units that 2D drawing is clipped to.
-     */
-    [[nodiscard]] virtual Recti uiClipRect() const = 0;
-
-    /**
      * Core 2D quad drawing function. All other 2D texture drawing functions (except `DrawImage`) delegate to this one.
+     *
+     * A part that's enlarged a whole number of times keeps its pixels as squares. One that's enlarged by a fraction
+     * goes through xBR, and one that's made smaller is smoothed.
      *
      * @param texture                   The texture to draw.
      * @param srcRect                   Source rectangle in texture pixel coordinates.
-     * @param dstRect                   Destination rectangle in interface units.
+     * @param dstRect                   Destination rectangle in window pixels.
      * @param color                     Multiplicative color mask applied to the texture. Use `colorTable.White` for no
      *                                  tinting. RGB components scale the texture colors, alpha controls transparency.
-     * @param pixelOffset               How far to move the quad from `dstRect`, in window pixels.
      */
-    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White,
-                            Pointi pixelOffset = {}) = 0;
+    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White) = 0;
 
-    void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi dstPoint, Color color = colorTable.White);
-    void DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color color = colorTable.White);
+    /**
+     * Draws a whole texture, see the overload above.
+     *
+     * @param texture                   The texture to draw.
+     * @param dstRect                   Destination rectangle in window pixels.
+     * @param color                     Multiplicative color mask applied to the texture.
+     */
+    void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &dstRect, Color color = colorTable.White);
 
+    /**
+     * @param rect                      Rectangle to fill, in window pixels.
+     * @param color                     Color to blend over it.
+     */
     void FillRect(const Recti &rect, Color color);
 
     /**
-     * Draws a part of an image smoothly scaled into a rectangle of the window and blended by the image's alpha, for
-     * a painting or a part of one at whatever factor fits. Unlike the other 2D calls this one takes window pixels and
-     * is drawn right away.
+     * Draws a part of an image smoothly scaled into a rectangle of the window and blended by the image's alpha, for a
+     * painting or a part of one at whatever factor fits. Unlike the other 2D calls this one is drawn right away.
      *
      * @param image                     Image to draw.
      * @param pixelRect                 Rectangle in window pixels.
@@ -128,31 +145,37 @@ class Renderer {
     void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
 
     /**
-     * Blurs what's drawn so far in a rectangle, in place, with a gaussian whose width in interface units is the same at
-     * every interface scale.
+     * Blurs what's drawn so far in a rectangle, in place, with a gaussian.
      *
-     * @param rect                      Rectangle in interface units.
+     * @param rect                      Rectangle in window pixels.
+     * @param sigma                     Standard deviation of the gaussian in window pixels.
      */
-    virtual void blurRect(const Recti &rect) = 0;
+    virtual void blurRect(const Recti &rect, float sigma) = 0;
 
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;
 
-    virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t, int start_opacity, int end_opacity) = 0;
-    virtual void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait_Sprite, int Y_Offset) = 0;
+    virtual void BlendTextures(const Recti &dstRect, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t, int start_opacity, int end_opacity) = 0;
 
-    virtual void BeginTextNew(Ptr<GraphicsImage> texture) = 0;
+    /**
+     * Sets the font that `DrawTextNew()` draws with.
+     *
+     * @param texture                   Font atlas. Each channel is the weight of a color of the text, and the fourth
+     *                                  color's weight is what the others leave of the alpha.
+     * @param scale                     Window pixels that a pixel of the atlas takes.
+     */
+    virtual void BeginTextNew(Ptr<GraphicsImage> texture, float scale) = 0;
     virtual void EndTextNew() = 0;
 
     /**
-     * Draws a glyph from a font atlas in vanilla metrics, scaled up with the interface.
+     * Draws a glyph from a font atlas at the scale passed to `BeginTextNew()`.
      *
-     * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
-     * @param dstRect                   Where the glyph goes, in interface units.
+     * @param srcRect                   Glyph in the atlas, in atlas pixels. Its corner has to be on a whole pixel at
+     *                                  the scale.
+     * @param dstPoint                  Window pixel where the glyph's top left corner goes.
      * @param colors                    Colors of the text and of its shadow.
-     * @param pixelOffset               How far to move the glyph from `dstRect`, in window pixels.
      */
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) = 0;
+    virtual void DrawTextNew(const Recti &srcRect, Pointi dstPoint, const TextColors &colors) = 0;
 
     virtual void DrawOutdoorBuildings() = 0;
 
@@ -169,11 +192,9 @@ class Renderer {
      *
      * @param width                     Required width.
      * @param height                    Required height.
-     * @param transform                 Where the interface that `pViewport` is in goes in the window, see
-     *                                  `inputUiTransform()`.
      * @return                          Taken screenshot image.
      */
-    virtual RgbaImage MakeViewportScreenshot(int width, int height, const UiTransform &transform) = 0;
+    virtual RgbaImage MakeViewportScreenshot(int width, int height) = 0;
 
     virtual RgbaImage MakeFullScreenshot() = 0;
 
@@ -191,34 +212,9 @@ class Renderer {
     virtual void DrawTwodVerts() = 0;
 
     /**
-     * @return                          Size of the interface in units, see `uiTransform()`.
-     */
-    virtual Sizei GetRenderDimensions() = 0;
-
-    /**
      * @return                          Window size in pixels.
      */
     virtual Sizei GetPresentDimensions() = 0;
-
-    /**
-     * @return                          Where the interface goes in the window. Every 2D call takes interface
-     *                                  units, and so does `pViewport`.
-     */
-    virtual const UiTransform &uiTransform() const = 0;
-
-    /**
-     * @return                          Transform of the frame on screen.
-     */
-    virtual const UiTransform &presentedUiTransform() const = 0;
-
-    /**
-     * Sets where the interface goes in the window for the frame being drawn. Every frame starts with
-     * `legacyUiTransform()`, so a frame that uses another transform sets it before `BeginScene2D()` and
-     * `BeginScene3D()`.
-     *
-     * @param transform                 New transform.
-     */
-    virtual void setUiTransform(const UiTransform &transform) = 0;
 
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;
@@ -253,26 +249,6 @@ class Renderer {
 
  private:
     std::unique_ptr<GraphicsImage> _solidFillTexture;
-};
-
-/**
- * Moves the origin of the interface for the 2D drawing done while it lives, as `QPainter::translate()` does, and puts
- * the transform back when it goes. The clip stays where it is.
- */
-class ScopedUiTranslation {
- public:
-    /**
-     * @param offset                    Point in units of the current transform that becomes the origin.
-     */
-    explicit ScopedUiTranslation(Pointi offset);
-    ~ScopedUiTranslation();
-
-    ScopedUiTranslation(const ScopedUiTranslation &) = delete;
-    ScopedUiTranslation &operator=(const ScopedUiTranslation &) = delete;
-
- private:
-    UiTransform _transform;
-    Recti _clip;
 };
 
 extern Renderer *render;

@@ -59,7 +59,8 @@ class AbstractSlider : public Widget {
     }
 
     /**
-     * @param track                     Track, from the slider's top left corner. The slider grows to cover it.
+     * @param track                     Track in art pixels, from the slider's top left corner. The slider grows to
+     *                                  cover it.
      */
     void setTrack(const Recti &track);
 
@@ -68,7 +69,7 @@ class AbstractSlider : public Widget {
     }
 
     /**
-     * @return                          Rectangle of the track in interface units, as of the last layout.
+     * @return                          Rectangle of the track in window pixels, as of the last layout.
      */
     [[nodiscard]] Recti trackRect() const;
 
@@ -89,12 +90,12 @@ class AbstractSlider : public Widget {
                    std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLineOffset);
 
     /**
-     * @return                          Rectangle of the arrow towards 0 in interface units, as of the last layout.
+     * @return                          Rectangle of the arrow towards 0 in window pixels, as of the last layout.
      */
     [[nodiscard]] Recti subLineRect() const;
 
     /**
-     * @return                          Rectangle of the arrow towards `maximum()` in interface units, as of the last
+     * @return                          Rectangle of the arrow towards `maximum()` in window pixels, as of the last
      *                                  layout.
      */
     [[nodiscard]] Recti addLineRect() const;
@@ -131,14 +132,8 @@ class AbstractSlider : public Widget {
     }
 
     /**
-     * @return                          The track and the column and row after it, see `vanillaHitRect()`. The arrows
-     *                                  take the mouse too, see `hitTest()`.
-     */
-    [[nodiscard]] virtual Recti hitRect() const override;
-
-    /**
-     * @param point                     Point in interface units.
-     * @return                          Whether the point is in `hitRect()` or on an arrow.
+     * @param point                     Point in window pixels.
+     * @return                          Whether the point is on the track or on an arrow.
      */
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
     virtual void paint(Renderer *renderer) override;
@@ -172,7 +167,7 @@ class AbstractSlider : public Widget {
     [[nodiscard]] Recti arrowRect(const Arrow &arrow) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Index of the arrow that takes the mouse at the point, or -1.
      */
     [[nodiscard]] int arrowAt(Pointi point) const;
@@ -191,7 +186,7 @@ class AbstractSlider : public Widget {
     int _maximum = 0;
     int _value = 0;
     int _pageStep = 1;
-    Recti _track; // From the slider's top left corner.
+    Recti _track; // In art pixels, from the slider's top left corner.
     Sizei _arrowSize;
     std::array<Arrow, 2> _arrows = {Arrow{.action = SLIDER_SINGLE_STEP_SUB}, Arrow{.action = SLIDER_SINGLE_STEP_ADD}};
     Arrow *_heldArrow = nullptr;

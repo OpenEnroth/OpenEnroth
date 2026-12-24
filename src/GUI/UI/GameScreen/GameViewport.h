@@ -9,7 +9,6 @@ class GameViewport : public Button {
  public:
     GameViewport();
 
-    [[nodiscard]] virtual Recti hitRect() const override;
     virtual void placed() override;
     virtual void paint(Renderer *renderer) override;
 };

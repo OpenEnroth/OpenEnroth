@@ -1,18 +1,19 @@
 #include "ArcomageBoard.h"
 
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 
 #include "Arcomage.h"
 
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Renderer/UiTransform.h"
+
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardActionMapping.h"
 
 void ArcomageBoard::paint(Renderer *renderer) {
-    ScopedUiTranslation translation(boardOrigin());
-    ArcomageGame::drawBoard();
+    ArcomageGame::drawBoard(boardArt());
 }
 
 void ArcomageBoard::click(PlatformMouseButton button) {
@@ -43,7 +44,7 @@ bool ArcomageBoard::mouseReleaseEvent(const PlatformMouseEvent *event) {
 bool ArcomageBoard::mouseMoveEvent(const PlatformMouseEvent *event) {
     PlatformMouseButtons held = event->buttons & _pressedButtons; // A move clicks again with what's held since a press on the board.
     mouseControl = true;
-    pArcomageGame->_mousePos = event->pos - boardOrigin();
+    pArcomageGame->_mousePos = boardArt().toArt(event->pos);
     if (held & BUTTON_LEFT)
         click(BUTTON_LEFT);
     if (held & BUTTON_RIGHT)
@@ -87,6 +88,12 @@ void ArcomageBoard::pressKey(PlatformKey key) {
     }
 }
 
-Pointi ArcomageBoard::boardOrigin() const {
-    return rect().topLeft() + legacyUiOffset(rect().size());
+ArtScale ArcomageBoard::boardArt() const {
+    float factor = std::min(static_cast<float>(rect().w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(rect().h) / LEGACY_SCREEN_SIZE.h);
+    if (factor > 1.0f)
+        factor = std::floor(factor);
+    ArtScale result = {Pointi(), factor};
+    Sizei size = result.rect(Pointi(), LEGACY_SCREEN_SIZE).size();
+    result.origin = rect().topLeft() + Pointi((rect().w - size.w) / 2, (rect().h - size.h) / 2);
+    return result;
 }

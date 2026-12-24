@@ -274,7 +274,7 @@ class GUIWindow_House : public GameScreenOverlay {
      * Lays the topics of the conversation out for the frame about to be drawn.
      *
      * @param currentColor              Color of the current topic, see `DialogueOptionList`.
-     * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
+     * @param topOptionShift            Art pixels the topics start further down. With dense spacing, the y where the
      *                                  first topic starts.
      * @param spacing                   How the topics are stacked.
      */
@@ -363,8 +363,8 @@ class GUIWindow_House : public GameScreenOverlay {
     void showSpokenText(std::string_view text);
 
     /**
-     * @return                          Panel in the 3D view, 460 by 344 units unless `setCoveringScene()` changes it,
-     *                                  under what the speaker says, for what a house shows there.
+     * @return                          Panel in the 3D view, 460 by 344 art pixels unless `setCoveringScene()` changes
+     *                                  it, under what the speaker says, for what a house shows there.
      */
     [[nodiscard]] CanvasPanel *scene() {
         return &_scene;

@@ -77,6 +77,7 @@
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Layout/ArtScale.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/MediaPlayer.h"
@@ -95,14 +96,17 @@ static PlatformMouseEvent mouseEvent(PlatformEventType type, Pointi pixel) {
     return result;
 }
 
+static Pointi pointOnWidget(EngineController &game, std::string_view widgetId, Pointi point) {
+    // Pixel of the window where a point of the widget's art is.
+    return ArtScale{game.guiWidgetRect(widgetId).topLeft(), gui()->scale()}.point(point);
+}
+
 static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
     // Sells a sword in a shop at 1920x1080 through the inventory the shop shows, and checks where the inventory is.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto goldTape = tapes.gold();
     auto swordTape = tapes.hasItem(ITEM_CRUDE_LONGSWORD);
     auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
-    engine->config->graphics.NewUi.setValue(true);
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     engine->config->debug.NoVideo.setValue(!video);
@@ -118,9 +122,8 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
     game.pressGuiButton("HouseDialogue_Option0"); // Sell.
     game.tick();
 
-    Recti grid = game.guiWidgetRect("House_Inventory");
-    EXPECT_EQ(grid.topLeft(), Pointi(168, 61));
-    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 22)); // The middle of the grid's first cell.
+    EXPECT_EQ(game.guiWidgetRect("House_Inventory").topLeft(), Pointi(336, 122));
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "House_Inventory", {22, 22})); // The middle of the grid's first cell.
     game.tick();
 
     EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
@@ -263,9 +266,9 @@ static int arcomageBricks() {
     return pArcomageGame->pSprites ? am_Players[0].resource_bricks : -1;
 }
 
-static Pointi arcomageBoardOrigin() {
-    // The top left corner of the Arcomage board, at the same pixel of a 1920x1080 window in both interfaces.
-    return inputUiTransform().toUnits({320, 60});
+static Pointi arcomageBoardPoint(Pointi point) {
+    // Pixel of a 1920x1080 window where a point of the 640x480 Arcomage board is.
+    return ArtScale{{320, 60}, 2.0f}.point(point);
 }
 
 static std::string currentItemId() {
@@ -565,55 +568,55 @@ GAME_TEST(Issues, Issue3073b) {
 }
 
 GAME_TEST(Prs, Pr3087a) {
-    // In the resizable interface the game screen should give the 3D view the room a larger window brings, keep the
-    // portraits centered, and its moved buttons should work. A window over the game screen should open at its own size
-    // in the middle of the 3D view and leave the game screen as it is.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    // The game screen should be scaled by the largest step that the window has room for, give the 3D view the rest of the
+    // window to the pixel, and take clicks where its buttons are. A window over it should open in the middle of the 3D view.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
-    test.startTaping();
-    auto screenTape = tapes.screen();
-    auto viewportTape = tapes.custom([] { return pViewport; });
 
     struct Expected {
         Sizei window;
-        Pointi quickReference;
-        Pointi hireling;
-        Pointi character;
-        Pointi exit;
+        float scale;
+        Recti view;
+        Pointi exit; // Of the quick reference.
     };
-    for (const Expected &expected : {Expected{{1920, 1080}, {880, 510}, {811, 204}, {189, 443}, {551, 346}},
-                                     Expected{{1600, 900}, {986, 570}, {917, 259}, {242, 503}, {604, 376}}}) {
+    for (const Expected &expected : {Expected{{640, 480}, 1.0f, {8, 8, 460, 344}, {391, 316}},
+                                     Expected{{800, 600}, 1.25f, {10, 10, 575, 430}, {489, 395}},
+                                     Expected{{1366, 768}, 1.5f, {12, 12, 1096, 564}, {789, 498}},
+                                     Expected{{1367, 769}, 1.5f, {12, 12, 1097, 565}, {789, 498}},
+                                     Expected{{1440, 900}, 1.75f, {14, 14, 1125, 662}, {844, 583}},
+                                     Expected{{1920, 1080}, 2.0f, {16, 16, 1560, 808}, {1102, 692}},
+                                     Expected{{2560, 1440}, 3.0f, {24, 24, 2020, 1032}, {1493, 948}},
+                                     Expected{{3840, 2160}, 4.0f, {32, 32, 3120, 1616}, {2204, 1384}}}) {
+        SCOPED_TRACE(fmt::format("{}x{}", expected.window.w, expected.window.h));
+        auto screenTape = tapes.screen();
         game.resizeWindow(expected.window.w, expected.window.h);
+        test.startTaping();
         game.tick();
-        EXPECT_EQ(game.guiWidgetRect("Game_QuickReference").topLeft(), expected.quickReference);
-        EXPECT_EQ(game.guiWidgetRect("Game_Hireling1").topLeft(), expected.hireling);
-        EXPECT_EQ(game.guiWidgetRect("Game_Character1").topLeft(), expected.character);
+        EXPECT_EQ(gui()->scale(), expected.scale);
+        EXPECT_EQ(game.guiWidgetRect("Game_Viewport"), expected.view);
+        EXPECT_EQ(pViewport.topLeft(), expected.view.topLeft());
         game.pressGuiButton("Game_QuickReference");
         game.tick();
         EXPECT_EQ(game.guiWidgetRect("QuickReference_Exit").topLeft(), expected.exit);
         game.pressGuiButton("QuickReference_Exit");
         game.tick();
-    }
+        test.stopTaping();
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
-    EXPECT_EQ(viewportTape, tape(Recti(8, 8, 781, 405), Recti(8, 8, 887, 465)));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
+    }
 }
 
 GAME_TEST(Prs, Pr3087b) {
-    // In the resizable interface the main menu should keep its buttons on the sword, where the painting scaled to the
+    // In a large window the main menu should keep its buttons on the sword, where the painting scaled to the
     // window has it, and New Game should still open the party creation.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.goToMainMenu();
     test.startTaping();
     auto screenTape = tapes.screen();
 
     game.resizeWindow(1366, 768);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("MainMenu_NewGame"), Recti(644, 188, 85, 30));
+    EXPECT_EQ(game.guiWidgetRect("MainMenu_NewGame"), Recti(966, 282, 127, 45));
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
 
@@ -621,11 +624,9 @@ GAME_TEST(Prs, Pr3087b) {
 }
 
 GAME_TEST(Prs, Pr3087c) {
-    // In the resizable interface the stats page should keep its size in the middle of the 3D view, and its buttons
+    // In a large window the stats page should keep its size in the middle of the 3D view, and its buttons
     // should work.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     test.startTaping();
     auto screenTape = tapes.screen();
@@ -635,7 +636,7 @@ GAME_TEST(Prs, Pr3087c) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_Exit").topLeft(), Pointi(539, 346));
+    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_Exit").topLeft(), Pointi(1078, 692));
     game.pressGuiButton("CharacterScreen_Exit");
     game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
 
@@ -643,18 +644,16 @@ GAME_TEST(Prs, Pr3087c) {
 }
 
 GAME_TEST(Prs, Pr3087d) {
-    // In the resizable interface a button that moved past the vanilla 640x480 area should still show its hint when
+    // In a large window a button that moved past the vanilla 640x480 area should still show its hint when
     // hovered.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     test.startTaping();
     auto statusTape = tapes.statusBar();
 
     game.resizeWindow(1920, 1080);
     game.tick();
-    ASSERT_EQ(game.guiWidgetRect("Game_CastSpell").topLeft(), Pointi(796, 510));
+    ASSERT_EQ(game.guiWidgetRect("Game_CastSpell").topLeft(), Pointi(1592, 1020));
     game.hoverGuiButton("Game_CastSpell");
     game.tick();
 
@@ -662,14 +661,11 @@ GAME_TEST(Prs, Pr3087d) {
 }
 
 GAME_TEST(Prs, Pr3087f) {
-    // In the resizable interface the Esc menu and its controls screen should open in the middle of the 3D view, and
+    // In a large window the Esc menu and its controls screen should open in the middle of the 3D view, and
     // their buttons, toggles and sliders should work there.
-    bool newUi = engine->config->graphics.NewUi.value();
     int soundLevel = engine->config->settings.SoundLevel.value();
     bool walkSound = engine->config->settings.WalkSound.value();
-    engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT({
-        engine->config->graphics.NewUi.setValue(newUi);
         engine->config->settings.SoundLevel.setValue(soundLevel);
         engine->config->settings.WalkSound.setValue(walkSound);
         game.resizeWindow(640, 480);
@@ -683,12 +679,12 @@ GAME_TEST(Prs, Pr3087f) {
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("GameMenu_Controls"), Recti(401, 185, 214, 40));
+    EXPECT_EQ(game.guiWidgetRect("GameMenu_Controls"), Recti(802, 370, 428, 80));
     game.pressGuiButton("GameMenu_Controls");
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("GameOptions_WalkSound").topLeft(), Pointi(180, 333));
+    EXPECT_EQ(game.guiWidgetRect("GameOptions_WalkSound").topLeft(), Pointi(360, 666));
     Recti track = sliderTrack("GameOptions_SoundVolume");
-    game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
+    game.pressAndReleaseButton(BUTTON_LEFT, track.x + 2 * (3 * 17 + 8), track.center().y); // The fourth step.
     game.tick();
     game.pressGuiButton("GameOptions_WalkSound");
     game.tick();
@@ -703,11 +699,9 @@ GAME_TEST(Prs, Pr3087f) {
 }
 
 GAME_TEST(Prs, Pr3087g) {
-    // In the resizable interface the save menu should open in the middle of the 3D view, the main menu's load menu in
+    // In a large window the save menu should open in the middle of the 3D view, the main menu's load menu in
     // the middle of the window, and both should work there.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     test.startTaping();
@@ -721,7 +715,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("SaveMenu_Slot0"), Recti(181, 228, 191, 18));
+    EXPECT_EQ(game.guiWidgetRect("SaveMenu_Slot0"), Recti(362, 456, 382, 36));
     game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
@@ -733,7 +727,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("LoadMenu_Slot0"), Recti(263, 288, 191, 18));
+    EXPECT_EQ(game.guiWidgetRect("LoadMenu_Slot0"), Recti(526, 576, 382, 36));
     game.pressGuiButton("LoadMenu_Slot0");
     game.tick();
     game.pressGuiButton("LoadMenu_Load");
@@ -747,11 +741,9 @@ GAME_TEST(Prs, Pr3087g) {
 }
 
 GAME_TEST(Prs, Pr3087h) {
-    // In the resizable interface the inventory page should keep its size in the middle of the 3D view, and its grid
+    // In a large window the inventory page should keep its size in the middle of the 3D view, and its grid
     // should take clicks where it's shown.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     test.startTaping();
     game.resizeWindow(1920, 1080);
@@ -765,12 +757,10 @@ GAME_TEST(Prs, Pr3087h) {
         return -1;
     });
 
-    Recti grid = game.guiWidgetRect("CharacterScreen_InventoryGrid");
-    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
-    Pointi armor = grid.topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
-    game.pressAndReleaseButton(BUTTON_LEFT, armor); // Pick up the armor.
+    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(336, 76));
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25})); // Pick up the armor in the grid's first cell.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, armor + Pointi(5 * 32, 0)); // Put it down five cells to the right.
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22 + 5 * 32, 25})); // Put it down five cells to the right.
     game.tick();
 
     EXPECT_EQ(columnTape, tape(-1, 5));
@@ -797,11 +787,9 @@ GAME_TEST(Prs, Pr3087i) {
 }
 
 GAME_TEST(Prs, Pr3087j) {
-    // In the resizable interface the character screen opened from a shop's Buy dialogue should open in the middle of
+    // In a large window the character screen opened from a shop's Buy dialogue should open in the middle of
     // the 3D view, like over the game screen.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     test.startTaping();
@@ -816,7 +804,7 @@ GAME_TEST(Prs, Pr3087j) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
-    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(168, 38));
+    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(336, 76));
 }
 
 GAME_TEST(Prs, Pr3087k) {
@@ -883,10 +871,8 @@ GAME_TEST(Prs, Pr3087l) {
 }
 
 GAME_TEST(Prs, Pr3087m) {
-    // In the resizable interface a chest's grid should take clicks where its items are shown.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    // In a large window a chest's grid should take clicks where its items are shown.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     test.startTaping();
@@ -902,8 +888,8 @@ GAME_TEST(Prs, Pr3087m) {
     ASSERT_EQ(current_screen_type, SCREEN_CHEST);
 
     const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
-    Pointi firstCell = game.guiWidgetRect("Chest_Items").topLeft() + chestTable[chest.chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft();
-    game.pressAndReleaseButton(BUTTON_LEFT, firstCell + chest.inventory.entries().front().geometry().topLeft() * 32 + Pointi(16, 16));
+    Pointi firstCell = chestTable[chest.chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "Chest_Items", firstCell + chest.inventory.entries().front().geometry().topLeft() * 32 + Pointi(16, 16)));
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
@@ -984,11 +970,9 @@ GAME_TEST(Prs, Pr3087p) {
 }
 
 GAME_TEST(Prs, Pr3087q) {
-    // In the resizable interface party creation should open in the middle of the window, and its buttons should work
+    // In a large window party creation should open in the middle of the window, and its buttons should work
     // there.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.goToMainMenu();
     game.resizeWindow(1920, 1080);
     game.tick();
@@ -997,7 +981,7 @@ GAME_TEST(Prs, Pr3087q) {
     test.startTaping();
     auto boxesTape = tapes.messageBoxes();
 
-    EXPECT_EQ(game.guiWidgetRect("PartyCreation_OK").topLeft(), Pointi(740, 461));
+    EXPECT_EQ(game.guiWidgetRect("PartyCreation_OK").topLeft(), Pointi(1480, 922));
     game.pressGuiButton("PartyCreation_Clear"); // The bonus points go back, so the party can't be accepted.
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
@@ -1007,17 +991,15 @@ GAME_TEST(Prs, Pr3087q) {
 }
 
 GAME_TEST(Prs, Pr3087r) {
-    // In the resizable interface a shop with its movie should open in the middle of the 3D view, and its inventory
+    // In a large window a shop with its movie should open in the middle of the 3D view, and its inventory
     // should take clicks where it's shown.
     sellInShopAt1920x1080(game, test, tapes, true);
 }
 
 GAME_TEST(Prs, Pr3087s) {
-    // In the resizable interface a conversation should put its topics in the right column at the window's edge, where
+    // In a large window a conversation should put its topics in the right column at the window's edge, where
     // they take clicks, and show the Arena Master's last words before the fight.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     game.teleportTo(MAP_ARENA, Vec3f(3840, 2810, 193), 270); // In front of the Arena Master's door.
@@ -1027,7 +1009,7 @@ GAME_TEST(Prs, Pr3087s) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, in vanilla's box of topics moved down with the column's body.
+    EXPECT_EQ(game.guiWidgetRect("NpcDialogue_Option0").topLeft(), Pointi(1608, 480)); // Over the text, in vanilla's box of topics moved down with the column's body.
     game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
@@ -1039,11 +1021,9 @@ GAME_TEST(Prs, Pr3087s) {
 }
 
 GAME_TEST(Prs, Pr3087t) {
-    // In the resizable interface a dungeon entrance should play its movie in the middle of the 3D view, where a click
+    // In a large window a dungeon entrance should play its movie in the middle of the 3D view, where a click
     // enters.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     engine->config->debug.NoVideo.setValue(false);
     pParty->_questBits.set(QBIT_BUTLER_MET); // The castle door leads inside instead of to the butler.
@@ -1055,7 +1035,7 @@ GAME_TEST(Prs, Pr3087t) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     Recti view = game.guiWidgetRect("Transition_View");
-    EXPECT_EQ(view.topLeft(), Pointi(168, 38));
+    EXPECT_EQ(view.topLeft(), Pointi(336, 76));
     game.pressAndReleaseButton(BUTTON_LEFT, view.center());
     game.skipLoadingScreen();
 
@@ -1064,11 +1044,9 @@ GAME_TEST(Prs, Pr3087t) {
 }
 
 GAME_TEST(Prs, Pr3087u) {
-    // In the resizable interface a character's quick record should open over the middle of the 3D view, as far above
+    // In a large window a character's quick record should open over the middle of the 3D view, as far above
     // the portraits as vanilla opens it.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     game.tick();
@@ -1081,15 +1059,13 @@ GAME_TEST(Prs, Pr3087u) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 120, 400, 162))); // Vanilla's box moved by as much as the view's center and bottom.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 240, 800, 324))); // Vanilla's box moved by as much as the view's center and bottom.
 }
 
 GAME_TEST(Prs, Pr3087v) {
-    // In the resizable interface an item's popup on the inventory page should open as far below the page's top as
+    // In a large window an item's popup on the inventory page should open as far below the page's top as
     // vanilla's does.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     pParty->pCharacters[0].inventory.clear();
@@ -1097,21 +1073,19 @@ GAME_TEST(Prs, Pr3087v) {
     game.goToInventory(0);
     test.startTaping();
     auto boxesTape = tapes.popupBoxes();
-    Pointi sword = game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
+    Pointi sword = pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25}); // The middle of the grid's first cell.
     game.pressButton(BUTTON_RIGHT, sword);
     game.tick();
     game.releaseButton(BUTTON_RIGHT, sword);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 70, 384, 210))); // Right of the mouse, 32 units below the page's top.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 140, 768, 420))); // Right of the mouse, 32 art pixels below the page's top.
 }
 
 GAME_TEST(Prs, Pr3087w) {
-    // In the resizable interface casting a spell on an item should show the inventory in the middle of the 3D view,
+    // In a large window casting a spell on an item should show the inventory in the middle of the 3D view,
     // where its items take clicks.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.resizeWindow(1920, 1080);
@@ -1123,9 +1097,8 @@ GAME_TEST(Prs, Pr3087w) {
     game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory that waits for the item.
     game.tick();
 
-    Recti grid = game.guiWidgetRect("CastSpell_InventoryGrid");
-    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
-    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
+    EXPECT_EQ(game.guiWidgetRect("CastSpell_InventoryGrid").topLeft(), Pointi(336, 76));
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {22, 25})); // The middle of the grid's first cell.
     game.tick();
 
     EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
@@ -1152,16 +1125,14 @@ GAME_TEST(Prs, Pr3087x) {
 }
 
 GAME_TEST(Prs, Pr3087y) {
-    // In the resizable interface a transition without a movie should take a click anywhere on the 3D view as a yes,
+    // In a large window a transition without a movie should take a click anywhere on the 3D view as a yes,
     // like vanilla's over its smaller 3D view, but not a click on the strips of the frame beside it.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     for (bool onView : {true, false}) {
         SCOPED_TRACE(fmt::format("onView={}", onView));
         test.prepareForNextTest();
         auto mapTape = tapes.map();
         auto screenTape = tapes.screen();
-        engine->config->graphics.NewUi.setValue(true);
         game.startNewGame();
         game.resizeWindow(1920, 1080);
         game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
@@ -1171,8 +1142,8 @@ GAME_TEST(Prs, Pr3087y) {
         game.releaseKey(PlatformKey::KEY_UP);
 
         Recti view = game.guiWidgetRect("Transition_View");
-        EXPECT_EQ(view, Recti(8, 8, 780, 404)); // The 3D view, without the strips of the frame above and left of it.
-        game.pressAndReleaseButton(BUTTON_LEFT, onView ? view.topLeft() + Pointi(20, 20) : Pointi(3, 200)); // Left of vanilla's centered view, or on the frame's left strip.
+        EXPECT_EQ(view, Recti(16, 16, 1560, 808)); // The 3D view, without the strips of the frame above and left of it.
+        game.pressAndReleaseButton(BUTTON_LEFT, onView ? view.topLeft() + Pointi(40, 40) : Pointi(6, 400)); // Left of vanilla's centered view, or on the frame's left strip.
         if (onView) {
             game.skipLoadingScreen();
         } else {
@@ -1224,17 +1195,15 @@ GAME_TEST(Prs, Pr3087aa) {
 }
 
 GAME_TEST(Prs, Pr3087ab) {
-    // In the resizable interface a shop without a movie should open in the middle of the 3D view too, and its inventory
+    // In a large window a shop without a movie should open in the middle of the 3D view too, and its inventory
     // should take clicks where it's shown.
     sellInShopAt1920x1080(game, test, tapes, false);
 }
 
 GAME_TEST(Prs, Pr3087ac) {
-    // In the resizable interface a popup in party creation should open where vanilla's does, on the screen in the
+    // In a large window a popup in party creation should open where vanilla's does, on the screen in the
     // middle.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.goToMainMenu();
     game.resizeWindow(1920, 1080);
     game.tick();
@@ -1249,15 +1218,13 @@ GAME_TEST(Prs, Pr3087ac) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(288, 70, 384, 77))); // Vanilla's (128, 40) on the screen at (160, 30).
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(576, 140, 768, 154))); // Vanilla's (128, 40) at twice the size, on the screen at (320, 60).
 }
 
 GAME_TEST(Prs, Pr3087ad) {
     // A spell aimed at a character takes a click on the character's portrait at 1920x1080.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto hpTape = charTapes.hp(0);
-    engine->config->graphics.NewUi.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.resizeWindow(1920, 1080);
@@ -1272,11 +1239,9 @@ GAME_TEST(Prs, Pr3087ad) {
 }
 
 GAME_TEST(Prs, Pr3087ae) {
-    // In the resizable interface a shop's inventory should leave out the strip under its cells when the 3D view has
+    // In a large window a shop's inventory should leave out the strip under its cells when the 3D view has
     // room to frame it, so that the green is as wide on every side, and keep it at 640x480, where it fills the 3D view.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
@@ -1295,17 +1260,15 @@ GAME_TEST(Prs, Pr3087ae) {
     EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("House_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
+    EXPECT_EQ(game.guiWidgetRect("House_Inventory"), Recti(336, 122, 920, 596)); // Trimmed, in the middle of the 1560 by 808 view.
     EXPECT_MISSES(texturesTape.back(), "fr_inven");
     EXPECT_MISSES(texturesTape.back(), "fr_strip");
 }
 
 GAME_TEST(Prs, Pr3087af) {
-    // In the resizable interface a 3D view wider than vanilla's should see more at its sides, so that hovering a
+    // In a large window a 3D view wider than vanilla's should see more at its sides, so that hovering a
     // monster there names it.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     game.tick();
@@ -1318,32 +1281,28 @@ GAME_TEST(Prs, Pr3087af) {
 }
 
 GAME_TEST(Prs, Pr3087ag) {
-    // In the resizable interface the list of the party's buffs should move down with the panel under the minimap, as
+    // In a large window the list of the party's buffs should move down with the panel under the minimap, as
     // far as the panel moved from its place in vanilla.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
     test.startTaping();
     game.resizeWindow(1920, 1080);
     game.tick();
-    Pointi panel = game.guiWidgetRect("Game_Hireling1").topLeft() - Pointi(23, 19); // The first hireling sits at (23, 19) in the panel.
-    ASSERT_EQ(panel, Pointi(788, 185)); // The right column's edge, and one course of stones over the panel.
-    game.pressButton(BUTTON_RIGHT, panel + Pointi(88, 140)); // Vanilla's (556, 270), among the buff icons.
+    Pointi panel = pointOnWidget(game, "Game_Hireling1", {-23, -19}); // The first hireling sits at (23, 19) in the panel.
+    ASSERT_EQ(panel, Pointi(1576, 370)); // The right column's edge, and one course of stones over the panel.
+    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "Game_Hireling1", {65, 121})); // Vanilla's (556, 270), among the buff icons.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 72))); // Vanilla's box moved by as much as the view's center and the panel.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 230, 800, 144))); // Vanilla's box moved by as much as the view's center and the panel.
 }
 
 GAME_TEST(Prs, Pr3087ah) {
-    // In the resizable interface a hireling's popup should move down with the panel under the minimap, as far as the
+    // In a large window a hireling's popup should move down with the panel under the minimap, as far as the
     // panel moved from its place in vanilla.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
     test.startTaping();
@@ -1363,15 +1322,13 @@ GAME_TEST(Prs, Pr3087ah) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 130))); // Vanilla's box moved by as much as the view's center and the panel.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 230, 800, 260))); // Vanilla's box moved by as much as the view's center and the panel.
 }
 
 GAME_TEST(Prs, Pr3087ai) {
-    // In the resizable interface the active character's inventory next to a chest should leave out the strip under its
+    // In a large window the active character's inventory next to a chest should leave out the strip under its
     // cells when the 3D view has room to frame it, like a shop's, and keep it at 640x480.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
     test.startTaping();
@@ -1387,15 +1344,13 @@ GAME_TEST(Prs, Pr3087ai) {
     EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("Chest_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
+    EXPECT_EQ(game.guiWidgetRect("Chest_Inventory"), Recti(336, 122, 920, 596)); // Trimmed, in the middle of the 1560 by 808 view.
     EXPECT_MISSES(texturesTape.back(), "fr_strip");
 }
 
 GAME_TEST(Prs, Pr3087aj) {
     // Right-clicking an item at the top of its cell on the trimmed inventory next to a chest should show its popup.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
     test.startTaping();
@@ -1409,30 +1364,28 @@ GAME_TEST(Prs, Pr3087aj) {
     game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
     game.tick();
     ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
-    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Chest_Inventory").topLeft() + Pointi(22, 7)); // Inside the first cell, which starts 6 units down.
+    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "Chest_Inventory", {22, 7})); // Inside the first cell, which starts 6 art pixels down.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 93, 384, 155))); // The potion's popup, beside the mouse.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 186, 768, 310))); // The potion's popup, beside the mouse.
 }
 
 GAME_TEST(Prs, Pr3087ak) {
-    // In the resizable interface the minimap's hint should keep vanilla's place beside the bottom of the minimap.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    // In a large window the minimap's hint should keep vanilla's place beside the bottom of the minimap.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
     test.startTaping();
     game.resizeWindow(1920, 1080);
     game.tick();
-    game.pressButton(BUTTON_RIGHT, Pointi(840, 60)); // Vanilla's (520, 60), on the minimap at the right column's edge.
+    game.pressButton(BUTTON_RIGHT, Pointi(1680, 120)); // Vanilla's (520, 60), on the minimap at the right column's edge.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(450, 195, 256, 64))); // Vanilla's box moved by as much as the minimap's bottom.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(900, 390, 512, 128))); // Vanilla's box moved by as much as the minimap's bottom.
 }
 
 GAME_TEST(Prs, Pr3087al) {
@@ -1454,11 +1407,9 @@ GAME_TEST(Prs, Pr3087al) {
 }
 
 GAME_TEST(Prs, Pr3087am) {
-    // In the resizable interface the paperdoll should take clicks and right clicks on the item drawn under the mouse,
+    // In a large window the paperdoll should take clicks and right clicks on the item drawn under the mouse,
     // on the doll and on the close-up of the hands.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto textsTape = tapes.allGUIWindowsText();
     game.startNewGame();
@@ -1471,8 +1422,7 @@ GAME_TEST(Prs, Pr3087am) {
     ring.SetIdentified();
     pParty->pCharacters[0].inventory.equip(ringSlot(0), ring);
     game.goToInventory(0);
-    Pointi doll = game.guiWidgetRect("CharacterScreen_Paperdoll").topLeft();
-    Pointi swordPoint = doll + Pointi(45, 95); // On the sword in the doll's hand.
+    Pointi swordPoint = pointOnWidget(game, "CharacterScreen_Paperdoll", {45, 95}); // On the sword in the doll's hand.
     game.pressButton(BUTTON_RIGHT, swordPoint);
     game.tick();
     game.releaseButton(BUTTON_RIGHT, swordPoint);
@@ -1483,7 +1433,7 @@ GAME_TEST(Prs, Pr3087am) {
     game.tick();
     game.pressGuiButton("CharacterScreen_Detail"); // The close-up of the hands.
     game.tick();
-    Pointi ringPoint = doll + Pointi(30, 218); // The middle of the first ring's cell.
+    Pointi ringPoint = pointOnWidget(game, "CharacterScreen_Paperdoll", {30, 218}); // The middle of the first ring's cell.
     game.pressButton(BUTTON_RIGHT, ringPoint);
     game.tick();
     game.releaseButton(BUTTON_RIGHT, ringPoint);
@@ -1497,17 +1447,15 @@ GAME_TEST(Prs, Pr3087am) {
 }
 
 GAME_TEST(Prs, Pr3087an) {
-    // In the resizable interface a right click on a building on the map book's map should show its name.
-    bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    // In a large window a right click on a building on the map book's map should show its name.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.messageBoxes();
     game.startNewGame();
     test.startTaping();
     game.resizeWindow(1920, 1080);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick();
-    Pointi tavern = game.guiWidgetRect("MapBook_ZoomIn").topLeft() + Pointi(-111, 148); // On Two Palms Tavern on the map.
+    Pointi tavern = pointOnWidget(game, "MapBook_ZoomIn", {-111, 148}); // On Two Palms Tavern on the map.
     game.pressButton(BUTTON_RIGHT, tavern);
     game.tick();
     game.releaseButton(BUTTON_RIGHT, tavern);
@@ -1607,9 +1555,9 @@ GAME_TEST(Prs, Pr3087ar) {
     game.tick();
     game.turnWheel(-1);
     game.tick();
-    game.pressButton(BUTTON_LEFT, barX, bar.y + 18); // Four units into the thumb, whose top is 14 units down at row 2.
+    game.pressButton(BUTTON_LEFT, barX, bar.y + 18); // Four pixels into the thumb, whose top is 14 pixels down at row 2.
     game.tick();
-    game.moveMouse(barX, bar.y + 52); // The thumb's top 48 units down, where row 7 puts it.
+    game.moveMouse(barX, bar.y + 52); // The thumb's top 48 pixels down, where row 7 puts it.
     game.tick();
     game.releaseButton(BUTTON_LEFT, barX, bar.y + 52);
     game.tick();
@@ -1633,7 +1581,7 @@ GAME_TEST(Prs, Pr3087as) {
     game.tick();
     Recti track = sliderTrack("GameOptions_SoundVolume");
     int y = track.y + track.h / 2;
-    auto step = [&](int index) { return track.x + 17 * index + 8; }; // The steps are 17 units wide.
+    auto step = [&](int index) { return track.x + 17 * index + 8; }; // The steps are 17 pixels wide.
     game.pressAndReleaseButton(BUTTON_LEFT, step(3), y);
     game.tick();
     game.pressButton(BUTTON_LEFT, step(5), y);
@@ -2918,17 +2866,15 @@ GAME_TEST(Prs, Pr3087cw) {
 
 GAME_TEST(Prs, Pr3087cx) {
     // Clicking a card on the Arcomage board in the middle of a large window should play it.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto handTape = tapes.custom([] { return arcomageHand(); });
     auto bricksTape = tapes.custom([] { return arcomageBricks(); });
-    engine->config->graphics.NewUi.setValue(true);
     game.startNewGame();
     test.startTaping();
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
-    game.moveMouse(322, 421); // The middle of the second card, on the board in the middle of the window.
+    game.moveMouse(arcomageBoardPoint({162, 391})); // The middle of the second card.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
@@ -3127,11 +3073,11 @@ GAME_TEST(Prs, Pr3087df) {
     playArcomageInHarmondale(game);
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     am_Players[0].tower_height = 30; // Harmondale's tavern wins at a tower of 30, the game is over when the turn ends.
-    game.moveMouse(arcomageBoardOrigin() + Pointi(162, 391)); // The middle of the second card.
+    game.moveMouse(arcomageBoardPoint({162, 391})); // The middle of the second card.
     game.tick();
     game.pressAndReleaseButton(BUTTON_RIGHT);
     game.tick(23); // The card is discarded and flies to the table for 21 frames, then the turn and the game are over.
-    game.pressAndReleaseButton(BUTTON_LEFT, arcomageBoardOrigin() + Pointi(-50, 240)); // On the bar left of the board.
+    game.pressAndReleaseButton(BUTTON_LEFT, arcomageBoardPoint({-50, 240})); // On the bar left of the board.
     game.tick();
 
     EXPECT_EQ(arcomageTape, tape(false, true, false));
@@ -3150,8 +3096,8 @@ GAME_TEST(Prs, Pr3087dg) {
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
-    Pointi bar = arcomageBoardOrigin() + Pointi(-50, 240); // On the bar left of the board.
-    game.moveMouse(arcomageBoardOrigin() + Pointi(162, 391)); // The middle of the second card, which lights it.
+    Pointi bar = arcomageBoardPoint({-50, 240}); // On the bar left of the board.
+    game.moveMouse(arcomageBoardPoint({162, 391})); // The middle of the second card, which lights it.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks whether to resign.
     game.moveMouse(bar);
@@ -3999,16 +3945,14 @@ GAME_TEST(Prs, Pr3087eu) {
 GAME_TEST(Prs, Pr3087ev) {
     // A click right after a game of Arcomage, before the tavern is drawn again, should go to what the tavern shows at
     // that pixel. The tavern fills the window, and the game's last frame is laid out as vanilla's screen.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
     auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
-    engine->config->graphics.NewUi.setValue(true);
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     test.startTaping();
     playArcomageInHarmondale(game);
-    Pointi exit = inputUiTransform().toPixel(game.guiWidgetRect("House_Exit").center());
+    Pointi exit = game.guiWidgetRect("House_Exit").center();
     game.tick(); // The board comes up.
     for (int i = 0; i < 2; i++) { // Arcomage asks whether to resign, and then the party does.
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -4027,10 +3971,8 @@ GAME_TEST(Prs, Pr3087ev) {
 GAME_TEST(Prs, Pr3087ew) {
     // A topic that a resize of the window brings under a mouse that rests should become the current one, as one the
     // mouse comes over does.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto topicTape = tapes.custom([] { return currentItemId(); });
-    engine->config->graphics.NewUi.setValue(true);
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     game.resizeWindow(1600, 900);
@@ -4038,7 +3980,7 @@ GAME_TEST(Prs, Pr3087ew) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    Pointi topic = inputUiTransform().toPixel(game.guiWidgetRect("HouseDialogue_Option1").center());
+    Pointi topic = game.guiWidgetRect("HouseDialogue_Option1").center();
     game.resizeWindow(1920, 1080); // The column with the topics moves right of the pixel.
     game.tick();
     game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(EVENT_MOUSE_MOVE, topic)));
@@ -4098,7 +4040,7 @@ GAME_TEST(Prs, Pr3087ez) {
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     test.startTaping();
-    Pointi loadGame = inputUiTransform().toPixel(game.guiWidgetRect("MainMenu_LoadGame").center());
+    Pointi loadGame = game.guiWidgetRect("MainMenu_LoadGame").center();
     game.pressGuiButton("MainMenu_LoadGame");
     game.tick();
     game.pressGuiButton("LoadMenu_Cancel");
@@ -4331,7 +4273,7 @@ GAME_TEST(Prs, Pr3087fj) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
-    Pointi firstWeapon(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 units lower.
+    Pointi firstWeapon(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 pixels lower.
     game.pressKey(PlatformKey::KEY_CONTROL);
     game.pressAndReleaseButton(BUTTON_LEFT, pViewport.topLeft() + firstWeapon);
     game.tick();
@@ -4395,12 +4337,10 @@ GAME_TEST(Prs, Pr3087fl) {
 }
 
 GAME_TEST(Prs, Pr3087fm) {
-    // In the resizable interface the right part of the 3D view should take a click that comes right after the game's
+    // In a large window the right part of the 3D view should take a click that comes right after the game's
     // window becomes active again.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto foodTape = tapes.food();
-    engine->config->graphics.NewUi.setValue(true);
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     game.teleportTo(MAP_EMERALD_ISLAND, pLevelDecorations[7].vPosition - Vec3f(400, -150, 0), 0); // With a campfire on the right.
@@ -4426,7 +4366,7 @@ GAME_TEST(Prs, Pr3087fn) {
     test.startTaping();
     game.pressButton(BUTTON_LEFT, game.guiWidgetRect("Game_Character1").center());
     game.tick();
-    Pointi pixel = inputUiTransform().toPixel(game.guiWidgetRect("Game_Character2").center());
+    Pointi pixel = game.guiWidgetRect("Game_Character2").center();
     game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(EVENT_MOUSE_BUTTON_RELEASE, pixel)));
     game.tick();
 
@@ -5400,10 +5340,9 @@ GAME_TEST(Prs, Pr3087gv) {
 }
 
 GAME_TEST(Prs, Pr3087gw) {
-    // In the resizable interface the rest screen of a rented room should show the tavern around it, and black without a
+    // In a large window the rest screen of a rented room should show the tavern around it, and black without a
     // movie to show. The rest screen of a camp outdoors should show the world.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto restScreen = [] { return dynamic_cast<GUIWindow_Rest *>(pGUIWindow_CurrentMenu.get()); };
     for (auto [rentsRoom, video] : {std::pair(true, true), std::pair(true, false), std::pair(false, false)}) {
         SCOPED_TRACE(fmt::format("rentsRoom={}, video={}", rentsRoom, video));
@@ -5411,7 +5350,6 @@ GAME_TEST(Prs, Pr3087gw) {
         auto screenTape = tapes.screen();
         auto worldTape = tapes.custom([&] { return restScreen() && gameScreen()->isWorldShown(); });
         auto backdropTape = tapes.custom([&] { return restScreen() && restScreen()->viewBackdrop(); });
-        engine->config->graphics.NewUi.setValue(true);
         game.startNewGame();
         engine->config->debug.NoVideo.setValue(!video);
         game.resizeWindow(1920, 1080);

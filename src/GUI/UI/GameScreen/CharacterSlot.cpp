@@ -27,24 +27,29 @@
  * selection frame.
  *
  * @param index                         Index of the character.
- * @param origin                        Top left corner of the place. In the vanilla layout it's 11 units left of the
- *                                      portrait and at y 380.
+ * @param art                           Where the place goes. In the vanilla layout its top left corner is 11 pixels
+ *                                      left of the portrait and at y 380.
  */
-static void drawCharacterSlot(int index, Pointi origin) {
+static void drawCharacterSlot(int index, const ArtScale &art) {
+    auto draw = [&](const std::shared_ptr<GraphicsImage> &image, Pointi position, Color color = colorTable.White) {
+        render->DrawQuad2D(image, art.rect(position, image->size()), color);
+    };
+
+
     Character &character = pParty->pCharacters[index];
     bool invisible = pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active();
 
     if (character.pCharacterBuffs[CHARACTER_BUFF_BLESS].Active())
-        render->DrawQuad2D(game_ui_playerbuff_bless, origin + Pointi(83, 13));
+        draw(game_ui_playerbuff_bless, {83, 13});
     if (character.pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active())
-        render->DrawQuad2D(game_ui_playerbuff_preservation, origin + Pointi(83, 30));
+        draw(game_ui_playerbuff_preservation, {83, 30});
     if (character.pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
-        render->DrawQuad2D(game_ui_playerbuff_hammerhands, origin + Pointi(83, 47));
+        draw(game_ui_playerbuff_hammerhands, {83, 47});
     if (character.pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
-        render->DrawQuad2D(game_ui_playerbuff_pain_reflection, origin + Pointi(83, 64));
+        draw(game_ui_playerbuff_pain_reflection, {83, 64});
 
-    // An invisible party's faces are gray and a unit to the left.
-    Pointi facePosition = origin + Pointi(invisible ? 11 : 12, 8);
+    // An invisible party's faces are gray and a pixel to the left.
+    Pointi facePosition(invisible ? 11 : 12, 8);
     std::shared_ptr<GraphicsImage> face;
     if (character.IsEradicated()) {
         face = game_ui_player_face_eradicated;
@@ -62,11 +67,7 @@ static void drawCharacterSlot(int index, Pointi origin) {
         character.portraitImageIndex = faceTextureIndex - 1;
         face = game_ui_player_faces[index][character.portraitImageIndex];
     }
-    if (invisible) {
-        render->DrawQuad2D(face, facePosition, colorTable.MediumGrey);
-    } else {
-        render->DrawQuad2D(face, facePosition);
-    }
+    draw(face, facePosition, invisible ? colorTable.MediumGrey : colorTable.White);
 
     bool alert = false;
     if (pParty->bTurnBasedModeOn) {
@@ -87,7 +88,7 @@ static void drawCharacterSlot(int index, Pointi origin) {
         } else if (pParty->GetYellowAlert()) {
             alertTexture = game_ui_player_alert_yellow;
         }
-        render->DrawQuad2D(alertTexture, origin + Pointi(7, 4));
+        draw(alertTexture, {7, 4});
     }
 
     if (character.health > 0) {
@@ -99,22 +100,22 @@ static void drawCharacterSlot(int index, Pointi origin) {
             healthBar = game_ui_bar_yellow;
         }
         int height = healthBar->height() * hpFillRatio;
-        Pointi position = origin + Pointi(0, 22);
-        render->SetUIClipRect(Recti(position.x, position.y + healthBar->height() - height, healthBar->width(), height));
-        render->DrawQuad2D(healthBar, position);
+        Pointi position(0, 22);
+        render->SetUIClipRect(art.rect(Recti(position.x, position.y + healthBar->height() - height, healthBar->width(), height)));
+        draw(healthBar, position);
         render->ResetUIClipRect();
     }
     if (character.mana > 0) {
         double mpFillRatio = std::min(1.0, static_cast<double>(character.mana) / character.GetMaxMana());
         int height = mpFillRatio * game_ui_bar_blue->height();
-        Pointi position = origin + Pointi(79, 22);
-        render->SetUIClipRect(Recti(position.x, position.y + game_ui_bar_blue->height() - height, game_ui_bar_blue->width(), height));
-        render->DrawQuad2D(game_ui_bar_blue, position);
+        Pointi position(79, 22);
+        render->SetUIClipRect(art.rect(Recti(position.x, position.y + game_ui_bar_blue->height() - height, game_ui_bar_blue->width(), height)));
+        draw(game_ui_bar_blue, position);
         render->ResetUIClipRect();
     }
 
     if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == index)
-        render->DrawQuad2D(game_ui_player_selection_frame, origin + Pointi(2, 0));
+        draw(game_ui_player_selection_frame, {2, 0});
 }
 
 static std::string healthManaText(int characterIndex) {
@@ -149,8 +150,7 @@ CharacterSlot::CharacterSlot(int index) :
 }
 
 void CharacterSlot::paintBackground(Renderer *renderer) {
-    Pointi origin = rect().topLeft();
-    drawCharacterSlot(_index, origin);
+    drawCharacterSlot(_index, art());
     if (!pMovie_Track)
-        engine->spell_fx_renedrer->drawCharacterBuffAnim(_index, origin + Pointi(11, 5));
+        engine->spell_fx_renedrer->drawCharacterBuffAnim(_index, art().translated({11, 5}));
 }

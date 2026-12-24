@@ -50,7 +50,8 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item* heldIt
     return Pointi(divIntDown(relativePos.x, 32), divIntDown(relativePos.y, 32));
 }
 
-void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified) {
+void drawInventoryItem(const ArtScale &art, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified) {
+    Recti rect = art.rect(Pointi(), texture->size());
     if (item->ItemEnchanted()) {
         std::shared_ptr<GraphicsImage> enchantment;
         if (item->AuraEffectRed()) {
@@ -66,13 +67,13 @@ void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, 
         }
 
         // TODO(pskelton): #time check tickcount usage here
-        render->BlendTextures(position.x, position.y, texture, enchantment, platform->tickCount() / 10, 0, 255);
+        render->BlendTextures(rect, texture, enchantment, platform->tickCount() / 10, 0, 255);
     } else if (item->IsBroken()) {
-        render->DrawQuad2D(texture, position, colorTable.Red);
+        render->DrawQuad2D(texture, rect, colorTable.Red);
     } else if (!item->IsIdentified() && markUnidentified) {
-        render->DrawQuad2D(texture, position, colorTable.Green);
+        render->DrawQuad2D(texture, rect, colorTable.Green);
     } else {
-        render->DrawQuad2D(texture, position);
+        render->DrawQuad2D(texture, rect);
     }
 }
 

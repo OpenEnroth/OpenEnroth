@@ -70,8 +70,8 @@ class PopupBox : public CanvasPanel {
     }
 
     /**
-     * @param clipped                   Whether the children are cut 12 units inside the box's edges, like vanilla cuts
-     *                                  a picture wider than the place it has in an item's popup.
+     * @param clipped                   Whether the children are cut 12 art pixels inside the box's edges, like vanilla
+     *                                  cuts a picture wider than the place it has in an item's popup.
      */
     void setClipped(bool clipped) {
         _clipped = clipped;
@@ -82,14 +82,14 @@ class PopupBox : public CanvasPanel {
     /**
      * Moves the box into the screen with `placePopup()`, lays it out there and paints it over what is drawn.
      *
-     * @param area                      Where the box goes, at its size.
+     * @param area                      Where the box goes in the window, in art pixels.
      */
     void show(Recti area);
 
     /**
      * Lays the box out at `area` as it is and paints it over what is drawn.
      *
-     * @param area                      Where the box goes, at its size.
+     * @param area                      Where the box goes in the window, in art pixels.
      */
     void showAt(Recti area);
 
@@ -104,10 +104,10 @@ class PopupBox : public CanvasPanel {
 };
 
 /**
- * Moves a popup into the screen like vanilla moves its popups. The box is at least 64 units tall. One that would leave
- * the screen at the left or the right goes 30 units below the mouse, one that would leave it at the top too, and one
- * that would leave it at the bottom goes 30 units above the mouse. What still doesn't fit is moved in, and a box taller
- * than the screen is cut at the bottom.
+ * Moves a popup into the screen like vanilla moves its popups, everything in art pixels. The box is at least 64 pixels
+ * tall. One that would leave the screen at the left or the right goes 30 pixels below the mouse, one that would leave
+ * it at the top too, and one that would leave it at the bottom goes 30 pixels above the mouse. What still doesn't fit
+ * is moved in, and a box taller than the screen is cut at the bottom.
  *
  * @param area                          Where vanilla puts the popup.
  * @return                              Where it goes.

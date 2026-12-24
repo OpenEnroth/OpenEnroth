@@ -22,20 +22,16 @@ Pointi InventoryGrid::cellAt(Pointi point) {
 }
 
 Pointi InventoryGrid::mousePoint() const {
-    return mouse->position() - rect().topLeft() - _gridOrigin;
-}
-
-Recti InventoryGrid::hitRect() const {
-    return vanillaHitRect(rect());
+    return art().toArt(mouse->position()) - _gridOrigin;
 }
 
 void InventoryGrid::paint(Renderer *renderer) {
-    Pointi origin = rect().topLeft() + _gridOrigin;
+    ArtScale cells = art().translated(_gridOrigin);
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         Pointi cell = cellAt(mousePoint());
         Sizei itemSize = pParty->pPickedItem.inventorySize();
-        renderer->SetUIClipRect(Recti(origin, Sizei(_gridSize.w * 32, _gridSize.h * 32)));
-        renderer->FillRect(Recti(origin + cell * 32, Sizei(itemSize.w * 32, itemSize.h * 32)), Color(96, 96, 96, 128));
+        renderer->SetUIClipRect(cells.rect(Pointi(), Sizei(_gridSize.w * 32, _gridSize.h * 32)));
+        renderer->FillRect(cells.rect(cell * 32, Sizei(itemSize.w * 32, itemSize.h * 32)), Color(96, 96, 96, 128));
         renderer->ResetUIClipRect();
     }
 
@@ -45,11 +41,11 @@ void InventoryGrid::paint(Renderer *renderer) {
     bool markUnidentified = _look == INVENTORY_GRID_ALL_MARKED || engine->config->gameplay.ShowUndentifiedItem.value();
     for (InventoryEntry entry : _entries()) {
         std::shared_ptr<GraphicsImage> texture = assets->getIcon(entry->GetIconName());
-        Pointi position = origin + entry.geometry().topLeft() * 32 + Pointi(itemOffset(texture->width()), itemOffset(texture->height()));
+        Pointi position = entry.geometry().topLeft() * 32 + Pointi(itemOffset(texture->width()), itemOffset(texture->height()));
         if (_look != INVENTORY_GRID_PLAIN) {
-            drawInventoryItem(position, entry.get(), texture, markUnidentified);
+            drawInventoryItem(cells.translated(position), entry.get(), texture, markUnidentified);
         } else {
-            renderer->DrawQuad2D(texture, position);
+            renderer->DrawQuad2D(texture, cells.rect(position, texture->size()));
         }
     }
 }

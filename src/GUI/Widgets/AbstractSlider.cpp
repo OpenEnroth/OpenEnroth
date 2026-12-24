@@ -35,7 +35,7 @@ void AbstractSlider::setTrack(const Recti &track) {
 }
 
 Recti AbstractSlider::trackRect() const {
-    return Recti(rect().topLeft() + _track.topLeft(), _track.size());
+    return art().rect(_track);
 }
 
 void AbstractSlider::setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLineOffset,
@@ -74,12 +74,8 @@ void AbstractSlider::triggerAction(SliderAction action) {
     _actionTriggered.emit(action);
 }
 
-Recti AbstractSlider::hitRect() const {
-    return vanillaHitRect(trackRect());
-}
-
 bool AbstractSlider::hitTest(Pointi point) const {
-    return arrowAt(point) != -1 || Widget::hitTest(point);
+    return arrowAt(point) != -1 || trackRect().contains(point);
 }
 
 void AbstractSlider::paint(Renderer *renderer) {
@@ -87,7 +83,7 @@ void AbstractSlider::paint(Renderer *renderer) {
 
     for (const Arrow &arrow : _arrows)
         if (arrow.pressedImage && ((&arrow == _clickedArrow && _clickedTimer.isActive()) || (&arrow == _heldArrow && _onHeldArrow)))
-            renderer->DrawQuad2D(arrow.pressedImage, arrowRect(arrow).topLeft());
+            renderer->DrawQuad2D(arrow.pressedImage, art().rect(_track.topLeft() + arrow.offset, arrow.pressedImage->size()));
 }
 
 bool AbstractSlider::mousePressEvent(const PlatformMouseEvent *event) {
@@ -136,14 +132,14 @@ void AbstractSlider::editValue(int value) {
 }
 
 Recti AbstractSlider::arrowRect(const Arrow &arrow) const {
-    return Recti(rect().topLeft() + _track.topLeft() + arrow.offset, _arrowSize);
+    return art().rect(_track.topLeft() + arrow.offset, _arrowSize);
 }
 
 int AbstractSlider::arrowAt(Pointi point) const {
     if (_arrowSize.isEmpty())
         return -1;
     for (int i = 0; i < std::ssize(_arrows); i++)
-        if (vanillaHitRect(arrowRect(_arrows[i])).contains(point))
+        if (arrowRect(_arrows[i]).contains(point))
             return i;
     return -1;
 }

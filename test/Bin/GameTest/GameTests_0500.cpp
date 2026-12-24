@@ -1290,7 +1290,7 @@ GAME_TEST(Issues, Issue987) {
 
         NPCData teacher;
         teacher.dialogue_1_evt_id = 200 + 3 * std::to_underlying(skill) + 2;
-        GUIWindow conversation(WINDOW_DIALOGUE, {0, 0}, {0, 0}); // Learning the mastery defers its Escape.
+        GUIWindow conversation(WINDOW_DIALOGUE); // Learning the mastery defers its Escape.
         ASSERT_EQ(handleScriptedNPCTopicSelection(DIALOGUE_SCRIPTED_LINE_1, &teacher, &conversation), DIALOGUE_MASTERY_TEACHER_OFFER);
 
         npcDialogueOptionString(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher);

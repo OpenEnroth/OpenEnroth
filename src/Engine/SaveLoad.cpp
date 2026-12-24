@@ -190,7 +190,7 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     }
 
     // Capture thumbnail.
-    state.thumbnail = pcx::encode(render->MakeViewportScreenshot(150, 112, inputUiTransform()));
+    state.thumbnail = pcx::encode(render->MakeViewportScreenshot(150, 112));
 
     Blob blob;
     serialize(state, &blob, tags::via<SaveGame_MM7>);

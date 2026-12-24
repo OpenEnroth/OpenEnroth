@@ -99,7 +99,7 @@ class ListPanel : public CanvasPanel {
     void setItemButton(int index, ListItemButton *button);
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Index of the item whose button takes the mouse at the point, or -1, as
      *                                  `QAbstractItemView::indexAt()`.
      */

@@ -98,8 +98,8 @@ bool Gui::isCovered(const Widget *widget) const {
     return false;
 }
 
-void Gui::moveMouse(Pointi pixel) {
-    _mousePixel = pixel;
+void Gui::moveMouse(Pointi position) {
+    _mousePosition = position;
     updateHover();
 }
 
@@ -108,8 +108,7 @@ bool Gui::mousePress(const PlatformMouseEvent *event) {
     if (_grabButtons & event->button)
         releaseGrab(event->button); // Its release was lost to an overlay or to the window losing focus.
 
-    PlatformMouseEvent press = toUnits(event);
-    if (pressWidget(&press)) {
+    if (pressWidget(event)) {
         _takenButtons |= event->button;
         return true;
     }
@@ -149,12 +148,11 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
         if ((_grabButtons & button) && !(event->buttons & button))
             releaseGrab(button); // Its release was lost to an overlay or to the window losing focus.
 
-    PlatformMouseEvent move = toUnits(event);
     if (_grabber) {
-        _grabber->event(&move);
+        _grabber->event(event);
         return true;
     }
-    return deliver(_hovered, &move);
+    return deliver(_hovered, event);
 }
 
 bool Gui::wheel(const PlatformWheelEvent *event) {
@@ -190,12 +188,6 @@ bool Gui::keyRelease(const PlatformKeyEvent *event) {
     return taken;
 }
 
-PlatformMouseEvent Gui::toUnits(const PlatformMouseEvent *event) const {
-    PlatformMouseEvent result = *event;
-    result.pos = _uiTransform.toUnits(event->pos);
-    return result;
-}
-
 bool Gui::deliver(Widget *widget, const PlatformEvent *event) {
     for (; widget; widget = widget->parent())
         if (widget->event(event))
@@ -220,15 +212,24 @@ std::string Gui::hint() const {
     return {};
 }
 
-void Gui::layoutIfDirty(const UiTransform &transform) {
-    if (!isLaidOut() || _uiTransform != transform || _root.layoutBox()->isDirty()) {
+void Gui::layoutIfDirty(Sizei window) {
+    if (!isLaidOut() || _window != window || _root.layoutBox()->isDirty()) {
         _layoutNumber++;
-        _uiTransform = transform;
-        _aboutToLayOut.emit(transform.size);
-        _root.layoutBox()->layout(Recti(Pointi(0, 0), transform.size));
+        _window = window;
+        float limit = std::min(static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h);
+        if (std::ranges::none_of(std::views::reverse(GUI_SCALES), [&](float scale) { return scale <= limit && tryScale(scale); }))
+            tryScale(limit > 0.0f ? std::min(limit, 1.0f) : 1.0f); // A minimized window can be empty.
+        _root.layoutBox()->layout(Recti(Pointi(0, 0), window));
         place(&_root);
     }
     updateHover(); // Widgets start and stop taking the mouse without a layout too.
+}
+
+bool Gui::tryScale(float scale) {
+    _root.layoutBox()->setScale(scale);
+    _aboutToLayOut.emit(Sizei(static_cast<int>(_window.w / scale), static_cast<int>(_window.h / scale)));
+    Sizei size = _root.minSize();
+    return size.w <= _window.w && size.h <= _window.h;
 }
 
 void Gui::paint(Renderer *renderer) {
@@ -269,7 +270,7 @@ void Gui::setFocusWidget(Widget *widget) {
 }
 
 void Gui::updateHover() {
-    Widget *hovered = widgetAt(_uiTransform.toUnits(_mousePixel));
+    Widget *hovered = widgetAt(_mousePosition);
     if (hovered == _hovered)
         return;
     _hovered = hovered;
@@ -293,7 +294,7 @@ void Gui::releaseGrab(PlatformMouseButton button) {
     release.type = EVENT_MOUSE_BUTTON_RELEASE;
     release.button = button;
     release.buttons = _grabButtons;
-    release.pos = _uiTransform.toUnits(_mousePixel);
+    release.pos = _mousePosition;
     grabber->event(&release);
 }
 

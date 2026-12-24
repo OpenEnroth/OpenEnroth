@@ -22,16 +22,18 @@ void ComposedPicture::recompose() {
 }
 
 void ComposedPicture::paint(Renderer *renderer) {
-    Recti rect = this->rect();
-    if (!_composer || rect.w <= 0 || rect.h <= 0)
+    if (!_composer || rect().isEmpty())
         return;
 
-    if (_image && _image->size() != rect.size())
+    Sizei size = artSize();
+    if (_image && _image->size() != size)
         recompose();
     if (!_image) {
-        RgbaImage image = _composer(rect.size());
-        assert(image.width() == rect.w && image.height() == rect.h);
+        RgbaImage image = _composer(size);
+        assert(image.size() == size);
         _image = GraphicsImage::Create(std::move(image));
     }
-    renderer->DrawQuad2D(_image, rect.topLeft());
+    renderer->SetUIClipRect(rect());
+    renderer->DrawQuad2D(_image, art().rect(Pointi(), size));
+    renderer->ResetUIClipRect();
 }

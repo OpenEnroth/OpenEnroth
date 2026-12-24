@@ -11,7 +11,6 @@
 #include "Engine/Timer.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Renderer/UiTransform.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIQuickReference.h"
@@ -62,7 +61,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
         }
     }
 
-    // Reputation and fame sit 4 units inside the ends of the dark box, which runs from 11 to 371.
+    // Reputation and fame sit 4 pixels inside the ends of the dark box, which runs from 11 to 371.
     _reputation.setFont(assets->pFontArrus.get());
     _reputation.setFixedWidth(200);
     view()->addChild(&_reputation, {15, 315});

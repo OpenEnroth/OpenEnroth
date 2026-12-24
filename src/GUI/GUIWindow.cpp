@@ -176,10 +176,10 @@ std::string MakeDateTimeString(Duration time) {
 }
 
 //----- (0044CE08) --------------------------------------------------------
-void GUIWindow::DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
+void GUIWindow::DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
-    font->DrawText(frameRect, position, color, text, maxY, shadowColor);
+    font->DrawText(art, frameRect, position, color, text, maxY, shadowColor);
 }
 
 void GUIWindow::InitializeGUI() {
@@ -197,10 +197,9 @@ static bool isUnderRootPage(const Widget *page) {
     return gui()->isCovered(page);
 }
 
-GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions) : eWindowType(windowType) {
+GUIWindow::GUIWindow(WindowType windowType) : eWindowType(windowType) {
     MM_TRACE("New window: {}", toString(windowType));
     lWindowList.push_front(this);
-    frameRect = Recti(position.x, position.y, dimensions.w, dimensions.h);
     gui()->updating().connect(this, [this] {
         if (hasPage() && _page.isVisible() && !isUnderRootPage(&_page))
             updateWidgets();

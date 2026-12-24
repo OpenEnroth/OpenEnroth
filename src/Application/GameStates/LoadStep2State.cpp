@@ -14,13 +14,15 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/PopupBox.h"
 #include "GUI/UI/UIPainting.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 /**
  * Window with the main menu's painting and the copyright over it.
  */
 class CopyrightWindow : public GUIWindow {
  public:
-    CopyrightWindow() : GUIWindow(WINDOW_COPYRIGHT, {0, 0}, render->GetRenderDimensions()) {
+    CopyrightWindow() : GUIWindow(WINDOW_COPYRIGHT) {
         _painting = assets->getIcon("mm6title.pcx");
     }
 
@@ -29,8 +31,8 @@ class CopyrightWindow : public GUIWindow {
     }
 
     virtual void paint(Renderer *renderer) override {
-        PaintingPlacement placement = placePainting(render->uiTransform(), _painting->size());
-        render->DrawPainting(_painting, placement.rect);
+        const Widget *root = gui()->root();
+        render->DrawPainting(_painting, placePainting(root->rect(), _painting->size()).rect);
 
         std::string text = localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED);
         Recti area(8, 30, 624, 256);
@@ -38,7 +40,7 @@ class CopyrightWindow : public GUIWindow {
         area.y = 470 - area.h;
         PopupBox box;
         box.addTitle(assets->pFontSmallnum.get(), {12, 24}, area.w - 24, ui_mainmenu_copyright_color, std::move(text));
-        box.show(Recti(panelOverPainting(render->uiTransform(), placement, area), area.size()));
+        box.show(Recti(panelOverPainting(root->artSize(), _painting->size(), area), area.size()));
     }
 
  private:

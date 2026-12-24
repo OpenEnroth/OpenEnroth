@@ -20,17 +20,17 @@ class CreditsText : public Widget {
      * @param font                      Font of the names.
      * @param headingFont               Font of the headings.
      * @param text                      Text of the credits.
-     * @param size                      Size of the widget, the text starts just below it.
+     * @param size                      Size of the widget in art pixels, the text starts just below it.
      */
     CreditsText(GUIFont *font, GUIFont *headingFont, std::string_view text, Sizei size);
     virtual ~CreditsText() override;
 
     /**
-     * @param units                     How far to move the text up.
+     * @param distance                  How far to move the text up, in art pixels.
      * @return                          Whether the text has scrolled a widget's height past its end, where vanilla
      *                                  ends the credits.
      */
-    bool scroll(float units);
+    bool scroll(float distance);
 
     virtual void paint(Renderer *renderer) override;
 

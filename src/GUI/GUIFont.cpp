@@ -47,20 +47,21 @@ std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
 // TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?
 /**
  * @param font                          Font to put into an atlas.
- * @param[out] layout                   Layout of the atlas, 16 by 16 cells a pixel wider than the widest glyph and
- *                                      a pixel higher than the font.
- * @return                              The atlas texture.
+ * @param[out] layout                   Layout of the atlas, 16 by 16 cells with at least a pixel free after the glyph,
+ *                                      which are on whole pixels at any scale that's a multiple of a quarter.
+ * @return                              The atlas texture, see `Renderer::BeginTextNew()`.
  */
 static std::unique_ptr<GraphicsImage> buildAtlas(const LodFont &font, AtlasLayout *layout) {
     int fontWidth = 0;
     for (int c = 0; c <= 255; c++)
         fontWidth = std::max(fontWidth, font.metrics(static_cast<char>(c)).width);
-    *layout = AtlasLayout({16, 16}, {fontWidth + 1, font.height() + 1}); // The gutter keeps scaled glyphs from sampling their neighbors.
+    // The free pixels keep scaled glyphs from sampling their neighbors.
+    *layout = AtlasLayout({16, 16}, {(fontWidth + 4) / 4 * 4, (font.height() + 4) / 4 * 4});
 
     RgbaImage pixels = RgbaImage::solid(Color(), layout->geometry().size());
 
-    // Pack per-channel color weights: R is for text, G is for shadow, B & A are reserved for multi-color fonts
-    // (MM3 fonts use 4 colors and we will import them eventually).
+    // R is for text, G is for shadow. B and the rest of A are for multi-color fonts, MM3 fonts use 4 colors and we will
+    // import them eventually.
     for (size_t l = 0; l < layout->size(); l++) {
         Recti cell = (*layout)[l];
         GrayscaleImageView image = font.image(l);
@@ -68,7 +69,7 @@ static std::unique_ptr<GraphicsImage> buildAtlas(const LodFont &font, AtlasLayou
         for (int y = 0; y < image.height(); y++)
             for (int x = 0; x < image.width(); x++)
                 if (uint8_t pixel = image[y][x])
-                    pixels[cell.y + y][cell.x + x] = pixel == 1 ? Color(0, 255, 0, 0) : Color(255, 0, 0, 0);
+                    pixels[cell.y + y][cell.x + x] = pixel == 1 ? Color(0, 255, 0) : Color(255, 0, 0);
     }
 
     return GraphicsImage::Create(std::move(pixels));
@@ -83,11 +84,11 @@ void GUIFont::ReleaseFontTex() {
     _texture.reset();
 }
 
-void GUIFont::drawGlyph(char c, Pointi position, const TextColors &colors, Pointi pixelOffset) {
-    render->BeginTextNew(_texture);
+void GUIFont::drawGlyph(char c, const ArtScale &art, Pointi position, const TextColors &colors) {
+    render->BeginTextNew(_texture, art.factor);
     Recti cell = _layout[static_cast<uint8_t>(c)];
     Recti srcRect(cell.x, cell.y, _font.metrics(c).width, _font.height());
-    render->DrawTextNew(srcRect, Recti(position, srcRect.size()), colors, pixelOffset);
+    render->DrawTextNew(srcRect, art.point(position), colors);
 }
 
 int GUIFont::GetHeight() const {
@@ -189,20 +190,11 @@ std::string GUIFont::GetPageText(std::string_view str, Sizei pageSize, int x, in
     return wrappedText;
 }
 
-Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position) {
-    return drawLine(text, position, startColor, defaultColor, colorTable.Black);
-}
-
-Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor, Pointi pixelOffset) {
+Color GUIFont::drawLine(std::string_view text, const ArtScale &art, Color startColor, Color defaultColor, Color shadowColor) {
     assert(startColor.a > 0);
 
-    if (text.empty())
-        return startColor;
-
-    render->BeginTextNew(_texture);
-
     Color color = startColor;
-    int x = position.x;
+    int x = 0;
     for (int i = 0, len = text.size(); i < len; ++i) {
         char c = text[i];
         switch (c) {
@@ -223,7 +215,7 @@ Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor
             if (i > 0)
                 x += _font.metrics(c).leftSpacing;
 
-            drawGlyph(c, {x, position.y}, {color, shadowColor}, pixelOffset);
+            drawGlyph(c, art, {x, 0}, {color, shadowColor});
 
             x += charWidth;
             if (i < len - 1)
@@ -309,7 +301,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool
     return out;
 }
 
-void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
+void GUIFont::DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
     assert(defaultColor.a > 0);
 
     int left_margin = 0;
@@ -317,8 +309,6 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
         return;
     if (text == "null")
         return;
-
-    render->BeginTextNew(_texture);
 
     if (!position.x)
         position.x = 12;
@@ -377,7 +367,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             if (i > 0)
                 out_x += _font.metrics(c).leftSpacing;
 
-            drawGlyph(c, {out_x, out_y}, {draw_color, shadowColor}, {});
+            drawGlyph(c, art, {out_x, out_y}, {draw_color, shadowColor});
 
             out_x += _font.metrics(c).width;
             if (i < len - 1)
@@ -385,7 +375,6 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             break;
         }
     }
-    // render->EndTextNew();
 }
 
 std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x) {

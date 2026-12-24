@@ -49,11 +49,11 @@ void DialoguePanel::paintBackground(Renderer *renderer) {
     if (!_text.isVisible())
         return;
 
-    Recti area = rect();
-    if (!_leather || _leather->width() != area.w) {
+    int width = artSize().w;
+    if (!_leather || _leather->width() != width) {
         RgbaImageView leather = ui_leather_mm7->rgba();
         RgbaImageView endcap = _591428_endcap->rgba();
-        if (area.w == leather.width()) {
+        if (width == leather.width()) {
             _leather = GraphicsImage::Create(RgbaImage::copy(leather.pixels().data(), leather.size()));
             _endcap = GraphicsImage::Create(RgbaImage::copy(endcap.pixels().data(), endcap.size()));
         } else {
@@ -62,13 +62,16 @@ void DialoguePanel::paintBackground(Renderer *renderer) {
                                  cropImage(leather, {third, 0, third, leather.height()}),
                                  cropImage(leather, {2 * third, 0, third, leather.height()})};
             std::array<RgbaImageView, 3> views = {slices[0], slices[1], slices[2]};
-            _leather = GraphicsImage::Create(crossfadeTile(views, area.w, 16));
-            _endcap = GraphicsImage::Create(mirrorTile(endcap, {area.w, endcap.height()}));
+            _leather = GraphicsImage::Create(crossfadeTile(views, width, 16));
+            _endcap = GraphicsImage::Create(mirrorTile(endcap, {width, endcap.height()}));
         }
     }
 
-    int top = _text.rect().y - STRIP_ABOVE_TEXT;
-    int height = area.y + area.h - top;
-    renderer->DrawQuad2D(_leather.get(), Recti(0, 0, area.w, height), Recti(area.x, top, area.w, height));
-    renderer->DrawQuad2D(_endcap.get(), {area.x, top - _endcap->height()});
+    ArtScale strip = {Pointi(rect().x, _text.rect().y), art().factor};
+    strip = strip.translated({0, -STRIP_ABOVE_TEXT});
+    Sizei size = strip.coveringSize(Sizei(rect().w, rect().bottomRight().y - strip.origin.y));
+    renderer->SetUIClipRect(rect());
+    renderer->DrawQuad2D(_leather.get(), Recti(Pointi(), size), strip.rect(Pointi(), size));
+    renderer->DrawQuad2D(_endcap.get(), strip.rect(Pointi(0, -_endcap->height()), _endcap->size()));
+    renderer->ResetUIClipRect();
 }

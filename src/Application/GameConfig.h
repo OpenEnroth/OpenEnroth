@@ -464,9 +464,6 @@ class GameConfig : public Config {
 
         Bool VSync = {this, "vsync", false, "Enable synchronization of framerate with monitor vertical refresh rate."};
 
-        Bool NewUi = {this, "new_ui", false,
-            "Make the interface fill the window. Without it, the interface stays 640x480 units in the middle of the window."};
-
         Float Saturation = {this, "saturation", 0.65f, "Colour saturation multiplier for textures and palettes"};
         Float Lightness = {this, "lightness", 1.1f, "Colour lightness multiplier for textures and palettes"};
 

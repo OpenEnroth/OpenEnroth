@@ -13,18 +13,13 @@ GameViewport::GameViewport() {
     setMinSize(VIEW_OPENING_SIZE);
 }
 
-Recti GameViewport::hitRect() const {
-    Recti result = rect();
-    return Recti(result.x - 1, result.y, result.w + 1, result.h); // Vanilla's click area starts a unit left of the opening.
-}
-
 void GameViewport::placed() {
     Recti rect = this->rect();
-    pViewport = Recti(rect.x, rect.y, rect.w + 1, rect.h + 1); // Vanilla's viewport is one unit larger than the opening.
+    pViewport = Recti(rect.x, rect.y, rect.w + 1, rect.h + 1); // Vanilla's viewport is one pixel larger than the opening.
 }
 
 void GameViewport::paint(Renderer *renderer) {
     Button::paint(renderer);
     if (current_screen_type == SCREEN_GAME && uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
-        pWeather->Draw();
+        pWeather->Draw(art(), artSize());
 }

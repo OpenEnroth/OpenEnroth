@@ -57,15 +57,12 @@ void LineEdit::paint(Renderer *renderer) {
     Label::paint(renderer);
     if (!isFocused() || platform->tickCount() % 1000 <= 500)
         return;
-    Recti area = rect();
-    int width = font()->GetLineWidth(text());
-    int x = area.x;
+    Sizei area = artSize();
+    int x = font()->GetLineWidth(text());
     if (alignment() == LABEL_ALIGN_CENTER) {
-        x += (area.w + width) / 2;
+        x = (area.w + x) / 2;
     } else if (alignment() == LABEL_ALIGN_RIGHT) {
-        x += area.w;
-    } else {
-        x += width;
+        x = area.w;
     }
-    font()->drawLine("_", {x, area.y + (area.h - font()->GetHeight()) / 2}, color(), color(), shadowColor());
+    font()->drawLine("_", art().translated({x, (area.h - font()->GetHeight()) / 2}), color(), color(), shadowColor());
 }

@@ -15,7 +15,7 @@ FullScreenPicture::FullScreenPicture(std::shared_ptr<GraphicsImage> image) : _im
 FullScreenPicture::~FullScreenPicture() = default;
 
 PaintingPlacement FullScreenPicture::placement() const {
-    return placePainting(render->uiTransform(), _image->size());
+    return placePainting(rect(), _image->size());
 }
 
 void FullScreenPicture::paint(Renderer *renderer) {

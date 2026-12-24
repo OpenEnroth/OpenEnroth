@@ -71,7 +71,7 @@ void ViewFrame::fit(ViewFrameStyle style, Sizei panelSize, Sizei viewSize) {
 
 void ViewFrame::paint(Renderer *renderer) {
     if (_style == VIEW_FRAME_STONE) {
-        drawPopupBorder(rect(), _edges);
+        drawPopupBorder(art(), artSize(), _edges);
     } else if (_style == VIEW_FRAME_CHAIN) {
         ComposedPicture::paint(renderer);
     }

@@ -42,30 +42,26 @@ void Button::showPressed() {
     _pressedTimer.startOnce(PRESSED_LOOK_TIME);
 }
 
-Recti Button::hitRect() const {
-    return vanillaHitRect(rect());
-}
-
 void Button::paint(Renderer *renderer) {
-    Pointi position = rect().topLeft();
+    ArtScale art = this->art();
     bool pressed = isShowingPressed();
     if (_pressedImage && pressed) {
-        renderer->DrawQuad2D(_pressedImage, position + _pressedOffset);
+        renderer->DrawQuad2D(_pressedImage, art.rect(_pressedOffset, _pressedImage->size()));
     } else if (_checkedImage && _checked) {
-        renderer->DrawQuad2D(_checkedImage, position + _checkedOffset);
+        renderer->DrawQuad2D(_checkedImage, art.rect(_checkedOffset, _checkedImage->size()));
     } else if (_image) {
-        renderer->DrawQuad2D(_image, position + _imageOffset);
+        renderer->DrawQuad2D(_image, art.rect(_imageOffset, _image->size()));
     }
     if (_hoverImage && !pressed && isHovered())
-        renderer->DrawQuad2D(_hoverImage, position);
+        renderer->DrawQuad2D(_hoverImage, art.rect(Pointi(), _hoverImage->size()));
 
     if (!_text.empty() && _font) {
-        Recti area = rect();
-        Pointi textPosition(area.x + (area.w - _font->GetLineWidth(_text)) / 2, area.y + (area.h - _font->GetHeight()) / 2);
+        Sizei size = artSize();
+        Pointi textPosition((size.w - _font->GetLineWidth(_text)) / 2, (size.h - _font->GetHeight()) / 2);
         if (engine->callObserver)
             engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
         Color color = pressed ? _textColors.pressedText : _textColors.text;
-        _font->drawLine(_text, textPosition, color, color, pressed ? _textColors.pressedShadow : _textColors.shadow);
+        _font->drawLine(_text, art.translated(textPosition), color, color, pressed ? _textColors.pressedShadow : _textColors.shadow);
     }
 }
 

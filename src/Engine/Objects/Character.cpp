@@ -4720,7 +4720,7 @@ bool Character::setBeacon(int index, Duration duration) {
 
     LloydBeacon beacon;
 
-    beacon.image = GraphicsImage::Create(render->MakeViewportScreenshot(92, 68, inputUiTransform()));
+    beacon.image = GraphicsImage::Create(render->MakeViewportScreenshot(92, 68));
     beacon.uBeaconTime = pParty->GetPlayingTime() + duration;
     beacon._partyPos = pParty->pos;
     beacon._partyViewYaw = pParty->_viewYaw;

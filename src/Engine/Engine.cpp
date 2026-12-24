@@ -192,26 +192,27 @@ void Engine::drawDebugText() {
     ++frames_this_second;
 
     if (engine->config->debug.ShowFPS.value()) {
-        Recti screen(Pointi(0, 0), render->GetRenderDimensions());
+        ArtScale art = gui()->root()->art();
+        Recti screen(Pointi(0, 0), gui()->root()->artSize());
         if (render_framerate)
-            GUIWindow::DrawText(assets->pFontArrus.get(), {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), screen);
+            GUIWindow::DrawText(assets->pFontArrus.get(), art, {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), screen);
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
+        GUIWindow::DrawText(assets->pFontArrus.get(), art, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
         render->drawcalls = 0;
 
 
         int debug_info_offset = 16;
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White,
+        GUIWindow::DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
                                  fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z), screen);
         debug_info_offset += 16;
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White,
+        GUIWindow::DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
                                  fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch), screen);
         debug_info_offset += 16;
 
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
             int sector_id = pBLVRenderParams->uPartySectorID;
-            GUIWindow::DrawText(assets->pFontArrus.get(), { 16, debug_info_offset }, colorTable.White,
+            GUIWindow::DrawText(assets->pFontArrus.get(), art, { 16, debug_info_offset }, colorTable.White,
                                      fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID), screen);
             debug_info_offset += 16;
         }
@@ -240,7 +241,7 @@ void Engine::drawDebugText() {
             );
         }
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White, floor_level_str, screen);
+        GUIWindow::DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White, floor_level_str, screen);
     }
 }
 

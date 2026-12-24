@@ -10,7 +10,7 @@
 
 class GUIWindow_MessageScroll : public GUIWindow {
  public:
-    GUIWindow_MessageScroll(Pointi position, Sizei dimensions, ItemId scroll_type) : GUIWindow(WINDOW_SCROLL, position, dimensions) {
+    explicit GUIWindow_MessageScroll(ItemId scroll_type) : GUIWindow(WINDOW_SCROLL) {
         assert(isMessageScroll(scroll_type));
 
         this->scroll_type = scroll_type;

@@ -143,8 +143,12 @@ GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const
 
     Tracks result;
     result.tracks = settings;
+    for (LayoutTrack &track : result.tracks) {
+        track.minSize = toPixels(track.minSize);
+        track.maxSize = toPixels(track.maxSize);
+    }
     result.collapsed.assign(count, true);
-    result.spacing = axis == AXIS_COLUMNS ? _columnSpacing : _rowSpacing;
+    result.spacing = toPixels(axis == AXIS_COLUMNS ? _columnSpacing : _rowSpacing);
 
     struct Span {
         int start = 0;

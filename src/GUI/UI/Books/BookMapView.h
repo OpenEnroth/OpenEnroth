@@ -13,8 +13,7 @@ class BookMapView : public Widget {
     BookMapView();
 
     /**
-     * @param point                     Point in units from the widget's top left corner. Points past the map's edges
-     *                                  are on the map's scale too.
+     * @param point                     Point in window pixels. Points past the map's edges are on the map's scale too.
      * @return                          Hint of the building at the point of the map, or empty.
      * @offset 0x444564
      */

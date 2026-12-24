@@ -1,6 +1,7 @@
 #include "MonsterHealthBar.h"
 
 #include <algorithm>
+#include <memory>
 
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -32,12 +33,14 @@ MonsterHealthBar::MonsterHealthBar(const Actor &actor) {
 MonsterHealthBar::~MonsterHealthBar() = default;
 
 void MonsterHealthBar::paint(Renderer *renderer) {
-    Recti area = rect();
-    renderer->SetUIClipRect(area);
-    renderer->DrawQuad2D(game_ui_monster_hp_background, area.topLeft());
-    renderer->SetUIClipRect(Recti(area.topLeft(), Sizei(_filled, area.h)));
-    renderer->DrawQuad2D(_bar, area.topLeft() + Pointi(0, 2));
+    auto draw = [this, renderer](const std::shared_ptr<GraphicsImage> &image, Pointi position) {
+        renderer->DrawQuad2D(image, art().rect(position, image->size()));
+    };
+    renderer->SetUIClipRect(rect());
+    draw(game_ui_monster_hp_background, {0, 0});
+    renderer->SetUIClipRect(art().rect(Recti(0, 0, _filled, 20)));
+    draw(_bar, {0, 2});
     renderer->ResetUIClipRect();
-    renderer->DrawQuad2D(game_ui_monster_hp_border_left, area.topLeft() - Pointi(5, 0));
-    renderer->DrawQuad2D(game_ui_monster_hp_border_right, area.topRight());
+    draw(game_ui_monster_hp_border_left, {-5, 0});
+    draw(game_ui_monster_hp_border_right, {_length, 0});
 }

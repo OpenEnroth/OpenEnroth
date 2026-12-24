@@ -9,7 +9,7 @@
 class GraphicsImage;
 
 /**
- * Image at its own size. The mouse goes through a picture to what's under it.
+ * Image at the size of the art. The mouse goes through a picture to what's under it.
  */
 class Picture : public Widget {
  public:

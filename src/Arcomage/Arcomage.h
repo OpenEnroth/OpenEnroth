@@ -154,17 +154,13 @@ using enum ArcomagePhase;
 class GUIFont;
 
 /**
- * Window of a game of Arcomage, the board in the middle of the interface, over the tavern, from the tavern's Play to the
- * end of the game. It plays the game a frame at a time, see `ArcomageGame::updateFrame()`.
+ * Window of a game of Arcomage, the board over the tavern, from the tavern's Play to the end of the game. It plays the
+ * game a frame at a time, see `ArcomageGame::updateFrame()`.
  */
 class GUIWindow_Arcomage : public GUIWindow {
  public:
     GUIWindow_Arcomage();
     virtual ~GUIWindow_Arcomage() override;
-
-    [[nodiscard]] virtual bool scalesInWholeSteps() const override {
-        return true;
-    }
 
  private:
     ArcomageBoard _board;
@@ -210,9 +206,9 @@ struct ArcomageGame {
     static void updateFrame();
 
     /**
-     * Draws the game at the interface's origin, 640x480 units big.
+     * @param art                       Where the board of 640x480 goes.
      */
-    static void drawBoard();
+    static void drawBoard(const ArtScale &art);
 
     [[nodiscard]] bool isInProgress() const {
         return _window != nullptr;
@@ -227,7 +223,7 @@ struct ArcomageGame {
     ArcomagePhase _phase = ARCOMAGE_FINISHED;
     int _gameOverFrames = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
     bool _inputTaken = false; // Whether the frame took its click or key, the game takes one a frame.
-    Pointi _mousePos;
+    Pointi _mousePos; // On the 640x480 board, also outside of it.
 
     GUIFont *pfntComic = nullptr;  // ptr_48;
     GUIFont *pfntArrus = nullptr;  // ptr_4C;

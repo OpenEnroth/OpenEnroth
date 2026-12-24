@@ -25,7 +25,7 @@ bool LeafBox::hasHeightForWidth() const {
 }
 
 LayoutBox::Sizes LeafBox::calculateSizes() const {
-    return {_minContentSize, _maxContentSize};
+    return {toPixels(_minContentSize), toPixels(_maxContentSize)};
 }
 
 int LeafBox::calculateHeightForWidth(int width) const {

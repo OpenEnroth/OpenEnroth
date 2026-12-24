@@ -1,12 +1,11 @@
 #pragma once
 
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
-
-#include "Engine/Graphics/Renderer/UiTransform.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Size.h"
@@ -19,6 +18,13 @@
 
 class Renderer;
 class Widget;
+
+inline constexpr std::array<float, 7> GUI_SCALES = {1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
+
+/**
+ * Size of vanilla's screen, the smallest window that a screen has to fit at a scale of 1.
+ */
+inline constexpr Sizei LEGACY_SCREEN_SIZE = {640, 480};
 
 /**
  * Everything the interface shows, as one tree of widgets. It lays the tree out and draws it, and gives it the input. A
@@ -90,7 +96,7 @@ class Gui : public SignalEndpoint {
     [[nodiscard]] bool isCovered(const Widget *widget) const;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          Widget that takes the mouse at the point, or null, see `Widget::widgetAt()`.
      */
     [[nodiscard]] Widget *widgetAt(Pointi point);
@@ -128,10 +134,10 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Where the interface went in the window in the last layout.
+     * @return                          Window pixels that a art pixel takes, as of the last layout.
      */
-    [[nodiscard]] const UiTransform &uiTransform() const {
-        return _uiTransform;
+    [[nodiscard]] float scale() const {
+        return _root.layoutBox()->scale();
     }
 
     /**
@@ -150,21 +156,25 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Signal with the size of the interface in units, emitted before a layout, for a
-     *                                  screen that adjusts its grids to the size.
+     * @return                          Signal with the size of the window in art pixels, rounded down, for a screen
+     *                                  that adjusts its grids to the size. It's emitted before a layout, for each scale
+     *                                  that `layoutIfDirty()` tries, and `scale()` is already that one.
      */
     [[nodiscard]] SignalView<Sizei> aboutToLayOut() {
         return _aboutToLayOut.view();
     }
 
     /**
-     * Lays out the tree if anything in it changed since the last layout or the interface goes elsewhere in the window,
-     * and lets every shown widget know, see `Widget::placed()`. Then it updates `hoverWidget()`. It runs once a frame,
+     * Lays out the tree over the window if anything in it or the size of the window changed since the last layout, and
+     * lets every shown widget know, see `Widget::placed()`. Then it updates `hoverWidget()`. It runs once a frame,
      * before `paint()`.
      *
-     * @param transform                 Where the interface goes in the window.
+     * The whole tree has one scale, the largest of `GUI_SCALES` that vanilla's 640x480 and the smallest size of the
+     * tree fit the window at. A window too small for any of them gets the scale that fits vanilla's size.
+     *
+     * @param window                    Size of the window in pixels.
      */
-    void layoutIfDirty(const UiTransform &transform);
+    void layoutIfDirty(Sizei window);
 
     /**
      * Paints the tree, which has to be laid out, see `layoutIfDirty()`.
@@ -188,15 +198,15 @@ class Gui : public SignalEndpoint {
     void runPosted();
 
     /**
-     * @param pixel                     Where an event says that the mouse is, in window pixels.
+     * @param position                  Where an event says that the mouse is.
      */
-    void moveMouse(Pointi pixel);
+    void moveMouse(Pointi position);
     bool mousePress(const PlatformMouseEvent *event);
 
     /**
      * Gives a press to the widget that grabs the mouse, or to the ones under it until one takes it and grabs it.
      *
-     * @param event                     The press, with its position in interface units.
+     * @param event                     The press.
      * @return                          Whether a widget took it.
      */
     bool pressWidget(const PlatformMouseEvent *event);
@@ -208,10 +218,12 @@ class Gui : public SignalEndpoint {
     bool keyRelease(const PlatformKeyEvent *event);
 
     /**
-     * @param event                     Mouse event with its position in window pixels.
-     * @return                          The event with its position in interface units.
+     * Sets the scale of the tree, and lets the screens adjust to it, see `aboutToLayOut()`.
+     *
+     * @param scale                     Window pixels that a art pixel takes.
+     * @return                          Whether the tree fits the window at the scale.
      */
-    [[nodiscard]] PlatformMouseEvent toUnits(const PlatformMouseEvent *event) const;
+    bool tryScale(float scale);
 
     /**
      * Gives an event to a widget, and then to the panels above it until one takes it.
@@ -268,13 +280,13 @@ class Gui : public SignalEndpoint {
     std::vector<std::function<void()>> _posted;
     std::vector<Widget *> _focusHistory; // The widgets that `setFocusWidget()` was called for, the last one at the end.
     std::map<PlatformKey, std::unique_ptr<HeldKey>> _heldKeys;
-    Pointi _mousePixel = {-1, -1}; // Where the last mouse event was, outside the window before the first one.
+    Pointi _mousePosition = {-1, -1}; // Of the last mouse event, outside the window before the first one.
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
     Widget *_hovered = nullptr;
     int _layoutNumber = 0; // Of the last layout, counted from 1.
-    UiTransform _uiTransform;
+    Sizei _window; // Size of the window in the last layout.
     Signal<> _hoverChanged{this};
     Signal<> _updating{this};
     Signal<Sizei> _aboutToLayOut{this};

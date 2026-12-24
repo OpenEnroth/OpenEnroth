@@ -18,5 +18,5 @@ GraphicsImage *HouseMovieView::still() const {
 
 void HouseMovieView::paint(Renderer *renderer) {
     if (GraphicsImage *frame = pMediaPlayer->houseMovieFrame())
-        renderer->DrawPainting(frame, renderer->uiTransform().toPixels(rect()));
+        renderer->DrawPainting(frame, rect());
 }

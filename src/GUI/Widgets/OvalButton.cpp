@@ -4,7 +4,7 @@ bool OvalButton::hitTest(Pointi point) const {
     if (!Button::hitTest(point))
         return false;
 
-    Recti area = hitRect();
+    Recti area = rect();
     Pointi center = area.center();
     int dx = point.x - center.x;
     int dy = point.y - center.y;

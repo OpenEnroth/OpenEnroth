@@ -28,29 +28,9 @@ Renderer::~Renderer() {
     assert(!_solidFillTexture);
 }
 
-ScopedUiTranslation::ScopedUiTranslation(Pointi offset) : _transform(render->uiTransform()), _clip(render->uiClipRect()) {
-    render->flush2D(); // 2D drawing takes the transform when it's flushed.
-    render->setUiTransform(_transform.translated(offset));
-    render->BeginScene2D();
-    render->SetUIClipRect(Recti(_clip.topLeft() - offset, _clip.size()));
-}
-
-ScopedUiTranslation::~ScopedUiTranslation() {
-    render->flush2D();
-    render->setUiTransform(_transform);
-    render->BeginScene2D();
-    render->SetUIClipRect(_clip);
-}
-
-void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi dstPoint, Color color) {
-    Recti dstRect(dstPoint.x, dstPoint.y, srcRect.w, srcRect.h);
-    DrawQuad2D(texture, srcRect, dstRect, color);
-}
-
-void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color color) {
+void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &dstRect, Color color) {
     assert(texture);
-    Sizei size = texture->size();
-    DrawQuad2D(texture, Recti(Pointi(), size), Recti(dstPoint, size), color);
+    DrawQuad2D(texture, Recti(Pointi(), texture->size()), dstRect, color);
 }
 
 void Renderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {

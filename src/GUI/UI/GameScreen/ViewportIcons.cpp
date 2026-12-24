@@ -1,5 +1,6 @@
 #include "ViewportIcons.h"
 
+#include <memory>
 #include <optional>
 
 #include "Engine/Graphics/Image.h"
@@ -24,22 +25,24 @@ static std::optional<Duration> flyAndWaterWalkFrameTime() {
     return animTimer->time() * 50 / 128; // Purposefully slower than what's in the data files.
 }
 
-static void drawFlyIcon(Pointi position) {
+static void drawFlyIcon(const ArtScale &art) {
     std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
     if (!frameTime || !pParty->FlyActive())
         return;
 
     Duration time = pParty->bFlying ? *frameTime : 0_ticks;
-    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time), position);
+    std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time);
+    render->DrawQuad2D(icon, art.rect(Pointi(), icon->size()));
 }
 
-static void drawWaterWalkIcon(Pointi position) {
+static void drawWaterWalkIcon(const ArtScale &art) {
     std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
     if (!frameTime || !pParty->WaterWalkActive())
         return;
 
     Duration time = (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) ? *frameTime : 0_ticks;
-    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time), position);
+    std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time);
+    render->DrawQuad2D(icon, art.rect(Pointi(), icon->size()));
 }
 
 ViewportIcons::ViewportIcons() {
@@ -47,9 +50,9 @@ ViewportIcons::ViewportIcons() {
 }
 
 void ViewportIcons::paint(Renderer *renderer) {
-    Recti view = rect();
-    drawFlyIcon(view.topLeft());
-    drawWaterWalkIcon(Pointi(view.x + view.w - 72, view.y));
+    Sizei view = artSize();
+    drawFlyIcon(art());
+    drawWaterWalkIcon(art().translated({view.w - 72, 0}));
     if (!pMovie_Track)
-        turnBasedOverlay.draw(Pointi(view.x + view.w - 74, view.y + view.h - 64));
+        turnBasedOverlay.draw(art().translated({view.w - 74, view.h - 64}));
 }

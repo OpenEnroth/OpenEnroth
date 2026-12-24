@@ -107,7 +107,7 @@ class EngineController {
     /**
      * @param widgetId                  Id of a widget of one of the open windows, see `Widget::findWidget()`.
      *                                  The windows are searched from the top down.
-     * @return                          Rectangle of the widget in interface units.
+     * @return                          Rectangle of the widget in window pixels.
      * @throws Exception                If there's no such widget, if it's hidden, or if something else would get a
      *                                  press at its center.
      */

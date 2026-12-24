@@ -10,7 +10,7 @@
 class GraphicsImage;
 
 /**
- * Rectangle of the 3D view in the vanilla interface, in interface units.
+ * Rectangle of the 3D view on vanilla's 640x480 screen.
  */
 inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
 
@@ -20,7 +20,7 @@ inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
 inline constexpr Sizei VIEW_OPENING_SIZE = {460, 344};
 
 /**
- * Rectangle of the 3D view in interface units, which `GameViewport` keeps up to date.
+ * Rectangle of the 3D view in window pixels, which `GameViewport` keeps up to date.
  */
 extern Recti pViewport;
 

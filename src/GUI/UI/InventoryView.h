@@ -35,7 +35,7 @@ class InventoryView : public CanvasPanel {
     void setTrimmed(bool trimmed);
 
     /**
-     * @return                          Mouse position relative to the first cell of the inventory, in units.
+     * @return                          Mouse position relative to the first cell of the inventory, in art pixels.
      */
     [[nodiscard]] Pointi mousePoint() const {
         return _grid.mousePoint();

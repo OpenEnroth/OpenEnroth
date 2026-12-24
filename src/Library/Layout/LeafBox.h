@@ -11,15 +11,16 @@
 class LeafBox : public LayoutBox {
  public:
     /**
-     * @param min                       Size that the content needs, without the margins.
-     * @param max                       Largest size it can take.
+     * @param min                       Size that the content needs in art pixels, without the margins.
+     * @param max                       Largest size it can take, in art pixels.
      */
     void setContentSizes(Sizei min, Sizei max = {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
 
     /**
-     * @param function                  Function for `heightForWidth()` to call, or null for a box whose height
-     *                                  doesn't depend on its width. It gets the width without the margins, and has to
-     *                                  cope with any width from zero up. Call `invalidate()` when its results change.
+     * @param function                  Function for `heightForWidth()` to call, or null for a box whose height doesn't
+     *                                  depend on its width. It gets the width without the margins in screen pixels,
+     *                                  returns the height in screen pixels at `scale()`, and has to cope with any width
+     *                                  from zero up. Call `invalidate()` when its results change.
      */
     void setHeightForWidth(std::function<int(int width)> function);
 

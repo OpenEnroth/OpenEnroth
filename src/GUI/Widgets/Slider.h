@@ -32,7 +32,7 @@ class Slider : public AbstractSlider {
     }
 
     /**
-     * @param width                     Width of one step of the track, or height on a vertical slider.
+     * @param width                     Width of one step of the track in art pixels, or height on a vertical slider.
      */
     void setStepWidth(int width) {
         _stepWidth = width;
@@ -60,7 +60,11 @@ class Slider : public AbstractSlider {
     virtual void paintThumb(Renderer *renderer) override;
 
  private:
-    [[nodiscard]] int stepAt(Pointi position) const;
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          Step of the track there, past the ends of the range for a point past the track.
+     */
+    [[nodiscard]] int stepAt(Pointi point) const;
 
  private:
     SliderOrientation _orientation = SLIDER_HORIZONTAL;

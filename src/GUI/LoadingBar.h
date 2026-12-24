@@ -8,7 +8,7 @@
 class LoadingBar : public Widget {
  public:
     /**
-     * @param length                    Length of the bar in units.
+     * @param length                    Length of the bar in art pixels.
      */
     explicit LoadingBar(int length);
 

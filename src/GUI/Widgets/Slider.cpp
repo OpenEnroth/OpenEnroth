@@ -53,11 +53,11 @@ void Slider::paintThumb(Renderer *renderer) {
         return;
     int offset = value() * _stepWidth;
     Pointi stepOffset = _orientation == SLIDER_HORIZONTAL ? Pointi(offset, 0) : Pointi(0, offset);
-    renderer->DrawQuad2D(_thumb, trackRect().topLeft() + _thumbOffset + stepOffset);
+    renderer->DrawQuad2D(_thumb, art().rect(track().topLeft() + _thumbOffset + stepOffset, _thumb->size()));
 }
 
-int Slider::stepAt(Pointi position) const {
-    Pointi offset = position - trackRect().topLeft();
+int Slider::stepAt(Pointi point) const {
+    Pointi offset = art().toArt(point) - track().topLeft();
     int along = _orientation == SLIDER_HORIZONTAL ? offset.x : offset.y;
     return along < 0 ? -1 : along / _stepWidth;
 }

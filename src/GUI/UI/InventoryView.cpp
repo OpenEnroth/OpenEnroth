@@ -14,7 +14,7 @@
 
 static constexpr Sizei WHOLE_SIZE = VIEW_OPENING_SIZE;
 static constexpr int STRIP_TOP = 297; // The strip starts right under the cells.
-static constexpr int TRIMMED_TOP = 3; // About three units more green above the cells than beside them.
+static constexpr int TRIMMED_TOP = 3; // About three pixels more green above the cells than beside them.
 static constexpr int TRIMMED_STRIP = 4; // The strip's light top line and three rows of green.
 static_assert(InventoryView::TRIMMED_SIZE == Sizei(WHOLE_SIZE.w, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP));
 

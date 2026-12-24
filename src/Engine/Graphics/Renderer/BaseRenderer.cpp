@@ -34,7 +34,7 @@
 #include "Utility/Memory/MemSet.h"
 
 void BaseRenderer::Initialize() {
-    updateRenderDimensions();
+    outputPresent = window->size();
 }
 
 unsigned int BaseRenderer::NextBillboardIndex() {
@@ -451,18 +451,6 @@ void BaseRenderer::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) 
     }
 }
 
-void BaseRenderer::DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, int Y_Offset) {
-    Recti rct;
-    rct.x = rc.x + 64 - Portrait->sprites[0]->width() / 2;
-    rct.y = rc.y + Y_Offset;
-    rct.w = Portrait->sprites[0]->width();
-    rct.h = Portrait->sprites[0]->height();
-
-    render->SetUIClipRect(rc);
-    render->DrawImage(Portrait->sprites[0], rct, Portrait->paletteId);
-    render->ResetUIClipRect();
-}
-
 void BaseRenderer::DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) {
     // TODO(captainurist): Old code used BR - TL (one less than actual width/height), preserving that behavior for now.
     Recti targetrect(pViewport.x, pViewport.y, pViewport.w - 1, pViewport.h - 1);
@@ -476,37 +464,10 @@ void BaseRenderer::DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
 }
 
 bool BaseRenderer::Reinitialize(bool firstInit) {
-    updateRenderDimensions();
+    outputPresent = window->size();
     return true;
-}
-
-Sizei BaseRenderer::GetRenderDimensions() {
-    return _uiTransform.size;
 }
 
 Sizei BaseRenderer::GetPresentDimensions() {
     return outputPresent;
-}
-
-const UiTransform &BaseRenderer::uiTransform() const {
-    return _uiTransform;
-}
-
-const UiTransform &BaseRenderer::presentedUiTransform() const {
-    return _presentedUiTransform;
-}
-
-void BaseRenderer::setUiTransform(const UiTransform &transform) {
-    _uiTransform = transform;
-}
-
-void BaseRenderer::finishFrame() {
-    _presentedUiTransform = _uiTransform;
-    _uiTransform = legacyUiTransform(outputPresent);
-}
-
-void BaseRenderer::updateRenderDimensions() {
-    outputPresent = window->size();
-    _uiTransform = legacyUiTransform(outputPresent);
-    _presentedUiTransform = _uiTransform;
 }

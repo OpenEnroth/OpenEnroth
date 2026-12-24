@@ -39,19 +39,19 @@ void TurnChange();
 bool IsGameOver();
 int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
                        ArcomageCard *pCard, int mastery);
-void DrawSparks();
-void DrawRectanglesForText();
-void DrawPlayersText();
-void DrawPlayerLevels(std::string_view str, Pointi *pXY);
-void DrawBricksCount(std::string_view str, Pointi *pXY);
-void DrawGemsCount(std::string_view str, Pointi *pXY);
-void DrawBeastsCount(std::string_view str, Pointi *pXY);
-void DrawPlayersTowers();
-void DrawPlayersWall();
-void DrawCards();
-void DrawCardAnimation(int animation_stage);
+void DrawSparks(const ArtScale &art);
+void DrawRectanglesForText(const ArtScale &art);
+void DrawPlayersText(const ArtScale &art);
+void DrawPlayerLevels(const ArtScale &art, std::string_view str, Pointi *pXY);
+void DrawBricksCount(const ArtScale &art, std::string_view str, Pointi *pXY);
+void DrawGemsCount(const ArtScale &art, std::string_view str, Pointi *pXY);
+void DrawBeastsCount(const ArtScale &art, std::string_view str, Pointi *pXY);
+void DrawPlayersTowers(const ArtScale &art);
+void DrawPlayersWall(const ArtScale &art);
+void DrawCards(const ArtScale &art);
+void DrawCardAnimation(const ArtScale &art, int animation_stage);
 int GetPlayerHandCardCount(int player_num);
-int DrawCardsRectangles(int player_num);
+int DrawCardsRectangles(const ArtScale &art, int player_num);
 bool DiscardCard(int player_num, int card_slot_index);
 bool PlayCard(int player_num, int card_slot_num);
 bool CanCardBePlayed(int player_num, int hand_card_indx);
@@ -60,8 +60,7 @@ int new_explosion_effect(Pointi *startXY, int effect_value);
 int ApplyDamageToBuildings(int player_num, int damage);
 void GameResultsApply();
 
-void am_DrawText(std::string_view str, Pointi *pXY);
-void DrawRect(Recti *pRect, Color uColor, char bSolidFill);
+void am_DrawText(const ArtScale &art, std::string_view str, Pointi *pXY);
 
 struct ArcomageStartConditions {
     int16_t max_tower;
@@ -451,8 +450,30 @@ int new_explosion_effect(Pointi *startXY, int effect_value) {
     return 0;
 }
 
-void DrawSparks() {
-    Recti screen(Pointi(), LEGACY_UI_SIZE);
+/**
+ * @param art                           Where the board goes.
+ * @param source                        Rectangle of the sprite in the sheet.
+ * @param position                      Top left corner of the sprite on the board.
+ * @param color                         Tint.
+ */
+static void drawSprite(const ArtScale &art, const Recti &source, Pointi position, Color color = colorTable.White) {
+    render->DrawQuad2D(pArcomageGame->pSprites, source, art.rect(position, source.size()), color);
+}
+
+/**
+ * @param art                           Where the board goes.
+ * @param rect                          Rectangle on the board. The right and the bottom line are just outside of it.
+ * @param color                         Color of the lines, one art pixel wide.
+ */
+static void drawOutline(const ArtScale &art, const Recti &rect, Color color) {
+    render->FillRect(art.rect(Recti(rect.x, rect.y, rect.w + 1, 1)), color);
+    render->FillRect(art.rect(Recti(rect.x, rect.y + rect.h, rect.w + 1, 1)), color);
+    render->FillRect(art.rect(Recti(rect.x, rect.y, 1, rect.h)), color);
+    render->FillRect(art.rect(Recti(rect.x + rect.w, rect.y, 1, rect.h)), color);
+}
+
+void DrawSparks(const ArtScale &art) {
+    Recti screen(Pointi(), LEGACY_SCREEN_SIZE);
     Color rgb_pixel_color;
 
     for (size_t i = 0; i < am_effects_array.size(); ++i) {
@@ -467,12 +488,10 @@ void DrawSparks() {
                     if (screen.contains(am_effects_array[i].effect_sparks[j].spark_position)) {
                         if (j % 2) {
                             // draw single pixel
-                            render->FillRect(Recti(am_effects_array[i].effect_sparks[j].spark_position.x,
-                                am_effects_array[i].effect_sparks[j].spark_position.y, 1, 1), rgb_pixel_color);
+                            render->FillRect(art.rect(am_effects_array[i].effect_sparks[j].spark_position, Sizei(1, 1)), rgb_pixel_color);
                         } else {
                             // draw square
-                            render->FillRect(Recti(am_effects_array[i].effect_sparks[j].spark_position.x,
-                                am_effects_array[i].effect_sparks[j].spark_position.y, 2, 2), rgb_pixel_color);
+                            render->FillRect(art.rect(am_effects_array[i].effect_sparks[j].spark_position, Sizei(2, 2)), rgb_pixel_color);
                         }
                     }
                 }
@@ -1350,43 +1369,43 @@ bool IsGameOver() {
     return result;
 }
 
-void ArcomageGame::drawBoard() {
+void ArcomageGame::drawBoard(const ArtScale &art) {
     // draw background
-    render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
+    render->DrawQuad2D(pArcomageGame->pGameBackground, art.rect(Pointi(), pArcomageGame->pGameBackground->size()));
 
     // draw gui items
-    DrawRectanglesForText();
-    DrawCards();
-    DrawPlayersTowers();
-    DrawPlayersWall();
-    DrawPlayersText();
+    DrawRectanglesForText(art);
+    DrawCards(art);
+    DrawPlayersTowers(art);
+    DrawPlayersWall(art);
+    DrawPlayersText(art);
 
-    DrawCardAnimation(animation_stage);
+    DrawCardAnimation(art, animation_stage);
 
     if (current_player_num == 0)
-        current_card_slot_index = DrawCardsRectangles(current_player_num);
+        current_card_slot_index = DrawCardsRectangles(art, current_player_num);
 
     // update explosion effects
     for (size_t i = 0; i < am_effects_array.size(); ++i)
         if (am_effects_array[i].have_effect)
             am_effects_array[i].explosion_eff->UpdateEffect();
-    DrawSparks();
+    DrawSparks(art);
 
     // draw texts
     if (pArcomageGame->_checkExit) {
         std::string t = "Are you sure you want to resign?\n    Press ESC again to confirm";
         Pointi p(200, 200);
-        am_DrawText(t, &p);
+        am_DrawText(art, t, &p);
     }
     if (pArcomageGame->_gameOver) {
         std::string t = "Game Over!";
         Pointi p(270, 200);
-        am_DrawText(t, &p);
+        am_DrawText(art, t, &p);
     }
 }
 
 GUIWindow_Arcomage::GUIWindow_Arcomage() :
-    GUIWindow(WINDOW_ARCOMAGE, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_ARCOMAGE) {
     showAsRootPage();
     page()->addChild(&_board, 0, 0);
     _board.setFocus();
@@ -1396,7 +1415,7 @@ GUIWindow_Arcomage::GUIWindow_Arcomage() :
 
 GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;
 
-void DrawRectanglesForText() {
+void DrawRectanglesForText(const ArtScale &art) {
     Recti pSrcRect;
     Pointi pTargetXY;
 
@@ -1408,11 +1427,11 @@ void DrawRectanglesForText() {
 
     pTargetXY.x = 8;
     pTargetXY.y = 56;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     pTargetXY.x = 555;
     pTargetXY.y = 56;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     // players name rectangle
     pSrcRect.x = 283;
@@ -1421,11 +1440,11 @@ void DrawRectanglesForText() {
     pSrcRect.h = 190 - pSrcRect.y;
     pTargetXY.x = 8;
     pTargetXY.y = 13;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     pTargetXY.x = 555;
     pTargetXY.y = 13;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     // tower height rectangle
     pSrcRect.x = 234;
@@ -1434,11 +1453,11 @@ void DrawRectanglesForText() {
     pSrcRect.h = 190 - pSrcRect.y;
     pTargetXY.x = 100;
     pTargetXY.y = 296;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     pTargetXY.x = 492;
     pTargetXY.y = 296;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     // wall height rectangle
     pSrcRect.x = 192;
@@ -1447,14 +1466,14 @@ void DrawRectanglesForText() {
     pSrcRect.h = 190 - pSrcRect.y;
     pTargetXY.x = 168;
     pTargetXY.y = 296;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 
     pTargetXY.x = 430;
     pTargetXY.y = 296;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetXY);
+    drawSprite(art, pSrcRect, pTargetXY);
 }
 
-void DrawPlayersText() {
+void DrawPlayersText(const ArtScale &art) {
     int res_value;
     std::string text_buff;
     Pointi text_position;
@@ -1463,7 +1482,7 @@ void DrawPlayersText() {
         text_buff = localization->str(LSTR_DISCARD_A_CARD);
         text_position.x = 320 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
         text_position.y = 306;
-        am_DrawText(text_buff, &text_position);
+        am_DrawText(art, text_buff, &text_position);
     }
 
     // player names
@@ -1471,104 +1490,104 @@ void DrawPlayersText() {
     if (current_player_num == 0) text_buff += "***";
     text_position.x = 47 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
     text_position.y = 21;
-    am_DrawText(text_buff, &text_position);
+    am_DrawText(art, text_buff, &text_position);
 
     text_buff = am_Players[1].pPlayerName;
     if (current_player_num == 1) text_buff += "***";
     text_position.x = 595 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
     text_position.y = 21;
-    am_DrawText(text_buff, &text_position);
+    am_DrawText(art, text_buff, &text_position);
 
     // tower heights
     text_buff = toString(am_Players[0].tower_height);
     text_position.x = 123 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
     text_position.y = 305;
-    am_DrawText(text_buff, &text_position);
+    am_DrawText(art, text_buff, &text_position);
 
     text_buff = toString(am_Players[1].tower_height);
     text_position.x = 515 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
     text_position.y = 305;
-    am_DrawText(text_buff, &text_position);
+    am_DrawText(art, text_buff, &text_position);
 
     // wall heights
     text_buff = toString(am_Players[0].wall_height);
     text_position.x = 188 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
     text_position.y = 305;
-    am_DrawText(text_buff, &text_position);
+    am_DrawText(art, text_buff, &text_position);
 
     text_buff = toString(am_Players[1].wall_height);
     text_position.x = 451 - pArcomageGame->pfntComic->GetLineWidth(text_buff) / 2;
     text_position.y = 305;
-    am_DrawText(text_buff, &text_position);
+    am_DrawText(art, text_buff, &text_position);
 
     // quarry levels
     res_value = am_Players[0].quarry_level;
     if (use_start_bonus) res_value = am_Players[0].quarry_level + quarry_bonus;
     text_position.x = 14;
     text_position.y = 92;
-    DrawPlayerLevels(toString(res_value), &text_position);
+    DrawPlayerLevels(art, toString(res_value), &text_position);
 
     res_value = am_Players[1].quarry_level;
     if (use_start_bonus) res_value = am_Players[1].quarry_level + quarry_bonus;
     text_position.y = 92;
     text_position.x = 561;
-    DrawPlayerLevels(toString(res_value), &text_position);
+    DrawPlayerLevels(art, toString(res_value), &text_position);
 
     // magic levels
     res_value = am_Players[0].magic_level;
     if (use_start_bonus) res_value = am_Players[0].magic_level + magic_bonus;
     text_position.y = 164;
     text_position.x = 14;
-    DrawPlayerLevels(toString(res_value), &text_position);
+    DrawPlayerLevels(art, toString(res_value), &text_position);
 
     res_value = am_Players[1].magic_level;
     if (use_start_bonus) res_value = am_Players[1].magic_level + magic_bonus;
     text_position.y = 164;
     text_position.x = 561;
-    DrawPlayerLevels(toString(res_value), &text_position);
+    DrawPlayerLevels(art, toString(res_value), &text_position);
 
     // zoo levels
     res_value = am_Players[0].zoo_level;
     if (use_start_bonus) res_value = am_Players[0].zoo_level + zoo_bonus;
     text_position.y = 236;
     text_position.x = 14;
-    DrawPlayerLevels(toString(res_value), &text_position);
+    DrawPlayerLevels(art, toString(res_value), &text_position);
 
     res_value = am_Players[1].zoo_level;
     if (use_start_bonus) res_value = am_Players[1].zoo_level + zoo_bonus;
     text_position.y = 236;
     text_position.x = 561;
-    DrawPlayerLevels(toString(res_value), &text_position);
+    DrawPlayerLevels(art, toString(res_value), &text_position);
 
     // bricks
     text_position.y = 114;
     text_position.x = 10;
-    DrawBricksCount(toString(am_Players[0].resource_bricks), &text_position);
+    DrawBricksCount(art, toString(am_Players[0].resource_bricks), &text_position);
 
     text_position.x = 557;
     text_position.y = 114;
-    DrawBricksCount(toString(am_Players[1].resource_bricks), &text_position);
+    DrawBricksCount(art, toString(am_Players[1].resource_bricks), &text_position);
 
     // gems
     text_position.x = 10;
     text_position.y = 186;
-    DrawGemsCount(toString(am_Players[0].resource_gems), &text_position);
+    DrawGemsCount(art, toString(am_Players[0].resource_gems), &text_position);
 
     text_position.x = 557;
     text_position.y = 186;
-    DrawGemsCount(toString(am_Players[1].resource_gems), &text_position);
+    DrawGemsCount(art, toString(am_Players[1].resource_gems), &text_position);
 
     // beasts
     text_position.x = 10;
     text_position.y = 258;
-    DrawBeastsCount(toString(am_Players[0].resource_beasts), &text_position);
+    DrawBeastsCount(art, toString(am_Players[0].resource_beasts), &text_position);
 
     text_position.x = 557;
     text_position.y = 258;
-    DrawBeastsCount(toString(am_Players[1].resource_beasts), &text_position);
+    DrawBeastsCount(art, toString(am_Players[1].resource_beasts), &text_position);
 }
 
-void DrawPlayerLevels(std::string_view str, Pointi *pXY) {
+void DrawPlayerLevels(const ArtScale &art, std::string_view str, Pointi *pXY) {
     Recti pSrcRect;
     Pointi pTargetPoint;
 
@@ -1585,13 +1604,13 @@ void DrawPlayerLevels(std::string_view str, Pointi *pXY) {
             pSrcRect.h = 207 - pSrcRect.y;
             // draw digit
             // TODO(captainurist): this was drawn with blendMode = 1 in original binary, did it have special meaning?
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetPoint);
+            drawSprite(art, pSrcRect, pTargetPoint);
             pTargetPoint.x += 22;
         }
     }
 }
 
-void DrawBricksCount(std::string_view str, Pointi *pXY) {
+void DrawBricksCount(const ArtScale &art, std::string_view str, Pointi *pXY) {
     Recti pSrcRect;
     Pointi pTargetPoint;
 
@@ -1607,13 +1626,13 @@ void DrawBricksCount(std::string_view str, Pointi *pXY) {
             pSrcRect.w = v7 - 357 - pSrcRect.x;
             pSrcRect.h = 138 - pSrcRect.y;
             // draw digit
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetPoint);
+            drawSprite(art, pSrcRect, pTargetPoint);
             pTargetPoint.x += 13;
         }
     }
 }
 
-void DrawGemsCount(std::string_view str, Pointi *pXY) {
+void DrawGemsCount(const ArtScale &art, std::string_view str, Pointi *pXY) {
     Recti pSrcRect;
     Pointi pTargetPoint;
 
@@ -1629,13 +1648,13 @@ void DrawGemsCount(std::string_view str, Pointi *pXY) {
             pSrcRect.w = v7 - 357 - pSrcRect.x;
             pSrcRect.h = 148 - pSrcRect.y;
             // draw digit
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetPoint);
+            drawSprite(art, pSrcRect, pTargetPoint);
             pTargetPoint.x += 13;
         }
     }
 }
 
-void DrawBeastsCount(std::string_view str, Pointi *pXY) {
+void DrawBeastsCount(const ArtScale &art, std::string_view str, Pointi *pXY) {
     Recti pSrcRect;
     Pointi pTargetPoint;
 
@@ -1651,13 +1670,13 @@ void DrawBeastsCount(std::string_view str, Pointi *pXY) {
             pSrcRect.w = x_offset - 357 - pSrcRect.x;
             pSrcRect.h = 158 - pSrcRect.y;
             // draw digit
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcRect, pTargetPoint);
+            drawSprite(art, pSrcRect, pTargetPoint);
             pTargetPoint.x += 13;
         }
     }
 }
 
-void DrawPlayersTowers() {
+void DrawPlayersTowers(const ArtScale &art) {
     Recti pSrcXYZW;
     Pointi pTargetXY;
 
@@ -1673,7 +1692,7 @@ void DrawPlayersTowers() {
     pSrcXYZW.h = tower_top - pSrcXYZW.y;
     pTargetXY.x = 102;
     pTargetXY.y = 297 - tower_top;
-    if (tower_height > 0) render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // tower body
+    if (tower_height > 0) drawSprite(art, pSrcXYZW, pTargetXY);  // tower body
 
     // draw player 0 top
     pSrcXYZW.y = 0;
@@ -1682,7 +1701,7 @@ void DrawPlayersTowers() {
     pSrcXYZW.h = 94 - pSrcXYZW.y;
     pTargetXY.y = 203 - tower_top;
     pTargetXY.x = 91;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // tower top
+    drawSprite(art, pSrcXYZW, pTargetXY);  // tower top
 
     // draw player 1 tower
     tower_height = am_Players[1].tower_height;
@@ -1696,7 +1715,7 @@ void DrawPlayersTowers() {
     pSrcXYZW.h = tower_top - pSrcXYZW.y;
     pTargetXY.x = 494;
     pTargetXY.y = 297 - tower_top;
-    if (tower_height > 0) render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+    if (tower_height > 0) drawSprite(art, pSrcXYZW, pTargetXY);
 
     // draw tower 1 top
     pSrcXYZW.x = 384;
@@ -1705,10 +1724,10 @@ void DrawPlayersTowers() {
     pSrcXYZW.h = 188 - pSrcXYZW.y;
     pTargetXY.x = 483;
     pTargetXY.y = 203 - tower_top;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+    drawSprite(art, pSrcXYZW, pTargetXY);
 }
 
-void DrawPlayersWall() {
+void DrawPlayersWall(const ArtScale &art) {
     Recti pSrcXYZW;
     Pointi pTargetXY;
 
@@ -1727,7 +1746,7 @@ void DrawPlayersWall() {
         pSrcXYZW.h = player_0_pixh - pSrcXYZW.y;
         pTargetXY.x = 177;
         pTargetXY.y = 297 - player_0_pixh;
-        render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+        drawSprite(art, pSrcXYZW, pTargetXY);
     }
 
     // draw player 1 wall
@@ -1741,11 +1760,11 @@ void DrawPlayersWall() {
         pSrcXYZW.h = player_1_pixh - pSrcXYZW.y;
         pTargetXY.x = 439;
         pTargetXY.y = 297 - player_1_pixh;
-        render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+        drawSprite(art, pSrcXYZW, pTargetXY);
     }
 }
 
-void DrawCards() {
+void DrawCards(const ArtScale &art) {
     // draw hand of current player and any cards on the table
     Recti pSrcXYZW;
     Pointi pTargetXY;
@@ -1753,7 +1772,7 @@ void DrawCards() {
     // draw player hand
     int card_count = GetPlayerHandCardCount(current_player_num);
     pTargetXY.y = 327;
-    int card_spacing = (LEGACY_UI_SIZE.w - 96 * card_count) / (card_count + 1);
+    int card_spacing = (LEGACY_SCREEN_SIZE.w - 96 * card_count) / (card_count + 1);
     pTargetXY.x = card_spacing;
 
     for (int card_slot = 0; card_slot < card_count; ++card_slot) {
@@ -1773,14 +1792,14 @@ void DrawCards() {
                 pSrcXYZW.y = 0;
                 pSrcXYZW.w = 288 - pSrcXYZW.x;
                 pSrcXYZW.h = 128 - pSrcXYZW.y;
-                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // backs of the opponent's cards
+                drawSprite(art, pSrcXYZW, pTargetXY);  // backs of the opponent's cards
             } else {
                 pArcomageGame->GetCardRect(am_Players[current_player_num].cards_at_hand[card_slot], &pSrcXYZW);
                 if (!CanCardBePlayed(current_player_num, card_slot)) {
                     // inactive cards are drawn greyed out
-                    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
+                    drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
                 } else {
-                    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // active cards
+                    drawSprite(art, pSrcXYZW, pTargetXY);  // active cards
                 }
             }
         }
@@ -1802,7 +1821,7 @@ void DrawCards() {
             if (shown_cards[table_cards].uCardId != -1) {
                 // draw card - greyed out
                 pArcomageGame->GetCardRect(shown_cards[table_cards].uCardId, &pSrcXYZW);
-                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, shown_cards[table_cards].hide_anim_pos, colorTable.Gray);
+                drawSprite(art, pSrcXYZW, shown_cards[table_cards].hide_anim_pos, colorTable.Gray);
             }
             if (shown_cards[table_cards].discarded != 0) {
                 // draw discarded text
@@ -1812,7 +1831,7 @@ void DrawCards() {
                 pSrcXYZW.y = 200;
                 pSrcXYZW.w = 916 - pSrcXYZW.x;
                 pSrcXYZW.h = 216 - pSrcXYZW.y;
-                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+                drawSprite(art, pSrcXYZW, pTargetXY);
             }
         } else if (hide_card_anim_count <= 0) {
             // animation finished
@@ -1835,7 +1854,7 @@ void DrawCards() {
                 shown_cards[table_cards].hide_anim_pos.x += shown_cards[table_cards].hide_anim_spd.x;
                 shown_cards[table_cards].hide_anim_pos.y += shown_cards[table_cards].hide_anim_spd.y;
                 pArcomageGame->GetCardRect(shown_cards[table_cards].uCardId, &pSrcXYZW);
-                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, shown_cards[table_cards].hide_anim_pos, colorTable.Gray);
+                drawSprite(art, pSrcXYZW, shown_cards[table_cards].hide_anim_pos, colorTable.Gray);
             }
         }
     }
@@ -1850,10 +1869,10 @@ void DrawCards() {
     pSrcXYZW.h = 128 - pSrcXYZW.y;
     pTargetXY.x = 120;
     pTargetXY.y = 18;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
+    drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
 }
 
-void DrawCardAnimation(int animation_stage) {
+void DrawCardAnimation(const ArtScale &art, int animation_stage) {
     // draws any card currently in animation stage
     // draw - discard - play
 
@@ -1867,7 +1886,7 @@ void DrawCardAnimation(int animation_stage) {
             anim_card_pos_drawncard.y = 18;
             anim_card_pos_drawncard.x = 120;
             int card_count = GetPlayerHandCardCount(current_player_num);
-            int card_spacing = (LEGACY_UI_SIZE.w - (96 * card_count)) / (card_count + 1);
+            int card_spacing = (LEGACY_SCREEN_SIZE.w - (96 * card_count)) / (card_count + 1);
 
             int targetx = drawn_card_slot_index * (card_spacing + 96) + card_spacing;
             int targety = 327;
@@ -1889,7 +1908,7 @@ void DrawCardAnimation(int animation_stage) {
             pSrcXYZW.y = 0;
             pSrcXYZW.w = 288 - pSrcXYZW.x;
             pSrcXYZW.h = 128 - pSrcXYZW.y;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, anim_card_pos_drawncard);
+            drawSprite(art, pSrcXYZW, anim_card_pos_drawncard);
         } else {
             // animation is running - update position and draw
             pSrcXYZW.x = 192;
@@ -1898,7 +1917,7 @@ void DrawCardAnimation(int animation_stage) {
             pSrcXYZW.h = 128 - pSrcXYZW.y;
             anim_card_pos_drawncard.x += anim_card_spd_drawncard.x;
             anim_card_pos_drawncard.y += anim_card_spd_drawncard.y;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, anim_card_pos_drawncard);
+            drawSprite(art, pSrcXYZW, anim_card_pos_drawncard);
 
             // reset if animation is finished
             if (!drawn_card_anim_cnt) drawn_card_slot_index = -1;
@@ -1926,7 +1945,7 @@ void DrawCardAnimation(int animation_stage) {
                 pArcomageGame->GetCardRect(discarded_card_id, &pSrcXYZW);
                 pTargetXY.x = shown_cards[card_slot].table_pos.x;
                 pTargetXY.y = shown_cards[card_slot].table_pos.y;
-                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
+                drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
 
                 // reset discard anim
                 discarded_card_id = -1;
@@ -1936,7 +1955,7 @@ void DrawCardAnimation(int animation_stage) {
             pArcomageGame->GetCardRect(discarded_card_id, &pSrcXYZW);
             anim_card_pos_playdiscard.x += anim_card_spd_playdiscard.x;
             anim_card_pos_playdiscard.y += anim_card_spd_playdiscard.y;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, anim_card_pos_playdiscard, colorTable.Gray);
+            drawSprite(art, pSrcXYZW, anim_card_pos_playdiscard, colorTable.Gray);
         }
     }
     // end discard card anim
@@ -1949,7 +1968,7 @@ void DrawCardAnimation(int animation_stage) {
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
             anim_card_pos_playdiscard.x += anim_card_spd_playdiscard.x;
             anim_card_pos_playdiscard.y += anim_card_spd_playdiscard.y;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, anim_card_pos_playdiscard);
+            drawSprite(art, pSrcXYZW, anim_card_pos_playdiscard);
             return;
         }
 
@@ -1962,7 +1981,7 @@ void DrawCardAnimation(int animation_stage) {
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
             pTargetXY.x = 272;
             pTargetXY.y = 173;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+            drawSprite(art, pSrcXYZW, pTargetXY);
             return;
         }
 
@@ -1982,7 +2001,7 @@ void DrawCardAnimation(int animation_stage) {
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
             pTargetXY.x = 272;
             pTargetXY.y = 173;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);
+            drawSprite(art, pSrcXYZW, pTargetXY);
             return;
         }
 
@@ -1992,7 +2011,7 @@ void DrawCardAnimation(int animation_stage) {
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
             anim_card_pos_playdiscard.x += anim_card_spd_playdiscard.x;
             anim_card_pos_playdiscard.y += anim_card_spd_playdiscard.y;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, anim_card_pos_playdiscard, colorTable.Gray);
+            drawSprite(art, pSrcXYZW, anim_card_pos_playdiscard, colorTable.Gray);
             return;
         }
 
@@ -2011,7 +2030,7 @@ void DrawCardAnimation(int animation_stage) {
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
             pTargetXY.x = shown_cards[v19].table_pos.x;
             pTargetXY.y = shown_cards[v19].table_pos.y;
-            render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
+            drawSprite(art, pSrcXYZW, pTargetXY, colorTable.Gray);
 
             // reset anim
             played_card_id = -1;
@@ -2040,7 +2059,7 @@ int GetPlayerHandCardCount(int player_num) {
     return card_count;
 }
 
-signed int DrawCardsRectangles(int player_num) {
+signed int DrawCardsRectangles(const ArtScale &art, int player_num) {
     // draws the framing rectangle around cards on hover
     Recti pRect;
     Color color;
@@ -2049,7 +2068,7 @@ signed int DrawCardsRectangles(int player_num) {
     if (am_Players[player_num].IsHisTurn) {
         // calc spacings and first card position
         int card_count = GetPlayerHandCardCount(player_num);
-        int card_spacing = (LEGACY_UI_SIZE.w - 96 * card_count) / (card_count + 1);
+        int card_spacing = (LEGACY_SCREEN_SIZE.w - 96 * card_count) / (card_count + 1);
         pRect.y = 327;
         pRect.h = 455 - pRect.y;
         pRect.x = card_spacing;
@@ -2075,11 +2094,11 @@ signed int DrawCardsRectangles(int player_num) {
                     }
 
                     // draw outline and return
-                    DrawRect(&pRect, color, 0);
+                    drawOutline(art, pRect, color);
                     return hand_index;
                 }
 
-                DrawRect(&pRect, colorTable.Black, 0);
+                drawOutline(art, pRect, colorTable.Black);
 
                 // unshift rectangle co ords
                 if (Player_Cards_Shift) {
@@ -2106,7 +2125,7 @@ bool DiscardCard(int player_num, int card_slot_index) {
     if (pCards[am_Players[player_num].cards_at_hand[card_slot_index]].can_be_discarded) {
         // calc animation position and move speed
         int card_count = GetPlayerHandCardCount(current_player_num);
-        int card_spacing = (LEGACY_UI_SIZE.w - (96 * card_count)) / (card_count + 1);
+        int card_spacing = (LEGACY_SCREEN_SIZE.w - (96 * card_count)) / (card_count + 1);
 
         anim_card_pos_playdiscard.x = am_Players[player_num].card_shift[card_slot_index].x + (card_slot_index * (card_spacing + 96) + card_spacing);
         anim_card_pos_playdiscard.y = am_Players[player_num].card_shift[card_slot_index].y + 327;
@@ -2143,7 +2162,7 @@ bool PlayCard(int player_num, int card_slot_num) {
     if (CanCardBePlayed(player_num, card_slot_num)) {
         // calc animation position and move speed
         int cards_at_hand = GetPlayerHandCardCount(current_player_num);
-        int card_spacing = (LEGACY_UI_SIZE.w - (96 * cards_at_hand)) / (cards_at_hand + 1);
+        int card_spacing = (LEGACY_SCREEN_SIZE.w - (96 * cards_at_hand)) / (cards_at_hand + 1);
 
         anim_card_pos_playdiscard.x = am_Players[player_num].card_shift[card_slot_num].x + (card_slot_num * (card_spacing + 96) + card_spacing);
         anim_card_pos_playdiscard.y = am_Players[player_num].card_shift[card_slot_num].y + 327;
@@ -2927,19 +2946,6 @@ void SetStartConditions() {
     zoo_bonus = 1;
 }
 
-void am_DrawText(std::string_view str, Pointi *pXY) {
-    GUIWindow::DrawText(assets->pFontComic.get(), {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, Recti(Pointi(0, 0), LEGACY_UI_SIZE));
-}
-
-void DrawRect(Recti *pRect, Color uColor, char bSolidFill) {
-    if (bSolidFill) {
-        render->FillRect(*pRect, uColor);
-    } else {
-        render->BeginLines2D();
-        render->RasterLine2D(pRect->topLeft(), pRect->topRight(), uColor);
-        render->RasterLine2D(pRect->topRight(), pRect->bottomRight(), uColor);
-        render->RasterLine2D(pRect->bottomRight(), pRect->bottomLeft(), uColor);
-        render->RasterLine2D(pRect->bottomLeft(), pRect->topLeft(), uColor);
-        render->EndLines2D();
-    }
+void am_DrawText(const ArtScale &art, std::string_view str, Pointi *pXY) {
+    GUIWindow::DrawText(assets->pFontComic.get(), art, {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, Recti(Pointi(0, 0), LEGACY_SCREEN_SIZE));
 }

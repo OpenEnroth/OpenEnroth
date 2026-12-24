@@ -224,7 +224,7 @@ UNIT_TEST(Gui, Hover) {
         button->setFixedSize({20, 20});
     panel.addChild(&first, {0, 0});
     panel.addChild(&second, {40, 0});
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     std::vector<Widget *> hovered;
     gui.hoverChanged().connect(&gui, [&] { hovered.push_back(gui.hoverWidget()); });
 
@@ -232,7 +232,7 @@ UNIT_TEST(Gui, Hover) {
         sendMouse(&gui, EVENT_MOUSE_MOVE, BUTTON_NONE, {x + 10, 10});
     EXPECT_EQ(hovered, std::vector<Widget *>({&first, &second, &panel, &first}));
     panel.moveChild(&first, {0, 30});
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     EXPECT_EQ(hovered.back(), &panel);
     EXPECT_EQ(gui.hoverWidget(), &panel);
 }
@@ -248,7 +248,7 @@ UNIT_TEST(Gui, Release) {
     close.clicked().connect(&gui, [&] { gui.post([&] { screen.reset(); }); });
     gui.root()->addChild(screen.get());
     screen->addChild(&close, {0, 0});
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
 
     EXPECT_FALSE(sendMouse(&gui, EVENT_MOUSE_BUTTON_PRESS, BUTTON_LEFT, {100, 100}));
     EXPECT_FALSE(sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, {10, 10}));
@@ -301,7 +301,7 @@ UNIT_TEST(Gui, MouseOfPages) {
     world.setFixedSize({60, 20});
     auto taking = [&] {
         // The widgets that take the mouse at three points, the first one only over the world's button.
-        gui.layoutIfDirty({.size = {640, 480}});
+        gui.layoutIfDirty({640, 480});
         return std::tuple(gui.widgetAt({10, 10}), gui.widgetAt({30, 10}), gui.widgetAt({50, 10}));
     };
     using Widgets = std::tuple<Widget *, Widget *, Widget *>;
@@ -326,20 +326,47 @@ UNIT_TEST(Gui, LayoutIfDirty) {
     gui.aboutToLayOut().connect(&gui, [&] { layouts++; });
     gui.root()->addChild(&base);
     base.addChild(&button, {0, 0});
-    auto layoutsFor = [&](UiTransform transform) {
+    auto layoutsFor = [&](Sizei window) {
         for (int i = 0; i < 2; i++)
-            gui.layoutIfDirty(transform);
+            gui.layoutIfDirty(window);
         return std::exchange(layouts, 0);
     };
 
-    EXPECT_EQ(layoutsFor({.size = {640, 480}}), 1);
+    EXPECT_EQ(layoutsFor({640, 480}), 1);
     for (std::function<void()> change : std::initializer_list<std::function<void()>>{
              [&] { over = std::make_unique<CanvasPanel>(); gui.root()->addChild(over.get()); }, [&] { over->setVisible(false); },
              [&] { over->setVisible(true); }, [&] { over.reset(); }, [&] { button.setFixedSize({20, 20}); }}) {
         change();
-        EXPECT_EQ(layoutsFor({.size = {640, 480}}), 1);
+        EXPECT_EQ(layoutsFor({640, 480}), 1);
     }
-    EXPECT_EQ(layoutsFor({.size = {1280, 720}}), 1);
+    EXPECT_EQ(layoutsFor({1280, 720}), 1);
+}
+
+UNIT_TEST(Gui, Scale) {
+    // The tree should be scaled by the largest step at which it fits the window, by less than that in a window smaller than
+    // vanilla's screen, and a screen that adapts should be told its size in art pixels.
+    Gui gui;
+    CanvasPanel page;
+    std::vector<Sizei> sizes;
+    page.setFixedSize({640, 480});
+    gui.aboutToLayOut().connect(&gui, [&](Sizei size) { sizes.push_back(size); });
+    gui.root()->addChild(&page);
+    auto scaleFor = [&](Sizei window) {
+        sizes.clear();
+        gui.layoutIfDirty(window);
+        return gui.scale();
+    };
+
+    std::vector<float> scales;
+    for (Sizei window : {Sizei(640, 480), Sizei(799, 600), Sizei(800, 600), Sizei(1366, 768), Sizei(1440, 900), Sizei(1920, 1080),
+                         Sizei(2560, 1440), Sizei(5120, 2880), Sizei(320, 480), Sizei(0, 0)})
+        scales.push_back(scaleFor(window));
+    EXPECT_EQ(scales, std::vector({1.0f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f, 0.5f, 1.0f}));
+    page.setFixedSize({800, 480}); // A page wider than vanilla's screen.
+    EXPECT_EQ(scaleFor({1366, 768}), 1.5f);
+    EXPECT_EQ(sizes, std::vector({Sizei(910, 512)}));
+    EXPECT_EQ(scaleFor({1366, 1080}), 1.5f);
+    EXPECT_EQ(sizes, std::vector({Sizei(683, 540), Sizei(780, 617), Sizei(910, 720)}));
 }
 
 UNIT_TEST(Gui, PlacedWidgets) {
@@ -360,14 +387,14 @@ UNIT_TEST(Gui, PlacedWidgets) {
     auto mouse = [&] { click(&gui, BUTTON_LEFT, {10, 10}); };
     auto key = [&] { pressKey(&gui, keyboardActionMapping->keyFor(INPUT_ACTION_REST)); };
 
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     screen.addChild(&button, {0, 0});
     EXPECT_EQ(clicksOf(mouse), 0);
     EXPECT_EQ(clicksOf(key), 1);
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     EXPECT_EQ(clicksOf(mouse), 1);
     button.setVisible(false);
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     button.setVisible(true);
     EXPECT_EQ(clicksOf(mouse), 0);
 }
@@ -386,7 +413,7 @@ UNIT_TEST(Gui, CloseWindow) {
     };
     class Menu : public GUIWindow {
      public:
-        explicit Menu(std::function<void()> destroyed) : GUIWindow(WINDOW_GAME_MENU, {0, 0}, {0, 0}), widget(std::move(destroyed)) {
+        explicit Menu(std::function<void()> destroyed) : GUIWindow(WINDOW_GAME_MENU), widget(std::move(destroyed)) {
             showAsRootPage();
             page()->addChild(&widget, 0, 0);
             widget.setFocus();
@@ -416,7 +443,7 @@ UNIT_TEST(MouseBlock, Counts) {
     portrait.setActions({INPUT_ACTION_SELECT_CHAR_1});
     gui.root()->addChild(&band);
     band.addChild(&portrait, {0, 0});
-    gui.layoutIfDirty({.size = {640, 480}});
+    gui.layoutIfDirty({640, 480});
     int clicks = 0;
     portrait.clicked().connect(&gui, [&] { clicks++; });
 

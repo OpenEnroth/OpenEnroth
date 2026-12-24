@@ -1604,7 +1604,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     arrangeSpriteObjects();
     pGameLoadingUI_ProgressBar->Progress();
     pOutdoor->InitalizeActors(mapid);
-    pWeather->Initialize();
+    pWeather->Initialize(VIEW_OPENING_SIZE);
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->_viewPitch = pParty->_viewPitch;
     pOutdoor->UpdateSunlightVectors();

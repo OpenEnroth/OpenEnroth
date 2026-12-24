@@ -34,7 +34,7 @@ class ShopShelves : public CanvasPanel {
     void showItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position);
 
     /**
-     * @param point                     Point in units.
+     * @param point                     Point in window pixels.
      * @return                          Slot of the item whose picture is at the point, or -1 when there is none.
      */
     [[nodiscard]] int itemAt(Pointi point) const;

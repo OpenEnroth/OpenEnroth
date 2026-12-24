@@ -30,7 +30,7 @@ void NullRenderer::Present() {
 
 void NullRenderer::BeginLines2D() {}
 void NullRenderer::EndLines2D() {}
-void NullRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) {}
+void NullRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor, int width) {}
 
 void NullRenderer::BeginScene3D() {
     // TODO(captainurist): doesn't belong here.
@@ -50,19 +50,10 @@ void NullRenderer::DeleteTexture(TextureRenderId id) {}
 void NullRenderer::BeginScene2D() {}
 void NullRenderer::ScreenFade(Color color, float t) {}
 
-void NullRenderer::SetUIClipRect(const Recti &rect) {
-    _clipRect = rect;
-}
+void NullRenderer::SetUIClipRect(const Recti &rect) {}
+void NullRenderer::ResetUIClipRect() {}
 
-void NullRenderer::ResetUIClipRect() {
-    _clipRect = Recti(Pointi(0, 0), _uiTransform.size);
-}
-
-Recti NullRenderer::uiClipRect() const {
-    return _clipRect;
-}
-
-void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) {
+void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
     assert(texture);
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
@@ -72,21 +63,21 @@ void NullRenderer::DrawImage(Ptr<GraphicsImage>, const Recti &rect, int palettei
 
 void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) {}
 
-void NullRenderer::blurRect(const Recti &rect) {}
+void NullRenderer::blurRect(const Recti &rect, float sigma) {}
 
-void NullRenderer::BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
+void NullRenderer::BlendTextures(const Recti &dstRect, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                  int start_opacity, int end_opacity) {}
 
-void NullRenderer::BeginTextNew(Ptr<GraphicsImage> texture) {}
+void NullRenderer::BeginTextNew(Ptr<GraphicsImage> texture, float scale) {}
 void NullRenderer::EndTextNew() {}
-void NullRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) {}
+void NullRenderer::DrawTextNew(const Recti &srcRect, Pointi dstPoint, const TextColors &colors) {}
 
 void NullRenderer::DrawOutdoorBuildings() {}
 
 void NullRenderer::DrawOutdoorSky() {}
 void NullRenderer::DrawOutdoorTerrain() {}
 
-RgbaImage NullRenderer::MakeViewportScreenshot(int width, int height, const UiTransform &transform) {
+RgbaImage NullRenderer::MakeViewportScreenshot(int width, int height) {
     return RgbaImage::solid(Color(), width, height);
 }
 
@@ -115,6 +106,5 @@ void NullRenderer::beginOverlays() {}
 void NullRenderer::endOverlays() {}
 void NullRenderer::flush2D() {}
 void NullRenderer::swapBuffers() {
-    finishFrame(); // Before the swap, test code runs inside it and maps the mouse.
     openGLContext->swapBuffers();
 }

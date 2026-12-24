@@ -91,9 +91,7 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
      * @param anchor                    Makes no difference, party creation keeps vanilla's layout on its screen.
      * @return                          The top left corner of the 640x480 screen, which vanilla has at the origin.
      */
-    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override {
-        return _screen.rect().topLeft();
-    }
+    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
  private:
     [[nodiscard]] int selectedRow() const {

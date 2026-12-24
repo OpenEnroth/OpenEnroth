@@ -18,7 +18,7 @@
 constexpr Recti creditsRect(389, 19, 250, 440);
 
 GUICredits::GUICredits() :
-    GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_CREDITS) {
     showAsRootPage();
     takeEscape();
     _fontQuick = GUIFont::LoadFont("quick.fnt");
@@ -30,9 +30,8 @@ GUICredits::GUICredits() :
     page()->addChild(_text.get(), 1, 1);
     page()->grid()->setColumn(2, {.stretch = 1});
     page()->grid()->setRow(2, {.stretch = 1});
-    gui()->aboutToLayOut().connect(this, [this] {
-        const UiTransform &transform = gui()->uiTransform();
-        Pointi position = panelOverPainting(transform, placePainting(transform, _mm6TitleTexture->size()), creditsRect);
+    gui()->aboutToLayOut().connect(this, [this](Sizei size) {
+        Pointi position = panelOverPainting(size, _mm6TitleTexture->size(), creditsRect);
         page()->grid()->setColumn(0, {.minSize = position.x, .maxSize = position.x});
         page()->grid()->setRow(0, {.minSize = position.y, .maxSize = position.y});
     });
@@ -49,7 +48,7 @@ GUICredits::~GUICredits() {
 }
 
 void GUICredits::paint(Renderer *renderer) {
-    renderer->DrawPainting(_mm6TitleTexture, placePainting(gui()->uiTransform(), _mm6TitleTexture->size()).rect);
+    renderer->DrawPainting(_mm6TitleTexture, placePainting(page()->rect(), _mm6TitleTexture->size()).rect);
 }
 
 void GUICredits::escape() {

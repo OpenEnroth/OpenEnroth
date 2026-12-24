@@ -42,7 +42,7 @@ class OpenGLRenderer : public BaseRenderer {
 
     virtual void BeginLines2D() override;
     virtual void EndLines2D() override;
-    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) override;
+    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor, int width) override;
 
     virtual void BeginScene3D() override;
 
@@ -58,26 +58,25 @@ class OpenGLRenderer : public BaseRenderer {
 
     virtual void SetUIClipRect(const Recti &rect) override;
     virtual void ResetUIClipRect() override;
-    virtual Recti uiClipRect() const override;
 
-    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) override;
+    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
-    virtual void blurRect(const Recti &rect) override;
+    virtual void blurRect(const Recti &rect, float sigma) override;
 
-    virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
+    virtual void BlendTextures(const Recti &dstRect, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;
 
-    virtual void BeginTextNew(Ptr<GraphicsImage> texture) override;
+    virtual void BeginTextNew(Ptr<GraphicsImage> texture, float scale) override;
     virtual void EndTextNew() override;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) override;
+    virtual void DrawTextNew(const Recti &srcRect, Pointi dstPoint, const TextColors &colors) override;
 
     virtual void DrawOutdoorBuildings() override;
 
     virtual void DrawOutdoorSky() override;
     virtual void DrawOutdoorTerrain() override;
 
-    virtual RgbaImage MakeViewportScreenshot(int width, int height, const UiTransform &transform) override;
+    virtual RgbaImage MakeViewportScreenshot(int width, int height) override;
     virtual RgbaImage MakeFullScreenshot() override;
 
     virtual void BeginDecals() override;
@@ -127,37 +126,36 @@ class OpenGLRenderer : public BaseRenderer {
     void clearFrame();
 
     /**
-     * Clears the window around the interface once a frame. The interface isn't cleared, as vanilla screens draw over
-     * what the last frame left there.
+     * Frees the upscaled textures that weren't drawn for `UNUSED_UPSCALED_FRAMES` frames, and counts the frame.
      */
-    void clearBarsOnce();
+    void freeUnusedUpscaledTextures();
 
     /**
-     * Frees the upscaled parts of textures that weren't drawn for `UNUSED_PART_FRAMES` frames, and counts the frame.
+     * Adds a quad to the batch that `DrawTwodVerts()` draws.
+     *
+     * @param rect                      Where the quad goes, in window pixels.
+     * @param texRect                   What it shows, in texture coordinates.
+     * @param color                     Color the texture is multiplied with.
+     * @param texture                   Texture to draw.
+     * @param paletteId                 Palette of a texture of palette indices, or 0.
+     * @param filter                    `GL_NEAREST` or `GL_LINEAR`.
      */
-    void freeUnusedUpscaledParts();
+    void pushQuad2D(const Rectf &rect, const Rectf &texRect, Color color, GLuint texture, int paletteId, GLint filter);
 
     struct UpscaledTexture {
         GLuint id = 0;
-        Sizei size;
-        bool part = false; // Whether it's a part of its texture. Parts come and go with what's drawn.
         int lastUsedFrame = 0;
     };
 
-    static constexpr int UNUSED_PART_FRAMES = 60; // Upscaled parts not drawn for longer are freed.
-
-    void drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset);
+    static constexpr int UNUSED_UPSCALED_FRAMES = 60; // Upscaled textures not drawn for longer are freed.
 
     /**
      * @param texture                   Texture to upscale.
      * @param sourceRect                Part of the texture to upscale, xBR doesn't look outside it.
-     * @param parity                    Parity of the unit position of the part's top left corner, per axis.
-     * @return                          The part upscaled 1.5x with xBR for the given parity, made on first use. Its
-     *                                  pixel X has its center at `(X + 0.75 - 0.5 * parity.x) / 1.5` in the part.
-     *                                  Every interface pixel samples the same global grid that way, so pieces of a
-     *                                  frame meet without seams wherever they are.
+     * @param size                      Size to upscale it to, at least the size of the part.
+     * @return                          Texture of that size with the part upscaled by xBR, made on first use.
      */
-    UpscaledTexture upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Pointi parity);
+    GLuint upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Sizei size);
 
     /**
      * Draws a single triangle that covers the viewport, for shaders that do all their work per fragment.
@@ -223,9 +221,8 @@ class OpenGLRenderer : public BaseRenderer {
     GLuint _frameMultisampledFramebuffer = 0; // Drawn into when the window is multisampled, 0 otherwise.
     GLint _frameSamples = -1; // Samples of the window's framebuffer, -1 until asked.
     Sizei _frameSize; // Size of the frame's framebuffers, the window's.
-    std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
-    std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
-    bool _barsCleared = false; // Whether the window around the interface was cleared this frame.
+    std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and size.
+    std::vector<LineVertex> _lineQuadVertices; // 2D lines wider than a pixel, drawn as quads.
     int _frameNumber = 0;
 
     // terrain shader
@@ -268,12 +265,14 @@ class OpenGLRenderer : public BaseRenderer {
     // two d shader
     OpenGLVertexBuffer<TwoDVertex> _twodBuffer;
     std::vector<TwoDVertex> _twodVertices;
+    std::vector<GLint> _twodFilters; // For each quad in `_twodVertices`.
 
     // text shader
     OpenGLVertexBuffer<TextVertex> _textBuffer;
     std::vector<TextVertex> _textVertices;
     GLuint _textTexture{};
-    Sizei _textAtlasSize;
+    Sizei _textAtlasSize; // In atlas pixels.
+    float _textScale = 1.0f;
 
     // billboards shader
     OpenGLVertexBuffer<BillboardVertex> _billboardBuffer;

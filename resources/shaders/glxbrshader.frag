@@ -24,7 +24,7 @@
    Incorporates some of the ideas from SABR shader. Thanks to Joshua Street.
 
    Ported from libretro glsl-shaders xbr/shaders/xbr-lv2-noblend.glsl (corner A). Each output pixel is mapped to a
-   point in the source and the neighbors are fetched around it, so any scale works, and transparent pixels take part.
+   point in the source and the neighbors are fetched around it, so any size works, and transparent pixels take part.
 */
 
 #include "precision.glsl"
@@ -32,8 +32,7 @@
 uniform sampler2D source;
 uniform ivec2 sourceOrigin; // Top left corner of the part to upscale, nothing outside the part is fetched.
 uniform ivec2 sourceSize;
-uniform float scale;
-uniform vec2 offset; // Output pixel X samples the source at (X + 0.5 + offset) / scale.
+uniform ivec2 targetSize; // At least the size of the part.
 
 out vec4 FragColour;
 
@@ -65,10 +64,23 @@ vec4 wd(vec4 a, vec4 b, vec4 c, vec4 d, vec4 e, vec4 f, vec4 g, vec4 h) {
     return df(a, b) + df(a, c) + df(d, e) + df(d, f) + 4.0 * df(g, h);
 }
 
+// First output pixel of a source pixel, the one whose center is at or past the source pixel's edge.
+ivec2 firstPixel(ivec2 position) {
+    return (2 * targetSize * position + sourceSize - 1) / (2 * sourceSize);
+}
+
+// Where output pixels are along a source pixel, spread evenly over it. Two of them are at 1/6 and 5/6, because at 1/4 and
+// 3/4 their corner would be right on the line where xBR starts to replace corners.
+float place(int index, int count) {
+    return count == 2 ? (index == 0 ? 1.0 / 6.0 : 5.0 / 6.0) : (float(index) + 0.5) / float(count);
+}
+
 void main() {
-    vec2 s = (gl_FragCoord.xy + offset) / scale;
-    ivec2 p = ivec2(floor(s));
-    vec2 fp = fract(s);
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    ivec2 p = (2 * pixel + 1) * sourceSize / (2 * targetSize);
+    ivec2 first = firstPixel(p);
+    ivec2 count = firstPixel(p + 1) - first;
+    vec2 fp = vec2(place(pixel.x - first.x, count.x), place(pixel.y - first.y, count.y));
 
     vec4 A1 = fetch(p + ivec2(-1, -2));
     vec4 B1 = fetch(p + ivec2(0, -2));

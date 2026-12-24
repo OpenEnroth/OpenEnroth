@@ -33,7 +33,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * @param point                     Point in interface units.
+     * @param point                     Point in window pixels.
      * @return                          The spell whose icon takes the mouse at the point, or `SPELL_NONE`.
      */
     [[nodiscard]] SpellId spellAt(Pointi point);

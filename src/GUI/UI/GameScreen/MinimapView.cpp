@@ -28,35 +28,32 @@
 #include "Utility/Math/TrigLut.h"
 
 /**
+ * Draws a dot of the map.
+ *
+ * @param art                           Where the dot goes, with its middle at the origin.
+ * @param shape                         Rectangles that make up the dot, from its middle.
+ * @param color                         Color of the dot.
+ */
+static void drawDot(const ArtScale &art, std::initializer_list<Recti> shape, Color color) {
+    for (const Recti &rect : shape)
+        render->FillRect(art.rect(rect), color);
+}
+
+/**
  * Draws the map, its lines and the party's arrow. The compass and the frame are drawn separately.
  *
- * @param rect                          Screen rect to draw the minimap at, 137x117 in the vanilla layout.
- * @param zoom                          The number of screen pixels a location map should take. Default outdoor zoom
+ * @param rect                          Rectangle of the window to draw the minimap at, 137x117 in the vanilla layout.
+ * @param scale                         Window pixels that a pixel of vanilla's art takes.
+ * @param artZoom                       The number of vanilla's pixels a location map should take. Default outdoor zoom
  *                                      level is 512, so that means that an outdoor location map would take 512x512
  *                                      pixels on screen if not cropped. For indoor locations, this is the number of
- *                                      screen pixels an indoor location the size of a regular outdoor location would
- *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
+ *                                      pixels an indoor location the size of a regular outdoor location would take.
+ *                                      Note that outdoor location size is 2^16x2^16 in in-game coordinates.
  * @offset 0x441D38
  */
-static void drawMinimap(const Recti &rect, int zoom) {
-    // signed int pW;   // ebx@23
-    int LineGreyDim;         // eax@23
-    //double startx;      // st7@30
-    // signed int ypix;  // eax@37
-    // uint16_t *v28; // ecx@37
-    // signed int xpix;       // edi@40
-    int pPoint_X;         // edi@72
-    int pPoint_Y;         // ebx@72
-    // unsigned int lPitch;  // [sp+20h] [bp-34h]@1
-    // signed int pY;        // [sp+20h] [bp-34h]@23
-    // signed int pX;        // [sp+24h] [bp-30h]@23
-    signed int xpixoffset16;       // [sp+24h] [bp-30h]@37
-    signed int ypixoffset16;    // [sp+28h] [bp-2Ch]@37
-    // int map_scale;              // [sp+2Ch] [bp-28h]@30
-    // signed int pZ;        // [sp+60h] [bp+Ch]@23
-    //double starty;            // [sp+60h] [bp+Ch]@30
-    Color pColor;
-
+static void drawMinimap(const Recti &rect, float scale, int artZoom) {
+    int zoom = std::lround(artZoom * scale); // In window pixels.
+    int lineWidth = std::max(1, static_cast<int>(scale));
     Pointi center = rect.center();
     render->SetUIClipRect(rect);
 
@@ -105,12 +102,11 @@ static void drawMinimap(const Recti &rect, int zoom) {
 
             // draw image
             minimaptemp = GraphicsImage::Create(std::move(minimapImage));
-            render->DrawQuad2D(minimaptemp, rect.topLeft());
+            render->DrawQuad2D(minimaptemp, rect);
         } else {
             // no need to update map - just redraw
-            render->DrawQuad2D(minimaptemp, rect.topLeft());
+            render->DrawQuad2D(minimaptemp, rect);
         }
-        render->BeginLines2D();
     } else if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         render->FillRect(rect, colorTable.NavyBlue);
         uNumBlueFacesInBLVMinimap = 0;
@@ -148,9 +144,9 @@ static void drawMinimap(const Recti &rect, int zoom) {
                         }
                     }
 
-                    LineGreyDim = std::abs(pOutline->sZ - pParty->pos.z) / 8;
+                    int LineGreyDim = std::abs(pOutline->sZ - pParty->pos.z) / 8;
                     if (LineGreyDim > 100) LineGreyDim = 100;
-                    render->RasterLine2D(linea, lineb, viewparams->pPalette[-LineGreyDim + 200]);
+                    render->RasterLine2D(linea, lineb, viewparams->pPalette[-LineGreyDim + 200], lineWidth);
                 }
             }
         }
@@ -161,12 +157,14 @@ static void drawMinimap(const Recti &rect, int zoom) {
             int pY = center.y - zoom * (pIndoor->vertices[pOutline->uVertex1ID].y - pParty->pos.y) / 65536.0f;
             int pZ = center.x + zoom * (pIndoor->vertices[pOutline->uVertex2ID].x - pParty->pos.x) / 65536.0f;
             int pW = center.y - zoom * (pIndoor->vertices[pOutline->uVertex2ID].y - pParty->pos.y) / 65536.0f;
-            render->RasterLine2D(Pointi(pX, pY), Pointi(pZ, pW), ui_game_minimap_outline_color);
+            render->RasterLine2D(Pointi(pX, pY), Pointi(pZ, pW), ui_game_minimap_outline_color, lineWidth);
         }
+        render->EndLines2D();
     }
 
-    // opengl needs slightly modified lines to show up properly
-    int lineadj = 1;
+    auto artAt = [&](const Vec3f &pos) {
+        return ArtScale{Pointi(center.x + (pos.x - pParty->pos.x) * zoom / 65536.0f, center.y - (pos.y - pParty->pos.y) * zoom / 65536.0f), scale};
+    };
 
     // draw objects on the minimap
     if (bWizardEyeActive) {
@@ -174,36 +172,13 @@ static void drawMinimap(const Recti &rect, int zoom) {
             for (unsigned i = 0; i < pSpriteObjects.size(); ++i) {
                 if (pSpriteObjects[i].spriteId == SPRITE_NULL || !pSpriteObjects[i].uObjectDescID)
                     continue;
-                // if (uWizardEyeSkillLevel == 1
-                pPoint_X = center.x + (pSpriteObjects[i].vPosition.x - pParty->pos.x) * zoom / 65536.0f;
-                pPoint_Y = center.y - (pSpriteObjects[i].vPosition.y - pParty->pos.y) * zoom / 65536.0f;
-                // if ( pPoint_X >= render->raster_clip_x && pPoint_X <=
-                // render->raster_clip_z &&
-                //     pPoint_Y >= render->raster_clip_y && pPoint_Y <=
-                //     render->raster_clip_w)
-                {
-                    if (pObjectTable->pObjects[pSpriteObjects[i].uObjectDescID]
-                            .uFlags &
-                        OBJECT_DESC_UNPICKABLE) {
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y), Pointi(pPoint_X + 1, pPoint_Y + 1),
-                                             ui_game_minimap_projectile_color);
-                    } else if (zoom > 512) {
-                        render->RasterLine2D(Pointi(pPoint_X - 2, pPoint_Y), Pointi(pPoint_X - 2, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 2), Pointi(pPoint_X, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X + 1, pPoint_Y - 1), Pointi(pPoint_X + 1, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X + 2, pPoint_Y), Pointi(pPoint_X + 2, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                    } else {
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 1), Pointi(pPoint_X, pPoint_Y + lineadj),
-                                             ui_game_minimap_treasure_color);
-                    }
+                ArtScale art = artAt(pSpriteObjects[i].vPosition);
+                if (pObjectTable->pObjects[pSpriteObjects[i].uObjectDescID].uFlags & OBJECT_DESC_UNPICKABLE) {
+                    drawDot(art, {{0, 0, 1, 1}}, ui_game_minimap_projectile_color);
+                } else if (artZoom > 512) {
+                    drawDot(art, {{-2, 0, 1, 2}, {-1, -1, 1, 3}, {0, -2, 1, 4}, {1, -1, 1, 3}, {2, 0, 1, 2}}, ui_game_minimap_treasure_color);
+                } else {
+                    drawDot(art, {{-1, -1, 2, 2}}, ui_game_minimap_treasure_color);
                 }
             }
         }
@@ -211,61 +186,28 @@ static void drawMinimap(const Recti &rect, int zoom) {
             if (actor.aiState != Removed &&
                 actor.aiState != Disabled &&
                 (actor.aiState == Dead || actor.ActorNearby())) {
-                pPoint_X = center.x + (actor.pos.x - pParty->pos.x) * zoom / 65536.0f;
-                pPoint_Y = center.y - (actor.pos.y - pParty->pos.y) * zoom / 65536.0f;
-                // if ( pPoint_X >= render->raster_clip_x && pPoint_X <=
-                // render->raster_clip_z
-                //  && pPoint_Y >= render->raster_clip_y && pPoint_Y <=
-                //  render->raster_clip_w )
-                {
-                    pColor = ui_game_minimap_actor_friendly_color;
-                    if (actor.attributes & ACTOR_HOSTILE)
-                        pColor = ui_game_minimap_actor_hostile_color;
-                    if (actor.aiState == Dead)
-                        pColor = ui_game_minimap_actor_corpse_color;
-                    if (zoom > 1024) {
-                        render->RasterLine2D(Pointi(pPoint_X - 2, pPoint_Y - 1), Pointi(pPoint_X - 2, pPoint_Y + 1 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 2), Pointi(pPoint_X - 1, pPoint_Y + 2 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 2), Pointi(pPoint_X, pPoint_Y + 2 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X + 1, pPoint_Y - 2), Pointi(pPoint_X + 1, pPoint_Y + 2 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X + 2, pPoint_Y - 1), Pointi(pPoint_X + 2, pPoint_Y + 1 + lineadj),
-                                             pColor);
-                    } else {
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 1), Pointi(pPoint_X, pPoint_Y + lineadj),
-                                             pColor);
-                    }
+                Color color = ui_game_minimap_actor_friendly_color;
+                if (actor.attributes & ACTOR_HOSTILE)
+                    color = ui_game_minimap_actor_hostile_color;
+                if (actor.aiState == Dead)
+                    color = ui_game_minimap_actor_corpse_color;
+                if (artZoom > 1024) {
+                    drawDot(artAt(actor.pos), {{-2, -1, 1, 3}, {-1, -2, 3, 5}, {2, -1, 1, 3}}, color);
+                } else {
+                    drawDot(artAt(actor.pos), {{-1, -1, 2, 2}}, color);
                 }
             }
         }
-        for (unsigned i = 0; i < (signed int)pLevelDecorations.size(); ++i) {
-            if (pLevelDecorations[i].uFlags & LEVEL_DECORATION_VISIBLE_ON_MAP) {
-                pPoint_X = center.x + (pLevelDecorations[i].vPosition.x - pParty->pos.x) * zoom / 65536.0f;
-                pPoint_Y = center.y - (pLevelDecorations[i].vPosition.y - pParty->pos.y) * zoom / 65536.0f;
-
-                // if ( pPoint_X >= render->raster_clip_x && pPoint_X <=
-                // render->raster_clip_z
-                //  && pPoint_Y >= render->raster_clip_y && pPoint_Y <=
-                //  render->raster_clip_w )
-                {
-                    if ((signed int)zoom > 512) {
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + 1), ui_game_minimap_decoration_color_1);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 1), Pointi(pPoint_X, pPoint_Y + 1), ui_game_minimap_decoration_color_1);
-                        render->RasterLine2D(Pointi(pPoint_X + 1, pPoint_Y - 1), Pointi(pPoint_X + 1, pPoint_Y + 1), ui_game_minimap_decoration_color_1);
-                    } else {
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y), Pointi(pPoint_X, pPoint_Y), ui_game_minimap_decoration_color_1);
-                    }
+        for (const LevelDecoration &decoration : pLevelDecorations) {
+            if (decoration.uFlags & LEVEL_DECORATION_VISIBLE_ON_MAP) {
+                if (artZoom > 512) {
+                    drawDot(artAt(decoration.vPosition), {{-1, -1, 3, 3}}, ui_game_minimap_decoration_color_1);
+                } else {
+                    drawDot(artAt(decoration.vPosition), {{0, 0, 1, 1}}, ui_game_minimap_decoration_color_1);
                 }
             }
         }
     }
-
-    render->EndLines2D();
 
     // draw arrow on the minimap(include. Ritor1)
     unsigned arrow_idx;
@@ -278,12 +220,12 @@ static void drawMinimap(const Recti &rect, int zoom) {
     if (rotate < 640) arrow_idx = 1;
     if (rotate <= 384) arrow_idx = 0;
     if (rotate < 128 || rotate > 1920) arrow_idx = 7;
-    render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], {center.x - 3, center.y - 3});
+    render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], ArtScale{center, scale}.rect({-3, -3}, game_ui_minimap_dirs[arrow_idx]->size()));
     render->ResetUIClipRect();
 }
 
 /**
- * @param offset                        Point of the minimap from its center, in units.
+ * @param offset                        Point of the minimap from its center, in art pixels.
  * @return                              Name of the building there outdoors, or of the map.
  */
 static std::string minimapHintText(Pointi offset) {
@@ -339,9 +281,9 @@ MinimapView::MinimapView() {
 }
 
 std::string MinimapView::hintAt(Pointi point) const {
-    return minimapHintText(point - Pointi(rect().w / 2, rect().h / 2)); // The map is drawn around the middle.
+    return minimapHintText(ArtScale{rect().center(), art().factor}.toArt(point));
 }
 
 void MinimapView::paint(Renderer *renderer) {
-    drawMinimap(rect(), viewparams->uMinimapZoom);
+    drawMinimap(rect(), art().factor, viewparams->uMinimapZoom);
 }

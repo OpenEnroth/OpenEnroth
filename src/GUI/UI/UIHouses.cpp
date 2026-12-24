@@ -1151,7 +1151,7 @@ GUIWindow_House::~GUIWindow_House() {
 }
 
 GUIWindow_HouseDialogue::GUIWindow_HouseDialogue(GUIWindow_House *house) :
-    GUIWindow(WINDOW_DIALOGUE, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_DIALOGUE) {
     house->columnBody()->addChild(&_options, {0, 0});
     _options.setFollowMode(LIST_FOLLOWS_MOUSE);
 }
@@ -1181,7 +1181,7 @@ void GUIWindow_HouseDialogue::clearTopics() {
 }
 
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(GUIWindow_House *house, std::string_view hint) :
-    GUIWindow(WINDOW_DIALOGUE, {0, 0}, render->GetRenderDimensions()) {
+    GUIWindow(WINDOW_DIALOGUE) {
     _no.setId("HouseTransition_No");
     _no.clicked().connect(this, &GUIWindow_HouseTransition::escape);
     _no.setActions({INPUT_ACTION_TRANSITION_NO});

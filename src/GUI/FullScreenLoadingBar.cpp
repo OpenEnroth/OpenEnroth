@@ -25,5 +25,5 @@ void FullScreenLoadingBar::paint(Renderer *renderer) {
     if (width == 0)
         return;
     Recti source(0, 0, width, SLOT.h); // Vanilla clips the image to the slot too.
-    renderer->DrawPainting(_image, paintingPixels(_picture->placement(), Recti(SLOT.topLeft(), source.size())), source);
+    renderer->DrawPainting(_image, placedPart(_picture->placement(), Recti(SLOT.topLeft(), source.size())), source);
 }

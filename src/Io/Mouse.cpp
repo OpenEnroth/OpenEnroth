@@ -17,16 +17,22 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
+#include "Library/Layout/ArtScale.h"
 #include "Library/Logger/Logger.h"
 
 std::shared_ptr<Io::Mouse> mouse = nullptr;
 
 Pointi Io::Mouse::position() const {
-    return _mouseLook == MouseLookState::Enabled ? pViewport.center() : inputUiTransform().toUnits(_pixel);
+    return _mouseLook == MouseLookState::Enabled ? pViewport.center() : _position;
 }
 
-Pointi Io::Mouse::pixel() const {
-    return _mouseLook == MouseLookState::Enabled ? inputUiTransform().toPixel(pViewport.center()) : _pixel;
+/**
+ * @param image                         Cursor image.
+ * @param center                        Window pixel that the image goes over.
+ */
+static void drawCenteredCursor(const std::shared_ptr<GraphicsImage> &image, Pointi center) {
+    ArtScale art = {center, gui()->scale()};
+    render->DrawQuad2D(image, art.rect(Pointi(-image->width() / 2, -image->height() / 2), image->size()));
 }
 
 void Io::Mouse::SetCursorBitmapFromItemID(ItemId uItemID) {
@@ -90,9 +96,6 @@ void Io::Mouse::Initialize() {
 }
 
 void Io::Mouse::DrawCursor() {
-    // get mouse pos
-    Pointi pos = this->position();
-
     // manage mouse look state - if only game screen is active and no overlay (console) is open, try enable
     if (activeWindow() == pPrimaryWindow.get() && !pGUIWindow_ScrollWindow && !engine->isOverlayOpen()) {
         RestoreMouseLook();
@@ -110,15 +113,10 @@ void Io::Mouse::DrawCursor() {
         // for other cursor img ie target mouse
         if (this->cursor_img) {
             platform->setCursorShown(false);
-            // draw image - needs centering
-            pos.x -= (this->cursor_img->width()) / 2;
-            pos.y -= (this->cursor_img->height()) / 2;
-
-            render->DrawQuad2D(this->cursor_img, pos);
+            drawCenteredCursor(this->cursor_img, position());
         } else if (_mouseLook == MouseLookState::Enabled) {
             platform->setCursorShown(false);
-            std::shared_ptr<GraphicsImage> pointer = assets->getIcon("MICON2");
-            render->DrawQuad2D(pointer, pViewport.center() - pointer->size() / 2);
+            drawCenteredCursor(assets->getIcon("MICON2"), pViewport.center());
         } else {
             platform->setCursorShown(true);
         }
@@ -179,15 +177,15 @@ void Io::Mouse::DrawPickedItem() {
     std::shared_ptr<GraphicsImage> pTexture = assets->getIcon(pParty->pPickedItem.GetIconName());
     if (!pTexture) return;
 
-    Pointi mousePos = this->position();
-    Pointi drawPos = {mousePos.x + pickedItemOffset.x, mousePos.y + pickedItemOffset.y};
+    ArtScale art = {position(), gui()->scale()};
+    Recti drawRect = art.rect(pickedItemOffset, pTexture->size());
 
     if (pParty->pPickedItem.IsBroken()) {
-        render->DrawQuad2D(pTexture, drawPos, colorTable.Red);
+        render->DrawQuad2D(pTexture, drawRect, colorTable.Red);
     } else if (!pParty->pPickedItem.IsIdentified()) {
-        render->DrawQuad2D(pTexture, drawPos, colorTable.Green);
+        render->DrawQuad2D(pTexture, drawRect, colorTable.Green);
     } else {
-        render->DrawQuad2D(pTexture, drawPos);
+        render->DrawQuad2D(pTexture, drawRect);
     }
 }
 
@@ -195,8 +193,8 @@ void Io::Mouse::SetMouseLook(MouseLookState look) {
     if (look == MouseLookState::Suspended && _mouseLook == MouseLookState::Disabled) return;
 
     if (_mouseLook != look) {
-        _pixel = inputUiTransform().toPixel(pViewport.center());
-        window->warpMouse(_pixel);
+        _position = pViewport.center();
+        window->warpMouse(_position);
         window->setMouseRelative(look == MouseLookState::Enabled);
     }
     _mouseLook = look;

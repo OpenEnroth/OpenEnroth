@@ -43,19 +43,19 @@ void CanvasLayout::moveChild(LayoutBox *child, Pointi position) {
 }
 
 LayoutBox::Sizes CanvasLayout::calculateSizes() const {
-    return {_size, _size};
+    return {toPixels(_size), toPixels(_size)};
 }
 
 void CanvasLayout::layoutChildren() {
-    Recti rect = contentRect();
+    ArtScale art = contentArt();
     for (size_t i = 0; i < children().size(); i++) {
         LayoutBox *child = children()[i];
         if (!child->isVisible())
             continue;
-        Sizei size = child->minSize();
+        Sizei size = art.coveringSize(child->minSize()); // The size in the art, when that's what the minimum comes from.
         size.w = std::max(size.w, _sizes[i].w);
         size.h = std::max(size.h, _sizes[i].h);
-        child->layout(Recti(rect.topLeft() + _positions[i], size));
+        child->layout(art.rect(_positions[i], size));
     }
 }
 

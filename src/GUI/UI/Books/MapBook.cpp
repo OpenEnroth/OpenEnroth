@@ -83,7 +83,7 @@ bool GUIWindow_MapBook::wheelEvent(const PlatformWheelEvent *event) {
 std::string GUIWindow_MapBook::hintUnderMouse() {
     if (!view()->rect().contains(mouse->position()))
         return {};
-    return _map.hintAt(mouse->position() - _map.rect().topLeft());
+    return _map.hintAt(mouse->position());
 }
 
 void GUIWindow_MapBook::zoomIn() {

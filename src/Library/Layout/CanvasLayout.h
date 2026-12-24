@@ -10,8 +10,9 @@
 
 /**
  * Layout of a fixed size, like that of a picture, that puts each child at a fixed point of it, or in a fixed rectangle
- * of it. This is for art that has the places of its controls painted in. A child at a point gets its minimum size, and
- * no child changes the size of the layout.
+ * of it, all in art pixels. This is for art that has the places of its controls painted in, and the children's edges
+ * land on the pixels where a picture at the layout's corner has them. A child at a point gets its minimum size, and no
+ * child changes the size of the layout.
  */
 class CanvasLayout : public LayoutBox {
  public:
