@@ -73,7 +73,14 @@ class EngineController {
      */
     void turnWheel(int notches);
 
-    void pressAndReleaseKey(PlatformKey key);
+    /**
+     * Presses and releases a key in the same frame.
+     *
+     * @param key                       Key to press.
+     * @param mods                      `MOD_NUM` if Num Lock is on, other modifiers aren't supported.
+     */
+    void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
+
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
@@ -252,6 +259,7 @@ class EngineController {
     void goToGameOrMainMenu();
     void activateCharacter(int characterIndex);
 
+    void pressOrReleaseKey(PlatformEventType type, PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
     void pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y, bool isDoubleClick);
 
     void pointMouseAt(Pid target);

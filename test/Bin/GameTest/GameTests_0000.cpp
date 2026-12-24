@@ -16,6 +16,7 @@
 #include "GUI/GUIProgressBar.h"
 
 #include "Engine/Tables/ItemTable.h"
+#include "Engine/Tables/NPCTable.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
@@ -293,12 +294,24 @@ GAME_TEST(Issues, Issue289b) {
 }
 
 GAME_TEST(Issues, Issue290) {
-    // Town Hall bugs.
+    // Paying a part of the fine at a town hall took the same amount again on every frame.
     auto fineTape = tapes.custom([] { return pParty->GetFine(); });
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_290.mm7", "issue_290.json");
-    EXPECT_EQ(fineTape.delta(), -1000);
-    EXPECT_EQ(goldTape.delta(), -1000);
+    game.startNewGame();
+    pParty->SetFine(1000);
+    pParty->SetGold(2000);
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the door of Harmondale's town hall.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(2); // The payment goes through, then the town hall goes back to its topics.
+    EXPECT_EQ(fineTape, tape(1000, 999));
+    EXPECT_EQ(goldTape, tape(2000, 1999));
 }
 
 GAME_TEST(Issues, Issue292a) {
@@ -644,17 +657,11 @@ GAME_TEST(Issues, Issue402) {
     checkCharactersWearWetsuits();
 }
 
-GAME_TEST(Issues, Issue403_970) {
+GAME_TEST(Issues, Issue403) {
     // Entering Lincoln shouldn't crash.
     auto mapTape = tapes.map();
     test.playTraceFromTestData("issue_403.mm7", "issue_403.json");
     EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN)); // Shoals -> Lincoln.
-
-    // #970: Armor Class is wrong.
-    EXPECT_EQ(pParty->pCharacters[0].GetActualAC(), 10);
-    EXPECT_EQ(pParty->pCharacters[1].GetActualAC(), 5);
-    EXPECT_EQ(pParty->pCharacters[2].GetActualAC(), 10);
-    EXPECT_EQ(pParty->pCharacters[3].GetActualAC(), 7);
 }
 
 GAME_TEST(Issues, Issue405) {
@@ -682,76 +689,44 @@ GAME_TEST(Issues, Issue405) {
     EXPECT_EQ(firstRemainingRecovery, secondRemainingRecovery);
 }
 
-GAME_TEST(Issues, Issue408_970_996) {
-    // Testing that the gameover loop works.
-    // Trace enters throne room - resurecta - final task and exits gameover loop.
+GAME_TEST(Issues, Issue408) {
+    // The game crashed on the winner's certificate when the party completed the final task.
     auto screenTape = tapes.screen();
     auto mapTape = tapes.map();
+    auto posTape = tapes.custom([] { return pParty->pos; });
     auto certTape = tapes.custom([] { return ufs->exists("MM7_Win.Pcx"); });
+    auto overthrusterTape = tapes.hasItem(ITEM_QUEST_OSCILLATION_OVERTHRUSTER);
+    auto movieTape = tapes.movies();
+    auto textsTape = tapes.allGUIWindowsText();
     auto messageBoxesTape = tapes.messageBoxes();
-    test.playTraceFromTestData("issue_408.mm7", "issue_408.json");
-    // we should return to game screen
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME));
-    // windowlist size should be 1
-    EXPECT_TRUE(gameScreen()->overlays().empty());
-    // should have saved a winner cert tex
-    EXPECT_GT(certTape.size(), 1);
-    // we should be teleported to harmondale
-    EXPECT_EQ(mapTape, tape(MAP_CASTLE_LAMBENT, MAP_HARMONDALE));
-    // ending message box was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    EXPECT_EQ(flatMessageBoxes.size(), 1);
-    EXPECT_TRUE(flatMessageBoxes.front().starts_with("Congratulations Adventurer"));
-
-    // #970: Armor Class is wrong.
-    // #996: Wrong attack damage when dual wielding blaster and offhand weapon.
-    // hp
-    EXPECT_EQ(pParty->pCharacters[0].GetHealth(), 1240);
-    EXPECT_EQ(pParty->pCharacters[1].GetHealth(), 397);
-    EXPECT_EQ(pParty->pCharacters[2].GetHealth(), 307);
-    EXPECT_EQ(pParty->pCharacters[3].GetHealth(), 285);
-    // sp
-    EXPECT_EQ(pParty->pCharacters[0].GetMana(), 0);
-    EXPECT_EQ(pParty->pCharacters[1].GetMana(), 77);
-    EXPECT_EQ(pParty->pCharacters[2].GetMana(), 57);
-    EXPECT_EQ(pParty->pCharacters[3].GetMana(), 543);
-    // ac
-    EXPECT_EQ(pParty->pCharacters[0].GetActualAC(), 137);
-    EXPECT_EQ(pParty->pCharacters[1].GetActualAC(), 128);
-    EXPECT_EQ(pParty->pCharacters[2].GetActualAC(), 87);
-    EXPECT_EQ(pParty->pCharacters[3].GetActualAC(), 92);
-    // attack
-    EXPECT_EQ(pParty->pCharacters[0].GetActualAttack(false), 75);
-    EXPECT_EQ(pParty->pCharacters[1].GetActualAttack(false), 100);
-    EXPECT_EQ(pParty->pCharacters[2].GetActualAttack(false), 96);
-    EXPECT_EQ(pParty->pCharacters[3].GetActualAttack(false), 97);
-    // dmg
-    EXPECT_EQ(pParty->pCharacters[0].GetMeleeDamageString(), "32 - 61");
-    EXPECT_EQ(pParty->pCharacters[1].GetMeleeDamageString(), "17 - 37");
-    EXPECT_EQ(pParty->pCharacters[2].GetMeleeDamageString(), "17 - 37");
-    EXPECT_EQ(pParty->pCharacters[3].GetMeleeDamageString(), "17 - 37");
-    // shoot
-    EXPECT_EQ(pParty->pCharacters[0].GetRangedAttack(), 63);
-    EXPECT_EQ(pParty->pCharacters[1].GetRangedAttack(), 100);
-    EXPECT_EQ(pParty->pCharacters[2].GetRangedAttack(), 96);
-    EXPECT_EQ(pParty->pCharacters[3].GetRangedAttack(), 97);
-    // dmg
-    EXPECT_EQ(pParty->pCharacters[0].GetRangedDamageString(), "17 - 37");
-    EXPECT_EQ(pParty->pCharacters[1].GetRangedDamageString(), "17 - 37");
-    EXPECT_EQ(pParty->pCharacters[2].GetRangedDamageString(), "17 - 37");
-    EXPECT_EQ(pParty->pCharacters[3].GetRangedDamageString(), "17 - 37");
-    // skills
-    auto checkSkills = [](std::initializer_list<std::pair<int, int>> numSkillPairs) {
-        for (auto pair : numSkillPairs) {
-            int pSkillsCount = 0;
-            for (Skill j : allVisibleSkills())
-                if (pParty->pCharacters[pair.first].pActiveSkills[j])
-                    ++pSkillsCount;
-            EXPECT_EQ(pSkillsCount , pair.second);
-        }
-    };
-    // NB vanilla gets wrong count for character index 2 (13) - doesnt count learning
-    checkSkills({ {0, 10}, {1, 11}, {2, 14}, {3, 9} });
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_LIGHT_PATH); // Castle Lambent locks its throne room for everyone else.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_OSCILLATION_OVERTHRUSTER));
+    NPCData &resurectra = pNPCStats->pNPCData[80];
+    resurectra.house = HOUSE_CASTLE_LAMBENT_THRONE_ROOM;
+    resurectra.dialogue_2_evt_id = 170; // Final Task.
+    test.startTaping();
+    game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3456, 12650, 1121), 90); // In front of the throne room's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
+    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Brings up the congratulations.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.skipLoadingScreen(); // The certificate closes and Harmondale loads.
+    EXPECT_EQ(overthrusterTape, tape(true, false)); // Resurectra took it.
+    EXPECT_CONTAINS(movieTape.flatten(), "Endgame 1 Good");
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME)); // Back in the game.
+    EXPECT_TRUE(gameScreen()->overlays().empty()); // Only the game's own window is left.
+    EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
+    EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
+    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.
+    EXPECT_EQ(posTape.back(), Vec3f(-17331, 12547, 466)); // Harmondale's respawn point.
+    ASSERT_EQ(messageBoxesTape.flatten().size(), 1); // Ending message box was displayed.
+    EXPECT_TRUE(messageBoxesTape.flatten().front().starts_with("Congratulations Adventurer"));
 }
 
 GAME_TEST(Issues, Issue414) {

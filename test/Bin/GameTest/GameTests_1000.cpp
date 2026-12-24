@@ -133,10 +133,36 @@ GAME_TEST(Issues, Issue1034) {
 }
 
 GAME_TEST(Issues, Issue1036) {
-    // Test that elemental magic guilds teach Learning skill and self magic guilds teach Meditation skill.
-    test.playTraceFromTestData("issue_1036.mm7", "issue_1036.json");
-    EXPECT_TRUE(pParty->pCharacters[2].pActiveSkills[SKILL_LEARNING]);
-    EXPECT_TRUE(pParty->pCharacters[2].pActiveSkills[SKILL_MEDITATION]);
+    // Elemental guilds taught Meditation instead of Learning.
+    for (auto [house, position, yaw, award, skill] : {
+             std::tuple(HOUSE_FIRE_GUILD_EMERALD_ISLAND, Vec3f(2386, 9696, 961), 180,
+                        AWARD_MEMBERSHIP_FIRE_GUILD, SKILL_LEARNING),
+             std::tuple(HOUSE_AIR_GUILD_EMERALD_ISLAND, Vec3f(7184, 9262, 385), 90,
+                        AWARD_MEMBERSHIP_AIR_GUILD, SKILL_LEARNING),
+             std::tuple(HOUSE_SPIRIT_GUILD_EMERALD_ISLAND, Vec3f(7822, 8664, 417), 0,
+                        AWARD_MEMBERSHIP_SPIRIT_GUILD, SKILL_MEDITATION),
+             std::tuple(HOUSE_BODY_GUILD_EMERALD_ISLAND, Vec3f(4600, 7762, 705), 270,
+                        AWARD_MEMBERSHIP_BODY_GUILD, SKILL_MEDITATION)}) {
+        test.prepareForNextTest();
+        auto houseTape = tapes.house();
+        auto skillTape = charTapes.haveSkills(skill);
+        auto goldTape = tapes.gold();
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        pParty->SetGold(1000);
+        pParty->pCharacters[2].giveAward(award);
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3); // Serena can learn both skills.
+        game.tick();
+        game.teleportTo(MAP_EMERALD_ISLAND, position, yaw); // In front of the guild's door.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option2"); // Comes after Buy Spells and the guild's magic skill.
+        game.tick();
+        EXPECT_EQ(houseTape, tape(HOUSE_INVALID, house));
+        EXPECT_EQ(skillTape, tape({false, false, false, false}, {false, false, true, false}));
+        EXPECT_EQ(goldTape, tape(1000, 0));
+    }
 }
 
 GAME_TEST(Issues, Issue1038) {
