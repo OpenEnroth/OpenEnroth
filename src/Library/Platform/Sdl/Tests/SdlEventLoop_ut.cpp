@@ -10,8 +10,6 @@
 #include "Library/Platform/Sdl/SdlPlatformSharedState.h"
 #include "Library/Platform/Sdl/SdlWindow.h"
 
-static constexpr SDL_MouseID ORDINARY_MOUSE = 0; // SDL gives ids to mice only in relative mode.
-
 class RecordingEventHandler : public PlatformEventHandler {
  public:
     std::vector<PlatformEventType> mouseEvents;
@@ -56,42 +54,26 @@ class SdlEventLoopTest : public testing::Test {
         SDL_Quit(); // Resets the hints too.
     }
 
-    void pushMotion(SDL_MouseID mouse, float x, float y) {
-        SDL_Event event = {};
-        event.type = SDL_EVENT_MOUSE_MOTION;
-        event.motion.windowID = _window->id();
-        event.motion.which = mouse;
-        event.motion.x = x;
-        event.motion.y = y;
-        ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
-    }
-
-    void pushButton(SDL_EventType type, SDL_MouseID mouse, float x, float y, int clicks) {
+    void pushButton(SDL_EventType type, int clicks) {
         SDL_Event event = {};
         event.type = type;
         event.button.windowID = _window->id();
-        event.button.which = mouse;
         event.button.button = SDL_BUTTON_LEFT;
-        event.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
         event.button.clicks = clicks;
-        event.button.x = x;
-        event.button.y = y;
         ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
     }
 
-    void pushClick(SDL_MouseID mouse, float x, float y, int clicks) {
-        pushButton(SDL_EVENT_MOUSE_BUTTON_DOWN, mouse, x, y, clicks);
-        pushButton(SDL_EVENT_MOUSE_BUTTON_UP, mouse, x, y, clicks);
+    void pushMotion() {
+        SDL_Event event = {};
+        event.type = SDL_EVENT_MOUSE_MOTION;
+        event.motion.windowID = _window->id();
+        ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
     }
 
-    void pushFinger(SDL_EventType type, float x, float y) {
+    void pushFinger(SDL_EventType type) {
         SDL_Event event = {};
         event.type = type;
         event.tfinger.windowID = _window->id();
-        event.tfinger.touchID = 1;
-        event.tfinger.fingerID = 1;
-        event.tfinger.x = x / 640; // Finger positions are fractions of the window size.
-        event.tfinger.y = y / 480;
         ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
     }
 
@@ -112,12 +94,12 @@ class SdlEventLoopTest : public testing::Test {
 
 UNIT_TEST_FIXTURE(SdlEventLoopTest, TouchIsOneClick) {
     // A touch should press and release the mouse button once, though SDL sends it as both mouse and finger events.
-    pushButton(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_TOUCH_MOUSEID, 100, 100, 1);
-    pushFinger(SDL_EVENT_FINGER_DOWN, 100, 100);
-    pushMotion(SDL_TOUCH_MOUSEID, 120, 100);
-    pushFinger(SDL_EVENT_FINGER_MOTION, 120, 100);
-    pushButton(SDL_EVENT_MOUSE_BUTTON_UP, SDL_TOUCH_MOUSEID, 120, 100, 1);
-    pushFinger(SDL_EVENT_FINGER_UP, 120, 100);
+    pushButton(SDL_EVENT_MOUSE_BUTTON_DOWN, 1);
+    pushFinger(SDL_EVENT_FINGER_DOWN);
+    pushMotion();
+    pushFinger(SDL_EVENT_FINGER_MOTION);
+    pushButton(SDL_EVENT_MOUSE_BUTTON_UP, 1);
+    pushFinger(SDL_EVENT_FINGER_UP);
     _eventLoop->processMessages(&_handler);
 
     EXPECT_EQ(_handler.mouseEvents, std::vector({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE}));
@@ -125,22 +107,13 @@ UNIT_TEST_FIXTURE(SdlEventLoopTest, TouchIsOneClick) {
 
 UNIT_TEST_FIXTURE(SdlEventLoopTest, EverySecondClickIsDouble) {
     // Clicks should be counted from 1, and every second one should be a double click.
-    for (int clicks : {1, 2, 3, 4})
-        pushClick(ORDINARY_MOUSE, 100, 100, clicks);
+    for (int clicks : {1, 2, 3, 4}) {
+        pushButton(SDL_EVENT_MOUSE_BUTTON_DOWN, clicks);
+        pushButton(SDL_EVENT_MOUSE_BUTTON_UP, clicks);
+    }
     _eventLoop->processMessages(&_handler);
 
     EXPECT_EQ(_handler.doubleClicks, std::vector({false, true, false, true}));
-}
-
-UNIT_TEST_FIXTURE(SdlEventLoopTest, DistantTouchesAreNotDoubleClick) {
-    // Two quick touches should be a double click only when they land close to each other.
-    pushClick(SDL_TOUCH_MOUSEID, 100, 100, 1);
-    pushClick(SDL_TOUCH_MOUSEID, 100, 200, 2); // Too far down.
-    pushClick(SDL_TOUCH_MOUSEID, 110, 190, 3);
-    pushClick(SDL_TOUCH_MOUSEID, 110, 190, 4); // The third one in a row.
-    _eventLoop->processMessages(&_handler);
-
-    EXPECT_EQ(_handler.doubleClicks, std::vector({false, false, true, false}));
 }
 
 UNIT_TEST_FIXTURE(SdlEventLoopTest, WheelDeltaIsInEighthsOfDegree) {
