@@ -1,3 +1,4 @@
+#include <cassert>
 #include <unordered_set>
 #include <string>
 #include <tuple>
@@ -61,6 +62,8 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
 }
 
 static void addHireling(NpcProfession profession) {
+    assert(pParty->pHirelings[0].name.empty());
+
     NPCData &hireling = pParty->pHirelings[0];
     hireling.name = "Hireling";
     hireling.profession = profession;
