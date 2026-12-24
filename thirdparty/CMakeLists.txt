@@ -167,3 +167,16 @@ FetchContent_GetProperties(ztd.cuneicode)
 add_license(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SOURCE_DIR} LICENSE.md NOTICE)
 FetchContent_GetProperties(ztd.platform)
 add_license(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR} LICENSE.md)
+
+# SDL3, in the version the Flatpak builds. The prebuilt dependencies bring its license texts with them.
+if(NOT OE_USE_PREBUILT_DEPENDENCIES)
+    set(SDL3_LICENSE_URL https://raw.githubusercontent.com/libsdl-org/SDL/release-3.2.22)
+    set(SDL3_LICENSE_DIR ${CMAKE_CURRENT_BINARY_DIR}/sdl3_license)
+    file(DOWNLOAD ${SDL3_LICENSE_URL}/LICENSE.txt ${SDL3_LICENSE_DIR}/LICENSE.txt
+        EXPECTED_HASH SHA256=97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127 TIMEOUT 60)
+    file(DOWNLOAD ${SDL3_LICENSE_URL}/src/hidapi/LICENSE-orig.txt ${SDL3_LICENSE_DIR}/src/hidapi/LICENSE-orig.txt
+        EXPECTED_HASH SHA256=fb5436aa63d1b71a8dfbf74ecaf1a5b4e1ec4df7f80074d11fec99284f69ca5f TIMEOUT 60)
+    file(DOWNLOAD ${SDL3_LICENSE_URL}/src/video/yuv2rgb/LICENSE ${SDL3_LICENSE_DIR}/src/video/yuv2rgb/LICENSE
+        EXPECTED_HASH SHA256=f7d74004cc75778cae46c5f0139f244d67c07ef64cf51937e8272352197dcb18 TIMEOUT 60)
+    add_license(SDL3 https://github.com/libsdl-org/SDL ${SDL3_LICENSE_DIR} LICENSE.txt src/hidapi/LICENSE-orig.txt src/video/yuv2rgb/LICENSE)
+endif()
