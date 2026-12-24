@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 #include <vector>
 
 #include "Library/Platform/Interface/PlatformEventHandler.h"
@@ -17,6 +18,8 @@
 #include "SdlEnumTranslation.h"
 #include "SdlWindow.h"
 #include "SdlGamepad.h"
+
+static constexpr int TOUCH_DOUBLE_CLICK_RADIUS = 32; // Same as SDL's default for a mouse.
 
 SdlEventLoop::SdlEventLoop(SdlPlatformSharedState *state): _state(state) {
     assert(state);
@@ -73,7 +76,7 @@ void SdlEventLoop::dispatchEvent(PlatformEventHandler *eventHandler, const SDL_E
         dispatchMouseMoveEvent(eventHandler, &event->motion);
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN: // SDL sends touches and pens as mouse events too.
         dispatchMouseButtonEvent(eventHandler, &event->button);
         break;
     case SDL_EVENT_MOUSE_WHEEL:
@@ -188,7 +191,15 @@ void SdlEventLoop::dispatchMouseButtonEvent(PlatformEventHandler *eventHandler, 
         // Number of clicks as reported by SDL starts at 1, and by clicking repeatedly you can get this number
         // literally to 100s. We just treat every 2nd click as a double click.
         assert(event->clicks > 0);
-        e.isDoubleClick = (event->clicks % 2 == 0);
+        int clicks = event->clicks;
+        if (event->which == SDL_TOUCH_MOUSEID) { // SDL counts quick touches together no matter how far apart they land.
+            Pointi offset = e.pos - _lastTouchPos;
+            bool isClose = std::max(std::abs(offset.x), std::abs(offset.y)) <= TOUCH_DOUBLE_CLICK_RADIUS;
+            _touchClicks = clicks > 1 && isClose ? _touchClicks + 1 : 1;
+            _lastTouchPos = e.pos;
+            clicks = _touchClicks;
+        }
+        e.isDoubleClick = (clicks % 2 == 0);
     }
 
     if (e.button != BUTTON_NONE)

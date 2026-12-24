@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "Library/Geometry/Point.h"
 #include "Library/Platform/Interface/PlatformEventLoop.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 
@@ -39,4 +40,6 @@ class SdlEventLoop: public PlatformEventLoop {
  private:
     SdlPlatformSharedState *_state = nullptr;
     bool _quitRequested = false;
+    Pointi _lastTouchPos;
+    int _touchClicks = 0; // Quick touches in a row that landed close to each other.
 };
