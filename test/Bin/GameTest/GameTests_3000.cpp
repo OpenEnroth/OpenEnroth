@@ -142,7 +142,7 @@ GAME_TEST(Issues, Issue3038) {
 GAME_TEST(Issues, Issue3049) {
     // Break Weapon never broke a weapon, and crashed the game when the character had none.
     for (bool armed : {true, false}) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto specialAttackTape = tapes.specialAttacks();
         auto brokenTape = tapes.custom([] {
             for (InventoryEntry entry : pParty->pCharacters[0].inventory.equipment())
@@ -210,7 +210,7 @@ GAME_TEST(Issues, Issue3061) {
                                          std::tuple(SPELL_BODY_HARM, SPRITE_SPELL_BODY_HARM_IMPACT, true),
                                          std::tuple(SPELL_FIRE_FIRE_BOLT, SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT, false)}) { // Vanilla MM7 makes a Lich at 200 Fire resistance immune to Fire, we don't.
         SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto hpTape = charTapes.hp(0);
         auto spritesTape = tapes.sprites();
 

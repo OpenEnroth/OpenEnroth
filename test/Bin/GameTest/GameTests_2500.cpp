@@ -86,7 +86,6 @@ static int lloydsBookSlotCount() {
 GAME_TEST(Issues, Issue2500a) {
     // Attack preferences are broken. Some monsters attack archers while they should have no attack pref.
     // Issue2500b covers a class preference, Issue2500c a race one, and Issue2146 promoted classes.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto hp0Tape = charTapes.hp(0);
     auto hp1Tape = charTapes.hp(1);
 
@@ -110,7 +109,6 @@ GAME_TEST(Issues, Issue2500a) {
 GAME_TEST(Issues, Issue2500b) {
     // Attack preferences are broken. Archers are missing archer attack preference.
     // Issue2500a covers having no preference, Issue2500c a race one, and Issue2146 promoted classes.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto hp0Tape = charTapes.hp(0);
     auto hp1Tape = charTapes.hp(1);
 
@@ -133,7 +131,6 @@ GAME_TEST(Issues, Issue2500b) {
 GAME_TEST(Issues, Issue2500c) {
     // Attack preferences are broken. Dwarven Commanders are missing goblin attack preference.
     // Issue2500a covers having no preference, Issue2500b a class one, and Issue2146 promoted classes.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto hp0Tape = charTapes.hp(0);
     auto hp1Tape = charTapes.hp(1);
 
@@ -167,7 +164,6 @@ GAME_TEST(Issues, Issue2503) {
 
 GAME_TEST(Issues, Issue2505) {
     // Water elementals supposed to cast ice blast, casting ice bolt.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto spritesTape = tapes.sprites();
 
     engine->config->debug.NoActors.setValue(true);
@@ -186,7 +182,6 @@ GAME_TEST(Issues, Issue2505) {
 
 GAME_TEST(Issues, Issue2507) {
     // Efreet lightning bolt deals 0 damage.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto hpTape = charTapes.hp(0);
     auto spritesTape = tapes.sprites();
 

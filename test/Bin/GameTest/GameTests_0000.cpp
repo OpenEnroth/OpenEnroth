@@ -709,8 +709,6 @@ GAME_TEST(Issues, Issue414) {
 GAME_TEST(Issues, Issue415a) {
     // Paralysis prevents monsters from receiving damage. Check armageddon damage & knockback.
     // Also check that stoned monsters stay unaffected.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -749,8 +747,6 @@ GAME_TEST(Issues, Issue415a) {
 GAME_TEST(Issues, Issue415b) {
     // Paralysis prevents monsters from receiving damage from AoE spells.
     // Also check that stoned monsters stay unaffected.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -780,8 +776,6 @@ GAME_TEST(Issues, Issue415b) {
 GAME_TEST(Issues, Issue415c) {
     // Paralysis prevents monsters from receiving damage for shrinking ray AoE damage.
     // Also check that stoned monsters stay unaffected.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -810,7 +804,7 @@ GAME_TEST(Issues, Issue415c) {
 GAME_TEST(Issues, Issue415d) {
     // Paralyzed monsters couldn't be targeted by melee attacks. Also check stoned monsters.
     for (ActorBuff buff : {ACTOR_BUFF_PARALYZED, ACTOR_BUFF_STONED}) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
 
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -850,7 +844,7 @@ GAME_TEST(Issues, Issue415d) {
 GAME_TEST(Issues, Issue415e) {
     // Paralyzed monsters couldn't be targeted by targeted spells. Also check stoned monsters.
     for (ActorBuff buff : {ACTOR_BUFF_PARALYZED, ACTOR_BUFF_STONED}) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
 
         engine->config->debug.NoActors.setValue(true);
         engine->config->debug.AllMagic.setValue(true);
