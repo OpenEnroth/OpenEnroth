@@ -1,13 +1,17 @@
 #pragma once
 
-// Note that std::to_underlying gives exactly the values one would expect for the enums here.
-
+/**
+ * Sample size. Values are in bits.
+ */
 enum class PcmBitness {
     PCM_8BIT = 8,
     PCM_16BIT = 16
 };
 using enum PcmBitness;
 
+/**
+ * Channel layout. Values are channel counts.
+ */
 enum class PcmChannels {
     PCM_MONO = 1,
     PCM_STEREO = 2,

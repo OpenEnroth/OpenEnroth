@@ -33,7 +33,8 @@ class PcmData {
 
     /**
      * @param chunks                    PCM data to join, all of the same bitness, channels and frequency.
-     * @return                          Contents of the chunks one after another, or an empty `PcmData` if there are none.
+     * @return                          Contents of the chunks one after another, or an empty `PcmData` if there are
+     *                                  none.
      */
     static PcmData concat(std::span<const PcmData> chunks);
 
