@@ -663,6 +663,90 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
+GAME_TEST(Prs, Pr3244a) {
+    // Resting in the water crashed the game once everyone had drowned. The rest screen should close, and the party
+    // should die and respawn.
+    auto screenTape = tapes.screen();
+    auto hpTape = tapes.totalHp();
+    auto deathsTape = tapes.deaths();
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13800, 20224, 0), 0); // In the sea to the east of the island.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_D); // Wait until dawn.
+    game.tick(20); // Everyone drowns.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_REST, SCREEN_GAME));
+    EXPECT_EQ(deathsTape, tape(0, 1));
+    EXPECT_EQ(hpTape.back(), 4); // Everyone respawned at 1 HP.
+}
+
+GAME_TEST(Prs, Pr3244b) {
+    // Pressing Escape right after the inventory key drew a button of the character screen after the screen was closed,
+    // which used freed memory. The button's click sound still played.
+    auto screenTape = tapes.screen();
+    auto messagesTape = tapes.uiMessages();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Lands on the frame that opens the character screen.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_OpenInventory, UIMSG_Escape));
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_StartMainChoice02);
+}
+
+GAME_TEST(Prs, Pr3244c) {
+    // Clicking a button and pressing Escape on the same frame crashed the game, or closed the screen and then opened
+    // the game menu.
+    for (auto [key, openMessage, screen, button, clickMessage] : {
+             std::tuple(PlatformKey::KEY_R, UIMSG_RestWindow, SCREEN_REST, Pointi(357, 315), UIMSG_ExitRest),
+             std::tuple(PlatformKey::KEY_R, UIMSG_RestWindow, SCREEN_REST, Pointi(138, 280), UIMSG_Wait1Hour),
+             std::tuple(PlatformKey::KEY_DIGIT_1, UIMSG_SelectCharacter, SCREEN_CHARACTERS, Pointi(431, 334), UIMSG_ClickExitCharacterWindowBtn)}) {
+        SCOPED_TRACE(fmt::format("clickMessage={}", std::to_underlying(clickMessage)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto messagesTape = tapes.uiMessages();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(key);
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, button);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(2); // The game menu used to open on the second frame.
+
+        EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME));
+        EXPECT_EQ(messagesTape.flatten(), tape(openMessage, clickMessage, UIMSG_Escape));
+    }
+}
+
+GAME_TEST(Prs, Pr3244d) {
+    // Clicking the minimap zoom and pressing the quickload key on the same frame crashed the game. The quicksave should
+    // load.
+    auto goldTape = tapes.gold();
+    auto messagesTape = tapes.uiMessages();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    pParty->SetGold(1000);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 525, 140); // Zoom in.
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
+    EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_QuickSave, UIMSG_ClickZoomInBtn, UIMSG_QuickLoad));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+}
+
 GAME_TEST(Issues, Issue3256) {
     // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
     auto screenTape = tapes.screen();
