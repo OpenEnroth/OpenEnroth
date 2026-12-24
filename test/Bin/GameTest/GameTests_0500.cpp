@@ -60,6 +60,15 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
     return result;
 }
 
+static void addHireling(NpcProfession profession) {
+    NPCData &hireling = pParty->pHirelings[0];
+    hireling.name = "Hireling";
+    hireling.profession = profession;
+    hireling.flags = NPC_HIRED;
+    hireling.canJoin = true; // Every NPC a player can hire has it.
+    pParty->pHireling1Name = hireling.name; // A map load resets the hireling's name to this.
+}
+
 static std::string actorSpriteName(int actorId) {
     // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
     for (int i = 0; i < uNumBillboardsToDraw; i++)
@@ -285,11 +294,7 @@ GAME_TEST(Issues, Issue601) {
     auto conditionsTape = charTapes.conditions();
     auto hpTape = charTapes.hps();
     game.startNewGame();
-    NPCData &healer = pParty->pHirelings[0];
-    healer.name = "Healer";
-    healer.profession = NPC_PROFESSION_MASTER_HEALER;
-    healer.flags = NPC_HIRED;
-    healer.canJoin = true; // Every NPC a player can hire has it.
+    addHireling(NPC_PROFESSION_MASTER_HEALER);
     std::array<Condition, 4> conditions = {CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD};
     for (int i = 0; i < 4; i++) {
         pParty->pCharacters[i].health = 10;
