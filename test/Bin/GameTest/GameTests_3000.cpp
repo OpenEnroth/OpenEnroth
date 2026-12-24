@@ -683,40 +683,74 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(loadingTape, tape(false));
 }
 
-GAME_TEST(Prs, Pr3227) {
-    // Leaving turn-based mode while a monster was still flinching at the end of a turn, then entering it again and
-    // attacking, froze the game when the monster's turn came.
+GAME_TEST(Prs, Pr3227a) {
+    // Leaving turn-based mode while a monster flinched broke the next fight. It got stuck on the monster's turn if the
+    // party attacked on the first frame of theirs, and nobody got to attack otherwise.
+    for (int wait : {6, 12}) {
+        SCOPED_TRACE(fmt::format("wait={}", wait));
+        test.prepareForNextTest();
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto strikesTape = actorTapes.countByState(AttackingMelee);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(false);
+        test.startTaping();
+        game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_CLERIC_MOON_A, SPAWN_DUMMY); // Survives all the hits.
+
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first character's turn comes up.
+        for (int i = 0; i < 4; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_A);
+            game.tick();
+        }
+        game.tick(12); // The monster strikes back, and the first character is up again.
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        ASSERT_TRUE(pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS); // Everyone is done, but the monster flinches.
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(wait); // The second character's turn comes up on the last frame of the shorter wait.
+        for (int i = 0; i < 3; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_A);
+            game.tick();
+        }
+        game.tick(12);
+
+        EXPECT_EQ(turnBasedTape, tape(false, true, false, true));
+        EXPECT_EQ(strikesTape, tape(0, 1, 0, 1, 0)); // The monster had its turn in both fights.
+    }
+}
+
+GAME_TEST(Prs, Pr3227b) {
+    // Leaving turn-based mode while a bolt was in the air got the next fight stuck at the end of its first turn.
     auto turnBasedTape = tapes.turnBasedMode();
-    auto recoveringTape = charTapes.areRecovering();
-    auto activeTape = tapes.activeCharacterIndex();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_CLERIC_MOON_A, SPAWN_DUMMY); // Survives five hits.
     test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CROSSBOW));
+    pParty->pCharacters[0].setSkillValue(SKILL_BOW, CombinedSkillValue::novice());
 
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // The first character's turn comes up.
-    for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
-        game.tick();
-    }
-    game.tick(12); // The monster strikes back, and it's the first character's turn again.
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last hit of the turn.
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
     game.tick();
-    ASSERT_TRUE(pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS); // The turn is over, but the monster still flinches.
+    ASSERT_EQ(pTurnEngine->pending_actions, 1); // The bolt is in the air.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // The second character's turn comes up.
-    for (int i = 0; i < 2; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B);
         game.tick();
     }
-    game.tick(12); // The monster strikes back.
+    game.tick(6); // The first character has reloaded, and their turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_B);
+    game.tick(6);
 
     EXPECT_EQ(turnBasedTape, tape(true, false, true));
-    EXPECT_EQ(recoveringTape.back(), tape(true, true, true, false)); // The first three attacked last.
-    EXPECT_EQ(activeTape.back(), 3); // The monster is done, and it's the fourth character's turn.
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
 }
 
 GAME_TEST(Issues, Issue3276) {

@@ -110,6 +110,7 @@ void stru262_TurnBased::Start() {
     int temp;
 
     this->flags = 0;
+    this->pending_actions = 0;
     gameTimer->setTurnBased(true);
     pAudioPlayer->playUISound(SOUND_StartTurnBasedMode);
 
@@ -222,7 +223,6 @@ void stru262_TurnBased::End(bool bPlaySound) {
     }
     if (bPlaySound != 0)
         pAudioPlayer->playUISound(SOUND_EndTurnBasedMode);
-    pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
     gameTimer->setTurnBased(false);
     this->pQueue.clear();
 }
