@@ -61,6 +61,8 @@ class CommonTapeRecorder {
 
     TestTape<bool> hasItem(ItemId itemId);
 
+    TestTape<ItemId> heldItem(); // `ITEM_NULL` while no item is on the cursor.
+
     TestTape<int> gold();
 
     TestTape<int> food();

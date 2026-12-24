@@ -156,6 +156,23 @@ void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mod
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, mods, false);
 }
 
+void EngineController::pressAndReleaseGamepadKey(PlatformKey key) {
+    for (PlatformEventType type : {EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE}) {
+        std::unique_ptr<PlatformGamepadKeyEvent> event = std::make_unique<PlatformGamepadKeyEvent>();
+        event->type = type;
+        event->key = key;
+        postEvent(std::move(event));
+    }
+}
+
+void EngineController::moveGamepadAxis(PlatformKey axis, float value) {
+    std::unique_ptr<PlatformGamepadAxisEvent> event = std::make_unique<PlatformGamepadAxisEvent>();
+    event->type = EVENT_GAMEPAD_AXIS;
+    event->axis = axis;
+    event->value = value;
+    postEvent(std::move(event));
+}
+
 void EngineController::pressAndReleaseButton(PlatformMouseButton button, int x, int y) {
     pressButton(button, x, y);
     releaseButton(button, x, y);

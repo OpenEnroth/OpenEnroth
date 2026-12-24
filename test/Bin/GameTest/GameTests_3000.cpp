@@ -288,14 +288,10 @@ static std::string currentItemId() {
     return button ? button->id() : std::string();
 }
 
-static void pressAndReleaseGamepadKey(EngineController &game, PlatformKey key) {
-    // Presses a button of a gamepad and lets it go.
-    for (PlatformEventType type : {EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE}) {
-        std::unique_ptr<PlatformGamepadKeyEvent> event = std::make_unique<PlatformGamepadKeyEvent>();
-        event->type = type;
-        event->key = key;
-        game.postEvent(std::move(event));
-    }
+static SpellId selectedSpell() {
+    // The spell selected in the open spellbook, or none.
+    auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+    return book ? book->selectedSpell() : SPELL_NONE;
 }
 
 static std::pair<int, int> saveListPosition() {
@@ -315,6 +311,14 @@ static std::map<std::string, Time> savesOnDisk() {
         result.emplace(save.header.name, save.header.playingTime);
     }
     return result;
+}
+
+static void writeSaves(EngineController &game, int count) {
+    // Writes saves named "Save 0", "Save 1" and so on.
+    game.runGameRoutine([&] {
+        for (int i = 0; i < count; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
 }
 
 static std::string listedSaves(const AccessibleVector<std::string> &texts) {
@@ -395,7 +399,7 @@ GAME_TEST(Issues, Issue3009) {
 
     auto weakTape = charTapes.haveConditions(CONDITION_WEAK);
     auto activeTape = tapes.activeCharacterIndex();
-    auto heldItemTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldItemTape = tapes.heldItem();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
     game.tick();
@@ -903,7 +907,7 @@ GAME_TEST(Prs, Pr3087m) {
     game.resizeWindow(1920, 1080);
     test.startTaping();
     auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto chestItemsTape = tapes.custom([] {
         return currentScreenType() == SCREEN_CHEST ? vChests[pGUIWindow_CurrentChest->chestId()].inventory.size() : -1;
     });
@@ -979,10 +983,7 @@ GAME_TEST(Prs, Pr3087p) {
     game.startNewGame();
     test.startTaping();
     auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
-    auto selectedTape = tapes.custom([] {
-        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
-        return book ? book->selectedSpell() : SPELL_NONE;
-    });
+    auto selectedTape = tapes.custom([] { return selectedSpell(); });
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_C);
@@ -1433,7 +1434,7 @@ GAME_TEST(Prs, Pr3087am) {
     // In a large window the paperdoll should take clicks and right clicks on the item drawn under the mouse,
     // on the doll and on the close-up of the hands.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto textsTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
@@ -1554,16 +1555,10 @@ GAME_TEST(Prs, Pr3087aq) {
 GAME_TEST(Prs, Pr3087ar) {
     // The save list should scroll a row per notch of the mouse wheel, follow its thumb when it's dragged, and page with
     // a click on its track.
-    auto topTape = tapes.custom([] {
-        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
-        return menu ? menu->scrollPosition() : -1;
-    });
+    auto topTape = tapes.custom([] { return saveListPosition().second; });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
-    game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
-        for (int i = 0; i < 19; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 19); // With the new game's autosave, 20 rows for a list that shows 7.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -1631,8 +1626,7 @@ GAME_TEST(Prs, Pr3087at) {
         game.tick();
         game.pressGuiButton("GameMenu_Controls");
         game.tick();
-        Recti track = sliderTrack("GameOptions_SoundVolume");
-        game.pressAndReleaseButton(BUTTON_LEFT, track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
+        game.pressAndReleaseButton(BUTTON_LEFT, sliderArrow("GameOptions_SoundVolume", SLIDER_SINGLE_STEP_ADD));
         game.tick();
         if (atEnd) {
             EXPECT_EQ(levelTape, tape(9));
@@ -1684,10 +1678,7 @@ GAME_TEST(Prs, Pr3087av) {
 GAME_TEST(Prs, Pr3087aw) {
     // A video option's toggle should show the option, and follow a click on it.
     auto optionTape = tapes.custom([] { return engine->config->graphics.BloodSplats.value(); });
-    auto checkedTape = tapes.custom([] {
-        const Button *button = findGuiWidget<Button>("VideoOptions_BloodSplats");
-        return button ? static_cast<int>(button->isChecked()) : -1;
-    });
+    auto checkedTape = tapes.custom([] { return checkedState("VideoOptions_BloodSplats"); });
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -1706,10 +1697,7 @@ GAME_TEST(Prs, Pr3087ax) {
     // The spellbook's quick spell button should make the selected spell the quick spell, and take it away on a second
     // press.
     auto quickSpellTape = charTapes.custom(3, [](const Character &character) { return character.uQuickSpell; });
-    auto selectedTape = tapes.custom([] {
-        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
-        return book ? book->selectedSpell() : SPELL_NONE;
-    });
+    auto selectedTape = tapes.custom([] { return selectedSpell(); });
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
@@ -1955,7 +1943,7 @@ GAME_TEST(Prs, Pr3087bh) {
 
 GAME_TEST(Prs, Pr3087bi) {
     // A click around the inventory page with an item in hand should keep the item and play the error sound.
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto soundsTape = tapes.sounds();
     game.startNewGame();
     test.startTaping();
@@ -2076,7 +2064,7 @@ GAME_TEST(Prs, Pr3087bp) {
     // A scroll of a spell that targets an item, dropped on the character screen's paperdoll, should open the window
     // that waits for the item, and cast the spell on the item clicked there.
     auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     game.startNewGame();
     test.startTaping();
     pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
@@ -2096,7 +2084,7 @@ GAME_TEST(Prs, Pr3087bp) {
 
 GAME_TEST(Prs, Pr3087bq) {
     // A click around the stats page with an item in hand should do nothing.
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto soundsTape = tapes.sounds();
     game.startNewGame();
     test.startTaping();
@@ -2614,17 +2602,11 @@ GAME_TEST(Prs, Pr3087cm) {
     // Holding an arrow of the save list should scroll it a row, then after half a second a row every 62.5 ms, with a
     // click for each row, and show the arrow pressed until it's let go.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
-    auto topTape = tapes.custom([] {
-        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
-        return menu ? menu->scrollPosition() : -1;
-    });
+    auto topTape = tapes.custom([] { return saveListPosition().second; });
     auto soundsTape = tapes.sounds();
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
-    game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
-        for (int i = 0; i < 19; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 19); // With the new game's autosave, 20 rows for a list that shows 7.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -2691,8 +2673,7 @@ GAME_TEST(Prs, Pr3087co) {
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
     game.tick();
-    Recti track = sliderTrack("GameOptions_SoundVolume");
-    Pointi right(track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
+    Pointi right = sliderArrow("GameOptions_SoundVolume", SLIDER_SINGLE_STEP_ADD);
     game.pressButton(BUTTON_LEFT, right);
     game.tick(40); // The level reaches the end of the track before the arrow is let go.
     game.releaseButton(BUTTON_LEFT, right);
@@ -2973,15 +2954,9 @@ GAME_TEST(Prs, Pr3087da) {
 
 GAME_TEST(Prs, Pr3087db) {
     // A held arrow of the save list should stop repeating when a press elsewhere shows that its release was lost.
-    auto topTape = tapes.custom([] {
-        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
-        return menu ? menu->scrollPosition() : -1;
-    });
+    auto topTape = tapes.custom([] { return saveListPosition().second; });
     game.startNewGame();
-    game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
-        for (int i = 0; i < 19; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 19); // With the new game's autosave, 20 rows for a list that shows 7.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -3031,16 +3006,10 @@ GAME_TEST(Prs, Pr3087dc) {
 GAME_TEST(Prs, Pr3087dd) {
     // Holding the save list's down arrow past the end of the list should click only for the rows it moves.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
-    auto topTape = tapes.custom([] {
-        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
-        return menu ? menu->scrollPosition() : -1;
-    });
+    auto topTape = tapes.custom([] { return saveListPosition().second; });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
-    game.runGameRoutine([] { // With the new game's autosave, 9 rows for a list that shows 7.
-        for (int i = 0; i < 8; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 8); // With the new game's autosave, 9 rows for a list that shows 7.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -3425,7 +3394,7 @@ GAME_TEST(Prs, Pr3087du) {
             game.releaseKey(PlatformKey::KEY_UP);
         }
         if (gamepad) {
-            pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
+            game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_A);
         } else {
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         }
@@ -3449,7 +3418,7 @@ GAME_TEST(Prs, Pr3087dv) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
-        pressAndReleaseGamepadKey(game, key);
+        game.pressAndReleaseGamepadKey(key);
         game.tick();
 
         EXPECT_EQ(screenTape, screens);
@@ -3601,10 +3570,10 @@ GAME_TEST(Prs, Pr3087ee) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     for (int i = 0; i < 5; i++) {
-        pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_DOWN);
+        game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_DOWN);
         game.tick();
     }
-    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
+    game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_A);
     game.tick();
 
     EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
@@ -3616,10 +3585,7 @@ GAME_TEST(Prs, Pr3087ef) {
     // The gamepad's arrows in the spellbook took the game screen's shortcuts, down closed the spellbook and up opened
     // the autonotes. They should go through the spells and select each one that they come to.
     auto itemTape = tapes.custom([] { return currentItemId(); });
-    auto selectedTape = tapes.custom([] {
-        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
-        return book ? book->selectedSpell() : SPELL_NONE;
-    });
+    auto selectedTape = tapes.custom([] { return selectedSpell(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     pParty->pCharacters[3].bHaveSpell[SPELL_FIRE_FIRE_BOLT] = true; // Alexis's fire page has Torch Light alone otherwise.
@@ -3629,7 +3595,7 @@ GAME_TEST(Prs, Pr3087ef) {
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
     for (PlatformKey key : {PlatformKey::KEY_GAMEPAD_DOWN, PlatformKey::KEY_GAMEPAD_DOWN, PlatformKey::KEY_GAMEPAD_UP}) {
-        pressAndReleaseGamepadKey(game, key);
+        game.pressAndReleaseGamepadKey(key);
         game.tick();
     }
 
@@ -3743,7 +3709,7 @@ GAME_TEST(Prs, Pr3087ek) {
 
 GAME_TEST(Prs, Pr3087el) {
     // Escape should take a conversation with a shopkeeper a level back, and leave the shop from the main topics.
-    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto dialogueTape = tapes.dialogueType();
     auto screenTape = tapes.screen();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
@@ -3839,7 +3805,7 @@ GAME_TEST(Prs, Pr3087eq) {
     // the current one again when the second character is back.
     auto topicTape = tapes.custom([] { return currentItemId(); });
     auto activeTape = tapes.activeCharacterIndex();
-    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
@@ -3891,7 +3857,7 @@ GAME_TEST(Prs, Pr3087es) {
         SCOPED_TRACE(target);
         test.prepareForNextTest();
         auto scrollTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
-        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto heldTape = tapes.heldItem();
         auto screenTape = tapes.screen();
         game.startNewGame();
         test.startTaping();
@@ -3918,7 +3884,7 @@ GAME_TEST(Prs, Pr3087et) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
+    game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_B);
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
@@ -3948,7 +3914,7 @@ GAME_TEST(Prs, Pr3087ev) {
     // that pixel. The tavern fills the window, and the game's last frame is laid out as vanilla's screen.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
-    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     test.startTaping();
@@ -4058,7 +4024,7 @@ GAME_TEST(Prs, Pr3087fa) {
     // A right click on a portrait while the game menu is open shouldn't use the held item. The menu should stay open, and
     // the character should be able to read the scroll once it's closed.
     auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     game.startNewGame();
     Pointi portrait = game.guiWidgetRect("Game_Character1").center();
     test.startTaping();
@@ -4083,7 +4049,7 @@ GAME_TEST(Prs, Pr3087fc) {
     for (bool member : {true, false}) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
-        auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+        auto dialogueTape = tapes.dialogueType();
         engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
         game.startNewGame();
         pParty->pCharacters[0]._achievedAwardsBits.set(AWARD_MEMBERSHIP_FIRE_GUILD);
@@ -4142,7 +4108,7 @@ GAME_TEST(Prs, Pr3087ff) {
         test.prepareForNextTest();
         auto take = [&] {
             if (gamepad) {
-                pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
+                game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_A);
             } else {
                 game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             }
@@ -4193,7 +4159,7 @@ GAME_TEST(Prs, Pr3087fh) {
     // A quickload right after the click on the item to enchant opened the Esc menu in the loaded game, and items
     // couldn't be picked up there.
     auto screenTape = tapes.screen();
-    auto heldItemTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldItemTape = tapes.heldItem();
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
@@ -4241,7 +4207,7 @@ GAME_TEST(Prs, Pr3087fi) {
 GAME_TEST(Prs, Pr3087fj) {
     // The shopkeeper should throw a party caught stealing out of the shop, which should stay closed to it then.
     auto screenTape = tapes.screen();
-    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto dialogueTape = tapes.dialogueType();
     auto fineTape = tapes.custom([] { return pParty->uFine > 0; });
     auto goldTape = tapes.gold();
     auto statusTape = tapes.statusBar();
@@ -4277,7 +4243,7 @@ GAME_TEST(Prs, Pr3087fk) {
     for (bool picksAnother : {false, true}) {
         SCOPED_TRACE(fmt::format("picksAnother={}", picksAnother));
         test.prepareForNextTest();
-        auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+        auto dialogueTape = tapes.dialogueType();
         auto activeTape = tapes.activeCharacterIndex();
         auto goldTape = tapes.gold();
         game.startNewGame();
@@ -4359,7 +4325,7 @@ GAME_TEST(Prs, Pr3087fo) {
     // The temple should go on serving a character who drinks a potion while the others can't act, though the character
     // has to recover from it.
     auto activeTape = tapes.activeCharacterIndex();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto donateTape = tapes.custom([] { return findGuiWidget<Button>("HouseDialogue_Option1") != nullptr; });
     game.startNewGame();
     for (Character &character : pParty->pCharacters)
@@ -4626,7 +4592,7 @@ GAME_TEST(Prs, Pr3087fz) {
         SCOPED_TRACE(fmt::format("key={}, clicksExit={}", std::to_underlying(key), clicksExit));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+        auto dialogueTape = tapes.dialogueType();
         auto goldTape = tapes.gold();
         auto fineTape = tapes.custom([] { return pParty->uFine; });
         game.startNewGame();
@@ -4655,7 +4621,7 @@ GAME_TEST(Prs, Pr3087ga) {
     // The bank should move the gold that the player types, no more than there is, and Escape should move none. Both
     // should lead back to the topics.
     auto screenTape = tapes.screen();
-    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto bankTape = tapes.custom([] { return pParty->GetBankGold(); });
     game.startNewGame();
@@ -4752,10 +4718,7 @@ GAME_TEST(Prs, Pr3087ge) {
     auto positionTape = tapes.custom([] { return saveListPosition(); });
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
-    game.runGameRoutine([] { // With the new game's autosave, 9 rows for a list that shows 7.
-        for (int i = 0; i < 8; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 8); // With the new game's autosave, 9 rows for a list that shows 7.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -4818,10 +4781,7 @@ GAME_TEST(Prs, Pr3087gg) {
     auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
     game.startNewGame();
     test.startTaping();
-    game.runGameRoutine([] {
-        for (int i = 0; i < 2; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 2);
     pParty->SetGold(300); // The two saves have the 200 of a new party.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -4856,7 +4816,7 @@ GAME_TEST(Prs, Pr3087gh) {
     auto soundsTape = tapes.sounds();
     game.startNewGame();
     test.startTaping();
-    game.runGameRoutine([] { saveGame(false, false, "saves/0.mm7", "Save 0"); });
+    writeSaves(game, 1);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
@@ -4905,10 +4865,7 @@ GAME_TEST(Prs, Pr3087gi) {
 GAME_TEST(Prs, Pr3087gj) {
     // A click on a spell should select it, and the arrow keys should still go on from the spell that they came to last,
     // the page's first one here.
-    auto selectedTape = tapes.custom([] {
-        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
-        return book ? book->selectedSpell() : SPELL_NONE;
-    });
+    auto selectedTape = tapes.custom([] { return selectedSpell(); });
     game.startNewGame();
     for (SpellId spell : {SPELL_FIRE_FIRE_BOLT, SPELL_FIRE_PROTECTION_FROM_FIRE})
         pParty->pCharacters[3].bHaveSpell[spell] = true; // Alexis's fire page has Torch Light alone otherwise.
@@ -4967,10 +4924,7 @@ GAME_TEST(Prs, Pr3087gm) {
     // An arrow held in the list of saves should go to the next save for the press, and go on after half a second.
     auto positionTape = tapes.custom([] { return saveListPosition(); });
     game.startNewGame();
-    game.runGameRoutine([] {
-        for (int i = 0; i < 4; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 4);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
@@ -5037,10 +4991,7 @@ GAME_TEST(Prs, Pr3087go) {
         test.prepareForNextTest();
         auto goldTape = tapes.gold();
         game.startNewGame();
-        game.runGameRoutine([] {
-            for (int i = 0; i < 2; i++)
-                saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-        });
+        writeSaves(game, 2);
         test.startTaping();
         pParty->SetGold(300); // The two saves have the 200 of a new party.
         game.tick();
@@ -5079,10 +5030,7 @@ GAME_TEST(Prs, Pr3087gp) {
     auto positionTape = tapes.custom([] { return saveListPosition(); });
     auto typingTape = tapes.custom([] { return findGuiWidget<LineEdit>("SaveMenu_Name") != nullptr; });
     game.startNewGame();
-    game.runGameRoutine([] {
-        for (int i = 0; i < 2; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 2);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
@@ -5126,7 +5074,7 @@ GAME_TEST(Prs, Pr3087gq) {
             if (clicksExit) {
                 game.pressGuiButton("House_Exit");
             } else {
-                pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
+                game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_B);
             }
             if (!sameFrame)
                 game.tick();
@@ -5279,10 +5227,7 @@ GAME_TEST(Prs, Pr3087gv) {
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
-    game.runGameRoutine([] {
-        for (int i = 0; i < 2; i++)
-            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-    });
+    writeSaves(game, 2);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
@@ -5482,11 +5427,7 @@ GAME_TEST(Prs, Pr3087he) {
     test.startTaping();
     game.tick();
     for (float value : {-1.0f, 0.0f}) {
-        std::unique_ptr<PlatformGamepadAxisEvent> event = std::make_unique<PlatformGamepadAxisEvent>();
-        event->type = EVENT_GAMEPAD_AXIS;
-        event->axis = PlatformKey::KEY_GAMEPAD_LEFTSTICK_DOWN;
-        event->value = value;
-        game.postEvent(std::move(event));
+        game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_LEFTSTICK_DOWN, value);
         game.tick(3);
     }
 
@@ -5682,7 +5623,7 @@ GAME_TEST(Prs, Pr3087hm) {
     for (bool pressOnItem : {true, false}) {
         SCOPED_TRACE(fmt::format("pressOnItem={}", pressOnItem));
         test.prepareForNextTest();
-        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto heldTape = tapes.heldItem();
         auto hardenedTape = tapes.custom([] {
             return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return static_cast<bool>(entry->flags & ITEM_HARDENED); });
         });
@@ -5882,10 +5823,7 @@ GAME_TEST(Prs, Pr3087hu) {
         });
         auto savesTape = tapes.custom([] { return savesOnDisk(); });
         game.startNewGame();
-        game.runGameRoutine([] { // With the row for a new save, 8 rows for a list that shows 7.
-            for (int i = 0; i < 7; i++)
-                saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-        });
+        writeSaves(game, 7); // With the row for a new save, 8 rows for a list that shows 7.
         test.startTaping();
         game.tick(); // Lets the party's time pass between the saves and a new one.
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -5922,7 +5860,7 @@ GAME_TEST(Issues, Issue3128) {
     // with the error sound.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto soundsTape = tapes.sounds();
     auto statusTape = tapes.statusBar();
     auto portraitsTape = charTapes.portraits();
@@ -6049,7 +5987,7 @@ GAME_TEST(Issues, Issue3158a) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto screenTape = tapes.screen();
-        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto heldTape = tapes.heldItem();
         auto soundsTape = tapes.sounds();
         auto statusTape = tapes.statusBar();
         auto portraitsTape = charTapes.portraits();
@@ -6097,7 +6035,7 @@ GAME_TEST(Issues, Issue3158b) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto screenTape = tapes.screen();
-        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto heldTape = tapes.heldItem();
         auto soundsTape = tapes.sounds();
         auto statusTape = tapes.statusBar();
         auto portraitsTape = charTapes.portraits();
@@ -6139,7 +6077,7 @@ GAME_TEST(Issues, Issue3158c) {
     // Dropping an item on the portrait of a character who couldn't act and had a full pack crashed when nobody was
     // picked. The status bar should say the pack is full, with the error sound.
     auto activeTape = tapes.activeCharacterIndex();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto soundsTape = tapes.sounds();
     auto statusTape = tapes.statusBar();
     auto portraitsTape = charTapes.portraits();
@@ -6210,7 +6148,7 @@ GAME_TEST(Issues, Issue3212) {
     // party is already inside, with the error sound.
     auto mapTape = tapes.map();
     auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto soundsTape = tapes.sounds();
     auto statusTape = tapes.statusBar();
     game.startNewGame();

@@ -95,6 +95,10 @@ TestTape<bool> CommonTapeRecorder::hasItem(ItemId itemId) {
     return custom([itemId] { return pParty->hasItem(itemId); });
 }
 
+TestTape<ItemId> CommonTapeRecorder::heldItem() {
+    return custom([] { return pParty->pPickedItem.itemId; });
+}
+
 TestTape<int> CommonTapeRecorder::gold() {
     return custom([] { return pParty->GetGold(); });
 }

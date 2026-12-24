@@ -81,6 +81,15 @@ class EngineController {
      */
     void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
 
+    void pressAndReleaseGamepadKey(PlatformKey key);
+
+    /**
+     * @param axis                      Axis of a stick or a trigger of the gamepad, e.g. `KEY_GAMEPAD_LEFTSTICK_DOWN` for
+     *                                  the vertical one of the left stick.
+     * @param value                     Where the axis goes, from -1 to 1. It stays there until the next call.
+     */
+    void moveGamepadAxis(PlatformKey axis, float value);
+
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
