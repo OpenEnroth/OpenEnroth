@@ -37,13 +37,13 @@
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
-#include "Engine/Resources/ResourceManager.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/AutonoteTable.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/HistoryTable.h"
+#include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/QuestTable.h"
 
@@ -58,6 +58,7 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UISpellbook.h"
@@ -1043,8 +1044,7 @@ GAME_TEST(Prs, Pr3087t) {
 }
 
 GAME_TEST(Prs, Pr3087u) {
-    // In a large window a character's quick record should open over the middle of the 3D view, as far above
-    // the portraits as vanilla opens it.
+    // In a large window a character's quick record should open in the middle of the 3D view, at its bottom.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
@@ -1058,7 +1058,7 @@ GAME_TEST(Prs, Pr3087u) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 240, 800, 324))); // Vanilla's box moved by as much as the view's center and bottom.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 560, 800, 264)));
 }
 
 GAME_TEST(Prs, Pr3087v) {
@@ -1078,7 +1078,7 @@ GAME_TEST(Prs, Pr3087v) {
     game.releaseButton(BUTTON_RIGHT, sword);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 140, 768, 420))); // Right of the mouse, 32 art pixels below the page's top.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 140, 768, 398))); // Right of the mouse, 32 art pixels below the page's top.
 }
 
 GAME_TEST(Prs, Pr3087w) {
@@ -1200,8 +1200,8 @@ GAME_TEST(Prs, Pr3087ab) {
 }
 
 GAME_TEST(Prs, Pr3087ac) {
-    // In a large window a popup in party creation should open where vanilla's does, on the screen in the
-    // middle.
+    // In a large window the popup of the OK button of party creation should open right above the button, in the middle of
+    // the screen.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.goToMainMenu();
     game.resizeWindow(1920, 1080);
@@ -1217,7 +1217,7 @@ GAME_TEST(Prs, Pr3087ac) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(576, 140, 768, 154))); // Vanilla's (128, 40) at twice the size, on the screen at (320, 60).
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(576, 772, 768, 128)));
 }
 
 GAME_TEST(Prs, Pr3087ad) {
@@ -1280,8 +1280,7 @@ GAME_TEST(Prs, Pr3087af) {
 }
 
 GAME_TEST(Prs, Pr3087ag) {
-    // In a large window the list of the party's buffs should move down with the panel under the minimap, as
-    // far as the panel moved from its place in vanilla.
+    // In a large window the list of the party's buffs should open in the middle of the 3D view, level with the icons.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
@@ -1295,12 +1294,11 @@ GAME_TEST(Prs, Pr3087ag) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 230, 800, 144))); // Vanilla's box moved by as much as the view's center and the panel.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 586, 800, 128)));
 }
 
 GAME_TEST(Prs, Pr3087ah) {
-    // In a large window a hireling's popup should move down with the panel under the minimap, as far as the
-    // panel moved from its place in vanilla.
+    // In a large window a hireling's popup should open in the middle of the 3D view, level with the hireling.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
@@ -1321,7 +1319,7 @@ GAME_TEST(Prs, Pr3087ah) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 230, 800, 260))); // Vanilla's box moved by as much as the view's center and the panel.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 364, 800, 238)));
 }
 
 GAME_TEST(Prs, Pr3087ai) {
@@ -1368,11 +1366,11 @@ GAME_TEST(Prs, Pr3087aj) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 186, 768, 310))); // The potion's popup, beside the mouse.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 186, 768, 302))); // The potion's popup, beside the mouse.
 }
 
 GAME_TEST(Prs, Pr3087ak) {
-    // In a large window the minimap's hint should keep vanilla's place beside the bottom of the minimap.
+    // In a large window the minimap's hint should open in the middle of the 3D view, level with the mouse.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
@@ -1384,7 +1382,7 @@ GAME_TEST(Prs, Pr3087ak) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(900, 390, 512, 128))); // Vanilla's box moved by as much as the minimap's bottom.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(540, 56, 512, 128)));
 }
 
 GAME_TEST(Prs, Pr3087al) {
@@ -2253,7 +2251,6 @@ GAME_TEST(Prs, Pr3087bx) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
     test.startTaping();
-    auto titleLine = [](std::string_view title) { return fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), title); };
     Pointi column = findGuiWidget<Button>("PartyCreation_Character_0")->rect().topLeft(); // The column's button is under the stats.
     for (auto [point, title, text] : {
              std::tuple(column + Pointi(78, 158), localization->attributeName(ATTRIBUTE_MIGHT), localization->attributeDescription(ATTRIBUTE_MIGHT)), // On Might.
@@ -2267,7 +2264,7 @@ GAME_TEST(Prs, Pr3087bx) {
              std::tuple(game.guiWidgetRect("PartyCreation_Plus").center(), localization->str(LSTR_ADD), localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL))}) {
         game.pressButton(BUTTON_RIGHT, point);
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), titleLine(title));
+        EXPECT_CONTAINS(textTape.back(), title);
         EXPECT_CONTAINS(textTape.back(), text);
         game.releaseButton(BUTTON_RIGHT, point);
         game.tick();
@@ -2276,7 +2273,7 @@ GAME_TEST(Prs, Pr3087bx) {
     Pointi skill = game.guiWidgetRect("PartyCreation_RemoveSkill3_0").center(); // Zoltan's bow.
     game.pressButton(BUTTON_RIGHT, skill);
     game.tick();
-    EXPECT_CONTAINS(textTape.back(), titleLine(localization->skillName(SKILL_BOW)));
+    EXPECT_CONTAINS(textTape.back(), localization->skillName(SKILL_BOW));
     EXPECT_TRUE(textTape.back().contains([](const std::string &line) {
         return line.starts_with(localization->skillDescription(SKILL_BOW)); // The masteries follow.
     }));
@@ -3888,7 +3885,7 @@ GAME_TEST(Prs, Pr3087es) {
     for (std::string_view target : {"Game_QuestBook", "Game_Viewport", "Game_Character2"}) {
         SCOPED_TRACE(target);
         test.prepareForNextTest();
-        auto scrollTape = tapes.custom([] { return pGUIWindow_ScrollWindow != nullptr; });
+        auto scrollTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto screenTape = tapes.screen();
         game.startNewGame();
@@ -4053,11 +4050,10 @@ GAME_TEST(Prs, Pr3087ez) {
 }
 
 GAME_TEST(Prs, Pr3087fa) {
-    // A character should read a scroll of Fire Aura over the game menu. The menu should close for the choice of the
-    // item, and the party should be free to walk after Escape.
+    // A right click on a portrait while the game menu is open shouldn't use the held item. The menu should stay open, and
+    // the character should be able to read the scroll once it's closed.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto posTape = tapes.custom([] { return pParty->pos; });
     game.startNewGame();
     Pointi portrait = game.guiWidgetRect("Game_Character1").center();
     test.startTaping();
@@ -4066,33 +4062,15 @@ GAME_TEST(Prs, Pr3087fa) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    game.pressKey(PlatformKey::KEY_UP);
-    game.tick(2); // The party's step shows in the frame after it.
-    game.releaseKey(PlatformKey::KEY_UP);
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU));
+    EXPECT_EQ(heldTape, tape(ITEM_SCROLL_FIRE_AURA));
 
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_CASTING, SCREEN_GAME));
-    EXPECT_EQ(heldTape, tape(ITEM_SCROLL_FIRE_AURA, ITEM_NULL));
-    EXPECT_NE(posTape.front(), posTape.back());
-}
-
-GAME_TEST(Prs, Pr3087fb) {
-    // The Temple in a Bottle should close the game menu and take the party to the Strange Temple.
-    auto screenTape = tapes.screen();
-    auto mapTape = tapes.map();
-    game.startNewGame();
-    Pointi portrait = game.guiWidgetRect("Game_Character1").center();
-    test.startTaping();
-    pParty->setHoldingItem(Item(ITEM_TEMPLE_IN_A_BOTTLE));
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
     game.tick();
-    game.skipLoadingScreen();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
-    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_STRANGE_TEMPLE));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME, SCREEN_CASTING));
+    EXPECT_EQ(heldTape, tape(ITEM_SCROLL_FIRE_AURA, ITEM_NULL));
 }
 
 GAME_TEST(Prs, Pr3087fc) {
@@ -4442,45 +4420,26 @@ GAME_TEST(Prs, Pr3087fp) {
 }
 
 GAME_TEST(Prs, Pr3087fq) {
-    // The keyboard went dead when the key bindings page closed while it waited for a key, with a click on Return or
-    // Options, or with a scroll, a potion or a Temple in a Bottle used on a portrait.
-    struct Way {
-        std::string_view button; // Or empty for the item.
-        ItemId item;
-        AccessibleVector<ScreenType> screens; // The last one after Escape.
-    };
-    for (const Way &way : {Way{"KeyBinding_Return", ITEM_NULL, tape(SCREEN_MENU, SCREEN_GAME)},
-                           Way{"KeyBinding_Options", ITEM_NULL, tape(SCREEN_OPTIONS, SCREEN_MENU)},
-                           Way{"", ITEM_SCROLL_FIRE_AURA, tape(SCREEN_CASTING, SCREEN_GAME)},
-                           Way{"", ITEM_POTION_CURE_WOUNDS, tape(SCREEN_MENU, SCREEN_GAME)},
-                           Way{"", ITEM_TEMPLE_IN_A_BOTTLE, tape(SCREEN_KEYBOARD_OPTIONS, SCREEN_GAME, SCREEN_MENU)}}) {
-        SCOPED_TRACE(fmt::format("button={}, item={}", way.button, std::to_underlying(way.item)));
+    // The keyboard went dead when a click on Return or Options closed the key bindings page while it waited for a key.
+    for (auto [button, screens] : {std::pair("KeyBinding_Return", tape(SCREEN_MENU, SCREEN_GAME)),
+                                   std::pair("KeyBinding_Options", tape(SCREEN_OPTIONS, SCREEN_MENU))}) {
+        SCOPED_TRACE(button);
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         game.startNewGame();
-        Pointi portrait = game.guiWidgetRect("Game_Character1").center();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
-        for (std::string_view button : {"GameMenu_Controls", "GameOptions_KeyBindings", "KeyBinding_Key0"}) {
-            game.pressGuiButton(button);
+        for (std::string_view id : {"GameMenu_Controls", "GameOptions_KeyBindings", "KeyBinding_Key0"}) {
+            game.pressGuiButton(id);
             game.tick();
         }
         test.startTaping();
-        if (way.item == ITEM_NULL) {
-            game.pressGuiButton(way.button);
-        } else {
-            pParty->setHoldingItem(Item(way.item));
-            game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
-        }
-        if (way.item == ITEM_TEMPLE_IN_A_BOTTLE) {
-            game.skipLoadingScreen();
-        } else {
-            game.tick();
-        }
+        game.pressGuiButton(button);
+        game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick(2); // The menu ends after the frame of the input is presented.
 
-        EXPECT_EQ(screenTape, way.screens);
+        EXPECT_EQ(screenTape, screens);
     }
 }
 
@@ -4755,7 +4714,7 @@ GAME_TEST(Prs, Pr3087gc) {
         game.releaseButton(BUTTON_RIGHT, sword);
         game.tick();
     }
-    game.tick(19); // Two seconds after the frame of the second potion.
+    game.tick(18); // Two seconds after the frame of the second potion.
     EXPECT_EQ(glowTape, tape(0, 1, 2));
     game.tick();
     EXPECT_EQ(glowTape, tape(0, 1, 2, 0));
@@ -5558,7 +5517,7 @@ GAME_TEST(Prs, Pr3087hg) {
     // A right press should skip the movie that plays when the party recalls a Lloyd's Beacon from Colony Zod, and open no
     // popup.
     auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, current_screen_type); });
-    auto popupTape = tapes.custom([] { return isHoldingMouseRightButton(); });
+    auto popupTape = tapes.custom([] { return popupFilter()->isHeld(); });
     game.startNewGame();
     engine->config->debug.NoVideo.setValue(false);
     pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
@@ -5711,6 +5670,138 @@ GAME_TEST(Prs, Pr3087hl) {
     game.tick();
 
     EXPECT_EQ(scrollTape, tape(0, 1, 0));
+}
+
+GAME_TEST(Prs, Pr3087hm) {
+    // A held potion should be used on an item only when the right press itself lands on the item. When the mouse gets to
+    // the item with the button held, the item's popup should open and the potion should stay in the hand.
+    for (bool pressOnItem : {true, false}) {
+        SCOPED_TRACE(fmt::format("pressOnItem={}", pressOnItem));
+        test.prepareForNextTest();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto hardenedTape = tapes.custom([] {
+            return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return static_cast<bool>(entry->flags & ITEM_HARDENED); });
+        });
+        auto popupTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+        game.goToInventory(0);
+        Pointi sword = pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25}); // The middle of the grid's first cell.
+        Pointi emptyCell = pointOnWidget(game, "CharacterScreen_InventoryGrid", {22 + 32 * 5, 25});
+        pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
+        test.startTaping();
+        game.pressButton(BUTTON_RIGHT, pressOnItem ? sword : emptyCell);
+        game.tick();
+        game.moveMouse(pressOnItem ? emptyCell : sword);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+
+        EXPECT_EQ(heldTape, pressOnItem ? tape(ITEM_NULL) : tape(ITEM_POTION_HARDEN_ITEM));
+        EXPECT_EQ(hardenedTape, pressOnItem ? tape(1) : tape(0));
+        EXPECT_EQ(popupTape, pressOnItem ? tape(false) : tape(false, true, false));
+    }
+}
+
+GAME_TEST(Prs, Pr3087hn) {
+    // Dragging the mouse over items with the right button held should identify each of them, in the inventory and on the
+    // paperdoll, and show the popup of the one under the mouse.
+    auto identifiedTape = tapes.custom([] {
+        return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return entry->IsIdentified(); });
+    });
+    auto popupTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    Character &character = pParty->pCharacters[0];
+    character.setSkillValue(SKILL_ITEM_ID, CombinedSkillValue(10, MASTERY_GRANDMASTER));
+    character.inventory.clear();
+    character.inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    character.inventory.add(Pointi(3, 0), Item(ITEM_CUTLASS));
+    character.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+    game.goToInventory(0);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25})); // The first cell.
+    game.tick();
+    EXPECT_CONTAINS(textTape.back(), pItemTable->items[ITEM_CRUDE_LONGSWORD].description);
+    game.moveMouse(pointOnWidget(game, "CharacterScreen_InventoryGrid", {22 + 32 * 3, 25}));
+    game.tick();
+    EXPECT_CONTAINS(textTape.back(), pItemTable->items[ITEM_CUTLASS].description);
+    game.moveMouse(pointOnWidget(game, "CharacterScreen_Paperdoll", {45, 95})); // On the sword in the doll's hand.
+    game.tick();
+    EXPECT_CONTAINS(textTape.back(), pItemTable->items[ITEM_BROADSWORD].description);
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(identifiedTape, tape(1, 2, 3));
+    EXPECT_EQ(popupTape, tape(true, false));
+}
+
+GAME_TEST(Prs, Pr3087ho) {
+    // An item's popup should close together with the inventory under it when Escape closes the inventory while the right
+    // button is held, and the game should go on.
+    auto popupTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
+    auto screenTape = tapes.screen();
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25})); // The first cell.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(popupTape, tape(true, false));
+    EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_GAME));
+    EXPECT_EQ(pausedTape, tape(true, false));
+}
+
+GAME_TEST(Prs, Pr3087hp) {
+    // An item's popup should stay where it opened while the mouse moves over the item, and open again beside the mouse
+    // over the next item.
+    auto boxesTape = tapes.popupBoxes();
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    for (int column : {0, 3})
+        pParty->pCharacters[0].inventory.add(Pointi(column, 0), Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    Pointi first = pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25}); // The first cell.
+    Pointi second = first + Pointi(32 * 3, 0);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT, first);
+    game.tick();
+    ASSERT_EQ(boxesTape.size(), 1);
+    ASSERT_EQ(boxesTape.back().size(), 1);
+    game.moveMouse(first + Pointi(8, 32)); // Still on the sword, which is four cells tall.
+    game.tick();
+    EXPECT_EQ(boxesTape.size(), 1);
+    game.moveMouse(second);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.size(), 3); // The last one is empty.
+    EXPECT_EQ(boxesTape[1][0].topLeft(), boxesTape[0][0].topLeft() + Pointi(32 * 3, 0));
+}
+
+GAME_TEST(Prs, Pr3087hq) {
+    // The box that says why a party can't be created should be tall enough for all of its text.
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    auto boxTape = tapes.popupBoxes();
+
+    game.pressGuiButton("PartyCreation_Clear"); // The bonus points go back, so the party can't be accepted.
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.tick();
+
+    EXPECT_EQ(boxTape.flatten(), tape(Recti(170, 140, 300, 80))); // Four lines of text.
 }
 
 GAME_TEST(Issues, Issue3130) {

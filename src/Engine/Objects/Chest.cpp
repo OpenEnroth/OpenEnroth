@@ -139,23 +139,6 @@ bool Chest::open(int uChestID, Pid objectPid) {
     return true;
 }
 
-bool Chest::ChestUI_WritePointedObjectStatusString() {
-    Chest *chest = &vChests[pGUIWindow_CurrentChest->chestId()];
-
-    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
-    // TODO(captainurist): need to use mouse->pickedItemOffset here?
-    Pointi inventoryPos = mapToInventoryGrid(mousePos, chestTable[chest->chestTypeId].inventoryOffset);
-
-    InventoryEntry entry = chest->inventory.entry(inventoryPos);
-    if (entry) {
-        engine->_statusBar->setPermanent(entry->GetDisplayName());
-        uLastPointedObjectID = Pid::dummy();
-        return 1;
-    } else {
-        return 0;
-    }
-}
-
 void Chest::PlaceItems(int uChestID) { // only used for setup
     Chest &chest = vChests[uChestID];
 

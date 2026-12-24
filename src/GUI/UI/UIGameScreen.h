@@ -11,7 +11,6 @@
 #include "GUI/UI/GameScreen/FoodAndGoldCounters.h"
 #include "GUI/UI/GameScreen/GameViewport.h"
 #include "GUI/UI/GameScreen/HirelingsRow.h"
-#include "GUI/UI/GameScreen/HudPanel.h"
 #include "GUI/UI/GameScreen/MinimapCompass.h"
 #include "GUI/UI/GameScreen/MinimapIcons.h"
 #include "GUI/UI/GameScreen/MinimapView.h"
@@ -20,8 +19,6 @@
 #include "GUI/UI/GameScreen/ViewPanel.h"
 #include "GUI/UI/GameScreen/ViewportIcons.h"
 #include "GUI/UI/GameScreen/WorldHotkeys.h"
-#include "GUI/UI/PopupBox.h"
-#include "GUI/UI/UIPopup.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ComposedPicture.h"
 #include "GUI/Widgets/Gui.h"
@@ -48,7 +45,7 @@ class GraphicsImage;
  * minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits stay centered
  * on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the art has them.
  */
-class GameScreen : public GUIWindow, public PopupHost {
+class GameScreen : public GUIWindow {
  public:
     GameScreen();
     virtual ~GameScreen() override;
@@ -60,6 +57,7 @@ class GameScreen : public GUIWindow, public PopupHost {
 
     virtual void updateWidgets() override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
     virtual void paint(Renderer *renderer) override;
 
     /**
@@ -145,64 +143,15 @@ class GameScreen : public GUIWindow, public PopupHost {
     void toggleQuickReference();
 
     /**
-     * @param point                     Point in window pixels.
-     * @return                          Character whose 118 pixel wide slice of the band is at the point, sliced like
-     *                                  vanilla's, or nothing.
+     * @return                          The panel in the middle of the 3D view, or the view itself when no screen shows one.
      */
-    [[nodiscard]] std::optional<int> characterAt(Pointi point) const;
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          Whether the point is in vanilla's area of the buff popup, around the party buff
-     *                                  icons.
-     */
-    [[nodiscard]] bool isOverBuffIcons(Pointi point) const;
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          0 or 1 for the hireling portrait at the point, or nothing.
-     */
-    [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          Hint of the minimap for the point, or nothing when it isn't on the minimap.
-     */
-    [[nodiscard]] std::optional<std::string> minimapHintAt(Pointi point) const;
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          The point of the vanilla 640x480 layout that shows the same part of a panel,
-     *                                  for code that hit-tests against literal coordinates. A point outside every
-     *                                  panel is `(-1, -1)`.
-     */
-    [[nodiscard]] Pointi legacyPoint(Pointi point) const;
-
-    /**
-     * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
-     * @return                          How far popups move from where vanilla draws them, in art pixels. Vanilla places
-     *                                  them against its 3D view, so they follow the screen in the middle of the view,
-     *                                  or the 3D view itself when no screen is there: centered the same way, and as far
-     *                                  below its top. A popup about the portraits, the panel under the minimap or the
-     *                                  minimap moves with that part instead.
-     */
-    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
+    [[nodiscard]] const Widget *viewCenter() const;
 
     [[nodiscard]] Button *restButton() {
         return &_rest;
     }
 
  private:
-    /**
-     * Part of the screen that vanilla code draws or hit-tests in vanilla coordinates.
-     */
-    struct LegacyRegion {
-        Recti legacyRect;
-        ArtScale art; // Where that part is now.
-    };
-
-    [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
-
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
 
     void zoomIn();
@@ -248,21 +197,21 @@ class GameScreen : public GUIWindow, public PopupHost {
     ComposedPicture _lowerArt;
 
     WheelNotches _wheelNotches;
-    HudPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
+    CanvasPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
     MinimapView _minimapView;
     MinimapCompass _compass;
     ComposedPicture _minimapFrame; // Reaches into the info panel.
     HintArea _dateTime;
     MinimapIcons _minimapIcons;
 
-    HudPanel _info; // Party buff icons, zoom buttons, hirelings. The compass is the minimap's, under its frame.
+    CanvasPanel _info; // Party buff icons, zoom buttons, hirelings. The compass is the minimap's, under its frame.
     PartyBuffIcons _buffIcons;
     CanvasPanel _zoomRow; // The zoom buttons, where the wheel zooms the minimap.
     Button _zoomIn;
     Button _zoomOut;
     HirelingsRow _hirelings;
 
-    HudPanel _lower; // Food and gold, the bookshelf, the four buttons.
+    CanvasPanel _lower; // Food and gold, the bookshelf, the four buttons.
     FoodAndGoldCounters _counters;
     HintArea _foodHint;
     HintArea _goldHint;
@@ -281,7 +230,7 @@ class GameScreen : public GUIWindow, public PopupHost {
     GridPanel _bandGrid; // Keeps the portraits centered on the band.
     ComposedPicture _band;
     StackPanel _bandSlot;
-    HudPanel _bandPanel; // Status bar text and the four characters.
+    CanvasPanel _bandPanel; // Status bar text and the four characters.
     Label _status;
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
     WorldHotkeys _worldHotkeys{&_viewport};
@@ -325,13 +274,6 @@ class GameScreenOverlay : public GUIWindow {
 
     [[nodiscard]] const ViewPanel *viewPanel() const {
         return &_viewPanel;
-    }
-
-    /**
-     * @return                          The screen's own right column when that's the one shown, or null.
-     */
-    [[nodiscard]] const ScreenColumn *shownColumn() const {
-        return _column.isPlaced() ? &_column : nullptr;
     }
 
  protected:
@@ -407,10 +349,3 @@ inline constexpr Marginsi VIEW_MARGINS = {8, 8, 172, 128};
  * @return                              The game screen, or null before it exists.
  */
 [[nodiscard]] GameScreen *gameScreen();
-
-/**
- * @param point                         Mouse position in window pixels.
- * @return                              The point of the vanilla game screen it is over when the game screen is shown,
- *                                      see `GameScreen::legacyPoint()`, or `point` in art pixels otherwise.
- */
-[[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);

@@ -37,10 +37,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     virtual void updateWidgets() override;
 
     /**
-     * Paints the screen while there's an active character to show.
-     */
-
-    /**
      * Closes the character screen, or over a shop, goes back to the shop.
      */
     virtual void escape() override;
@@ -63,26 +59,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
         return _page;
     }
 
-    [[nodiscard]] InventoryGrid *inventoryGrid() {
-        return &_inventory;
-    }
-
-    [[nodiscard]] Paperdoll *paperdoll() {
-        return &_paperdoll;
-    }
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          Skill of the skills page's row at the point, or `SKILL_INVALID`.
-     */
-    [[nodiscard]] Skill skillAt(Pointi point) const;
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          Row of the stats page at the point, numbered down the left boxes, then down
-     *                                  the right ones, then the skill points, or -1.
-     */
-    [[nodiscard]] int statAt(Pointi point) const;
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  private:
     /**
@@ -106,6 +83,18 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
         std::unique_ptr<Label> name;
         std::unique_ptr<Label> level;
     };
+
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          Skill of the skills page's row at the point, or `SKILL_INVALID`.
+     */
+    [[nodiscard]] Skill skillAt(Pointi point) const;
+
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          Row of the stats page at the point, see `statSubject()`, or -1.
+     */
+    [[nodiscard]] int statAt(Pointi point) const;
 
     void setUpStatsPage();
     void setUpSkillsPage();
@@ -222,12 +211,6 @@ void openInventory();
  * @param ringViewShown                 Whether the paperdoll shows the close-up of the hands.
  */
 void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown);
-
-/**
- * @return                              Paperdoll of the open character screen or of the window that waits for the item
- *                                      a spell is cast on, or null when neither is open.
- */
-Paperdoll *shownPaperdoll();
 
 class GraphicsImage;
 extern std::shared_ptr<GraphicsImage> ui_character_skills_background;

@@ -16,7 +16,7 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void houseScreenClick() override;
-    virtual void showItemPopup() override;
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  protected:
     [[nodiscard]] virtual bool showsProprietorTopics() const override;

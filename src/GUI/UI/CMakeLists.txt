@@ -15,9 +15,6 @@ set(GUI_UI_SOURCES
         NPCTopics.cpp
         NpcPortrait.cpp
         Paperdoll.cpp
-        ParchmentBox.cpp
-        PopupBorder.cpp
-        PopupBox.cpp
         SaveSlotList.cpp
         ScrollingSky.cpp
         UISpellbook.cpp
@@ -35,14 +32,12 @@ set(GUI_UI_SOURCES
         UIMainMenu.cpp
         UIPainting.cpp
         UIPartyCreation.cpp
-        UIPopup.cpp
         UIQuickReference.cpp
         UIRest.cpp
         UISaveLoad.cpp
         UISpell.cpp
         UIStatusBar.cpp
         UITransition.cpp
-        UIMessageScroll.cpp
         UIMovie.cpp)
 
 set(GUI_UI_HEADERS
@@ -60,9 +55,6 @@ set(GUI_UI_HEADERS
         NPCTopics.h
         NpcPortrait.h
         Paperdoll.h
-        ParchmentBox.h
-        PopupBorder.h
-        PopupBox.h
         SaveSlotList.h
         ScrollingSky.h
         UISpellbook.h
@@ -81,14 +73,12 @@ set(GUI_UI_HEADERS
         UIMainMenu.h
         UIPainting.h
         UIPartyCreation.h
-        UIPopup.h
         UIQuickReference.h
         UIRest.h
         UISaveLoad.h
         UISpell.h
         UIStatusBar.h
         UITransition.h
-        UIMessageScroll.h
         UIMovie.h)
 
 add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
@@ -99,6 +89,7 @@ target_link_libraries(gui_ui
         gui_ui_books
         gui_ui_gamescreen
         gui_ui_houses
+        gui_ui_popups
         gui_widgets
         arcomage
         core_serialization
@@ -108,3 +99,4 @@ target_link_libraries(gui_ui
 add_subdirectory(Books)
 add_subdirectory(GameScreen)
 add_subdirectory(Houses)
+add_subdirectory(Popups)

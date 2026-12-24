@@ -30,6 +30,7 @@
 #include "GUI/GuiAdapters.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -198,6 +199,8 @@ void GameStarter::initialize() {
     _clock = std::make_unique<PlatformClock>();
     _gui = std::make_unique<Gui>(_renderer->GetPresentDimensions(), _keyLookup.get(), _clock.get());
     ::setGui(_gui.get());
+    _popupFilter = std::make_unique<PopupFilter>(_gui.get());
+    ::setPopupFilter(_popupFilter.get());
 
     // Init engine.
     _engine = std::make_unique<Engine>(_config, *_overlaySystem);
@@ -225,6 +228,8 @@ GameStarter::~GameStarter() {
 
     _game.reset();
     pPrimaryWindow.reset(); // Still alive if Game::run was never called.
+    _popupFilter.reset();
+    ::setPopupFilter(nullptr);
     _gui.reset();
     ::setGui(nullptr);
     _engine.reset();

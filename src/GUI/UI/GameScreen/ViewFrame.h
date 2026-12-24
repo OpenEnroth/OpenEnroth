@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GUI/UI/PopupBorder.h"
+#include "GUI/UI/Popups/PopupBorder.h"
 #include "GUI/Widgets/ComposedPicture.h"
 
 #include "Library/Geometry/Size.h"

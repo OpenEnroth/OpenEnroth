@@ -7,10 +7,12 @@
 #include <vector>
 
 #include "Engine/AssetsManager.h"
+#include "Engine/Party.h"
+#include "Engine/mm7_data.h"
 
 #include "GUI/GUIFont.h"
+#include "GUI/UI/Popups/SkillPopup.h"
 
-#include "Utility/String/Format.h"
 
 static constexpr int TEXT_X = 16;
 static constexpr int TEXT_WIDTH = 144;
@@ -61,6 +63,18 @@ bool DialogueOptionList::hasShownOptions() const {
 std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) {
     int index = indexAt(point);
     return index >= 0 ? std::optional(topic(index)) : std::nullopt;
+}
+
+std::optional<PopupSubject> DialogueOptionList::popupSubjectAt(Pointi point) {
+    std::optional<DialogueId> topic = topicAt(point);
+    if (!topic || !IsSkillLearningDialogue(*topic) || !pParty->hasActiveCharacter())
+        return std::nullopt;
+
+    Skill skill = GetLearningDialogueSkill(*topic);
+    const Character &character = pParty->activeCharacter();
+    if (skillMaxMasteryPerClass[character.classType][skill] == MASTERY_NONE || character.pActiveSkills[skill])
+        return std::nullopt;
+    return skillSubject(pParty->activeCharacterIndex(), skill);
 }
 
 void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOptionSpacing spacing, int topShift) {

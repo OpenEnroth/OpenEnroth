@@ -20,7 +20,6 @@
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
 static void closeQuickReference() {
-    back_to_game();
     PlayButtonClickSound();
     onEscape();
 }

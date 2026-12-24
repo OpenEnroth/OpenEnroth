@@ -5,6 +5,7 @@
 #include <functional>
 #include <list>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 #include <string>
@@ -20,6 +21,7 @@
 
 #include "Io/InputEnums.h"
 
+#include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
@@ -37,7 +39,6 @@
 class GUIFont;
 class GUIWindow_House;
 class GUIWindow_Chest;
-class GUIWindow_MessageScroll;
 class GUIWindow_BranchlessDialogue;
 class GUIWindow_GameOver;
 class MovieWindow;
@@ -69,8 +70,7 @@ inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f
  * Resetting the `WindowPtr` that owns a window closes it, see `close()`. That is safe in the window's own handlers.
  *
  * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place. A
- * window without a page in the tree draws over whatever screen is under it, like a message scroll, or fills the
- * interface's area by itself, like the copyright screen.
+ * window without a page in the tree only adds widgets to another window, like a conversation in a house.
  */
 class GUIWindow : public SignalEndpoint {
  public:
@@ -93,7 +93,7 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
-     * @return                          Whether the window put its page into the tree.
+     * @return                          Whether the window's page is in the tree. A closed window's isn't.
      */
     [[nodiscard]] bool hasPage() const {
         return _page.parent();
@@ -114,7 +114,7 @@ class GUIWindow : public SignalEndpoint {
     virtual void updateWidgets() {}
 
     /**
-     * Paints what's under the widgets of `page()`, or all of a window that has no page.
+     * Paints what's under the widgets of `page()`.
      *
      * @param renderer                  Renderer to draw with.
      */
@@ -126,6 +126,14 @@ class GUIWindow : public SignalEndpoint {
      */
     virtual bool wheelEvent(const PlatformWheelEvent *event) {
         return false;
+    }
+
+    /**
+     * @param point                     Point in window pixels, over `page()`, where no widget of it has a popup.
+     * @return                          What the popup for a right press there is about, see `PopupSource`.
+     */
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) {
+        return std::nullopt;
     }
 
     /**
@@ -166,9 +174,13 @@ class GUIWindow : public SignalEndpoint {
     static void takeOut(Widget *widget);
 
  private:
-    class Page : public GridPanel {
+    class Page : public GridPanel, public PopupSource {
      public:
         explicit Page(GUIWindow *window) : _window(window) {}
+
+        [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override {
+            return _window->popupSubjectAt(point);
+        }
 
      protected:
         virtual void paint(Renderer *renderer) override;
@@ -244,8 +256,7 @@ void UI_Create();
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
 /**
- * Paints the tree, see `Gui::paint()`, then the windows without a page in it, from the bottom one up, and then the popup
- * of a right mouse button that's held.
+ * Paints the interface, see `Gui::paint()`, and the debug text over the game screen.
  */
 void paintWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);
@@ -257,8 +268,6 @@ int GetSizeInInventorySlots(int uNumPixels);
  */
 void escapeTopWindow();
 void SetUserInterface(PartyAlignment alignment);
-void CreateMsgScrollWindow(ItemId mscroll_id);
-void CreateScrollWindow();
 void DialogueEnding();
 
 /**
@@ -277,7 +286,6 @@ void onEscape();
 /**
  * @offset 0x4637E0
  */
-bool isHoldingMouseRightButton();
 
 /**
  * @offset 0x495461
@@ -291,14 +299,12 @@ extern WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
 extern WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
 extern WindowPtr<GUIWindow_House> window_SpeakInHouse;
 extern WindowPtr<GUIWindow> pDialogueWindow;
-extern WindowPtr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow;
 extern WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
 extern WindowPtr<GUIWindow_GameOver> pGameOverWindow;
 extern WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
 extern WindowPtr<MovieWindow> pMovieWindow; // Movie over the running game, see `playMovie()`.
 
 extern Color ui_mainmenu_copyright_color;
-extern Color ui_character_tooltip_header_default_color;
 extern Color ui_character_default_text_color;
 extern Color ui_character_skill_highlight_color;
 extern Color ui_character_header_text_color;

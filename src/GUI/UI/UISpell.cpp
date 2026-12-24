@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <iterator>
-#include <span>
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
@@ -19,7 +18,6 @@
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Tables/ObjectTable.h"
 #include "Engine/Timer.h"
-#include "Engine/mm7_data.h"
 
 #include "Io/Mouse.h"
 
@@ -93,12 +91,13 @@ void TargetedSpellUI::escape() {
         return;
     }
 
-    back_to_game();
     closeTargetedSpellWindow();
 }
 
 GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
     gameScreen()->bandSlot()->setModal(band(), true);
+    _view.setId("CastSpell_View");
+    world()->addChild(&_view, 0, 0);
 
     SpellCastFlags flags = spellInfo->flags;
     if (flags & (ON_CAST_TargetedActor | ON_CAST_TargetedActorOrCharacter))
@@ -120,9 +119,7 @@ void GUIWindow_SpellTarget::prepareLayout(Sizei viewSize, int columnHeight) {
 }
 
 void GUIWindow_SpellTarget::targetView(void (*pickTarget)()) {
-    _view.setId("CastSpell_View");
     _view.clicked().connect(this, pickTarget);
-    world()->addChild(&_view, 0, 0);
 }
 
 void GUIWindow_SpellTarget::targetCharacters() {

@@ -5,6 +5,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/GameScreen/CharacterPortrait.h"
 #include "GUI/UI/GameScreen/HirelingsRow.h"
+#include "GUI/UI/GameScreen/WorldButton.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
@@ -62,7 +63,7 @@ class GUIWindow_SpellTarget : public TargetedSpellUI {
     void targetHirelings();
 
  private:
-    Button _view;
+    WorldButton _view;
     std::array<CharacterPortrait, 4> _characters = {CharacterPortrait(0), CharacterPortrait(1), CharacterPortrait(2), CharacterPortrait(3)};
     GridPanel _info; // Has the hirelings where the game screen does.
     CanvasPanel _infoPanel;

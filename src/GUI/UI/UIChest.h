@@ -31,13 +31,6 @@ class GUIWindow_Chest : public GameScreenOverlay {
         return _chestId;
     }
 
-    /**
-     * @return                          The grid that shows, the chest's or the active character's inventory.
-     */
-    [[nodiscard]] InventoryGrid *inventoryGrid() {
-        return _inventory.isVisible() ? _inventory.grid() : &_items;
-    }
-
  private:
     int _chestId = 0;
     std::shared_ptr<GraphicsImage> _chestArt;

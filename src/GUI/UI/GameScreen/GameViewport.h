@@ -1,11 +1,11 @@
 #pragma once
 
-#include "GUI/Widgets/Button.h"
+#include "WorldButton.h"
 
 /**
  * The 3D view of the game screen. `pViewport` follows its rectangle, and clicks on it go to the game.
  */
-class GameViewport : public Button {
+class GameViewport : public WorldButton {
  public:
     GameViewport();
 

@@ -30,6 +30,9 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/UI/Popups/SkillPopup.h"
+#include "GUI/UI/Popups/StatPopup.h"
+#include "GUI/UI/Popups/TextPopup.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -42,7 +45,6 @@
 
 Color ui_mainmenu_copyright_color;
 
-Color ui_character_tooltip_header_default_color;
 Color ui_character_default_text_color;
 Color ui_character_skill_highlight_color;
 Color ui_character_header_text_color;
@@ -104,7 +106,6 @@ Color ui_house_player_cant_interact_color;
 void set_default_ui_skin_colors() {
     ui_mainmenu_copyright_color = colorTable.White;
 
-    ui_character_tooltip_header_default_color = colorTable.PaleCanary;
     ui_character_default_text_color = colorTable.White;
     ui_character_header_text_color = colorTable.PaleCanary;
     ui_character_bonus_text_color = colorTable.Green;
@@ -196,14 +197,12 @@ static constexpr int AWARD_SPACING = 8; // Between two awards.
 static WindowType reopenPage = WINDOW_CHARACTER_STATS; // The page the next character screen opens on.
 
 static void leaveShopInventory() {
-    back_to_game();
     PlayButtonClickSound();
     pGUIWindow_CurrentMenu = nullptr;
     current_screen_type = SCREEN_HOUSE;
 }
 
 static void closeCharacterScreen() {
-    back_to_game();
     onEscape();
 }
 
@@ -234,6 +233,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     _inventory.setFixedSize({460, 344});
     _inventory.setGridOrigin({6, 9});
     _inventory.setLook(INVENTORY_GRID_MARKED);
+    _inventory.setUsesHeldItem(true);
     view()->addChild(&_inventory, {0, 0});
 
     struct Tab {
@@ -284,14 +284,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
 }
 
 GUIWindow_CharacterRecord::~GUIWindow_CharacterRecord() = default;
-
-Paperdoll *shownPaperdoll() {
-    if (current_screen_type == SCREEN_CASTING)
-        return static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->paperdoll();
-    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CHARACTER_RECORD)
-        return characterRecord()->paperdoll();
-    return nullptr;
-}
 
 GUIWindow_CharacterRecord *characterRecord() {
     assert(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CHARACTER_RECORD);
@@ -713,6 +705,20 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         row.level->setColor(color);
         row.level->setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
     }
+}
+
+std::optional<PopupSubject> GUIWindow_CharacterRecord::popupSubjectAt(Pointi point) {
+    if (!view()->rect().contains(point) || !pParty->hasActiveCharacter())
+        return std::nullopt;
+
+    if (_page == WINDOW_CHARACTER_STATS)
+        return statSubject(statAt(point));
+    if (_page != WINDOW_CHARACTER_SKILLS)
+        return std::nullopt;
+    if (_skillsPage.art().rect(PAGE_HEADER_BOX).contains(point))
+        return textSubject(localization->str(LSTR_SKILL_POINTS), localization->skillPointsDescription());
+    Skill skill = skillAt(point);
+    return skill != SKILL_INVALID ? std::optional(skillSubject(pParty->activeCharacterIndex(), skill)) : std::nullopt;
 }
 
 Skill GUIWindow_CharacterRecord::skillAt(Pointi point) const {

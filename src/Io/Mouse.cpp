@@ -14,6 +14,7 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -96,8 +97,9 @@ void Io::Mouse::Initialize() {
 }
 
 void Io::Mouse::DrawCursor() {
+    bool isReadingScroll = popupFilter()->popup() && !popupFilter()->isHeld();
     // manage mouse look state - if only game screen is active and no overlay (console) is open, try enable
-    if (activeWindow() == pPrimaryWindow.get() && !pGUIWindow_ScrollWindow && !engine->isOverlayOpen()) {
+    if (activeWindow() == pPrimaryWindow.get() && !isReadingScroll && !engine->isOverlayOpen()) {
         RestoreMouseLook();
     } else {
         SetMouseLook(Suspended);

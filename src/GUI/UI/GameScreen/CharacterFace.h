@@ -1,0 +1,29 @@
+#pragma once
+
+#include <memory>
+
+#include "GUI/Widgets/Widget.h"
+
+class GraphicsImage;
+
+/**
+ * @param index                         Index of the character.
+ * @return                              The character's face as it is now: talking, with an expression, or dead.
+ */
+[[nodiscard]] std::shared_ptr<GraphicsImage> characterFace(int index);
+
+/**
+ * A character's face, which moves as the one on the band does.
+ */
+class CharacterFace : public Widget {
+ public:
+    /**
+     * @param index                     Index of the character.
+     */
+    explicit CharacterFace(int index);
+
+    virtual void paint(Renderer *renderer) override;
+
+ private:
+    int _index = 0;
+};

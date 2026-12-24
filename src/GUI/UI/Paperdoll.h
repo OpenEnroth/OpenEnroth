@@ -2,11 +2,14 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include "Engine/HitMap.h"
+#include "Engine/Objects/Inventory.h"
 #include "Engine/Objects/ItemEnums.h"
 
+#include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 
@@ -18,7 +21,8 @@ class GraphicsImage;
 /**
  * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
  * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
- * last drawn. Clicks go to a button over it, `clickArea()`, and come out of `leftClicked()`.
+ * last drawn. Clicks go to a button over it, `clickArea()`, and come out of `leftClicked()`. A right press there uses the
+ * potion or the reagent that the party holds on the item at the point, see `useHeldItemOn()`, or opens the item's popup.
  */
 class Paperdoll : public Widget {
  public:
@@ -88,10 +92,28 @@ class Paperdoll : public Widget {
     virtual void paint(Renderer *renderer) override;
 
  private:
+    class ClickArea : public Button, public PopupSource {
+     public:
+        explicit ClickArea(Paperdoll *paperdoll) : _paperdoll(paperdoll) {}
+
+        [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
+        virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+
+     private:
+        Paperdoll *_paperdoll;
+    };
+
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          The equipped item at the point, if any.
+     */
+    [[nodiscard]] InventoryEntry entryAt(Pointi point) const;
+
+ private:
     Character *_character = nullptr;
     bool _ringViewShown = false;
     HitMap<int> _hitMap; // Inventory indices of the items on the doll, in art pixels from the widget's top left corner.
-    Button _clickArea;
+    ClickArea _clickArea{this};
     Signal<Pointi, ItemSlot, bool> _leftClicked{this};
 };
 

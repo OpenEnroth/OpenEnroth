@@ -9,10 +9,9 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/UI/UIPopup.h"
+#include "GUI/UI/Popups/PopupFilter.h"
 
 #include "Engine/Engine.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -20,13 +19,9 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
-#include "GUI/UI/UIGameScreen.h"
-#include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
-#include "Io/KeyboardController.h"
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
@@ -145,37 +140,6 @@ void GameWindowHandler::OnScreenshot() {
 
         ufs->write(path, png::encode(render->MakeFullScreenshot()));
     }
-}
-
-void GameWindowHandler::OnMouseLeftClick(const PlatformMouseEvent *event) {
-    if (!isHoldingMouseRightButton() && !pGUIWindow_ScrollWindow)
-        gui()->event(event);
-}
-
-void GameWindowHandler::OnMouseRightClick(const PlatformMouseEvent *event) {
-    Pointi position = mouse->position();
-    if (gui()->event(event) || !activeWindow()) // No active window means that the menu that was open is about to close.
-        return;
-    if (pArcomageGame->isInProgress() || current_screen_type == SCREEN_VIDEO || current_screen_type == SCREEN_MAIN_MENU)
-        return; // No popups there.
-
-    Sizei size = render->GetPresentDimensions();
-    if (position.x < 1 || position.y < 1 || position.x > size.w - 2 || position.y > size.h - 2) {
-        back_to_game(); // Explicit cancel via edge of screen.
-        return;
-    }
-
-    // TODO(captainurist): `UI_OnMouseRightClick` is a mixed-concern dispatcher — it both draws popups and runs actions
-    // (potion mixing, identify/repair, monster-id speech). It should be split into two functions: one for popup
-    // rendering (called from `paintWindows()`) and one for press-time actions (called from here). When that split
-    // happens, this `tryUseItemOnPortrait` call should be folded into the actions function so all "right-click
-    // mutates something" paths sit alongside each other in the press handler.
-    if (tryUseItemOnPortrait(position))
-        return; // Item used on character, do not enter popup mode.
-
-    // OK, enter popup mode!
-    gameTimer->setPaused(true);
-    holdingMouseRightButton = true;
 }
 
 void GameWindowHandler::OnFocus() {
@@ -317,17 +281,17 @@ bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
         mouse->DoMouseLook(event->rel);
     PlatformMouseEvent move = atCursor(event);
     gui()->event(&move);
+    popupFilter()->event(&move);
     return false;
 }
 
 bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     PlatformMouseEvent press = atCursor(event);
-    if (event->button == BUTTON_LEFT) {
-        OnMouseLeftClick(&press);
-    } else if (event->button == BUTTON_RIGHT) {
-        OnMouseRightClick(&press);
-    }
+    if (event->button == BUTTON_LEFT && popupFilter()->popup())
+        return false; // A popup isn't clicked, and nothing under it is.
+    if (!gui()->event(&press))
+        popupFilter()->event(&press);
     return false;
 }
 
@@ -335,8 +299,7 @@ bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     PlatformMouseEvent release = atCursor(event);
     gui()->event(&release);
-    if (event->button == BUTTON_RIGHT || (event->button == BUTTON_LEFT && !isHoldingMouseRightButton()))
-        back_to_game();
+    popupFilter()->event(&release);
     return false;
 }
 

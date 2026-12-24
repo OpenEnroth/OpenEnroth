@@ -29,6 +29,7 @@ InventoryView::InventoryView(std::string id) {
     _grid.setFixedSize(WHOLE_SIZE);
     _grid.setGridOrigin({6, 9});
     _grid.setLook(INVENTORY_GRID_ALL_MARKED);
+    _grid.setUsesHeldItem(true);
     addChild(&_grid, {0, 0});
 }
 

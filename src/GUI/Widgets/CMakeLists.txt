@@ -5,6 +5,7 @@ set(GUI_WIDGETS_SOURCES
         Button.cpp
         CanvasPanel.cpp
         ComposedPicture.cpp
+        FloatingPanel.cpp
         FrameArt.cpp
         GridPanel.cpp
         Gui.cpp
@@ -30,6 +31,7 @@ set(GUI_WIDGETS_HEADERS
         CanvasPanel.h
         Clock.h
         ComposedPicture.h
+        FloatingPanel.h
         FrameArt.h
         GridPanel.h
         Gui.h

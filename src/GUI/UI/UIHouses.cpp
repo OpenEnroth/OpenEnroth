@@ -46,7 +46,6 @@
 #include "GUI/UI/Houses/MercenaryGuild.h"
 #include "GUI/UI/Houses/TownHall.h"
 #include "GUI/UI/Houses/Shops.h"
-#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
@@ -544,7 +543,6 @@ void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
     if (result == TOPIC_LEFT)
         return;
     if (result == TOPIC_ACTED) {
-        back_to_game(); // Closes the popup of a right button that's held.
         PlayButtonClickSound();
     }
     openDialogue();
@@ -616,7 +614,6 @@ static void confirmHouseTransition() {
 }
 
 static void goBackInHouse() {
-    back_to_game();
     PlayButtonClickSound();
     if (uGameState == GAME_STATE_CHANGE_LOCATION) {
         houseDialogueGoBackToTop();
@@ -915,8 +912,6 @@ void GUIWindow_House::hideFrameContent() {
     _panel.setText({});
     hideSceneContent();
 }
-
-void GUIWindow_House::showItemPopup() {}
 
 void GUIWindow_House::initializeProprietorDialogue() {
     if (!_dialogue)

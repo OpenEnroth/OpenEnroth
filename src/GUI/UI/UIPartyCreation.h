@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -11,9 +12,8 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/ParchmentBox.h"
+#include "GUI/UI/Popups/ParchmentBox.h"
 #include "GUI/UI/ScrollingSky.h"
-#include "GUI/UI/UIPopup.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Label.h"
@@ -34,7 +34,7 @@ bool PlayerCreation_Choose4Skills();
  * their stats and skills, the classes and the skills to pick from where vanilla has them. The selected character and
  * row of stats are the ones of the current item in the list of the stats, which has a column for each character.
  */
-class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
+class GUIWindow_PartyCreation : public GUIWindow {
  public:
     GUIWindow_PartyCreation();
     virtual ~GUIWindow_PartyCreation() override;
@@ -80,18 +80,7 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
      */
     [[nodiscard]] Attribute selectedAttribute() const;
 
-    /**
-     * @param point                     Mouse position in the window.
-     * @return                          Title and text of the popup that a right click there shows. The text is empty
-     *                                  where it shows none.
-     */
-    [[nodiscard]] std::pair<std::string, std::string> popupAt(Pointi point) const;
-
-    /**
-     * @param anchor                    Makes no difference, party creation keeps vanilla's layout on its screen.
-     * @return                          The top left corner of the 640x480 screen, which vanilla has at the origin.
-     */
-    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  private:
     [[nodiscard]] int selectedRow() const {

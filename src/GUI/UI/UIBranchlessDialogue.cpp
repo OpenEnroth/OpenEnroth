@@ -24,7 +24,6 @@
 #include "Io/KeyboardActionMapping.h"
 
 static void escapeBranchlessDialogue() {
-    back_to_game();
     engine->_statusBar->clearEvent();
 
     releaseBranchlessDialogue();

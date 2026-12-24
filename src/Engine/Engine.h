@@ -179,7 +179,6 @@ extern Engine *engine;
  * @offset 0x42FC15
  */
 void PlayButtonClickSound();
-void back_to_game();
 
 void UpdateUserInput_and_MapSpecificStuff();
 void PrepareWorld(int _0_box_loading_1_fullscreen);

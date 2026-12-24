@@ -2,8 +2,8 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 
-#include "Engine/Engine.h"
 #include "Engine/Graphics/AtlasLayout.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -12,8 +12,10 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/Popups/PartyPopups.h"
 #include "GUI/UI/UIGame.h"
 
+static constexpr Recti ICONS_AREA(8, 110, 161, 61); // In the info panel.
 static constexpr std::array<Pointi, 14> BUFF_ICON_POSITIONS = {{ // In the info panel.
     {9, 117},
     {29, 117},
@@ -41,8 +43,12 @@ static constexpr std::array<PartyBuff, 14> spellBuffsAtRightPanel = {
      PARTY_BUFF_SHIELD, PARTY_BUFF_STONE_SKIN, PARTY_BUFF_PROTECTION_FROM_MAGIC,
      PARTY_BUFF_IMMOLATION, PARTY_BUFF_DAY_OF_GODS}};
 
-PartyBuffIcons::PartyBuffIcons() {
-    setTransparentForMouseEvents(true);
+std::optional<PopupSubject> PartyBuffIcons::popupSubjectAt(Pointi point) {
+    return partySpellsSubject();
+}
+
+bool PartyBuffIcons::hitTest(Pointi point) const {
+    return art().rect(ICONS_AREA).contains(point);
 }
 
 //----- (0044162D) --------------------------------------------------------

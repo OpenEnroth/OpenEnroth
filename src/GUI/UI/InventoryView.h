@@ -45,6 +45,10 @@ class InventoryView : public CanvasPanel {
         return &_grid;
     }
 
+    [[nodiscard]] const InventoryGrid *grid() const {
+        return &_grid;
+    }
+
  private:
     Picture _art;
     Picture _strip;

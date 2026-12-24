@@ -18,6 +18,13 @@ class GridPanel : public Panel {
 
     void addChild(Widget *child, int row, int column, int rowSpan = 1, int columnSpan = 1);
 
+    /**
+     * @param child                     One of `children()`.
+     * @param horizontal                How it takes the width of its cells, see `GridLayout::setAlignment()`.
+     * @param vertical                  How it takes the height of its cells.
+     */
+    void setAlignment(const Widget *child, CellAlignment horizontal, CellAlignment vertical);
+
  private:
     GridLayout _grid;
 };

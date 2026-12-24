@@ -46,6 +46,11 @@ void Label::setLineSpacing(int spacing) {
     updateSize();
 }
 
+void Label::setStacked(bool stacked) {
+    _stacked = stacked;
+    updateSize();
+}
+
 void Label::setTruncated(bool truncated) {
     _truncated = truncated;
     updateSize();
@@ -103,8 +108,8 @@ int Label::textHeight(int width) const {
     std::vector<std::string> textLines = lines(width);
     if (textLines.empty())
         return 0;
-    int height = _font->GetHeight();
-    return height + (static_cast<int>(textLines.size()) - 1) * (height - _lineSpacing);
+    int pitch = _font->GetHeight() - _lineSpacing;
+    return static_cast<int>(textLines.size()) * pitch + (_stacked ? 0 : _lineSpacing);
 }
 
 void Label::updateSize() {
@@ -121,7 +126,7 @@ void Label::updateSize() {
     if (!_truncated)
         for (const std::string &line : lines(0))
             width = std::max(width, _font->GetLineWidth(line));
-    int height = _font ? std::max(textHeight(0), _font->GetHeight()) : 0;
+    int height = _font ? std::max(textHeight(0), _font->GetHeight() - (_stacked ? _lineSpacing : 0)) : 0;
     box()->setHeightForWidth(nullptr);
     box()->setContentSizes({width, height});
 }

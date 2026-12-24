@@ -22,6 +22,7 @@ class Engine;
 class Game;
 class GameBindings;
 class Gui;
+class PopupFilter;
 class KeyBindingLookup;
 class PlatformClock;
 class OverlaySystem;
@@ -65,6 +66,7 @@ class GameStarter {
     std::unique_ptr<KeyBindingLookup> _keyLookup;
     std::unique_ptr<PlatformClock> _clock;
     std::unique_ptr<Gui> _gui;
+    std::unique_ptr<PopupFilter> _popupFilter;
     std::unique_ptr<ScriptingSystem> _scriptingSystem;
     std::unique_ptr<OverlaySystem> _overlaySystem;
     std::unique_ptr<Engine> _engine;

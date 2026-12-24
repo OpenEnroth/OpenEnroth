@@ -47,14 +47,13 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIMessageScroll.h"
+#include "GUI/UI/Popups/TextPopup.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/Books/AutonotesBook.h"
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIGameScreen.h"
-#include "GUI/UiPresentation.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -3463,7 +3462,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
 
     if (pParty->pPickedItem.isMessageScroll()) {
         if (playerAffected->CanAct()) {
-            CreateMsgScrollWindow(pParty->pPickedItem.itemId);
+            showMessageScroll(pParty->pPickedItem.itemId);
             playerAffected->playReaction(SPEECH_READ_SCROLL);
             return;
         }

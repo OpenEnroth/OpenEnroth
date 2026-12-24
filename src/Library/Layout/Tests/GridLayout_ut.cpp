@@ -268,6 +268,51 @@ UNIT_TEST(GridLayout, HeightForWidthPastMaximum) {
     EXPECT_EQ(text.geometry(), Recti(20, 0, 49, 40));
 }
 
+UNIT_TEST(GridLayout, Alignment) {
+    // An aligned child should get the size it needs at its side of the cell.
+    LeafBox a;
+    a.setMinSize({10, 20});
+    GridLayout grid;
+    grid.addChild(&a, 0, 0);
+    grid.setRow(0, {.stretch = 1});
+    grid.setColumn(0, {.stretch = 1});
+
+    grid.setAlignment(&a, CELL_START, CELL_END);
+    grid.layout({0, 0, 100, 50});
+    EXPECT_EQ(a.geometry(), Recti(0, 30, 10, 20));
+
+    grid.setAlignment(&a, CELL_END, CELL_CENTER);
+    grid.polish();
+    EXPECT_EQ(a.geometry(), Recti(90, 15, 10, 20));
+
+    grid.setAlignment(&a, CELL_FILL, CELL_START);
+    grid.polish();
+    EXPECT_EQ(a.geometry(), Recti(0, 0, 100, 20));
+}
+
+UNIT_TEST(GridLayout, AlignedHeightForWidth) {
+    // Wrapped text at the top of its cell should have the height for the width it gets, next to a taller child.
+    LeafBox text, picture;
+    text.setHeightForWidth(wrappedTextHeight);
+    picture.setFixedSize({30, 90});
+    GridLayout grid;
+    grid.addChild(&picture, 0, 0);
+    grid.addChild(&text, 0, 1);
+    grid.setColumn(1, {.stretch = 1});
+    grid.setAlignment(&text, CELL_FILL, CELL_START);
+
+    EXPECT_EQ(grid.heightForWidth(100), 90);
+    grid.layout({0, 0, 100, 90});
+    EXPECT_EQ(text.geometry(), Recti(30, 0, 70, 20));
+    grid.layout({0, 0, 70, 90});
+    EXPECT_EQ(text.geometry(), Recti(30, 0, 40, 40));
+
+    text.setMinSize({45, -1}); // The width of an aligned child is its minimum, however wide its cell is.
+    grid.setAlignment(&text, CELL_START, CELL_START);
+    grid.layout({0, 0, 200, 90});
+    EXPECT_EQ(text.geometry(), Recti(30, 0, 45, 40));
+}
+
 UNIT_TEST(GridLayout, RemovedChild) {
     // After a child is removed, the others should stay in their cells.
     LeafBox b;

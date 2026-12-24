@@ -1,9 +1,12 @@
 #include "InventoryGrid.h"
 
 #include <memory>
+#include <optional>
+#include <string>
 
 #include "Application/GameConfig.h"
 
+#include "Engine/Alchemy.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
@@ -11,10 +14,17 @@
 #include "Engine/Party.h"
 
 #include "GUI/UI/ItemGrid.h"
+#include "GUI/UI/Popups/ItemPopup.h"
 
 #include "Io/Mouse.h"
 
-InventoryGrid::InventoryGrid() = default;
+InventoryGrid::InventoryGrid() {
+    setHintFunction([this] {
+        InventoryEntry entry = entryAt(mouse->position());
+        return entry ? entry->GetDisplayName() : std::string();
+    });
+}
+
 InventoryGrid::~InventoryGrid() = default;
 
 Pointi InventoryGrid::cellAt(Pointi point) {
@@ -23,6 +33,22 @@ Pointi InventoryGrid::cellAt(Pointi point) {
 
 Pointi InventoryGrid::mousePoint() const {
     return art().toArt(mouse->position()) - _gridOrigin;
+}
+
+InventoryEntry InventoryGrid::entryAt(Pointi point) const {
+    if (!_entries)
+        return {};
+
+    Pointi cell = mapToInventoryGrid(art().toArt(point) - _gridOrigin, Pointi(0, 0));
+    for (InventoryEntry entry : _entries())
+        if (entry.geometry().contains(cell))
+            return entry;
+    return {};
+}
+
+std::optional<PopupSubject> InventoryGrid::popupSubjectAt(Pointi point) {
+    InventoryEntry entry = entryAt(point);
+    return entry ? itemSubject(entry.get()) : std::nullopt;
 }
 
 void InventoryGrid::paint(Renderer *renderer) {
@@ -51,6 +77,10 @@ void InventoryGrid::paint(Renderer *renderer) {
 }
 
 bool InventoryGrid::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button == BUTTON_RIGHT && _usesHeldItem) {
+        InventoryEntry entry = entryAt(event->pos);
+        return entry && useHeldItemOn(entry);
+    }
     if (event->button != BUTTON_LEFT)
         return false;
     _clicked.emit();

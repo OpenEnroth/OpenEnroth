@@ -21,7 +21,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
-#include "GUI/UI/UIPopup.h"
+#include "GUI/UI/Popups/SpellPopup.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -185,12 +185,11 @@ void GUIWindow_MagicGuild::houseScreenClick() {
     engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
 }
 
-void GUIWindow_MagicGuild::showItemPopup() {
-    if (_currentDialogue != DIALOGUE_GUILD_BUY_BOOKS)
-        return;
-    int slot = _shelves.itemAt(mouse->position());
-    if (slot >= 0)
-        showSpellbookInfo(pParty->spellBooksInGuilds[houseId()][slot].itemId);
+std::optional<PopupSubject> GUIWindow_MagicGuild::popupSubjectAt(Pointi point) {
+    int slot = _currentDialogue == DIALOGUE_GUILD_BUY_BOOKS ? _shelves.itemAt(point) : -1;
+    if (slot < 0)
+        return std::nullopt;
+    return spellSubject(spellForSpellbook(pParty->spellBooksInGuilds[houseId()][slot].itemId), MASTERY_NOVICE);
 }
 
 bool GUIWindow_MagicGuild::showsProprietorTopics() const {

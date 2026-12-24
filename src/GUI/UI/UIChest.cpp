@@ -13,7 +13,6 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Engine.h"
 
-#include "GUI/UI/UICharacter.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -60,7 +59,6 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
 void GUIWindow_Chest::escape() {
-    back_to_game();
     PlayButtonClickSound();
     if (current_screen_type == SCREEN_CHEST_INVENTORY) {
         current_screen_type = SCREEN_CHEST;

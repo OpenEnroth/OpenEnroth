@@ -4,6 +4,7 @@
 #include <array>
 #include <cassert>
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -24,13 +25,12 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/UI/Popups/SkillPopup.h"
+#include "GUI/UI/Popups/TextPopup.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Logger/Logger.h"
-#include "Library/Platform/Interface/Platform.h"
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
@@ -340,10 +340,6 @@ void GUIWindow_PartyCreation::updateWidgets() {
     }
 }
 
-Pointi GUIWindow_PartyCreation::popupOffset(PopupAnchor anchor) const {
-    return gui()->root()->art().toArt(_screen.rect().topLeft());
-}
-
 void GUIWindow_PartyCreation::escape() {
     _cancelled.emit();
 }
@@ -354,7 +350,7 @@ void GUIWindow_PartyCreation::acceptName() {
     _nameEdit.setVisible(false);
 }
 
-std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
+std::optional<PopupSubject> GUIWindow_PartyCreation::popupSubjectAt(Pointi point) {
     auto isAt = [&](const Button &button) { return button.isVisible() && button.rect().contains(point); };
 
     for (int i = 0; i < 4; ++i) {
@@ -362,34 +358,33 @@ std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi poin
             if (!isAt(_columns[i].skillButtons[k]))
                 continue;
             Skill skill = pParty->pCharacters[i].GetSkillIdxByOrder(k);
-            if (skill == SKILL_INVALID)
-                return {};
-            return {localization->skillName(skill), CharacterUI_GetSkillDescText(i, skill)};
+            return skill != SKILL_INVALID ? std::optional(skillSubject(i, skill)) : std::nullopt;
         }
         for (int k = 0; k < 7; ++k)
             if (isAt(_columns[i].stats[k]))
-                return {localization->attributeName(statsInRows[k]), localization->attributeDescription(statsInRows[k])};
+                return textSubject(localization->attributeName(statsInRows[k]), localization->attributeDescription(statsInRows[k]));
     }
     for (int k = 0; k < 9; ++k)
         if (isAt(_classButtons[k]))
-            return {localization->expand(localization->className(classesByButton[k])), localization->classDescription(classesByButton[k])};
-    Character &selected = pParty->pCharacters[selectedCharacter()];
+            return textSubject(localization->expand(localization->className(classesByButton[k])), localization->classDescription(classesByButton[k]));
     for (int k = 0; k < 9; ++k) {
-        if (isAt(_availableSkillButtons[k])) {
-            Skill skill = selected.GetSkillIdxByOrder(k + 4);
-            return {localization->skillName(skill), localization->skillDescription(skill)};
-        }
+        if (!isAt(_availableSkillButtons[k]))
+            continue;
+        Skill skill = pParty->pCharacters[selectedCharacter()].GetSkillIdxByOrder(k + 4);
+        if (skill == SKILL_INVALID)
+            return std::nullopt;
+        return textSubject(localization->skillName(skill), localization->skillDescription(skill));
     }
     for (auto [button, title, text] : {std::tuple(&_ok, LSTR_OK_BUTTON, LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND),
                                        std::tuple(&_clear, LSTR_CLEAR_BUTTON, LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS),
                                        std::tuple(&_minus, LSTR_SUBTRACT, LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED),
                                        std::tuple(&_plus, LSTR_ADD, LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)})
         if (isAt(*button))
-            return {localization->str(title), localization->str(text)};
+            return textSubject(localization->str(title), localization->str(text));
     for (int i = 0; i < 4; ++i) // A column's button is under its stats and skills.
         if (isAt(_columns[i].select))
-            return {pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType)};
-    return {};
+            return textSubject(pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType));
+    return std::nullopt;
 }
 
 void GUIWindow_PartyCreation::updateColumn(int i) {

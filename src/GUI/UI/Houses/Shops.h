@@ -22,7 +22,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
     virtual void houseScreenClick() override;
     virtual void playHouseGoodbyeSpeech() override;
-    virtual void showItemPopup() override;
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
     /**
      * @offset 0x4B1447
@@ -30,12 +30,6 @@ class GUIWindow_Shop : public GUIWindow_House {
     void processStealingResult(int stealingResult, int fineToAdd);
 
  protected:
-    /**
-     * @return                          Mouse position relative to the first cell of the active character's inventory
-     *                                  that the shop shows, in art pixels.
-     */
-    [[nodiscard]] Pointi inventoryMousePoint() const;
-
     [[nodiscard]] virtual bool showsProprietorTopics() const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual void hideSceneContent() override;

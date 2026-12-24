@@ -1,5 +1,6 @@
 #include "MapBook.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -10,9 +11,9 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Engine.h"
 
+#include "GUI/UI/Popups/TextPopup.h"
 #include "GUI/UI/UIGame.h"
 
-#include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -80,10 +81,12 @@ bool GUIWindow_MapBook::wheelEvent(const PlatformWheelEvent *event) {
     return true;
 }
 
-std::string GUIWindow_MapBook::hintUnderMouse() {
-    if (!view()->rect().contains(mouse->position()))
-        return {};
-    return _map.hintAt(mouse->position());
+std::optional<PopupSubject> GUIWindow_MapBook::popupSubjectAt(Pointi point) {
+    std::string hint = view()->rect().contains(point) ? _map.hintAt(point) : std::string();
+    if (hint.empty())
+        return std::nullopt;
+    int width = assets->pFontArrus->GetLineWidth(hint) + 32;
+    return hintSubject(std::move(hint), width, POPUP_AT_MOUSE);
 }
 
 void GUIWindow_MapBook::zoomIn() {

@@ -1,7 +1,9 @@
 #pragma once
 
 #include <array>
+#include <optional>
 
+#include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/HintArea.h"
 
@@ -19,15 +21,17 @@ inline constexpr Pointi CHARACTER_PORTRAIT_OFFSET = {6, 3};
 
 /**
  * A character's place on the band: the portrait with its alert and selection frame, the health and mana bars and the
- * buff icons.
+ * buff icons. A right press opens the character's popup.
  */
-class CharacterSlot : public CanvasPanel {
+class CharacterSlot : public CanvasPanel, public PopupSource {
  public:
     explicit CharacterSlot(int index);
 
     [[nodiscard]] Button *portrait() {
         return &_portrait;
     }
+
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  protected:
     virtual void paintBackground(Renderer *renderer) override;

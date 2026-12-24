@@ -12,10 +12,13 @@
 #include "Engine/Graphics/Image.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/PopupBox.h"
+#include "GUI/UI/Popups/PopupBox.h"
 #include "GUI/UI/UIPainting.h"
-#include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/FloatingPanel.h"
+
+static constexpr Pointi BOX_BOTTOM(8, 470); // Bottom left corner of the box on the painting, in the painting's pixels.
+static constexpr int BOX_WIDTH = 624;
+static constexpr int TEXT_MARGIN = 12; // Above and below the text, on top of the box's own.
 
 /**
  * Window with the main menu's painting and the copyright over it.
@@ -23,7 +26,18 @@
 class CopyrightWindow : public GUIWindow {
  public:
     CopyrightWindow() : GUIWindow(WINDOW_COPYRIGHT) {
+        showAsRootPage();
         _painting = assets->getIcon("mm6title.pcx");
+
+        Label *text = _box.makeTitle(assets->pFontSmallnum.get(), ui_mainmenu_copyright_color, localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED));
+        for (int row : {0, 2})
+            _box.grid()->setRow(row, {.minSize = TEXT_MARGIN});
+        _box.setFixedWidth(BOX_WIDTH);
+        _box.addChild(text, 1, 0);
+        _overArt.addChild(&_box, [this](Sizei box, Sizei area) {
+            return panelOverPainting(area, _painting->size(), Recti(BOX_BOTTOM - Pointi(0, box.h), box));
+        });
+        page()->addChild(&_overArt, 0, 0);
     }
 
     virtual ~CopyrightWindow() {
@@ -31,20 +45,13 @@ class CopyrightWindow : public GUIWindow {
     }
 
     virtual void paint(Renderer *renderer) override {
-        const Widget *root = gui()->root();
-        render->DrawPainting(_painting, placePainting(root->rect(), _painting->size()).rect);
-
-        std::string text = localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED);
-        Recti area(8, 30, 624, 256);
-        area.h = assets->pFontSmallnum->CalcTextHeight(text, area.w, 24) + 2 * assets->pFontSmallnum->GetHeight() + 24;
-        area.y = 470 - area.h;
-        PopupBox box;
-        box.addTitle(assets->pFontSmallnum.get(), {12, 24}, area.w - 24, ui_mainmenu_copyright_color, std::move(text));
-        box.show(Recti(panelOverPainting(root->artSize(), _painting->size(), area), area.size()));
+        renderer->DrawPainting(_painting, placePainting(page()->rect(), _painting->size()).rect);
     }
 
  private:
     std::shared_ptr<GraphicsImage> _painting;
+    FloatingPanel _overArt;
+    PopupBox _box;
 };
 
 FsmAction LoadStep2State::enter() {

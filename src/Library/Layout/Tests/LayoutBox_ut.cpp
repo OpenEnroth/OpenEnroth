@@ -242,8 +242,8 @@ UNIT_TEST(LayoutBox, SetSizes) {
 }
 
 UNIT_TEST(LayoutBox, FixedWidthHeight) {
-    // A box with height for width should need the height for its width when only one width is allowed, unless its
-    // height was set too.
+    // A box with height for width should need the height for its width when only one width is allowed. A smallest height
+    // can make it taller, and only a largest one can make it lower.
     LeafBox leaf;
     leaf.setHeightForWidth(&wrappedTextHeight);
     EXPECT_EQ(leaf.minSize(), Sizei(0, 0));
@@ -254,6 +254,11 @@ UNIT_TEST(LayoutBox, FixedWidthHeight) {
 
     leaf.setFixedWidth(60);
     EXPECT_EQ(leaf.minSize(), Sizei(60, 23));
+
+    leaf.setMinSize({60, 10});
+    EXPECT_EQ(leaf.minSize(), Sizei(60, 23));
+    leaf.setMinSize({60, 30});
+    EXPECT_EQ(leaf.minSize(), Sizei(60, 30));
 
     leaf.setFixedHeight(10);
     EXPECT_EQ(leaf.minSize(), Sizei(60, 10));

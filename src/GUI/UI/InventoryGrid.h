@@ -1,10 +1,12 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <vector>
 
 #include "Engine/Objects/Inventory.h"
 
+#include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/Widget.h"
 
 #include "Library/Signals/Signal.h"
@@ -23,9 +25,10 @@ using enum InventoryGridLook;
 /**
  * Widget with the cells of an inventory somewhere in it, 32 by 32 art pixels each, and the items in them. While the
  * party holds an item, the cells it would go to are shaded. The handler of a click gets the mouse position relative to
- * the first cell from `mousePoint()`.
+ * the first cell from `mousePoint()`. The status bar shows the name of the item under the mouse, and a right press opens
+ * its popup.
  */
-class InventoryGrid : public Widget {
+class InventoryGrid : public Widget, public PopupSource {
  public:
     InventoryGrid();
     virtual ~InventoryGrid() override;
@@ -58,6 +61,19 @@ class InventoryGrid : public Widget {
     }
 
     /**
+     * @param uses                      Whether a right press uses the potion or the reagent that the party holds on the
+     *                                  item under the mouse, see `useHeldItemOn()`. The inventory has to be the active
+     *                                  character's then.
+     */
+    void setUsesHeldItem(bool uses) {
+        _usesHeldItem = uses;
+    }
+
+    [[nodiscard]] bool usesHeldItem() const {
+        return _usesHeldItem;
+    }
+
+    /**
      * @param point                     Point relative to the first cell's top left corner, in art pixels.
      * @return                          The cell where the held item's top left corner goes with the mouse at the
      *                                  point, or the cell under the point when the party holds nothing. It can be
@@ -77,6 +93,13 @@ class InventoryGrid : public Widget {
         return _clicked.view();
     }
 
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          The item in the cell at the point, if any.
+     */
+    [[nodiscard]] InventoryEntry entryAt(Pointi point) const;
+
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
     virtual void paint(Renderer *renderer) override;
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
 
@@ -85,5 +108,6 @@ class InventoryGrid : public Widget {
     Sizei _gridSize;
     Pointi _gridOrigin;
     InventoryGridLook _look = INVENTORY_GRID_PLAIN;
+    bool _usesHeldItem = false;
     Signal<> _clicked{this};
 };

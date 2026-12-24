@@ -2932,7 +2932,8 @@ void CastSpellInfoHelpers::cancelSpellCastInProgress() {
             engine->_statusBar->clearEvent();
             IsEnchantingInProgress = false;
             enchantingActiveCharacter = -1;
-            back_to_game();
+            if (current_screen_type == SCREEN_GAME)
+                gameTimer->setPaused(false);
 
             targeted_spell_canceled = true;
         }

@@ -139,7 +139,6 @@ void GUIWindow_Transition::setTexts(std::string_view title, std::string_view tex
 }
 
 static void stayAfterTravelQuestion() {
-    back_to_game();
     PlayButtonClickSound();
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
@@ -223,7 +222,6 @@ void GUIWindow_Travel::cancel() {
 }
 
 static void stayAfterEntryQuestion() {
-    back_to_game();
     PlayButtonClickSound();
     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
         playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
@@ -311,7 +309,6 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
     if (pMovie_Track)
         pMediaPlayer->Unload();
     DialogueEnding();
-    back_to_game();
     onEscape();
 
     bool stayingPut = false;
@@ -341,6 +338,5 @@ void GUIWindow_IndoorEntryExit::cancel() {
     PlayButtonClickSound();
     pMediaPlayer->Unload();
     DialogueEnding();
-    back_to_game();
     onEscape();
 }

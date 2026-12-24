@@ -6,7 +6,6 @@
 #include <utility>
 #include <vector>
 
-#include "Engine/Engine.h"
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
@@ -19,7 +18,6 @@
 #include "Media/Audio/AudioPlayer.h"
 
 static void closeBook() {
-    back_to_game();
     gameTimer->setPaused(false);
     onEscape();
 }

@@ -2,13 +2,14 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
 
+#include "Engine/Alchemy.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Character.h"
@@ -19,6 +20,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/ItemGrid.h"
+#include "GUI/UI/Popups/ItemPopup.h"
 
 #include "Io/Mouse.h"
 
@@ -686,6 +688,23 @@ void Paperdoll::addTo(CanvasPanel *columnWindow, CanvasPanel *columnTop, std::st
 
 Pointi Paperdoll::mousePoint() const {
     return art().toArt(mouse->position());
+}
+
+InventoryEntry Paperdoll::entryAt(Pointi point) const {
+    ItemSlot slot = slotAt(art().toArt(point));
+    return slot != ITEM_SLOT_INVALID ? _character->inventory.entry(slot) : InventoryEntry();
+}
+
+std::optional<PopupSubject> Paperdoll::ClickArea::popupSubjectAt(Pointi point) {
+    InventoryEntry entry = _paperdoll->entryAt(point);
+    return entry ? itemSubject(entry.get()) : std::nullopt;
+}
+
+bool Paperdoll::ClickArea::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_RIGHT)
+        return Button::mousePressEvent(event);
+    InventoryEntry entry = _paperdoll->entryAt(event->pos);
+    return entry && useHeldItemOn(entry);
 }
 
 ItemSlot Paperdoll::slotAt(Pointi point) const {

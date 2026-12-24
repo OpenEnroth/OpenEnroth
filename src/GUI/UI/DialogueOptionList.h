@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "GUI/GUIDialogues.h"
+#include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/ListItemButton.h"
@@ -43,8 +44,10 @@ struct DialogueOptionStyle {
  * The current option follows the mouse, and the dialog select key clicks it. An option that's hidden or has an empty
  * text is a disabled item of the list. When the current option becomes one, the arrow keys still start from it, as
  * vanilla's keys stay on a hidden topic.
+ *
+ * A right press on a skill that the active character can learn there opens the skill's popup.
  */
-class DialogueOptionList : public ListPanel {
+class DialogueOptionList : public ListPanel, public PopupSource {
  public:
     DialogueOptionList();
     virtual ~DialogueOptionList() override;
@@ -84,6 +87,8 @@ class DialogueOptionList : public ListPanel {
      * @return                          Topic of the option whose button takes the mouse at the point, or none.
      */
     [[nodiscard]] std::optional<DialogueId> topicAt(Pointi point);
+
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
     /**
      * Lays the shown options out. The current one is drawn in the style's `currentColor`.

@@ -3,13 +3,11 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdlib>
-#include <functional>
 #include <string>
 #include <sstream>
 #include <utility>
 #include <list>
 #include <memory>
-#include <ranges>
 #include <span>
 #include <vector>
 
@@ -37,12 +35,11 @@
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIPopup.h"
+#include "GUI/UI/Popups/PopupBorder.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGameOver.h"
 #include "GUI/UI/UISpell.h"
-#include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIMovie.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -66,7 +63,6 @@ WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
 WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
 WindowPtr<GUIWindow_House> window_SpeakInHouse;
 WindowPtr<GUIWindow> pDialogueWindow;
-WindowPtr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow; // reading a message scroll
 WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
 WindowPtr<GUIWindow_GameOver> pGameOverWindow;
 WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
@@ -251,7 +247,8 @@ void closeTargetedSpellWindow() {
             mouse->SetCursorImage("MICON1");
             engine->_statusBar->clearEvent();
             IsEnchantingInProgress = false;
-            back_to_game();
+            if (current_screen_type == SCREEN_GAME)
+                gameTimer->setPaused(false);
         }
     }
 }
@@ -274,15 +271,6 @@ void paintWindows() {
         gui()->paint(render);
     if (baseWindow() == gameScreen())
         engine->drawDebugText();
-    for (GUIWindow *window : std::views::reverse(lWindowList)) {
-        if (window->hasPage())
-            continue;
-        window->paint(render);
-        render->flush2D();
-    }
-
-    if (isHoldingMouseRightButton())
-        UI_OnMouseRightClick(mouse->position());
 }
 
 //----- (004226EF) --------------------------------------------------------
@@ -450,10 +438,6 @@ void SetUserInterface(PartyAlignment align) {
     }
 
     UI_Create();
-}
-
-bool isHoldingMouseRightButton() {
-    return holdingMouseRightButton;
 }
 
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery) {
@@ -711,7 +695,6 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
 void closeAllWindows() {
     pMovieWindow = nullptr;
     pDialogueWindow = nullptr;
-    pGUIWindow_ScrollWindow = nullptr;
     pGUIWindow_CastTargetedSpell = nullptr;
     pGameOverWindow = nullptr;
     pGUIWindow_BranchlessDialogue = nullptr;

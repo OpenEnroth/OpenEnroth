@@ -10,8 +10,6 @@
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
-#include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
 
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/AssetsManager.h"
@@ -141,7 +139,6 @@ void GUIWindow_Tavern::buyFood() {
 }
 
 static void playArcomage() {
-    back_to_game(); // Closes the popup of a right button that's held.
     BackToHouseMenu();
     ArcomageGame::startGame();
     pArcomageGame->_window = std::make_unique<GUIWindow_Arcomage>();

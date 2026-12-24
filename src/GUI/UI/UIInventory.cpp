@@ -1,9 +1,7 @@
 #include "GUI/UI/UIInventory.h"
 
-#include <initializer_list>
 #include <string>
 
-#include "Engine/Engine.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -15,7 +13,6 @@
 #include "Io/Mouse.h"
 
 static void closeCastWindow() {
-    back_to_game();
     if (enchantingActiveCharacter != -1) {
         pParty->setActiveCharacterIndex(enchantingActiveCharacter);
         pParty->switchToNextActiveCharacter();

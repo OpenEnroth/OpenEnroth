@@ -133,7 +133,6 @@ static bool isAnyoneAlive() {
 }
 
 static void closeRest() {
-    back_to_game();
     if (currentRestType != REST_NONE) {
         Rest(remainingRestTime);
         for (Character &character : pParty->pCharacters)

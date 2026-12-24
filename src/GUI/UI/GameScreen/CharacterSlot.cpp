@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "Engine/Engine.h"
@@ -10,11 +11,12 @@
 #include "Engine/Localization.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Party.h"
-#include "Engine/Tables/PortraitFrameTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/SpellFxRenderer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/GameScreen/CharacterFace.h"
+#include "GUI/UI/Popups/PartyPopups.h"
 #include "GUI/UI/UIGame.h"
 
 #include "Media/MediaPlayer.h"
@@ -32,7 +34,6 @@ static void drawCharacterSlot(int index, const ArtScale &art) {
         render->DrawQuad2D(image, art.rect(position, image->size()), color);
     };
 
-
     Character &character = pParty->pCharacters[index];
     bool invisible = pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active();
 
@@ -47,24 +48,9 @@ static void drawCharacterSlot(int index, const ArtScale &art) {
 
     // An invisible party's faces are gray and a pixel to the left.
     Pointi facePosition(invisible ? 11 : 12, 8);
-    std::shared_ptr<GraphicsImage> face;
-    if (character.IsEradicated()) {
-        face = game_ui_player_face_eradicated;
+    if (character.IsEradicated())
         facePosition.y--;
-    } else if (character.IsDead()) {
-        face = game_ui_player_face_dead;
-    } else {
-        int faceTextureIndex = 1;
-        if (character.portrait == PORTRAIT_TALK) {
-            faceTextureIndex = character.talkAnimation.currentFrameIndex();
-        } else {
-            faceTextureIndex = pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait),
-                                                                        character.portraitTimePassed);
-        }
-        character.portraitImageIndex = faceTextureIndex - 1;
-        face = game_ui_player_faces[index][character.portraitImageIndex];
-    }
-    draw(face, facePosition, invisible ? colorTable.MediumGrey : colorTable.White);
+    draw(characterFace(index), facePosition, invisible ? colorTable.MediumGrey : colorTable.White);
 
     bool alert = false;
     if (pParty->bTurnBasedModeOn) {
@@ -131,6 +117,10 @@ CharacterSlot::CharacterSlot(int index) :
     addChild(&_portrait, CHARACTER_PORTRAIT_OFFSET);
     addChild(&_health, {0, 22});
     addChild(&_mana, {79, 22});
+}
+
+std::optional<PopupSubject> CharacterSlot::popupSubjectAt(Pointi point) {
+    return characterSubject(_index);
 }
 
 void CharacterSlot::paintBackground(Renderer *renderer) {

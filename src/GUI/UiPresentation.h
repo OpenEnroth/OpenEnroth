@@ -3,6 +3,7 @@
 #include <functional>
 
 class Gui;
+class PopupFilter;
 
 /**
  * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out over the window,
@@ -30,3 +31,13 @@ void presentOverLastFrame(const std::function<void()> &drawOver = {});
  * @param gui                           The interface that `gui()` returns from now on, or null.
  */
 void setGui(Gui *gui);
+
+/**
+ * @return                              The popups of the right mouse button. The program makes them with `gui()`.
+ */
+[[nodiscard]] PopupFilter *popupFilter();
+
+/**
+ * @param popupFilter                   The popups that `popupFilter()` returns from now on, or null.
+ */
+void setPopupFilter(PopupFilter *popupFilter);

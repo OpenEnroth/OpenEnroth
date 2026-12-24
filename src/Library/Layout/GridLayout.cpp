@@ -22,6 +22,17 @@ static int clampedSum(int64_t sum) {
     return static_cast<int>(std::min<int64_t>(sum, MAX_LAYOUT_SIZE));
 }
 
+/**
+ * @param alignment                     How a child takes the length of its cells.
+ * @param free                          Length of the cells that the child leaves.
+ * @return                              Where the child starts in the cells.
+ */
+static int alignedOffset(CellAlignment alignment, int free) {
+    if (alignment == CELL_CENTER)
+        return free / 2;
+    return alignment == CELL_END ? free : 0;
+}
+
 static void setTrack(std::vector<LayoutTrack> *tracks, int index, const LayoutTrack &track) {
     assert(index >= 0);
     assert(track.minSize >= 0 && track.minSize <= MAX_LAYOUT_SIZE && track.maxSize >= 0 && track.stretch >= 0);
@@ -42,6 +53,19 @@ void GridLayout::addChild(LayoutBox *child, int row, int column, int rowSpan, in
 
     _cells.push_back({row, column, rowSpan, columnSpan});
     appendChild(child);
+}
+
+void GridLayout::setAlignment(const LayoutBox *child, CellAlignment horizontal, CellAlignment vertical) {
+    auto pos = std::ranges::find(children(), child);
+    assert(pos != children().end());
+
+    Cell &cell = _cells[pos - children().begin()];
+    if (cell.horizontal == horizontal && cell.vertical == vertical)
+        return;
+
+    cell.horizontal = horizontal;
+    cell.vertical = vertical;
+    invalidate();
 }
 
 void GridLayout::centerMiddleCell() {
@@ -116,9 +140,11 @@ void GridLayout::layoutChildren() {
             continue;
 
         const Cell &cell = _cells[i];
-        auto [x, w] = columns.extent(cell.column, cell.columnSpan);
-        auto [y, h] = rows.extent(cell.row, cell.rowSpan);
-        child->layout(Recti(x, y, w, h));
+        auto [x, cellW] = columns.extent(cell.column, cell.columnSpan);
+        auto [y, cellH] = rows.extent(cell.row, cell.rowSpan);
+        int w = cell.horizontal == CELL_FILL ? cellW : child->minSize().w;
+        int h = cell.vertical == CELL_FILL ? cellH : child->hasHeightForWidth() ? child->heightForWidth(w) : child->minSize().h;
+        child->layout(Recti(x + alignedOffset(cell.horizontal, cellW - w), y + alignedOffset(cell.vertical, cellH - h), w, h));
     }
 }
 
@@ -169,8 +195,10 @@ GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const
         int size = axis == AXIS_COLUMNS ? cell.columnSpan : cell.rowSpan;
         int minSize = axis == AXIS_COLUMNS ? child->minSize().w : child->minSize().h;
         int maxSize = axis == AXIS_COLUMNS ? child->maxSize().w : child->maxSize().h;
-        if (axis == AXIS_ROWS && columns && child->hasHeightForWidth())
-            minSize = child->heightForWidth(columns->extent(cell.column, cell.columnSpan).second);
+        if (axis == AXIS_ROWS && columns && child->hasHeightForWidth()) {
+            int width = columns->extent(cell.column, cell.columnSpan).second;
+            minSize = child->heightForWidth(cell.horizontal == CELL_FILL ? width : child->minSize().w);
+        }
 
         for (int t = start; t < start + size; t++)
             result.collapsed[t] = false;

@@ -7,8 +7,19 @@
 #include "LayoutTrack.h"
 
 /**
+ * How a child takes the width or the height of its cells.
+ */
+enum class CellAlignment {
+    CELL_FILL,   // The child gets all of it.
+    CELL_START,  // The child gets what it needs, on the left or at the top.
+    CELL_CENTER, // The child gets what it needs, in the middle.
+    CELL_END,    // The child gets what it needs, on the right or at the bottom.
+};
+using enum CellAlignment;
+
+/**
  * Layout that places its children in the cells of a grid. A child can span several rows and columns, and several
- * children can share a cell. A child always fills its cells.
+ * children can share a cell. A child fills its cells unless `setAlignment()` says otherwise.
  *
  * Each track, a row or a column, is as large as the largest minimum of the children that sit in it alone, and at most
  * as large as the smallest maximum of those children. When the two disagree the minimum wins. A track that no visible
@@ -38,6 +49,16 @@ class GridLayout : public LayoutBox {
      * @param columnSpan                Number of columns the child spans, one or more.
      */
     void addChild(LayoutBox *child, int row, int column, int rowSpan = 1, int columnSpan = 1);
+
+    /**
+     * @param child                     One of the children of this layout.
+     * @param horizontal                How the child takes the width of its cells. One that doesn't fill them gets its
+     *                                  minimum width.
+     * @param vertical                  How the child takes the height of its cells. One that doesn't fill them gets its
+     *                                  minimum height, or the one for its width if that decides, see
+     *                                  `LayoutBox::hasHeightForWidth()`.
+     */
+    void setAlignment(const LayoutBox *child, CellAlignment horizontal, CellAlignment vertical);
 
     /**
      * Makes the grid three rows and three columns whose outer ones stretch, so that a child of a fixed size in the
@@ -98,6 +119,8 @@ class GridLayout : public LayoutBox {
         int column = 0;
         int rowSpan = 1;
         int columnSpan = 1;
+        CellAlignment horizontal = CELL_FILL;
+        CellAlignment vertical = CELL_FILL;
     };
 
     struct Tracks {

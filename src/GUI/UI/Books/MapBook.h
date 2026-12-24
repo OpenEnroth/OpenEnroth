@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include "GUI/UI/Books/BookMapView.h"
@@ -13,11 +14,7 @@ struct GUIWindow_MapBook : public GUIWindow_Book {
 
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
 
-    /**
-     * @return                          Hint of the building on the map under the mouse while it's over the pages, or
-     *                                  empty.
-     */
-    [[nodiscard]] std::string hintUnderMouse();
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  private:
     void zoomIn();

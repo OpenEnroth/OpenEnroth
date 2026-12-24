@@ -4,9 +4,9 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CertificateText.h"
-#include "GUI/UI/ParchmentBox.h"
+#include "GUI/UI/Popups/ParchmentBox.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/FloatingPanel.h"
 
 /**
  * The winner's certificate: its art filling the interface's area like a painting, and the text and the message box at
@@ -43,7 +43,7 @@ class GUIWindow_GameOver : public GUIWindow {
 
  private:
     std::shared_ptr<GraphicsImage> _art;
-    CanvasPanel _canvas; // The text and the message box, at their places over the art.
+    FloatingPanel _overArt; // The text and the message box, at their places over the art.
     CertificateText _text;
     ParchmentBox _box;
     Button _advanceButton; // Covers everything and advances the certificate.

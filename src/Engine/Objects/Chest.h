@@ -36,7 +36,6 @@ struct Chest {
      */
     static bool open(int uChestID, Pid objectPid);
     static void toggleFlag(int uChestID, ChestFlag uFlag, bool bValue);
-    static bool ChestUI_WritePointedObjectStatusString();
     /**
      * Takes an item from the chest or puts the held one in.
      *

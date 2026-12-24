@@ -77,11 +77,7 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
-#include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIPopup.h"
-#include "GUI/UI/UIGameScreen.h"
-#include "GUI/UI/UIMessageScroll.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Overlay/OverlaySystem.h"
@@ -1100,19 +1096,6 @@ void setDecorationSprite(uint16_t uCog, bool isVisible, std::string_view pFileNa
             }
         }
     }
-}
-
-//----- (004356FF) --------------------------------------------------------
-void back_to_game() {
-    holdingMouseRightButton = false;
-    rightClickItemActionPerformed = false;
-    identifyOrRepairReactionPlayed = false;
-    monsterIdReactionPlayed = false;
-
-    pGUIWindow_ScrollWindow = nullptr;
-
-    if (current_screen_type == SCREEN_GAME && !pGUIWindow_CastTargetedSpell)
-        gameTimer->setPaused(false);
 }
 
 //----- (00494035) --------------------------------------------------------

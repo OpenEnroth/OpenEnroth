@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <memory>
-#include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
@@ -21,7 +20,6 @@
 
 #include "GUI/UI/UIPainting.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -69,17 +67,15 @@ GUIWindow_GameOver::GUIWindow_GameOver() :
         localization->str(LSTR_THE_MIGHT_AND_MAGIC_VII_DEVELOPMENT_TEAM),
         localization->str(LSTR_PRESS_ESCAPE)), BOX_WIDTH);
     _box.setVisible(false);
-    _canvas.addChild(&_text, {0, 0});
-    _canvas.addChild(&_box, {0, 0});
+    auto placeAt = [this](Pointi position) {
+        return [this, position](Sizei child, Sizei area) { return panelOverPainting(area, _art->size(), Recti(position, child)); };
+    };
+    _overArt.addChild(&_text, placeAt(TEXT_POSITION));
+    _overArt.addChild(&_box, placeAt(BOX_POSITION));
     _advanceButton.clicked().connect(this, &GUIWindow_GameOver::advance);
 
-    page()->addChild(&_canvas, 0, 0);
+    page()->addChild(&_overArt, 0, 0);
     page()->addChild(&_advanceButton, 0, 0);
-    gui()->aboutToLayOut().connect(this, [this](Sizei size) {
-        _canvas.setFixedSize(size);
-        _canvas.moveChild(&_text, panelOverPainting(size, _art->size(), Recti(TEXT_POSITION, _text.artSize())));
-        _canvas.moveChild(&_box, panelOverPainting(size, _art->size(), Recti(BOX_POSITION, _box.artSize())));
-    });
 }
 
 GUIWindow_GameOver::~GUIWindow_GameOver() {
@@ -98,7 +94,6 @@ void GUIWindow_GameOver::paint(Renderer *renderer) {
 }
 
 void GUIWindow_GameOver::escape() {
-    back_to_game();
     advance();
 }
 

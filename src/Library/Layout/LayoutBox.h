@@ -108,7 +108,8 @@ class LayoutBox {
     }
 
     /**
-     * Sets the smallest size of this box, with its margins, in place of the one that follows from what's in it.
+     * Sets the smallest size of this box, with its margins, in place of the one that follows from what's in it. A box
+     * with height for width that has only one width still needs its height for that width, when that's more.
      *
      * @param size                      Size in art pixels, with -1 for a component that follows from what's in the box.
      */

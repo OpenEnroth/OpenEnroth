@@ -23,7 +23,6 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/NPCTopics.h"
-#include "GUI/UiPresentation.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -157,7 +156,6 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
 }
 
 static void endDialogue() {
-    back_to_game();
     PlayButtonClickSound();
     if (npcIdToDismissAfterDialogue) {
         pParty->hirelingScrollPosition = 0;

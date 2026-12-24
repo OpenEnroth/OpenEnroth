@@ -35,9 +35,6 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
  private:
     friend class PlatformIntrospection;
 
-    void OnMouseLeftClick(const PlatformMouseEvent *event);
-    void OnMouseRightClick(const PlatformMouseEvent *event);
-
     void OnScreenshot();
     void OnFocus();
     void OnFocusLost();

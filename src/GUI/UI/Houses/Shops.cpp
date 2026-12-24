@@ -29,7 +29,7 @@
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIPopup.h"
+#include "GUI/UI/Popups/ItemPopup.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
@@ -355,7 +355,7 @@ void GUIWindow_Shop::houseScreenClick() {
     switch (_currentDialogue) {
         case DIALOGUE_SHOP_DISPLAY_EQUIPMENT: {
             setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The equipment view counts as the character screen's inventory page.
-            pParty->activeCharacter().OnInventoryLeftClick(inventoryMousePoint());
+            pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
             break;
         }
 
@@ -521,17 +521,11 @@ void GUIWindow_Shop::playHouseGoodbyeSpeech() {
     }
 }
 
-void GUIWindow_Shop::showItemPopup() {
-    if (_currentDialogue == DIALOGUE_SHOP_BUY_STANDARD || _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
-        int slot = _shelves.itemAt(mouse->position());
-        if (slot >= 0)
-            GameUI_DrawItemInfo(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL));
-        return;
-    }
-
-    if (_currentDialogue >= DIALOGUE_SHOP_SELL && _currentDialogue <= DIALOGUE_SHOP_REPAIR || _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
-        if (InventoryEntry entry = inventoryEntryUnderMouse())
-            GameUI_DrawItemInfo(entry.get());
+std::optional<PopupSubject> GUIWindow_Shop::popupSubjectAt(Pointi point) {
+    if (_currentDialogue != DIALOGUE_SHOP_BUY_STANDARD && _currentDialogue != DIALOGUE_SHOP_BUY_SPECIAL)
+        return std::nullopt;
+    int slot = _shelves.itemAt(point);
+    return slot >= 0 ? itemSubject(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL)) : std::nullopt;
 }
 
 void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
@@ -562,10 +556,6 @@ void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { 
     loc.reputation += reputationDelta;
     if (loc.reputation > 10000)
         loc.reputation = 10000;
-}
-
-Pointi GUIWindow_Shop::inventoryMousePoint() const {
-    return _inventory.mousePoint();
 }
 
 bool GUIWindow_Shop::showsProprietorTopics() const {
@@ -866,10 +856,7 @@ void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
 }
 
 InventoryEntry GUIWindow_Shop::inventoryEntryUnderMouse() const {
-    Pointi point = inventoryMousePoint();
-    if (point.x < 0 || point.x >= 448)
-        return {};
-    return pParty->activeCharacter().inventory.entry(mapToInventoryGrid(point, Pointi(0, 0)));
+    return _inventory.grid()->entryAt(mouse->position());
 }
 
 Item *GUIWindow_Shop::shopItem(int slot, bool isSpecial) const {

@@ -16,12 +16,10 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Weather.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/Objects/Actor.h"
@@ -39,6 +37,7 @@
 #include "GUI/UI/Books/JournalBook.h"
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/Books/QuestBook.h"
+#include "GUI/UI/Popups/TextPopup.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
@@ -57,6 +56,7 @@
 #include "Media/MediaPlayer.h"
 
 static constexpr int MINIMAP_HEIGHT = 130; // Of the minimap's panel in vanilla's column, without extra courses of stones.
+static constexpr Sizei INFO_SIZE = {172, 184}; // Of the panel under the minimap's.
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
 
@@ -156,7 +156,6 @@ static bool makeWayForScreen(bool open) {
         pGUIWindow_CurrentMenu->escape();
         return false;
     }
-    back_to_game();
     onEscape();
     engine->_statusBar->clearAll();
     return true;
@@ -205,13 +204,12 @@ static void cycleActiveCharacter() {
 
 GameScreen::GameScreen() :
     GUIWindow(WINDOW_GAME_UI),
-    _minimap({468, 0, 172, MINIMAP_HEIGHT}),
     _dateTime({139, 117}, dateTimeText),
-    _info({468, 130, 172, 184}),
-    _lower({468, 314, 172, 166}),
     _foodHint({78, 18}, foodText),
-    _goldHint({78, 18}, fundsText),
-    _bandPanel({0, 352, 468, 128}) {
+    _goldHint({78, 18}, fundsText) {
+    _info.setFixedSize(INFO_SIZE);
+    _lower.setFixedSize({172, 166});
+    _bandPanel.setFixedSize({468, 128});
     _topStrip.setComposer([](Sizei size) { return mirrorTile(game_ui_topframe->rgba(), size); });
     _topStrip.setMinSize({468, 8});
     _topStrip.setMaxSize({MAX_LAYOUT_SIZE, 8});
@@ -243,7 +241,7 @@ GameScreen::GameScreen() :
     _minimap.addChild(&_minimapIcons, {0, 0});
 
     // The party buff icons, with the zoom buttons and the hirelings.
-    _buffIcons.setFixedSize(_info.legacyRect().size());
+    _buffIcons.setFixedSize(INFO_SIZE);
     _info.addChild(&_buffIcons, {0, 0});
     setUpButton(&_zoomIn, "Game_ZoomIn", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_IN));
     setUpButton(&_zoomOut, "Game_ZoomOut", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_OUT));
@@ -423,7 +421,6 @@ void GameScreen::paint(Renderer *renderer) {
 }
 
 void GameScreen::escape() {
-    back_to_game();
     _gameSettings.showPressed();
     gameTimer->setPaused(true);
     pParty->resetCharacterEmotions();
@@ -453,54 +450,16 @@ bool GameScreen::isWorldShown() const {
     return page()->isVisible() && !gui()->isCovered(&_viewport);
 }
 
-std::optional<int> GameScreen::characterAt(Pointi point) const {
-    if (!_bandPanel.isPlaced() || !_bandPanel.rect().contains(point))
-        return std::nullopt;
-    return _bandPanel.art().toArt(point).x / 118;
+const Widget *GameScreen::viewCenter() const {
+    for (const GameScreenOverlay *overlay : overlays())
+        if (overlay->viewPanel()->hasCenter())
+            return overlay->viewPanel()->center();
+    return &_viewport;
 }
 
-bool GameScreen::isOverBuffIcons(Pointi point) const {
-    return _info.isPlaced() && _info.art().rect(Recti(8, 110, 161, 61)).contains(point);
-}
-
-std::optional<int> GameScreen::hirelingAt(Pointi point) const {
-    if (!_hirelings.isPlaced())
-        return std::nullopt;
-    for (int i = 0; i < 2; i++)
-        if (_hirelings.portrait(i)->rect().contains(point))
-            return i;
-    return std::nullopt;
-}
-
-std::optional<std::string> GameScreen::minimapHintAt(Pointi point) const {
-    if (!_minimap.isPlaced() || !_minimap.rect().contains(point))
-        return std::nullopt;
-    return _minimapView.hintAt(point);
-}
-
-Pointi GameScreen::legacyPoint(Pointi point) const {
-    if (page()->artSize() == LEGACY_SCREEN_SIZE)
-        return page()->art().toArt(point); // Everything is where vanilla has it.
-
-    for (const LegacyRegion &region : legacyRegions())
-        if (region.art.rect(Pointi(), region.legacyRect.size()).contains(point))
-            return region.art.toArt(point) + region.legacyRect.topLeft();
-    return Pointi(-1, -1);
-}
-
-Pointi GameScreen::popupOffset(PopupAnchor anchor) const {
-    std::vector<GameScreenOverlay *> overlays = this->overlays();
-    auto pos = std::ranges::find_if(overlays, [](const GameScreenOverlay *overlay) { return overlay->viewPanel()->hasCenter(); });
-    const Widget *frame = pos != overlays.end() ? static_cast<const Widget *>((*pos)->viewPanel()->center()) : &_viewport;
-    Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
-    int x = page()->art().toArt(frame->rect().center()).x - legacy.center().x;
-    if (anchor == POPUP_ANCHOR_PORTRAITS)
-        return Pointi(x, _bandPanel.offset().y);
-    if (anchor == POPUP_ANCHOR_PARTY_INFO)
-        return Pointi(x, _info.offset().y);
-    if (anchor == POPUP_ANCHOR_MINIMAP)
-        return Pointi(_minimap.offset().x, _minimap.offset().y + _minimap.artSize().h - _minimap.legacyRect().h);
-    return Pointi(x, page()->art().toArt(frame->rect().topLeft()).y - legacy.y);
+std::optional<PopupSubject> GameScreen::popupSubjectAt(Pointi point) {
+    std::string hint = gui()->hoverWidget()->isInside(&_minimap) ? _minimapView.hintAt(point) : std::string();
+    return !hint.empty() ? std::optional(hintSubject(std::move(hint), 256, POPUP_OVER_VIEW)) : std::nullopt;
 }
 
 bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
@@ -543,26 +502,6 @@ void GameScreen::prepareLayout(Sizei size) {
         dimmed = dimmed || panel->hasCenter();
         _viewSlot.setOpaque(overlay->page(), panel->coversWorld());
     }
-}
-
-std::vector<GameScreen::LegacyRegion> GameScreen::legacyRegions() const {
-    std::vector<LegacyRegion> result;
-    for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
-        if (panel->isPlaced())
-            result.push_back({panel->legacyRect(), panel->art()});
-    for (const GameScreenOverlay *overlay : overlays()) { // The first region that holds a point wins.
-        if (overlay->viewPanel()->hasCenter()) {
-            const Widget *center = overlay->viewPanel()->center();
-            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), center->artSize()), center->art()});
-        }
-        if (const Widget *column = overlay->shownColumn()) {
-            result.push_back({Recti(468, 0, 172, 352), column->art()});
-            ArtScale bottom = column->art();
-            bottom.origin.y = column->rect().bottomRight().y - bottom.edge(128);
-            result.push_back({Recti(468, 352, 172, 128), bottom});
-        }
-    }
-    return result;
 }
 
 std::vector<GameScreenOverlay *> GameScreen::overlays() const {
@@ -758,10 +697,4 @@ CanvasPanel *GameScreenOverlay::band() {
 
 GameScreen *gameScreen() {
     return static_cast<GameScreen *>(pPrimaryWindow.get());
-}
-
-Pointi GameUI_LegacyPoint(Pointi point) {
-    if (auto *screen = dynamic_cast<GameScreen *>(baseWindow()))
-        return screen->legacyPoint(point);
-    return point;
 }

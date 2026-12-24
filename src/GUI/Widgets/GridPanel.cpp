@@ -12,3 +12,7 @@ void GridPanel::addChild(Widget *child, int row, int column, int rowSpan, int co
     appendChild(child);
     _grid.addChild(child->layoutBox(), row, column, rowSpan, columnSpan);
 }
+
+void GridPanel::setAlignment(const Widget *child, CellAlignment horizontal, CellAlignment vertical) {
+    _grid.setAlignment(child->layoutBox(), horizontal, vertical);
+}

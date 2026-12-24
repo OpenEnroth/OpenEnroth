@@ -178,9 +178,12 @@ const LayoutBox::Sizes &LayoutBox::sizes() const {
         _sizes.max.w = withMargins(content.max.w, _margins.left, _margins.right);
         _sizes.max.h = withMargins(content.max.h, _margins.top, _margins.bottom);
         applyLimits(&_sizes.min.w, &_sizes.max.w, _minLimit.w, _maxLimit.w);
-        if (_sizes.min.w == _sizes.max.w && hasHeightForWidth())
-            _sizes.min.h = std::max(_sizes.min.h, unlimitedHeightForWidth(_sizes.min.w));
         applyLimits(&_sizes.min.h, &_sizes.max.h, _minLimit.h, _maxLimit.h);
+        if (_sizes.min.w == _sizes.max.w && hasHeightForWidth()) {
+            int height = unlimitedHeightForWidth(_sizes.min.w);
+            _sizes.min.h = std::max(_sizes.min.h, _maxLimit.h >= 0 ? std::min(height, _sizes.max.h) : height);
+            _sizes.max.h = std::max(_sizes.min.h, _sizes.max.h);
+        }
         _sizesValid = true;
     }
     return _sizes;

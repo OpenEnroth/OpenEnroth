@@ -84,6 +84,17 @@ class Label : public Widget {
     }
 
     /**
+     * @param stacked                   Whether the label is only as tall as its lines are apart, so that labels in the
+     *                                  rows of a grid are as close together as the lines of one text. The last line can
+     *                                  then reach `lineSpacing()` pixels below the label.
+     */
+    void setStacked(bool stacked);
+
+    [[nodiscard]] bool isStacked() const {
+        return _stacked;
+    }
+
+    /**
      * @param truncated                 Whether a line wider than the label is cut after the last character that fits,
      *                                  like vanilla's text in a rectangle. The label can be narrower than its text then.
      */
@@ -118,5 +129,6 @@ class Label : public Widget {
     LabelAlignment _alignment = LABEL_ALIGN_LEFT;
     int _lineSpacing = 3;
     bool _wordWrap = false;
+    bool _stacked = false;
     bool _truncated = false;
 };

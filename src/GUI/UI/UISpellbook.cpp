@@ -1,6 +1,7 @@
 #include "GUI/UI/UISpellbook.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -22,6 +23,7 @@
 #include "Io/KeyboardInputHandler.h"
 
 #include "Media/Audio/AudioPlayer.h"
+#include "GUI/UI/Popups/SpellPopup.h"
 
 static constexpr IndexedArray<const char *, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> spellbook_texture_filename_suffices = {
     {MAGIC_SCHOOL_FIRE,   "f"},
@@ -121,7 +123,6 @@ static void castSpellFromBook(SpellId spell) {
 }
 
 static void closeSpellbook() {
-    back_to_game();
     onEscape();
 }
 
@@ -297,6 +298,19 @@ void GUIWindow_Spellbook::openSpellbook() {
 SpellId GUIWindow_Spellbook::spellAt(Pointi point) {
     int index = _page.indexAt(point);
     return index >= 0 ? _spells[index].first : SPELL_NONE;
+}
+
+std::optional<PopupSubject> GUIWindow_Spellbook::popupSubjectAt(Pointi point) {
+    SpellId spell = spellAt(point);
+    if (spell == SPELL_NONE || !pParty->hasActiveCharacter())
+        return std::nullopt;
+
+    Mastery mastery = pParty->activeCharacter().getSkillValue(skillForSpell(spell)).mastery();
+    if (mastery == MASTERY_NONE) {
+        assert(engine->config->debug.AllMagic.value() && "Character doesnt have this magic skill!");
+        mastery = MASTERY_GRANDMASTER;
+    }
+    return spellSubject(spell, mastery);
 }
 
 std::string GUIWindow_Spellbook::quickSpellHint() const {

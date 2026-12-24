@@ -282,13 +282,6 @@ class GUIWindow_House : public GameScreenOverlay {
     void layOutTopics(Color currentColor, int topOptionShift = 0, DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
 
     /**
-     * Shows the popup of the item under the mouse, while the right button is held, when the house shows items.
-     *
-     * @offset 0x4B1A2D
-     */
-    virtual void showItemPopup();
-
-    /**
      * Opens the page of a topic of the proprietor's, by making the topic the current dialogue, or does what a topic
      * that has no page does. Of those the base class has the skills, which the active character learns.
      *

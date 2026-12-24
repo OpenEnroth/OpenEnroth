@@ -1,23 +1,38 @@
 #pragma once
 
+#include "Core/Time/Duration.h"
+
+#include "Engine/Objects/ActorEnums.h"
+
+#include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Widget.h"
 
-class SpriteFrame;
-
 /**
- * Portrait of a monster, 128 art pixels square, on black and in a frame one pixel wide outside it.
+ * Animated portrait of a monster, 128 art pixels square, on black and in a frame one pixel wide around that. The monster
+ * stands, and now and then it attacks or looks bored.
  */
 class MonsterDoll : public Widget {
  public:
     /**
-     * @param frame                     Frame of the monster's sprite.
-     * @param yOffset                   Where the sprite's top is in the portrait, in art pixels.
+     * @param actorId                   Index of the monster in `pActors`.
      */
-    MonsterDoll(SpriteFrame *frame, int yOffset);
+    explicit MonsterDoll(int actorId);
+    virtual ~MonsterDoll() override;
 
+    virtual void placed() override;
     virtual void paint(Renderer *renderer) override;
 
  private:
-    SpriteFrame *_frame = nullptr;
-    int _yOffset = 0;
+    /**
+     * @param action                    Animation to play from its start.
+     * @param length                    Time until the next action.
+     */
+    void act(ActorAnimation action, Duration length);
+    void nextAction();
+
+ private:
+    int _actorId = 0;
+    ActorAnimation _action = ANIM_Bored;
+    Duration _actionStart;
+    GuiTimer _actionTimer{this};
 };

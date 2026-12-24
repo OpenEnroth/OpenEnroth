@@ -44,7 +44,6 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpellbook.h"
 
@@ -864,12 +863,6 @@ void GameUI_WritePointedObjectStatusString() {
         return;
     }
 
-    if (current_screen_type != SCREEN_GAME) {
-        Pointi legacyMouse = GameUI_LegacyPoint(mousePos); // The vanilla code below works in vanilla coordinates.
-        pX = legacyMouse.x;
-        pY = legacyMouse.y;
-    }
-
     if (current_screen_type == SCREEN_GAME) {
         if (pX <= pViewport.x + pViewport.w - 2 && pY <= pViewport.y + pViewport.h - 3) {
             if (!pViewport.contains(Pointi(pX, pY))) {
@@ -939,101 +932,6 @@ void GameUI_WritePointedObjectStatusString() {
             uLastPointedObjectID = pickedObject.pid;
             return;
         }
-    } else if (current_screen_type == SCREEN_CHEST) {
-        if (pX <= (LEGACY_SCREEN_SIZE.w - 1) * 0.73125 &&
-            pY <= (LEGACY_SCREEN_SIZE.h - 1) * 0.73125) {  // if in chest area
-            if (Chest::ChestUI_WritePointedObjectStatusString()) {
-                return;
-            } else if (uLastPointedObjectID) {  // not found so reset
-                engine->_statusBar->clearPermanent();
-            }
-            uLastPointedObjectID = Pid();
-            return;
-        }
-    } else {
-        // if (pX <= (window->GetWidth() - 1) * 0.73125 && pY <=
-        // (window->GetHeight() - 1) * 0.73125) {
-        if (current_screen_type == SCREEN_CHARACTERS) {
-            if (characterRecord()->page() == WINDOW_CHARACTER_INVENTORY) {
-                if (pParty->hasActiveCharacter() && pY > 0 && pY < 350 && pX >= 13 &&
-                    pX <= 462) {  // inventory poitned
-                    // inventoryYCoord = (pY - 17) / 32;
-                    // inventoryXCoord = (pX - 14) / 32;
-                    // invMatrixIndex = inventoryXCoord + (INVETORYSLOTSWIDTH *
-                    // inventoryYCoord);
-                    Pointi gridPos = mapToInventoryGrid(Pointi(pX, pY), Pointi(14, 17));
-
-                    // if (mouse.x <= 13 || mouse.x >= 462)
-                    // return;
-                    // testing =
-                    // pParty->activeCharacter().GetItemIDAtInventoryIndex(invmatrixindex);
-                    InventoryEntry pItemGen =
-                        pParty->activeCharacter().inventory.entry(gridPos);
-
-                    // TODO(captainurist): get rid of this std::to_underlying cast.
-                    if (pItemGen) pickedObjectID = std::to_underlying(pItemGen->itemId);
-                    // if (!pItemID)
-                    // return;
-                    // item =
-                    // &pParty->activeCharacter().pInventoryItemList[pItemID -
-                    // 1];
-
-                    // v14 = render->pActiveZBuffer[pX +
-                    // pSRZBufferLineOffsets[pY]];
-                    if (pickedObjectID == 0 || pickedObjectID == -65536 ||
-                        pickedObjectID >= 5000) {
-                        if (uLastPointedObjectID)
-                            engine->_statusBar->clearPermanent();
-                        uLastPointedObjectID = Pid();
-                        // return;
-                    } else {
-                        engine->_statusBar->setPermanent(pItemGen->GetDisplayName());
-                        uLastPointedObjectID = Pid::dummy();
-                        return;
-                    }
-                }
-            }
-        }
-
-        // else if inventory
-
-        // ?? if we get here nothing is curos over??
-        if (uLastPointedObjectID)  // not found so reset
-            engine->_statusBar->clearPermanent();
-        uLastPointedObjectID = Pid();
-        return;
-
-        // The game never gets to this point even in the original. It's also
-        // bugged(neither branch displays anything).
-        // TODO(_) fix these and move them up before the window check loop.
-
-        // gets here when glitched
-
-        /* if (current_screen_type == SCREEN_HOUSE)  // this is required
-        when displaying inventory in a house/shop??
-        {
-        if (window_SpeakInHouse->currentDialogue() != DIALOGUE_SHOP_BUY_STANDARD
-        || (v16 = render->pActiveZBuffer[pX + pSRZBufferLineOffsets[pY]], v16 ==
-        0)
-        || v16 == -65536)
-        {
-        if (uLastPointedObjectID != 0)
-        {
-        engine->_statusBar->clearPermanent();
-        }
-        uLastPointedObjectID = 0;
-        return;
-        }
-        pItemGen = (ItemGen *)((char *)&pParty->pPickedItem + 36 * (v16 + 12 *
-        (unsigned int)window_SpeakInHouse->ptr_1C) + 4);
-        engine->_statusBar->setPermanent(pItemGen->GetDisplayName());
-        engine->_statusBar->clearPermanent();
-        uLastPointedObjectID = 0;
-        return;
-        }
-        */
-
-        //}
     }
 
     if (uLastPointedObjectID)
