@@ -611,7 +611,7 @@ GAME_TEST(Issues, Issue3189) {
 
 // 3200
 
-GAME_TEST(Prs, Pr3204) {
+GAME_TEST(Prs, Pr3204a) {
     // A character's voice line kept their next one from playing for a stretch of wall-clock time, so headless tests
     // heard different lines on fast and slow machines. The line should last its length in frame time, and no longer.
     auto isYell = [](SoundId sound) { return std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_YELL), sound); };
@@ -632,6 +632,16 @@ GAME_TEST(Prs, Pr3204) {
         game.tick();
         EXPECT_EQ(soundsTape.flatten().filter(isYell).size(), stillPlaying ? 1 : 2);
     }
+}
+
+GAME_TEST(Prs, Pr3204b) {
+    // Music is decoded about ten seconds ahead, and should go on playing after that.
+    auto musicTape = tapes.custom([] { return pAudioPlayer->isMusicPlaying(); });
+    game.startNewGame();
+    test.startTaping();
+    game.tick(120); // 12 seconds.
+
+    EXPECT_EQ(musicTape, tape(true));
 }
 
 GAME_TEST(Issues, Issue3212) {

@@ -83,7 +83,7 @@ bool AudioDecoder::open() {
         return false;
     }
 
-    av_dump_format(_formatContext, 0, nullptr, 0); // Goes to FFmpeg's log.
+    av_dump_format(_formatContext, 0, nullptr, 0);
 
     if (avformat_find_stream_info(_formatContext, nullptr) < 0) {
         MM_WARNING("ffmpeg: Unable to find stream info");

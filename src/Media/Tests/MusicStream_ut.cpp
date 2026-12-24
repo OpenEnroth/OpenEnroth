@@ -83,7 +83,7 @@ UNIT_TEST_FIXTURE(MusicStreamTest, Pause) {
 }
 
 UNIT_TEST_FIXTURE(MusicStreamTest, LostDevice) {
-    // Music should give up once the audio device is gone, and not decode the track over and over with nobody to hear it.
+    // Music should give up once the audio device is gone, and not decode the track over and over for nobody.
     NullAudioSharedState state([] { return 0; });
     std::unique_ptr<LostAudioSource> source = std::make_unique<LostAudioSource>(&state);
     LostAudioSource *lostSource = source.get();

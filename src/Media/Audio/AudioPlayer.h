@@ -1,7 +1,6 @@
 #pragma once
 
 #include <memory>
-#include <optional>
 #include <string>
 #include <unordered_map>
 
@@ -9,7 +8,6 @@
 #include "Engine/Pid.h"
 #include "Engine/Spells/SpellEnums.h"
 
-#include "Library/Geometry/Vec.h"
 #include "Library/Snd/SndReader.h"
 
 #include "Utility/Memory/Blob.h"
@@ -19,7 +17,6 @@
 
 class AudioBuffer;
 class AudioContext;
-class AudioSource;
 class MusicStream;
 
 class AudioPlayer {
@@ -58,7 +55,16 @@ class AudioPlayer {
     void stopWalkingSounds();
     bool isWalkingSoundPlays();
 
+    /**
+     * @param pid                       `Pid` that was passed to `playSound` in `SOUND_MODE_PID`.
+     * @return                          Whether the sound is still playing.
+     */
     bool isPlaying(Pid pid);
+
+    /**
+     * @return                          Whether music is playing, even if its volume is zero.
+     */
+    bool isMusicPlaying() const;
 
     /**
      * Returns length of sound in seconds.
@@ -160,15 +166,6 @@ class AudioPlayer {
      */
     const Sound *loadSound(const SoundInfo &info);
 
-    /**
-     * @param sound                     Sound to play.
-     * @param volume                    Volume to play it at.
-     * @param position                  Sound position in the level, or `std::nullopt` to play it at the same volume
-     *                                  wherever the party is.
-     * @return                          New stopped source with the sound queued, or `nullptr` on error.
-     */
-    std::unique_ptr<AudioSource> createSource(const Sound &sound, float volume, std::optional<Vec3f> position = std::nullopt);
-
  private:
     AudioContext *_context = nullptr;
     MusicId currentMusicTrack = MUSIC_INVALID;
@@ -178,10 +175,10 @@ class AudioPlayer {
     std::unique_ptr<MusicStream> _musicStream;
 
     std::unordered_map<SoundId, Sound> _sounds;
-    AudioSamplePool _voiceSoundPool = AudioSamplePool(false);
-    AudioSamplePool _regularSoundPool = AudioSamplePool(false);
-    AudioSamplePool _loopingSoundPool = AudioSamplePool(true);
-    std::unique_ptr<AudioSource> _walkingSource;
+    AudioSamplePool _voiceSoundPool;
+    AudioSamplePool _regularSoundPool;
+    AudioSamplePool _loopingSoundPool;
+    AudioSamplePool _walkingSoundPool;
     SndReader _sndReader;
 };
 

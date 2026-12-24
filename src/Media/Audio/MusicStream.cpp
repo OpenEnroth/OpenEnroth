@@ -50,6 +50,10 @@ void MusicStream::setVolume(float volume) {
     _source->setVolume(volume);
 }
 
+bool MusicStream::isPlaying() const {
+    return _source->state() == AUDIO_PLAYING;
+}
+
 void MusicStream::update() {
     if (!_playing)
         return;
@@ -65,7 +69,7 @@ void MusicStream::update() {
     }
 
     _source->play();
-    if (_source->state() != AUDIO_PLAYING) {
+    if (!isPlaying()) {
         MM_WARNING("Music stopped, either the audio device is gone or the track doesn't decode.");
         _playing = false;
     }

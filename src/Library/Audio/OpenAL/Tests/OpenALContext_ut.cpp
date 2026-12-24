@@ -67,8 +67,8 @@ UNIT_TEST_FIXTURE(OpenALContextTest, Volume) {
 }
 
 UNIT_TEST_FIXTURE(OpenALContextTest, Attenuation) {
-    // A mono source should get quieter with distance as its attenuation says, and no quieter past the max distance. A stereo
-    // source should play at full volume from anywhere.
+    // A mono source should get quieter with distance as its attenuation says, and no quieter past the max distance. A
+    // stereo source should play at full volume from anywhere.
     std::unique_ptr<AudioSource> source = createSource();
     source->setAttenuation({.referenceDistance = 300, .maxDistance = 600, .rolloffFactor = 2});
     source->play();

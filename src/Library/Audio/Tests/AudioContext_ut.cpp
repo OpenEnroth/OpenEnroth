@@ -146,8 +146,8 @@ UNIT_TEST(AudioContext, Pause) {
 }
 
 UNIT_TEST(AudioContext, PlayAgain) {
-    // Playing a playing source should change nothing, and so should playing one that has nothing left to play. A looping
-    // source should start over.
+    // Playing a playing source should change nothing, and so should playing one that has nothing left to play. A
+    // looping source should start over.
     testAllBackends([](AudioTester &tester) {
         std::unique_ptr<AudioSource> source = tester.createSource(500);
         source->play();

@@ -33,6 +33,7 @@ class MusicStream {
     void play();
     void pause();
     void setVolume(float volume);
+    [[nodiscard]] bool isPlaying() const;
 
     /**
      * Decodes more of the track if it's playing. When the decoded part runs out, music is silent until the next call.
