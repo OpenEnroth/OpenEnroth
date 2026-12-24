@@ -1243,13 +1243,22 @@ GAME_TEST(Issues, Issue1447b) {
 }
 
 GAME_TEST(Issues, Issue1447c) {
-    // Acid blast doesn't emit particles in turn based mode
+    // Acid burst doesn't emit particles in turn based mode
     auto particlesTape = tapes.custom([] { return std::ranges::count_if(engine->particle_engine.get()->pParticles,
                                         [](const Particle& par) { return par.type != ParticleType_Invalid; }); });
-    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    test.playTraceFromTestData("issue_1447C.mm7", "issue_1447C.json");
-    EXPECT_EQ(turnBasedTape.back(), true);
-    EXPECT_GT(particlesTape.max(), 10);
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto spritesTape = tapes.sprites();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // Turn based mode opens with a short pause before the party's turn.
+    test.startTaping();
+    game.castQuickSpell(0, SPELL_WATER_ACID_BURST);
+    game.tick(3); // The burst is in flight.
+    EXPECT_EQ(turnBasedTape, tape(true));
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_WATER_ACID_BURST);
+    EXPECT_MISSES(spritesTape.flatten(), SPRITE_SPELL_WATER_ACID_BURST_IMPACT); // The impact emits particles even with the bug.
+    EXPECT_GT(particlesTape.max(), 0);
 }
 
 GAME_TEST(Issues, Issue1449) {
