@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -680,6 +681,42 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
+}
+
+GAME_TEST(Prs, Pr3227) {
+    // Leaving turn-based mode while a monster was still flinching at the end of a turn, then entering it again and
+    // attacking, froze the game when the monster's turn came.
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto recoveringTape = charTapes.areRecovering();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_CLERIC_MOON_A, SPAWN_DUMMY); // Survives five hits.
+    test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+    }
+    game.tick(12); // The monster strikes back, and it's the first character's turn again.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last hit of the turn.
+    game.tick();
+    ASSERT_TRUE(pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS); // The turn is over, but the monster still flinches.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The second character's turn comes up.
+    for (int i = 0; i < 2; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+    }
+    game.tick(12); // The monster strikes back.
+
+    EXPECT_EQ(turnBasedTape, tape(true, false, true));
+    EXPECT_EQ(recoveringTape.back(), tape(true, true, true, false)); // The first three attacked last.
+    EXPECT_EQ(activeTape.back(), 3); // The monster is done, and it's the fourth character's turn.
 }
 
 GAME_TEST(Issues, Issue3276) {
