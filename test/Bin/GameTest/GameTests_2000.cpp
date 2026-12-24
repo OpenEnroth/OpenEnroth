@@ -326,16 +326,16 @@ GAME_TEST(Issues, Issue2075) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
-    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
-    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, goblinId);
-    game.tick(15); // The goblin dies and falls to the ground.
-    auto stateTape = actorTapes.aiState(goblinId);
-    auto paralyzedTape = actorTapes.hasBuff(goblinId, ACTOR_BUFF_PARALYZED);
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY)->id;
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
+    game.tick(10); // The peasant dies and falls to the ground.
+    auto stateTape = actorTapes.aiState(peasantId);
+    auto paralyzedTape = actorTapes.hasBuff(peasantId, ACTOR_BUFF_PARALYZED);
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(10); // The monsters' turn goes by.
+    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(pParty->activeCharacterIndex(), SPELL_LIGHT_PARALYZE);
-    game.pointMouseAtActor(goblinId);
+    game.pointMouseAtActor(peasantId);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
     EXPECT_TRUE(turnBased.back());
