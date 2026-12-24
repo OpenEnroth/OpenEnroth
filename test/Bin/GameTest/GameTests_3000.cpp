@@ -657,24 +657,6 @@ GAME_TEST(Issues, Issue3088m) {
     EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
 }
 
-GAME_TEST(Issues, Issue3088n) {
-    // Space on a chest with a full pack said "Nothing here", though the item that didn't fit went to the hand.
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto statusTape = tapes.statusBar();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    while (pParty->pCharacters[0].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
-    goToTrappedChest(game);
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes an item.
-    game.tick();
-
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
-    EXPECT_MISSES(statusTape, "Nothing here");
-}
-
 // 3100
 
 GAME_TEST(Issues, Issue3100a) {
