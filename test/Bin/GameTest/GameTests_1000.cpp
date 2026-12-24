@@ -227,23 +227,30 @@ GAME_TEST(Issues, Issue1051) {
 }
 
 GAME_TEST(Issues, Issue1068) {
-    // Kills asserted when nobody in the party had Learning, but a hireling boosted it.
+    // Casting a spell and killing a monster asserted when a hireling boosted a skill that the character didn't have.
+    auto fireTape = charTapes.hasSkill(0, SKILL_FIRE);
     auto learningTape = charTapes.haveSkills(SKILL_LEARNING);
-    auto expTape = tapes.totalExperience();
+    auto expTape = charTapes.experiences();
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    NPCData &scholar = pParty->pHirelings[0];
+    NPCData &apprentice = pParty->pHirelings[0];
+    apprentice.name = "Apprentice";
+    apprentice.profession = NPC_PROFESSION_APPRENTICE; // Boosts Fire Magic.
+    apprentice.flags = NPC_HIRED;
+    NPCData &scholar = pParty->pHirelings[1];
     scholar.name = "Scholar";
-    scholar.profession = NPC_PROFESSION_SCHOLAR;
+    scholar.profession = NPC_PROFESSION_SCHOLAR; // Boosts experience.
     scholar.flags = NPC_HIRED;
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
     Actor *magog = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_GOG_C, SPAWN_DUMMY);
     magog->hp = 1;
     game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, magog->id);
+    EXPECT_EQ(fireTape, tape(false));
     EXPECT_EQ(learningTape, tape({false, false, false, false}));
-    EXPECT_EQ(expTape.delta(), 4 * (126 + 6)); // A quarter of the magog's 504 for each character, and the Scholar's 5% on top.
+    for (int i = 0; i < 4; i++)
+        EXPECT_EQ(expTape.slice(i).delta(), 126 + 6); // A quarter of the magog's 504, and the Scholar's 5% on top.
 }
 
 GAME_TEST(Issues, Issue1093) {
