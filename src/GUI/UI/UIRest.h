@@ -39,13 +39,15 @@ extern Duration remainingRestTime;
 extern RestType currentRestType;
 
 /**
- * Opens the rest screen, or says why the party can't rest here. Does nothing away from the game screen.
+ * Drops the messages that wait and opens the rest screen, or says why the party can't rest here. Away from the game
+ * screen it only drops the messages.
  */
 void openRest();
 
 /**
- * Heals the party for food and starts its eight hours of sleep. If monsters come, the party only loses about an hour
- * and the rest screen closes. Reports an error if the party already rests or waits, or if it's short of food.
+ * Heals the party for food and starts its eight hours of sleep. If monsters come, about an hour passes instead, one
+ * character wakes up and the rest screen closes. Reports an error if the party already rests or waits, or if it's short
+ * of food.
  */
 void startRestAndHeal();
 

@@ -127,7 +127,7 @@ void GUIWindow_Travel::Update() {
 }
 
 /**
- * Closes the question whether to leave the map, and moves the party back from the map's edge.
+ * Closes the question whether to leave the map, and moves the party back inside the map's bounds.
  */
 static void stayOnMap() {
     PlayButtonClickSound();
@@ -171,11 +171,11 @@ static void travelByFoot() {
 }
 
 void GUIWindow_Travel::confirm() {
-    travelByFoot();
+    travelByFoot(); // Destroys this window.
 }
 
 void GUIWindow_Travel::cancel() {
-    stayOnMap();
+    stayOnMap(); // Destroys this window.
 }
 
 //----- (00444839) --------------------------------------------------------
@@ -254,6 +254,12 @@ void GUIWindow_IndoorEntryExit::Update() {
     }
 }
 
+/**
+ * Enters or leaves a place as the question asked, closing the question's window.
+ *
+ * @param destination                   Where the party goes, or no map to stay on this one.
+ * @param continuation                  Event to resume if the party stays.
+ */
 static void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
     engine->_messageQueue->clear();
     // PID_INVALID was used (exclusive sound)
@@ -290,13 +296,13 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
 }
 
 void GUIWindow_IndoorEntryExit::confirm() {
-    enterOrLeave(_destination, _continuation);
+    enterOrLeave(_destination, _continuation); // Destroys this window.
 }
 
 void GUIWindow_IndoorEntryExit::cancel() {
     PlayButtonClickSound();
     pMediaPlayer->Unload();
-    DialogueEnding();
+    DialogueEnding(); // Destroys this window.
     back_to_game();
     onEscape();
 }

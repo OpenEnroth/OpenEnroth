@@ -16,12 +16,12 @@ class GUIWindow_Transition : public GUIWindow {
     virtual ~GUIWindow_Transition();
 
     /**
-     * Takes the party to the place if it can go there. Closes the window.
+     * Takes the party to the place if it can go there. Destroys this window.
      */
     virtual void confirm() = 0;
 
     /**
-     * Stays where the party is. Closes the window.
+     * Stays where the party is. Destroys this window.
      */
     virtual void cancel() = 0;
 
@@ -57,5 +57,5 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 
  private:
     MapDestination _destination; // Where the party goes if the player confirms.
-    EvtContinuation _continuation; // Event paused on this dialogue, to resume if the party stays where it is.
+    EvtContinuation _continuation; // Event paused on this dialogue, to resume if the player confirms and there's nowhere to go.
 };
