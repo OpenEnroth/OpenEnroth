@@ -375,10 +375,18 @@ GAME_TEST(Issues, Issue613b) {
 }
 
 GAME_TEST(Issues, Issue615a) {
-    // Ensure that clicking between active portraits changes active character.
+    // Clicking a character's portrait makes that character active.
     auto activeCharTape = tapes.activeCharacterIndex();
-    test.playTraceFromTestData("issue_615a.mm7", "issue_615a.json");
-    EXPECT_EQ(activeCharTape.frontBack(), tape(0, 2));
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (int portrait : {4, 2, 3, 1}) {
+        game.pressGuiButton(fmt::format("Game_Character{}", portrait));
+        game.tick();
+    }
+    EXPECT_EQ(activeCharTape, tape(0, 3, 1, 2, 0));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Clicking the active character's portrait would have opened the character screen.
 }
 
 GAME_TEST(Issues, Issue615b) {
