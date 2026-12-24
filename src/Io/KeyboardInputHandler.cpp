@@ -5,7 +5,6 @@
 
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Weather.h"
-#include "Engine/Commands.h"
 #include "Engine/Interaction.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Character.h"
@@ -20,19 +19,9 @@
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
 extern InputAction currently_selected_action_for_binding;  // 506E68
-
-/**
- * Drops the rest of the frame's input and interacts with the object the keyboard picks.
- */
-static void interact() {
-    deferredCalls().clearInput();
-    interactWithPickedObject();
-}
 
 static bool PartyDoTurnBasedAwareAction(PartyAction action) {
     if (pParty->bTurnBasedModeOn) {
@@ -62,26 +51,24 @@ static bool PartyMove(PartyAction direction) {
 }
 
 
-void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
+void Io::KeyboardInputHandler::GenerateActions() {
     bool resettimer = true;
     for (InputAction action : allInputActions()) {
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
+            if (key != PlatformKey::KEY_NONE && _takenByInterface[key])
+                continue;
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
             case TRIGGER_ONCE:
-                isTriggered = controller->isKeyPressedThisFrame(key);
-                break;
+                break; // See `pressKey()`.
             case TRIGGER_CONTINUOUSLY:
                 isTriggered = controller->isKeyDownThisFrame(key);
                 break;
             case TRIGGER_WITH_KEYREPEAT:
                 if (controller->isKeyDownThisFrame(key)) {
-                    if (controller->isKeyPressedThisFrame(key)) {
-                        isTriggered = true;
-                    } else {
+                    if (!controller->isKeyPressedThisFrame(key))
                         resettimer = false;
-                    }
                     // Big delay after first press, then small delay for repeat.
                     if (this->keydelaytimer >= AUTO_REPEAT_DELAY) {
                         isTriggered = true;
@@ -95,13 +82,8 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                 break;
         }
 
-        if (isTriggered) {
-            if (isPaused) {
-                ProcessPausedAction(action);
-            } else {
-                ProcessGameplayAction(action);
-            }
-        }
+        if (isTriggered)
+            processAction(action);
     }
 
     if (resettimer) {
@@ -111,11 +93,19 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
     }
 }
 
+void Io::KeyboardInputHandler::processAction(InputAction action) {
+    if (gameTimer->isPaused()) {
+        ProcessPausedAction(action);
+    } else {
+        ProcessGameplayAction(action);
+    }
+}
+
 void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
     switch (action) {
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME)
-            postCommand(interact, DEFERRED_CALL_INPUT);
+            interactWithPickedObject();
         break;
     default:
         break;
@@ -232,10 +222,9 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
             break;
 
         if (pParty->activeCharacter().castableQuickSpell() == SPELL_NONE || engine->IsUnderwater()) {
-            postCommand(attackWithActiveCharacter, DEFERRED_CALL_INPUT);
+            attackWithActiveCharacter();
         } else {
-            // TODO(Nik-RE-dev): why next frame?
-            postCommand([] { castQuickSpell(Pid()); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+            castQuickSpell(Pid());
         }
 
         break;
@@ -248,13 +237,13 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pTurnEngine->flags |= TE_FLAG_8_finished;
         } else {
-            postCommand(attackWithActiveCharacter, DEFERRED_CALL_INPUT);
+            attackWithActiveCharacter();
         }
         break;
 
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME)
-            postCommand(interact, DEFERRED_CALL_INPUT);
+            interactWithPickedObject();
         break;
 
     case INPUT_ACTION_LOOK_UP:
@@ -309,7 +298,13 @@ void Io::KeyboardInputHandler::GenerateInputActions() {
         }
     }
 
-    GenerateActions(gameTimer->isPaused());
+    GenerateActions();
+}
+
+void Io::KeyboardInputHandler::pressKey(PlatformKey key) {
+    for (InputAction action : allInputActions())
+        if (triggerModeForInputAction(action) != TRIGGER_CONTINUOUSLY && actionMapping->isBound(action, key))
+            processAction(action);
 }
 
 //----- (00459E5A) --------------------------------------------------------
@@ -344,15 +339,13 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
     if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
         if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
             return false;
-        if (window && !window->layer()->takesInput())
-            return true;
 
         if (key == PlatformKey::KEY_BACKSPACE) {
             if (!pPressedKeysBuffer.empty())
                 pPressedKeysBuffer.pop_back();
         } else if (key == PlatformKey::KEY_RETURN) {
             finishTextInput(TEXT_INPUT_CONFIRMED);
-        } else if (key == PlatformKey::KEY_ESCAPE) {
+        } else if (key == PlatformKey::KEY_ESCAPE || key == actionMapping->gamepadKeyFor(INPUT_ACTION_ESCAPE)) {
             finishTextInput(TEXT_INPUT_CANCELLED);
         } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
             if (inputType == TEXT_INPUT_TEXT)

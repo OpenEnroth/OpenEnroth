@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cassert>
+#include <functional>
 #include <iterator>
+#include <memory>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -12,253 +14,281 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 
+#include "Io/AutoRepeat.h"
+
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/EnumSerialization.h"
 
-#include "Layer.h"
 #include "Panel.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
-Gui::~Gui() {
-    for (Layer *layer : _layers)
-        layer->_gui = nullptr;
+Gui::Gui() {
+    _root._gui = this;
 }
 
-void Gui::addLayer(Layer *layer) {
-    _layers.push_back(layer);
-    layer->root().invalidate();
+Gui::~Gui() = default;
+
+Widget *Gui::widgetAt(Pointi point) {
+    Widget *result = _root.widgetAt(point);
+    return result == &_root ? nullptr : result;
 }
 
-void Gui::removeLayer(Layer *layer) {
-    std::erase(_layers, layer);
-    assert(std::ranges::none_of(_layers, [&](const Layer *other) { return other->base() == layer; }));
-    if (_laidOut == layer)
-        _laidOut = nullptr;
-    layer->root().invalidate();
+template<class Function>
+void Gui::runHandlers(Function &&function) {
+    std::vector<std::function<void()>> outerPosted = std::exchange(_posted, {});
+    _runningHandlers++;
+    function();
+    while (!_posted.empty())
+        for (const std::function<void()> &call : std::exchange(_posted, {}))
+            call();
+    _runningHandlers--;
+    _posted = std::move(outerPosted);
 }
 
-Layer *Gui::topLayer() const {
-    for (Layer *layer : std::views::reverse(_layers))
-        if (layer->isVisible())
-            return layer;
-    return nullptr;
-}
-
-const Layer *Gui::baseLayer() const {
-    Layer *top = topLayer();
-    return top ? top->base() : nullptr;
-}
-
-std::vector<Layer *> Gui::layersOnScreen() const {
-    const Layer *base = baseLayer();
-    std::vector<Layer *> result;
-    std::ranges::copy_if(_layers, std::back_inserter(result), [&](const Layer *layer) { return layer->isVisible() && layer->base() == base; });
-    return result;
-}
-
-std::vector<Widget *> Gui::rootWidgetsOf(const Layer *base) const {
-    std::vector<Widget *> result;
-    for (const Layer *layer : _layers)
-        if (layer->base() == base)
-            std::ranges::copy(layer->rootWidgets(), std::back_inserter(result));
-    return result;
-}
-
-Widget *Gui::widgetAt(Pointi point) const {
-    const Layer *blocker = nullptr;
-    std::vector<Layer *> layers = layersOnScreen();
-    for (const Layer *layer : std::views::reverse(layers)) {
-        for (Widget *root : std::views::reverse(layer->rootWidgets()))
-            for (Widget *widget = root->widgetAt(point); widget; widget = widget->parent())
-                if (!blocker || blocker->letsMouseThrough(widget))
-                    return widget;
-        if (!blocker && !layer->rootWidgets().empty() && !layer->isPartOfLayerBelow())
-            blocker = layer;
-    }
-    return nullptr;
-}
-
-bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleClick) {
-    _mousePosition = position;
-    if (_grabButtons & button)
-        mouseRelease(button, position); // Its release was lost to an overlay or to the window losing focus.
-    if (!takesInput())
-        return true;
-
-    WidgetMouseEvent event = {.button = button, .buttons = _grabButtons | button, .position = position, .isDoubleClick = isDoubleClick};
-    if (_grabber) {
-        _grabButtons |= button;
-        _grabber->mousePressEvent(event);
-        return true;
-    }
-    for (Widget *widget = widgetAt(position); widget; widget = widget->parent()) {
-        if (widget->mousePressEvent(event)) {
-            _grabber = widget;
-            _grabButtons = button;
-            return true;
+bool Gui::event(const PlatformEvent *event) {
+    bool taken = false;
+    runHandlers([&] {
+        switch (event->type) {
+        case EVENT_MOUSE_BUTTON_PRESS:
+            taken = mousePress(static_cast<const PlatformMouseEvent *>(event));
+            break;
+        case EVENT_MOUSE_BUTTON_RELEASE:
+            taken = mouseRelease(static_cast<const PlatformMouseEvent *>(event));
+            break;
+        case EVENT_MOUSE_MOVE:
+            taken = mouseMove(static_cast<const PlatformMouseEvent *>(event));
+            break;
+        case EVENT_MOUSE_WHEEL:
+            taken = wheel(static_cast<const PlatformWheelEvent *>(event));
+            break;
+        case EVENT_KEY_PRESS:
+            taken = keyPress(static_cast<const PlatformKeyEvent *>(event));
+            break;
+        case EVENT_KEY_RELEASE:
+            taken = keyRelease(static_cast<const PlatformKeyEvent *>(event));
+            break;
+        case EVENT_WINDOW_DEACTIVATE:
+            _heldKeys.clear();
+            break;
+        default:
+            break;
         }
+    });
+    return taken;
+}
+
+void Gui::post(std::function<void()> call) {
+    _posted.push_back(std::move(call));
+}
+
+void Gui::runTimers() {
+    if (_runningHandlers == 0) // Otherwise the calls wait for the handler that runs this loop.
+        for (const std::function<void()> &call : std::exchange(_posted, {}))
+            runHandlers(call);
+    GuiTimer::runTimers([&](const std::function<void()> &timeout) { runHandlers(timeout); });
+}
+
+void Gui::moveMouse(Pointi pixel) {
+    _mousePixel = pixel;
+    updateHover();
+}
+
+bool Gui::mousePress(const PlatformMouseEvent *event) {
+    moveMouse(event->pos);
+    if (_grabButtons & event->button)
+        releaseGrab(event->button); // Its release was lost to an overlay or to the window losing focus.
+
+    PlatformMouseEvent press = toUnits(event);
+    if (pressWidget(&press)) {
+        _takenButtons |= event->button;
+        return true;
+    }
+    _takenButtons &= ~PlatformMouseButtons(event->button);
+    return false;
+}
+
+bool Gui::pressWidget(const PlatformMouseEvent *event) {
+    if (_grabber) {
+        _grabButtons |= event->button;
+        _grabber->event(event);
+        return true;
+    }
+    for (Widget *widget = widgetAt(event->pos); widget; widget = widget->parent()) {
+        _grabber = widget; // First, because the handler can destroy the widget, see `forget()`.
+        _grabButtons = event->button;
+        if (widget->event(event))
+            return true;
+        _grabber = nullptr;
+        _grabButtons = {};
     }
     return false;
 }
 
-void Gui::mouseRelease(PlatformMouseButton button, Pointi position) {
-    _mousePosition = position;
-    if (!(_grabButtons & button))
-        return;
-    _grabButtons &= ~PlatformMouseButtons(button);
-    Widget *grabber = _grabButtons ? _grabber : std::exchange(_grabber, nullptr);
-    grabber->mouseReleaseEvent({.button = button, .buttons = _grabButtons, .position = position});
+bool Gui::mouseRelease(const PlatformMouseEvent *event) {
+    moveMouse(event->pos);
+    if (_grabButtons & event->button)
+        releaseGrab(event->button);
+    bool taken = _takenButtons & event->button;
+    _takenButtons &= ~PlatformMouseButtons(event->button);
+    return taken;
 }
 
-void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
+bool Gui::mouseMove(const PlatformMouseEvent *event) {
+    moveMouse(event->pos);
     for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
-        if ((_grabButtons & button) && !(buttons & button))
-            mouseRelease(button, point); // Lost to an overlay or to the window losing focus.
-    updateHover(point);
+        if ((_grabButtons & button) && !(event->buttons & button))
+            releaseGrab(button); // Its release was lost to an overlay or to the window losing focus.
 
+    PlatformMouseEvent move = toUnits(event);
     if (_grabber) {
-        _grabber->mouseMoveEvent({.button = BUTTON_NONE, .buttons = buttons, .position = point});
-    } else if (Widget *widget = widgetAt(point); widget && widget->hasMouseTracking()) {
-        widget->mouseMoveEvent({.button = BUTTON_NONE, .buttons = buttons, .position = point});
+        _grabber->event(&move);
+        return true;
     }
+    return deliver(_hovered, &move);
 }
 
-bool Gui::wheel(const WidgetWheelEvent &event) {
-    if (!takesInput())
-        return true;
-    for (Widget *widget = widgetAt(event.position); widget; widget = widget->parent())
-        if (widget->wheelEvent(event))
+bool Gui::wheel(const PlatformWheelEvent *event) {
+    return deliver(widgetAt(_uiTransform.toUnits(_mousePixel)), event);
+}
+
+bool Gui::keyPress(const PlatformKeyEvent *event) {
+    if (event->isAutoRepeat) {
+        auto pos = _heldKeys.find(event->key);
+        return pos != _heldKeys.end() && pos->second->taken;
+    }
+
+    std::unique_ptr<HeldKey> &held = _heldKeys[event->key];
+    held = std::make_unique<HeldKey>();
+    held->repeatTimer.timeout().connect(this, [this, repeat = *event]() mutable {
+        repeat.isAutoRepeat = true;
+        deliverKey(&repeat);
+    });
+    held->repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
+    bool taken = deliverKey(event);
+    if (auto pos = _heldKeys.find(event->key); pos != _heldKeys.end()) // A handler can run a loop that gets the release.
+        pos->second->taken = taken;
+    return taken;
+}
+
+bool Gui::keyRelease(const PlatformKeyEvent *event) {
+    auto pos = _heldKeys.find(event->key);
+    if (pos == _heldKeys.end())
+        return false;
+    bool taken = pos->second->taken;
+    _heldKeys.erase(pos);
+    return taken;
+}
+
+PlatformMouseEvent Gui::toUnits(const PlatformMouseEvent *event) const {
+    PlatformMouseEvent result = *event;
+    result.pos = _uiTransform.toUnits(event->pos);
+    return result;
+}
+
+bool Gui::deliver(Widget *widget, const PlatformEvent *event) {
+    for (; widget; widget = widget->parent())
+        if (widget->event(event))
             return true;
     return false;
 }
 
-void Gui::updateHover(Pointi point) {
-    _mousePosition = point;
-    if (Widget *hovered = widgetAt(point); hovered != _hovered) {
-        if (_hovered)
-            _hovered->hoverEvent(false);
-        _hovered = hovered;
-        if (_hovered)
-            _hovered->hoverEvent(true);
-    }
+bool Gui::deliverKey(const PlatformKeyEvent *event) {
+    return deliver(focusWidget(), event) || tryShortcut(event);
 }
 
 Widget *Gui::focusWidget() const {
-    Layer *layer = topLayer();
-    return layer ? layer->focusWidget() : nullptr;
+    auto lastToFirst = std::views::reverse(_focusHistory);
+    auto pos = std::ranges::find_if(lastToFirst, &Widget::isLive);
+    return pos == lastToFirst.end() ? nullptr : *pos;
 }
 
-bool Gui::takesInput() const {
-    Layer *layer = topLayer();
-    return !layer || layer->takesInput();
-}
-
-bool Gui::keyPress(const WidgetKeyEvent &event) {
-    if (!takesInput())
-        return true;
-    if (!event.isTextInput && !shortcutOverride(event) && tryShortcut(event, event.isAutoRepeat ? SHORTCUT_REPEAT_SYSTEM : SHORTCUT_REPEAT_NONE))
-        return true;
-    for (Widget *widget = focusWidget(); widget; widget = widget->parent())
-        if (widget->keyPressEvent(event))
-            return true;
-    Layer *layer = topLayer();
-    return layer && layer->keyPress(event);
-}
-
-void Gui::repeatHeldKey(const WidgetKeyEvent &event) {
-    if (takesInput() && !shortcutOverride(event))
-        tryShortcut(event, SHORTCUT_REPEAT_HELD);
-}
-
-std::string Gui::hint(Pointi point) const {
-    for (Widget *widget = widgetAt(point); widget; widget = widget->parent())
+std::string Gui::hint() const {
+    for (const Widget *widget = _hovered; widget; widget = widget->parent())
         if (std::string result = widget->hint(); !result.empty())
             return result;
     return {};
 }
 
-void Gui::updateWidgets() {
-    for (Layer *layer : layersOnScreen())
-        layer->_updating.emit();
-}
-
-bool Gui::needsLayout(const UiTransform &transform) const {
-    const Layer *base = baseLayer();
-    return _laidOut != base || _uiTransform != transform || base->root().isDirty();
-}
-
-void Gui::layout(const UiTransform &transform) {
-    Layer *base = topLayer()->_base;
-    if (_laidOut && _laidOut != base)
-        unplace();
-    _laidOut = base;
-    _uiTransform = transform;
-    base->_aboutToLayOut.emit(transform.size);
-    base->root().layout(Recti(Pointi(0, 0), transform.size));
-    for (Widget *widget : rootWidgetsOf(base))
-        widget->placed();
-}
-
-void Gui::unplace() {
-    assert(_laidOut);
-    const Layer *base = std::exchange(_laidOut, nullptr);
-    releaseGrab();
-    if (_hovered)
-        _hovered->hoverEvent(false);
-    _hovered = nullptr;
-    for (Widget *widget : rootWidgetsOf(base))
-        widget->unplaced();
+void Gui::layoutIfDirty(const UiTransform &transform) {
+    if (!isLaidOut() || _uiTransform != transform || _root.layoutBox().isDirty()) {
+        _layoutNumber++;
+        _uiTransform = transform;
+        _aboutToLayOut.emit(transform.size);
+        _root.layoutBox().layout(Recti(Pointi(0, 0), transform.size));
+        place(&_root);
+    }
+    updateHover(); // Widgets start and stop taking the mouse without a layout too.
 }
 
 void Gui::paint() {
-    assert(!needsLayout(_uiTransform));
-    for (Layer *layer : layersOnScreen()) {
-        layer->paint();
-        render->flush2D(); // Text is drawn after the quads, so the layer's text goes out before the next layer.
-    }
+    assert(isLaidOut() && !_root.layoutBox().isDirty());
+    _root.paint();
 }
 
-bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
-    for (Widget *widget = focusWidget(); widget; widget = widget->parent())
-        if (widget->shortcutOverrideEvent(event))
-            return true;
-    Layer *layer = topLayer();
-    return layer && layer->wantsKey(event);
+/**
+ * @param widget                        Widget to start with.
+ * @param[out] result                   Gets the live shortcuts of the widget and then of the widgets in it.
+ */
+static void appendLiveShortcuts(const Widget *widget, std::vector<Shortcut *> *result) {
+    if (!widget->isLive())
+        return;
+    std::ranges::copy(widget->shortcuts(), std::back_inserter(*result));
+    for (const Widget *child : widget->children())
+        appendLiveShortcuts(child, result);
 }
 
-static std::string ownerName(const Shortcut *shortcut) {
-    return shortcut->parent() ? fmt::format("the widget '{}'", shortcut->parent()->id()) : "the screen";
+bool Gui::tryShortcut(const PlatformKeyEvent *event) {
+    std::vector<Shortcut *> matches;
+    appendLiveShortcuts(&_root, &matches);
+    std::erase_if(matches, [&](const Shortcut *shortcut) { return !shortcut->matches(event->key); });
+    if (matches.empty())
+        return false;
+    if (matches.size() > 1 && !event->isAutoRepeat)
+        MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', only the first one acts",
+                   toString(event->key), matches[0]->parent()->id(), matches[1]->parent()->id());
+    if (!event->isAutoRepeat || matches[0]->isAutoRepeat())
+        matches[0]->activate();
+    return true;
 }
 
-bool Gui::tryShortcut(const WidgetKeyEvent &event, ShortcutRepeat repeat) {
-    std::vector<Layer *> layers = layersOnScreen();
-    for (Layer *layer : std::views::reverse(layers)) {
-        std::vector<Shortcut *> matches;
-        for (Shortcut *shortcut : layer->shortcuts())
-            if (shortcut->isEnabled() && shortcut->matches(event))
-                matches.push_back(shortcut);
-        if (matches.size() == 1 && (repeat == SHORTCUT_REPEAT_NONE || matches[0]->repeat() == repeat))
-            matches[0]->activate();
-        if (matches.size() > 1)
-            MM_WARNING("Key '{}' is bound to more than one shortcut, of {} and {}, none of them acts",
-                       toString(event.key), ownerName(matches[0]), ownerName(matches[1]));
-        if (!matches.empty())
-            return true;
-        if (layer->isModal())
-            break;
-    }
-    return false;
+void Gui::setFocusWidget(Widget *widget) {
+    std::erase(_focusHistory, widget);
+    _focusHistory.push_back(widget);
+}
+
+void Gui::updateHover() {
+    Widget *hovered = widgetAt(_uiTransform.toUnits(_mousePixel));
+    if (hovered != _hovered)
+        _hoverChanged.emit(std::exchange(_hovered, hovered), hovered);
 }
 
 void Gui::forget(const Widget *widget) {
+    std::erase_if(_focusHistory, [&](const Widget *focused) { return focused->isInside(widget); });
     if (_grabber && _grabber->isInside(widget))
-        releaseGrab();
+        for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
+            if (_grabButtons & button)
+                releaseGrab(button);
     if (_hovered && _hovered->isInside(widget))
         _hovered = nullptr;
 }
 
-void Gui::releaseGrab() {
-    for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
-        mouseRelease(button, _mousePosition);
+void Gui::releaseGrab(PlatformMouseButton button) {
+    _grabButtons &= ~PlatformMouseButtons(button);
+    Widget *grabber = _grabButtons ? _grabber : std::exchange(_grabber, nullptr);
+    PlatformMouseEvent release;
+    release.type = EVENT_MOUSE_BUTTON_RELEASE;
+    release.button = button;
+    release.buttons = _grabButtons;
+    release.pos = _uiTransform.toUnits(_mousePixel);
+    grabber->event(&release);
+}
+
+void Gui::place(Widget *widget) {
+    if (!widget->layoutBox().isVisible())
+        return;
+    widget->_layoutNumber = _layoutNumber;
+    widget->placed();
+    for (Widget *child : widget->children())
+        place(child);
 }

@@ -25,6 +25,7 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -32,7 +33,6 @@
 
 #include "Library/Logger/Logger.h"
 #include "Library/Platform/Interface/Platform.h"
-#include "Library/Signals/DeferredCalls.h"
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
@@ -71,7 +71,7 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop() {
-    processGuiEvents();
+    gui().runTimers();
 }
 
 bool PartyCreationUI_Loop() {
@@ -95,9 +95,9 @@ bool PartyCreationUI_Loop() {
 
 //----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
-    GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
-    deferredCalls().clearInput();
-
+    GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
+    showAsRootPage();
+    takeEscape();
     current_screen_type = SCREEN_PARTY_CREATION;
 
     _backgroundImage = assets->getIcon("makeme.pcx");
@@ -117,15 +117,12 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     int row = font->GetHeight() - 2;
 
     // The screen in the middle of the window.
-    layer()->root().centerMiddleCell();
+    page().grid().centerMiddleCell();
     _background.setImage(_backgroundImage);
     _screen.setSize(LEGACY_UI_SIZE);
-    layer()->root().addChild(&_background.layoutBox(), 1, 1);
-    layer()->root().addChild(&_sky.layoutBox(), 1, 1);
-    layer()->root().addChild(&_screen.layoutBox(), 1, 1);
-    layer()->addWidget(&_background);
-    layer()->addWidget(&_sky);
-    layer()->addWidget(&_screen);
+    page().addChild(&_background, 1, 1);
+    page().addChild(&_sky, 1, 1);
+    page().addChild(&_screen, 1, 1);
 
     _top.setImage(assets->getIcon("MAKETOP"));
     _screen.addChild(&_top, {0, 0});
@@ -290,12 +287,15 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         spec.button->setPressedImage(assets->getIcon(spec.image));
         _screen.addChild(spec.button, spec.position);
     }
+    for (Button *button : {&_minus, &_plus})
+        button->setAutoRepeat(true);
     _ok.clicked().connect(this, [this] { tryAcceptParty(); });
     _clear.clicked().connect(this, [this] { resetParty(); });
     _minus.clicked().connect(this, [this] { decreaseAttribute(); });
     _plus.clicked().connect(this, [this] { increaseAttribute(); });
 
     _screen.addChild(&_error, {170, 140});
+    updateWidgets();
 }
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {

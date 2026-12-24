@@ -1,11 +1,9 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(LIBRARY_SIGNALS_SOURCES
-        DeferredCalls.cpp
         SignalEndpoint.cpp)
 
 set(LIBRARY_SIGNALS_HEADERS
-        DeferredCalls.h
         SignalEndpoint.h
         Signal.h)
 
@@ -15,7 +13,6 @@ target_check_style(library_signals)
 
 if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_SIGNALS_SOURCES
-            Tests/DeferredCalls_ut.cpp
             Tests/Signal_ut.cpp)
 
     add_library(test_library_signals OBJECT ${TEST_LIBRARY_SIGNALS_SOURCES})

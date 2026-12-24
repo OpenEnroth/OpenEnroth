@@ -17,19 +17,36 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
-#include "Library/Signals/DeferredCalls.h"
+#include "Io/KeyboardActionMapping.h"
 
 static void escapeBranchlessDialogue() {
     back_to_game();
-    deferredCalls().clearInput();
     engine->_statusBar->clearEvent();
 
     releaseBranchlessDialogue();
 }
 
-static bool closesDialogue(const WidgetKeyEvent &event) {
-    return event.text || event.key == PlatformKey::KEY_SPACE || event.key == PlatformKey::KEY_RETURN || event.matches(INPUT_ACTION_ESCAPE);
+/**
+ * @param event                         A key press.
+ * @return                              Whether it closes the dialogue.
+ */
+static bool closesDialogue(const PlatformKeyEvent *event) {
+    bool isNumpadDigit = event->key >= PlatformKey::KEY_NUMPAD_0 && event->key <= PlatformKey::KEY_NUMPAD_9 && (event->mods & MOD_NUM);
+    return isNumpadDigit ||
+        (event->key >= PlatformKey::KEY_A && event->key <= PlatformKey::KEY_Z) ||
+        (event->key >= PlatformKey::KEY_DIGIT_0 && event->key <= PlatformKey::KEY_DIGIT_9) ||
+        event->key == PlatformKey::KEY_SPACE || event->key == PlatformKey::KEY_RETURN ||
+        keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, event->key);
+}
+
+bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
+    if (!closesDialogue(event))
+        return !keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, event->key); // Which still makes the next character active.
+    click(); // Destroys the button's window.
+    return true;
 }
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
@@ -41,22 +58,15 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
         branchless_dialogue_str = current_npc_text;
     _panel.setText(branchless_dialogue_str);
     world().addChild(&_panel, 0, 0);
-    _clickArea.clicked().connect(this, [this] { escape(); }); // Destroys this window.
-    if (opcode == EVENT_PressAnyKey)
-        wholeScreen().addChild(&_clickArea, 0, 0);
+    _closeButton.clicked().connect(this, [this] { escape(); }); // Destroys this window.
+    if (opcode == EVENT_PressAnyKey) {
+        gui().root().addPage(&_closeButton);
+    } else {
+        _closeButton.setTransparentForMouseEvents(true);
+        world().addChild(&_closeButton, 0, 0);
+    }
+    _closeButton.setFocus();
     setShowsStatusText(false);
-
-    // The dialogue keeps every key from the game screen, except for the one that makes the next character active.
-    layer()->setShortcutOverride([](const WidgetKeyEvent &event) { return closesDialogue(event) || !event.matches(INPUT_ACTION_NEXT_CHAR); });
-    layer()->setKeyHandler([this](const WidgetKeyEvent &event) {
-        if (!closesDialogue(event))
-            return false;
-        DeferredCallFlags flags = DEFERRED_CALL_INPUT;
-        if (!event.matches(INPUT_ACTION_ESCAPE))
-            flags |= DEFERRED_CALL_NEXT_FRAME; // TODO(captainurist): drop the frame, and retrace Issue2479.
-        defer([this] { escape(); }, flags);
-        return true;
-    });
 
     // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a text input that starts here, the
     //                   question and the typed text in the status bar, and `textInputFinishedEvent()` to pass the

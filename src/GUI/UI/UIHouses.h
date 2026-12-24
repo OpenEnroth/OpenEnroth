@@ -56,7 +56,7 @@ bool enterHouse(HouseId uHouseID);
 /**
  * Backs the house dialogue up one level, the way the player's escape does. The level above a house option comes from
  * `GUIWindow_House::updateDialogueOnEscape`. At the speaker's menu the speaker is deselected and the dialogue window
- * is queued to close. Also drops the frame's input.
+ * closes when the running handler returns.
  *
  * @return                              Whether there is more to back out of. In a house with one NPC, the call
  *                                      that deselects it already returns `false`. With several NPCs it returns
@@ -66,7 +66,6 @@ bool houseDialogueGoBack();
 
 /**
  * Backs the house dialogue all the way out, to the house screen with no speaker selected. Doesn't leave the house.
- * Drops the frame's input, so a command that should leave the house goes in after the call.
  */
 void houseDialogueGoBackToTop();
 
@@ -113,9 +112,12 @@ using enum TopicResult;
  * Topics of a conversation in a house, over the house's window, which gives them their texts. The house's exit steps
  * the conversation back, and ends it from its main topics.
  */
-class GUIWindow_HouseDialogue : public GameScreenOverlay {
+class GUIWindow_HouseDialogue : public GUIWindow {
  public:
-    GUIWindow_HouseDialogue();
+    /**
+     * @param house                     House whose column the topics go into.
+     */
+    explicit GUIWindow_HouseDialogue(GUIWindow_House *house);
     virtual ~GUIWindow_HouseDialogue() override;
 
     /**
@@ -154,12 +156,13 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
  * Question whether to go through a house into a dungeon, with Yes and No over the four buttons and the dungeon's
  * picture as a button that says yes. The house's window shows the dungeon's name and picture.
  */
-class GUIWindow_HouseTransition : public GameScreenOverlay {
+class GUIWindow_HouseTransition : public GUIWindow {
  public:
     /**
+     * @param house                     House whose column the controls go into.
      * @param hint                      Status bar text over the controls that say yes.
      */
-    explicit GUIWindow_HouseTransition(std::string_view hint);
+    GUIWindow_HouseTransition(GUIWindow_House *house, std::string_view hint);
     virtual ~GUIWindow_HouseTransition() override;
 
     /**
@@ -179,6 +182,10 @@ class GUIWindow_HouseTransition : public GameScreenOverlay {
  */
 class GUIWindow_House : public GameScreenOverlay {
  public:
+    using GameScreenOverlay::columnTop; // For the house's conversations, which are in its column.
+    using GameScreenOverlay::columnBody;
+    using GameScreenOverlay::columnBottom;
+
     explicit GUIWindow_House(HouseId houseId);
     virtual ~GUIWindow_House() override;
 
@@ -193,11 +200,6 @@ class GUIWindow_House : public GameScreenOverlay {
      * Backs the conversation up a level, and from its top, leaves the house.
      */
     void goBack();
-
-    /**
-     * Goes back from the current page in the next frame, unless the party leaves the page before.
-     */
-    void leavePage();
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
         return _movie.still();

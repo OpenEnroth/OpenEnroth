@@ -5,6 +5,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/StackPanel.h"
 #include "GUI/Widgets/SwitchPanel.h"
 
@@ -59,12 +60,14 @@ UNIT_TEST(StackPanel, ModalPage) {
 UNIT_TEST(StackPanel, MouseUnderModalPage) {
     // The mouse shouldn't reach a page under a modal one, also where the modal page has nothing.
     std::string painted;
+    Gui gui;
     StackPanel stack;
     Page bottom('b', &painted), modal('m', &painted);
     modal.box().setFixedSize({10, 10});
     stack.addPage(&bottom);
     stack.addModalPage(&modal, STACK_FIT_CENTER);
-    stack.layoutBox().layout(Recti(0, 0, 100, 100));
+    gui.root().addPage(&stack);
+    gui.layoutIfDirty({.size = {100, 100}});
 
     EXPECT_EQ(stack.widgetAt({50, 50}), &modal);
     EXPECT_EQ(stack.widgetAt({5, 5}), &stack);
@@ -88,8 +91,8 @@ UNIT_TEST(StackPanel, OpaquePage) {
     EXPECT_EQ(paint(), "abc");
     stack.setPageOpaque(&b, true);
     EXPECT_EQ(paint(), "bc");
-    EXPECT_TRUE(stack.isPageCovered(&a));
-    EXPECT_FALSE(stack.isPageCovered(&b));
+    EXPECT_TRUE(a.isCovered());
+    EXPECT_FALSE(b.isCovered());
     EXPECT_TRUE(a.isLive()); // Only a modal page blocks input.
     b.setVisible(false);
     EXPECT_EQ(paint(), "ac");

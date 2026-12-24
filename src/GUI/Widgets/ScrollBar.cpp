@@ -9,8 +9,6 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 ScrollBar::ScrollBar() = default;
 ScrollBar::~ScrollBar() = default;
 
@@ -20,38 +18,38 @@ void ScrollBar::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, in
     _thumbTravel = travel;
 }
 
-bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
+bool ScrollBar::mousePressEvent(const PlatformMouseEvent *event) {
     if (AbstractSlider::mousePressEvent(event))
         return true;
-    if (event.button != BUTTON_LEFT)
+    if (event->button != BUTTON_LEFT)
         return false;
-    deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
     Recti thumb = thumbRect();
-    if (thumb.contains(event.position)) {
-        _grabOffset = event.position.y - thumb.y;
+    if (thumb.contains(event->pos)) {
+        _grabOffset = event->pos.y - thumb.y;
     } else {
-        triggerAction(event.position.y < thumb.y ? SLIDER_PAGE_STEP_SUB : SLIDER_PAGE_STEP_ADD);
+        triggerAction(event->pos.y < thumb.y ? SLIDER_PAGE_STEP_SUB : SLIDER_PAGE_STEP_ADD);
     }
     return true;
 }
 
-void ScrollBar::mouseMoveEvent(const WidgetMouseEvent &event) {
-    AbstractSlider::mouseMoveEvent(event);
+bool ScrollBar::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (!_grabOffset || _thumbTravel <= 0)
-        return;
-    int top = event.position.y - *_grabOffset - trackRect().y - _thumbOffset.y;
+        return AbstractSlider::mouseMoveEvent(event);
+    int top = event->pos.y - *_grabOffset - trackRect().y - _thumbOffset.y;
     changeValue(static_cast<int>(std::lround(static_cast<double>(top) * maximum() / _thumbTravel)));
+    return true;
 }
 
-void ScrollBar::mouseReleaseEvent(const WidgetMouseEvent &event) {
-    AbstractSlider::mouseReleaseEvent(event);
-    if (event.button == BUTTON_LEFT)
+bool ScrollBar::mouseReleaseEvent(const PlatformMouseEvent *event) {
+    if (event->button == BUTTON_LEFT)
         _grabOffset.reset();
+    return AbstractSlider::mouseReleaseEvent(event);
 }
 
-bool ScrollBar::wheelEvent(const WidgetWheelEvent &event) {
-    for (int i = 0; i < std::abs(event.notches); i++)
-        triggerAction(event.notches > 0 ? SLIDER_SINGLE_STEP_SUB : SLIDER_SINGLE_STEP_ADD);
+bool ScrollBar::wheelEvent(const PlatformWheelEvent *event) {
+    int notches = _wheelNotches.turn(event);
+    for (int i = 0; i < std::abs(notches); i++)
+        triggerAction(notches > 0 ? SLIDER_SINGLE_STEP_SUB : SLIDER_SINGLE_STEP_ADD);
     return true;
 }
 

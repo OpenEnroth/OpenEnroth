@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(ENGINE_SOURCES
         AssetsManager.cpp
         AttackList.cpp
-        Commands.cpp
         Conditions.cpp
         Engine.cpp
         EngineGlobals.cpp
@@ -29,7 +28,6 @@ set(ENGINE_HEADERS
         ArenaEnums.h
         AssetsManager.h
         AttackList.h
-        Commands.h
         Conditions.h
         Engine.h
         EngineCallObserver.h

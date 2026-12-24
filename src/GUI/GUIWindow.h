@@ -20,7 +20,8 @@
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 
-#include "GUI/Widgets/Layer.h"
+#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/Shortcut.h"
 
 #include "Core/Time/Time.h"
 
@@ -34,9 +35,6 @@
 #include "Utility/IndexedArray.h"
 
 class GUIFont;
-class Shortcut;
-class Widget;
-struct WidgetKeyEvent;
 class GUIWindow_House;
 class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
@@ -49,8 +47,12 @@ class TargetedSpellUI;
 struct Item;
 
 /**
- * Screen of the game. It owns its widgets and its logic, and the layer that its widgets are on. The windows are in
- * `lWindowList`, topmost first.
+ * Screen of the game. It isn't a widget, it owns widgets and the screen's logic. The windows are in `lWindowList`,
+ * topmost first.
+ *
+ * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place. A
+ * window without a page in the tree draws over whatever screen is under it, like a message scroll, or fills the
+ * interface's area by itself, like a movie.
  */
 class GUIWindow : public SignalEndpoint {
  public:
@@ -58,30 +60,48 @@ class GUIWindow : public SignalEndpoint {
      * @param windowType                Type of the window.
      * @param position                  Vanilla's position of the window.
      * @param dimensions                Vanilla's size of the window.
-     * @param layer                     Layer for the window's widgets, or null for a window that has none. That one
-     *                                  draws over whatever screen is under it, in that screen's layout, like a message
-     *                                  scroll, or fills the interface's area by itself, like a movie.
      */
-    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::unique_ptr<Layer> layer = nullptr);
+    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions);
     virtual ~GUIWindow() override;
 
     /**
-     * @return                          Layer the window's widgets are on, or null.
+     * @return                          Page that stands for the window: it takes input and is drawn with it. The
+     *                                  window's hotkeys belong to it.
      */
-    [[nodiscard]] Layer *layer() const {
-        return _layer.get();
+    [[nodiscard]] GridPanel &page() {
+        return _page;
+    }
+
+    [[nodiscard]] const GridPanel &page() const {
+        return _page;
     }
 
     /**
-     * Brings the window's widgets up to date with the game, see `Layer::updating()`. What can't change while the window
-     * is open belongs in the constructor.
+     * @return                          Whether the window put its page into the tree.
+     */
+    [[nodiscard]] bool hasPage() const {
+        return _page.parent();
+    }
+
+    /**
+     * @return                          Whether the interface is laid out at whole scales only, while the window fills
+     *                                  it.
+     */
+    [[nodiscard]] virtual bool scalesInWholeSteps() const {
+        return false;
+    }
+
+    /**
+     * Brings the window's widgets up to date with the game, see `Gui::frameStarted()`. What can't change while the
+     * window is open belongs in the constructor. A window that's hidden, or under one that fills the interface, isn't
+     * updated.
      */
     virtual void updateWidgets() {}
 
     /**
-     * Paints the window, which is its widgets unless it says otherwise.
+     * Paints what's under the widgets of `page()`, or all of a window that has no page.
      */
-    virtual void paint();
+    virtual void paint() {}
 
     /**
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.
@@ -102,13 +122,39 @@ class GUIWindow : public SignalEndpoint {
     Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
 
+ protected:
+    /**
+     * Puts `page()` over everything else, for a window that fills the interface.
+     */
+    void showAsRootPage();
+
+    /**
+     * Calls `escape()` when Escape is pressed and no widget with the focus uses it, while `page()` is live.
+     */
+    void takeEscape();
+
  private:
-    std::unique_ptr<Layer> _layer;
+    class Page : public GridPanel {
+     public:
+        explicit Page(GUIWindow *window) : _window(window) {}
+
+     protected:
+        virtual void paint() override;
+        virtual void paintBackground() override {
+            _window->paint();
+        }
+
+     private:
+        GUIWindow *_window;
+    };
+
+    Page _page{this};
+    Shortcut _escape{&_page};
 };
 
 /**
- * Deleter of the windows' owners, which hides a window's layer before it's destroyed, as `QWidget::close()` does: the
- * window under it is the active one before the window's widgets go.
+ * Deleter of the windows' owners, which hides a window's page before the window is destroyed, as `QWidget::close()`
+ * does: the window under it is the active one before the window's widgets go.
  */
 struct WindowDeleter {
     WindowDeleter() = default;
@@ -128,21 +174,15 @@ using WindowPtr = std::unique_ptr<T, WindowDeleter>;
 extern std::list<GUIWindow*> lWindowList;
 
 /**
- * @return                              The window of the top layer, see `Gui::topLayer()`, or null. It gets the keys
- *                                      and the mouse.
+ * @return                              The topmost window whose page takes input, see `Widget::isLive()`, or null.
  */
 [[nodiscard]] GUIWindow *activeWindow();
 
 /**
- * @return                              The window of the base layer that's on screen, see `Gui::baseLayer()`, or null.
- *                                      The windows over it show their widgets on it.
+ * @return                              The window that fills the interface now, see `GUIWindow::showAsRootPage()`, or
+ *                                      null.
  */
 [[nodiscard]] GUIWindow *baseWindow();
-
-/**
- * @return                              Whether the active window is modal, see `Layer::setModal()`, like the Esc menu.
- */
-[[nodiscard]] bool isModalWindowActive();
 
 /**
  * Closes every window over the game screen and goes back to it. Also drops the deferred input and unloads the movie.
@@ -170,24 +210,13 @@ void UI_Create();
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
 /**
- * Paints the layers on screen, see `Gui::paint()`, then the windows without a layer, from the bottom one up, and then
- * the popup of a right mouse button that's held.
+ * Paints the tree, see `Gui::paint()`, then the windows without a page in it, from the bottom one up, and then the popup
+ * of a right mouse button that's held.
  */
 void paintWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
-
-/**
- * Emits the timeouts of the timers that are due, see `GuiTimer`, and then runs the frame's deferred calls, see
- * `DeferredCalls`. Calls deferred to the next frame run in the next call, before the input that comes until then, and
- * the input among them waits for as long as a modal window is active. A loop calls this once a frame after it delivered
- * the platform's events, the part of `QCoreApplication::processEvents()` that isn't in here.
- *
- * @param stop                          Checked before each deferred call, see `DeferredCalls::runAll()`. Empty to run
- *                                      them all.
- */
-void processGuiEvents(const std::function<bool()> &stop = {});
 
 /**
  * Calls `escape()` of the active window, see `activeWindow()`, for game code that closes whatever window is on top.

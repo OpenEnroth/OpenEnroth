@@ -15,7 +15,6 @@
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
@@ -58,6 +57,7 @@
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/Houses/Shops.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -1566,7 +1566,7 @@ void Inventory_ItemPopupAndAlchemy() {
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            gui().post(escapeTopWindow); // The popup acts while the window is painted.
 
             Vec3f pos = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) + Vec3f::fromPolar(64, pParty->_viewYaw, pParty->_viewPitch);
             SpriteObject::dropItemAt(SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);

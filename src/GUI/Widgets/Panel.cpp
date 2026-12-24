@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <functional>
 
-#include "Layer.h"
+#include "Gui.h"
 
 Panel::~Panel() {
     detach();
@@ -16,8 +16,8 @@ Panel::~Panel() {
 void Panel::removeChild(Widget *child) {
     auto pos = std::ranges::find(_children, child);
     assert(pos != _children.end());
-    if (Layer *layer = child->layer())
-        layer->forget(child);
+    if (Gui *gui = this->gui())
+        gui->forget(child);
     size_t index = pos - _children.begin();
     _children.erase(pos);
     child->_parent = nullptr;
@@ -31,32 +31,22 @@ void Panel::paint() {
     paintChildren();
 }
 
-void Panel::placed() {
-    for (Widget *child : _children)
-        child->placed();
-}
-
-void Panel::unplaced() {
-    for (Widget *child : _children)
-        child->unplaced();
-}
-
 bool Panel::hitTest(Pointi point) const {
     return !_backgroundTransparentForMouseEvents && Widget::hitTest(point);
 }
 
-bool Panel::wheelEvent(const WidgetWheelEvent &event) {
-    const std::function<void()> &action = event.notches > 0 ? _wheelAway : _wheelToward;
-    if (!action)
+bool Panel::wheelEvent(const PlatformWheelEvent *event) {
+    if (!_wheelAway)
         return false;
-    for (int i = 0; i < std::abs(event.notches); i++)
-        action();
+    int notches = _wheelNotches.turn(event);
+    for (int i = 0; i < std::abs(notches); i++)
+        (notches > 0 ? _wheelAway : _wheelToward)();
     return true;
 }
 
 void Panel::paintChildren() {
     for (Widget *child : _children)
-        if (child->layoutBox().isVisible())
+        if (child->layoutBox().isVisible() && !coversChild(child))
             child->paint();
 }
 

@@ -173,10 +173,6 @@ TopicResult GUIWindow_Transport::payForTrip(DialogueId topic) {
 
 void GUIWindow_Transport::depart() {
     restAndHeal(Duration::fromDays(getTravelTimeTransportDays(*_paidRouteId)));
-    defer([this] { arrive(); }, DEFERRED_CALL_NEXT_FRAME); // TODO(captainurist): arrive at once, a frame earlier.
-}
-
-void GUIWindow_Transport::arrive() {
     const TransportInfo &route = transportSchedule[*_paidRouteId];
     _paidRouteId.reset();
     if (engine->_currentLoadedMapId != route.uMapInfoID) {
@@ -192,7 +188,7 @@ void GUIWindow_Transport::arrive() {
     }
 
     houseDialogueGoBackToTop();
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    goBack(); // Destroys this window.
 }
 
 void GUIWindow_Transport::houseSpecificDialogue() {

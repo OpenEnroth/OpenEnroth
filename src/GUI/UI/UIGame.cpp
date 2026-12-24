@@ -44,6 +44,7 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpellbook.h"
 
@@ -55,7 +56,6 @@
 #include "Core/Serialization/PlatformKeySerialization.h"
 
 #include "Library/Logger/Logger.h"
-#include "Library/Signals/DeferredCalls.h"
 
 std::array<int, 8> BtnTurnCoord = {
     {0xA4, 0x5D, 0x16, 0xB, 0x5, 0xD, 0x7, 0x3B}};
@@ -217,7 +217,6 @@ static void openSaveMenu() {
 }
 
 static void openLoadMenu() {
-    deferredCalls().clearInput();
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_LOADGAME;
     auto menu = std::make_unique<GUIWindow_Load>(true);
@@ -266,19 +265,13 @@ static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &opti
  */
 template<class Page>
 static void openMenuPage(ScreenType screen) {
-    deferredCalls().clearInput();
     showMenuPage<Page>();
     current_screen_type = screen;
 }
 
-GameMenuPage::GameMenuPage(WindowType type) : GameMenuPage(type, std::make_unique<Layer>(gameScreen()->layer())) {}
-
-GameMenuPage::GameMenuPage(WindowType type, std::unique_ptr<Layer> layer) : GameScreenOverlay(type, std::move(layer)) {
-    this->layer()->setModal(true);
-    this->layer()->setTakesInput([this] { return takesInput(); });
+GameMenuPage::GameMenuPage(WindowType type, OverlayPlace place) : GameScreenOverlay(type, place) {
     setViewFrameStyle(VIEW_FRAME_STONE);
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
-    _quickLoad.setRepeat(SHORTCUT_REPEAT_NONE);
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
@@ -288,16 +281,9 @@ void GameMenuPage::escape() {
     showGameMenu(); // Destroys this window.
 }
 
-void GameMenuPage::leaveMenu(std::function<void()> action) {
-    assert(!_leaving);
-    deferredCalls().clearInput();
-    _leaving = true;
-    // TODO(captainurist): the menu can close right here once the traces are retraced without the frame that it's still
-    //                     presented in.
-    defer([action = std::move(action)] {
-        action();
-        pGUIWindow_CurrentMenu = nullptr;
-    }, DEFERRED_CALL_NEXT_FRAME);
+void GameMenuPage::leaveMenu(const std::function<void()> &action) {
+    action();
+    pGUIWindow_CurrentMenu = nullptr; // Destroys this window.
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
@@ -323,7 +309,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
         {&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}
     }};
     _buttons.setCount(specs.size());
-    _buttons.setCurrentFollowsMouse(true);
+    _buttons.followMouse();
     for (int i = 0; i < specs.size(); i++) {
         const Spec &spec = specs[i];
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
@@ -478,6 +464,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
 
     key_map_conflicted.clear();
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
+    updateWidgets();
 }
 
 GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
@@ -609,6 +596,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     view().addChild(&_gammaText, {14, 182});
 
     updateGammaPreview();
+    updateWidgets();
 }
 
 GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
@@ -739,6 +727,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTION
     view().addChild(&_video, {11, 186});
     _keyBindings.clicked().connect(this, [] { openMenuPage<GUIWindow_GameKeyBindings>(SCREEN_KEYBOARD_OPTIONS); });
     _video.clicked().connect(this, [] { openMenuPage<GUIWindow_GameVideoOptions>(SCREEN_VIDEO_OPTIONS); });
+    updateWidgets();
 }
 
 GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
@@ -749,6 +738,9 @@ void GUIWindow_GameOptions::updateWidgets() {
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
+    if (pGUIWindow_CastTargetedSpell && pGUIWindow_CastTargetedSpell->characterClicked(uPlayerID))
+        return;
+
     Character *player = &pParty->pCharacters[uPlayerID];
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         if (std::optional<Pointi> pos = player->inventory.findSpace(pParty->pPickedItem)) {
@@ -838,7 +830,6 @@ void GameUI_WritePointedObjectStatusString() {
 
     // int testing;
 
-    layOutGui(); // For the widgets and windows changed since the last frame.
     Pointi mousePos = mouse->position();
     pX = mousePos.x;
     pY = mousePos.y;
@@ -846,7 +837,7 @@ void GameUI_WritePointedObjectStatusString() {
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
-    if (std::string hint = gui().hint(mousePos); !hint.empty()) {
+    if (std::string hint = gui().hint(); !hint.empty()) {
         engine->_statusBar->setPermanent(hint);
         uLastPointedObjectID = Pid::dummy();
         return;

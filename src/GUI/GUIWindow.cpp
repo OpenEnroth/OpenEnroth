@@ -59,7 +59,6 @@
 
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
-#include "Library/Signals/DeferredCalls.h"
 
 WindowPtr<GUIWindow> pPrimaryWindow;
 WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
@@ -132,26 +131,7 @@ MenuType GetCurrentMenuID() {
 }
 
 bool PauseGameDrawing() {
-    if (auto *screen = dynamic_cast<GameScreen *>(baseWindow()); screen && screen->showsWorldAroundView())
-        return false;
-
-    if (current_screen_type != SCREEN_GAME &&
-        current_screen_type != SCREEN_NPC_DIALOGUE &&
-        current_screen_type != SCREEN_CHANGE_LOCATION) {
-        if (current_screen_type == SCREEN_INPUT_BLV) return false; // uCurrentHouse_Animation;
-        if (current_screen_type != SCREEN_BRANCHLESS_NPC_DIALOG) return true;
-    }
-    return false;
-}
-
-void processGuiEvents(const std::function<bool()> &stop) {
-    GuiTimer::runTimers();
-    deferredCalls().runAll(stop);
-    if (isModalWindowActive()) {
-        deferredCalls().nextFrameHoldingInput();
-    } else {
-        deferredCalls().nextFrame();
-    }
+    return !gameScreen() || !gameScreen()->isWorldShown();
 }
 
 void escapeTopWindow() {
@@ -160,8 +140,7 @@ void escapeTopWindow() {
 }
 
 void WindowDeleter::operator()(GUIWindow *window) const {
-    if (window->layer())
-        window->layer()->setVisible(false);
+    window->page().setVisible(false);
     delete window;
 }
 
@@ -221,20 +200,40 @@ void GUIWindow::InitializeGUI() {
     MainMenuUI_LoadFontsAndSomeStuff();
 }
 
-GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::unique_ptr<Layer> layer):
-    eWindowType(windowType), _layer(std::move(layer)) {
+/**
+ * @param page                          Widget in the tree of `gui()`.
+ * @return                              Whether a window that fills the interface covers the widget.
+ */
+static bool isUnderRootPage(const Widget *page) {
+    while (page->parent() != &gui().root())
+        page = page->parent();
+    return page->isCovered();
+}
+
+GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions) : eWindowType(windowType) {
     MM_TRACE("New window: {}", toString(windowType));
     lWindowList.push_front(this);
     frameRect = Recti(position.x, position.y, dimensions.w, dimensions.h);
-    if (_layer) {
-        _layer->updating().connect(this, [this] { updateWidgets(); });
-        _layer->setPainter([this] { paint(); });
-        _layer->escapePressed().connect(this, [this] { escape(); });
-    }
+    gui().frameStarted().connect(this, [this] {
+        if (hasPage() && _page.isVisible() && !isUnderRootPage(&_page))
+            updateWidgets();
+    });
 }
 
-void GUIWindow::paint() {
-    _layer->paintWidgets();
+void GUIWindow::showAsRootPage() {
+    gui().root().addModalPage(&_page);
+    gui().root().setPageOpaque(&_page, true);
+}
+
+void GUIWindow::takeEscape() {
+    _escape.setActions({INPUT_ACTION_ESCAPE});
+    _escape.activated().connect(this, [this] { escape(); });
+}
+
+void GUIWindow::Page::paint() {
+    render->flush2D(); // The text of the windows under this one, which would go over its pictures.
+    GridPanel::paint();
+    render->flush2D();
 }
 
 void DialogueEnding() {
@@ -272,10 +271,12 @@ void onEscape() {
 }
 
 void paintWindows() {
-    if (gui().baseLayer())
+    if (baseWindow())
         gui().paint();
+    if (baseWindow() == gameScreen())
+        engine->drawDebugText();
     for (GUIWindow *window : std::views::reverse(lWindowList)) {
-        if (window->layer())
+        if (window->hasPage())
             continue;
         window->paint();
         render->flush2D();
@@ -723,7 +724,6 @@ void closeAllWindows() {
 
     // reset screen state after deleting all windows
     current_screen_type = SCREEN_GAME;
-    deferredCalls().clearAllInput();
 
     // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
     //                     So we hack. Find a better way.
@@ -796,26 +796,20 @@ void UI_Create() {
     LoadPartyBuffIcons();
     if (!pPrimaryWindow) {
         pPrimaryWindow = std::make_unique<GameScreen>();
-        pPrimaryWindow->layer()->setVisible(false); // Shown while a game runs.
     } else {
         gameScreen()->applySkin();
     }
 }
 
-static GUIWindow *windowOf(const Layer *layer) {
-    auto pos = std::ranges::find_if(lWindowList, [&](const GUIWindow *window) { return layer && window->layer() == layer; });
+GUIWindow *activeWindow() {
+    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) { return window->hasPage() && window->page().isLive(); });
     return pos == lWindowList.end() ? nullptr : *pos;
 }
 
-GUIWindow *activeWindow() {
-    return windowOf(gui().topLayer());
-}
-
 GUIWindow *baseWindow() {
-    return windowOf(gui().baseLayer());
-}
-
-bool isModalWindowActive() {
-    const Layer *layer = gui().topLayer();
-    return layer && layer->isModal();
+    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) {
+        const GridPanel &page = window->page();
+        return page.parent() == &gui().root() && page.isVisible() && gui().root().isPageOpaque(&page);
+    });
+    return pos == lWindowList.end() ? nullptr : *pos;
 }

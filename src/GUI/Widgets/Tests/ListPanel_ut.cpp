@@ -7,20 +7,18 @@
 
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Layer.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
 #include "Io/KeyboardActionMapping.h"
 
-#include "Library/Signals/DeferredCalls.h"
+#include "GuiInput.h"
 
 class ListGui : public SignalEndpoint {
  public:
     explicit ListGui(int count) {
         // A list with the focus as the only widget.
-        layer.root().addChild(&list.layoutBox(), 0, 0);
-        layer.addWidget(&list);
+        gui.root().addPage(&list);
         list.setSize({200, 200});
         list.setCount(count);
         list.setFocus();
@@ -28,8 +26,13 @@ class ListGui : public SignalEndpoint {
         list.activated().connect(this, [this](int index) { activated.push_back(index); });
     }
 
-    bool press(InputAction action, bool isAutoRepeat = false) {
-        return gui.keyPress({.key = keyboardActionMapping->keyFor(action), .isAutoRepeat = isAutoRepeat});
+    bool press(InputAction action) {
+        return pressKey(&gui, keyboardActionMapping->keyFor(action));
+    }
+
+    bool repeat(InputAction action) {
+        // What the interface does while the key is held.
+        return sendKey(&list, EVENT_KEY_PRESS, keyboardActionMapping->keyFor(action), true);
     }
 
     std::vector<int> indicesAfter(std::initializer_list<InputAction> actions) {
@@ -43,7 +46,6 @@ class ListGui : public SignalEndpoint {
     }
 
     Gui gui;
-    Layer layer{&gui};
     ListPanel list;
     std::vector<InputAction> moves;
     std::vector<int> activated;
@@ -51,8 +53,7 @@ class ListGui : public SignalEndpoint {
 
 UNIT_TEST(ListPanel, UpAndDown) {
     // Up and down should move the current item past the disabled ones and around the ends, and tell each move. A held
-    // key should move it once and go on, unless the list lets the arrows repeat. The only item should take the keys
-    // without a move.
+    // key should move it once, unless the list lets the arrows repeat. The only item should take the keys without a move.
     ListGui screen(5);
     screen.list.setItemEnabled(1, false);
     screen.list.setItemEnabled(4, false);
@@ -61,10 +62,11 @@ UNIT_TEST(ListPanel, UpAndDown) {
     EXPECT_EQ(screen.indicesAfter({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}),
               std::vector({2, 3, 0, 3}));
     EXPECT_EQ(screen.moves, std::vector({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}));
-    EXPECT_FALSE(screen.press(INPUT_ACTION_DIALOG_UP, true));
+    EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_UP));
+    EXPECT_EQ(screen.moves.size(), 4);
     EXPECT_EQ(screen.list.currentIndex(), 3);
     screen.list.setArrowsRepeat(true);
-    EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_UP, true));
+    EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_UP));
     EXPECT_EQ(screen.list.currentIndex(), 2);
     screen.moves.clear();
     screen.list.setCount(1);
@@ -135,13 +137,13 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
 
 UNIT_TEST(ListPanel, Activate) {
     // The select key should activate the current item once, however long it's held and also when the arrows repeat, and
-    // go on in a list that it doesn't activate in. In a list whose arrows activate, each of the four should activate the
+    // not be used by a list that it doesn't activate in. In a list whose arrows activate, each of the four should activate the
     // item they leave current, also when it stays.
     ListGui screen(2);
     screen.list.setArrowsRepeat(true);
     screen.list.setCurrentIndex(1);
     EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_PRESS));
-    EXPECT_FALSE(screen.press(INPUT_ACTION_DIALOG_PRESS, true));
+    EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_PRESS));
     screen.press(INPUT_ACTION_DIALOG_DOWN);
     EXPECT_EQ(std::exchange(screen.activated, {}), std::vector({1}));
     screen.list.setEnterActivates(false);
@@ -168,32 +170,29 @@ UNIT_TEST(ListPanel, Mouse) {
         screen.list.addChild(&buttons[i], {0, 40 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
-    screen.gui.layout({.size = {640, 480}});
+    screen.gui.layoutIfDirty({.size = {640, 480}});
 
     buttons[2].setActions({INPUT_ACTION_OPEN_QUESTS});
 
     std::vector<int> indices;
     for (auto [button, i] : {std::pair(BUTTON_LEFT, 1), std::pair(BUTTON_RIGHT, 2)}) {
-        screen.gui.mousePress(button, buttons[i].rect().center());
-        screen.gui.mouseRelease(button, buttons[i].rect().center());
+        click(&screen.gui, button, buttons[i].rect().center());
         indices.push_back(screen.list.currentIndex());
     }
     EXPECT_TRUE(screen.press(INPUT_ACTION_OPEN_QUESTS));
     indices.push_back(screen.list.currentIndex());
-    screen.gui.mouseMove(buttons[2].rect().center(), {});
+    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[2].rect().center());
     indices.push_back(screen.list.currentIndex());
     screen.list.setCurrentFollowsPress(false);
-    screen.gui.mousePress(BUTTON_LEFT, buttons[2].rect().center());
-    screen.gui.mouseRelease(BUTTON_LEFT, buttons[2].rect().center());
+    click(&screen.gui, BUTTON_LEFT, buttons[2].rect().center());
     indices.push_back(screen.list.currentIndex());
-    screen.list.setCurrentFollowsMouse(true);
-    screen.gui.mouseMove(buttons[0].rect().center(), {});
+    screen.list.followMouse();
+    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[0].rect().center());
     indices.push_back(screen.list.currentIndex());
     screen.list.setCurrentFollowsPress(true);
     screen.list.setItemEnabled(1, false);
-    screen.gui.mouseMove(buttons[1].rect().center(), {});
-    screen.gui.mousePress(BUTTON_LEFT, buttons[1].rect().center());
-    screen.gui.mouseRelease(BUTTON_LEFT, buttons[1].rect().center());
+    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[1].rect().center());
+    click(&screen.gui, BUTTON_LEFT, buttons[1].rect().center());
     indices.push_back(screen.list.currentIndex());
 
     EXPECT_EQ(indices, std::vector({1, 1, 1, 1, 1, 0, 0}));
@@ -213,7 +212,7 @@ UNIT_TEST(ListPanel, ItemButtons) {
         screen.list.addChild(&buttons[i], {0, 10 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
-    screen.gui.layout({.size = {640, 480}});
+    screen.gui.layoutIfDirty({.size = {640, 480}});
     auto indicesAt = [&] {
         std::vector<int> result;
         for (int y : {5, 15, 25, 35, 45})
@@ -223,33 +222,29 @@ UNIT_TEST(ListPanel, ItemButtons) {
 
     screen.list.setCurrentIndex(1);
     screen.press(INPUT_ACTION_DIALOG_PRESS);
-    deferredCalls().runAll();
     EXPECT_EQ(clicks, std::vector({1}));
     EXPECT_EQ(indicesAt(), std::vector({0, 1, 2, 2, -1}));
 
     screen.list.setCount(2);
     screen.list.setItemButton(0, &buttons[2]);
     screen.press(INPUT_ACTION_DIALOG_PRESS);
-    deferredCalls().runAll();
     EXPECT_EQ(clicks, std::vector({1, 2}));
     EXPECT_EQ(indicesAt(), std::vector({-1, -1, 0, 0, -1}));
     screen.list.setCurrentIndex(1);
     screen.press(INPUT_ACTION_DIALOG_PRESS);
-    deferredCalls().runAll();
     EXPECT_EQ(clicks, std::vector({1, 2}));
     for (auto [y, index] : {std::pair(5, 1), std::pair(35, 0)}) { // On the first button, which has no item, and on the last one.
-        screen.gui.mousePress(BUTTON_LEFT, screen.list.rect().topLeft() + Pointi(10, y));
-        screen.gui.mouseRelease(BUTTON_LEFT, screen.list.rect().topLeft() + Pointi(10, y));
+        click(&screen.gui, BUTTON_LEFT, screen.list.rect().topLeft() + Pointi(10, y));
         EXPECT_EQ(screen.list.currentIndex(), index);
     }
 }
 
-UNIT_TEST(ListPanel, ShortcutOverride) {
-    // A key that the list has a use for should go to the list and not to a shortcut of the layer. Up and down are always
-    // the list's, left and right only where there's a column to go to or where they activate, and the select key only
-    // where it activates. A list without items or without the focus should leave all of them to the shortcuts.
+UNIT_TEST(ListPanel, UsedKeys) {
+    // A key that the list has a use for should go to the list and not to a shortcut. Up and down are always the list's,
+    // left and right only where there's a column to go to or where they activate, and the select key only where it
+    // activates. A list without items or without the focus should leave all of them to the shortcuts.
     ListGui screen(4);
-    Shortcut shortcut(&screen.layer);
+    Shortcut shortcut(&screen.gui.root());
     int activations = 0;
     shortcut.activated().connect(&screen, [&] { activations++; });
     auto wanted = [&] {
@@ -257,7 +252,9 @@ UNIT_TEST(ListPanel, ShortcutOverride) {
         for (InputAction action : {INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_PRESS, INPUT_ACTION_OPEN_QUESTS}) {
             shortcut.setActions({action});
             activations = 0;
-            screen.press(action, true); // Held, so that the list stays as it is.
+            if (screen.list.count() > 0)
+                screen.list.setCurrentIndex(0);
+            screen.press(action);
             if (activations == 0)
                 result.push_back(action);
         }
@@ -274,7 +271,8 @@ UNIT_TEST(ListPanel, ShortcutOverride) {
     screen.list.setCount(0);
     EXPECT_EQ(wanted(), std::vector<InputAction>());
     screen.list.setCount(4);
-    screen.list.setVisible(false); // Gives up the focus.
-    screen.list.setVisible(true);
+    Widget other;
+    screen.gui.root().addPage(&other);
+    other.setFocus();
     EXPECT_EQ(wanted(), std::vector<InputAction>());
 }

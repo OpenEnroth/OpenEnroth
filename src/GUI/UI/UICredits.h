@@ -27,7 +27,7 @@ class GUICredits : public GUIWindow {
     virtual void escape() override;
 
     /**
-     * @return                          Signal for the end of the text, emitted where the frame runs deferred calls.
+     * @return                          Signal for the end of the text.
      */
     [[nodiscard]] SignalView<> finished() {
         return _finished.view();
@@ -46,6 +46,6 @@ class GUICredits : public GUIWindow {
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
     std::unique_ptr<CreditsText> _text;
     GuiTimer _scrollTimer;
-    Signal<> _finished{this, SIGNAL_DELIVERY_DEFERRED};
+    Signal<> _finished{this};
     Signal<> _closeRequested{this};
 };

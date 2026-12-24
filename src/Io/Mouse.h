@@ -25,6 +25,11 @@ class Mouse {
     [[nodiscard]] Pointi position() const;
 
     /**
+     * @return                          `position()` in window pixels.
+     */
+    [[nodiscard]] Pointi pixel() const;
+
+    /**
      * @param pixel                     Where a mouse event says the mouse is, in window pixels.
      */
     void setPixel(Pointi pixel) {
@@ -40,14 +45,6 @@ class Mouse {
     void Initialize();
     void DrawCursor();
     void DrawPickedItem();
-
-    /**
-     * Gives a left press at the mouse position to the interface, see `gui()`, unless a movie plays
-     * or the right button holds a popup or a message scroll.
-     *
-     * @param isDoubleClick             Whether the press is the second click of a double click.
-     */
-    void UI_OnMouseLeftClick(bool isDoubleClick);
 
 
     int field_8 = 0;

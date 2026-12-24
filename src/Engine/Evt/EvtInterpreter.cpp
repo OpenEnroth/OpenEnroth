@@ -40,7 +40,6 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Library/Logger/Logger.h"
-#include "Library/Signals/DeferredCalls.h"
 
 /**
  * @offset 0x4465DF
@@ -262,7 +261,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     houseDialogueGoBackToTop();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse = nullptr;
-                    deferredCalls().clearInput();
                     current_screen_type = SCREEN_GAME;
                     pDialogueWindow = nullptr;
                 }

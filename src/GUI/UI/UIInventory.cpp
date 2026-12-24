@@ -14,11 +14,8 @@
 
 #include "Io/Mouse.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 static void closeCastWindow() {
     back_to_game();
-    deferredCalls().clearInput();
     if (enchantingActiveCharacter != -1) {
         pParty->setActiveCharacterIndex(enchantingActiveCharacter);
         pParty->switchToNextActiveCharacter();
@@ -55,6 +52,7 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     columnBottom();
 
     _escapeTimer.timeout().connect(this, [this] { escape(); });
+    updateWidgets();
 }
 
 GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() {
@@ -77,7 +75,6 @@ void GUIWindow_Inventory_CastSpell::pickItem(InventoryEntry item) {
     spellInfo()->targetInventoryIndex = item.index();
     ptr_50C9A4_ItemToEnchant = item.get();
     IsEnchantingInProgress = false;
-    deferredCalls().clearInput();
     mouse->SetCursorImage("MICON1");
     escapeAfter(Duration::fromRealtimeSeconds(2));
 }

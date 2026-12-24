@@ -1,12 +1,19 @@
 #pragma once
 
+#include <functional>
+
 #include "Core/Time/Duration.h"
 
 #include "Library/Signals/Signal.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 /**
- * Timer of the widget toolkit, as `QTimer`. The started timers are run once a frame, see `runTimers()`, and a timer
+ * How long a button or an arrow shows pressed after a click, as with `QAbstractButton::animateClick()`.
+ */
+inline constexpr Duration PRESSED_LOOK_TIME = Duration::fromRealtimeMilliseconds(100);
+
+/**
+ * Timer of the widget toolkit, as `QTimer`. The started timers are run once a frame, see `Gui::runTimers()`, and a timer
  * that is due then emits `timeout()` once, however many of its intervals passed.
  */
 class GuiTimer : public SignalEndpoint {
@@ -36,17 +43,25 @@ class GuiTimer : public SignalEndpoint {
     void stop();
 
     /**
-     * @return                          Signal emitted at once for each timeout.
+     * @return                          Whether the timer is started and has a timeout to come.
+     */
+    [[nodiscard]] bool isActive() const {
+        return _active;
+    }
+
+    /**
+     * @return                          Signal emitted for each timeout.
      */
     [[nodiscard]] SignalView<> timeout() {
         return _timeout.view();
     }
 
     /**
-     * Emits the timeouts of the started timers that are due. The interface runs it once a frame, where it runs the
-     * frame's input, see `processGuiEvents()`.
+     * Emits the timeouts of the started timers that are due.
+     *
+     * @param run                       Called with each timeout, to emit it.
      */
-    static void runTimers();
+    static void runTimers(const std::function<void(const std::function<void()> &timeout)> &run);
 
  private:
     Duration _interval;

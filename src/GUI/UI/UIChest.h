@@ -42,11 +42,6 @@ class GUIWindow_Chest : public GameScreenOverlay {
     }
 
  private:
-    /**
-     * Defers taking the first item, or all of them while the take-all key is held.
-     */
-    void takeItem();
-
     int _chestId = 0;
     std::shared_ptr<GraphicsImage> _chestArt;
     InventoryGrid _items;

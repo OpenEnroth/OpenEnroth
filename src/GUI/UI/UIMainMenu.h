@@ -38,8 +38,7 @@ class GUIWindow_MainMenu : public GUIWindow {
     }
 
     /**
-     * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
-     *                                  Whoever opens the menu does the loading.
+     * @return                          Signal of the quick load key. Whoever opens the menu does the loading.
      */
     [[nodiscard]] SignalView<> quickLoadRequested() {
         return _quickLoadRequested.view();
@@ -55,6 +54,6 @@ class GUIWindow_MainMenu : public GUIWindow {
     Button _loadGame;
     Button _credits;
     Button _exit;
-    Shortcut _quickLoad{layer()};
-    Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
+    Shortcut _quickLoad{&page()};
+    Signal<> _quickLoadRequested{this};
 };

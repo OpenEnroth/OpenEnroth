@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "WheelNotches.h"
 #include "Widget.h"
 
 /**
@@ -58,13 +59,20 @@ class Panel : public Widget {
         return false;
     }
 
+    /**
+     * @param child                     One of `children()`.
+     * @return                          Whether the child isn't drawn because another one covers it.
+     */
+    [[nodiscard]] virtual bool coversChild(const Widget *child) const {
+        return false;
+    }
+
     virtual void paint() override;
-    virtual void placed() override;
-    virtual void unplaced() override;
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
-    virtual bool wheelEvent(const WidgetWheelEvent &event) override;
 
  protected:
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+
     /**
      * Draws what's under the children.
      */
@@ -93,4 +101,5 @@ class Panel : public Widget {
     bool _backgroundTransparentForMouseEvents = false;
     std::function<void()> _wheelAway;
     std::function<void()> _wheelToward;
+    WheelNotches _wheelNotches;
 };

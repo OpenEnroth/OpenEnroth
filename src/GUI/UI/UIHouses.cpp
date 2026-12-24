@@ -17,7 +17,6 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Party.h"
@@ -47,6 +46,8 @@
 #include "GUI/UI/Houses/MercenaryGuild.h"
 #include "GUI/UI/Houses/TownHall.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -54,8 +55,6 @@
 #include "Media/MediaPlayer.h"
 
 #include "Utility/Math/TrigLut.h"
-
-#include "Library/Signals/DeferredCalls.h"
 
 std::shared_ptr<GraphicsImage> _591428_endcap;
 
@@ -303,10 +302,9 @@ static void showGameOverWindow() {
 
 bool enterHouse(HouseId uHouseID) {
     engine->_statusBar->clearAll();
-    deferredCalls().clearInput();
 
     if (uHouseID == HOUSE_THRONEROOM_WIN_GOOD || uHouseID == HOUSE_THRONEROOM_WIN_EVIL) {
-        postCommand(&showGameOverWindow, DEFERRED_CALL_INPUT);
+        showGameOverWindow();
         return false;
     }
 
@@ -521,7 +519,7 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
 static void pickHouseSpeaker(int npc) {
     currentHouseNpc = npc;
     if (houseNpcs[npc].type == HOUSE_TRANSITION) {
-        pDialogueWindow = std::make_unique<GUIWindow_HouseTransition>(houseNpcs[npc].label);
+        pDialogueWindow = std::make_unique<GUIWindow_HouseTransition>(window_SpeakInHouse.get(), houseNpcs[npc].label);
     } else {
         window_SpeakInHouse->setCurrentDialogue(DIALOGUE_MAIN);
         window_SpeakInHouse->openDialogue();
@@ -545,7 +543,6 @@ void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
 }
 
 bool houseDialogueGoBack() {
-    deferredCalls().clearInput();
     current_npc_text.clear();
     pParty->placeHeldItemInInventoryOrDrop();
 
@@ -563,7 +560,10 @@ bool houseDialogueGoBack() {
         currentHouseNpc = -1;
         window_SpeakInHouse->updateDialogueOnEscape();
         if (pDialogueWindow) { // Renting a room goes back in the middle of picking a topic, which still uses the window.
-            pDialogueWindow->defer([] { pDialogueWindow = nullptr; }, DEFERRED_CALL_INPUT);
+            gui().post([dialogue = pDialogueWindow.get()] {
+                if (pDialogueWindow.get() == dialogue)
+                    pDialogueWindow = nullptr;
+            });
         }
 
         if (houseNpcs.size() == 1)
@@ -608,13 +608,11 @@ static void confirmHouseTransition() {
     }
     engine->_pendingTransition = destination;
     houseDialogueGoBack();
-    GUIWindow_House *house = window_SpeakInHouse.get();
-    house->defer([house] { house->escape(); }, DEFERRED_CALL_INPUT); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
+    window_SpeakInHouse->escape(); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
 }
 
 static void goBackInHouse() {
     back_to_game();
-    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (uGameState == GAME_STATE_CHANGE_LOCATION) {
         houseDialogueGoBackToTop();
@@ -775,13 +773,13 @@ void GUIWindow_House::setCurrentDialogue(DialogueId dialogue) {
 
 GUIWindow_HouseDialogue &GUIWindow_House::openDialogue() {
     if (!_dialogue) {
-        auto dialogue = std::make_unique<GUIWindow_HouseDialogue>();
+        auto dialogue = std::make_unique<GUIWindow_HouseDialogue>(this);
         _dialogue = dialogue.get();
         pDialogueWindow = std::move(dialogue);
         _dialogue->options().topicClicked().connect(this, [this](DialogueId topic) {
             assert(currentHouseNpc != -1);
             if (!topicText(topic))
-                return; // Another character became active since the click.
+                return; // Another character became active since the last frame.
             if (isProprietorPicked()) {
                 selectProprietorDialogueOption(topic);
             } else {
@@ -1058,7 +1056,6 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     }
 
     _exit.setId("House_Exit");
-    _exit.mousePressed().connect(this, [this] { keyboardInputHandler->EndTextInput(this); }); // The click comes after the frame's keys.
     _exit.clicked().connect(this, [this] { escape(); });
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
@@ -1141,13 +1138,6 @@ void GUIWindow_House::goBack() {
     goBackInHouse(); // Can destroy this window.
 }
 
-void GUIWindow_House::leavePage() {
-    defer([this, page = _currentDialogue] {
-        if (_currentDialogue == page)
-            goBack();
-    }, DEFERRED_CALL_NEXT_FRAME); // TODO(captainurist): go back at once, a frame earlier.
-}
-
 GUIWindow_House::~GUIWindow_House() {
     keyboardInputHandler->EndTextInput(this); // Banks and town halls ask for a gold amount.
     engine->_statusBar->clearForced(); // The prompt the last frame set would show on the next one.
@@ -1160,9 +1150,10 @@ GUIWindow_House::~GUIWindow_House() {
     }
 }
 
-GUIWindow_HouseDialogue::GUIWindow_HouseDialogue() : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
-    layer()->setPartOfLayerBelow(true);
-    columnBody().addChild(&_options, {0, 0});
+GUIWindow_HouseDialogue::GUIWindow_HouseDialogue(GUIWindow_House *house) :
+    GUIWindow(WINDOW_DIALOGUE, {0, 0}, render->GetRenderDimensions()) {
+    house->columnBody().addChild(&_options, {0, 0});
+    _options.followMouse();
 }
 
 GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
@@ -1189,8 +1180,8 @@ void GUIWindow_HouseDialogue::clearTopics() {
     _options.setOptions({}, {});
 }
 
-GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
-    layer()->setPartOfLayerBelow(true);
+GUIWindow_HouseTransition::GUIWindow_HouseTransition(GUIWindow_House *house, std::string_view hint) :
+    GUIWindow(WINDOW_DIALOGUE, {0, 0}, render->GetRenderDimensions()) {
     _no.setId("HouseTransition_No");
     _no.clicked().connect(this, [this] { escape(); });
     _no.setAction(INPUT_ACTION_TRANSITION_NO);
@@ -1204,13 +1195,13 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : Ga
     _yes.setHint(std::string(hint));
     _yes.setSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    columnBottom().addChild(&_yes, {8, 93});
-    columnBottom().addChild(&_no, {88, 93});
+    house->columnBottom().addChild(&_yes, {8, 93});
+    house->columnBottom().addChild(&_no, {88, 93});
 
     _portrait.clicked().connect(this, [] { confirmHouseTransition(); });
     _portrait.setHint(std::string(hint));
     _portrait.setSize({63, 73});
-    columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});
+    house->columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});
 }
 
 GUIWindow_HouseTransition::~GUIWindow_HouseTransition() = default;

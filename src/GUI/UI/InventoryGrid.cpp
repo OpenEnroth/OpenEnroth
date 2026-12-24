@@ -14,8 +14,6 @@
 
 #include "Io/Mouse.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 InventoryGrid::InventoryGrid() = default;
 InventoryGrid::~InventoryGrid() = default;
 
@@ -56,10 +54,9 @@ void InventoryGrid::paint() {
     }
 }
 
-bool InventoryGrid::mousePressEvent(const WidgetMouseEvent &event) {
-    if (event.button != BUTTON_LEFT)
+bool InventoryGrid::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_LEFT)
         return false;
-    deferredCalls().clearInput();
     _clicked.emit();
     return true;
 }

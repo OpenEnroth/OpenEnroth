@@ -71,8 +71,7 @@ class InventoryGrid : public Widget {
     [[nodiscard]] Pointi mousePoint() const;
 
     /**
-     * @return                          Signal for each press of the left mouse button on the widget, emitted where the
-     *                                  frame runs deferred calls.
+     * @return                          Signal for each press of the left mouse button on the widget.
      */
     [[nodiscard]] SignalView<> clicked() {
         return _clicked.view();
@@ -84,12 +83,12 @@ class InventoryGrid : public Widget {
     [[nodiscard]] virtual Recti hitRect() const override;
 
     virtual void paint() override;
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
 
  private:
     std::function<std::vector<InventoryEntry>()> _entries;
     Sizei _gridSize;
     Pointi _gridOrigin;
     InventoryGridLook _look = INVENTORY_GRID_PLAIN;
-    Signal<> _clicked{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
+    Signal<> _clicked{this};
 };

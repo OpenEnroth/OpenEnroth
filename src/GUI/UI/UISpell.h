@@ -1,8 +1,5 @@
 #pragma once
 
-#include <array>
-#include <string>
-
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGameScreen.h"
 
@@ -29,16 +26,31 @@ class TargetedSpellUI : public GameScreenOverlay {
      */
     virtual void escape() override;
 
+    /**
+     * Called when a character's portrait is clicked or their key is pressed.
+     *
+     * @param index                     Index of the character.
+     * @return                          Whether the character is the target. The call destroys this window then.
+     */
+    virtual bool characterClicked(int index) {
+        return false;
+    }
+
+    /**
+     * Called when a hireling's portrait is clicked or their key is pressed.
+     *
+     * @param slot                      0 or 1, counted from the hireling scroll position.
+     * @return                          Whether the window waits for a hireling. The call can destroy it then.
+     */
+    virtual bool hirelingClicked(int slot) {
+        return false;
+    }
+
     CastSpellInfo *spellInfo() const {
         return _spellInfo;
     }
 
  protected:
-    /**
-     * Puts a button over each character's portrait that makes the character the target.
-     */
-    void targetCharacters();
-
     /**
      * Puts a button over the 3D view that makes what is under the mouse the target.
      *
@@ -47,26 +59,23 @@ class TargetedSpellUI : public GameScreenOverlay {
      */
     void targetView(void (*pickTarget)());
 
-    /**
-     * Puts buttons over the hirelings' portraits that make the hireling the target.
-     */
-    void targetHirelings();
-
  private:
     CastSpellInfo *_spellInfo = nullptr;
-    std::array<OvalButton, 4> _characters;
     Button _view;
-    std::array<Button, 2> _hirelings;
 };
 
 class TargetedSpellUI_Hirelings : public TargetedSpellUI {
  public:
     explicit TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo);
+
+    virtual bool hirelingClicked(int slot) override;
 };
 
 class TargetedSpellUI_Character : public TargetedSpellUI {
  public:
     explicit TargetedSpellUI_Character(CastSpellInfo *spellInfo);
+
+    virtual bool characterClicked(int index) override;
 };
 
 class TargetedSpellUI_Actor : public TargetedSpellUI {
@@ -77,6 +86,8 @@ class TargetedSpellUI_Actor : public TargetedSpellUI {
 class TargetedSpellUI_ActorOrCharacter : public TargetedSpellUI {
  public:
     explicit TargetedSpellUI_ActorOrCharacter(CastSpellInfo *spellInfo);
+
+    virtual bool characterClicked(int index) override;
 };
 
 class TargetedSpellUI_Telekinesis : public TargetedSpellUI {

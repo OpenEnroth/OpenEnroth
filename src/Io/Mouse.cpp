@@ -25,6 +25,10 @@ Pointi Io::Mouse::position() const {
     return _mouseLook == MouseLookState::Enabled ? pViewport.center() : inputUiTransform().toUnits(_pixel);
 }
 
+Pointi Io::Mouse::pixel() const {
+    return _mouseLook == MouseLookState::Enabled ? inputUiTransform().toPixel(pViewport.center()) : _pixel;
+}
+
 void Io::Mouse::SetCursorBitmapFromItemID(ItemId uItemID) {
     SetCursorImage(pItemTable->items[uItemID].iconName);
 }
@@ -185,13 +189,6 @@ void Io::Mouse::DrawPickedItem() {
     } else {
         render->DrawQuad2D(pTexture, drawPos);
     }
-}
-
-void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
-    if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton() || pGUIWindow_ScrollWindow)
-        return;
-
-    gui().mousePress(BUTTON_LEFT, position(), isDoubleClick);
 }
 
 void Io::Mouse::SetMouseLook(MouseLookState look) {

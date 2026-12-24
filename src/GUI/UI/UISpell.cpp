@@ -31,8 +31,6 @@
 #include "UIStatusBar.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 static void pickActor() {
     Pid pid = engine->PickMouseForTargeting().pid;
     if (pid.type() == OBJECT_Actor) {
@@ -42,7 +40,6 @@ static void pickActor() {
 }
 
 static void pickTelekinesisTarget() {
-    deferredCalls().clearInput();
     Pid pid = engine->PickMouseForTargeting().pid;
     ObjectType type = pid.type();
     int id = pid.id();
@@ -68,8 +65,7 @@ static void pickTelekinesisTarget() {
     }
 }
 
-static void pickCharacter(int index) {
-    deferredCalls().clearInput();
+static bool pickCharacter(int index) {
     if (IsEnchantingInProgress) {
         // Change character while enchanting is active
         // TODO(Nik-RE-dev): need separate handler
@@ -78,6 +74,7 @@ static void pickCharacter(int index) {
         spellTargetPicked(Pid(), index);
         closeTargetedSpellWindow();
     }
+    return true;
 }
 
 static void pickHireling(int slot) {
@@ -87,7 +84,6 @@ static void pickHireling(int slot) {
     if (flatHirelingId >= buf.Size())
         return; // Can't cast sacrifice on an empty slot.
 
-    deferredCalls().clearInput();
     spellTargetPicked(Pid(), slot);
     closeTargetedSpellWindow();
 }
@@ -103,25 +99,29 @@ TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo
 
 void TargetedSpellUI::escape() {
     auto windows = std::ranges::subrange(std::next(std::ranges::find(lWindowList, this)), lWindowList.end());
-    GUIWindow *below = *std::ranges::find_if(windows, &GUIWindow::layer);
+    GUIWindow *below = *std::ranges::find_if(windows, &GUIWindow::hasPage);
     if (below != pPrimaryWindow.get()) {
         below->escape();
         return;
     }
 
     back_to_game();
-    deferredCalls().clearInput();
     closeTargetedSpellWindow(); // Destroys this window.
 }
 
 TargetedSpellUI_Hirelings::TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_INACTIVE, HIRELINGS_SCROLLABLE) {
-    targetHirelings();
+    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_INACTIVE, HIRELINGS_ACTIVE) {}
+
+bool TargetedSpellUI_Hirelings::hirelingClicked(int slot) {
+    pickHireling(slot);
+    return true;
 }
 
 TargetedSpellUI_Character::TargetedSpellUI_Character(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
-    targetCharacters();
+    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_ACTIVE) {}
+
+bool TargetedSpellUI_Character::characterClicked(int index) {
+    return pickCharacter(index);
 }
 
 TargetedSpellUI_Actor::TargetedSpellUI_Actor(CastSpellInfo *spellInfo)
@@ -130,9 +130,12 @@ TargetedSpellUI_Actor::TargetedSpellUI_Actor(CastSpellInfo *spellInfo)
 }
 
 TargetedSpellUI_ActorOrCharacter::TargetedSpellUI_ActorOrCharacter(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
-    targetCharacters();
+    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_ACTIVE) {
     targetView(&pickActor);
+}
+
+bool TargetedSpellUI_ActorOrCharacter::characterClicked(int index) {
+    return pickCharacter(index);
 }
 
 TargetedSpellUI_Telekinesis::TargetedSpellUI_Telekinesis(CastSpellInfo *spellInfo)
@@ -140,38 +143,8 @@ TargetedSpellUI_Telekinesis::TargetedSpellUI_Telekinesis(CastSpellInfo *spellInf
     targetView(&pickTelekinesisTarget);
 }
 
-void TargetedSpellUI::targetCharacters() {
-    // TODO(pskelton): why is position / size different to normal character buttons. These are 72 by 72 circles
-    // where the game portraits are 64 by 82 ovals, and their centers sit 18, 16, 16 and 11 pixels right of the
-    // portrait's left edge, where the game buttons hold a constant 27 to 28. That offset should be the same for
-    // all four.
-    static constexpr std::array<int, 4> lefts = {16, 129, 244, 354};
-    static constexpr std::array<InputAction, 4> actions = {INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2,
-                                                           INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
-    for (int i = 0; i < _characters.size(); i++) {
-        OvalButton &button = _characters[i];
-        button.setId(fmt::format("CastSpell_Character{}", i + 1));
-        button.clicked().connect(this, [i] { pickCharacter(i); });
-        button.setAction(actions[i]);
-        button.setSize({71, 71});
-        band().addChild(&button, {lefts[i], 34});
-    }
-}
-
 void TargetedSpellUI::targetView(void (*pickTarget)()) {
     _view.setId("CastSpell_View");
     _view.clicked().connect(this, pickTarget);
     world().addChild(&_view, 0, 0);
-}
-
-void TargetedSpellUI::targetHirelings() {
-    static constexpr std::array<InputAction, 2> actions = {INPUT_ACTION_SELECT_NPC_1, INPUT_ACTION_SELECT_NPC_2};
-    for (int i = 0; i < _hirelings.size(); i++) {
-        Button &hireling = _hirelings[i];
-        hireling.setId(fmt::format("CastSpell_Hireling{}", i + 1));
-        hireling.clicked().connect(this, [i] { pickHireling(i); });
-        hireling.setAction(actions[i]);
-        hireling.setSize({64, 74});
-        info().addChild(&hireling, {23 + 70 * i, 19});
-    }
 }

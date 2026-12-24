@@ -5,12 +5,12 @@
 #include <vector>
 #include <tuple>
 #include <string>
+#include <utility>
 
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/UI/UIPopup.h"
 
-#include "Engine/Commands.h"
 #include "Engine/Engine.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -27,9 +27,7 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Widget.h"
 
-#include "Io/AutoRepeat.h"
 #include "Io/InputEnums.h"
 #include "Io/KeyboardController.h"
 #include "Io/KeyboardInputHandler.h"
@@ -169,23 +167,19 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-bool GameWindowHandler::event(const PlatformEvent *event) {
-    layOutGui();
-    return PlatformEventFilter::event(event);
-}
-
-void GameWindowHandler::OnMouseLeftClick(bool isDoubleClick) {
+void GameWindowHandler::OnMouseLeftClick(const PlatformMouseEvent *event) {
     if (!pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
         pMediaPlayer->StopMovie();
 
-    mouse->UI_OnMouseLeftClick(isDoubleClick);
+    if (current_screen_type != SCREEN_VIDEO && !isHoldingMouseRightButton() && !pGUIWindow_ScrollWindow)
+        gui().event(event);
 }
 
-void GameWindowHandler::OnMouseRightClick() {
+void GameWindowHandler::OnMouseRightClick(const PlatformMouseEvent *event) {
     Pointi position = mouse->position();
-    gui().mousePress(BUTTON_RIGHT, position);
-    if (!gui().takesInput())
-        return;
+    gui().event(event);
+    if (!activeWindow())
+        return; // The menu that was open is about to close.
     if (pArcomageGame->isInProgress())
         return; // The house's movie and the popups wait under Arcomage.
 
@@ -213,24 +207,6 @@ void GameWindowHandler::OnMouseRightClick() {
     gameTimer->setPaused(true);
     holdingMouseRightButton = true;
 }
-
-void GameWindowHandler::OnMouseLeftUp() {
-    gui().mouseRelease(BUTTON_LEFT, mouse->position());
-    if (!isHoldingMouseRightButton())
-        back_to_game();
-}
-
-void GameWindowHandler::OnMouseRightUp() {
-    gui().mouseRelease(BUTTON_RIGHT, mouse->position());
-    back_to_game();
-}
-
-void GameWindowHandler::OnMouseMove(Pointi relative, PlatformMouseButtons buttons) {
-    if (!pArcomageGame->isInProgress())
-        mouse->DoMouseLook(relative);
-    gui().mouseMove(mouse->position(), buttons);
-}
-
 
 extern InputAction currently_selected_action_for_binding;
 
@@ -332,52 +308,60 @@ void GameWindowHandler::OnToggleWindowMode() {
     render->Reinitialize();
 }
 
-void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
+/**
+ * @return                              Whether a game runs. The main menu, party creation, Arcomage and the final
+ *                                      certificate have trees of their own.
+ */
+static bool isGameScreenActive() {
+    GUIWindow *base = baseWindow();
+    return base && base == gameScreen();
+}
+
+bool GameWindowHandler::handleKeyPress(const PlatformKeyEvent *event) {
     if (!keyboardInputHandler || !keyboardActionMapping)
-        return;
+        return true;
 
-    bool waitsForBinding = currently_selected_action_for_binding != INPUT_ACTION_INVALID;
-    bool textInput = keyboardInputHandler->ProcessTextInput(key, -1);
-    char text = PlatformKeyToChar(key, mods);
-    if (text != 0)
+    bool textInput = keyboardInputHandler->ProcessTextInput(event->key, -1);
+    if (char text = PlatformKeyToChar(event->key, event->mods))
         keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, text);
-    if (!isAutoRepeat && handleCommandKey(key))
-        return;
-    if (waitsForBinding)
-        return; // The key options took the key as the binding they waited for.
+    if (event->isAutoRepeat || handleCommandKey(event->key) || textInput)
+        return true;
 
-    if (!isAutoRepeat && !pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
+    if (!pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
         pMediaPlayer->StopMovie();
-    if (!isAutoRepeat && !textInput)
-        handleInventoryKey(key);
-    if (gui().keyPress({.key = key, .text = text, .isAutoRepeat = isAutoRepeat, .isTextInput = textInput}))
-        return;
-    if (isAutoRepeat)
-        return;
+    if (current_screen_type == SCREEN_VIDEO)
+        return true;
+    if (gui().event(event))
+        return true;
 
-    if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
+    if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, event->key)) {
         engine->toggleOverlays();
-    } else if (!textInput) {
-        handleQuickSaveKeys(key);
+    } else {
+        handleQuickSaveKeys(event->key);
+    }
+    return false;
+}
+
+void GameWindowHandler::updateGamepadKey(PlatformKey key, bool isDown) {
+    if (isDown == _heldGamepadKeys.contains(key))
+        return;
+    PlatformKeyEvent event;
+    event.type = isDown ? EVENT_KEY_PRESS : EVENT_KEY_RELEASE;
+    event.window = window;
+    event.key = key;
+    if (isDown) {
+        _heldGamepadKeys.insert(key);
+        handleKeyPress(&event);
+    } else {
+        _heldGamepadKeys.erase(key);
+        gui().event(&event);
     }
 }
 
-void GameWindowHandler::startRepeating(PlatformKey key, PlatformModifiers mods) {
-    WidgetKeyEvent event = {.key = key, .text = PlatformKeyToChar(key, mods), .isAutoRepeat = true};
-    _repeatTimers[key] = std::make_unique<GuiTimer>();
-    GuiTimer *timer = _repeatTimers[key].get();
-    timer->timeout().connect(timer, [this, event, timer] {
-        if (!component<KeyboardController>()->isKeyDownThisFrame(event.key)) {
-            timer->stop();
-        } else if (!keyboardInputHandler->isTextInputActive()) {
-            gui().repeatHeldKey(event);
-        }
-    });
-    timer->start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
-}
-
-void GameWindowHandler::handleKeyRelease(PlatformKey key) {
-    (void) key;
+PlatformMouseEvent GameWindowHandler::atCursor(const PlatformMouseEvent *event) const {
+    PlatformMouseEvent result = *event;
+    result.pos = mouse->pixel();
+    return result;
 }
 
 bool GameWindowHandler::handleCommandKey(PlatformKey key) {
@@ -392,23 +376,6 @@ bool GameWindowHandler::handleCommandKey(PlatformKey key) {
         return false;
     }
     return true;
-}
-
-/**
- * @return                              Whether a game runs. The main menu, party creation, Arcomage and the final
- *                                      certificate have trees of their own.
- */
-static bool isGameScreenActive() {
-    GUIWindow *base = baseWindow();
-    return base && base == gameScreen();
-}
-
-void GameWindowHandler::handleInventoryKey(PlatformKey key) {
-    if (!isGameScreenActive() || current_screen_type != SCREEN_GAME || gameTimer->isPaused())
-        return;
-    if (!keyboardActionMapping->isBound(INPUT_ACTION_OPEN_INVENTORY, key))
-        return;
-    postCommand([] { postCommand(openInventory, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); }, {}); // After the quick spell, whose key is polled later in the frame.
 }
 
 static void quickSave() {
@@ -426,57 +393,59 @@ void GameWindowHandler::handleQuickSaveKeys(PlatformKey key) {
 
     if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key)) {
         if (current_screen_type == SCREEN_GAME)
-            postCommand(quickSave, DEFERRED_CALL_INPUT);
+            quickSave();
     } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, key)) {
-        postCommand(quickLoadGame, DEFERRED_CALL_INPUT);
+        quickLoadGame();
     }
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
-    if (!event->isAutoRepeat)
-        startRepeating(event->key, event->mods);
+    bool taken = handleKeyPress(event);
+    if (event->isAutoRepeat || !keyboardInputHandler)
+        return false;
+
+    keyboardInputHandler->setTakenByInterface(event->key, taken);
+    if (!taken && gameScreen() && gameScreen()->page().isLive())
+        keyboardInputHandler->pressKey(event->key);
     return false;
 }
 
 bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
-    handleKeyRelease(event->key);
+    gui().event(event);
     return false;
 }
 
 bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
     mouse->setPixel(event->pos);
-    OnMouseMove(event->rel, event->buttons);
+    if (!pArcomageGame->isInProgress())
+        mouse->DoMouseLook(event->rel);
+    PlatformMouseEvent move = atCursor(event);
+    gui().event(&move);
     return false;
 }
 
 bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
     mouse->setPixel(event->pos);
+    PlatformMouseEvent press = atCursor(event);
     if (event->button == BUTTON_LEFT) {
-        OnMouseLeftClick(event->isDoubleClick);
+        OnMouseLeftClick(&press);
     } else if (event->button == BUTTON_RIGHT) {
-        OnMouseRightClick();
+        OnMouseRightClick(&press);
     }
     return false;
 }
 
 bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
     mouse->setPixel(event->pos);
-    if (event->button == BUTTON_LEFT) {
-        OnMouseLeftUp();
-    } else if (event->button == BUTTON_RIGHT) {
-        OnMouseRightUp();
-    }
+    PlatformMouseEvent release = atCursor(event);
+    gui().event(&release);
+    if (event->button == BUTTON_RIGHT || (event->button == BUTTON_LEFT && !isHoldingMouseRightButton()))
+        back_to_game();
     return false;
 }
 
 bool GameWindowHandler::wheelEvent(const PlatformWheelEvent *event) {
-    _wheelDelta += event->angleDelta.y;
-    int notches = _wheelDelta / WHEEL_NOTCH;
-    _wheelDelta -= notches * WHEEL_NOTCH;
-    if (notches == 0 || !mouse)
-        return false;
-    gui().wheel({.position = mouse->position(), .notches = notches});
+    gui().event(event);
     return false;
 }
 
@@ -515,6 +484,8 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
         OnDeactivated();
+        gui().event(event);
+        _heldGamepadKeys.clear();
     }
     return false;
 }
@@ -541,40 +512,39 @@ bool GameWindowHandler::gamepadConnectionEvent(const PlatformGamepadEvent *event
 }
 
 bool GameWindowHandler::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyPress(event->key, 0, false);
+    updateGamepadKey(event->key, true);
     return false;
 }
 
 bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyRelease(event->key);
+    updateGamepadKey(event->key, false);
     return false;
 }
 
+/**
+ * @param axis                          Axis of a gamepad.
+ * @return                              Key for the axis' negative half, or `KEY_NONE` if it has only one half.
+ */
+static PlatformKey negativeAxisKey(PlatformKey axis) {
+    switch (axis) {
+    case PlatformKey::KEY_GAMEPAD_LEFTSTICK_RIGHT:
+        return PlatformKey::KEY_GAMEPAD_LEFTSTICK_LEFT;
+    case PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT:
+        return PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT;
+    case PlatformKey::KEY_GAMEPAD_LEFTSTICK_DOWN:
+        return PlatformKey::KEY_GAMEPAD_LEFTSTICK_UP;
+    case PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN:
+        return PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP;
+    default:
+        return PlatformKey::KEY_NONE;
+    }
+}
+
 bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
-    PlatformKey key = event->axis;
-    float value = event->value;
-
     // TODO(captainurist): this is temporary, we need separate axis enum and proper axis handling
-    if (value < 0) {
-        if (key == PlatformKey::KEY_GAMEPAD_LEFTSTICK_RIGHT) {
-            key = PlatformKey::KEY_GAMEPAD_LEFTSTICK_LEFT;
-        } else if (key == PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT) {
-            key = PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT;
-        } else if (key == PlatformKey::KEY_GAMEPAD_LEFTSTICK_DOWN) {
-            key = PlatformKey::KEY_GAMEPAD_LEFTSTICK_UP;
-        } else if (key == PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN) {
-            key = PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP;
-        }
-
-        value = -value;
-    }
-
     // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
-    if (value >= 0.5) {
-        handleKeyPress(key, 0, false);
-    } else {
-        handleKeyRelease(key);
-    }
-
+    updateGamepadKey(event->axis, event->value >= 0.5);
+    if (PlatformKey key = negativeAxisKey(event->axis); key != PlatformKey::KEY_NONE)
+        updateGamepadKey(key, event->value <= -0.5);
     return false;
 }

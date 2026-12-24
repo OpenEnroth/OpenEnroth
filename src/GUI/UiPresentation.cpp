@@ -9,9 +9,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Layer.h"
-
-#include "Io/Mouse.h"
 
 static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
@@ -25,22 +22,19 @@ Gui &gui() {
 
 static UiTransform guiUiTransform() {
     Sizei size = render->GetPresentDimensions();
-    if (!gui().baseLayer()->scalesInWholeSteps())
+    if (!baseWindow()->scalesInWholeSteps())
         return screenUiTransform(size);
     return engine->config->graphics.NewUi.value() ? integerUiTransform(size) : extendedLegacyUiTransform(size);
 }
 
-void updateUiPresentation() {
-    if (!gui().baseLayer()) {
-        if (gui().laidOutLayer())
-            gui().unplace();
+static void updateUiPresentation() {
+    if (!baseWindow()) {
         updateFullScreenUiPresentation();
         return;
     }
 
-    gui().updateWidgets();
-    layOutGui();
-    gui().updateHover(mouse->position()); // Widgets also start and stop taking the mouse without a layout.
+    gui().startFrame();
+    gui().layoutIfDirty(guiUiTransform());
     render->setUiTransform(gui().uiTransform());
 }
 
@@ -64,16 +58,6 @@ void presentFrame(const std::function<void()> &drawUnder, const std::function<vo
     render->Present();
 }
 
-void layOutGui() {
-    if (!gui().baseLayer())
-        return;
-    UiTransform transform = guiUiTransform();
-    if (!gui().needsLayout(transform))
-        return;
-    gui().layout(transform);
-    gui().updateHover(mouse->position());
-}
-
 const UiTransform &inputUiTransform() {
-    return gui().laidOutLayer() ? gui().uiTransform() : render->presentedUiTransform();
+    return baseWindow() && gui().isLaidOut() ? gui().uiTransform() : render->presentedUiTransform();
 }

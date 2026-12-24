@@ -27,7 +27,6 @@
 
 
 #include "Library/Geometry/Rect.h"
-#include "Library/Signals/DeferredCalls.h"
 
 struct TownPortalData {
     Vec3f pos;
@@ -181,7 +180,7 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
         pParty->pHirelings[casterId - pParty->pCharacters.size()].hasUsedAbility = 1;
     }
 
-    defer([this] { escape(); }, DEFERRED_CALL_INPUT);
+    escape(); // Destroys this window.
 }
 
 std::string GUIWindow_TownPortalBook::townHint(int townId) const {

@@ -10,6 +10,8 @@
 
 #include "Library/Platform/Interface/PlatformEnums.h"
 
+#include "Utility/IndexedArray.h"
+
 class GUIWindow;
 
 /**
@@ -43,7 +45,27 @@ class KeyboardInputHandler {
     bool IsSpellBackcycleToggled() const;
     bool IsCastOnClickToggled() const;
 
+    /**
+     * Moves the party while the keys for it are held, and repeats the held keys that repeat, see `pressKey()`.
+     */
     void GenerateInputActions();
+
+    /**
+     * Does what a key does in the world when it's pressed, like an attack. The keys that move the party act for as long
+     * as they're held, see `GenerateInputActions()`.
+     *
+     * @param key                       Key that was pressed.
+     */
+    void pressKey(PlatformKey key);
+
+    /**
+     * @param key                       Key that was pressed.
+     * @param taken                     Whether the interface took the press. If it did, the key does nothing in the
+     *                                  world until it's pressed again.
+     */
+    void setTakenByInterface(PlatformKey key, bool taken) {
+        _takenByInterface[key] = taken;
+    }
 
     inline PlatformKey LastPressedKey() const {
         return lastKeyPressed;
@@ -90,11 +112,13 @@ class KeyboardInputHandler {
      * @param result                    How the player ended it.
      */
     void finishTextInput(TextInputResult result);
-    void GenerateActions(bool isPaused);
+    void GenerateActions();
+    void processAction(InputAction action);
     void ProcessPausedAction(InputAction action);
     void ProcessGameplayAction(InputAction action);
 
     KeyboardController *controller = nullptr;
+    IndexedArray<bool, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _takenByInterface = {{}};
     std::shared_ptr<KeyboardActionMapping> actionMapping;
 
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;

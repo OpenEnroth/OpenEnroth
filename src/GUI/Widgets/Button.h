@@ -2,7 +2,6 @@
 
 #include <initializer_list>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 
@@ -11,8 +10,8 @@
 #include "Io/InputEnums.h"
 
 #include "Library/Signals/Signal.h"
-#include "Library/Signals/SignalEndpoint.h"
 
+#include "GuiTimer.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
@@ -20,18 +19,8 @@ class GraphicsImage;
 class GUIFont;
 
 /**
- * When a button clicks and who shows it pressed.
- */
-enum class ButtonPressMode {
-    BUTTON_PRESS_IMMEDIATE,     // Clicks at once and shows the pressed art from the next frame on.
-    BUTTON_PRESS_IF_ACCEPTED,   // Clicks at once, the handler shows the pressed art if it acts.
-    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art from the next frame on and clicks after its last frame.
-};
-using enum ButtonPressMode;
-
-/**
  * Button that clicks when it's pressed with the left mouse button or by its shortcut: it emits `clicked()`. It draws
- * its image, or instead of it the image of its state: shown pressed for some frames after a press, then checked. Over
+ * its image, or instead of it the image of its state: shown pressed for a moment after a press, then checked. Over
  * that it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
  */
 class Button : public Widget {
@@ -40,8 +29,7 @@ class Button : public Widget {
     virtual ~Button() override;
 
     /**
-     * @return                          Signal for each click, emitted where the frame runs the interface's input, see
-     *                                  `processGuiEvents()`. Its argument says whether the click was the second one of
+     * @return                          Signal for each click. Its argument says whether the click was the second one of
      *                                  a double click.
      */
     [[nodiscard]] SignalView<bool> clicked() {
@@ -49,30 +37,19 @@ class Button : public Widget {
     }
 
     /**
-     * @return                          Signal emitted at once when the left mouse button presses the button, before its
-     *                                  click. The shortcut and `press()` don't emit it.
+     * @return                          Signal emitted when the left mouse button presses the button, before its click.
+     *                                  The shortcut and `press()` don't emit it.
      */
     [[nodiscard]] SignalView<> mousePressed() {
         return _mousePressed.view();
     }
 
     /**
-     * @return                          Signal emitted at once when the mouse comes over the button, as
-     *                                  `QAction::hovered()` is. A mouse resting on the button doesn't emit it again.
+     * @param shows                     Whether a press shows the button pressed. If not, the handler of the click does,
+     *                                  when it acts.
      */
-    [[nodiscard]] SignalView<> hovered() {
-        return _hovered.view();
-    }
-
-    void setPressMode(ButtonPressMode mode) {
-        _pressMode = mode;
-    }
-
-    /**
-     * @param frames                    How many frames the pressed art stays after a press.
-     */
-    void setPressedFrames(int frames) {
-        _pressedFrames = frames;
+    void setShowsPress(bool shows) {
+        _showsPress = shows;
     }
 
     /**
@@ -96,6 +73,12 @@ class Button : public Widget {
     void yieldTo(std::initializer_list<InputAction> actions);
 
     /**
+     * @param repeats                   Whether the shortcut presses the button again while its key is held, see
+     *                                  `Shortcut::setAutoRepeat()`. The button needs an action before the call.
+     */
+    void setAutoRepeat(bool repeats);
+
+    /**
      * @param size                      Size of the button. An image set later doesn't change it.
      */
     void setSize(Sizei size);
@@ -113,7 +96,7 @@ class Button : public Widget {
     void setHoverImage(std::shared_ptr<GraphicsImage> image);
 
     /**
-     * @param image                     Image drawn for the pressed frames after a press, or null. Sets the button's
+     * @param image                     Image drawn while the button shows pressed, or null. Sets the button's
      *                                  size if it has none yet.
      * @param offset                    Where the image goes from the button's top left corner.
      */
@@ -156,13 +139,7 @@ class Button : public Widget {
     void setTextColors(Color color, Color shadowColor, Color pressedColor, Color pressedShadowColor);
 
     /**
-     * @return                          Whether the mouse is over the button and nothing covers it there.
-     */
-    [[nodiscard]] bool isHovered() const;
-
-    /**
-     * Presses the button as its press mode says. A press with the mouse drops the frame's input first, as vanilla
-     * clicks do.
+     * Clicks, and shows the button pressed if it shows its presses, see `setShowsPress()`.
      *
      * @param isDoubleClick             Whether the press is the second click of a double click.
      */
@@ -176,12 +153,12 @@ class Button : public Widget {
     void click(bool isDoubleClick = false);
 
     /**
-     * Shows the pressed art from the next frame on without clicking.
+     * Shows the button pressed for a moment without clicking.
      */
     void showPressed();
 
     [[nodiscard]] bool isShowingPressed() const {
-        return _pressedFramesLeft > 0;
+        return _pressedTimer.isActive();
     }
 
     /**
@@ -190,24 +167,13 @@ class Button : public Widget {
     [[nodiscard]] virtual Recti hitRect() const override;
 
     virtual void paint() override;
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-    virtual void hoverEvent(bool hovered) override;
 
- private:
-    /**
-     * Has the next frame call `passPressedFrame()`, after the calls that this frame's input deferred to it, and once
-     * however often the button is pressed until then.
-     */
-    void awaitPressedFrame();
-
-    /**
-     * Counts a frame that showed the pressed art, and after the last one clicks if the press didn't.
-     */
-    void passPressedFrame();
+ protected:
+    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
 
  private:
     std::unique_ptr<Shortcut> _shortcut;
-    ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
+    bool _showsPress = true;
     std::shared_ptr<GraphicsImage> _image;
     std::shared_ptr<GraphicsImage> _hoverImage;
     std::shared_ptr<GraphicsImage> _pressedImage;
@@ -223,12 +189,7 @@ class Button : public Widget {
     Color _pressedTextShadowColor;
     bool _sized = false;
     bool _checked = false;
-    bool _underMouse = false;
-    int _pressedFrames = 1;
-    int _pressedFramesLeft = 0;
-    SignalEndpoint _pressedCalls; // Owns the calls that lead to `passPressedFrame()`.
-    std::optional<bool> _clickAfterPressed; // Argument of the click that comes after the pressed art, if one does.
+    GuiTimer _pressedTimer; // Runs while the button shows pressed.
     Signal<bool> _clicked{this};
     Signal<> _mousePressed{this};
-    Signal<> _hovered{this};
 };

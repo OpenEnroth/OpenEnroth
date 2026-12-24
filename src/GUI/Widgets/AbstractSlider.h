@@ -26,8 +26,7 @@ using enum SliderAction;
  * Control that the player moves through the values from 0 to `maximum()`, the base of `ScrollBar` and `Slider`. It has
  * a track, and it can have an arrow on each side, the sub-line and add-line controls of `QScrollBar`. As a
  * `QScrollBar`, the widget covers the track and the arrows, but the mouse goes through the rest of it. The changes the
- * player makes are emitted through `valueEdited()` where the frame runs deferred calls, a value set with `setValue()`
- * isn't.
+ * player makes are emitted through `valueEdited()`, a value set with `setValue()` isn't.
  */
 class AbstractSlider : public Widget {
  public:
@@ -129,11 +128,12 @@ class AbstractSlider : public Widget {
      */
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
     virtual void paint() override;
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
 
  protected:
+    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+    virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
+    virtual bool mouseReleaseEvent(const PlatformMouseEvent *event) override;
+
     /**
      * Sets the value as the player would, see `valueEdited()`.
      *
@@ -167,7 +167,7 @@ class AbstractSlider : public Widget {
     void updateSize();
 
     /**
-     * Steps the value for the held arrow where the frame runs deferred calls, unless the value is at its end by then.
+     * Steps the value for the held arrow, unless the value is at its end.
      */
     void repeatHeldArrow();
 
@@ -181,8 +181,8 @@ class AbstractSlider : public Widget {
     Arrow *_heldArrow = nullptr;
     bool _onHeldArrow = false; // Whether the mouse is on `_heldArrow`.
     GuiTimer _repeatTimer; // Of `_heldArrow`, while the mouse is on it.
-    Arrow *_clickedArrow = nullptr; // Shows pressed for a frame, also when it isn't held that long.
-    SignalEndpoint _clickedCalls; // Owns the call that ends that.
-    Signal<int> _valueEdited{this, SIGNAL_DELIVERY_DEFERRED};
-    Signal<SliderAction> _actionTriggered{this, SIGNAL_DELIVERY_DEFERRED};
+    Arrow *_clickedArrow = nullptr; // The last one.
+    GuiTimer _clickedTimer; // Runs while `_clickedArrow` shows pressed, also when it isn't held that long.
+    Signal<int> _valueEdited{this};
+    Signal<SliderAction> _actionTriggered{this};
 };

@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "AbstractSlider.h"
+#include "WheelNotches.h"
 
 class GraphicsImage;
 
@@ -39,12 +40,11 @@ class Slider : public AbstractSlider {
      */
     void setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset);
 
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
-    virtual bool wheelEvent(const WidgetWheelEvent &event) override;
-
  protected:
+    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+    virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
+    virtual bool mouseReleaseEvent(const PlatformMouseEvent *event) override;
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
     virtual void paintThumb() override;
 
  private:
@@ -54,5 +54,6 @@ class Slider : public AbstractSlider {
     int _stepWidth = 1;
     std::shared_ptr<GraphicsImage> _thumb;
     Pointi _thumbOffset;
+    WheelNotches _wheelNotches;
     bool _dragged = false;
 };

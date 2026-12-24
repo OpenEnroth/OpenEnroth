@@ -10,7 +10,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
@@ -29,7 +28,6 @@
 #include "Application/GameOver.h"
 
 #include "Library/Image/Pcx.h"
-#include "Library/Signals/DeferredCalls.h"
 
 static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
 static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
@@ -55,19 +53,10 @@ static void returnToHarmondale() {
         character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 }
 
-static void advanceGameOver() {
-    if (pGameOverWindow->advance())
-        pGameOverWindow = nullptr;
-}
-
-static void escapeGameOver() {
-    back_to_game();
-    deferredCalls().clearInput();
-    advanceGameOver();
-}
-
 GUIWindow_GameOver::GUIWindow_GameOver() :
-    GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
+    GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()) {
+    showAsRootPage();
+    takeEscape();
     gameTimer->setPaused(true);
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_GAMEOVER_WINDOW;
@@ -85,13 +74,11 @@ GUIWindow_GameOver::GUIWindow_GameOver() :
     _box.setVisible(false);
     _canvas.addChild(&_text, {0, 0});
     _canvas.addChild(&_box, {0, 0});
-    _advanceButton.clicked().connect(this, &advanceGameOver); // Can destroy this window.
+    _advanceButton.clicked().connect(this, [this] { advance(); });
 
-    layer()->root().addChild(&_canvas.layoutBox(), 0, 0);
-    layer()->root().addChild(&_advanceButton.box(), 0, 0);
-    layer()->addWidget(&_canvas);
-    layer()->addWidget(&_advanceButton);
-    layer()->aboutToLayOut().connect(this, [this](Sizei size) {
+    page().addChild(&_canvas, 0, 0);
+    page().addChild(&_advanceButton, 0, 0);
+    gui().aboutToLayOut().connect(this, [this](Sizei size) {
         const UiTransform &transform = gui().uiTransform();
         PaintingPlacement placement = placePainting(transform, _art->size());
         _canvas.setSize(size);
@@ -109,21 +96,21 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
 
 void GUIWindow_GameOver::paint() {
     render->DrawPainting(_art.get(), placePainting(gui().uiTransform(), _art->size()).rect);
-    GUIWindow::paint();
 }
 
 void GUIWindow_GameOver::escape() {
-    escapeGameOver(); // Can destroy this window.
+    back_to_game();
+    advance(); // Can destroy this window.
 }
 
-bool GUIWindow_GameOver::advance() {
+void GUIWindow_GameOver::advance() {
     if (!_showPopUp) {
         _showPopUp = true;
         _box.setVisible(true);
-        return false;
+        return;
     }
-    postCommand(&returnToHarmondale, {}); // Not input, a click that comes after can't drop it.
-    return true;
+    pGameOverWindow = nullptr; // Destroys this window.
+    returnToHarmondale();
 }
 
 void GUIWindow_GameOver::saveCertificate() {

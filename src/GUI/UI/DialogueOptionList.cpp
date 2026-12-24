@@ -20,7 +20,6 @@ static constexpr int MAX_SPACING = 32;
 
 DialogueOptionList::DialogueOptionList() {
     setSize({172, 352});
-    setCurrentFollowsMouse(true);
 }
 
 DialogueOptionList::~DialogueOptionList() = default;

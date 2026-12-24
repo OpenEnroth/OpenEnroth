@@ -1,155 +1,118 @@
 #pragma once
 
+#include <functional>
+#include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
 #include "Library/Geometry/Point.h"
-#include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Geometry/Size.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Signals/Signal.h"
+#include "Library/Signals/SignalEndpoint.h"
 
-class Layer;
+#include "GuiTimer.h"
+#include "StackPanel.h"
+
 class Widget;
-enum class ShortcutRepeat;
-struct WidgetKeyEvent;
-struct WidgetWheelEvent;
 
 /**
- * Everything the interface shows, as a stack of layers, see `Layer`. It lays the layers out and draws them, and gives
- * them the mouse and the keys. A program has one, see `gui()`.
+ * Everything the interface shows, as one tree of widgets. It lays the tree out and draws it, and gives it the input. A
+ * program has one, see `gui()`.
  *
- * What's on screen is the base layer of the top layer, see `baseLayer()`, with the shown layers over it. The layers of
- * another base layer aren't updated, laid out or drawn, and take no input.
+ * Three rules decide who gets input:
+ * - A widget takes input only while it's live, see `Widget::isLive()`.
+ * - A key goes to the focus widget first, which takes only the keys it uses. Any other key activates the live shortcut
+ *   for it.
+ * - The focus widget is the live one that `Widget::setFocus()` was called for last.
  */
-class Gui {
+class Gui : public SignalEndpoint {
  public:
-    Gui() = default;
-    ~Gui();
-
-    Gui(const Gui &) = delete;
-    Gui &operator=(const Gui &) = delete;
+    Gui();
+    virtual ~Gui() override;
 
     /**
-     * @return                          The topmost shown layer, or null.
+     * @return                          Root of the tree, which fills the interface. A screen that covers everything is
+     *                                  a modal and opaque page of it.
      */
-    [[nodiscard]] Layer *topLayer() const;
-
-    /**
-     * @return                          Base layer of `topLayer()`, or null. It can be a hidden one.
-     */
-    [[nodiscard]] const Layer *baseLayer() const;
-
-    /**
-     * @return                          Base layer that was laid out last, see `layout()`, or null when none was or that
-     *                                  one was unplaced since, see `unplace()`.
-     */
-    [[nodiscard]] const Layer *laidOutLayer() const {
-        return _laidOut;
+    [[nodiscard]] StackPanel &root() {
+        return _root;
     }
 
     /**
+     * The one way in for input. The handlers act before it returns, and so do the calls they post, see `post()`.
+     *
+     * - The mouse hits what the last layout placed, see `Widget::isPlaced()`. A press goes to the widget under it, and
+     *   then to the panels above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
+     *   release of a button whose press was taken is taken too.
+     * - A key press goes to the focus widget, then to the panels above it until one takes it, and then to the first live
+     *   shortcut for the key in the order of the tree. More than one is a clash, which is logged. The release of a key
+     *   whose press was taken is taken too. The presses that the player's system repeats do nothing, because the `Gui`
+     *   repeats the held keys itself, see `runTimers()`.
+     *
+     * @param event                     The platform's event, with mouse positions in window pixels.
+     * @return                          Whether a widget or a shortcut took it. An event that isn't taken is for the next
+     *                                  handler.
+     */
+    bool event(const PlatformEvent *event);
+
+    /**
+     * Runs a call once the handler that's running returns, like one that destroys the screen of the button that was
+     * just pressed. A call posted outside a handler runs with the timers.
+     *
+     * @param call                      Function to call.
+     */
+    void post(std::function<void()> call);
+
+    /**
+     * Runs the timers that are due, see `GuiTimer`, and presses the held keys again, `AUTO_REPEAT_DELAY` after they went
+     * down and then every `AUTO_REPEAT_INTERVAL`. Every held key repeats, also one pressed before the screen on top
+     * opened. A repeated press has `PlatformKeyEvent::isAutoRepeat` set, and activates only a shortcut that repeats, see
+     * `Shortcut::setAutoRepeat()`.
+     */
+    void runTimers();
+
+    /**
      * @param point                     Point in interface units.
-     * @return                          Widget that takes the mouse at the point, or null. The layers are tried from the
-     *                                  top down. The first one that has widgets and isn't a part of the one under it,
-     *                                  see `Layer::setPartOfLayerBelow()`, keeps the mouse from the others, except from
-     *                                  the widgets it lets through, see `Layer::setMouseThrough()`.
+     * @return                          Widget that takes the mouse at the point, or null, see `Widget::widgetAt()`.
      */
-    [[nodiscard]] Widget *widgetAt(Pointi point) const;
+    [[nodiscard]] Widget *widgetAt(Pointi point);
 
     /**
-     * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
-     * that takes it grabs the mouse, as in Qt: the presses of other buttons go to it too, and the grab lasts until
-     * every button pressed since is up. A press of a button that the grab holds releases it first, for a release that
-     * never came. The press is dropped when `takesInput()` says so.
-     *
-     * @param button                    The button pressed.
-     * @param position                  Mouse position in interface units.
-     * @param isDoubleClick             Whether the press is the second click of a double click.
-     * @return                          Whether a widget took the press, or the grab did, or it was dropped.
-     */
-    bool mousePress(PlatformMouseButton button, Pointi position, bool isDoubleClick = false);
-
-    /**
-     * Gives the release of a button that the grab holds to the widget that grabs the mouse.
-     *
-     * @param button                    The button released.
-     * @param position                  Mouse position in interface units.
-     */
-    void mouseRelease(PlatformMouseButton button, Pointi position);
-
-    /**
-     * Updates the hover, see `updateHover()`, and tells the widget that grabs the mouse that the mouse moved. A button
-     * that the grab holds and the move doesn't is released first, for a release that never came. With no grab, a widget
-     * under the mouse that tracks it gets the move.
-     *
-     * @param point                     Mouse position in interface units.
-     * @param buttons                   Mouse buttons held.
-     */
-    void mouseMove(Pointi point, PlatformMouseButtons buttons);
-
-    /**
-     * Gives a turn of the mouse wheel to the widget under the mouse, or to the first panel above it that takes it. The
-     * turn is dropped when `takesInput()` says so.
-     *
-     * @param event                     The turn of the wheel.
-     * @return                          Whether a widget took the turn, or it was dropped.
-     */
-    bool wheel(const WidgetWheelEvent &event);
-
-    /**
-     * Lets the widget under the mouse know that the mouse came over it, and the one that was under it before that the
-     * mouse left it, when the mouse is over another widget than in the last call. `mouseMove()` calls it, and so do
-     * `updateUiPresentation()` and `layOutGui()`, as widgets can move under a mouse that rests, and Qt sends them
-     * enter and leave events then.
-     *
-     * @param point                     Mouse position in interface units.
-     */
-    void updateHover(Pointi point);
-
-    /**
-     * @return                          Focus widget of `topLayer()`, or null. It gets the keys.
+     * @return                          Widget that gets the keys first, or null.
      */
     [[nodiscard]] Widget *focusWidget() const;
 
     /**
-     * @return                          Whether the top layer, if there's one, takes input now, see
-     *                                  `Layer::setTakesInput()`.
+     * @return                          Widget that takes the mouse where it is, as of the last move or layout, or null.
      */
-    [[nodiscard]] bool takesInput() const;
+    [[nodiscard]] Widget *hoverWidget() const {
+        return _hovered;
+    }
 
     /**
-     * Gives a key press to the layers in Qt's order. The shortcuts get it first, unless the text being typed took it or
-     * the focus widget, a panel above it or the top layer wants it as a key press, see
-     * `Widget::shortcutOverrideEvent()`. Then the focus widget gets it, the panels above it until one takes it, and
-     * the top layer, see `Layer::setKeyHandler()`.
-     *
-     * For the shortcuts the layers are tried from the top one down, up to the first modal one. The first layer that has
-     * an enabled shortcut for the key takes it. When it has more than one, none of them acts and the clash is logged. A
-     * press that the player's system repeats activates only a shortcut that repeats with the system, see
-     * `Shortcut::setRepeat()`.
-     *
-     * The key is dropped before all of that when `takesInput()` says so.
-     *
-     * @param event                     The press.
-     * @return                          Whether a shortcut, a widget or the layer took the key, or it was dropped.
+     * @return                          Signal emitted when the mouse is over another widget than before, with the old
+     *                                  one and the new one. Each can be null, and the old one also is when it's gone.
      */
-    bool keyPress(const WidgetKeyEvent &event);
+    [[nodiscard]] SignalView<Widget *, Widget *> hoverChanged() {
+        return _hoverChanged.view();
+    }
 
     /**
-     * Activates the shortcut that `keyPress()` gives a key to again, if it's one that repeats while its key is held,
-     * see `SHORTCUT_REPEAT_HELD`. The game calls it at its own rate for each key that is held, also for one pressed
-     * before the shortcut's layer opened.
-     *
-     * @param event                     The press being repeated.
-     */
-    void repeatHeldKey(const WidgetKeyEvent &event);
-
-    /**
-     * @param point                     Point in interface units.
-     * @return                          Status bar text of the widget under the point or of the first panel above it
+     * @return                          Status bar text of the widget under the mouse or of the first panel above it
      *                                  that has one, or empty.
      */
-    [[nodiscard]] std::string hint(Pointi point) const;
+    [[nodiscard]] std::string hint() const;
+
+    /**
+     * @return                          Whether the tree was laid out since the start of the program.
+     */
+    [[nodiscard]] bool isLaidOut() const {
+        return _layoutNumber > 0;
+    }
 
     /**
      * @return                          Where the interface went in the window in the last layout.
@@ -159,80 +122,151 @@ class Gui {
     }
 
     /**
-     * Brings the widgets of the layers on screen up to date, from the bottom layer up, see `Layer::updating()`.
+     * @return                          Signal emitted once a frame before the layout, for a screen to copy the game's
+     *                                  state into its widgets. A handler shouldn't change the game.
      */
-    void updateWidgets();
+    [[nodiscard]] SignalView<> frameStarted() {
+        return _frameStarted.view();
+    }
 
     /**
-     * @param transform                 Where the interface goes in the window.
-     * @return                          Whether `layout()` would move anything: `baseLayer()` isn't the one laid out
-     *                                  last, or the interface was somewhere else then, or a widget or a layer over it
-     *                                  changed since.
+     * Emits `frameStarted()`.
      */
-    [[nodiscard]] bool needsLayout(const UiTransform &transform) const;
+    void startFrame() {
+        _frameStarted.emit();
+    }
 
     /**
-     * Lays out the layers on screen, then lets every widget know. The ones laid out before are unplaced, see
-     * `unplace()`. There has to be a top layer.
+     * @return                          Signal with the size of the interface in units, emitted before a layout, for a
+     *                                  screen that adjusts its grids to the size.
+     */
+    [[nodiscard]] SignalView<Sizei> aboutToLayOut() {
+        return _aboutToLayOut.view();
+    }
+
+    /**
+     * Lays out the tree if anything in it changed since the last layout or the interface goes elsewhere in the window,
+     * and lets every shown widget know, see `Widget::placed()`. Then it updates `hoverWidget()`. It runs once a frame,
+     * before `paint()`.
      *
      * @param transform                 Where the interface goes in the window.
      */
-    void layout(const UiTransform &transform);
+    void layoutIfDirty(const UiTransform &transform);
 
     /**
-     * Lets the widgets that are laid out know that they stop being shown, and leaves no layer as the `laidOutLayer()`,
-     * which has to be there. A grab of the mouse ends with the releases of its buttons.
-     */
-    void unplace();
-
-    /**
-     * Paints the layers on screen, from the bottom layer up. They have to be laid out, see `needsLayout()`.
+     * Paints the tree, which has to be laid out, see `layoutIfDirty()`.
      */
     void paint();
 
  private:
-    friend class Layer;
+    friend class Panel;
+    friend class Widget;
 
-    void addLayer(Layer *layer);
-    void removeLayer(Layer *layer);
+    struct HeldKey {
+        GuiTimer repeatTimer;
+        bool taken = false; // Whether a widget or a shortcut took the press.
+    };
 
     /**
-     * @return                          The shown layers of `baseLayer()`, from the bottom up.
+     * Calls a function that calls handlers, and then what they posted. A handler can run an event loop of its own, the
+     * calls that it posted before that wait for it.
+     *
+     * @param function                  Function to call.
      */
-    [[nodiscard]] std::vector<Layer *> layersOnScreen() const;
+    template<class Function>
+    void runHandlers(Function &&function);
 
     /**
-     * @param base                      A base layer.
-     * @return                          Root widgets of the layer and of those over it, hidden ones included.
+     * @param pixel                     Where an event says that the mouse is, in window pixels.
      */
-    [[nodiscard]] std::vector<Widget *> rootWidgetsOf(const Layer *base) const;
-
-    [[nodiscard]] bool shortcutOverride(const WidgetKeyEvent &event);
+    void moveMouse(Pointi pixel);
+    bool mousePress(const PlatformMouseEvent *event);
 
     /**
-     * Activates the shortcut a key is bound to, as Qt's `QShortcutMap::tryShortcut()`, see `keyPress()`.
+     * Gives a press to the widget that grabs the mouse, or to the ones under it until one takes it and grabs it.
+     *
+     * @param event                     The press, with its position in interface units.
+     * @return                          Whether a widget took it.
+     */
+    bool pressWidget(const PlatformMouseEvent *event);
+
+    bool mouseRelease(const PlatformMouseEvent *event);
+    bool mouseMove(const PlatformMouseEvent *event);
+    bool wheel(const PlatformWheelEvent *event);
+    bool keyPress(const PlatformKeyEvent *event);
+    bool keyRelease(const PlatformKeyEvent *event);
+
+    /**
+     * @param event                     Mouse event with its position in window pixels.
+     * @return                          The event with its position in interface units.
+     */
+    [[nodiscard]] PlatformMouseEvent toUnits(const PlatformMouseEvent *event) const;
+
+    /**
+     * Gives an event to a widget, and then to the panels above it until one takes it.
+     *
+     * @param widget                    Widget to start with, or null for nobody.
+     * @param event                     The event.
+     * @return                          Whether one of them took it.
+     */
+    static bool deliver(Widget *widget, const PlatformEvent *event);
+
+    /**
+     * Presses a key: gives it to the focus widget, the panels above that and the shortcuts, see `event()`.
      *
      * @param event                     The press.
-     * @param repeat                    What repeats the press, so that only a shortcut that repeats like that is
-     *                                  activated, or `SHORTCUT_REPEAT_NONE` for a key that goes down.
-     * @return                          Whether the key is bound to an enabled shortcut, also when it activated none.
+     * @return                          Whether one of them took it.
      */
-    bool tryShortcut(const WidgetKeyEvent &event, ShortcutRepeat repeat);
+    bool deliverKey(const PlatformKeyEvent *event);
 
     /**
-     * Forgets a widget and the widgets in it as hovered or grabbing.
+     * Activates the first live shortcut a key is bound to.
      *
-     * @param widget                    Widget that leaves its layer.
+     * @param event                     The press.
+     * @return                          Whether the key is bound to a live shortcut, also when a repeated press didn't
+     *                                  activate it.
+     */
+    bool tryShortcut(const PlatformKeyEvent *event);
+
+    void setFocusWidget(Widget *widget);
+    void updateHover();
+
+    /**
+     * Forgets a widget and the widgets in it as hovered, grabbing or focused. A grab ends with the releases of its
+     * buttons.
+     *
+     * @param widget                    Widget that leaves the tree.
      */
     void forget(const Widget *widget);
-    void releaseGrab();
+
+    /**
+     * Gives the widget that grabs the mouse the release of a button.
+     *
+     * @param button                    One of `_grabButtons`.
+     */
+    void releaseGrab(PlatformMouseButton button);
+
+    /**
+     * Lets the shown widgets know that they were placed.
+     *
+     * @param widget                    Widget to start with.
+     */
+    void place(Widget *widget);
 
  private:
-    std::vector<Layer *> _layers; // From the bottom up.
-    Layer *_laidOut = nullptr;
+    std::vector<std::function<void()>> _posted;
+    std::vector<Widget *> _focusHistory; // The widgets that `setFocusWidget()` was called for, the last one at the end.
+    int _runningHandlers = 0; // More than one when a handler runs an event loop of its own.
+    std::map<PlatformKey, std::unique_ptr<HeldKey>> _heldKeys;
+    Pointi _mousePixel = {-1, -1}; // Where the last mouse event was, outside the window before the first one.
+    PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
-    Pointi _mousePosition; // As last told by a mouse event or `updateHover()`, for the releases that end a grab without an event.
     Widget *_hovered = nullptr;
+    int _layoutNumber = 0; // Of the last layout, counted from 1.
     UiTransform _uiTransform;
+    Signal<Widget *, Widget *> _hoverChanged{this};
+    Signal<> _frameStarted{this};
+    Signal<Sizei> _aboutToLayOut{this};
+    StackPanel _root;
 };

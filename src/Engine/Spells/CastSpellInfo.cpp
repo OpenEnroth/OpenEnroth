@@ -8,7 +8,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Camera.h"
-#include "Engine/Commands.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Vis.h"
@@ -94,10 +93,7 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
  */
 static void enchantingFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
     spellFailed(pCastSpell, error_str_id);
-    GUIWindow_Inventory_CastSpell *window = enchantingWindow();
-    window->defer([window] { // The second starts once a frame has shown the text.
-        window->escapeAfter(Duration::fromRealtimeSeconds(1)); // Vanilla closes it before the text can be read.
-    });
+    enchantingWindow()->escapeAfter(Duration::fromRealtimeSeconds(1)); // Vanilla closes it before the text can be read.
 }
 
 /**
@@ -309,8 +305,8 @@ void CastSpellInfoHelpers::castSpell() {
             if (castSuccessful) {
                 Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
                 SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
-                postCommand([caster, castFlags] { openTownPortalBook(caster, castFlags); }, DEFERRED_CALL_INPUT);
                 pAudioPlayer->playSpellSound(pCastSpell->uSpellID, false, SOUND_MODE_EXCLUSIVE);
+                openTownPortalBook(caster, castFlags);
             }
         } else if (pCastSpell->uSpellID == SPELL_WATER_LLOYDS_BEACON) {
             if (engine->_currentLoadedMapId == MAP_ARENA) {
@@ -318,7 +314,7 @@ void CastSpellInfoHelpers::castSpell() {
             } else {
                 Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
                 SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
-                postCommand([caster, castFlags] { openLloydsBook(caster, castFlags); }, DEFERRED_CALL_INPUT);
+                openLloydsBook(caster, castFlags);
                 pCastSpell->flags |= ON_CAST_NoRecoverySpell;
             }
         } else {
@@ -2110,15 +2106,19 @@ void CastSpellInfoHelpers::castSpell() {
 
                 case SPELL_EARTH_TELEKINESIS:
                 {
+                    int obj_id = spell_targeted_at.id();
+                    bool isTargetTaken = // Since the click, by the interact key.
+                        (spell_targeted_at.type() == OBJECT_Sprite && pSpriteObjects[obj_id].uObjectDescID == 0) ||
+                        (spell_targeted_at.type() == OBJECT_Actor && pActors[obj_id].aiState == Removed);
+
                     // Vanilla behaviour changed:
                     // before if spell was targeted wrong, mana was spend on spell failure
-                    if (!spell_targeted_at) {
+                    if (!spell_targeted_at || isTargetTaken) {
                         spellFailed(pCastSpell, LSTR_SPELL_FAILED);
                         setSpellRecovery(pCastSpell, failureRecoveryTime);
                         continue;
                     }
 
-                    int obj_id = spell_targeted_at.id();
                     if (spell_targeted_at.type() == OBJECT_Sprite) {
                         if (pSpriteObjects[obj_id].containing_item.isGold()) {
                             pParty->partyFindsGold(pSpriteObjects[obj_id].containing_item.goldAmount, GOLD_RECEIVE_SHARE);

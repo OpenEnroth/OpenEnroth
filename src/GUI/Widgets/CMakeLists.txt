@@ -11,8 +11,8 @@ set(GUI_WIDGETS_SOURCES
         GuiTimer.cpp
         HintArea.cpp
         Label.cpp
-        Layer.cpp
         ListPanel.cpp
+        MouseBlock.cpp
         OvalButton.cpp
         Panel.cpp
         Picture.cpp
@@ -34,8 +34,8 @@ set(GUI_WIDGETS_HEADERS
         GuiTimer.h
         HintArea.h
         Label.h
-        Layer.h
         ListPanel.h
+        MouseBlock.h
         OvalButton.h
         Panel.h
         Picture.h
@@ -44,6 +44,7 @@ set(GUI_WIDGETS_HEADERS
         Slider.h
         StackPanel.h
         SwitchPanel.h
+        WheelNotches.h
         Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
@@ -58,7 +59,10 @@ if(OE_BUILD_TESTS)
             Tests/Panel_ut.cpp
             Tests/StackPanel_ut.cpp)
 
-    add_library(test_gui_widgets OBJECT ${TEST_GUI_WIDGETS_SOURCES})
+    set(TEST_GUI_WIDGETS_HEADERS
+            Tests/GuiInput.h)
+
+    add_library(test_gui_widgets OBJECT ${TEST_GUI_WIDGETS_SOURCES} ${TEST_GUI_WIDGETS_HEADERS})
     target_link_libraries(test_gui_widgets PUBLIC testing_unit gui_widgets)
 
     target_check_style(test_gui_widgets)

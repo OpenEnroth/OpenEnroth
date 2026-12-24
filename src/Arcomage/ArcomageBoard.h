@@ -3,7 +3,7 @@
 #include "GUI/Widgets/Widget.h"
 
 #include "Library/Geometry/Point.h"
-#include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
 
 /**
  * Arcomage's board, which fills its screen. The game's drawing code draws it in 640x480 units in the middle, and the
@@ -11,12 +11,12 @@
  */
 class ArcomageBoard : public Widget {
  public:
-    ArcomageBoard();
-
     virtual void paint() override;
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
+
+ protected:
+    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+    virtual bool mouseReleaseEvent(const PlatformMouseEvent *event) override;
+    virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
 
     /**
      * Takes the keys of the Arcomage actions and Escape, and while the game asks whether to resign, any key, see
@@ -25,7 +25,7 @@ class ArcomageBoard : public Widget {
      * @param event                     The press.
      * @return                          Whether the board took the key.
      */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
  private:
     /**
@@ -36,13 +36,13 @@ class ArcomageBoard : public Widget {
     static void click(PlatformMouseButton button);
 
     /**
-     * What a key does during a game, where the frame runs deferred calls: Escape asks whether to resign, and resigns
+     * What a key does during a game: Escape asks whether to resign, and resigns
      * when asked already, any other key takes the question back, and the Arcomage actions play or discard the lit card
      * or light the card beside it. The game takes one click or key a frame.
      *
-     * @param event                     The press.
+     * @param key                       The key pressed.
      */
-    static void pressKey(const WidgetKeyEvent &event);
+    static void pressKey(PlatformKey key);
 
     /**
      * @return                          Top left corner of the 640x480 board in interface units, as of the last layout.

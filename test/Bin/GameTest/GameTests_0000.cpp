@@ -978,10 +978,9 @@ GAME_TEST(Issues, Issue491) {
     game.startNewGame();
     test.startTaping();
     game.castSpell(0, SPELL_WATER_LLOYDS_BEACON);
-    game.tick(2); // The book opens.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_BOOKS, SCREEN_GAME));
     auto bookSounds = soundsTape.flatten().filter([](SoundId sound) { return sound == SOUND_openbook || sound == SOUND_closebook; });
     EXPECT_EQ(bookSounds, tape(SOUND_openbook, SOUND_closebook, SOUND_openbook, SOUND_closebook)); // The spellbook, then Lloyd's book.
 }

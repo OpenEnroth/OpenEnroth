@@ -24,7 +24,6 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
-#include "Library/Signals/DeferredCalls.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIPartyCreation.h"
@@ -276,17 +275,17 @@ GAME_TEST(Issues, Issue1532) {
 }
 
 GAME_TEST(Issues, Issue1535) {
-    // Queued input stays in the queue and rolls over between tests.
+    // A spell cast in the last frame of a test was cast in the next test.
     game.startNewGame();
     engine->config->debug.AllMagic.setValue(true);
-
     game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
 
-    ASSERT_FALSE(deferredCalls().empty()); // The cast waits in the queue.
-
-    // Then we start a new test.
     test.prepareForNextTest(); // This call used to assert.
-    EXPECT_TRUE(deferredCalls().empty()); // Please don't roll over the commands between tests!
+    auto spritesTape = tapes.sprites();
+    game.startNewGame();
+    test.startTaping();
+    game.tick(10);
+    EXPECT_EQ(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_FIRE_METEOR_SHOWER); }), tape(0));
 }
 
 GAME_TEST(Issues, Issue1536) {

@@ -28,8 +28,7 @@ struct SavegameSlot {
 
 /**
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
- * in the middle of the window. Up and down select a slot, and Enter presses the menu's Save or Load button. Once the
- * player pressed Save, Load, Cancel or Escape, the menu takes no input until that has acted.
+ * in the middle of the window. Up and down select a slot, and Enter presses the menu's Save or Load button.
  */
 class GUIWindow_SaveLoad : public GameMenuPage {
  public:
@@ -71,8 +70,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
         return _slotList.scrollPosition();
     }
 
-    virtual bool takesInput() const override;
-
     virtual void updateWidgets() override;
 
  protected:
@@ -83,11 +80,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
      * @param slots                     Slots in display order.
      */
     void setSlots(std::vector<SavegameSlot> slots);
-
-    /**
-     * Takes no input until the frame runs its deferred calls, for a choice of the player's that acts there.
-     */
-    void dropFrameInput();
 
     /**
      * Draws the menu over the last frame, with "Reading..." in the list, for the frame in which the saves are read.
@@ -107,7 +99,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     Label _location;
     Label _time;
     Label _reading;
-    bool _dropsFrameInput = false;
 
     CanvasPanel _mainMenuFrame; // In the main menu.
 };

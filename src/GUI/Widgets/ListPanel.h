@@ -96,12 +96,9 @@ class ListPanel : public CanvasPanel {
     }
 
     /**
-     * @param follows                   Whether the mouse makes an item current when it comes over its button. It doesn't
-     *                                  by default.
+     * Makes an item current when the mouse comes over its button. The list has to be in the tree of a `Gui`.
      */
-    void setCurrentFollowsMouse(bool follows) {
-        _currentFollowsMouse = follows;
-    }
+    void followMouse();
 
     /**
      * @param activates                 Whether the dialog select key activates the current item. It does by default.
@@ -119,8 +116,8 @@ class ListPanel : public CanvasPanel {
     }
 
     /**
-     * @param repeat                    Whether an arrow key moves the current item again each time the player's system
-     *                                  repeats the press, as in `QListView`. It doesn't by default.
+     * @param repeat                    Whether an arrow key moves the current item again while it's held, as in
+     *                                  `QListView`. It doesn't by default.
      */
     void setArrowsRepeat(bool repeat) {
         _arrowsRepeat = repeat;
@@ -160,26 +157,20 @@ class ListPanel : public CanvasPanel {
         return _activated.view();
     }
 
+ protected:
     /**
      * Moves the current item with the arrow keys, past the disabled ones. Up and down go to the previous and the next
      * item, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
      * `setColumnRows()`, and don't go past the first and the last column. The dialog select key activates the current
      * item.
      *
-     * @param event                     The press.
-     * @return                          Whether the key was one of the list's, see `shortcutOverrideEvent()`, and did
-     *                                  something, as a repeated press may not.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
-    /**
-     * Keeps the list's keys from the shortcuts. A list without items has none. Left and right are the list's only where
-     * there's an item to go to or they activate the current one, and the dialog select key only if it activates.
+     * A list without items uses no keys. Left and right are the list's only where there's an item to go to or they
+     * activate the current one, and the dialog select key only if it activates.
      *
      * @param event                     The press.
-     * @return                          Whether the key is one of the list's.
+     * @return                          Whether the key is one of the list's, also when a repeated press does nothing.
      */
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
  private:
     /**
@@ -188,13 +179,13 @@ class ListPanel : public CanvasPanel {
      */
     [[nodiscard]] int indexOf(const Widget *widget) const;
 
-    [[nodiscard]] bool takesKey(const WidgetKeyEvent &event) const;
+    [[nodiscard]] bool takesKey(PlatformKey key) const;
 
     /**
-     * @param event                     The press.
+     * @param key                       Key that is pressed.
      * @return                          The arrow key that the list takes, or `INPUT_ACTION_INVALID` if it's none.
      */
-    [[nodiscard]] InputAction takenArrow(const WidgetKeyEvent &event) const;
+    [[nodiscard]] InputAction takenArrow(PlatformKey key) const;
 
     /**
      * @param arrow                     Arrow key.
@@ -207,7 +198,6 @@ class ListPanel : public CanvasPanel {
     std::vector<Button *> _buttons; // For each item, null where there's none.
     int _current = -1; // Can be disabled, see `currentIndex()`.
     bool _currentFollowsPress = true;
-    bool _currentFollowsMouse = false;
     bool _enterActivates = true;
     bool _arrowsActivate = false;
     bool _arrowsRepeat = false;

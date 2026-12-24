@@ -83,14 +83,6 @@ void SaveSlotList::updateRows(std::optional<std::string_view> typedName) {
     }
 }
 
-bool SaveSlotList::keyPressEvent(const WidgetKeyEvent &event) {
-    return !event.isTextInput && ListPanel::keyPressEvent(event);
-}
-
-bool SaveSlotList::shortcutOverrideEvent(const WidgetKeyEvent &event) {
-    return false;
-}
-
 void SaveSlotList::clickRow(int row, bool isDoubleClick) {
     int index = scrollPosition() + row;
     if (index < count()) {

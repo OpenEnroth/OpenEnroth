@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Engine/PartyEnums.h"
@@ -57,11 +58,11 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     void setTopics(const std::vector<DialogueId> &topics);
 
     /**
-     * Paints what the NPC says at once, for a frame that the game draws outside its loop.
-     *
-     * @param text                      What the NPC says.
+     * @param text                      What the NPC says until the conversation ends, whatever topic is shown.
      */
-    void paintSpokenText(std::string_view text);
+    void setSpokenText(std::string text) {
+        _spokenText = std::move(text);
+    }
 
     virtual void updateWidgets() override;
 
@@ -70,6 +71,7 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
  private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
+    std::optional<std::string> _spokenText; // Instead of what the topic says.
     NpcPortrait _portrait;
     Label _name;
     DialogueOptionList _options;

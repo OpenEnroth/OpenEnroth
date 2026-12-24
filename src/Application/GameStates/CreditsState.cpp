@@ -4,7 +4,8 @@
 #include <Engine/Engine.h>
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UICredits.h>
-#include <Library/Signals/DeferredCalls.h>
+#include <GUI/UiPresentation.h>
+#include <GUI/Widgets/Gui.h>
 
 #include <memory>
 
@@ -13,20 +14,23 @@ CreditsState::CreditsState() {
 
 FsmAction CreditsState::enter() {
     pAudioPlayer->MusicStop();
-    deferredCalls().clearInput();
 
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
     _uiCredits = std::make_unique<GUICredits>();
-    _uiCredits->finished().connect(this, [this] { requestTransition("back"); });
-    _uiCredits->closeRequested().connect(this, [this] { requestTransition("back"); });
+    auto goBack = [this] {
+        _uiCredits->page().setEnabled(false);
+        requestTransition("back");
+    };
+    _uiCredits->finished().connect(this, goBack);
+    _uiCredits->closeRequested().connect(this, goBack);
     current_screen_type = SCREEN_CREATORS;
     SetCurrentMenuID(MENU_CREDITSPROC);
     return FsmAction::none();
 }
 
 FsmAction CreditsState::update() {
-    processGuiEvents([this] { return hasRequestedTransition(); });
+    gui().runTimers();
 
     return FsmAction::none();
 }

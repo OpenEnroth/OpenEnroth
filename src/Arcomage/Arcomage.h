@@ -161,6 +161,10 @@ class GUIWindow_Arcomage : public GUIWindow {
     GUIWindow_Arcomage();
     virtual ~GUIWindow_Arcomage() override;
 
+    [[nodiscard]] virtual bool scalesInWholeSteps() const override {
+        return true;
+    }
+
  private:
     ArcomageBoard _board;
 };

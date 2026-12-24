@@ -107,5 +107,5 @@ void GUIWindow_Bank::textInputFinishedEvent(TextInputResult result) {
             withdraw(amount);
         }
     }
-    leavePage();
+    goBack();
 }

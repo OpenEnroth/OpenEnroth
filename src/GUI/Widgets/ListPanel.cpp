@@ -3,7 +3,10 @@
 #include <algorithm>
 #include <cassert>
 
+#include "Io/KeyboardActionMapping.h"
+
 #include "Button.h"
+#include "Gui.h"
 
 ListPanel::ListPanel() {
     setBackgroundTransparentForMouseEvents(true);
@@ -33,8 +36,12 @@ void ListPanel::setItemButton(int index, Button *button) {
         if (int index = indexOf(button); index >= 0 && _enabled[index] && _currentFollowsPress)
             setCurrentIndex(index);
     });
-    button->hovered().connect(this, [this, button] {
-        if (int index = indexOf(button); index >= 0 && _enabled[index] && _currentFollowsMouse)
+}
+
+void ListPanel::followMouse() {
+    assert(gui());
+    gui()->hoverChanged().connect(this, [this](const Widget *, const Widget *hovered) {
+        if (int index = indexOf(hovered); index >= 0 && _enabled[index])
             setCurrentIndex(index);
     });
 }
@@ -43,12 +50,12 @@ int ListPanel::indexAt(Pointi point) {
     return indexOf(widgetAt(point));
 }
 
-bool ListPanel::keyPressEvent(const WidgetKeyEvent &event) {
-    if (!takesKey(event))
+bool ListPanel::keyPressEvent(const PlatformKeyEvent *event) {
+    if (!takesKey(event->key))
         return false;
-    InputAction arrow = takenArrow(event);
-    if (event.isAutoRepeat && (arrow == INPUT_ACTION_INVALID || !_arrowsRepeat))
-        return false;
+    InputAction arrow = takenArrow(event->key);
+    if (event->isAutoRepeat && (arrow == INPUT_ACTION_INVALID || !_arrowsRepeat))
+        return true;
 
     if (int next = arrow == INPUT_ACTION_INVALID ? -1 : nextIndex(arrow); next >= 0) {
         _current = next;
@@ -56,14 +63,11 @@ bool ListPanel::keyPressEvent(const WidgetKeyEvent &event) {
     }
     if (int index = currentIndex(); index >= 0 && (arrow == INPUT_ACTION_INVALID || _arrowsActivate)) {
         if (_buttons[index])
-            _buttons[index]->click();
-        _activated.emit(index);
+            _buttons[index]->click(); // Can destroy the list, and so can the signal.
+        else
+            _activated.emit(index);
     }
     return true;
-}
-
-bool ListPanel::shortcutOverrideEvent(const WidgetKeyEvent &event) {
-    return takesKey(event);
 }
 
 int ListPanel::indexOf(const Widget *widget) const {
@@ -71,20 +75,20 @@ int ListPanel::indexOf(const Widget *widget) const {
     return widget && pos != _buttons.end() ? static_cast<int>(pos - _buttons.begin()) : -1;
 }
 
-bool ListPanel::takesKey(const WidgetKeyEvent &event) const {
-    if (takenArrow(event) != INPUT_ACTION_INVALID)
+bool ListPanel::takesKey(PlatformKey key) const {
+    if (takenArrow(key) != INPUT_ACTION_INVALID)
         return true;
-    return count() > 0 && _enterActivates && event.matches(INPUT_ACTION_DIALOG_PRESS);
+    return count() > 0 && _enterActivates && keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key);
 }
 
-InputAction ListPanel::takenArrow(const WidgetKeyEvent &event) const {
+InputAction ListPanel::takenArrow(PlatformKey key) const {
     if (count() == 0)
         return INPUT_ACTION_INVALID;
     for (InputAction arrow : {INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN})
-        if (event.matches(arrow))
+        if (keyboardActionMapping->isBound(arrow, key))
             return arrow;
     for (InputAction arrow : {INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT})
-        if (event.matches(arrow) && (_arrowsActivate || nextIndex(arrow) >= 0))
+        if (keyboardActionMapping->isBound(arrow, key) && (_arrowsActivate || nextIndex(arrow) >= 0))
             return arrow;
     return INPUT_ACTION_INVALID;
 }

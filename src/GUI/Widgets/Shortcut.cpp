@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <cassert>
 
-#include "Layer.h"
+#include "Io/KeyboardActionMapping.h"
+
 #include "Widget.h"
 
 Shortcut::Shortcut(Widget *parent) : _parent(parent) {
@@ -11,20 +12,11 @@ Shortcut::Shortcut(Widget *parent) : _parent(parent) {
     _parent->_shortcuts.push_back(this);
 }
 
-Shortcut::Shortcut(Layer *layer) : _layer(layer) {
-    assert(layer);
-    _layer->_shortcuts.push_back(this);
-}
-
 Shortcut::~Shortcut() {
-    std::erase(_parent ? _parent->_shortcuts : _layer->_shortcuts, this);
+    std::erase(_parent->_shortcuts, this);
 }
 
-bool Shortcut::matches(const WidgetKeyEvent &event) const {
-    auto isBoundTo = [&](InputAction action) { return event.matches(action); };
+bool Shortcut::matches(PlatformKey key) const {
+    auto isBoundTo = [&](InputAction action) { return keyboardActionMapping->isBound(action, key); };
     return std::ranges::any_of(_actions, isBoundTo) && std::ranges::none_of(_strongerActions, isBoundTo);
-}
-
-bool Shortcut::isEnabled() const {
-    return !_parent || (_parent->isVisible() && _parent->isEnabled());
 }

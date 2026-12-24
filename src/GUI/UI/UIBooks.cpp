@@ -18,11 +18,8 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 static void closeBook() {
     back_to_game();
-    deferredCalls().clearInput();
     gameTimer->setPaused(false);
     onEscape();
 }
@@ -73,7 +70,6 @@ Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<voi
     button.setAction(action);
     button.setHint(std::string(hint));
     button.setSize(size);
-    button.setPressedFrames(10);
     view().addChild(&button, position);
     return button;
 }
@@ -96,6 +92,8 @@ void GUIWindow_Book::addPageTabs(std::string_view idPrefix, Sizei size, LstrId p
                            assets->getIcon("tab-an-7b"), {398, 38}, assets->getIcon("tab-an-7a"), {407, 38});
     _previousPageTab->setId(fmt::format("{}_Previous", idPrefix));
     _nextPageTab->setId(fmt::format("{}_Next", idPrefix));
+    for (Button *tab : {_previousPageTab, _nextPageTab})
+        tab->setAutoRepeat(true);
     view().setWheelActions([this, previousPage = std::move(previousPage)] {
         _previousPageTab->showPressed();
         previousPage();

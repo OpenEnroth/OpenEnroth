@@ -8,21 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "DeferredCalls.h"
 #include "SignalEndpoint.h"
-
-/**
- * When a signal calls the functions connected to it.
- *
- * TODO(captainurist): deferred signals could be delivered right at the input event once the traces are retraced for
- * it.
- */
-enum class SignalDelivery {
-    SIGNAL_DELIVERY_DIRECT, // In `emit()`.
-    SIGNAL_DELIVERY_DEFERRED, // Where the frame runs deferred calls, for a notification of a change already made.
-    SIGNAL_DELIVERY_DEFERRED_INPUT, // There too, as input that a clear of the frame's input drops, like a click.
-};
-using enum SignalDelivery;
 
 /**
  * The part of a signal that doesn't depend on its arguments. It keeps the receivers' lists of incoming signals in
@@ -104,9 +90,8 @@ class Signal final : public SignalBase {
  public:
     /**
      * @param owner                     Endpoint that emits the signal, it holds it as a member.
-     * @param delivery                  When the signal calls the functions connected to it.
      */
-    explicit Signal(SignalEndpoint *owner, SignalDelivery delivery = SIGNAL_DELIVERY_DIRECT) : SignalBase(owner), _delivery(delivery) {}
+    explicit Signal(SignalEndpoint *owner) : SignalBase(owner) {}
 
     ~Signal() {
         *_alive = false;
@@ -149,21 +134,10 @@ class Signal final : public SignalBase {
     }
 
     /**
-     * Calls the connected functions in the order they were connected, now or where the frame runs deferred calls, as
-     * the signal's delivery says. Connections made during the call wait for the next emission. A deferred emission is
-     * dropped if the owner is destroyed first.
+     * Calls the connected functions in the order they were connected. Connections made during the call wait for the next
+     * emission.
      */
     void emit(Args... args) {
-        if (_delivery == SIGNAL_DELIVERY_DIRECT) {
-            deliver(std::move(args)...);
-        } else {
-            deferredCalls().post(owner(), [this, ...args = std::move(args)] { deliver(args...); },
-                                 _delivery == SIGNAL_DELIVERY_DEFERRED_INPUT ? DEFERRED_CALL_INPUT : DeferredCallFlags());
-        }
-    }
-
- private:
-    void deliver(Args... args) {
         std::shared_ptr<bool> alive = _alive;
         std::vector<std::shared_ptr<Slot>> slots = _slots;
         for (const std::shared_ptr<Slot> &slot : slots) {
@@ -175,6 +149,7 @@ class Signal final : public SignalBase {
         }
     }
 
+ private:
     struct Slot {
         Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
 
@@ -182,7 +157,6 @@ class Signal final : public SignalBase {
         std::function<void(Args...)> call;
     };
 
-    SignalDelivery _delivery = SIGNAL_DELIVERY_DIRECT;
     std::vector<std::shared_ptr<Slot>> _slots;
     std::shared_ptr<bool> _alive = std::make_shared<bool>(true); // False once destroyed, for an emission in progress.
 };

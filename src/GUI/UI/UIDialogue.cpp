@@ -31,8 +31,6 @@
 
 #include "Utility/String/Ascii.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 int speakingNpcId;
 Actor *currentSpeakingActor = nullptr;
 
@@ -100,8 +98,6 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
 
 void startActorDialogue(int actorId) {
     if (pParty->hasActiveCharacter()) {
-        deferredCalls().clearInput();
-
         initializeNPCDialogue(pActors[actorId].npcId, true, &pActors[actorId]);
     }
 }
@@ -144,7 +140,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            dialogue->defer([dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT);
+            dialogue->escape(); // Destroys the window.
         }
         return;
     }
@@ -157,7 +153,6 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
 
 static void endDialogue() {
     back_to_game();
-    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (npcIdToDismissAfterDialogue) {
         pParty->hirelingScrollPosition = 0;
@@ -185,6 +180,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _name.setAlignment(LABEL_ALIGN_CENTER);
     columnTop().addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
     columnBody().addChild(&_options, {0, 0});
+    _options.followMouse();
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); }); // The call can destroy this window.
 
     _exit.setId("NpcDialogue_Exit");
@@ -241,18 +237,13 @@ void GUIWindow_Dialogue::escape() {
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     _options.setOptions("NpcDialogue_Option", topics);
     _options.setFocus();
-}
-
-void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {
-    _panel.setText(std::string(text));
-    layOutGui();
-    _panel.paint();
+    updateWidgets();
 }
 
 void GUIWindow_Dialogue::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _name.setText(NameAndTitle(pNPC));
-    _panel.setText(spokenText(pNPC));
+    _panel.setText(_spokenText.value_or(spokenText(pNPC)));
 
     bool arenaWon = false;
     if (pParty->arenaState == ARENA_STATE_FIGHTING) {

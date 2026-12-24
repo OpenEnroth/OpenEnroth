@@ -3,31 +3,18 @@
 #include <initializer_list>
 #include <vector>
 
+#include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Signals/Signal.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 #include "Io/InputEnums.h"
 
-class Layer;
 class Widget;
-struct WidgetKeyEvent;
 
 /**
- * What activates a shortcut again while its key is held.
- */
-enum class ShortcutRepeat {
-    SHORTCUT_REPEAT_NONE,   // Nothing does.
-    SHORTCUT_REPEAT_SYSTEM, // The presses that the player's system repeats, of the key pressed last and at the system's rate.
-    SHORTCUT_REPEAT_HELD,   // The game while the key is held, whatever else is pressed, see `Gui::repeatHeldKey()`.
-};
-using enum ShortcutRepeat;
-
-/**
- * Keys of a widget or a layer that act wherever the focus is, as Qt's `QShortcut`. The keys are those of input
- * actions, so that the key bindings choose them. A shortcut acts while its widget is shown and enabled and no modal
- * layer is over its layer, also when that isn't the top one, unlike with `Qt::WindowShortcut`: a key goes down the
- * layers until one has a shortcut for it, see `Gui::keyPress()`. When one key is bound to two shortcuts of a layer,
- * neither acts, as in Qt, unless one of them yields to the other, see `yieldTo()`.
+ * Keys of a widget that act while it's live, wherever the focus is, see `Widget::isLive()` and `Gui::event()`. The
+ * keys are those of input actions, so that the key bindings choose them. When one key is bound to two live shortcuts,
+ * the first one acts, unless it yields to the other, see `yieldTo()`.
  */
 class Shortcut : public SignalEndpoint {
  public:
@@ -35,15 +22,10 @@ class Shortcut : public SignalEndpoint {
      * @param parent                    Widget the shortcut belongs to, has to outlive it.
      */
     explicit Shortcut(Widget *parent);
-
-    /**
-     * @param layer                     Layer the shortcut belongs to, has to outlive it.
-     */
-    explicit Shortcut(Layer *layer);
     virtual ~Shortcut() override;
 
     /**
-     * @return                          Widget the shortcut belongs to, or null for a layer's shortcut.
+     * @return                          Widget the shortcut belongs to.
      */
     [[nodiscard]] const Widget *parent() const {
         return _parent;
@@ -66,29 +48,23 @@ class Shortcut : public SignalEndpoint {
     }
 
     /**
-     * @param repeat                    What activates the shortcut again while its key is held. The system's presses do
-     *                                  by default, as in Qt, see `QShortcut::setAutoRepeat()`.
+     * @param repeats                   Whether the shortcut acts again while its key is held, as with
+     *                                  `QShortcut::setAutoRepeat()`. It doesn't by default.
      */
-    void setRepeat(ShortcutRepeat repeat) {
-        _repeat = repeat;
+    void setAutoRepeat(bool repeats) {
+        _autoRepeat = repeats;
     }
 
-    [[nodiscard]] ShortcutRepeat repeat() const {
-        return _repeat;
+    [[nodiscard]] bool isAutoRepeat() const {
+        return _autoRepeat;
     }
 
     /**
-     * @param event                     The press.
+     * @param key                       Key that is pressed.
      * @return                          Whether the key is bound to one of the shortcut's actions, and to none that it
      *                                  yields to.
      */
-    [[nodiscard]] bool matches(const WidgetKeyEvent &event) const;
-
-    /**
-     * @return                          Whether the shortcut's widget is shown and enabled. A layer's shortcut always
-     *                                  is.
-     */
-    [[nodiscard]] bool isEnabled() const;
+    [[nodiscard]] bool matches(PlatformKey key) const;
 
     /**
      * @return                          Signal emitted at once when a key activates the shortcut, as
@@ -107,9 +83,8 @@ class Shortcut : public SignalEndpoint {
 
  private:
     Widget *_parent = nullptr;
-    Layer *_layer = nullptr; // For a layer's shortcut, which has no `_parent`.
     std::vector<InputAction> _actions;
     std::vector<InputAction> _strongerActions; // That the shortcut yields to.
-    ShortcutRepeat _repeat = SHORTCUT_REPEAT_SYSTEM;
+    bool _autoRepeat = false;
     Signal<> _activated{this};
 };

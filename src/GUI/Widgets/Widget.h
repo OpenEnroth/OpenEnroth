@@ -3,54 +3,18 @@
 #include <functional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "Library/Geometry/Rect.h"
 #include "Library/Layout/LeafBox.h"
-#include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Signals/SignalEndpoint.h"
 
-#include "Io/InputEnums.h"
-
-class Layer;
+class Gui;
 class Panel;
 class Shortcut;
-
-/**
- * Press of a key.
- */
-struct WidgetKeyEvent {
-    PlatformKey key = PlatformKey::KEY_NONE;
-    char text = 0; // Letter or digit the key types, or 0, as `QKeyEvent::text()`.
-    bool isAutoRepeat = false; // Whether the key is held and the press repeats it, as `QKeyEvent::isAutoRepeat()`.
-    bool isTextInput = false; // Whether the text being typed took the key, so that no shortcut does.
-
-    /**
-     * @param action                    Action of the key bindings.
-     * @return                          Whether the key is bound to the action, as `QKeyEvent::matches()` checks a
-     *                                  standard key.
-     */
-    [[nodiscard]] bool matches(InputAction action) const;
-};
-
-/**
- * Press or release of a mouse button, or a move of the mouse.
- */
-struct WidgetMouseEvent {
-    PlatformMouseButton button = BUTTON_LEFT; // `BUTTON_NONE` for a move.
-    PlatformMouseButtons buttons; // Held after the event, as `QMouseEvent::buttons()`.
-    Pointi position; // In interface units.
-    bool isDoubleClick = false;
-};
-
-/**
- * Turn of the mouse wheel.
- */
-struct WidgetWheelEvent {
-    Pointi position; // Of the mouse, in interface units.
-    int notches = 0; // Positive away from the player.
-};
 
 /**
  * Something drawn in the interface. A widget is placed by its layout box, which is put into the layout of its panel or
@@ -112,15 +76,33 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] bool isInside(const Widget *ancestor) const;
 
     /**
-     * @return                          Layer that the widget or the topmost panel above it was put on, or null.
+     * @return                          The interface that the widget is in the tree of, or null.
      */
-    [[nodiscard]] Layer *layer() const;
+    [[nodiscard]] Gui *gui() const;
 
     /**
      * @return                          Widgets in this one, in the order they were added. Only a panel has them.
      */
     [[nodiscard]] virtual std::span<Widget *const> children() const {
         return {};
+    }
+
+    /**
+     * Finds a widget by its id, as `QObject::findChild()` finds a child by its name.
+     *
+     * @param id                        Id of the widget, see `setId()`.
+     * @return                          The topmost shown widget that has the id and is a `T`, this one or one in it.
+     *                                  Without a shown one, the topmost hidden one, or null.
+     */
+    template<class T>
+    [[nodiscard]] T *findWidget(std::string_view id) {
+        T *result = nullptr;
+        for (Widget *widget : widgets()) {
+            T *match = widget->id() == id ? dynamic_cast<T *>(widget) : nullptr;
+            if (match && (!result || match->isVisible() || !result->isVisible()))
+                result = match;
+        }
+        return result;
     }
 
     /**
@@ -136,15 +118,22 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] Recti rect() const;
 
     /**
+     * @return                          Whether the last layout placed the widget. It places the shown ones, so not one
+     *                                  that was added or shown since.
+     */
+    [[nodiscard]] bool isPlaced() const;
+
+    /**
      * @return                          Whether the widget's box and every box above it are visible.
      */
     [[nodiscard]] bool isVisible() const;
 
     /**
-     * @param visible                   Whether the widget is shown. A widget that's hidden gives up the focus of its
-     *                                  layer, if it or a widget in it has it, as with `QWidget::hide()`.
+     * @param visible                   Whether the widget is shown.
      */
-    void setVisible(bool visible);
+    void setVisible(bool visible) {
+        _layoutBox->setVisible(visible);
+    }
 
     /**
      * @return                          Whether the widget and every panel above it take input.
@@ -152,16 +141,23 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] bool isEnabled() const;
 
     /**
-     * @param enabled                   Whether the widget takes input. A widget that stops taking it gives up the focus
-     *                                  of its layer, if it or a widget in it has it.
+     * @param enabled                   Whether the widget and the widgets in it take input.
      */
-    void setEnabled(bool enabled);
+    void setEnabled(bool enabled) {
+        _enabled = enabled;
+    }
 
     /**
      * @return                          Whether the widget takes input: it's shown and enabled, and no panel above it
      *                                  blocks it, see `Panel::blocksChild()`.
      */
     [[nodiscard]] bool isLive() const;
+
+    /**
+     * @return                          Whether a panel above the widget leaves it out of the picture, see
+     *                                  `Panel::coversChild()`.
+     */
+    [[nodiscard]] bool isCovered() const;
 
     /**
      * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
@@ -173,23 +169,16 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @param tracking                  Whether the widget gets `mouseMoveEvent()` for the moves over it while no press
-     *                                  is grabbed.
-     */
-    void setMouseTracking(bool tracking) {
-        _mouseTracking = tracking;
-    }
-
-    [[nodiscard]] bool hasMouseTracking() const {
-        return _mouseTracking;
-    }
-
-    /**
-     * Makes the widget the focus widget of its layer, as `QWidget::setFocus()` does in a window. It gets the keys while
-     * its layer is the top one, see `Gui::focusWidget()`. A widget that doesn't take input stays without it. The widget
-     * has to be on a layer.
+     * Makes the widget the focus widget, see `Gui::focusWidget()`. While it isn't live, the widget that had the focus
+     * before it and is live has it instead. The widget has to be in the tree of a `Gui`.
      */
     void setFocus();
+
+    /**
+     * @return                          Whether the widget is the one that takes the mouse where it is, see
+     *                                  `Gui::hoverWidget()`.
+     */
+    [[nodiscard]] bool isHovered() const;
 
     /**
      * @param hint                      Text for the status bar while the mouse is over the widget.
@@ -211,14 +200,10 @@ class Widget : public SignalEndpoint {
     virtual void paint() {}
 
     /**
-     * Called after every layout, for a widget that keeps something outside the layout in step with its rectangle.
+     * Called after every layout if the widget is shown, for a widget that keeps something outside the layout in step
+     * with its rectangle.
      */
     virtual void placed() {}
-
-    /**
-     * Called when the widget's screen stops being shown, to put back what `placed()` changed.
-     */
-    virtual void unplaced() {}
 
     /**
      * @return                          Area in interface units where the widget takes the mouse, `rect()` unless the
@@ -232,9 +217,10 @@ class Widget : public SignalEndpoint {
      * @param point                     Point in interface units.
      * @return                          The widget that takes the mouse at the point: the topmost of the children that
      *                                  does, see `children()`, then this one, see `hitTest()`, or null when nothing
-     *                                  there takes the mouse. A widget that isn't live, or one transparent for
-     *                                  mouse events, doesn't, and neither do the widgets in it. The children take the
-     *                                  mouse only inside `rect()`.
+     *                                  there takes the mouse. A widget that isn't live or that the last layout
+     *                                  didn't place doesn't, and one transparent for mouse events or under a
+     *                                  `MouseBlock` doesn't, and neither do the widgets in it. The children take
+     *                                  the mouse only inside `rect()`.
      */
     [[nodiscard]] Widget *widgetAt(Pointi point);
 
@@ -249,66 +235,16 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * A widget that takes a press grabs the mouse, as in Qt: until every button pressed since is up, the presses of the
-     * other buttons go to it too, wherever the mouse is.
+     * The one call that the `Gui` makes on a widget for input. It calls the handler for the type of the event.
      *
-     * @param event                     The press.
-     * @return                          Whether the press was handled. An unhandled first press goes to the panel.
-     */
-    virtual bool mousePressEvent(const WidgetMouseEvent &event);
-
-    /**
-     * Called for the widget that grabs the mouse, for each button pressed during the grab, wherever the mouse is when
-     * the button goes up.
+     * A press, a move and a turn of the wheel go to the widget under the mouse, a key press to the focus widget. What a
+     * widget doesn't take goes to the panel it's in. A widget that takes a press grabs the mouse, as in Qt: until every
+     * button pressed since is up, all mouse events go to it alone, wherever the mouse is.
      *
-     * @param event                     The release.
+     * @param event                     The event, with mouse positions in interface units.
+     * @return                          Whether the widget took it.
      */
-    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) {}
-
-    /**
-     * Called for the widget that grabs the mouse when the mouse moves. A widget with mouse tracking also gets the moves
-     * over it while no widget grabs the mouse.
-     *
-     * @param event                     The move, with the buttons held and where the mouse is now.
-     */
-    virtual void mouseMoveEvent(const WidgetMouseEvent &event) {}
-
-    /**
-     * @param event                     The turn of the wheel.
-     * @return                          Whether the turn was handled. An unhandled turn goes to the panel.
-     */
-    virtual bool wheelEvent(const WidgetWheelEvent &event) {
-        return false;
-    }
-
-    /**
-     * Called for the focus widget when a key is pressed, and then for every panel above it until one takes the key.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was handled.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) {
-        return false;
-    }
-
-    /**
-     * Called for the focus widget before the shortcuts see a key, and then for every panel above it until one wants
-     * the key, as Qt's `QEvent::ShortcutOverride`. A key that a widget wants goes to the focus as a key press, see
-     * `keyPressEvent()`, and no shortcut takes it.
-     *
-     * @param event                     The press.
-     * @return                          Whether the widget wants the key as a key press.
-     */
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) {
-        return false;
-    }
-
-    /**
-     * Called when the mouse comes over the widget or leaves it.
-     *
-     * @param hovered                   Whether the mouse is over the widget now.
-     */
-    virtual void hoverEvent(bool hovered) {}
+    virtual bool event(const PlatformEvent *event);
 
     /**
      * @return                          Text for the status bar while the mouse is over the widget, or empty to look at
@@ -317,6 +253,17 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] virtual std::string hint() const;
 
  protected:
+    virtual bool mousePressEvent(const PlatformMouseEvent *event);
+    virtual bool mouseReleaseEvent(const PlatformMouseEvent *event);
+    virtual bool mouseMoveEvent(const PlatformMouseEvent *event);
+    virtual bool wheelEvent(const PlatformWheelEvent *event);
+
+    /**
+     * @param event                     The press. A held key is pressed again and again, see `Gui::runTimers()`.
+     * @return                          Whether the key is one that the widget uses. The shortcuts get the others.
+     */
+    virtual bool keyPressEvent(const PlatformKeyEvent *event);
+
     /**
      * Makes a layout of the derived class the box that places this widget, for a widget with children. Call it from
      * the constructor, once the layout is constructed.
@@ -332,7 +279,14 @@ class Widget : public SignalEndpoint {
     void detach();
 
  private:
-    friend class Layer;
+    /**
+     * @return                          This widget followed by the widgets in it, in the order they are painted.
+     */
+    [[nodiscard]] std::vector<Widget *> widgets();
+
+ private:
+    friend class Gui;
+    friend class MouseBlock;
     friend class Panel;
     friend class Shortcut;
 
@@ -340,10 +294,11 @@ class Widget : public SignalEndpoint {
     LeafBox _box;
     LayoutBox *_layoutBox = &_box;
     Panel *_parent = nullptr;
-    Layer *_layer = nullptr; // That the widget was put on, null for one in a panel.
+    Gui *_gui = nullptr; // Of the root of a tree, null for the other widgets.
     bool _enabled = true;
     bool _transparentForMouseEvents = false;
-    bool _mouseTracking = false;
+    int _mouseBlocks = 0; // Number of `MouseBlock`s on the widget.
+    int _layoutNumber = 0; // Of the last layout that placed the widget, see `Gui::layoutIfDirty()`.
     std::string _hint;
     std::function<std::string()> _hintFunction;
     std::vector<Shortcut *> _shortcuts;

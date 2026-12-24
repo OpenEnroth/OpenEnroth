@@ -23,8 +23,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 #include "Utility/String/Ascii.h"
 
 std::array<int, 5> lloydsBeaconsPreviewXs = {{61, 281, 61, 281, 171}};
@@ -205,12 +203,10 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     pAudioPlayer->playSpellSound(SPELL_WATER_LLOYDS_BEACON, false, SOUND_MODE_UI);
     if (_recallingBeacon) {
         recallBeacon(*character.vBeacons[beaconId]);
-        escape(); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        showBeacons();
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
+    escape(); // Destroys this window.
 }
 
 std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {

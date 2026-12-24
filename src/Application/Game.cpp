@@ -25,7 +25,6 @@
 #include "Engine/Graphics/Overlays.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
-#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Objects/Actor.h"
@@ -60,6 +59,7 @@
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/ItemGrid.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/Mouse.h"
 #include "Io/KeyboardInputHandler.h"
@@ -69,7 +69,6 @@
 
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Fsm/Fsm.h"
-#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/String/Format.h"
 #include "Utility/ScopeGuard.h"
@@ -186,9 +185,9 @@ void Game::runInput() {
         engine->_pendingDialogueNpcId.reset();
     }
 
-    processGuiEvents();
+    gui().runTimers();
 
-    if (!isModalWindowActive()) // A spell cast before the Esc menu opened waits until it closes.
+    if (!gameScreen()->isUnderMenu()) // A spell cast before the Esc menu opened waits until it closes.
         CastSpellInfoHelpers::castSpell();
 }
 
@@ -210,14 +209,14 @@ static void drawModalFrame() {
     GameUI_WritePointedObjectStatusString();
     pParty->updateDelayedReaction();
     presentFrame([] {
-        if (gameScreen()->showsWorldAroundView())
+        if (gameScreen()->isWorldShown())
             engine->drawWorld();
     }, [] { mouse->DrawCursor(); });
 }
 
 void Game::gameLoop() {
-    pPrimaryWindow->layer()->setVisible(true);
-    MM_AT_SCOPE_EXIT(pPrimaryWindow->layer()->setVisible(false));
+    gameScreen()->setShown(true);
+    MM_AT_SCOPE_EXIT(gameScreen()->setShown(false));
 
     bool bLoading;
     MapId mapid;
@@ -236,8 +235,6 @@ void Game::gameLoop() {
     // pAudioPlayer->SetMusicVolume(engine->config->music_level);
 
     while (true) {
-        deferredCalls().clearInput();
-
         pPartyActionQueue->uNumActions = 0;
 
         pTurnEngine->End(false);
@@ -254,7 +251,7 @@ void Game::gameLoop() {
         do {
             MessageLoopWithWait();
 
-            if (!pArcomageGame->isInProgress() && !isModalWindowActive()) { // The world and its keys wait under both.
+            if (!pArcomageGame->isInProgress() && !gameScreen()->isUnderMenu()) { // The world and its keys wait under both.
                 engine->particle_engine->UpdateParticles();
                 engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0;
                 if (engine->uNumStationaryLights_in_pStationaryLightsStack != pStationaryLightsStack->uNumLightsActive)
@@ -267,7 +264,7 @@ void Game::gameLoop() {
                 ArcomageGame::runFrame();
                 continue;
             }
-            if (isModalWindowActive()) {
+            if (gameScreen()->isUnderMenu()) {
                 drawModalFrame();
                 continue;
             }
@@ -405,9 +402,6 @@ void Game::gameLoop() {
 
                 engine->_statusBar->setEvent(LSTR_ONCE_AGAIN_YOUVE_CHEATED_DEATH);
                 uGameState = GAME_STATE_PLAYING;
-
-                // TODO(captainurist): input queued for the next frame runs after the respawn, unless the map changed or
-                //                     the losegame movie played. Should it be dropped here?
             }
         } while (!game_finished);
 

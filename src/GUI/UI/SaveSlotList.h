@@ -75,9 +75,6 @@ class SaveSlotList : public ListPanel {
      */
     void updateRows(std::optional<std::string_view> typedName);
 
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
-
  private:
     struct Row {
         Button button;

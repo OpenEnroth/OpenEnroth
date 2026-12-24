@@ -20,24 +20,19 @@ void StackPanel::addModalPage(Widget *page, StackFit fit) {
 }
 
 void StackPanel::setPageOpaque(const Widget *page, bool opaque) {
-    auto pos = std::ranges::find(children(), page);
-    assert(pos != children().end());
-    _traits[pos - children().begin()].opaque = opaque;
+    _traits[indexOf(page)].opaque = opaque;
 }
 
-bool StackPanel::isPageCovered(const Widget *page) const {
-    return isUnderPageWith(page, &PageTraits::opaque);
-}
-
-void StackPanel::paint() {
-    paintBackground();
-    for (Widget *page : children())
-        if (page->layoutBox().isVisible() && !isPageCovered(page))
-            page->paint();
+bool StackPanel::isPageOpaque(const Widget *page) const {
+    return _traits[indexOf(page)].opaque;
 }
 
 bool StackPanel::blocksChild(const Widget *child) const {
     return isUnderPageWith(child, &PageTraits::modal);
+}
+
+bool StackPanel::coversChild(const Widget *child) const {
+    return isUnderPageWith(child, &PageTraits::opaque);
 }
 
 void StackPanel::childRemoved(size_t index) {
@@ -51,12 +46,14 @@ void StackPanel::addPage(Widget *page, StackFit fit, PageTraits traits) {
 }
 
 bool StackPanel::isUnderPageWith(const Widget *page, bool PageTraits::*trait) const {
-    for (size_t i = children().size(); i-- > 0;) {
-        if (children()[i] == page)
-            return false;
+    for (size_t i = indexOf(page) + 1; i < children().size(); i++)
         if (_traits[i].*trait && children()[i]->layoutBox().isVisible())
             return true;
-    }
-    assert(false);
     return false;
+}
+
+size_t StackPanel::indexOf(const Widget *page) const {
+    auto pos = std::ranges::find(children(), page);
+    assert(pos != children().end());
+    return pos - children().begin();
 }

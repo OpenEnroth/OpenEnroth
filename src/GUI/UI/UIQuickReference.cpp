@@ -18,13 +18,10 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
 static void closeQuickReference() {
     back_to_game();
-    deferredCalls().clearInput();
     PlayButtonClickSound();
     onEscape();
 }
@@ -79,6 +76,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setSize({75, 33});
     view().addChild(&_exit, {383, 308});
+    updateWidgets();
 }
 
 GUIWindow_QuickReference::~GUIWindow_QuickReference() = default;

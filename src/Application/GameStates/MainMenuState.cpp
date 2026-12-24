@@ -5,13 +5,15 @@
 #include <Engine/SaveLoad.h>
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
+#include <GUI/UiPresentation.h>
+#include <GUI/Widgets/Gui.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
 #include <Library/Logger/Logger.h>
-#include <Library/Signals/DeferredCalls.h>
 
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
 MainMenuState::MainMenuState() {
 }
@@ -29,7 +31,7 @@ FsmAction MainMenuState::enter() {
         button.clicked().connect(this, [this, menu, transition] {
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
             SetCurrentMenuID(menu);
-            requestTransition(transition);
+            leave(transition);
         });
     };
     GUIWindow_MainMenu &mainMenu = *_mainMenuUI;
@@ -46,13 +48,18 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    processGuiEvents([this] { return hasRequestedTransition(); });
+    gui().runTimers();
 
     return FsmAction::none();
 }
 
 void MainMenuState::exit() {
     _mainMenuUI = nullptr;
+}
+
+void MainMenuState::leave(std::string_view transition) {
+    _mainMenuUI->page().setEnabled(false); // Until the state changes.
+    requestTransition(transition);
 }
 
 void MainMenuState::quickLoad() {
@@ -66,5 +73,5 @@ void MainMenuState::quickLoad() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     engine->_pendingLoadFileName = *fileName;
     SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-    requestTransition("quickLoadGame");
+    leave("quickLoadGame");
 }

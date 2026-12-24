@@ -19,7 +19,6 @@
 
 #include "Library/FileSystem/Interface/FileSystem.h"
 #include "Library/Platform/Application/PlatformApplication.h"
-#include "Library/Signals/DeferredCalls.h"
 
 class TestControllerTickCallback : public ProxyOpenGLContext {
  public:
@@ -134,10 +133,6 @@ void TestController::prepareForNextTestInternal() {
     _tapeCallbacks.clear();
     mouse->SetMouseLook(Io::Mouse::MouseLookState::Disabled);
     ::application->component<KeyboardController>()->reset();
-
-    // Drop the queued input, otherwise spells can roll over between test runs.
-    // TODO(captainurist): this should really happen somewhere in the main loop. When new game is started, or a save is loaded.
-    deferredCalls().clearInput();
 
     _controller->goToMainMenu();
     adjustMaxFps(); // Set max fps AFTER going to the main menu, so that the latter one is done quickly.

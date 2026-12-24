@@ -35,14 +35,9 @@ class GameMenuPage : public GameScreenOverlay {
  public:
     /**
      * @param type                      Type of the window.
+     * @param place                     Over the game screen, or alone for the main menu's load menu.
      */
-    explicit GameMenuPage(WindowType type);
-
-    /**
-     * @param type                      Type of the window.
-     * @param layer                     Layer for the page, a base layer for one that's shown without the game screen.
-     */
-    GameMenuPage(WindowType type, std::unique_ptr<Layer> layer);
+    explicit GameMenuPage(WindowType type, OverlayPlace place = OVERLAY_ON_GAME_SCREEN);
     virtual ~GameMenuPage() override;
 
     /**
@@ -51,32 +46,23 @@ class GameMenuPage : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * @return                          Whether the page takes input now, see `Layer::setTakesInput()`.
-     */
-    [[nodiscard]] virtual bool takesInput() const {
-        return !_leaving;
-    }
-
-    /**
-     * Closes the Esc menu in the next frame, and drops the input that comes until then.
+     * Closes the Esc menu.
      *
      * @param action                    What the menu is left for, like going back to the game or loading another one.
      *                                  Called right before the page closes.
      */
-    void leaveMenu(std::function<void()> action);
+    void leaveMenu(const std::function<void()> &action);
 
     /**
-     * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
-     *                                  Whoever opens the page does the loading.
+     * @return                          Signal of the quick load key. Whoever opens the page does the loading.
      */
     [[nodiscard]] SignalView<> quickLoadRequested() {
         return _quickLoadRequested.view();
     }
 
  private:
-    bool _leaving = false;
-    Shortcut _quickLoad{layer()};
-    Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
+    Shortcut _quickLoad{&page()};
+    Signal<> _quickLoadRequested{this};
 };
 
 /**

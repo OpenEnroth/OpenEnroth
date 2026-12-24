@@ -28,8 +28,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 std::shared_ptr<GraphicsImage> rest_ui_btn_4;
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
 std::shared_ptr<GraphicsImage> rest_ui_btn_3;
@@ -112,9 +110,9 @@ static void startRestAndHeal(GUIWindow_Rest *rest) {
                 remainingRestTime = Duration();
                 currentRestType = REST_NONE;
 
-                rest->defer([rest] { rest->escape(); }, DEFERRED_CALL_INPUT);
                 engine->_statusBar->setEvent(LSTR_ENCOUNTER);
                 pAudioPlayer->playUISound(SOUND_encounter);
+                rest->escape(); // Destroys the window.
                 return;
             }
         }
@@ -137,7 +135,6 @@ static bool isAnyoneAlive() {
 
 static void closeRest() {
     back_to_game();
-    deferredCalls().clearInput();
     if (currentRestType != REST_NONE) {
         Rest(remainingRestTime);
         for (Character &character : pParty->pCharacters)
@@ -201,10 +198,9 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         view().addChild(spec.button, spec.position);
     }
     _exit.clicked().connect(this, [this] { escape(); });
-    _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _restAndHeal.clicked().connect(this, [this] { startRestAndHeal(this); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
-        wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
+        wait->setShowsPress(false); // Refused while the party rests and heals.
     _waitUntilDawn.clicked().connect(this, [this] { startWait(_waitUntilDawn, timeUntilDawn()); });
     _wait1Hour.clicked().connect(this, [this] { startWait(_wait1Hour, Duration::fromHours(1)); });
     _wait5Minutes.clicked().connect(this, [this] { startWait(_wait5Minutes, Duration::fromMinutes(5)); });
@@ -237,9 +233,10 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     _monthLabel.setText(std::string(localization->str(LSTR_MONTH)));
     _yearLabel.setText(std::string(localization->str(LSTR_YEAR)));
 
-    _frameTimer.timeout().connect(this, [this] { passFrameAfterInput(); });
+    _frameTimer.timeout().connect(this, [this] { passFrame(); });
     _frameTimer.start(Duration(), Duration());
-    passFrameAfterInput(); // The timer starts in the next frame, and a rented room starts resting in this one.
+    passFrame(); // The timer starts in the next frame, and a rented room starts resting in this one.
+    updateWidgets();
 }
 
 GUIWindow_Rest::~GUIWindow_Rest() {
@@ -284,14 +281,9 @@ void GUIWindow_Rest::startWait(Button &button, Duration duration) {
     remainingRestTime = duration;
 }
 
-void GUIWindow_Rest::passFrameAfterInput() {
-    defer([this] { passFrame(); });
-}
-
 void GUIWindow_Rest::passFrame() {
     if (!isAnyoneAlive()) {
-        if (!_exit.isShowingPressed())
-            _exit.press();
+        escape(); // Destroys this window.
         return;
     }
 
@@ -299,9 +291,8 @@ void GUIWindow_Rest::passFrame() {
         Party::restOneFrame();
         showSky();
     }
-    if (currentRestType == REST_HEAL && !remainingRestTime) {
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
-    }
+    if (currentRestType == REST_HEAL && !remainingRestTime)
+        escape(); // Destroys this window.
 }
 
 void GUIWindow_Rest::showSky() {

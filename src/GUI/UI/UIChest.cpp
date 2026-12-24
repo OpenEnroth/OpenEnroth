@@ -17,8 +17,6 @@
 
 #include "Io/KeyboardInputHandler.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 static void closeChest() {
     pGUIWindow_CurrentChest = nullptr;
     current_screen_type = SCREEN_GAME;
@@ -50,18 +48,18 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     });
 
     _take.setActions({INPUT_ACTION_INTERACT});
-    _take.setRepeat(SHORTCUT_REPEAT_HELD);
-    _take.activated().connect(this, [this] { takeItem(); });
+    _take.setAutoRepeat(true);
+    _take.activated().connect(this, [] { Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled()); });
 
     current_screen_type = SCREEN_CHEST;
     gameTimer->setPaused(true);
+    updateWidgets();
 }
 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
 void GUIWindow_Chest::escape() {
     back_to_game();
-    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (current_screen_type == SCREEN_CHEST_INVENTORY) {
         current_screen_type = SCREEN_CHEST;
@@ -84,11 +82,4 @@ void GUIWindow_Chest::fitView(Sizei viewSize) {
         return;
     _inventory.setTrimmed(viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
     view().setSize(_inventory.layoutBox().minSize());
-}
-
-void GUIWindow_Chest::takeItem() {
-    defer([] {
-        deferredCalls().clearInput();
-        Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled());
-    }, DEFERRED_CALL_INPUT);
 }

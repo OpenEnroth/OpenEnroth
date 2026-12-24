@@ -76,7 +76,6 @@ class ThrowingTicker {
  * @return                              Window pixel for a mouse event that finds the mouse at the point.
  */
 static Pointi windowPixel(Pointi point) {
-    layOutGui();
     return inputUiTransform().toPixel(point);
 }
 
@@ -84,7 +83,6 @@ static Pointi windowPixel(Pointi point) {
  * @return                              Mouse position in the interface units that the next event finds it in.
  */
 static Pointi mousePosition() {
-    layOutGui();
     return mouse->position();
 }
 
@@ -240,7 +238,7 @@ void EngineController::goToGame() {
 void EngineController::goToInventory(int characterIndex) {
     activateCharacter(characterIndex);
     pressAndReleaseKey(PlatformKey::KEY_I);
-    tick(2); // Need two ticks for inventory to be shown.
+    tick(1);
 
     if (current_screen_type != SCREEN_CHARACTERS || characterRecord()->page() != WINDOW_CHARACTER_INVENTORY)
         throw Exception("Couldn't to go to inventory");
@@ -439,9 +437,7 @@ void EngineController::castQuickSpell(int characterIndex, SpellId spell) {
     SpellId oldQuickSpell = character.uQuickSpell;
     character.uQuickSpell = spell;
     pressAndReleaseKey(PlatformKey::KEY_S);
-    // The quick spell key's command runs in the next frame, and we need to wait for it to run before we can roll back
-    // the quick spell. Thus two ticks.
-    tick(2);
+    tick(1);
     character.uQuickSpell = oldQuickSpell;
 }
 
@@ -455,7 +451,7 @@ void EngineController::castQuickSpellAtActor(int characterIndex, SpellId spell, 
     character.uQuickSpell = spell;
     pointMouseAtActor(actorId);
     pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
-    tick(2); // The click is a queued event, so the quick spell must stay set until the tick that processes it.
+    tick(1); // The click is a queued event, so the quick spell must stay set until the tick that processes it.
     character.uQuickSpell = oldQuickSpell;
 }
 
@@ -524,32 +520,28 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     event->type = type;
     event->window = ::application->window();
     event->button = button;
-    if (type == EVENT_MOUSE_BUTTON_RELEASE)
-        event->buttons = button;
     if (type == EVENT_MOUSE_BUTTON_PRESS) {
         _heldButtons |= button;
     } else {
         _heldButtons &= ~PlatformMouseButtons(button);
     }
+    event->buttons = _heldButtons;
     event->pos = windowPixel({ x, y });
     event->isDoubleClick = isDoubleClick;
     postEvent(std::move(event));
 }
 
 Recti EngineController::guiWidgetRect(std::string_view widgetId) {
-    layOutGui();
-    for (GUIWindow *window : lWindowList) {
-        Widget *widget = window->layer() ? window->layer()->findWidget<Widget>(widgetId) : nullptr;
-        if (!widget)
-            continue;
-        if (!widget->isVisible())
-            throw Exception("GUI widget '{}' is hidden", widgetId);
-        if (gui().widgetAt(widget->rect().center()) != widget)
-            throw Exception("GUI widget '{}' is covered or not in the active screen", widgetId);
-        return widget->rect();
-    }
-
-    throw Exception("GUI widget '{}' not found", widgetId);
+    Widget *widget = gui().root().findWidget<Widget>(widgetId);
+    if (!widget)
+        throw Exception("GUI widget '{}' not found", widgetId);
+    if (!widget->isVisible())
+        throw Exception("GUI widget '{}' is hidden", widgetId);
+    if (!widget->isPlaced())
+        throw Exception("GUI widget '{}' was not in the last frame", widgetId);
+    if (gui().widgetAt(widget->rect().center()) != widget)
+        throw Exception("GUI widget '{}' is covered or not in the active screen", widgetId);
+    return widget->rect();
 }
 
 void EngineController::pointMouseAt(Pid target) {
@@ -585,7 +577,7 @@ void EngineController::pointMouseAt(Pid target) {
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
     // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
     // waits for a spell's target takes the clicks on the 3D view with a button of its own.
-    Widget *spellView = pGUIWindow_CastTargetedSpell ? pGUIWindow_CastTargetedSpell->layer()->findWidget<Widget>("CastSpell_View") : nullptr;
+    Widget *spellView = gui().root().findWidget<Widget>("CastSpell_View");
     Recti viewport = guiWidgetRect(spellView && spellView->isVisible() ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;

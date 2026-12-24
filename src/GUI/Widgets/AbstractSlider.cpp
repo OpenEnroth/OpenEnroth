@@ -10,8 +10,6 @@
 
 #include "Io/AutoRepeat.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 AbstractSlider::AbstractSlider() {
     _repeatTimer.timeout().connect(this, [this] { repeatHeldArrow(); });
 }
@@ -84,46 +82,46 @@ void AbstractSlider::paint() {
     paintThumb();
 
     for (const Arrow &arrow : _arrows)
-        if (arrow.pressedImage && (&arrow == _clickedArrow || (&arrow == _heldArrow && _onHeldArrow)))
+        if (arrow.pressedImage && ((&arrow == _clickedArrow && _clickedTimer.isActive()) || (&arrow == _heldArrow && _onHeldArrow)))
             render->DrawQuad2D(arrow.pressedImage, arrowRect(arrow).topLeft());
 }
 
-bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
-    int index = event.button == BUTTON_LEFT ? arrowAt(event.position) : -1;
+bool AbstractSlider::mousePressEvent(const PlatformMouseEvent *event) {
+    int index = event->button == BUTTON_LEFT ? arrowAt(event->pos) : -1;
     if (index == -1)
         return false;
     Arrow *arrow = &_arrows[index];
-    deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
-    defer([this, action = arrow->action] { triggerAction(action); }, DEFERRED_CALL_INPUT);
     _clickedArrow = arrow;
-    deferredCalls().drop(&_clickedCalls);
-    _clickedCalls.defer([this] { _clickedArrow = nullptr; }, DEFERRED_CALL_NEXT_FRAME);
+    _clickedTimer.startOnce(PRESSED_LOOK_TIME);
     _heldArrow = arrow;
     _onHeldArrow = true;
     _repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
+    triggerAction(arrow->action);
     return true;
 }
 
-void AbstractSlider::mouseMoveEvent(const WidgetMouseEvent &event) {
+bool AbstractSlider::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (!_heldArrow)
-        return;
-    int index = arrowAt(event.position);
+        return false;
+    int index = arrowAt(event->pos);
     bool onHeldArrow = index != -1 && &_arrows[index] == _heldArrow;
     if (onHeldArrow == _onHeldArrow)
-        return;
+        return true;
     _onHeldArrow = onHeldArrow;
     if (onHeldArrow) {
         _repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
     } else {
         _repeatTimer.stop();
     }
+    return true;
 }
 
-void AbstractSlider::mouseReleaseEvent(const WidgetMouseEvent &event) {
-    if (event.button != BUTTON_LEFT)
-        return;
+bool AbstractSlider::mouseReleaseEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_LEFT)
+        return false;
     _heldArrow = nullptr;
     _repeatTimer.stop();
+    return true;
 }
 
 void AbstractSlider::changeValue(int value) {
@@ -161,9 +159,8 @@ void AbstractSlider::updateSize() {
 }
 
 void AbstractSlider::repeatHeldArrow() {
-    defer([this, action = _heldArrow->action] {
-        bool atEnd = _value == (action == SLIDER_SINGLE_STEP_SUB ? 0 : _maximum);
-        if (!atEnd)
-            triggerAction(action);
-    }, DEFERRED_CALL_INPUT);
+    SliderAction action = _heldArrow->action;
+    bool atEnd = _value == (action == SLIDER_SINGLE_STEP_SUB ? 0 : _maximum);
+    if (!atEnd)
+        triggerAction(action);
 }

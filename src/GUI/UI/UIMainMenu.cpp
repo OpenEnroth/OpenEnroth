@@ -123,7 +123,8 @@ static Recti opaqueBounds(RgbaImageView image) {
 }
 
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
-    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
+    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
+    showAsRootPage();
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
 
@@ -152,19 +153,17 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
         _swordPanel.addChild(spec.button, spec.position - _swordRect.topLeft());
     }
 
-    layer()->root().addChild(&_swordPanel.layoutBox(), 1, 1);
-    layer()->root().setColumn(2, {.stretch = 1});
-    layer()->root().setRow(2, {.stretch = 1});
-    layer()->addWidget(&_swordPanel);
-    layer()->aboutToLayOut().connect(this, [this] {
+    page().addChild(&_swordPanel, 1, 1);
+    page().grid().setColumn(2, {.stretch = 1});
+    page().grid().setRow(2, {.stretch = 1});
+    gui().aboutToLayOut().connect(this, [this] {
         const UiTransform &transform = gui().uiTransform();
         Pointi position = panelOverPainting(transform, placePainting(transform, _painting->size()), _swordRect);
-        layer()->root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
-        layer()->root().setRow(0, {.minSize = position.y, .maxSize = position.y});
+        page().grid().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+        page().grid().setRow(0, {.minSize = position.y, .maxSize = position.y});
     });
 
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
-    _quickLoad.setRepeat(SHORTCUT_REPEAT_NONE);
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
@@ -179,6 +178,4 @@ void GUIWindow_MainMenu::paint() {
         render->DrawPainting(_painting, placement.rect);
         render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
     }
-
-    GUIWindow::paint();
 }

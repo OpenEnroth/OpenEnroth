@@ -9,12 +9,17 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 
+#include "Media/MediaPlayer.h"
+
 MinimapIcons::MinimapIcons() {
     setTransparentForMouseEvents(true);
 }
 
 //----- (00441498) --------------------------------------------------------
-void MinimapIcons::paintAt(Pointi panelOrigin) {
+void MinimapIcons::paint() {
+    if (pMovie_Track)
+        return;
+    Pointi origin = rect().topLeft();
     if (current_screen_type == SCREEN_GAME ||
         current_screen_type == SCREEN_MENU ||
         current_screen_type == SCREEN_OPTIONS ||
@@ -28,12 +33,8 @@ void MinimapIcons::paintAt(Pointi panelOrigin) {
         current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
         current_screen_type == SCREEN_QUICK_REFERENCE) {
         if (pParty->TorchlightActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), panelOrigin);
+            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), origin);
         if (pParty->wizardEyeActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), panelOrigin + Pointi(138, 0));
+            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), origin + Pointi(138, 0));
     }
-}
-
-void MinimapIcons::paint() {
-    paintAt(rect().topLeft());
 }

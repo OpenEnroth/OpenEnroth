@@ -2,12 +2,15 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "Engine/Engine.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 LoadSlotState::LoadSlotState() = default;
 LoadSlotState::~LoadSlotState() = default;
@@ -21,22 +24,27 @@ FsmAction LoadSlotState::enter() {
     _uiLoadSaveSlot->loadChosen().connect(this, [this](const std::string &fileName) {
         engine->_pendingLoadFileName = fileName;
         SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-        requestTransition("slotConfirmed");
+        leave("slotConfirmed");
     });
     _uiLoadSaveSlot->quickLoadRequested().connect(this, [this] { _uiLoadSaveSlot->quickLoad(); });
     _uiLoadSaveSlot->closeRequested().connect(this, [this] {
         gameTimer->setPaused(false);
         SetCurrentMenuID(MENU_MAIN);
         current_screen_type = SCREEN_GAME;
-        requestTransition("back");
+        leave("back");
     });
     return FsmAction::none();
 }
 
 FsmAction LoadSlotState::update() {
-    processGuiEvents([this] { return hasRequestedTransition(); });
+    gui().runTimers();
 
     return FsmAction::none();
+}
+
+void LoadSlotState::leave(std::string_view transition) {
+    _uiLoadSaveSlot->page().setEnabled(false); // Until the state changes.
+    requestTransition(transition);
 }
 
 void LoadSlotState::exit() {

@@ -15,5 +15,13 @@ class LoadSlotState : public FsmState {
     virtual void exit() override;
 
  private:
+    /**
+     * Requests a transition and lets the menu take no more input.
+     *
+     * @param transition                Transition to request.
+     */
+    void leave(std::string_view transition);
+
+ private:
     GUIWindow_Load* _uiLoadSaveSlot = nullptr;
 };

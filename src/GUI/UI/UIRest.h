@@ -52,11 +52,6 @@ class GUIWindow_Rest : public GameScreenOverlay {
     void startWait(Button &button, Duration duration);
 
     /**
-     * Calls `passFrame()` once the clicks of this frame are handled, which can start a rest.
-     */
-    void passFrameAfterInput();
-
-    /**
      * Passes a frame of the rest in progress. Closes the screen once a heal is done, or once nobody is alive.
      */
     void passFrame();

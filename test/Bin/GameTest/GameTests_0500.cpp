@@ -833,7 +833,7 @@ GAME_TEST(Issues, Issue755) {
     auto spriteTape = tapes.custom([&] { return std::pair(pActors[goblinId].aiState, actorSpriteName(goblinId)); });
 
     game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, goblinId);
-    game.tick(10); // The goblin falls.
+    game.tick(11); // The goblin falls.
     game.castSpell(1, SPELL_DARK_REANIMATE);
     game.pointMouseAtActor(goblinId);
     game.pressAndReleaseButton(BUTTON_LEFT);

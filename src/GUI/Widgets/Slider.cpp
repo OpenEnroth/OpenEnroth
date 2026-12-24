@@ -6,8 +6,6 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 Slider::Slider() = default;
 
 Slider::~Slider() = default;
@@ -17,32 +15,33 @@ void Slider::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset) {
     _thumbOffset = offset;
 }
 
-bool Slider::mousePressEvent(const WidgetMouseEvent &event) {
+bool Slider::mousePressEvent(const PlatformMouseEvent *event) {
     if (AbstractSlider::mousePressEvent(event))
         return true;
-    if (event.button != BUTTON_LEFT)
+    if (event->button != BUTTON_LEFT)
         return false;
-    deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
-    changeValue(stepAt(event.position));
+    changeValue(stepAt(event->pos));
     _dragged = true;
     return true;
 }
 
-void Slider::mouseMoveEvent(const WidgetMouseEvent &event) {
-    AbstractSlider::mouseMoveEvent(event);
-    if (_dragged)
-        changeValue(stepAt(event.position));
+bool Slider::mouseMoveEvent(const PlatformMouseEvent *event) {
+    if (!_dragged)
+        return AbstractSlider::mouseMoveEvent(event);
+    changeValue(stepAt(event->pos));
+    return true;
 }
 
-void Slider::mouseReleaseEvent(const WidgetMouseEvent &event) {
-    AbstractSlider::mouseReleaseEvent(event);
-    if (event.button == BUTTON_LEFT)
+bool Slider::mouseReleaseEvent(const PlatformMouseEvent *event) {
+    if (event->button == BUTTON_LEFT)
         _dragged = false;
+    return AbstractSlider::mouseReleaseEvent(event);
 }
 
-bool Slider::wheelEvent(const WidgetWheelEvent &event) {
-    bool towardsMaximum = _orientation == SLIDER_HORIZONTAL ? event.notches > 0 : event.notches < 0;
-    for (int i = 0; i < std::abs(event.notches); i++)
+bool Slider::wheelEvent(const PlatformWheelEvent *event) {
+    int notches = _wheelNotches.turn(event);
+    bool towardsMaximum = _orientation == SLIDER_HORIZONTAL ? notches > 0 : notches < 0;
+    for (int i = 0; i < std::abs(notches); i++)
         triggerAction(towardsMaximum ? SLIDER_SINGLE_STEP_ADD : SLIDER_SINGLE_STEP_SUB);
     return true;
 }

@@ -40,8 +40,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 Color ui_mainmenu_copyright_color;
 
 Color ui_character_tooltip_header_default_color;
@@ -199,7 +197,6 @@ static WindowType reopenPage = WINDOW_CHARACTER_STATS; // The page the next char
 
 static void leaveShopInventory() {
     back_to_game();
-    deferredCalls().clearInput();
     PlayButtonClickSound();
     pGUIWindow_CurrentMenu = nullptr;
     current_screen_type = SCREEN_HOUSE;
@@ -207,7 +204,6 @@ static void leaveShopInventory() {
 
 static void closeCharacterScreen() {
     back_to_game();
-    deferredCalls().clearInput();
     onEscape();
 }
 
@@ -227,7 +223,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
 
-    viewArea().addChild(&_around, 0, 0);
+    world().addChild(&_around, 0, 0);
 
     view().setSize({460, 344});
 
@@ -262,17 +258,17 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
         tab.button->setPressedImage(assets->getIcon(tab.pressedImage));
         if (tab.page != WINDOW_NULL) {
             tab.button->setCheckedImage(assets->getIcon(tab.pressedImage)); // A page tab shows pressed while its page is open.
-            tab.button->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // `showPage()` shows it pressed.
+            tab.button->setShowsPress(false); // `showPage()` shows it pressed.
             tab.button->clicked().connect(this, [this, page = tab.page] { showPage(page); });
         }
         view().addChild(tab.button, {tab.x, 308});
     }
     _exit.clicked().connect(this, [this] { escape(); });
-    _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     auto inventoryClicked = [this] {
         if (_page == WINDOW_CHARACTER_INVENTORY) // The stats page takes the clicks around it too, and does nothing with them.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
     };
+    gameScreen()->viewBorder().clicked().connect(this, inventoryClicked);
     _around.clicked().connect(this, inventoryClicked);
     _inventory.clicked().connect(this, inventoryClicked);
 
@@ -287,6 +283,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
 
     setPage(page.value_or(reopenPage));
     fillAwardsData();
+    updateWidgets();
 }
 
 GUIWindow_CharacterRecord::~GUIWindow_CharacterRecord() = default;
@@ -309,12 +306,6 @@ void setCharacterScreenPage(WindowType page) {
 }
 
 void openInventory() {
-    // A key shared with the inventory's can have opened the screen a frame ago. A house and the item window of a quick
-    // spell don't give way.
-    static constexpr std::array<ScreenType, 6> screens = {SCREEN_GAME, SCREEN_BOOKS, SCREEN_SPELL_BOOK, SCREEN_QUICK_REFERENCE,
-                                                          SCREEN_REST, SCREEN_CHEST};
-    if (!std::ranges::contains(screens, current_screen_type))
-        return;
     if (pParty->hasActiveCharacter()) {
         pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
         characterRecord()->showPage(WINDOW_CHARACTER_INVENTORY);
@@ -506,11 +497,6 @@ void GUIWindow_CharacterRecord::updateWidgets() {
         releaseSkillRows();
 
     _paperdoll.setCharacter(player);
-}
-
-void GUIWindow_CharacterRecord::paint() {
-    if (pParty->hasActiveCharacter())
-        GameScreenOverlay::paint();
 }
 
 void GUIWindow_CharacterRecord::escape() {

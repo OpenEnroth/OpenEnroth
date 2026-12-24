@@ -153,8 +153,7 @@ void Engine::drawWorld() {
     engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
     updateCamera();
 
-    GameScreen *screen = gameScreen();
-    if (!pMovie_Track || (screen && screen->showsWorldAroundView())) { // A house movie covers a 3D view of its size.
+    if (!pMovie_Track) { // A house's window hides the world.
         render->BeginScene3D();
 
         // if ( !render->pRenderD3D )

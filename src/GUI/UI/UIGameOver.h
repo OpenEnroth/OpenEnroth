@@ -25,18 +25,15 @@ class GUIWindow_GameOver : public GUIWindow {
      */
     virtual void escape() override;
 
-    /**
-     * Shows the box with the game's totals over the certificate, or once it's shown, sends the party back to
-     * Harmondale.
-     *
-     * @return                          Whether the window should close.
-     */
-    bool advance();
-
  protected:
     bool _showPopUp = false;
 
  private:
+    /**
+     * Goes a step on, see `escape()`.
+     */
+    void advance();
+
     /**
      * Saves the certificate as vanilla does, at 640x480, to `MM7_Win.Pcx`.
      */

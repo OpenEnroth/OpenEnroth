@@ -9,7 +9,6 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
-#include "Engine/Commands.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -58,7 +57,6 @@
 #include "GUI/UiPresentation.h"
 
 #include "Library/Logger/Logger.h"
-#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -3126,7 +3124,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         pAudioPlayer->playUISound(SOUND_eat);
 
         if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            escapeTopWindow();
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
                 pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
@@ -3367,7 +3365,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
         if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            escapeTopWindow();
         if (pParty->bTurnBasedModeOn) {
             pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
             this->SetRecoveryTime(100_ticks);
@@ -3407,12 +3405,9 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pushScrollSpell(scrollSpellId, targetCharacter);
         } else {
             pParty->takeHoldingItem();
-            // Process spell on next frame after game exits inventory window.
-            postCommand([scrollSpellId, targetCharacter] {
-                pushSpellUnlessPartyMoves(scrollSpellId, targetCharacter, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
-            }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
             if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
-                postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+                escapeTopWindow();
+            pushSpellUnlessPartyMoves(scrollSpellId, targetCharacter, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
         }
         return;
     }
@@ -3447,7 +3442,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         //         mouse->RemoveHoldingItem();
         //         return;
         //     }
-        //     postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+        //     escapeTopWindow();
         // }
         //       if ( v73 ) // v73 is always 0 at this point
         //       {

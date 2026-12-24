@@ -37,12 +37,12 @@ class StackPanel : public Panel {
 
     /**
      * @param page                      One of the pages.
-     * @return                          Whether a shown opaque page is over the page, which isn't drawn then.
+     * @return                          Whether the page draws all of its rectangle, see `setPageOpaque()`.
      */
-    [[nodiscard]] bool isPageCovered(const Widget *page) const;
+    [[nodiscard]] bool isPageOpaque(const Widget *page) const;
 
-    virtual void paint() override;
     [[nodiscard]] virtual bool blocksChild(const Widget *child) const override;
+    [[nodiscard]] virtual bool coversChild(const Widget *child) const override;
 
  protected:
     virtual void childRemoved(size_t index) override;
@@ -61,6 +61,8 @@ class StackPanel : public Panel {
      * @return                          Whether a shown page over the page has the trait.
      */
     [[nodiscard]] bool isUnderPageWith(const Widget *page, bool PageTraits::*trait) const;
+
+    [[nodiscard]] size_t indexOf(const Widget *page) const;
 
  private:
     std::vector<PageTraits> _traits;

@@ -74,8 +74,8 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     void cyclePage();
 
     /**
-     * Selects a spell of the open page, or closes the book and casts the spell in the next frame if it's selected
-     * already.
+     * Selects a spell of the open page, or closes the book and casts the spell if it's selected already. That
+     * destroys this window.
      *
      * @param spell                     Spell of the clicked icon.
      */

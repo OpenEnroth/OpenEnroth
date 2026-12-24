@@ -1,6 +1,7 @@
 #include "GuiTimer.h"
 
 #include <algorithm>
+#include <functional>
 #include <vector>
 
 #include "Engine/EngineGlobals.h"
@@ -39,7 +40,7 @@ void GuiTimer::stop() {
     _active = false;
 }
 
-void GuiTimer::runTimers() {
+void GuiTimer::runTimers(const std::function<void(const std::function<void()> &timeout)> &run) {
     Duration now = platformTime();
     std::vector<GuiTimer *> timers = activeTimers; // A timeout can start, stop or destroy timers.
     for (GuiTimer *timer : timers) {
@@ -50,6 +51,6 @@ void GuiTimer::runTimers() {
         } else {
             timer->_deadline = std::max(timer->_deadline, now - timer->_interval) + timer->_interval; // Frames longer than the interval leave no backlog.
         }
-        timer->_timeout.emit();
+        run([timer] { timer->_timeout.emit(); });
     }
 }

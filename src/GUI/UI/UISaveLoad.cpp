@@ -128,7 +128,7 @@ static std::string_view idPrefix(WindowType type) {
 }
 
 GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
-    GameMenuPage(type, inGame ? std::make_unique<Layer>(gameScreen()->layer()) : std::make_unique<Layer>(&gui())), _slotList(idPrefix(type)) {
+    GameMenuPage(type, inGame ? OVERLAY_ON_GAME_SCREEN : OVERLAY_ALONE), _slotList(idPrefix(type)) {
     bool save = type == WINDOW_SAVE;
 
     if (inGame) {
@@ -142,16 +142,10 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
         _dialog.setSize({460, 344}); // The main menu's frame has the art of the dialog in it.
         _mainMenuFrame.setBackground(assets->getIcon("lsave640.pcx"));
         _mainMenuFrame.addChild(&_dialog, {90, 68});
-        layer()->root().centerMiddleCell();
-        layer()->root().addChild(&_mainMenuFrame.layoutBox(), 1, 1);
-        layer()->addWidget(&_mainMenuFrame);
+        page().grid().centerMiddleCell();
+        page().addChild(&_mainMenuFrame, 1, 1);
     }
     _dialog.addChild(&_title, {10, 131});
-    layer()->setKeyHandler([this](const WidgetKeyEvent &event) {
-        if (!event.isAutoRepeat && event.matches(INPUT_ACTION_ESCAPE))
-            dropFrameInput();
-        return false;
-    });
 
     _slotList.activated().connect(this, [this] { _saveLoad.press(); });
     _dialog.addChild(&_slotList, {13, 190});
@@ -160,15 +154,13 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
                             [this] { _slotList.scrollBar().triggerAction(SLIDER_SINGLE_STEP_ADD); });
 
     _saveLoad.setId(fmt::format("{}_{}", idPrefix(type), save ? "Save" : "Load"));
-    _saveLoad.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _saveLoad.setPressedImage(assets->getIcon(save ? "LS_saveD" : "LS_loadD"));
     _dialog.addChild(&_saveLoad, {233, 294});
     _cancel.setId(fmt::format("{}_Cancel", idPrefix(type)));
-    _cancel.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _cancel.clicked().connect(this, [this, inGame] {
         if (inGame)
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
+        escape(); // Destroys this window.
     });
     _cancel.setPressedImage(assets->getIcon("x_d"));
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
@@ -195,10 +187,6 @@ void GUIWindow_SaveLoad::setSelectedSlotName(std::string_view name) {
     SavegameSlot &slot = _slots[_slotList.currentIndex()];
     slot.header.name = name;
     _slotList.setName(_slotList.currentIndex(), displayName(slot));
-}
-
-bool GUIWindow_SaveLoad::takesInput() const {
-    return GameMenuPage::takesInput() && !_dropsFrameInput && !_saveLoad.isShowingPressed() && !_cancel.isShowingPressed();
 }
 
 void GUIWindow_SaveLoad::updateWidgets() {
@@ -232,16 +220,9 @@ void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
     }
 }
 
-void GUIWindow_SaveLoad::dropFrameInput() {
-    _dropsFrameInput = true;
-    defer([this] { _dropsFrameInput = false; });
-}
-
 void GUIWindow_SaveLoad::showReading() {
     _reading.setText(localization->str(LSTR_READING));
-    updateUiPresentation();
-    paint();
-    render->Present();
+    presentFrame(keepLastFrame);
     _reading.setText("");
 }
 
@@ -259,6 +240,7 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
             keyboardInputHandler->SetTextInput(selectedSlot().header.name);
     });
     _saveLoad.clicked().connect(this, [this] { save(); });
+    updateWidgets();
 }
 
 void GUIWindow_Save::save() {
@@ -290,9 +272,10 @@ bool GUIWindow_Save::acceptName() {
 }
 
 void GUIWindow_Save::textInputFinishedEvent(TextInputResult result) {
-    if (result == TEXT_INPUT_CONFIRMED && acceptName()) {
-        dropFrameInput();
-        _saveLoad.click();
+    if (result == TEXT_INPUT_CANCELLED) {
+        escape(); // Destroys this window.
+    } else if (acceptName()) {
+        _saveLoad.click(); // Destroys this window.
     }
 }
 
@@ -311,6 +294,7 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
         if (hasSelectedSlot())
             _loadChosen.emit(selectedSlot().fileName);
     });
+    updateWidgets();
 }
 
 void GUIWindow_Load::escape() {

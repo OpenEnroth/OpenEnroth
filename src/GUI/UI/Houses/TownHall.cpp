@@ -110,7 +110,7 @@ void GUIWindow_TownHall::textInputFinishedEvent(TextInputResult result) {
     assert(_currentDialogue == DIALOGUE_TOWNHALL_PAY_FINE);
     if (result == TEXT_INPUT_CONFIRMED)
         payFine(std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10));
-    leavePage();
+    goBack();
 }
 
 MonsterId GUIWindow_TownHall::randomMonsterForHunting(HouseId townhall) {

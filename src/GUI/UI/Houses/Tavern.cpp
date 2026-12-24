@@ -10,6 +10,8 @@
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/AssetsManager.h"
@@ -111,7 +113,7 @@ TopicResult GUIWindow_Tavern::payForRoom() {
         std::shared_ptr<GraphicsImage> still = pMediaPlayer->houseMovieStill();
         pMediaPlayer->Unload();
 
-        defer([tavern = houseId(), still = std::move(still)] { rentRoom(tavern, still); }, DEFERRED_CALL_INPUT);
+        gui().post([tavern = houseId(), still = std::move(still)] { rentRoom(tavern, still); }); // Destroys this window, which goes on using itself.
         return TOPIC_OPENED;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);

@@ -33,14 +33,9 @@ class GUIWindow_Transport : public GUIWindow_House {
     TopicResult payForTrip(DialogueId topic);
 
     /**
-     * Sends the paid party on its way: rests it for the trip, and has it arrive in the next frame.
+     * Rests the party for the trip it paid for, moves it to the destination and leaves the house.
      */
     void depart();
-
-    /**
-     * Moves the party to the destination it paid for and leaves the house.
-     */
-    void arrive();
 
  private:
     /**

@@ -3,7 +3,6 @@
 #include <array>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -26,34 +25,41 @@
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/HintArea.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/MouseBlock.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/Shortcut.h"
+#include "GUI/Widgets/StackPanel.h"
+#include "GUI/Widgets/SwitchPanel.h"
 
 class GameScreenOverlay;
 class GraphicsImage;
 
 /**
- * Where a window over the game screen puts a panel.
+ * Whether the portraits and the bars of the characters take the mouse while a window over the game screen is open.
  */
-enum class GameScreenPlace {
-    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size. A larger view shows the world or a backdrop around it.
-    GAME_SCREEN_LOWER, // Over the panel with food, gold, the bookshelf and the four buttons.
-    GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
-    GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
-    GAME_SCREEN_VIEW_AREA, // Over the 3D view and the strips of the frame above and left of it.
-    GAME_SCREEN_COLUMN_WINDOW, // Over the top of the right column like the top part, but under the column's frame.
-    GAME_SCREEN_WORLD, // Over the 3D view, filling it.
-    GAME_SCREEN_BAND, // Over the band with the status bar and the characters' portraits.
-    GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
-    GAME_SCREEN_WHOLE_SCREEN, // Over the 3D view, the band, the right column and the strips of the frame.
+enum class CharacterInput {
+    CHARACTERS_INACTIVE,
+    CHARACTERS_ACTIVE, // Like under vanilla's windows that make buttons for them.
 };
-using enum GameScreenPlace;
+using enum CharacterInput;
 
 /**
- * Game screen, the primary window. It's shown while a game runs, see `Game::gameLoop()`, so that it takes no keys
- * before a game is loaded.
+ * Which controls of the panel with the hirelings take the mouse while a window over the game screen is open.
+ */
+enum class HirelingInput {
+    HIRELINGS_INACTIVE,
+    HIRELINGS_ACTIVE, // The portraits and what scrolls them, for a window that targets the hirelings.
+};
+using enum HirelingInput;
+
+/**
+ * Game screen, the primary window. It's shown while a game runs, see `setShown()`.
+ *
+ * The windows over it put pages into its slots, see `GameScreenOverlay`: the view slot has the 3D view with a page over
+ * it for each window, the column slot shows the default right column or the page of the topmost window that has one, and
+ * the lower slot has the bookshelf's panel with the windows' buttons over it.
  *
  * In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips repeat, the
  * minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits stay centered
@@ -64,11 +70,12 @@ class GameScreen : public GUIWindow, public PopupHost {
     GameScreen();
     virtual ~GameScreen() override;
 
-    virtual void updateWidgets() override;
-
     /**
-     * Paints the screen's widgets, in the 3D view what goes around the windows' panels, the weather and the debug text.
+     * @param shown                     Whether a game runs. The screen takes no keys before one is loaded.
      */
+    void setShown(bool shown);
+
+    virtual void updateWidgets() override;
     virtual void paint() override;
 
     /**
@@ -83,34 +90,65 @@ class GameScreen : public GUIWindow, public PopupHost {
     void applySkin();
 
     /**
-     * @return                          Whether the world shows around a window's panel that covers the 3D view, which
-     *                                  happens when the 3D view is larger than it and no window hides the world.
+     * @return                          Whether a window that doesn't fill the interface keeps input from the screen,
+     *                                  like the Esc menu.
      */
-    [[nodiscard]] bool showsWorldAroundView() const;
+    [[nodiscard]] bool isUnderMenu() const;
 
     /**
-     * Puts a panel of a window over the game screen on it, as one of the widgets on the window's layer. The window
-     * paints the panel, and has it as one of its `parts()`.
-     *
-     * @param window                    Window the panel belongs to.
-     * @param panel                     Panel to put on the screen. A panel that goes over a panel of the game screen
-     *                                  gets that panel's size.
-     * @param place                     Where it goes.
+     * @return                          Whether any part of the world shows in the 3D view, so that it has to be drawn.
      */
-    void addPart(GameScreenOverlay *window, Panel *panel, GameScreenPlace place);
+    [[nodiscard]] bool isWorldShown() const;
 
     /**
-     * Takes the panels of a window off the screen.
-     *
-     * @param window                    Window whose `parts()` to take off.
+     * @return                          The windows over the screen, topmost first.
      */
-    void removeParts(GameScreenOverlay *window);
+    [[nodiscard]] std::vector<GameScreenOverlay *> overlays() const;
 
     /**
-     * Paints the frame of the right column over what a window drew in its column places, for a window that shows
-     * through the frame like the paperdoll.
+     * @return                          Rectangle of the 3D view in interface units.
      */
-    void paintColumnFrame();
+    [[nodiscard]] Recti viewRect() const {
+        return _viewport.rect();
+    }
+
+    /**
+     * @return                          The 3D view, its icons, and the pages of the windows over them.
+     */
+    [[nodiscard]] StackPanel &viewSlot() {
+        return _viewSlot;
+    }
+
+    /**
+     * @return                          Button on the strips above and to the left of `viewSlot()`, for a window that
+     *                                  takes the clicks there. It does nothing by itself.
+     */
+    [[nodiscard]] Button &viewBorder() {
+        return _viewBorder;
+    }
+
+    /**
+     * @return                          The right column, the default one or a window's.
+     */
+    [[nodiscard]] SwitchPanel &columnSlot() {
+        return _columnSlot;
+    }
+
+    /**
+     * @return                          The panel with food, gold, the bookshelf and the four buttons, and the windows'
+     *                                  buttons over it.
+     */
+    [[nodiscard]] StackPanel &lowerSlot() {
+        return _lowerSlot;
+    }
+
+    /**
+     * @param characters                Whether the characters on the band take the mouse.
+     * @param hirelings                 Which controls of the panel with the hirelings do.
+     * @return                          The widgets of the screen that don't take the mouse then, for a window's
+     *                                  `MouseBlock`.
+     */
+    [[nodiscard]] std::vector<Widget *> inactiveWidgets(CharacterInput characters, HirelingInput hirelings);
 
     /**
      * @param point                     Point in interface units.
@@ -131,19 +169,6 @@ class GameScreen : public GUIWindow, public PopupHost {
      * @return                          0 or 1 for the hireling portrait at the point, or nothing.
      */
     [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
-
-    /**
-     * @param widget                    Widget on screen.
-     * @return                          Whether the widget is a character's place on the band or in one.
-     */
-    [[nodiscard]] bool isInCharacterSlot(const Widget *widget) const;
-
-    /**
-     * @param widget                    Widget on screen.
-     * @return                          Whether the widget scrolls the hirelings: an arrow, or the row the arrows are
-     *                                  in, where the wheel does.
-     */
-    [[nodiscard]] bool scrollsHirelings(const Widget *widget) const;
 
     /**
      * @param point                     Point in interface units.
@@ -186,12 +211,6 @@ class GameScreen : public GUIWindow, public PopupHost {
     }
 
  private:
-    struct Part {
-        GameScreenOverlay *window = nullptr;
-        Panel *panel = nullptr;
-        GameScreenPlace place = GAME_SCREEN_VIEW;
-    };
-
     /**
      * Part of the screen that vanilla code draws or hit-tests in vanilla coordinates.
      */
@@ -200,35 +219,7 @@ class GameScreen : public GUIWindow, public PopupHost {
         Recti rect; // Where that part is now, with the same size.
     };
 
-    /**
-     * @return                          Panels of the shown windows over the screen, from the bottom window up, each
-     *                                  window's in the order it put them on the screen.
-     */
-    [[nodiscard]] std::vector<Part> parts() const;
-
     [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
-
-    [[nodiscard]] bool coversView() const;
-
-    /**
-     * @return                          Whether the 3D view is larger than vanilla's, so that it shows around a window's
-     *                                  panels.
-     */
-    [[nodiscard]] bool viewIsLarger() const;
-    [[nodiscard]] bool coversColumn() const;
-    [[nodiscard]] bool hidesWorld() const;
-
-    /**
-     * @return                          Picture to show in the 3D view around the windows' panels, from the topmost
-     *                                  window that has one, or null.
-     */
-    [[nodiscard]] GraphicsImage *viewBackdrop() const;
-
-    /**
-     * @param place                     A place of the right column.
-     * @return                          The panel a window has there, or null.
-     */
-    [[nodiscard]] const Panel *partAt(GameScreenPlace place) const;
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
@@ -237,6 +228,13 @@ class GameScreen : public GUIWindow, public PopupHost {
     void zoomOut();
     void scrollHirelingsLeft();
     void scrollHirelingsRight();
+
+    /**
+     * Makes a hireling the target of the spell that waits for one, or starts a conversation with the hireling.
+     *
+     * @param slot                      0 or 1, counted from the hireling scroll position.
+     */
+    void hirelingClicked(int slot);
 
     /**
      * Opens the spellbook with the button shown pressed and a click, or closes it when it's open. Does nothing while
@@ -263,7 +261,7 @@ class GameScreen : public GUIWindow, public PopupHost {
     void openGameMenu();
 
     /**
-     * Fits the grids and the windows' panels to the size of the interface, see `Layer::aboutToLayOut()`.
+     * Fits the grids and the windows' panels to the size of the interface, see `Gui::aboutToLayOut()`.
      *
      * @param size                      Size of the interface in units.
      */
@@ -271,23 +269,21 @@ class GameScreen : public GUIWindow, public PopupHost {
 
  private:
     int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
-    bool _columnCovered = false;
-    bool _columnTablet = false; // The frame's window in the covered column reaches down to its bottom panel.
     GraphicsImage *_rightPanel = nullptr; // Image the right column was composed from.
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
     bool _bookFlashOn = false;
 
-    GridLayout _bandGrid;
-    GridLayout _rightGrid;
-    GridLayout _viewGrid; // Centers windows' panels in the 3D view.
-    GridLayout _viewFrameGrid; // Centers the border around windows' panels in the 3D view.
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
-    ComposedPicture _band;
-    ComposedPicture _rightColumn;
-    ViewFrame _viewFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
+    Button _viewBorder;
+
+    StackPanel _viewSlot;
     GameViewport _viewport;
     ViewportIcons _viewportIcons;
+
+    SwitchPanel _columnSlot;
+    GridPanel _column; // The default column, of the panels below.
+    ComposedPicture _columnArt;
 
     HudPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
     MinimapView _minimapView;
@@ -306,6 +302,7 @@ class GameScreen : public GUIWindow, public PopupHost {
     Button _npcLeft;
     Button _npcRight;
 
+    StackPanel _lowerSlot;
     HudPanel _lower; // Food and gold, the bookshelf, the four buttons.
     FoodAndGoldCounters _counters;
     HintArea _foodHint;
@@ -322,47 +319,38 @@ class GameScreen : public GUIWindow, public PopupHost {
     Button _quickReference;
     Button _gameSettings;
 
+    GridPanel _bandGrid; // Keeps the portraits centered on the band.
+    ComposedPicture _band;
     HudPanel _bandPanel; // Status bar text and the four characters.
     Label _status;
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
+    Shortcut _openMenu{&_viewport};
+    Shortcut _openInventory{&_viewport};
     Shortcut _nextCharacter{&_bandPanel}; // Makes the next character active, or the previous one while the key that cycles back is held.
 };
 
 /**
- * Whether the portraits and the bars of the characters take the mouse while a window over the game screen is open.
+ * Where the page of a `GameScreenOverlay` goes.
  */
-enum class CharacterInput {
-    CHARACTERS_INACTIVE,
-    CHARACTERS_ACTIVE, // Like under vanilla's windows that make buttons for them.
+enum class OverlayPlace {
+    OVERLAY_ON_VIEW, // In the game screen's view slot, whose pages under it take no input.
+    OVERLAY_ON_GAME_SCREEN, // Over the whole game screen, which takes no input, with the content over the 3D view.
+    OVERLAY_ALONE, // Over the whole interface, for a window that's shown without the game screen.
 };
-using enum CharacterInput;
+using enum OverlayPlace;
 
 /**
- * Which controls of the panel with the hirelings take the mouse while a window over the game screen is open.
- */
-enum class HirelingInput {
-    HIRELINGS_INACTIVE,
-    HIRELINGS_SCROLLABLE, // Only what scrolls the portraits, for a window that targets the hirelings.
-};
-using enum HirelingInput;
-
-/**
- * Window over the game screen, with its widgets on panels that it owns and puts on the game screen. It keeps the mouse
- * from the game screen's own controls and from the panels of the windows under it, as vanilla's windows cover the whole
- * screen, see `Gui::widgetAt()`. Only the controls that `CharacterInput` and `HirelingInput` leave active still take it.
+ * Window over the game screen. Its `page()` covers the 3D view, with the window's panel in the middle, and more of its
+ * pages go into the right column and over the bookshelf's panel, see `GameScreen`. A larger 3D view shows the world or a
+ * backdrop around the panel, dimmed and blurred.
+ *
+ * The shortcuts of the game screen's controls act under the window. The mouse is kept from the controls that
+ * `CharacterInput` and `HirelingInput` don't leave active, as vanilla's windows cover the whole screen.
  */
 class GameScreenOverlay : public GUIWindow {
  public:
     /**
-     * Panel of the window on the game screen.
-     */
-    struct Part {
-        Panel *panel = nullptr;
-        GameScreenPlace place = GAME_SCREEN_VIEW;
-    };
-
-    /**
-     * @param type                      Type of the window.
+     * @param type                      Type of the window, which goes on the view.
      * @param characters                Whether the characters on the band take the mouse while the window is open.
      * @param hirelings                 Which controls of the panel with the hirelings take the mouse while the window
      *                                  is open.
@@ -371,30 +359,28 @@ class GameScreenOverlay : public GUIWindow {
 
     /**
      * @param type                      Type of the window.
-     * @param layer                     Base layer for a window that's shown without the game screen, which puts no
-     *                                  panels on it.
+     * @param place                     Where the window's page goes, other than `OVERLAY_ON_VIEW`.
      */
-    GameScreenOverlay(WindowType type, std::unique_ptr<Layer> layer);
+    GameScreenOverlay(WindowType type, OverlayPlace place);
     virtual ~GameScreenOverlay() override;
 
     /**
-     * Paints the window's panels, the one in the column's window under the column's frame.
+     * Paints what the 3D view shows around the panel of `view()`, for a window that has it, unless a window under it
+     * did.
      */
     virtual void paint() override;
 
-    /**
-     * @return                          Panels of the window on the game screen, in the order it put them there.
-     */
-    [[nodiscard]] std::span<const Part> parts() const {
-        return _parts;
+    [[nodiscard]] OverlayPlace place() const {
+        return _place;
     }
 
     /**
-     * Sizes the panel of `view()` for the 3D view it goes in. The game screen calls it before every layout.
+     * Fits the window to the game screen's layout. The game screen calls it before every layout.
      *
-     * @param viewSize                  Size of the 3D view in units.
+     * @param viewRect                  Where the 3D view will be.
+     * @param size                      Size of the interface in units.
      */
-    virtual void fitView(Sizei viewSize) {}
+    void prepareLayout(const Recti &viewRect, Sizei size);
 
     /**
      * @return                          Whether the status bar shows its text while the window is on top.
@@ -404,30 +390,44 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Whether the window shows the dialogue tablet in the right column, see
-     *                                  `showColumnTablet()`.
+     * @return                          Whether the window has a panel in the middle of the 3D view, see `view()`.
      */
-    [[nodiscard]] bool hasColumnTablet() const {
-        return _tablet.parent() != nullptr;
+    [[nodiscard]] bool hasView() const {
+        return _view.parent();
     }
 
     /**
-     * @return                          Border around the panel in the middle of the 3D view, see `setViewFrameStyle()`.
+     * @return                          Rectangle of the panel of `view()`, which has to be there.
      */
-    [[nodiscard]] ViewFrameStyle viewFrameStyle() const {
-        return _viewFrameStyle;
+    [[nodiscard]] Recti viewPanelRect() const {
+        return _view.rect();
     }
 
     /**
-     * @return                          Whether the 3D view hides the world around the window's panels, see
-     *                                  `setHidesWorld()`.
+     * @return                          Whether nothing of the world shows in the 3D view, because the panel fills it
+     *                                  or the window hides the world, see `setHidesWorld()`.
      */
-    [[nodiscard]] bool hidesWorld() const {
-        return _hidesWorld;
+    [[nodiscard]] bool coversWorld() const {
+        return _coversWorld;
     }
 
     /**
-     * @return                          Picture that fills the 3D view around the window's panels when the window hides
+     * @return                          The window's page of the right column, or null when it isn't the one shown.
+     */
+    [[nodiscard]] const Widget *shownColumn() const {
+        return _column.parent() && _column.isVisible() ? &_column : nullptr;
+    }
+
+ protected:
+    /**
+     * Sizes the panel of `view()` for the 3D view it goes in.
+     *
+     * @param viewSize                  Size of the 3D view in units.
+     */
+    virtual void fitView(Sizei viewSize) {}
+
+    /**
+     * @return                          Picture that fills the 3D view around the window's panel when the window hides
      *                                  the world and the view is larger than vanilla's, or null for black there.
      */
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() {
@@ -435,18 +435,8 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * Sizes the window's panels at the top of the right column, and its tablet, for the game screen's layout, and
-     * centers `columnBody()` in the column.
-     *
-     * @param height                    Height of the column above its bottom panel.
-     */
-    void setColumnHeight(int height);
-
- protected:
-    /**
      * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
      *                                  with the first call. The window gives it a background or a size, and children.
-     *                                  Nothing under it takes the mouse.
      */
     CanvasPanel &view();
 
@@ -459,8 +449,12 @@ class GameScreenOverlay : public GUIWindow {
         _viewFrameStyle = style;
     }
 
+    [[nodiscard]] ViewFrameStyle viewFrameStyle() const {
+        return _viewFrameStyle;
+    }
+
     /**
-     * @param hides                     Whether the 3D view hides the world around the window's panels. When the view
+     * @param hides                     Whether the 3D view hides the world around the window's panel. When the view
      *                                  is larger than vanilla's, a window that hides the world shows its
      *                                  `viewBackdrop()` there, or black when it has none, and a window that doesn't
      *                                  shows the world. The backdrop and the world are dimmed, and blurred with
@@ -471,6 +465,14 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
+     * @return                          Panel that fills the 3D view under the panel of `view()`, with a grid of one
+     *                                  cell. Only its children take the mouse.
+     */
+    [[nodiscard]] GridPanel &world() {
+        return _world;
+    }
+
+    /**
      * @return                          Panel over the one with food, gold, the bookshelf and the four buttons, at
      *                                  its size and with points of its art, which vanilla has at (468, 314). It goes
      *                                  on the screen with the first call, and only its children take the mouse.
@@ -478,70 +480,29 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &lower();
 
     /**
-     * @return                          Panel over the band with the status bar and the characters' portraits, at its
-     *                                  size and with points of its art, which vanilla has at (0, 352). It goes on the
-     *                                  screen with the first call, and only its children take the mouse.
-     */
-    CanvasPanel &band();
-
-    /**
-     * @return                          Panel over the panel of the right column with the zoom buttons and the
-     *                                  hirelings, at its size and with points of its art, which vanilla has at (468,
-     *                                  130). It goes on the screen with the first call, and only its children take
-     *                                  the mouse.
-     */
-    CanvasPanel &info();
-
-    /**
      * @return                          Panel at the top of the right column, 172 units wide and reaching down to the
-     *                                  column's bottom panel. Vanilla has its top 352 units at (468, 0). It goes on the
-     *                                  screen with the first call, and only its children take the mouse.
+     *                                  column's bottom panel. Vanilla has its top 352 units at (468, 0). With the
+     *                                  first call the window's column takes the place of the minimap and the panels
+     *                                  under it. Only the panel's children take the mouse, as in the ones below.
      */
     CanvasPanel &columnTop();
 
     /**
      * @return                          Panel of vanilla's 352 units of the column in `columnTop()`, moved down to stay
      *                                  centered in a taller column. What vanilla put under the column's header goes
-     *                                  there, at vanilla's positions. Only its children take the mouse.
+     *                                  there, at vanilla's positions.
      */
     CanvasPanel &columnBody();
 
     /**
      * @return                          Panel at the bottom of the right column, 172 by 128 units, with the food and
-     *                                  gold counters. It goes on the screen with the first call, and only its children
-     *                                  take the mouse.
+     *                                  gold counters.
      */
     CanvasPanel &columnBottom();
 
     /**
-     * @return                          Panel over the 3D view and the strips of the frame above and left of it, with
-     *                                  a grid of one cell that fills it. It goes on the screen with the first call,
-     *                                  which has to come before the call to `view()`, so that the view panel is over
-     *                                  it. Only its children take the mouse.
-     */
-    GridPanel &viewArea();
-
-    /**
-     * @return                          Panel over the 3D view, filling it, with a grid of one cell that fills it. It
-     *                                  goes on the screen with the first call, and only its children take the mouse.
-     */
-    GridPanel &world();
-
-    /**
-     * @return                          Panel over the whole screen, with a grid of one cell that fills it. It goes on
-     *                                  the screen with the first call, over the panels that the window put there
-     *                                  before, and only its children take the mouse.
-     */
-    GridPanel &wholeScreen();
-
-    void setShowsStatusText(bool shows) {
-        _showsStatusText = shows;
-    }
-
-    /**
-     * @return                          Panel at the top of the right column like `columnTop()`, which is painted
-     *                                  under the column's frame, so that it shows through the frame's window. It goes
-     *                                  on the screen with the first call, and only its children take the mouse.
+     * @return                          Panel like `columnTop()`, but under the column's frame, so that it shows through
+     *                                  the frame's window, like the paperdoll.
      */
     CanvasPanel &columnWindow();
 
@@ -551,26 +512,42 @@ class GameScreenOverlay : public GUIWindow {
      */
     void showColumnTablet();
 
- private:
-    void addPart(Panel *panel, GameScreenPlace place);
+    void setShowsStatusText(bool shows) {
+        _showsStatusText = shows;
+    }
 
  private:
-    std::vector<Part> _parts;
+    void setUpPage();
+
+    /**
+     * Puts the window's page into the column slot, unless it's there.
+     */
+    void addColumn();
+
+ private:
+    OverlayPlace _place = OVERLAY_ON_VIEW;
+    std::optional<MouseBlock> _mouseBlock; // On the game screen's controls.
     bool _showsStatusText = true;
     ViewFrameStyle _viewFrameStyle = VIEW_FRAME_NONE;
     bool _hidesWorld = false;
+    bool _coversWorld = false; // As of the last layout.
+    Recti _viewRect; // As of the last layout.
+
+    StackPanel _viewStack; // What `page()` has over the 3D view.
+    ViewFrame _viewFrame; // Around the panel, only its sides when the view is too low for it.
+    GridPanel _world;
     CanvasPanel _view;
+
     CanvasPanel _lower;
-    CanvasPanel _band;
-    CanvasPanel _info;
+
+    GridPanel _column;
+    CanvasPanel _columnWindow;
+    ComposedPicture _tablet;
+    ComposedPicture _columnFrame;
+    MinimapIcons _minimapIcons;
     CanvasPanel _columnTop;
     CanvasPanel _columnBody;
     CanvasPanel _columnBottom;
-    CanvasPanel _columnWindow;
-    GridPanel _viewArea;
-    GridPanel _world;
-    GridPanel _wholeScreen;
-    ComposedPicture _tablet;
     FoodAndGoldCounters _counters;
 };
 

@@ -30,10 +30,9 @@
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/String/Ascii.h"
 
@@ -226,8 +225,14 @@ static constexpr std::array<std::pair<QuestBit, ItemId>, 27> _4F0882_evt_VAR_Pla
     {QBIT_ORACLE_RECOVERS_PERFECT_BOW,              ITEM_SPECIAL_THE_PERFECT_BOW}
 }};
 
-static void deferEscape(GUIWindow *conversation) {
-    conversation->defer([conversation] { conversation->escape(); }, DEFERRED_CALL_INPUT);
+/**
+ * @param conversation                  Window of the conversation, which ends once the topic that was picked is handled.
+ */
+static void postEscape(GUIWindow *conversation) {
+    gui().post([conversation] {
+        if (activeWindow() == conversation)
+            conversation->escape();
+    });
 }
 
 static void teleportPartyToArena() {
@@ -239,8 +244,8 @@ static void teleportPartyToArena() {
 }
 
 /**
- * @param conversation                  Window of the conversation with the Arena Master, whose Escape is deferred when
- *                                      the party goes back into its fight.
+ * @param conversation                  Window of the conversation with the Arena Master, which ends when the party goes
+ *                                      back into its fight.
  * @return                              The dialogue to show, or `DIALOGUE_NULL` when the party goes back into its
  *                                      fight.
  */
@@ -275,13 +280,13 @@ DialogueId arenaMainDialogue(GUIWindow *conversation) {
     } else {
         teleportPartyToArena();
         pAudioPlayer->playUISound(SOUND_51heroism03);
-        deferEscape(conversation);
+        postEscape(conversation);
         return DIALOGUE_NULL;
     }
 }
 
 /**
- * Teleports the party into the arena, defers the conversation's Escape and summons the monsters of the fight.
+ * Teleports the party into the arena, ends the conversation and summons the monsters of the fight.
  *
  * @offset 0x4BC109
  *
@@ -293,21 +298,12 @@ void prepareArenaFight(ArenaLevel level, GUIWindow *conversation) {
     pParty->arenaLevel = level;
 
     // TODO(pskelton): This doesnt work properly and we dont want draw calls here
-    updateUiPresentation();
-    render->BeginScene3D();
-    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pIndoor->Draw();
-    } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        pOutdoor->Draw();
-    }
-    render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
-    render->BeginScene2D();
-    if (current_screen_type == SCREEN_NPC_DIALOGUE) // Only a street conversation has a panel of its own to paint.
-        static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get())->paintSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
-    render->Present();
+    if (auto *streetConversation = dynamic_cast<GUIWindow_Dialogue *>(conversation))
+        streetConversation->setSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
+    engine->Draw();
 
     teleportPartyToArena();
-    deferEscape(conversation);
+    postEscape(conversation);
 
     int characterMaxLevel = std::ranges::max(pParty->pCharacters | std::views::transform(&Character::GetActualLevel));
     int monsterMinLevel = std::clamp(characterMaxLevel / 2, 2, 100);
@@ -702,7 +698,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
                 pParty->activeCharacter().setSkillValue(skillBeingTaught, skillValue);
                 pParty->activeCharacter().playReaction(SPEECH_SKILL_MASTERY_INC);
                 pParty->TakeGold(gold_transaction_amount);
-                deferEscape(conversation);
+                postEscape(conversation);
             }
         }
     } else if (topic == DIALOGUE_MAGIC_GUILD_JOIN) {
@@ -741,7 +737,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
                 break;
             }
 
-            deferEscape(conversation);
+            postEscape(conversation);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_JOINED_GUILD);
         }
@@ -758,7 +754,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
         if (UseNPCSkill(npcData->profession, hirelingId) == 0) {
             if (npcData->profession != NPC_PROFESSION_GATE_MASTER)
                 npcData->hasUsedAbility = 1;
-            deferEscape(conversation);
+            postEscape(conversation);
         } else {
             engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         }
@@ -776,7 +772,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            deferEscape(conversation);
+            postEscape(conversation);
             return;
         }
         if (!pParty->pHirelings[0].name.empty() && !pParty->pHirelings[1].name.empty()) {
@@ -804,7 +800,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            deferEscape(conversation);
+            postEscape(conversation);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_HIRE_NPC);
         }

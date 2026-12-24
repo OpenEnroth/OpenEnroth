@@ -37,7 +37,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     /**
      * Paints the screen while there's an active character to show.
      */
-    virtual void paint() override;
 
     /**
      * Closes the character screen, or over a shop, goes back to the shop.

@@ -68,7 +68,7 @@ static int lloydsBookSlotCount() {
     if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
         return 0;
     auto shown = [](int slot) {
-        const Button *button = pGUIWindow_CurrentMenu->layer()->findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
+        const Button *button = pGUIWindow_CurrentMenu->page().findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
         return button && button->isVisible();
     };
     int count = 0;
@@ -1092,11 +1092,11 @@ GAME_TEST(Issues, Issue2864a) {
     ASSERT_LT(pParty->pCharacters[3].getActualSkillValue(SKILL_WATER).mastery(), MASTERY_MASTER);
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
     game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll.
-    game.tick(3);
+    game.tick();
     game.pressGuiButton("LloydsBook_Slot4");
     game.tick();
 
-    EXPECT_EQ(slotCountTape, tape(0, 5));
+    EXPECT_EQ(slotCountTape, tape(5, 0));
     EXPECT_EQ(lastSlotTape, tape(false, true));
 }
 
@@ -1277,6 +1277,7 @@ GAME_TEST(Issues, Issue2869) {
     auto weakTape = charTapes.hasCondition(1, CONDITION_WEAK);
     auto faceTape = charTapes.face(1);
     test.startTaping();
+    game.tick();
     game.castQuickSpell(0, SPELL_LIGHT_DIVINE_INTERVENTION);
 
     EXPECT_EQ(zombieTape, tape(true));
@@ -1512,7 +1513,7 @@ GAME_TEST(Issues, Issue2923) {
     test.startTaping();
     game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-3770, 1664, 0), 0); // In front of the throne room door, facing it.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
+    game.tick(2); // The status bar shows what the mouse is over a frame after the house opens.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE));
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_CASTLE_HARMONDALE_1));
@@ -1580,8 +1581,8 @@ GAME_TEST(Issues, Issue2932) {
         EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_HARMONDALE, MAP_ERATHIA));
         EXPECT_EQ(goldTape, tape(200, 150));
         EXPECT_EQ(dayTape, tape(0, 2));
-        EXPECT_EQ(paidFrames.size(), 15); // The travel line plays for about a second and a half.
-        EXPECT_EQ(paidFrames.count([](const auto &frame) { return std::get<2>(frame) == 0; }), 14); // The last one is the frame the party leaves on, after the trip's rest.
+        EXPECT_EQ(paidFrames.size(), 14); // The travel line plays for about a second and a half.
+        EXPECT_EQ(paidFrames.count([](const auto &frame) { return std::get<2>(frame) == 0; }), 14); // The party leaves before the trip's rest.
     }
 }
 
@@ -1640,18 +1641,19 @@ GAME_TEST(Issues, Issue2941) {
     // Pressing the Quest Book key right after reading a Lloyd's Beacon scroll crashed the game. Opening the Lloyd's
     // Beacon book closed the Quest Book, and that freed the tab images both books use.
     auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto soundsTape = tapes.sounds();
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
     test.startTaping();
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
-    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll. The cast starts on the next frame.
-    game.tick();
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll.
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 
-    EXPECT_EQ(windowTape, tape(WINDOW_NULL, WINDOW_QUEST_BOOK, WINDOW_LLOYDS_BEACON, WINDOW_NULL));
+    EXPECT_EQ(windowTape, tape(WINDOW_LLOYDS_BEACON, WINDOW_NULL));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_openbook), 2); // The Quest Book, and then Lloyd's book in its place.
     EXPECT_CONTAINS(texturesTape.flatten(), "tab-an-6a"); // The Lloyd's Beacon book draws its tabs.
 }
 
@@ -1677,14 +1679,13 @@ GAME_TEST(Issues, Issue2950) {
     game.startNewGame();
     test.startTaping();
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
-    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll. The cast starts on the next frame.
-    game.tick();
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll.
     game.pressAndReleaseKey(PlatformKey::KEY_C);
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("LloydsBook_Slot0"); // Throws if the book came up with no buttons.
     game.tick();
 
-    EXPECT_EQ(windowTape, tape(WINDOW_NULL, WINDOW_SPELL_BOOK, WINDOW_LLOYDS_BEACON));
+    EXPECT_EQ(windowTape, tape(WINDOW_LLOYDS_BEACON, WINDOW_NULL));
     EXPECT_EQ(beaconTape, tape(false, true));
 }
 

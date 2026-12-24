@@ -6,7 +6,6 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/Commands.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
@@ -23,8 +22,6 @@
 #include "Io/KeyboardInputHandler.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "Library/Signals/DeferredCalls.h"
 
 static constexpr IndexedArray<const char *, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> spellbook_texture_filename_suffices = {
     {MAGIC_SCHOOL_FIRE,   "f"},
@@ -112,7 +109,7 @@ static void playPageTurnSound() {
 }
 
 /**
- * Closes the spellbook and casts a spell of the active character in the next frame.
+ * Closes the spellbook and casts a spell of the active character.
  *
  * @param spell                         Spell to cast.
  */
@@ -120,16 +117,11 @@ static void castSpellFromBook(SpellId spell) {
     pGUIWindow_CurrentMenu = nullptr;  // spellbook close
     gameTimer->setPaused(false);
     current_screen_type = SCREEN_GAME;
-    // Processing must happen on next frame because need to close spell book and update
-    // drawing object list which is used to count actors for some spells
-    postCommand([spell, casterIndex = pParty->activeCharacterIndex()] {
-        pushSpellUnlessPartyMoves(spell, casterIndex, CombinedSkillValue::none(), 0);
-    }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+    pushSpellUnlessPartyMoves(spell, pParty->activeCharacterIndex(), CombinedSkillValue::none(), 0);
 }
 
 static void closeSpellbook() {
     back_to_game();
-    deferredCalls().clearInput();
     onEscape();
 }
 
@@ -139,7 +131,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     initializeTextures();
 
     _nextPage.setActions({INPUT_ACTION_NEXT_CHAR});
-    _nextPage.activated().connect(this, [this] { defer([this] { cyclePage(); }, DEFERRED_CALL_INPUT); });
+    _nextPage.activated().connect(this, [this] { cyclePage(); });
     setViewFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();

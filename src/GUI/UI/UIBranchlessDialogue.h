@@ -12,6 +12,15 @@
 #include "GUI/Widgets/Button.h"
 
 /**
+ * Button of a dialogue that a letter, a digit, Space, Return or Escape clicks while it has the focus. It keeps the
+ * other keys from the game, except for the one that makes the next character active.
+ */
+class AnyKeyButton : public Button {
+ protected:
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
+};
+
+/**
  * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by a letter, a digit, Space,
  * Return or Escape. The status bar is empty while it's shown.
  */
@@ -32,7 +41,7 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  private:
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
-    Button _clickArea; // The whole screen, which closes the dialogue of `EVENT_PressAnyKey`.
+    AnyKeyButton _closeButton; // Over the whole screen for `EVENT_PressAnyKey`. Otherwise only the keys click it.
 };
 
 /**

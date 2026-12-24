@@ -2,13 +2,10 @@
 
 #include <memory>
 #include <tuple>
-#include <unordered_map>
-#include <vector>
-
-#include "GUI/Widgets/GuiTimer.h"
+#include <unordered_set>
 
 #include "Library/Fsm/FsmEventHandler.h"
-#include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Application/PlatformApplicationAware.h"
 #include "Library/Geometry/Size.h"
@@ -30,22 +27,12 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     std::tuple<int, Pointi, Sizei> GetWindowConfigPosition(const GameConfig *config);
     std::tuple<int, Pointi, Sizei> GetWindowRelativePosition(Pointi *position = nullptr);
 
-    /**
-     * Lays the interface out if it has to be, see `layOutGui()`, and then delivers the event.
-     *
-     * @param event                     The event.
-     * @return                          Whether the event was handled.
-     */
-    virtual bool event(const PlatformEvent *event) override;
-
  private:
     friend class PlatformIntrospection;
 
-    void OnMouseLeftClick(bool isDoubleClick);
-    void OnMouseRightClick();
-    void OnMouseLeftUp();
-    void OnMouseRightUp();
-    void OnMouseMove(Pointi relative, PlatformMouseButtons buttons);
+    void OnMouseLeftClick(const PlatformMouseEvent *event);
+    void OnMouseRightClick(const PlatformMouseEvent *event);
+
     void OnScreenshot();
     void OnFocus();
     void OnFocusLost();
@@ -55,26 +42,31 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnToggleWindowMode();
 
     /**
-     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, to the inventory key, see
-     * `handleInventoryKey()`, and then to the interface, see `Gui::keyPress()`. A press that the interface doesn't take
-     * opens the console or goes to the quick save keys, see `handleQuickSaveKeys()`. A repeated press goes only to the
-     * text input and the interface, and a typed key opens no inventory and saves or loads nothing.
+     * Gives a key to the text input, or to the key options when they wait for a binding, to the command keys, see
+     * `handleCommandKey()`, and then to the interface, see `Gui::event()`. A press that the interface doesn't take opens
+     * the console or goes to the quick save keys, see `handleQuickSaveKeys()`. A press that the player's system repeats
+     * goes only to the text input, and a key that the text input takes to the command keys alone.
      *
-     * @param key                       The key pressed.
-     * @param mods                      Modifiers held.
-     * @param isAutoRepeat              Whether the key is held and the player's system repeats the press.
+     * @param event                     The press.
+     * @return                          Whether the press is used up. One that isn't goes to the world.
      */
-    void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
+    bool handleKeyPress(const PlatformKeyEvent *event);
 
     /**
-     * Repeats a key in the interface while it's held and no text is typed, at `AUTO_REPEAT_DELAY` and
-     * `AUTO_REPEAT_INTERVAL`, see `Gui::repeatHeldKey()`.
+     * Presses or releases a key of a gamepad when it goes down or up. A stick reports each move, also between two
+     * positions that both hold its key.
      *
-     * @param key                       Key of the keyboard that was pressed.
-     * @param mods                      Modifiers held.
+     * @param key                       Key of the gamepad, or the direction of a stick.
+     * @param isDown                    Whether it's down now.
      */
-    void startRepeating(PlatformKey key, PlatformModifiers mods);
-    void handleKeyRelease(PlatformKey key);
+    void updateGamepadKey(PlatformKey key, bool isDown);
+
+    /**
+     * @param event                     Mouse event.
+     * @return                          The event for the interface, at the crosshair with mouse look, see
+     *                                  `Io::Mouse::pixel()`.
+     */
+    [[nodiscard]] PlatformMouseEvent atCursor(const PlatformMouseEvent *event) const;
 
     /**
      * Does what the screenshot, window mode and mouse look keys do.
@@ -85,15 +77,7 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     bool handleCommandKey(PlatformKey key);
 
     /**
-     * Posts the command of the inventory key on the game screen, unless the game is paused. It runs in the next frame,
-     * after a quick spell and after the screen that the window's shortcut for the same key opens.
-     *
-     * @param key                       The key pressed.
-     */
-    void handleInventoryKey(PlatformKey key);
-
-    /**
-     * Posts the commands of the quick save and quick load keys while a game runs: the game is saved only from the game
+     * Does what the quick save and quick load keys do while a game runs: the game is saved only from the game
      * screen, and the quick save is loaded also from the screens over it.
      *
      * @param key                       The key pressed.
@@ -117,7 +101,6 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
 
  private:
     std::shared_ptr<Io::Mouse> mouse = nullptr;
-    std::unordered_map<PlatformKey, std::unique_ptr<GuiTimer>> _repeatTimers; // Of the keys pressed so far. The timer of a released one stops at its next timeout.
+    std::unordered_set<PlatformKey> _heldGamepadKeys;
     bool _closing = false;
-    int _wheelDelta = 0; // Turn of the wheel short of a whole notch, in eighths of a degree.
 };

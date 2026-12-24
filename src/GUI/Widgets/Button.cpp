@@ -14,8 +14,6 @@
 
 #include "GUI/GUIFont.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 Button::Button() = default;
 
 Button::~Button() = default;
@@ -43,6 +41,11 @@ void Button::setActions(std::initializer_list<InputAction> actions) {
 void Button::yieldTo(std::initializer_list<InputAction> actions) {
     assert(_shortcut);
     _shortcut->yieldTo(actions);
+}
+
+void Button::setAutoRepeat(bool repeats) {
+    assert(_shortcut);
+    _shortcut->setAutoRepeat(repeats);
 }
 
 void Button::setSize(Sizei size) {
@@ -80,33 +83,18 @@ void Button::setTextColors(Color color, Color shadowColor, Color pressedColor, C
     _pressedTextShadowColor = pressedShadowColor;
 }
 
-bool Button::isHovered() const {
-    return _underMouse && isVisible();
-}
-
 void Button::press(bool isDoubleClick) {
-    switch (_pressMode) {
-    case BUTTON_PRESS_IMMEDIATE:
-        click(isDoubleClick);
+    if (_showsPress)
         showPressed();
-        break;
-    case BUTTON_PRESS_IF_ACCEPTED:
-        click(isDoubleClick);
-        break;
-    case BUTTON_PRESS_AFTER_SHOWN:
-        _clickAfterPressed = isDoubleClick;
-        showPressed();
-        break;
-    }
+    click(isDoubleClick);
 }
 
 void Button::click(bool isDoubleClick) {
-    defer([this, isDoubleClick] { _clicked.emit(isDoubleClick); }, DEFERRED_CALL_INPUT);
+    _clicked.emit(isDoubleClick); // Can destroy the button.
 }
 
 void Button::showPressed() {
-    _pressedFramesLeft = _pressedFrames;
-    awaitPressedFrame();
+    _pressedTimer.startOnce(PRESSED_LOOK_TIME);
 }
 
 Recti Button::hitRect() const {
@@ -136,33 +124,10 @@ void Button::paint() {
     }
 }
 
-bool Button::mousePressEvent(const WidgetMouseEvent &event) {
-    if (event.button != BUTTON_LEFT)
+bool Button::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_LEFT)
         return false;
-    deferredCalls().clearInput();
     _mousePressed.emit();
-    press(event.isDoubleClick);
+    press(event->isDoubleClick);
     return true;
-}
-
-void Button::hoverEvent(bool hovered) {
-    _underMouse = hovered;
-    if (hovered)
-        _hovered.emit();
-}
-
-void Button::awaitPressedFrame() {
-    deferredCalls().drop(&_pressedCalls);
-    _pressedCalls.defer([this] {
-        _pressedCalls.defer([this] { passPressedFrame(); }, DEFERRED_CALL_NEXT_FRAME);
-    });
-}
-
-void Button::passPressedFrame() {
-    _pressedFramesLeft--;
-    if (_pressedFramesLeft > 0) {
-        awaitPressedFrame();
-    } else if (std::optional<bool> isDoubleClick = std::exchange(_clickAfterPressed, {})) {
-        _clicked.emit(*isDoubleClick); // Comes before the input of this frame, and can destroy the button.
-    }
 }
