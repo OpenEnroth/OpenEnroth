@@ -362,36 +362,24 @@ GAME_TEST(Issues, Issue611) {
     EXPECT_EQ(pParty->pCharacters[3].conditions.has(CONDITION_ZOMBIE), true);
 }
 
-GAME_TEST(Issues, Issue613a) {
-    // A hired Chef refused to cook when the party had 13 food. He should cook up to 14.
-    auto foodTape = tapes.food();
-    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
-    game.startNewGame();
-    addHireling(NPC_PROFESSION_CHEF);
-    pParty->SetFood(13);
-    test.startTaping();
-    game.pressGuiButton("Game_Hireling1");
-    game.tick();
-    game.pressGuiButton("NpcDialogue_Option2"); // Prepare Feast.
-    game.tick();
-    EXPECT_EQ(foodTape, tape(13, 14));
-    EXPECT_EQ(usesTape, tape(0, 1));
-}
-
-GAME_TEST(Issues, Issue613b) {
-    // A hired Cook refused to cook when the party had 13 food. He should cook up to 14.
-    auto foodTape = tapes.food();
-    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
-    game.startNewGame();
-    addHireling(NPC_PROFESSION_COOK);
-    pParty->SetFood(13);
-    test.startTaping();
-    game.pressGuiButton("Game_Hireling1");
-    game.tick();
-    game.pressGuiButton("NpcDialogue_Option2"); // Prepare Meal.
-    game.tick();
-    EXPECT_EQ(foodTape, tape(13, 14));
-    EXPECT_EQ(usesTape, tape(0, 1));
+GAME_TEST(Issues, Issue613) {
+    // A hired Chef or Cook refused to cook when the party had 13 food. They should cook up to 14.
+    for (NpcProfession profession : {NPC_PROFESSION_CHEF, NPC_PROFESSION_COOK}) {
+        SCOPED_TRACE(fmt::format("profession={}", std::to_underlying(profession)));
+        test.prepareForNextTest();
+        auto foodTape = tapes.food();
+        auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+        game.startNewGame();
+        addHireling(profession);
+        pParty->SetFood(13);
+        test.startTaping();
+        game.pressGuiButton("Game_Hireling1");
+        game.tick();
+        game.pressGuiButton("NpcDialogue_Option2"); // Prepare Feast for the Chef, Prepare Meal for the Cook.
+        game.tick();
+        EXPECT_EQ(foodTape, tape(13, 14));
+        EXPECT_EQ(usesTape, tape(0, 1));
+    }
 }
 
 GAME_TEST(Issues, Issue615a) {
