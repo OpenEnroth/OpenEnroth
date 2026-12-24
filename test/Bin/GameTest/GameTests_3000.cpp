@@ -3398,9 +3398,7 @@ GAME_TEST(Prs, Pr3087dv) {
 }
 
 GAME_TEST(Prs, Pr3087dw) {
-    // A key pressed in the first frame of a screen with a tree of its own went to the tree shown before, or nowhere
-    // once that one was gone. The main menu's Credits key did nothing in the frame the main menu came back from its
-    // load menu in.
+    // The main menu's Credits key should open the credits in the first frame after Escape closed the load menu.
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
@@ -3479,8 +3477,8 @@ GAME_TEST(Prs, Pr3087dz) {
 }
 
 GAME_TEST(Prs, Pr3087ea) {
-    // A key pressed right after New Game in the main menu reached the game screen's shortcuts with no
-    // game loaded, and the quest book's key pressed its tome.
+    // The quest book's key should do nothing when it's pressed right after New Game in the main menu, with no game
+    // loaded.
     auto pressedTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
     auto screenTape = tapes.screen();
     game.goToMainMenu();
@@ -4724,7 +4722,7 @@ GAME_TEST(Prs, Pr3087ge) {
 
 GAME_TEST(Prs, Pr3087gf) {
     // Enter in a load menu should load the selected save, as the Load button does, in the game's one and in the main
-    // menu's, which has a tree of its own.
+    // menu's.
     for (bool mainMenu : {false, true}) {
         SCOPED_TRACE(fmt::format("mainMenu={}", mainMenu));
         test.prepareForNextTest();

@@ -123,7 +123,7 @@ class CommonTapeRecorder {
 
     /**
      * @return                          Tape of the parchment boxes that popups and message boxes are drawn on, in
-     *                                  interface units.
+     *                                  window pixels.
      */
     TestMultiTape<Recti> popupBoxes();
 
