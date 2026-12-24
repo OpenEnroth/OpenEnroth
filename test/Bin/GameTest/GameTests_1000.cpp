@@ -756,11 +756,11 @@ GAME_TEST(Issues, Issue1294_1389) {
     for (int i : {0, 1}) {
         Character &character = pParty->pCharacters[i];
         character._stats[ATTRIBUTE_SPEED] = 500;
-        character.setSkillValue(SKILL_BOW, CombinedSkillValue(60, MASTERY_GRANDMASTER));
         character.inventory.clear();
     }
     pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BLASTER));
     pParty->pCharacters[1].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_GRIFFIN_BOW));
+    pParty->pCharacters[1].setSkillValue(SKILL_BOW, CombinedSkillValue(60, MASTERY_GRANDMASTER));
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_2}) {
         game.pressAndReleaseKey(key); // The character is active, so this opens the stats screen.
