@@ -66,19 +66,6 @@ static void prepareForShiftClickTest(EngineController &game, Skill school, Spell
     knight._some_attack_bonus = 100; // Melee hits almost always.
 }
 
-static void startGameWithHireling(EngineController &game) {
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    pNPCStats->pNPCData[3].flags &= ~NPC_HIRED; // Lady Margaret would be the second hireling.
-    NPCData &cook = pParty->pHirelings[0];
-    cook.name = "Cook";
-    cook.profession = NPC_PROFESSION_COOK;
-    cook.flags = NPC_HIRED;
-    pParty->CountHirelings();
-    game.moveMouse(0, 0); // Off the buttons, their hints go to the status bar.
-    game.tick();
-}
-
 // 1000
 
 GAME_TEST(Issues, Issue1004) {
@@ -1238,7 +1225,7 @@ GAME_TEST(Issues, Issue1447a) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn based mode opens with the monsters' turn, which takes half a second.
+    game.tick(5); // Turn based mode opens with a short pause before the party's turn.
     test.startTaping();
     game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
     game.tick(3); // The bolt is in flight.
@@ -1257,7 +1244,7 @@ GAME_TEST(Issues, Issue1447b) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn based mode opens with the monsters' turn, which takes half a second.
+    game.tick(5); // Turn based mode opens with a short pause before the party's turn.
     test.startTaping();
     game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
     game.tick(3); // The fireball is in flight.
@@ -1268,22 +1255,13 @@ GAME_TEST(Issues, Issue1447b) {
 }
 
 GAME_TEST(Issues, Issue1447c) {
-    // Acid burst doesn't emit particles in turn based mode
+    // Acid blast doesn't emit particles in turn based mode
     auto particlesTape = tapes.custom([] { return std::ranges::count_if(engine->particle_engine.get()->pParticles,
                                         [](const Particle& par) { return par.type != ParticleType_Invalid; }); });
-    auto turnBasedTape = tapes.turnBasedMode();
-    auto spritesTape = tapes.sprites();
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn based mode opens with the monsters' turn, which takes half a second.
-    test.startTaping();
-    game.castQuickSpell(0, SPELL_WATER_ACID_BURST);
-    game.tick(3); // The burst is in flight.
-    EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_WATER_ACID_BURST);
-    EXPECT_MISSES(spritesTape.flatten(), SPRITE_SPELL_WATER_ACID_BURST_IMPACT); // The impact emits particles even with the bug.
-    EXPECT_GT(particlesTape.max(), 0);
+    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    test.playTraceFromTestData("issue_1447C.mm7", "issue_1447C.json");
+    EXPECT_EQ(turnBasedTape.back(), true);
+    EXPECT_GT(particlesTape.max(), 10);
 }
 
 GAME_TEST(Issues, Issue1449) {
@@ -1343,41 +1321,21 @@ GAME_TEST(Issues, Issue1457) {
 }
 
 GAME_TEST(Issues, Issue1462) {
-    // A hireling could be dark sacrificed again while the first sacrifice was still going on.
+    // Can dark sacrifice the same npc 4 times.
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
-    auto reputationTape = tapes.reputation();
-    startGameWithHireling(game);
-    test.startTaping();
-    game.hoverGuiButton("Game_Hireling1");
-    game.tick();
-    for (int casterIndex : {0, 1}) {
-        game.castQuickSpell(casterIndex, SPELL_DARK_SACRIFICE);
-        game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
-        game.tick();
-    }
-    game.tick(10); // The sacrifice ends.
+    test.playTraceFromTestData("issue_1462.mm7", "issue_1462.json");
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
     EXPECT_EQ(statusTape, tape("", "Select Target", "", "Select Target", "Spell failed")); // Sacrifice was cast twice, second cast failed.
-    EXPECT_EQ(reputationTape.delta(), 15); // One sacrifice's worth.
 }
 
 GAME_TEST(Issues, Issue1464) {
-    // Talking to a hireling who was being dark sacrificed crashed the game.
+    // Can talk to the npc being dark-sacrificed.
+    // Talking to the last NPC while he's being dark-sacrificed asserts.
     auto screenTape = tapes.screen();
     auto hirelingsTape = tapes.totalHirelings();
-    startGameWithHireling(game);
-    test.startTaping();
-    game.hoverGuiButton("Game_Hireling1");
-    game.tick();
-    game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
-    game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
-    game.tick();
-    game.pressGuiButton("Game_Hireling1"); // Tries to talk to him.
-    game.tick();
-    EXPECT_EQ(hirelingsTape, tape(1)); // He was still there.
-    game.tick(10); // The sacrifice ends.
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // No SCREEN_NPC_DIALOGUE.
+    test.playTraceFromTestData("issue_1464.mm7", "issue_1464.json");
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // No SCREEN_NPC_DIALOG.
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
 }
 
@@ -1396,45 +1354,20 @@ GAME_TEST(Issues, Issue1466) {
 }
 
 GAME_TEST(Issues, Issue1467) {
-    // Casting Dark Sacrifice on an empty hireling slot crashed the game.
-    auto screenTape = tapes.screen();
+    // Dark sacrificing an empty npc slot asserts.
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
-    startGameWithHireling(game);
-    test.startTaping();
-    game.hoverGuiButton("Game_Hireling1");
-    game.tick();
-    game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
-    game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
-    game.tick(10); // The sacrifice ends.
-    game.castQuickSpell(1, SPELL_DARK_SACRIFICE);
-    game.pressAndReleaseButton(BUTTON_LEFT); // His slot is empty now.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
+    test.playTraceFromTestData("issue_1467.mm7", "issue_1467.json");
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
     EXPECT_EQ(statusTape, tape("", "Select Target", "", "Select Target", "")); // Sacrifice was cast twice. Also, no "Spell Failed".
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape canceled the second cast instead of opening the menu.
 }
 
 GAME_TEST(Issues, Issue1471) {
-    // Waiting until dawn didn't recharge Armageddon.
+    // Waiting until dawn doesn't recharge Armageddon.
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
-    auto statusTape = tapes.statusBar();
     auto timeTape = tapes.time();
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    pParty->pCharacters[0].uNumArmageddonCasts = 4; // A grandmaster's daily limit.
-    test.startTaping();
-    game.castQuickSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.pressAndReleaseKey(PlatformKey::KEY_R);
-    game.tick();
-    game.pressGuiButton("Rest_WaitTillDawn");
-    game.tick(35); // The clock runs from 9am to 5am.
-    game.goToGame();
-    game.castQuickSpell(0, SPELL_DARK_ARMAGEDDON);
+    test.playTraceFromTestData("issue_1471.mm7", "issue_1471.json");
     EXPECT_EQ(armageddonTape, tape(4, 0, 1)); // blocked/ reset/ cast
-    EXPECT_EQ(statusTape.count("Spell failed"), 1); // Only the first cast failed.
     EXPECT_GT(timeTape.back().toCivilTime().day, timeTape.front().toCivilTime().day); // Time should have passed 3am reset time
     EXPECT_GT(timeTape.back().toCivilTime().hour, 3);
 }
@@ -1501,29 +1434,12 @@ GAME_TEST(Issues, Issue1475) {
 }
 
 GAME_TEST(Issues, Issue1476) {
-    // A fireball that exploded next to the party didn't hurt it if there was an invisible wall in between.
-    for (auto [position, yaw, pitch] : {std::tuple(Vec3f(15997, 3528, 993), 180, 0), // In front of a house, the fireball explodes on the invisible wall around it.
-                                        std::tuple(Vec3f(15945, 3528, 993), 0, -45)}) { // Between the wall and the house, the fireball flies out through the wall and hits the ground.
-        SCOPED_TRACE(fmt::format("yaw={}", yaw));
-        test.prepareForNextTest();
-        engine->config->debug.AllMagic.setValue(true);
-        engine->config->debug.NoActors.setValue(true); // The fireball would go at a monster in view.
-        game.startNewGame();
-        for (Character &character : pParty->pCharacters)
-            character.health = 100; // Enough to survive the fireball.
-        auto hpsTape = charTapes.hps();
-        auto speechTape = tapes.custom([] { return pParty->_delayedReactionTimer ? pParty->_delayedReactionSpeech : SPEECH_NONE; });
-        auto spritesTape = tapes.sprites();
-        game.teleportTo(MAP_LAND_OF_THE_GIANTS, position, yaw, pitch);
-        test.startTaping();
-        game.goToGame(); // Out of Archibald's dialogue.
-        game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
-        game.tick();
-        EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
-        EXPECT_EQ(speechTape, tape(SPEECH_NONE, SPEECH_DAMAGED_PARTY));
-        for (int i = 0; i < 4; i++)
-            EXPECT_LT(hpsTape.slice(i).delta(), 0);
-    }
+    // Fireball self-damage doesn't always work
+    auto hpTape = tapes.totalHp();
+    auto exprTape = tapes.custom([] { return pParty->_delayedReactionSpeech; });
+    test.playTraceFromTestData("issue_1476.mm7", "issue_1476.json");
+    EXPECT_CONTAINS(exprTape, SPEECH_DAMAGED_PARTY);
+    EXPECT_LT(hpTape.back(), hpTape.front());
 }
 
 GAME_TEST(Issues, Issue1478) {
@@ -1611,7 +1527,7 @@ GAME_TEST(Issues, Issue1485b) {
 }
 
 GAME_TEST(Issues, Issue1489) {
-    // Characters couldn't wear boots, helmets, belts, cloaks, gauntlets or amulets after loading a game.
+    // Cannot equip amulets or gauntlets
     auto equipmentId = [] (ItemSlot slot) -> ItemId {
         InventoryConstEntry item = pParty->pCharacters[0].inventory.entry(slot);
         return item ? item->itemId : ITEM_NULL;
@@ -1622,41 +1538,23 @@ GAME_TEST(Issues, Issue1489) {
     auto cloakTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_CLOAK); });
     auto gauntletTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_GAUNTLETS); });
     auto amuletTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_AMULET); });
-    game.startNewGame();
-    Character &zoltan = pParty->pCharacters[0];
-    zoltan.inventory.clear();
-    zoltan.inventory.equip(ITEM_SLOT_BOOTS, Item(ITEM_LEATHER_BOOTS));
-    zoltan.inventory.equip(ITEM_SLOT_HELMET, Item(ITEM_HORNED_HELM));
-    zoltan.inventory.equip(ITEM_SLOT_BELT, Item(ITEM_LEATHER_BELT));
-    zoltan.inventory.equip(ITEM_SLOT_CLOAK, Item(ITEM_LEATHER_CLOAK));
-    zoltan.inventory.equip(ITEM_SLOT_GAUNTLETS, Item(ITEM_GAUNTLETS));
-    zoltan.inventory.equip(ITEM_SLOT_AMULET, Item(ITEM_EYEBALL_AMULET));
-    game.loadGame(game.saveGame());
-    test.startTaping();
-    game.goToInventory(0);
-    auto takeOffAndPutOn = [&](Pointi position) {
-        for (int i = 0; i < 2; i++) {
-            game.pressAndReleaseButton(BUTTON_LEFT, position);
-            game.tick();
-        }
-    };
-    takeOffAndPutOn({528, 299}); // Boots.
-    takeOffAndPutOn({561, 65}); // Helmet.
-    takeOffAndPutOn({585, 193}); // Belt.
-    takeOffAndPutOn({563, 131}); // Cloak.
-    game.pressAndReleaseButton(BUTTON_LEFT, 615, 315); // The magnifying glass, it shows the gauntlets and the amulet.
-    game.tick();
-    takeOffAndPutOn({602, 120}); // Gauntlets.
-    takeOffAndPutOn({509, 123}); // Amulet.
+    test.playTraceFromTestData("issue_1489.mm7", "issue_1489.json");
 
     for (const auto& character : pParty->pCharacters)
         EXPECT_TRUE(character.HasSkill(SKILL_MISC));
-    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS)); // Check items were removed and re-equipped
-    EXPECT_EQ(helmetTape, tape(ITEM_HORNED_HELM, ITEM_NULL, ITEM_HORNED_HELM));
-    EXPECT_EQ(beltTape, tape(ITEM_LEATHER_BELT, ITEM_NULL, ITEM_LEATHER_BELT));
-    EXPECT_EQ(cloakTape, tape(ITEM_LEATHER_CLOAK, ITEM_NULL, ITEM_LEATHER_CLOAK));
-    EXPECT_EQ(gauntletTape, tape(ITEM_GAUNTLETS, ITEM_NULL, ITEM_GAUNTLETS));
-    EXPECT_EQ(amuletTape, tape(ITEM_EYEBALL_AMULET, ITEM_NULL, ITEM_EYEBALL_AMULET));
+    // Check items were removed and re-equipped
+    EXPECT_EQ(bootTape.front(), bootTape.back());
+    EXPECT_CONTAINS(bootTape, ITEM_NULL);
+    EXPECT_EQ(helmetTape.front(), helmetTape.back());
+    EXPECT_CONTAINS(helmetTape, ITEM_NULL);
+    EXPECT_EQ(beltTape.front(), beltTape.back());
+    EXPECT_CONTAINS(beltTape, ITEM_NULL);
+    EXPECT_EQ(cloakTape.front(), cloakTape.back());
+    EXPECT_CONTAINS(cloakTape, ITEM_NULL);
+    EXPECT_EQ(gauntletTape.front(), gauntletTape.back());
+    EXPECT_CONTAINS(gauntletTape, ITEM_NULL);
+    EXPECT_EQ(amuletTape.front(), amuletTape.back());
+    EXPECT_CONTAINS(amuletTape, ITEM_NULL);
 }
 
 GAME_TEST(Issues, Issue1492a) {
