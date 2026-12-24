@@ -321,10 +321,6 @@ void Menu::EventLoop() {
                 engine->config->settings.TurnSpeed.setValue(param);
                 continue;
 
-            case UIMSG_SetGraphicsMode:
-                assert(false); // Nomad: graphicsmode as it was now removed
-                continue;
-
             case UIMSG_GameMenu_ReturnToGame:
                 // pGUIWindow_CurrentMenu->Release();
                 gameTimer->setPaused(false);

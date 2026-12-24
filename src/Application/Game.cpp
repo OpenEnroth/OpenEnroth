@@ -88,10 +88,8 @@
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Fsm/Fsm.h"
-#include "Library/Serialization/Serialization.h"
 
 #include "Utility/String/Format.h"
-#include "Utility/String/Split.h"
 #include "Utility/ScopeGuard.h"
 
 #include "Application/GameStates/GameFsmBuilder.h"
@@ -889,46 +887,6 @@ void Game::processQueuedMessages() {
                 // assert(false); // missed break/continue?
                 continue;
 
-            case UIMSG_DD: {
-                assert(false);
-                std::array<std::string_view, 3> tokens = split(keyboardInputHandler->GetTextInput()).by(' ').skip("");
-                std::string status_string;
-                if (tokens[1].empty()) {
-                    // 1-token form: map index.
-                    if (tokens[0].empty()) continue;
-                    MapId map_index = static_cast<MapId>(fromString<int>(tokens[0]));
-                    if (!allMaps().contains(map_index))
-                        continue;
-                    engine->_pendingTransition = MapDestination(map_index, MAP_START_POINT_PARTY);
-                    engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
-                    uGameState = GAME_STATE_CHANGE_LOCATION;
-                    onMapLeave();
-                    continue;
-                } else {
-                    // 3-token form: x y z. 2-token input is malformed.
-                    if (tokens[2].empty()) continue;
-                    int x = fromString<int>(tokens[0]);
-                    int y = fromString<int>(tokens[1]);
-                    int z = fromString<int>(tokens[2]);
-                    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-                        if (pIndoor->GetSector(x, y, z)) {
-                            pParty->pos = Vec3f(x, y, z);
-                            pParty->uFallStartZ = z;
-                            continue;
-                        }
-                    } else {
-                        if ((x > -32768) && (x < 32768) && (y > -32768) && (y < 32768) && (z >= 0) && (z < 10000)) {
-                            pParty->pos = Vec3f(x, y, z);
-                            pParty->uFallStartZ = z;
-                            continue;
-                        }
-                    }
-                    pAudioPlayer->playUISound(SOUND_error);
-                    status_string = "Can't jump to that location!";
-                }
-                engine->_statusBar->setEvent(status_string);
-                continue;
-            }
             case UIMSG_CastQuickSpell:
             case UIMSG_CastQuickSpellAtActor: {
                 if (engine->IsUnderwater()) {

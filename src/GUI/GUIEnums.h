@@ -14,9 +14,6 @@ enum UIMessageType : uint32_t {
     UIMSG_CHEST_ClickItem = 12,
 
     UIMSG_MouseLeftClickInScreen = 14,
-    UIMSG_F = 15,
-
-    UIMSG_ChangeCursor = 17,
 
     UIMSG_OpenInventory = 20,
 
@@ -28,16 +25,11 @@ enum UIMessageType : uint32_t {
 
     UIMSG_PlayArcomage = 29,
 
-    UIMSG_31 = 49,
-    UIMSG_32 = 50,
     UIMSG_SpellBook_PressTab = 51,
-    UIMSG_34 = 52,
-    UIMSG_35 = 53,
     UIMSG_MainMenu_ShowPartyCreationWnd = 54,
     UIMSG_MainMenu_ShowLoadWindow = 55,
     UIMSG_ShowCredits = 56,
     UIMSG_ExitToWindows = 57,
-    UIMSG_DebugBlv = 58,
 
     UIMSG_PlayerCreationChangeName = 60,
 
@@ -62,7 +54,6 @@ enum UIMessageType : uint32_t {
     UIMSG_HouseScreenClick = 81,
     UIMSG_LoadGame = 82,
     UIMSG_SaveGame = 83,
-    UIMSG_54 = 84,
     UIMSG_ChangeDetaliz = 85,
     UIMSG_SelectSpell = 86,
     UIMSG_OpenSpellbookPage = 87,
@@ -104,9 +95,7 @@ enum UIMessageType : uint32_t {
     UIMSG_Game_OpenLoadGameDialog = 125,
     UIMSG_Game_OpenSaveGameDialog = 126,
     UIMSG_Game_OpenOptionsDialog = 127,
-    UIMSG_80 = 128,
 
-    UIMSG_SetGraphicsMode = 131,
     UIMSG_Quit = 132,
     UIMSG_ClickPaperdoll = 133,
     UIMSG_StartHireling1Dialogue = 134,
@@ -134,8 +123,6 @@ enum UIMessageType : uint32_t {
     UIMSG_ClickAwardsDownBtn = 170,
     UIMSG_PlayerCreation_FacePrev = 171,
     UIMSG_PlayerCreation_FaceNext = 172,
-    UIMSG_AD = 173,
-    UIMSG_DebugBlv2 = 174,
     UIMSG_SelectHouseNPCDialogueOption = 175,
     UIMSG_CycleCharacters = 176,
     UIMSG_OnCastLloydsBeacon = 177,
@@ -150,35 +137,17 @@ enum UIMessageType : uint32_t {
     UIMSG_ChangeVoiceVolume = 186,
     UIMSG_ToggleShowDamage = 187,
     UIMSG_ScrollNPCPanel = 188,
-    UIMSG_BD = 189,
     UIMSG_CastSpell_Telekinesis = 190,
     UIMSG_HouseTransitionConfirmation = 191,
     UIMSG_ClickAwardScrollBar = 192,
-    UIMSG_C1 = 193,
-    UIMSG_C2 = 194,
 
     UIMSG_OnCastTownPortal = 195,
     UIMSG_OnGameOverWindowClose = 196,
     UIMSG_ShowGameOverWindow = 197,
-    UIMSG_C6 = 198,
-    UIMSG_C7 = 199,
     UIMSG_OpenQuestBook = 200,
     UIMSG_OpenAutonotes = 201,
     UIMSG_OpenMapBook = 202,
     UIMSG_OpenCalendar = 203,
-    UIMSG_CC = 204,
-    UIMSG_CD = 205,
-    UIMSG_CE = 206,
-    UIMSG_CF = 207,
-    UIMSG_D0 = 208,
-    UIMSG_D1 = 209,
-    UIMSG_D2 = 210,
-    UIMSG_D3 = 211,
-    UIMSG_D4 = 212,
-    UIMSG_D5 = 213,
-    UIMSG_D6 = 214,
-
-    UIMSG_DD = 221,
 
     UIMSG_OpenHistoryBook = 224,
     UIMSG_ToggleAlwaysRun = 225,
@@ -206,11 +175,6 @@ enum UIMessageType : uint32_t {
     UIMSG_ToggleColoredLights = 423,
     UIMSG_ToggleTint = 424,
     UIMSG_ChangeGammaLevel = 425,
-
-    UIMSG_MMT_MainMenu_MM6 = 426,
-    UIMSG_MMT_MainMenu_MM7 = 427,
-    UIMSG_MMT_MainMenu_MM8 = 428,
-    UIMSG_MMT_MainMenu_Continue = 429,
 
     UIMSG_SaveLoadScroll = 970,
 
