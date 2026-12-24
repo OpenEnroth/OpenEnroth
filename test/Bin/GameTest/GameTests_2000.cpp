@@ -994,7 +994,7 @@ GAME_TEST(Issues, Issue2279) {
     test.startTaping();
     game.moveMouse(240, 180); // This is where the inventory opens.
     game.pressKey(PlatformKey::KEY_A);
-    for (int i = 0; i < 20; i++) {
+    for (int i = 0; i < 30; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick(2);
         game.goToGame();
