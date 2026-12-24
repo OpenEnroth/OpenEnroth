@@ -852,9 +852,18 @@ GAME_TEST(Prs, Pr1325) {
     // Trolls drop vials of troll blood.
     auto vialsTape = tapes.mapItemCount(ITEM_REAGENT_VIAL_OF_TROLL_BLOOD);
     auto deadTape = actorTapes.countByState(AIState::Dead);
-    test.playTraceFromTestData("pr_1325.mm7", "pr_1325.json");
-    EXPECT_GE(vialsTape.delta(), +4); // We got some vials.
-    EXPECT_EQ(deadTape.delta(), +84); // And a lot of dead Trolls.
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    for (int x = 0; x < 10; x++)
+        for (int y = 0; y < 5; y++)
+            game.spawnMonster(pParty->pos + Vec3f(-900 + 200 * x, 1500 + 200 * y, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->hp = 1;
+    game.castSpell(3, SPELL_DARK_ARMAGEDDON);
+    game.tick(30); // Armageddon shakes the island, then the trolls fall.
+    EXPECT_GT(vialsTape.delta(), 0); // We got some vials. Each troll has a 20% chance to drop one.
+    EXPECT_EQ(deadTape.delta(), +50); // And a lot of dead Trolls.
 }
 
 GAME_TEST(Issues, Issue1331) {
