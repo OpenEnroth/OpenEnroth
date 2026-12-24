@@ -329,10 +329,24 @@ GAME_TEST(Issues, Issue601) {
 }
 
 GAME_TEST(Issues, Issue608) {
-    // Check that using Gate Master ability does not deplete mana of character
-    auto manaTape = charTapes.mp(0);
-    test.playTraceFromTestData("issue_608.mm7", "issue_608.json");
-    EXPECT_EQ(manaTape.delta(), 0);
+    // A hired Gate Master's Town Portal cost the first character mana, and he could cast it again on the same day.
+    auto manaTape = charTapes.mps();
+    auto castsTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+    auto mapTape = tapes.map();
+    game.startNewGame();
+    addHireling(NPC_PROFESSION_GATE_MASTER);
+    pParty->pCharacters[0].mana = 50; // More than Town Portal costs.
+    pParty->_questBits[QBIT_TOWN_PORTAL_TO_ERATHIA] = true;
+    test.startTaping();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option2"); // Gate to Town.
+    game.tick(2); // The dialogue closes, then the Town Portal book opens.
+    game.pressGuiButton("TownPortalBook_Marker2"); // Erathia.
+    game.skipLoadingScreen();
+    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA));
+    EXPECT_EQ(manaTape, tape({50, 0, 22, 36}));
+    EXPECT_EQ(castsTape, tape(0, 1)); // One use a day, and this was it.
 }
 
 GAME_TEST(Issues, Issue611) {
