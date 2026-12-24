@@ -68,6 +68,19 @@ static void prepareForShiftClickTest(EngineController &game, Skill school, Spell
     knight._some_attack_bonus = 100; // Melee hits almost always.
 }
 
+static void startGameWithHireling(EngineController &game) {
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pNPCStats->pNPCData[3].flags &= ~NPC_HIRED; // Lady Margaret would be the second hireling.
+    NPCData &cook = pParty->pHirelings[0];
+    cook.name = "Cook";
+    cook.profession = NPC_PROFESSION_COOK;
+    cook.flags = NPC_HIRED;
+    pParty->CountHirelings();
+    game.moveMouse(0, 0); // Off the buttons, their hints go to the status bar.
+    game.tick();
+}
+
 // 1000
 
 GAME_TEST(Issues, Issue1004) {
@@ -1253,12 +1266,23 @@ GAME_TEST(Issues, Issue1457) {
 }
 
 GAME_TEST(Issues, Issue1462) {
-    // Can dark sacrifice the same npc 4 times.
+    // A hireling could be dark sacrificed again while the first sacrifice was still going on.
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
-    test.playTraceFromTestData("issue_1462.mm7", "issue_1462.json");
+    auto reputationTape = tapes.reputation();
+    startGameWithHireling(game);
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    for (int casterIndex : {0, 1}) {
+        game.castQuickSpell(casterIndex, SPELL_DARK_SACRIFICE);
+        game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
+        game.tick();
+    }
+    game.tick(10); // The sacrifice ends.
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
     EXPECT_EQ(statusTape, tape("", "Select Target", "", "Select Target", "Spell failed")); // Sacrifice was cast twice, second cast failed.
+    EXPECT_EQ(reputationTape.delta(), 15); // One sacrifice's worth.
 }
 
 GAME_TEST(Issues, Issue1464) {
