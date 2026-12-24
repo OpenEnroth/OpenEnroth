@@ -680,15 +680,17 @@ GAME_TEST(Prs, Pr3226) {
                                                           std::tuple(SPELL_MIND_MASS_FEAR, none, livingInFront, all, 0),
                                                           std::tuple(SPELL_LIGHT_DISPEL_MAGIC, none, none, behind, 0),
                                                           std::tuple(SPELL_LIGHT_PRISMATIC_LIGHT, inFront, none, all, 0),
-                                                          std::tuple(SPELL_DARK_SOULDRINKER, inFront, none, all, 137)}) {
+                                                          std::tuple(SPELL_DARK_SOULDRINKER, inFront, none, all, 188)}) {
         SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
         test.prepareForNextTest();
         engine->config->debug.AllMagic.setValue(true);
         game.startNewGame();
         game.teleportTo(MAP_ARENA, Vec3f(3840, 4600, 1), 90); // Inferno and Prismatic Light only work indoors.
         test.startTaping();
-        for (Character &character : pParty->pCharacters)
-            character.health = 1; // Leaves room for Souldrinker to heal.
+        for (Character &character : pParty->pCharacters) {
+            character.uLevel = 50;
+            character.health = 1; // Missing more health than Souldrinker restores.
+        }
         for (int y : {600, -600}) {
             game.spawnMonster(pParty->pos + Vec3f(-120, y, 0), MONSTER_VAMPIRE_B, SPAWN_DUMMY);
             game.spawnMonster(pParty->pos + Vec3f(120, y, 0), MONSTER_TROLL_B, SPAWN_DUMMY);
