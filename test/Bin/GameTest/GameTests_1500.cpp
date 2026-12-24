@@ -101,16 +101,16 @@ GAME_TEST(Issues, Issue1503) {
 
 GAME_TEST(Issues, Issue1510) {
     // A wizard in melee range of the party stood there and didn't attack.
-    auto hpTape = tapes.totalHp();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 188);
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
     int wizardId = game.spawnMonster(Vec3f(-1964, -3260, -95), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
+    auto stateTape = actorTapes.aiState(wizardId);
     auto distanceTape = actorTapes.custom(wizardId, [] (const Actor &actor) { return (actor.pos - pParty->pos).length(); });
-    game.tick(100); // The wizard shoots at the party.
-    EXPECT_LT(hpTape.back(), hpTape.front());
+    game.tick(60); // The wizard shoots at the party, sometimes only as his second action.
+    EXPECT_CONTAINS(stateTape, AttackingRanged1);
     EXPECT_LE(distanceTape.max(), meleeRange);
 }
 
