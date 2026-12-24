@@ -29,6 +29,9 @@ class GUIButton {
      */
     bool containsOval(Pointi position) const;
 
+    /**
+     * Deletes this button, along with any window that draws it as pressed. See `GUIWindow::pressedButton()`.
+     */
     void Release();
 
     std::string id = {}; // Button id, so that buttons can be referenced from tests.
