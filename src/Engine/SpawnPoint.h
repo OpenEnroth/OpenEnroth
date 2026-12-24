@@ -8,9 +8,9 @@
 
 struct SpawnPoint {
     Vec3f position;
-    ObjectType type = OBJECT_None; // `OBJECT_None` only for a record with a bad type or monster index, the loaders skip it.
+    ObjectType type = OBJECT_None; // `OBJECT_None` only for a bad record in the level file, the loaders skip it.
     ItemTreasureLevel treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-    int encounterIndex = -1; // Index into `MapData::encounters`, -1 for a spawn point that isn't an actor.
+    int encounterIndex = -1; // Index into `MapData::encounters`, -1 unless `type` is `OBJECT_Actor`.
     /** `MONSTER_TIER_INVALID` rolls a tier per monster and a count from the encounter's range. Otherwise a single
      * monster of the given tier is spawned. */
     MonsterTier fixedMonsterTier = MONSTER_TIER_INVALID;

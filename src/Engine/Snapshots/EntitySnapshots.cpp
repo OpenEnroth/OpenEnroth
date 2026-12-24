@@ -1600,8 +1600,8 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst, ContextTag<std::str
         // and 10 to 12 at tier C.
         int monsterIndex = src.treasureLevelOrMonsterIndex;
         if (monsterIndex < 1 || monsterIndex > 12) {
-            MM_ERROR("Skipping actor spawn point at ({}, {}, {}) in '{}', its monster index is {}, expected 1 to 12",
-                     src.position.x, src.position.y, src.position.z, *mapFileName, monsterIndex);
+            MM_WARNING("Skipping actor spawn point at ({}, {}, {}) in '{}', its monster index is {}, expected 1 to 12",
+                       src.position.x, src.position.y, src.position.z, *mapFileName, monsterIndex);
             dst->type = OBJECT_None;
         } else {
             dst->encounterIndex = (monsterIndex - 1) % 3;
@@ -1612,8 +1612,8 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst, ContextTag<std::str
         // RemapTreasureLevel asserts on 0 and below, and reads past its table from 8 up.
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
     } else {
-        MM_ERROR("Skipping spawn point at ({}, {}, {}) in '{}', its type is {}, expected an item or an actor",
-                 src.position.x, src.position.y, src.position.z, *mapFileName, src.type);
+        MM_WARNING("Skipping spawn point at ({}, {}, {}) in '{}', its type is {}, expected 2 for an item or 3 for an actor",
+                   src.position.x, src.position.y, src.position.z, *mapFileName, src.type);
         dst->type = OBJECT_None;
     }
 
