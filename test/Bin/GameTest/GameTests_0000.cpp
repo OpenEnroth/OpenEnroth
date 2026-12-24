@@ -1,5 +1,6 @@
 #include <unordered_set>
 #include <string>
+#include <string_view>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -15,6 +16,7 @@
 
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/NPCTable.h"
+#include "Engine/Tables/QuestTable.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
@@ -399,29 +401,45 @@ GAME_TEST(Issues, Issue294b) {
 // 300
 
 GAME_TEST(Prs, Pr314_742) {
-    // Check that character creating menu works.
-    // Trace pretty much presses all the buttons and opens all the popups possible.
-    test.playTraceFromTestData("pr_314.mm7", "pr_314.json");
+    // A party made after pressing Clear in party creation started without the quests of Emerald Island.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    auto classTape = charTapes.classes();
+    auto raceTape = charTapes.custom([](const Character &character) { return character.GetRace(); });
+    auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
+    auto hatTape = tapes.questBit(QBIT_EMERALD_ISLAND_HAT_ACTIVE);
+    auto press = [&](std::string_view id) {
+        game.pressGuiButton(id);
+        game.tick();
+    };
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    press("PartyCreation_Clear");
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        for (int j = 0; j < 3; j++)
+            press(fmt::format("PartyCreation_FaceRight_{}", i));
+        press(fmt::format("PartyCreation_Class{}", std::array{7, 2, 4, 0}[i])); // Monk, ranger, druid, knight.
+        press("PartyCreation_AvailableSkill0");
+        press("PartyCreation_AvailableSkill1");
+        for (int j = 0; j < 16; j++)
+            press("PartyCreation_Plus"); // Up to the maximum, or until there are no points left.
+    }
+    test.startTaping();
+    game.pressGuiButton("PartyCreation_OK");
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
 
-    for (int i = 0; i < 4; i++)
-        EXPECT_EQ(pParty->pCharacters[i]._stats[ATTRIBUTE_LUCK], 20);
-
-    EXPECT_EQ(pParty->pCharacters[0].classType, CLASS_MONK);
-    EXPECT_EQ(pParty->pCharacters[1].classType, CLASS_THIEF);
-    EXPECT_EQ(pParty->pCharacters[2].classType, CLASS_RANGER);
-    EXPECT_EQ(pParty->pCharacters[3].classType, CLASS_CLERIC);
-    EXPECT_EQ(pParty->pCharacters[0].GetRace(), RACE_ELF);
-    EXPECT_EQ(pParty->pCharacters[1].GetRace(), RACE_ELF);
-    EXPECT_EQ(pParty->pCharacters[2].GetRace(), RACE_GOBLIN);
-    EXPECT_EQ(pParty->pCharacters[3].GetRace(), RACE_ELF);
-
-    // #742: Check that party qbits are set even if we press Clear when creating a party.
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LUTE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_HAT_ACTIVE));
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
+    EXPECT_EQ(classTape, tape({CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT}));
+    EXPECT_EQ(raceTape, tape({RACE_HUMAN, RACE_HUMAN, RACE_GOBLIN, RACE_DWARF}));
+    EXPECT_EQ(luckTape, tape({25, 25, 20, 16}));
+    EXPECT_EQ(hatTape, tape(true)); // Its quest is on the second page of the quest book, the others are on the first.
+    for (QuestBit quest : {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
+                           QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE})
+        EXPECT_CONTAINS(textTape.back(), pQuestTable[quest]);
 }
 
 GAME_TEST(Issues, Issue315) {
