@@ -49,6 +49,7 @@
 #include "GUI/UI/UISpellbook.h"
 
 #include "Io/InputEnumFunctions.h"
+#include "Io/KeyboardActionMapping.h"
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -126,10 +127,6 @@ int game_ui_torchLight = -1;
 bool bFlashHistoryBook;
 bool bFlashAutonotesBook;
 bool bFlashQuestBook;
-
-InputAction currently_selected_action_for_binding = INPUT_ACTION_INVALID;  // 506E68
-std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
-std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
 /**
  * @param button                        Button to set up.
@@ -379,15 +376,15 @@ void GameUI_ReloadPlayerPortraits(int player_id, int face_id) {  // the transiti
 }
 
 //----- (00414D24) --------------------------------------------------------
-static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
-    if (currently_selected_action_for_binding == action) {
+Color GUIWindow_GameKeyBindings::keyColor(InputAction action) const {
+    if (_waitingAction == action) {
         // TODO(pskelton): #time check tickcount usage here
         if (platform->tickCount() % 1000 < 500) {
             return ui_gamemenu_keys_key_selection_blink_color_1;
         } else {
             return ui_gamemenu_keys_key_selection_blink_color_2;
         }
-    } else if (key_map_conflicted.contains(action)) {
+    } else if (_conflicts.contains(action)) {
         int intensity;
 
         int time = platform->tickCount() % 800;
@@ -401,6 +398,22 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
     }
 
     return ui_gamemenu_keys_key_default_color;
+}
+
+void KeyBindingButton::waitForKey() {
+    _waiting = true;
+    setFocus();
+}
+
+bool KeyBindingButton::keyPressEvent(const PlatformKeyEvent *event) {
+    if (!_waiting)
+        return Button::keyPressEvent(event);
+    if (!event->isAutoRepeat) {
+        _waiting = false;
+        _key = event->key;
+        _keyChosen.emit();
+    }
+    return true;
 }
 
 GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY_MAPPING_OPTIONS) {
@@ -432,10 +445,10 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
     _options.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
-    _default.clicked().connect(this, [] {
-        curr_key_map = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
-        keyboardActionMapping->applyKeybindings(curr_key_map);
-        key_map_conflicted.clear();
+    _default.clicked().connect(this, [this] {
+        _keyMap = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
+        keyboardActionMapping->applyKeybindings(_keyMap);
+        _conflicts.clear();
         pAudioPlayer->playUISound(SOUND_chimes);
     });
 
@@ -450,6 +463,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
         _keys[i].setFixedSize({110, 19});
         view()->addChild(&_keys[i], keyCell);
         _keys[i].clicked().connect(this, [this, i] { changeKey(i); });
+        _keys[i].keyChosen().connect(this, [this, i] { bindKey(_keys[i].key()); });
 
         for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
             label->setFont(assets->pFontLucida.get());
@@ -461,8 +475,8 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
 
     showPage(0);
 
-    key_map_conflicted.clear();
-    curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
+    _conflicts.clear();
+    _keyMap = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
     updateWidgets();
 }
 
@@ -471,10 +485,7 @@ bool GUIWindow_GameKeyBindings::wheelEvent(const PlatformWheelEvent *event) {
     return true;
 }
 
-GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
-    keyboardInputHandler->EndTextInput(this); // The page can close while it waits for a key.
-    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
-}
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() = default;
 
 void GUIWindow_GameKeyBindings::showPage(int page) {
     _page = page;
@@ -483,12 +494,12 @@ void GUIWindow_GameKeyBindings::showPage(int page) {
 }
 
 void GUIWindow_GameKeyBindings::changeKey(int index) {
-    if (currently_selected_action_for_binding != INPUT_ACTION_INVALID) {
+    if (_waitingAction != INPUT_ACTION_INVALID) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    currently_selected_action_for_binding = static_cast<InputAction>(_page * 2 * ROWS + index);
-    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 1, this);
+    _waitingAction = static_cast<InputAction>(_page * 2 * ROWS + index);
+    _keys[index].waitForKey();
 }
 
 //----- (004142D3) --------------------------------------------------------
@@ -498,40 +509,40 @@ void GUIWindow_GameKeyBindings::updateWidgets() {
         InputAction action = static_cast<InputAction>(firstAction + i);
         _actionNames[i].setText(GetDisplayName(action));
         _actionNames[i].setColor(ui_gamemenu_keys_action_name_color);
-        _keyNames[i].setText(GetDisplayName(curr_key_map[action]));
-        _keyNames[i].setColor(GameMenuUI_GetKeyBindingColor(action));
+        _keyNames[i].setText(GetDisplayName(_keyMap[action]));
+        _keyNames[i].setColor(keyColor(action));
     }
 }
 
 void GUIWindow_GameKeyBindings::escape() {
-    bool hasConflicts = !key_map_conflicted.empty();
+    bool hasConflicts = !_conflicts.empty();
 
     if (hasConflicts) {
         pAudioPlayer->playUISound(SOUND_error);
         return; // deny to exit options until all key conflicts are solved
     } else {
-        keyboardActionMapping->applyKeybindings(curr_key_map);
+        keyboardActionMapping->applyKeybindings(_keyMap);
     }
 
     showGameMenu(); // Destroys this window.
 }
 
-void GUIWindow_GameKeyBindings::textInputFinishedEvent(TextInputResult result) {
-    curr_key_map[currently_selected_action_for_binding] = keyboardInputHandler->LastPressedKey();
-    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
+void GUIWindow_GameKeyBindings::bindKey(PlatformKey key) {
+    _keyMap[_waitingAction] = key;
+    _waitingAction = INPUT_ACTION_INVALID;
 
-    key_map_conflicted.clear();
-    for (auto x : curr_key_map) {
-        for (auto y : curr_key_map) {
+    _conflicts.clear();
+    for (auto x : _keyMap) {
+        for (auto y : _keyMap) {
             if (x.first != y.first && x.second == y.second) {
-                key_map_conflicted.insert(x.first);
-                key_map_conflicted.insert(y.first);
+                _conflicts.insert(x.first);
+                _conflicts.insert(y.first);
             }
         }
     }
 
     engine->_statusBar->clearAll();
-    if (!key_map_conflicted.empty())
+    if (!_conflicts.empty())
         engine->_statusBar->setEvent(LSTR_KEY_CONFLICT);
 }
 
@@ -805,7 +816,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
-    if (keyboardInputHandler->isTextInputActive(window_SpeakInHouse.get()))
+    if (window_SpeakInHouse->isAskingAmount())
         return;
 
     if (pParty->activeCharacterIndex() != uPlayerID) {

@@ -11,6 +11,7 @@ set(GUI_WIDGETS_SOURCES
         GuiTimer.cpp
         HintArea.cpp
         Label.cpp
+        LineEdit.cpp
         ListItemButton.cpp
         ListPanel.cpp
         MouseBlock.cpp
@@ -35,6 +36,7 @@ set(GUI_WIDGETS_HEADERS
         GuiTimer.h
         HintArea.h
         Label.h
+        LineEdit.h
         ListItemButton.h
         ListPanel.h
         MouseBlock.h
@@ -57,6 +59,7 @@ target_link_libraries(gui_widgets PUBLIC library_layout library_image library_si
 if(OE_BUILD_TESTS)
     set(TEST_GUI_WIDGETS_SOURCES
             Tests/Gui_ut.cpp
+            Tests/LineEdit_ut.cpp
             Tests/ListPanel_ut.cpp
             Tests/Panel_ut.cpp
             Tests/StackPanel_ut.cpp)

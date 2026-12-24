@@ -17,6 +17,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/WheelNotches.h"
@@ -89,13 +90,13 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     void showReading();
 
  protected:
+    CanvasPanel _dialog;
     SaveSlotList _slotList; // With an item for each of `slots()`.
     Button _saveLoad;
 
  private:
     std::vector<SavegameSlot> _slots;
     WheelNotches _wheelNotches;
-    CanvasPanel _dialog;
     Picture _title;
     Button _cancel;
     Picture _thumbnail;
@@ -119,12 +120,7 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
         return _saveChosen.view();
     }
 
-    /**
-     * Saves under the name that the player confirmed, see `acceptName()`.
-     *
-     * @param result                    Whether the player confirmed the text or cancelled it.
-     */
-    virtual void textInputFinishedEvent(TextInputResult result) override;
+    virtual void updateWidgets() override;
 
  private:
     /**
@@ -134,8 +130,10 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 
     /**
      * Starts typing the name of the selected save.
+     *
+     * @param name                      Name to start with.
      */
-    void editName();
+    void editName(std::string name);
 
     /**
      * Gives the selected save the typed name. A save needs one, so an empty name is typed on instead.
@@ -145,6 +143,8 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
     bool acceptName();
 
  private:
+    LineEdit _nameEdit; // Over the selected save's name in the list.
+    bool _isEditingName = false;
     Signal<std::string, std::string> _saveChosen{this};
 };
 

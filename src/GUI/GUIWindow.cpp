@@ -51,7 +51,6 @@
 #include "GUI/Widgets/Widget.h"
 
 #include "Io/InputEnums.h"
-#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"

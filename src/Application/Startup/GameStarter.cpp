@@ -29,6 +29,7 @@
 
 #include "GUI/Overlay/OverlaySystem.h"
 
+#include "Io/GamepadKeyFilter.h"
 #include "Io/KeyboardController.h"
 
 #include "Library/Environment/Interface/Environment.h"
@@ -152,17 +153,20 @@ void GameStarter::initialize() {
     // 3. `EngineTraceSimpleRecorder` should be placed in the chain after `EngineDeterministicComponent`. Deterministic
     //    component updates tick count in `swapBuffers()`, and then trace component stores the updated value in a
     //    recorded `PaintEvent`.
-    // 4. `KeyboardController` should be placed after GameWindowHandler.
-    // 5. `GameTraceHandler` should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest menu.
+    // 4. `GameWindowHandler` takes the events that the interface uses. The trace components should come before it to see
+    //    them all, and `KeyboardController` after it to see only the keys that are left for the world.
+    // 5. `GamepadKeyFilter` should come before `GameWindowHandler`, which knows only keys.
+    // 6. `GameTraceHandler` should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest menu.
     _application->installComponent(std::make_unique<EngineControlComponent>());
+    _application->installComponent(std::make_unique<KeyboardController>());
+    _application->installComponent(std::make_unique<GameWindowHandler>());
+    _application->installComponent(std::make_unique<GamepadKeyFilter>());
     _application->installComponent(std::make_unique<EngineTraceSimpleRecorder>());
     _application->installComponent(std::make_unique<EngineTraceSimplePlayer>());
     _application->installComponent(std::make_unique<EngineDeterministicComponent>());
     _application->installComponent(std::make_unique<EngineTraceRecorder>());
     _application->installComponent(std::make_unique<EngineTracePlayer>());
     _application->installComponent(std::make_unique<EngineRandomComponent>());
-    _application->installComponent(std::make_unique<KeyboardController>());
-    _application->installComponent(std::make_unique<GameWindowHandler>());
     _application->installComponent(std::make_unique<GameTraceHandler>());
     _application->component<EngineRandomComponent>()->setTracing(_options.tracingRng);
 

@@ -18,6 +18,7 @@
 #include "GUI/UI/GameScreen/PartyBuffIcons.h"
 #include "GUI/UI/GameScreen/ViewFrame.h"
 #include "GUI/UI/GameScreen/ViewportIcons.h"
+#include "GUI/UI/GameScreen/WorldHotkeys.h"
 #include "GUI/UI/PopupBox.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/Widgets/Button.h"
@@ -327,6 +328,8 @@ class GameScreen : public GUIWindow, public PopupHost {
     HudPanel _bandPanel; // Status bar text and the four characters.
     Label _status;
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
+    WorldHotkeys _worldHotkeys{&_viewport};
+    Shortcut _quickLoad{page()};
     Shortcut _openMenu{&_viewport};
     Shortcut _openInventory{&_viewport};
     Shortcut _zoomInKey{&_viewport};

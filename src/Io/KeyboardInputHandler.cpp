@@ -1,27 +1,18 @@
 #include "KeyboardInputHandler.h"
 
 #include <memory>
-#include <string>
 
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Weather.h"
-#include "Engine/Interaction.h"
-#include "Engine/Objects/Actor.h"
-#include "Engine/Objects/Character.h"
 #include "Engine/Party.h"
-#include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Engine.h"
 
 #include "GUI/GUIWindow.h"
 
-#include "AutoRepeat.h"
-#include "InputEnumFunctions.h"
 #include "Mouse.h"
 
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
-
-extern InputAction currently_selected_action_for_binding;  // 506E68
 
 static bool PartyDoTurnBasedAwareAction(PartyAction action) {
     if (pParty->bTurnBasedModeOn) {
@@ -36,346 +27,58 @@ static bool PartyDoTurnBasedAwareAction(PartyAction action) {
     return true;
 }
 
-static bool PartyStrafe(PartyAction direction) {
-    if (direction != PARTY_StrafeLeft && direction != PARTY_StrafeRight)
-        return false;
-
-    return PartyDoTurnBasedAwareAction(direction);
-}
-
-static bool PartyMove(PartyAction direction) {
-    if (direction != PARTY_WalkForward && direction != PARTY_RunForward && direction != PARTY_WalkBackward && direction != PARTY_RunBackward)
-        return false;
-
-    return PartyDoTurnBasedAwareAction(direction);
-}
-
-
-void Io::KeyboardInputHandler::GenerateActions() {
-    bool resettimer = true;
-    for (InputAction action : allInputActions()) {
-        bool isTriggered = false;
-        for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
-            if (key != PlatformKey::KEY_NONE && _takenByInterface[key])
-                continue;
-            switch (triggerModeForInputAction(action)) {
-            default: assert(false); [[fallthrough]];
-            case TRIGGER_ONCE:
-                break; // See `pressKey()`.
-            case TRIGGER_CONTINUOUSLY:
-                isTriggered = controller->isKeyDownThisFrame(key);
-                break;
-            case TRIGGER_WITH_KEYREPEAT:
-                if (controller->isKeyDownThisFrame(key)) {
-                    if (!controller->isKeyPressedThisFrame(key))
-                        resettimer = false;
-                    // Big delay after first press, then small delay for repeat.
-                    if (this->keydelaytimer >= AUTO_REPEAT_DELAY) {
-                        isTriggered = true;
-                        this->keydelaytimer -= AUTO_REPEAT_INTERVAL;
-                    }
-                }
-                break;
-            }
-
-            if (isTriggered)
-                break;
-        }
-
-        if (isTriggered)
-            processAction(action);
-    }
-
-    if (resettimer) {
-        this->keydelaytimer = gameTimer->dt();
-    } else if (this->keydelaytimer < AUTO_REPEAT_DELAY) {
-        this->keydelaytimer += gameTimer->dt();
-    }
-}
-
-void Io::KeyboardInputHandler::processAction(InputAction action) {
-    if (gameTimer->isPaused()) {
-        ProcessPausedAction(action);
+/**
+ * @param strafe                        Direction to strafe in while turning strafes.
+ * @param turn                          Turn at a walk.
+ * @param fastTurn                      Turn at a run.
+ * @param snowShift                     How far the snow moves on the screen.
+ */
+static void turnParty(PartyAction strafe, PartyAction turn, PartyAction fastTurn, int snowShift) {
+    if (keyboardInputHandler->IsTurnStrafingToggled()) {
+        if (!PartyDoTurnBasedAwareAction(strafe))
+            return;
     } else {
-        ProcessGameplayAction(action);
+        pPartyActionQueue->Add(pParty->uFlags2 & PARTY_FLAGS_2_RUNNING ? fastTurn : turn);
     }
+
+    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && pWeather->bRenderSnow)
+        pWeather->OnPlayerTurn(snowShift);
 }
 
-void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
-    switch (action) {
-    case INPUT_ACTION_INTERACT:
-        if (current_screen_type == SCREEN_GAME)
-            interactWithPickedObject();
-        break;
-    default:
-        break;
-    }
-}
-
-void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
-    switch (action) {
-    case INPUT_ACTION_MOVE_FORWARD:
-        if (current_screen_type == SCREEN_GAME)
-            PartyMove(pParty->uFlags2 & PARTY_FLAGS_2_RUNNING ? PARTY_RunForward : PARTY_WalkForward);
-        break;
-
-    case INPUT_ACTION_MOVE_BACKWARDS:
-        if (current_screen_type == SCREEN_GAME)
-            PartyMove(pParty->uFlags2 & PARTY_FLAGS_2_RUNNING ? PARTY_RunBackward : PARTY_WalkBackward);
-        break;
-
-    case INPUT_ACTION_STRAFE_LEFT:
-        if (current_screen_type == SCREEN_GAME)
-            PartyStrafe(PARTY_StrafeLeft);
-        break;
-
-    case INPUT_ACTION_STRAFE_RIGHT:
-        if (current_screen_type == SCREEN_GAME)
-            PartyStrafe(PARTY_StrafeRight);
-        break;
-
-    case INPUT_ACTION_TURN_LEFT:
-        if (current_screen_type == SCREEN_GAME) {
-            if (IsTurnStrafingToggled()) {
-                if (!PartyStrafe(PARTY_StrafeLeft))
-                    break;
-            } else {
-                pPartyActionQueue->Add(pParty->uFlags2 & PARTY_FLAGS_2_RUNNING ? PARTY_FastTurnLeft : PARTY_TurnLeft);
-            }
-
-            if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && pWeather->bRenderSnow)
-                pWeather->OnPlayerTurn(10);
-        }
-        break;
-
-    case INPUT_ACTION_TURN_RIGHT:
-        if (current_screen_type == SCREEN_GAME) {
-            if (IsTurnStrafingToggled()) {
-                if (!PartyStrafe(PARTY_StrafeRight))
-                    break;
-            } else {
-                pPartyActionQueue->Add(pParty->uFlags2 & PARTY_FLAGS_2_RUNNING ? PARTY_FastTurnRight : PARTY_TurnRight);
-            }
-
-            if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && pWeather->bRenderSnow)
-                pWeather->OnPlayerTurn(-10);
-        }
-        break;
-
-    case INPUT_ACTION_JUMP:
-        if (current_screen_type == SCREEN_GAME && !pParty->bTurnBasedModeOn)
-            pPartyActionQueue->Add(PARTY_Jump);
-        break;
-
-    case INPUT_ACTION_YELL:
-        if (current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter()) {
-            pParty->yell();
-            pParty->activeCharacter().playReaction(SPEECH_YELL);
-        }
-        break;
-
-    case INPUT_ACTION_PASS:
-        if (current_screen_type != SCREEN_GAME)
-            break;
-        if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pTurnEngine->flags |= TE_FLAG_8_finished;
-            break;
-        }
-        if (pParty->hasActiveCharacter()) {
-            if (!pParty->activeCharacter().timeToRecovery) {
-                if (!pParty->bTurnBasedModeOn) {
-                    pParty->activeCharacter().SetRecoveryTime(
-                        debug_non_combat_recovery_mul * flt_debugrecmod3 * pParty->activeCharacter().GetAttackRecoveryTime(false)
-                    );
-                }
-                CastSpellInfoHelpers::cancelSpellCastInProgress();
-                pTurnEngine->ApplyPlayerAction();
-            }
-        }
-        break;
-
-    case INPUT_ACTION_TOGGLE_TURN_BASED:
-        if (current_screen_type == SCREEN_GAME) {
-            if (pParty->bTurnBasedModeOn) {
-                if (pTurnEngine->turn_stage == TE_MOVEMENT ||
-                    pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
-                    pParty->bTurnBasedModeOn = false;
-                    pTurnEngine->End(true);
-                }
-            } else {
-                pTurnEngine->Start();
-                pParty->bTurnBasedModeOn = true;
-            }
-        }
-        break;
-
-    case INPUT_ACTION_QUICK_CAST: {
-        if (current_screen_type != SCREEN_GAME)
-            break;
-
-        if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pTurnEngine->flags |= TE_FLAG_8_finished;
-            break;
-        }
-
-        if (!pParty->hasActiveCharacter())
-            break;
-
-        if (pParty->activeCharacter().castableQuickSpell() == SPELL_NONE || engine->IsUnderwater()) {
-            attackWithActiveCharacter();
-        } else {
-            castQuickSpell(Pid());
-        }
-
-        break;
-    }
-
-    case INPUT_ACTION_ATTACK:
-        if (current_screen_type != SCREEN_GAME)
-            break;
-
-        if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pTurnEngine->flags |= TE_FLAG_8_finished;
-        } else {
-            attackWithActiveCharacter();
-        }
-        break;
-
-    case INPUT_ACTION_INTERACT:
-        if (current_screen_type == SCREEN_GAME)
-            interactWithPickedObject();
-        break;
-
-    case INPUT_ACTION_LOOK_UP:
-        pPartyActionQueue->Add(PARTY_LookUp);
-        break;
-
-    case INPUT_ACTION_CENTER_VIEW:
-        pPartyActionQueue->Add(PARTY_CenterView);
-        break;
-
-    case INPUT_ACTION_LOOK_DOWN:
-        pPartyActionQueue->Add(PARTY_LookDown);
-        break;
-
-    case INPUT_ACTION_FLY_UP:
-        if (current_screen_type == SCREEN_GAME)
-            pPartyActionQueue->Add(PARTY_FlyUp);
-        break;
-
-    case INPUT_ACTION_FLY_LAND:
-        if (current_screen_type == SCREEN_GAME)
-            pPartyActionQueue->Add(PARTY_Land);
-        break;
-
-    case INPUT_ACTION_FLY_DOWN:
-        if (current_screen_type == SCREEN_GAME)
-            pPartyActionQueue->Add(PARTY_FlyDown);
-        break;
-
-    case INPUT_ACTION_TOGGLE_ALWAYS_RUN:
-        engine->config->settings.AlwaysRun.toggle();
-        break;
-
-    default:
-        break;
-    }
+bool Io::KeyboardInputHandler::isHeld(InputAction action) const {
+    return controller->isKeyDownThisFrame(actionMapping->keyFor(action)) || controller->isKeyDownThisFrame(actionMapping->gamepadKeyFor(action));
 }
 
 //----- (0042FC4E) --------------------------------------------------------
 void Io::KeyboardInputHandler::GenerateInputActions() {
-    if (!engine->config->settings.AlwaysRun.value()) {
-        if (IsRunKeyToggled()) {
-            pParty->uFlags2 |= PARTY_FLAGS_2_RUNNING;
-        } else {
-            pParty->uFlags2 &= ~PARTY_FLAGS_2_RUNNING;
-        }
+    bool running = engine->config->settings.AlwaysRun.value() != IsRunKeyToggled();
+    if (running) {
+        pParty->uFlags2 |= PARTY_FLAGS_2_RUNNING;
     } else {
-        if (IsRunKeyToggled()) {
-            pParty->uFlags2 &= ~PARTY_FLAGS_2_RUNNING;
-        } else {
-            pParty->uFlags2 |= PARTY_FLAGS_2_RUNNING;
-        }
+        pParty->uFlags2 &= ~PARTY_FLAGS_2_RUNNING;
     }
 
-    GenerateActions();
-}
+    if (gameTimer->isPaused() || current_screen_type != SCREEN_GAME)
+        return;
 
-void Io::KeyboardInputHandler::pressKey(PlatformKey key) {
-    for (InputAction action : allInputActions())
-        if (triggerModeForInputAction(action) != TRIGGER_CONTINUOUSLY && actionMapping->isBound(action, key))
-            processAction(action);
-}
-
-//----- (00459E5A) --------------------------------------------------------
-void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string_len, GUIWindow *window) {
-    pPressedKeysBuffer.clear();
-    inputType = type;
-
-    this->max_input_string_len = max_string_len;
-    this->window = window;
-}
-
-void Io::KeyboardInputHandler::EndTextInput() {
-    window = nullptr;
-    pPressedKeysBuffer.clear();
-    inputType = TEXT_INPUT_NONE;
-}
-
-void Io::KeyboardInputHandler::EndTextInput(GUIWindow *window) {
-    if (this->window == window)
-        EndTextInput();
-}
-
-//----- (00459ED1) --------------------------------------------------------
-void Io::KeyboardInputHandler::finishTextInput(TextInputResult result) {
-    inputType = TEXT_INPUT_NONE;
-    if (window)
-        window->textInputFinishedEvent(result);
-}
-
-//----- (00459F10) --------------------------------------------------------
-bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
-    if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
-        if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
-            return false;
-
-        if (key == PlatformKey::KEY_BACKSPACE) {
-            if (!pPressedKeysBuffer.empty())
-                pPressedKeysBuffer.pop_back();
-        } else if (key == PlatformKey::KEY_RETURN) {
-            finishTextInput(TEXT_INPUT_CONFIRMED);
-        } else if (key == PlatformKey::KEY_ESCAPE || key == actionMapping->gamepadKeyFor(INPUT_ACTION_ESCAPE)) {
-            finishTextInput(TEXT_INPUT_CANCELLED);
-        } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
-            if (inputType == TEXT_INPUT_TEXT)
-                pPressedKeysBuffer.push_back(' ');
-        } else if (key == PlatformKey::KEY_CHAR && pPressedKeysBuffer.size() < this->max_input_string_len) {
-            if (inputType == TEXT_INPUT_TEXT) {
-                pPressedKeysBuffer.push_back(c);
-            } else if (inputType == TEXT_INPUT_NUMBER && isdigit(c)) {
-                pPressedKeysBuffer.push_back(c);
-            }
-        }
-    } else {
-        if (key != PlatformKey::KEY_CHAR) {
-            // we're setting key binding in options
-            // pPressedKeysBuffer[uNumKeysPressed++] = c;
-            // pPressedKeysBuffer[uNumKeysPressed] = 0;
-            lastKeyPressed = key;
-            finishTextInput(TEXT_INPUT_CONFIRMED);
-        }
-    }
-    return true;
-}
-
-
-const std::string &Io::KeyboardInputHandler::GetTextInput() const {
-    return pPressedKeysBuffer;
-}
-
-void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
-    pPressedKeysBuffer = text;
+    if (isHeld(INPUT_ACTION_MOVE_FORWARD))
+        PartyDoTurnBasedAwareAction(running ? PARTY_RunForward : PARTY_WalkForward);
+    if (isHeld(INPUT_ACTION_MOVE_BACKWARDS))
+        PartyDoTurnBasedAwareAction(running ? PARTY_RunBackward : PARTY_WalkBackward);
+    if (isHeld(INPUT_ACTION_TURN_LEFT))
+        turnParty(PARTY_StrafeLeft, PARTY_TurnLeft, PARTY_FastTurnLeft, 10);
+    if (isHeld(INPUT_ACTION_TURN_RIGHT))
+        turnParty(PARTY_StrafeRight, PARTY_TurnRight, PARTY_FastTurnRight, -10);
+    if (isHeld(INPUT_ACTION_JUMP) && !pParty->bTurnBasedModeOn)
+        pPartyActionQueue->Add(PARTY_Jump);
+    if (isHeld(INPUT_ACTION_FLY_UP))
+        pPartyActionQueue->Add(PARTY_FlyUp);
+    if (isHeld(INPUT_ACTION_FLY_DOWN))
+        pPartyActionQueue->Add(PARTY_FlyDown);
+    if (isHeld(INPUT_ACTION_STRAFE_LEFT))
+        PartyDoTurnBasedAwareAction(PARTY_StrafeLeft);
+    if (isHeld(INPUT_ACTION_STRAFE_RIGHT))
+        PartyDoTurnBasedAwareAction(PARTY_StrafeRight);
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {

@@ -28,6 +28,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
@@ -387,6 +388,8 @@ GameScreen::GameScreen() :
         if (!gameTimer->isPaused())
             openInventory();
     });
+    _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
+    _quickLoad.activated().connect(this, [] { quickLoadGame(); });
     _openMenu.setActions({INPUT_ACTION_ESCAPE});
     _openMenu.activated().connect(this, &GameScreen::escape);
     _zoomInKey.setActions({INPUT_ACTION_ZOOM_IN});

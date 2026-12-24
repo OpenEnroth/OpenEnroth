@@ -2,14 +2,7 @@
 
 #include "Library/Platform/Interface/PlatformEvents.h"
 
-KeyboardController::KeyboardController() : PlatformEventFilter({EVENT_KEY_PRESS, EVENT_KEY_RELEASE}) {}
-
-bool KeyboardController::isKeyPressedThisFrame(PlatformKey key) const {
-    if (key == PlatformKey::KEY_NONE)
-        return false;
-
-    return _isKeyPressedThisFrame[key];
-}
+KeyboardController::KeyboardController() : PlatformEventFilter({EVENT_KEY_PRESS, EVENT_KEY_RELEASE, EVENT_WINDOW_DEACTIVATE}) {}
 
 bool KeyboardController::isKeyDownThisFrame(PlatformKey key) const {
     if (key == PlatformKey::KEY_NONE)
@@ -19,8 +12,8 @@ bool KeyboardController::isKeyDownThisFrame(PlatformKey key) const {
 }
 
 bool KeyboardController::keyPressEvent(const PlatformKeyEvent *event) {
-    if (_isKeyDown[event->key])
-        return false; // Auto repeat
+    if (event->isAutoRepeat)
+        return false; // The interface can have taken the press.
 
     _isKeyDown[event->key] = true;
     _isKeyPressedThisFrame[event->key] = true;
@@ -29,6 +22,11 @@ bool KeyboardController::keyPressEvent(const PlatformKeyEvent *event) {
 
 bool KeyboardController::keyReleaseEvent(const PlatformKeyEvent *event) {
     _isKeyDown[event->key] = false;
+    return false;
+}
+
+bool KeyboardController::activationEvent(const PlatformWindowEvent *event) {
+    reset(); // The releases go to another window.
     return false;
 }
 

@@ -18,7 +18,6 @@
 #include "GUI/GUIDialogues.h"
 
 #include "Io/InputEnums.h"
-#include "Io/KeyboardInputHandler.h"
 
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Shortcut.h"
@@ -117,14 +116,6 @@ class GUIWindow : public SignalEndpoint {
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.
      */
     virtual void escape() {}
-
-    /**
-     * Called once, at the key press, when the player ends the text input that the window started, see
-     * `KeyboardInputHandler::StartTextInput()`. `KeyboardInputHandler::GetTextInput()` has the text then.
-     *
-     * @param result                    Whether the player confirmed the text or cancelled it.
-     */
-    virtual void textInputFinishedEvent(TextInputResult result) {}
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);

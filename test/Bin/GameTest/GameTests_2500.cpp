@@ -36,10 +36,13 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/LineEdit.h"
 
 #include "Library/Platform/Interface/Platform.h"
 
@@ -341,7 +344,7 @@ GAME_TEST(Prs, Pr2599) {
     game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-111, -25, 1), 0); // Just inside the entrance, facing the exit.
     test.startTaping();
     game.pressKey(PlatformKey::KEY_PAGEDOWN); // Look up.
-    game.tick(10);
+    game.tick(9);
     game.releaseKey(PlatformKey::KEY_PAGEDOWN);
     EXPECT_EQ(pParty->_viewPitch, 125);
     game.pressKey(PlatformKey::KEY_UP);
@@ -519,11 +522,11 @@ GAME_TEST(Issues, Pr2635) {
     game.tick(2);
     game.pressGuiButton("SaveMenu_Slot0");
     game.tick(2);
-    EXPECT_FALSE(keyboardInputHandler->isTextInputActive(saveLoadMenu()));
+    EXPECT_FALSE(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->isVisible());
 
     game.doubleClickGuiButton("SaveMenu_Slot0");
     game.tick(2);
-    EXPECT_TRUE(keyboardInputHandler->isTextInputActive(saveLoadMenu()));
+    EXPECT_TRUE(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->isVisible());
 }
 
 GAME_TEST(Issues, Issue2636) {

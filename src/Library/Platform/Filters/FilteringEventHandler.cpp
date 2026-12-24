@@ -1,14 +1,15 @@
 #include "FilteringEventHandler.h"
 
 #include <ranges>
+#include <utility>
 
 #include "Utility/ScopeGuard.h"
 
 #include "PlatformEventFilter.h"
 
 void FilteringEventHandler::event(const PlatformEvent *event) {
-    _insideEvent = true;
-    MM_AT_SCOPE_EXIT(_insideEvent = false);
+    bool nested = std::exchange(_insideEvent, true); // A filter can send an event of its own.
+    MM_AT_SCOPE_EXIT(_insideEvent = nested);
 
     for (PlatformEventFilter *filter : _filters[event->type] | std::views::reverse)
         if (filter->event(event))

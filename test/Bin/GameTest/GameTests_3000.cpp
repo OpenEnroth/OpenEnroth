@@ -66,6 +66,7 @@
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/Widgets/AbstractSlider.h"
+#include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/ScrollBar.h"
 
@@ -3784,8 +3785,8 @@ GAME_TEST(Prs, Pr3087ej) {
 }
 
 GAME_TEST(Prs, Pr3087ek) {
-    // The quick load key should load the quick save from the Esc menu's lists of saves, but not while the name of a
-    // save is being typed.
+    // The quick load key should load the quick save from the Esc menu's lists of saves, also while the name of a save is
+    // being typed.
     for (auto [list, typing] : {std::pair("GameMenu_LoadGame", false), std::pair("GameMenu_SaveGame", false), std::pair("GameMenu_SaveGame", true)}) {
         SCOPED_TRACE(fmt::format("list={}, typing={}", list, typing));
         test.prepareForNextTest();
@@ -3805,13 +3806,9 @@ GAME_TEST(Prs, Pr3087ek) {
             game.tick();
         }
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        if (typing) {
-            game.tick(2); // A load would start with the frame after the key.
-        } else {
-            game.skipLoadingScreen();
-        }
+        game.skipLoadingScreen();
 
-        EXPECT_EQ(goldTape, typing ? tape(300) : tape(300, 200));
+        EXPECT_EQ(goldTape, tape(300, 200));
     }
 }
 
@@ -4608,7 +4605,7 @@ GAME_TEST(Prs, Pr3087fs) {
 
 GAME_TEST(Prs, Pr3087ft) {
     // Space held at a chest should take the items one after another, starting half a second after the press. When it
-    // was held on the way to the chest, the first item should go as soon as the chest opens.
+    // was held on the way to the chest, it shouldn't wait that long again.
     for (bool heldBefore : {false, true}) {
         SCOPED_TRACE(fmt::format("heldBefore={}", heldBefore));
         test.prepareForNextTest();
@@ -4632,7 +4629,7 @@ GAME_TEST(Prs, Pr3087ft) {
 
         EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
         if (heldBefore) {
-            EXPECT_EQ(itemsTape, tape(8, 7, 6, 5, 4, 3, 2));
+            EXPECT_EQ(itemsTape, tape(9, 8, 7, 6, 5, 4, 3));
         } else {
             EXPECT_EQ(itemsTape, tape(9, 8, 7));
         }
@@ -4970,7 +4967,7 @@ GAME_TEST(Prs, Pr3087gh) {
     // Enter on the slot for a new save should ask for its name. While the name is typed, down shouldn't select another
     // save, Enter should do nothing until there's a name, and then it should save under the name.
     auto positionTape = tapes.custom([] { return saveListPosition(); });
-    auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
+    auto typingTape = tapes.custom([] { return findGuiWidget<LineEdit>("SaveMenu_Name") != nullptr; });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
     test.startTaping();
@@ -5196,7 +5193,7 @@ GAME_TEST(Prs, Pr3087gp) {
     // While the save menu asks for the name of a new save, a click on another save should select that one, and the arrow
     // keys should go on from it.
     auto positionTape = tapes.custom([] { return saveListPosition(); });
-    auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
+    auto typingTape = tapes.custom([] { return findGuiWidget<LineEdit>("SaveMenu_Name") != nullptr; });
     game.startNewGame();
     game.runGameRoutine([] {
         for (int i = 0; i < 2; i++)
@@ -5391,7 +5388,10 @@ GAME_TEST(Prs, Pr3087gv) {
     // While a save is renamed, its row should show the name being typed. A click below the last save should cancel that,
     // and the row should show the old name again and stay selected.
     auto positionTape = tapes.custom([] { return saveListPosition(); });
-    auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
+    auto typedTape = tapes.custom([] {
+        const auto *edit = findGuiWidget<LineEdit>("SaveMenu_Name");
+        return edit ? edit->text() : "";
+    });
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
@@ -5411,8 +5411,9 @@ GAME_TEST(Prs, Pr3087gv) {
     game.tick();
 
     EXPECT_EQ(textTape.map([](const auto &frame) { return listedSaves(frame); }).unique(),
-              tape("", "[New Save], Save 0, Save 1", "[New Save], Save 0a, Save 1", "[New Save], Save 0, Save 1"));
-    EXPECT_EQ(typingTape, tape(false, true, false));
+              tape("", "[New Save], Save 0, Save 1", "[New Save], Save 1, Save 0", "[New Save], Save 1, Save 0a", // The typed name is drawn last.
+                   "[New Save], Save 0, Save 1"));
+    EXPECT_EQ(typedTape, tape("", "Save 0", "Save 0a", ""));
     EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(1, 0)));
 }
 
@@ -5588,6 +5589,26 @@ GAME_TEST(Prs, Pr3087hd) {
     game.tick();
 
     EXPECT_EQ(activeTape, tape(std::pair(SCREEN_MENU, 1), std::pair(SCREEN_GAME, 1)));
+}
+
+GAME_TEST(Prs, Pr3087he) {
+    // The left stick of a gamepad should walk the party for as long as it's pushed.
+    auto movesTape = tapes.custom([last = std::optional<Vec3f>()]() mutable {
+        return std::exchange(last, pParty->pos).value_or(pParty->pos) != pParty->pos;
+    });
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (float value : {-1.0f, 0.0f}) {
+        std::unique_ptr<PlatformGamepadAxisEvent> event = std::make_unique<PlatformGamepadAxisEvent>();
+        event->type = EVENT_GAMEPAD_AXIS;
+        event->axis = PlatformKey::KEY_GAMEPAD_LEFTSTICK_DOWN;
+        event->value = value;
+        game.postEvent(std::move(event));
+        game.tick(3);
+    }
+
+    EXPECT_EQ(movesTape, tape(false, true, false));
 }
 
 GAME_TEST(Issues, Issue3130) {

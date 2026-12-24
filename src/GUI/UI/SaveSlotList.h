@@ -18,8 +18,7 @@
  * position on, and a scroll bar is right of them. The panel is 212 by 147 units, over that part of the menu's art.
  *
  * An arrow key stops at the first and the last slot, repeats while it's held, and scrolls the current slot into the
- * rows. A click on a row makes its slot the current one. A name that's being typed gets the keys and not the list, also
- * the Enter that confirms the name, and the menu's shortcuts get them before the list.
+ * rows. A click on a row makes its slot the current one.
  */
 class SaveSlotList : public ListPanel {
  public:
@@ -74,12 +73,26 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
-     * Shows the slots in the rows, the current one highlighted.
-     *
-     * @param typedName                 Name being typed for the current slot, which its row shows with a cursor instead
-     *                                  of the slot's name, or none.
+     * @return                          Where the current slot's name goes in the list, or none when the slot is scrolled
+     *                                  out of the rows.
      */
-    void updateRows(std::optional<std::string_view> typedName);
+    [[nodiscard]] std::optional<Recti> currentNameRect() const;
+
+    /**
+     * @param visible                   Whether the current slot shows its name. It doesn't while a text field is over it.
+     */
+    void setCurrentNameVisible(bool visible) {
+        _currentNameVisible = visible;
+    }
+
+    [[nodiscard]] bool isCurrentNameVisible() const {
+        return _currentNameVisible;
+    }
+
+    /**
+     * Shows the slots in the rows, the current one highlighted.
+     */
+    void updateRows();
 
  private:
     struct Row {
@@ -93,6 +106,7 @@ class SaveSlotList : public ListPanel {
     std::vector<std::string> _names; // Of each slot.
     std::array<Row, 7> _rows;
     ScrollBar _scrollBar;
+    bool _currentNameVisible = true;
     Signal<> _rowClicked{this};
     Signal<> _slotDoubleClicked{this};
 };

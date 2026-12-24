@@ -767,7 +767,7 @@ void GUIWindow_House::showNpcHouseGreetingMessage(NPCData *npcData) {
 }
 
 void GUIWindow_House::setCurrentDialogue(DialogueId dialogue) {
-    keyboardInputHandler->EndTextInput(this);
+    _amount.setVisible(false);
     _currentDialogue = dialogue;
 }
 
@@ -841,12 +841,10 @@ void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) 
     columnBody()->moveChild(&line, {16, y});
 }
 
-void GUIWindow_House::showColumnInput() {
-    const std::string &text = keyboardInputHandler->GetTextInput();
-    _input.setText(text);
-    _input.setVisible(true);
-    _cursor.setVisible(platform->tickCount() % 1000 > 500);
-    columnBody()->moveChild(&_cursor, {16 + (SIDE_TEXT_BOX_WIDTH + assets->pFontArrus->GetLineWidth(text)) / 2, 185}); // Right after the centered number.
+void GUIWindow_House::askAmount() {
+    _amount.setText("");
+    _amount.setVisible(true);
+    _amount.setFocus();
 }
 
 void GUIWindow_House::showColumnMessage(std::string_view text, Color color, ColumnMessageBox box, GUIFont *font) {
@@ -898,7 +896,7 @@ void GUIWindow_House::updateTopics() {
         texts.push_back(topicText(options->topic(i)));
     options->setTexts(texts);
 
-    bool shown = !isProprietorPicked() || showsProprietorTopics();
+    bool shown = options->count() > 0 && (!isProprietorPicked() || showsProprietorTopics());
     if (shown != options->isVisible())
         _dialogue->setTopicsShown(shown);
 }
@@ -911,8 +909,6 @@ void GUIWindow_House::hideFrameContent() {
     for (Label &line : _lines)
         line.setVisible(false);
     _shownLines = 0;
-    _input.setVisible(false);
-    _cursor.setVisible(false);
     _message.setVisible(false);
     _panel.setText({});
     hideSceneContent();
@@ -1038,17 +1034,23 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         line.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
         columnBody()->addChild(&line, {16, 0});
     }
-    _input.setFont(assets->pFontArrus.get());
-    _input.setColor(colorTable.White);
-    _input.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-    columnBody()->addChild(&_input, {16, 186});
-    _cursor.setFont(assets->pFontArrus.get());
-    _cursor.setColor(colorTable.White);
-    _cursor.setText("_");
-    columnBody()->addChild(&_cursor, {16, 185});
+    _amount.setId("House_Amount");
+    _amount.setFont(assets->pFontArrus.get());
+    _amount.setColor(colorTable.White);
+    _amount.setAlignment(LABEL_ALIGN_CENTER);
+    _amount.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
+    _amount.setDigitsOnly(true);
+    _amount.setMaxLength(10);
+    _amount.setVisible(false);
+    _amount.accepted().connect(this, [this] {
+        amountEntered(std::strtol(_amount.text().c_str(), nullptr, 10));
+        goBack();
+    });
+    _amount.cancelled().connect(this, &GUIWindow_House::goBack);
+    columnBody()->addChild(&_amount, {16, 186});
     _message.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
     columnBody()->addChild(&_message, {16, 0});
-    for (Label *label : std::initializer_list<Label *>{&_title, &_speakerName, &_input, &_message, &_lines[0], &_lines[1], &_lines[2],
+    for (Label *label : std::initializer_list<Label *>{&_title, &_speakerName, &_message, &_lines[0], &_lines[1], &_lines[2],
                                                        &_portraitNames[0], &_portraitNames[1], &_portraitNames[2], &_portraitNames[3],
                                                        &_portraitNames[4], &_portraitNames[5]}) {
         label->setWordWrap(true);
@@ -1139,7 +1141,6 @@ void GUIWindow_House::goBack() {
 }
 
 GUIWindow_House::~GUIWindow_House() {
-    keyboardInputHandler->EndTextInput(this); // Banks and town halls ask for a gold amount.
     engine->_statusBar->clearForced(); // The prompt the last frame set would show on the next one.
 
     houseNpcs.clear();
@@ -1167,7 +1168,7 @@ void GUIWindow_HouseDialogue::escape() {
 
 void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker) {
     _options.setOptions(speaker == HOUSE_PROPRIETOR ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
-    setTopicsShown(true);
+    setTopicsShown(!topics.empty());
 }
 
 void GUIWindow_HouseDialogue::setTopicsShown(bool shown) {

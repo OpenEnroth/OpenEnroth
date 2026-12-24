@@ -8,16 +8,16 @@
 #include <vector>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/EngineGlobals.h"
 
 #include "Library/Color/ColorTable.h"
-#include "Library/Platform/Interface/Platform.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/String/Format.h"
 
 static constexpr int ROW_HEIGHT = 21;
+static constexpr Pointi NAME_POSITION = {6, 1}; // Of the first row.
+static constexpr int NAME_WIDTH = 185;
 
 SaveSlotList::SaveSlotList(std::string_view idPrefix) {
     setFixedSize({212, static_cast<int>(_rows.size()) * ROW_HEIGHT});
@@ -41,7 +41,8 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
         Label &name = _rows[i].name;
         name.setFont(assets->pFontSmallnum.get());
         name.setTruncated(true);
-        addChild(&name, {6, 1 + ROW_HEIGHT * i});
+        name.setFixedWidth(NAME_WIDTH);
+        addChild(&name, NAME_POSITION + Pointi(0, ROW_HEIGHT * i));
     }
 
     _scrollBar.setId(fmt::format("{}_Scroll", idPrefix));
@@ -65,25 +66,20 @@ void SaveSlotList::setName(int index, std::string name) {
     _names[index] = std::move(name);
 }
 
-void SaveSlotList::updateRows(std::optional<std::string_view> typedName) {
+std::optional<Recti> SaveSlotList::currentNameRect() const {
+    int row = currentIndex() - scrollPosition();
+    if (currentIndex() == -1 || row < 0 || row >= _rows.size())
+        return std::nullopt;
+    return Recti(NAME_POSITION + Pointi(0, ROW_HEIGHT * row), Sizei(NAME_WIDTH, assets->pFontSmallnum->GetHeight()));
+}
+
+void SaveSlotList::updateRows() {
     for (int row = 0; row < _rows.size(); row++) {
         Label &name = _rows[row].name;
         int index = scrollPosition() + row;
-        if (index >= count()) {
-            name.setText("");
-            continue;
-        }
-
         bool current = index == currentIndex();
         name.setColor(current ? colorTable.LaserLemon : colorTable.White);
-        if (current && typedName) {
-            bool cursor = platform->tickCount() % 1000 > 500;
-            name.setFixedWidth(175);
-            name.setText(fmt::format("{}{}", *typedName, cursor ? "_" : ""));
-        } else {
-            name.setFixedWidth(185);
-            name.setText(_names[index]);
-        }
+        name.setText(index < count() && (!current || _currentNameVisible) ? _names[index] : std::string());
     }
 }
 

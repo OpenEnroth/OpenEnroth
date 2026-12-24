@@ -4,6 +4,8 @@
 #include <functional>
 #include <memory>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -162,6 +164,37 @@ class GUIWindow_GameOptions : public GameMenuPage {
 };
 
 /**
+ * Button of a key binding. While it waits for a key it has the focus and takes the next key that's pressed, whichever
+ * it is.
+ */
+class KeyBindingButton : public Button {
+ public:
+    void waitForKey();
+
+    /**
+     * @return                          Key that was pressed last while the button waited.
+     */
+    [[nodiscard]] PlatformKey key() const {
+        return _key;
+    }
+
+    /**
+     * @return                          Signal emitted when the key was pressed.
+     */
+    [[nodiscard]] SignalView<> keyChosen() {
+        return _keyChosen.view();
+    }
+
+ protected:
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
+
+ private:
+    bool _waiting = false;
+    PlatformKey _key = PlatformKey::KEY_NONE;
+    Signal<> _keyChosen{this};
+};
+
+/**
  * The key bindings, on two pages.
  */
 class GUIWindow_GameKeyBindings : public GameMenuPage {
@@ -179,13 +212,6 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
 
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
 
-    /**
-     * Binds the pressed key to the action that waits for one.
-     *
-     * @param result                    Whether the player confirmed the text or cancelled it.
-     */
-    virtual void textInputFinishedEvent(TextInputResult result) override;
-
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
 
@@ -201,15 +227,27 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
      */
     void changeKey(int index);
 
+    /**
+     * Binds the key to the action that waited for it.
+     *
+     * @param key                       Key that the player pressed.
+     */
+    void bindKey(PlatformKey key);
+
+    [[nodiscard]] Color keyColor(InputAction action) const;
+
  private:
     int _page = 0;
+    InputAction _waitingAction = INPUT_ACTION_INVALID; // Whose key is being chosen.
+    std::unordered_map<InputAction, PlatformKey> _keyMap; // Applied when the page closes.
+    std::unordered_set<InputAction> _conflicts; // Actions that share a key.
     WheelNotches _wheelNotches;
     Button _return;
     Button _page1;
     Button _page2;
     Button _default;
     Button _options;
-    std::array<Button, 2 * ROWS> _keys;
+    std::array<KeyBindingButton, 2 * ROWS> _keys;
     std::array<Label, 2 * ROWS> _actionNames;
     std::array<Label, 2 * ROWS> _keyNames;
 };

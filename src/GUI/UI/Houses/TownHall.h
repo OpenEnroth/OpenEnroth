@@ -19,13 +19,6 @@ class GUIWindow_TownHall : public GUIWindow_House {
     virtual std::vector<DialogueId> listDialogueOptions() override;
 
     /**
-     * Pays the amount that the player confirmed towards the fine, and goes back to the topics.
-     *
-     * @param result                    Whether the player confirmed the text or cancelled it.
-     */
-    virtual void textInputFinishedEvent(TextInputResult result) override;
-
-    /**
      * @return   Text to show after the player has clicked on the "Bounty Hunt" dialogue option.
      */
     std::string bountyHuntingText();
@@ -37,6 +30,7 @@ class GUIWindow_TownHall : public GUIWindow_House {
         return true;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
+    virtual void amountEntered(int amount) override;
 
     void mainDialogue();
     void bountyHuntDialogue();

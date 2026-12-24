@@ -20,8 +20,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Io/KeyboardInputHandler.h"
-
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UiPresentation.h"
@@ -106,6 +104,8 @@ static std::vector<SavegameSlot> saveMenuSlots() {
     return result;
 }
 
+static constexpr Pointi SLOT_LIST_POSITION = {13, 190}; // In the dialog.
+
 GUIWindow_SaveLoad *saveLoadMenu() {
     assert(current_screen_type == SCREEN_SAVEGAME || current_screen_type == SCREEN_LOADGAME);
     return static_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
@@ -148,7 +148,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
     _dialog.addChild(&_title, {10, 131});
 
     _slotList.activated().connect(this, [this] { _saveLoad.press(); });
-    _dialog.addChild(&_slotList, {13, 190});
+    _dialog.addChild(&_slotList, SLOT_LIST_POSITION);
     _slotList.setFocus();
 
     _saveLoad.setId(fmt::format("{}_{}", idPrefix(type), save ? "Save" : "Load"));
@@ -176,9 +176,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
     _dialog.addChild(&_reading, {17, 191});
 }
 
-GUIWindow_SaveLoad::~GUIWindow_SaveLoad() {
-    keyboardInputHandler->EndTextInput(this); // Save slots are renamed in place.
-}
+GUIWindow_SaveLoad::~GUIWindow_SaveLoad() = default;
 
 void GUIWindow_SaveLoad::setSelectedSlotName(std::string_view name) {
     assert(hasSelectedSlot());
@@ -201,10 +199,7 @@ void GUIWindow_SaveLoad::updateWidgets() {
         _location.setText("");
         _time.setText("");
     }
-    std::optional<std::string_view> typedName;
-    if (keyboardInputHandler->isTextInputActive(this))
-        typedName = keyboardInputHandler->GetTextInput();
-    _slotList.updateRows(typedName);
+    _slotList.updateRows();
 }
 
 bool GUIWindow_SaveLoad::wheelEvent(const PlatformWheelEvent *event) {
@@ -235,50 +230,60 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
     // e.g. when playing a new game - then it's the new save slot, which is shown first.
     setSlots(saveMenuSlots());
 
-    _slotList.rowClicked().connect(this, [this] { keyboardInputHandler->EndTextInput(this); });
-    _slotList.slotDoubleClicked().connect(this, [this] {
-        editName();
-        if (!selectedSlot().fileName.empty())
-            keyboardInputHandler->SetTextInput(selectedSlot().header.name);
+    _nameEdit.setId("SaveMenu_Name");
+    _nameEdit.setFont(assets->pFontSmallnum.get());
+    _nameEdit.setColor(colorTable.LaserLemon);
+    _nameEdit.setMaxLength(19);
+    _nameEdit.setTruncated(true);
+    _nameEdit.setFixedWidth(175); // The cursor goes after it.
+    _dialog.addChild(&_nameEdit, {0, 0});
+    _nameEdit.accepted().connect(this, [this] {
+        if (acceptName())
+            _saveLoad.click(); // Destroys this window.
     });
+    _nameEdit.cancelled().connect(this, &GUIWindow_Save::escape); // Destroys this window.
+
+    _slotList.rowClicked().connect(this, [this] { _isEditingName = false; });
+    _slotList.slotDoubleClicked().connect(this, [this] { editName(selectedSlot().fileName.empty() ? std::string() : selectedSlot().header.name); });
     _saveLoad.clicked().connect(this, &GUIWindow_Save::save);
     updateWidgets();
 }
 
 void GUIWindow_Save::save() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    if (keyboardInputHandler->isTextInputActive(this)) {
+    if (_isEditingName) {
         if (!acceptName())
             return;
     } else if (selectedSlot().fileName.empty() && selectedSlot().header.name.empty()) {
         // Don't just save into the new save slot, ask for the save name first.
-        editName();
+        editName("");
         return;
     }
     _saveChosen.emit(selectedSlot().fileName, selectedSlot().header.name);
 }
 
-void GUIWindow_Save::editName() {
-    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+void GUIWindow_Save::updateWidgets() {
+    std::optional<Recti> nameRect = _slotList.currentNameRect();
+    if (nameRect)
+        _dialog.moveChild(&_nameEdit, SLOT_LIST_POSITION + nameRect->topLeft());
+    _nameEdit.setVisible(_isEditingName && nameRect);
+    _slotList.setCurrentNameVisible(!_nameEdit.isVisible());
+    GUIWindow_SaveLoad::updateWidgets();
+}
+
+void GUIWindow_Save::editName(std::string name) {
+    _nameEdit.setText(std::move(name));
+    _nameEdit.setFocus();
+    _isEditingName = true;
+    updateWidgets(); // The next key is typed.
 }
 
 bool GUIWindow_Save::acceptName() {
-    std::string name = keyboardInputHandler->GetTextInput();
-    if (name.empty()) {
-        editName();
+    if (_nameEdit.text().empty())
         return false;
-    }
-    setSelectedSlotName(name);
-    keyboardInputHandler->EndTextInput();
+    setSelectedSlotName(_nameEdit.text());
+    _isEditingName = false;
     return true;
-}
-
-void GUIWindow_Save::textInputFinishedEvent(TextInputResult result) {
-    if (result == TEXT_INPUT_CANCELLED) {
-        escape(); // Destroys this window.
-    } else if (acceptName()) {
-        _saveLoad.click(); // Destroys this window.
-    }
 }
 
 GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {

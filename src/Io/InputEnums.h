@@ -88,17 +88,3 @@ enum class InputAction {
     INPUT_ACTION_LAST_CONFIGURABLE = INPUT_ACTION_FLY_LAND,
 };
 using enum InputAction;
-
-enum class InputActionTriggerMode {
-    TRIGGER_CONTINUOUSLY = 0, // Trigger every frame as long as the key as pressed.
-    TRIGGER_ONCE = 1, // Trigger once per keypress (but not more than once per frame).
-    TRIGGER_WITH_KEYREPEAT = 2, // Trigger once, then repeat while held, see `AUTO_REPEAT_DELAY` and `AUTO_REPEAT_INTERVAL`.
-};
-using enum InputActionTriggerMode;
-
-enum class TextInputType {
-    TEXT_INPUT_NONE = 0,
-    TEXT_INPUT_TEXT = 1,
-    TEXT_INPUT_NUMBER = 2,
-};
-using enum TextInputType;

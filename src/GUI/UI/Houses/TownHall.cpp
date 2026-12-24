@@ -20,8 +20,6 @@
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIHouses.h"
 
-#include "Io/KeyboardActionMapping.h"
-
 #include "Engine/Random/Random.h"
 
 #include "Engine/AssetsManager.h"
@@ -44,10 +42,9 @@ void GUIWindow_TownHall::bountyHuntDialogue() {
 void GUIWindow_TownHall::payFineDialogue() {
     showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
 
-    if (!keyboardInputHandler->isTextInputActive(this))
+    if (!isAskingAmount())
         return;
     showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
-    showColumnInput();
 }
 
 void GUIWindow_TownHall::payFine(int amount) {
@@ -88,7 +85,7 @@ TopicResult GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
         bountyHuntingDialogueOptionClicked();
     } else if (option == DIALOGUE_TOWNHALL_PAY_FINE) {
-        keyboardInputHandler->StartTextInput(TEXT_INPUT_NUMBER, 10, this);
+        askAmount();
     }
     return result;
 }
@@ -106,11 +103,8 @@ std::vector<DialogueId> GUIWindow_TownHall::listDialogueOptions() {
     }
 }
 
-void GUIWindow_TownHall::textInputFinishedEvent(TextInputResult result) {
-    assert(_currentDialogue == DIALOGUE_TOWNHALL_PAY_FINE);
-    if (result == TEXT_INPUT_CONFIRMED)
-        payFine(std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10));
-    goBack();
+void GUIWindow_TownHall::amountEntered(int amount) {
+    payFine(amount);
 }
 
 MonsterId GUIWindow_TownHall::randomMonsterForHunting(HouseId townhall) {

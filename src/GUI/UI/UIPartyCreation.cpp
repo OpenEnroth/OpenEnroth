@@ -27,8 +27,6 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
-#include "Io/KeyboardInputHandler.h"
-
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Logger/Logger.h"
@@ -68,6 +66,14 @@ bool PlayerCreation_Choose4Skills() {
     }
 
     return true;
+}
+
+/**
+ * @param characterIndex                Index of the character.
+ * @return                              Where the character's name goes on the screen.
+ */
+static Pointi namePosition(int characterIndex) {
+    return {18 + 159 * characterIndex, 124};
 }
 
 void CreateParty_EventLoop() {
@@ -157,7 +163,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         _screen.addChild(&column.classIcon, {95 + 159 * i, 50});
         label(&column.className, colorTable.White, 0, LABEL_ALIGN_LEFT, {91 + 159 * i, 100});
         label(&column.race, colorTable.White, 0, LABEL_ALIGN_LEFT, {90 + 159 * i, row + 12});
-        label(&column.name, colorTable.White, 130, LABEL_ALIGN_LEFT, {18 + 159 * i, 124});
+        label(&column.name, colorTable.White, 130, LABEL_ALIGN_LEFT, namePosition(i));
         column.name.setTruncated(true);
         label(&column.skillsHeader, colorTable.Tacha, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 291});
         column.skillsHeader.setText(skillsHeader);
@@ -290,12 +296,20 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     _minus.clicked().connect(this, &GUIWindow_PartyCreation::decreaseAttribute);
     _plus.clicked().connect(this, &GUIWindow_PartyCreation::increaseAttribute);
 
+    _nameEdit.setId("PartyCreation_Name");
+    _nameEdit.setFont(font);
+    _nameEdit.setFixedWidth(130);
+    _nameEdit.setMaxLength(15);
+    _nameEdit.setVisible(false);
+    _nameEdit.accepted().connect(this, &GUIWindow_PartyCreation::acceptName);
+    _nameEdit.cancelled().connect(this, [this] { _nameEdit.setVisible(false); });
+    _screen.addChild(&_nameEdit, {0, 0});
+
     _screen.addChild(&_error, {170, 140});
     updateWidgets();
 }
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
-    keyboardInputHandler->EndTextInput(this); // The party can be accepted while a name is typed.
     _background.setImage(nullptr); // The assets manager keeps an image someone else holds.
     assets->evict(std::move(_backgroundImage));
 }
@@ -357,10 +371,10 @@ void GUIWindow_PartyCreation::escape() {
     cancel();
 }
 
-void GUIWindow_PartyCreation::textInputFinishedEvent(TextInputResult result) {
-    std::string name = keyboardInputHandler->GetTextInput();
-    if (result == TEXT_INPUT_CONFIRMED && name.find_first_not_of(' ') != std::string::npos)
-        pParty->pCharacters[_nameEditCharacter].name = name;
+void GUIWindow_PartyCreation::acceptName() {
+    if (_nameEdit.text().find_first_not_of(' ') != std::string::npos)
+        pParty->pCharacters[_nameEditCharacter].name = _nameEdit.text();
+    _nameEdit.setVisible(false);
 }
 
 std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
@@ -409,12 +423,8 @@ void GUIWindow_PartyCreation::updateColumn(int i) {
     column.className.setText(localization->expand(localization->className(character.classType)));
     column.race.setText(character.GetRaceName());
 
-    std::string name = character.name;
-    if (keyboardInputHandler->isTextInputActive(this) && _nameEditCharacter == i) {
-        bool cursor = platform->tickCount() % 1000 > 500;
-        name = keyboardInputHandler->GetTextInput() + (cursor ? "_" : "");
-    }
-    column.name.setText(name);
+    column.name.setText(character.name);
+    column.name.setVisible(!_nameEdit.isVisible() || _nameEditCharacter != i);
 
     for (int k = 0; k < 7; ++k) {
         Color color = character.GetStatColor(statsInRows[k]);
@@ -517,7 +527,10 @@ void GUIWindow_PartyCreation::removeSkill(int characterIndex, int order) {
 void GUIWindow_PartyCreation::editName(int characterIndex) {
     pAudioPlayer->playUISound(SOUND_ClickSkill);
     _nameEditCharacter = characterIndex;
-    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, this);
+    _nameEdit.setText("");
+    _screen.moveChild(&_nameEdit, namePosition(characterIndex));
+    _nameEdit.setVisible(true);
+    _nameEdit.setFocus();
 }
 
 //----- (00497526) --------------------------------------------------------

@@ -90,6 +90,8 @@
 #include "Media/Audio/SoundList.h"
 #include "Media/MediaPlayer.h"
 
+#include "Io/KeyboardActionMapping.h"
+#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Library/Logger/Logger.h"

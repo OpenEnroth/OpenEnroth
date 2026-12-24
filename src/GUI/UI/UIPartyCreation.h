@@ -17,6 +17,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
@@ -44,13 +45,6 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
      * Cancels party creation, while Escape is enabled.
      */
     virtual void escape() override;
-
-    /**
-     * Gives the character the name that the player confirmed, unless it's blank.
-     *
-     * @param result                    Whether the player confirmed the text or cancelled it.
-     */
-    virtual void textInputFinishedEvent(TextInputResult result) override;
 
     /**
      * @return                          Index of the selected character, whose stat the plus and minus buttons change.
@@ -123,6 +117,11 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
     void removeSkill(int characterIndex, int order);
     void editName(int characterIndex);
 
+    /**
+     * Gives the character the name that the player typed, unless it's blank.
+     */
+    void acceptName();
+
  private:
     /**
      * The stats of the characters side by side. Left and right select another character with the sound of a click on it.
@@ -155,6 +154,7 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
     bool _accepted = false;
     bool _cancelled = false;
     Duration _errorExpireTime;
+    LineEdit _nameEdit; // Over the name in the column of the character that is being named.
     int _nameEditCharacter = 0;
 
     std::shared_ptr<GraphicsImage> _backgroundImage;

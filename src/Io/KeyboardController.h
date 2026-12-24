@@ -5,15 +5,12 @@
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 
+/**
+ * The keys that are held down and that the interface didn't take. It has to be asked for events after the interface.
+ */
 class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
  public:
     KeyboardController();
-
-    /**
-     * @param key                       Key to check.
-     * @return                          Whether the key was pressed at least once this frame.
-     */
-    [[nodiscard]] bool isKeyPressedThisFrame(PlatformKey key) const;
 
     /**
      * @param key                       Key to check.
@@ -28,6 +25,7 @@ class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
  private:
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;
+    virtual bool activationEvent(const PlatformWindowEvent *event) override;
     virtual void processMessages(PlatformEventHandler *eventHandler) override;
 
  private:

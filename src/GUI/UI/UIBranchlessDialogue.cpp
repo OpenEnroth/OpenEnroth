@@ -68,9 +68,8 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     _closeButton.setFocus();
     setShowsStatusText(false);
 
-    // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a text input that starts here, the
-    //                   question and the typed text in the status bar, and `textInputFinishedEvent()` to pass the
-    //                   answer on to the event before the dialogue closes.
+    // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a `LineEdit` in the status bar after the
+    //                   question, which passes the answer on to the event before the dialogue closes.
 }
 
 GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {

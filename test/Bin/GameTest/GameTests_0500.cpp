@@ -8,9 +8,12 @@
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/UI/NPCTopics.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/LineEdit.h"
 
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Objects/SpriteObject.h"
@@ -375,16 +378,12 @@ GAME_TEST(Issues, Issue624) {
         game.tick();
     }
 
-    EXPECT_EQ(keyboardInputHandler->GetTextInput(), "aaaaa");
+    EXPECT_EQ(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->text(), "aaaaa");
 
     game.pressKey(PlatformKey::KEY_BACKSPACE);
-    game.tick();
-    for (int i = 0; i < 4; i++) {
-        game.pressAutoRepeatedKey(PlatformKey::KEY_BACKSPACE);
-        game.tick();
-    }
+    game.tick(9); // The key starts to repeat half a second after the press.
 
-    EXPECT_EQ(keyboardInputHandler->GetTextInput(), "");
+    EXPECT_EQ(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->text(), "");
 }
 
 GAME_TEST(Issues, Issue626) {

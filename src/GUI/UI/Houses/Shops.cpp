@@ -31,6 +31,7 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
 
+#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"

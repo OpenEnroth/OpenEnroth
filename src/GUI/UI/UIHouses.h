@@ -19,6 +19,7 @@
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/Picture.h"
 
 #include "Utility/IndexedArray.h"
@@ -126,7 +127,7 @@ class GUIWindow_HouseDialogue : public GUIWindow {
     virtual void escape() override;
 
     /**
-     * Replaces the topics and shows them, see `setTopicsShown()`.
+     * Replaces the topics and shows them if there are any, see `setTopicsShown()`.
      *
      * @param topics                    The topics.
      * @param speaker                   Who says them, the proprietor or another NPC, which the ids of the topics'
@@ -215,6 +216,13 @@ class GUIWindow_House : public GameScreenOverlay {
 
     DialogueId currentDialogue() const {
         return _currentDialogue;
+    }
+
+    /**
+     * @return                          Whether the player is typing an amount of gold, see `askAmount()`.
+     */
+    [[nodiscard]] bool isAskingAmount() const {
+        return _amount.isVisible();
     }
 
     /**
@@ -326,9 +334,15 @@ class GUIWindow_House : public GameScreenOverlay {
     void showColumnLine(int y, std::string_view text, Color color);
 
     /**
-     * Shows the number the player types, with a flashing cursor, for the frame about to be drawn.
+     * Asks the player to type an amount of gold in the right column. Enter gives it to `amountEntered()`, and then the
+     * house goes back, as it does with Escape.
      */
-    void showColumnInput();
+    void askAmount();
+
+    /**
+     * @param amount                    Amount of gold that the player typed.
+     */
+    virtual void amountEntered(int amount) {}
 
     /**
      * Shows a text centered in a box of the right column for the frame about to be drawn.
@@ -415,8 +429,7 @@ class GUIWindow_House : public GameScreenOverlay {
     Label _speakerName;
     std::array<Label, 3> _lines;
     int _shownLines = 0;
-    Label _input;
-    Label _cursor;
+    LineEdit _amount; // Shown while the house asks for an amount.
     Label _message;
     Button _exit;
     Button _viewButton; // The 3D view, which a conversation can take clicks on.
