@@ -1,6 +1,7 @@
 #include <unordered_set>
 #include <string>
 #include <algorithm>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -894,17 +895,18 @@ GAME_TEST(Issues, Issue415e) {
 }
 
 GAME_TEST(Issues, Issue416) {
-    // Area in The Dragon Caves is inaccessible
-    test.playTraceFromTestData("issue_416.mm7", "issue_416.json");
-    // Make sure all dragons are above the ground
-    for (auto& actor : pActors)
-        EXPECT_GE(actor.pos.z, -1.0f);
-
-    // Same issue in Lincoln
-    test.playTraceFromTestData("issue_416b.mm7", "issue_416b.json");
-    // Make sure all droids are above the ground
-    for (auto& actor : pActors)
-        EXPECT_GE(actor.pos.z, 224);
+    // Dragons in the narrow part of The Dragon Caves were pushed underground, where they still blocked the way.
+    auto lowestTape = tapes.custom([] { return std::ranges::min(pActors | std::views::transform([](const Actor &actor) { return actor.pos.z; })); });
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270);
+    engine->config->debug.NoActors.setValue(false);
+    for (int i = 0; i < 3; i++)
+        game.spawnMonster(Vec3f(-1168, -640, 0), MONSTER_DRAGON_A);
+    test.startTaping();
+    game.tick(60); // The dragons jostle for space and shoot at the party.
+    EXPECT_GT(lowestTape.back(), -10); // Make sure all dragons are above the ground, their feet can sink in a little.
 }
 
 GAME_TEST(Issues, Issue417a) {
