@@ -1571,7 +1571,6 @@ void Inventory_ItemPopupAndAlchemy() {
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
-            gui()->post(escapeTopWindow); // The popup acts while the window is painted.
 
             Vec3f pos = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) + Vec3f::fromPolar(64, pParty->_viewYaw, pParty->_viewPitch);
             SpriteObject::dropItemAt(SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);
@@ -1580,6 +1579,7 @@ void Inventory_ItemPopupAndAlchemy() {
             engine->_statusBar->setEvent(LSTR_OOOPS);
             pParty->takeHoldingItem();
             rightClickItemActionPerformed = true;
+            escapeTopWindow();
             return;
         } else {  // if ( damage_level == 0 )
             if (entry->itemId == ITEM_POTION_CATALYST && pParty->pPickedItem.itemId == ITEM_POTION_CATALYST) {

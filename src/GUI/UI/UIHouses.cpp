@@ -456,12 +456,18 @@ void NPCHireableDialogPrepare() {
     window_SpeakInHouse->setCurrentDialogue(DIALOGUE_OTHER);
 }
 
-static void selectHouseNPCDialogueOption(DialogueId topic) {
+/**
+ * Acts on a topic of the NPC whom the party talks to in the house.
+ *
+ * @param topic                         The topic.
+ * @return                              Whether that ends the conversation.
+ */
+static bool selectHouseNPCDialogueOption(DialogueId topic) {
     NPCData *pCurrentNPCInfo = houseNpcs[currentHouseNpc].npc;
     topic = selectableNPCTopic(topic, pCurrentNPCInfo);
 
     if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6) {
-        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, pCurrentNPCInfo, window_SpeakInHouse.get());
+        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, pCurrentNPCInfo);
 
         if (newTopic != DIALOGUE_MAIN) {
             window_SpeakInHouse->setCurrentDialogue(DIALOGUE_OTHER);
@@ -469,7 +475,7 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
             window_SpeakInHouse->initializeNPCDialogueButtons(listNPCDialogueOptions(newTopic));
         }
         BackToHouseMenu();
-        return;
+        return newTopic == DIALOGUE_NULL;
     }
 
     if (topic == DIALOGUE_13_hiring_related) {
@@ -478,10 +484,10 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
         NPCHireableDialogPrepare();
         dialogue_show_profession_details = false;
         BackToHouseMenu();
-        return;
+        return false;
     }
 
-    selectSpecialNPCTopicSelection(topic, pCurrentNPCInfo, window_SpeakInHouse.get());
+    bool isOver = selectSpecialNPCTopicSelection(topic, pCurrentNPCInfo, window_SpeakInHouse.get());
 
     if (topic != DIALOGUE_HIRE_FIRE) {
         if (topic == DIALOGUE_PROFESSION_DETAILS) {
@@ -494,18 +500,19 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
             }
         }
         BackToHouseMenu();
-        return;
+        return isOver;
     }
 
     if (!pCurrentNPCInfo->Hired()) {
         current_npc_text = BuildDialogueString(pNPCStats->pProfessions[pCurrentNPCInfo->profession].pJoinText,
                                                pParty->activeCharacterIndex(), pCurrentNPCInfo);
         BackToHouseMenu();
-        return;
+        return isOver;
     }
 
     prepareHouse(window_SpeakInHouse->houseId());
     BackToHouseMenu();
+    return isOver;
 }
 
 /**
@@ -533,7 +540,10 @@ static void pickHouseSpeaker(int npc) {
 void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
     pParty->placeHeldItemInInventoryOrDrop();
 
-    if (houseDialogueOptionSelected(option) == TOPIC_ACTED) {
+    TopicResult result = houseDialogueOptionSelected(option);
+    if (result == TOPIC_LEFT)
+        return;
+    if (result == TOPIC_ACTED) {
         back_to_game(); // Closes the popup of a right button that's held.
         PlayButtonClickSound();
     }
@@ -558,12 +568,7 @@ bool houseDialogueGoBack() {
         window_SpeakInHouse->currentDialogue() == DIALOGUE_MAIN) {
         currentHouseNpc = -1;
         window_SpeakInHouse->updateDialogueOnEscape();
-        if (pDialogueWindow) { // Renting a room goes back in the middle of picking a topic, which still uses the window.
-            gui()->post([dialogue = pDialogueWindow.get()] {
-                if (pDialogueWindow.get() == dialogue)
-                    pDialogueWindow = nullptr;
-            });
-        }
+        pDialogueWindow = nullptr;
 
         if (houseNpcs.size() == 1)
             return false;
@@ -781,8 +786,8 @@ GUIWindow_HouseDialogue *GUIWindow_House::openDialogue() {
                 return; // Another character became active since the last frame.
             if (isProprietorPicked()) {
                 selectProprietorDialogueOption(topic);
-            } else {
-                selectHouseNPCDialogueOption(topic); // The call can destroy this window.
+            } else if (selectHouseNPCDialogueOption(topic)) {
+                escape();
             }
         });
     }
@@ -1134,10 +1139,13 @@ void GUIWindow_House::escape() {
 }
 
 void GUIWindow_House::goBack() {
-    goBackInHouse(); // Can destroy this window.
+    goBackInHouse();
 }
 
-GUIWindow_House::~GUIWindow_House() {
+GUIWindow_House::~GUIWindow_House() = default;
+
+void GUIWindow_House::close() {
+    GameScreenOverlay::close();
     engine->_statusBar->clearForced(); // The prompt the last frame set would show on the next one.
 
     houseNpcs.clear();
@@ -1154,13 +1162,17 @@ GUIWindow_HouseDialogue::GUIWindow_HouseDialogue(GUIWindow_House *house) :
     _options.setFollowMode(LIST_FOLLOWS_MOUSE);
 }
 
-GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
+GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() = default;
+
+void GUIWindow_HouseDialogue::close() {
+    GUIWindow::close();
+    takeOut(&_options);
     if (window_SpeakInHouse)
         window_SpeakInHouse->forgetDialogue(this);
 }
 
 void GUIWindow_HouseDialogue::escape() {
-    window_SpeakInHouse->escape(); // Can destroy this window.
+    window_SpeakInHouse->escape();
 }
 
 void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker) {
@@ -1203,8 +1215,14 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(GUIWindow_House *house, std
 
 GUIWindow_HouseTransition::~GUIWindow_HouseTransition() = default;
 
+void GUIWindow_HouseTransition::close() {
+    GUIWindow::close();
+    for (Widget *widget : std::initializer_list<Widget *>{&_no, &_yes, &_portrait})
+        takeOut(widget);
+}
+
 void GUIWindow_HouseTransition::escape() {
-    window_SpeakInHouse->escape(); // Destroys this window.
+    window_SpeakInHouse->escape();
 }
 
 TopicResult GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {

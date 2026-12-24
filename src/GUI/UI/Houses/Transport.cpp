@@ -188,7 +188,7 @@ void GUIWindow_Transport::depart() {
     }
 
     houseDialogueGoBackToTop();
-    goBack(); // Destroys this window.
+    goBack();
 }
 
 void GUIWindow_Transport::houseSpecificDialogue() {

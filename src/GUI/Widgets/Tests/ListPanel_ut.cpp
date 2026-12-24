@@ -200,6 +200,23 @@ UNIT_TEST(ListPanel, Mouse) {
     EXPECT_TRUE(screen.activated.empty());
 }
 
+UNIT_TEST(ListPanel, MouseOutOfTree) {
+    // A list that follows the mouse should keep its item when it's taken out of the interface under the mouse.
+    ListGui screen(2);
+    std::array<ListItemButton, 2> buttons;
+    for (int i = 0; i < 2; i++) {
+        buttons[i].setFixedSize({20, 20});
+        screen.list.addChild(&buttons[i], {0, 40 * i});
+        screen.list.setItemButton(i, &buttons[i]);
+    }
+    screen.list.setFollowMode(LIST_FOLLOWS_MOUSE);
+    screen.gui.layoutIfDirty();
+
+    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[1].rect().center());
+    screen.gui.root()->removeChild(&screen.list);
+    EXPECT_EQ(screen.list.currentIndex(), 1);
+}
+
 UNIT_TEST(ListPanel, ItemButtons) {
     // A key that activates an item should click the item's button. The item at a point should be the one whose button is
     // on top there. A button should stand for no item once the items are replaced, and for its new item once it has one.

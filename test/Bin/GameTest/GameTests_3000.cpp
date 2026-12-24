@@ -2258,7 +2258,8 @@ GAME_TEST(Prs, Pr3087bx) {
     for (auto [point, title, text] : {
              std::tuple(column + Pointi(78, 158), localization->attributeName(ATTRIBUTE_MIGHT), localization->attributeDescription(ATTRIBUTE_MIGHT)), // On Might.
              std::tuple(column + Pointi(35, 39), localization->str(LSTR_NAME_ZOLTAN), localization->classDescription(CLASS_KNIGHT)), // On Zoltan's portrait.
-             std::tuple(game.guiWidgetRect(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER))).center(), localization->className(CLASS_SORCERER), localization->classDescription(CLASS_SORCERER)),
+             std::tuple(game.guiWidgetRect(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER))).center(),
+                        localization->className(CLASS_SORCERER), localization->classDescription(CLASS_SORCERER)),
              std::tuple(game.guiWidgetRect("PartyCreation_AvailableSkill0").center(), localization->skillName(SKILL_AXE), localization->skillDescription(SKILL_AXE)),
              std::tuple(game.guiWidgetRect("PartyCreation_OK").center(), localization->str(LSTR_OK_BUTTON), localization->str(LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND)),
              std::tuple(game.guiWidgetRect("PartyCreation_Clear").center(), localization->str(LSTR_CLEAR_BUTTON), localization->str(LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS)),

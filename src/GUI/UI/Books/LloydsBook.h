@@ -26,8 +26,8 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     void showRecallPage();
 
     /**
-     * Pays for the spell, sets a beacon in a slot or recalls the party to the slot's beacon, and closes the book, which
-     * destroys this window. Does nothing on the recall page for an empty slot.
+     * Pays for the spell, sets a beacon in a slot or recalls the party to the slot's beacon, and closes the book.
+     * Does nothing on the recall page for an empty slot.
      *
      * @param beaconId                  Slot of the beacon.
      */

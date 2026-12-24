@@ -55,7 +55,10 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     updateWidgets();
 }
 
-GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() {
+GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() = default;
+
+void GUIWindow_Inventory_CastSpell::close() {
+    TargetedSpellUI::close();
     enchantingActiveCharacter = -1;
     ptr_50C9A4_ItemToEnchant = nullptr;
 }
@@ -66,7 +69,7 @@ void GUIWindow_Inventory_CastSpell::updateWidgets() {
 }
 
 void GUIWindow_Inventory_CastSpell::escape() {
-    closeCastWindow(); // Destroys this window.
+    closeCastWindow();
 }
 
 void GUIWindow_Inventory_CastSpell::pickItem(InventoryEntry item) {

@@ -843,6 +843,13 @@ GameScreenOverlay::GameScreenOverlay(WindowType type, OverlayPlace place) :
 
 GameScreenOverlay::~GameScreenOverlay() = default;
 
+void GameScreenOverlay::close() {
+    GUIWindow::close();
+    takeOut(&_column);
+    takeOut(&_lower);
+    _mouseBlock.reset();
+}
+
 void GameScreenOverlay::setUpPage() {
     takeEscape();
     _world.setBackgroundTransparentForMouseEvents(true);

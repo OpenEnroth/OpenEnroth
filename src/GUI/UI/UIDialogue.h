@@ -37,6 +37,8 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     explicit GUIWindow_Dialogue(DialogWindowType type);
     virtual ~GUIWindow_Dialogue() override;
 
+    virtual void close() override;
+
     /**
      * Ends the conversation, and dismisses the hireling it was dismissing.
      */

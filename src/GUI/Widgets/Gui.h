@@ -64,7 +64,7 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * The one way in for input. The handlers act before it returns, and so do the calls they post, see `post()`.
+     * The one way in for input. The handlers act before it returns.
      *
      * - The mouse hits what the last layout placed, see `Widget::isPlaced()`. A press goes to the widget under it, and
      *   then to the panels above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
@@ -80,14 +80,6 @@ class Gui : public SignalEndpoint {
      *                                  handler.
      */
     bool event(const PlatformEvent *event);
-
-    /**
-     * Runs a call once the handler that's running returns, like one that destroys the screen of the button that was
-     * just pressed. A call posted outside a handler runs before the next event or timer.
-     *
-     * @param call                      Function to call.
-     */
-    void post(std::function<void()> call);
 
     /**
      * Destroys an object once the event, the timer or the update that's being handled is done, for a handler that ends
@@ -238,11 +230,6 @@ class Gui : public SignalEndpoint {
     void handle(const std::function<void()> &handlers);
 
     /**
-     * Runs the posted calls, and the calls that they post.
-     */
-    void runPosted();
-
-    /**
      * @param event                     The platform's event.
      * @return                          Whether it was taken, see `event()`.
      */
@@ -335,7 +322,6 @@ class Gui : public SignalEndpoint {
  private:
     const KeyLookup *_keys;
     const Clock *_clock;
-    std::vector<std::function<void()>> _posted;
     std::vector<std::unique_ptr<SignalEndpoint>> _deleted; // By `deleteLater()`.
     int _handleDepth = 0; // Of calls of `handle()`.
     std::vector<GuiTimer *> _timers; // The started ones.

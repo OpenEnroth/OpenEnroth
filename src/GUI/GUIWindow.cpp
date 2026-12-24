@@ -128,12 +128,11 @@ void escapeTopWindow() {
 }
 
 void WindowDeleter::operator()(GUIWindow *window) const {
-    window->page()->setVisible(false);
-    delete window;
+    window->close();
 }
 
 GUIWindow::~GUIWindow() {
-    lWindowList.remove(this);
+    assert(!std::ranges::contains(lWindowList, this));
     // TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
     MM_TRACE("Release window: {}", toString(eWindowType));
 }
@@ -212,6 +211,17 @@ void GUIWindow::showAsRootPage(std::span<const float> scales) {
     gui()->setScale(scales, &_page);
     gui()->root()->setModal(&_page, true);
     gui()->root()->setOpaque(&_page, true);
+}
+
+void GUIWindow::close() {
+    takeOut(&_page);
+    lWindowList.remove(this);
+    gui()->deleteLater(std::unique_ptr<SignalEndpoint>(this));
+}
+
+void GUIWindow::takeOut(Widget *widget) {
+    if (widget->parent())
+        widget->parent()->removeChild(widget);
 }
 
 void GUIWindow::takeEscape() {

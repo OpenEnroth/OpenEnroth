@@ -40,12 +40,15 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     gameTimer->setPaused(true);
 }
 
-GUIWindow_Book::~GUIWindow_Book() {
+GUIWindow_Book::~GUIWindow_Book() = default;
+
+void GUIWindow_Book::close() {
+    GameScreenOverlay::close();
     pAudioPlayer->playUISound(SOUND_closebook);
 }
 
 void GUIWindow_Book::escape() {
-    closeBook(); // Destroys this window.
+    closeBook();
 }
 
 void GUIWindow_Book::initializeFonts() {

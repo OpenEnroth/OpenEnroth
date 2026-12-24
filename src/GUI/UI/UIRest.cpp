@@ -111,7 +111,7 @@ static void startRestAndHeal(GUIWindow_Rest *rest) {
 
                 engine->_statusBar->setEvent(LSTR_ENCOUNTER);
                 pAudioPlayer->playUISound(SOUND_encounter);
-                rest->escape(); // Destroys the window.
+                rest->escape();
                 return;
             }
         }
@@ -266,7 +266,7 @@ void GUIWindow_Rest::updateWidgets() {
 }
 
 void GUIWindow_Rest::escape() {
-    closeRest(); // Destroys this window.
+    closeRest();
 }
 
 void GUIWindow_Rest::startWait(Button *button, Duration duration) {
@@ -283,7 +283,7 @@ void GUIWindow_Rest::startWait(Button *button, Duration duration) {
 
 void GUIWindow_Rest::passFrame() {
     if (!isAnyoneAlive()) {
-        escape(); // Destroys this window.
+        escape();
         return;
     }
 
@@ -292,7 +292,7 @@ void GUIWindow_Rest::passFrame() {
         showSky();
     }
     if (currentRestType == REST_HEAL && !remainingRestTime)
-        escape(); // Destroys this window.
+        escape();
 }
 
 void GUIWindow_Rest::showSky() {

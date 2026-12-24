@@ -1,5 +1,6 @@
 #include "PlayingState.h"
 
+#include <optional>
 #include <utility>
 
 #include "Application/GameConfig.h"
@@ -73,6 +74,8 @@ static void updateWorld() {
         initializeNPCDialogue(*engine->_pendingDialogueNpcId, false);
         engine->_pendingDialogueNpcId.reset();
     }
+    if (std::optional<EvtContinuation> event = std::exchange(engine->_pendingEvent, std::nullopt))
+        runEvent(event->context, event->step);
     CastSpellInfoHelpers::castSpell();
 
     pMediaPlayer->HouseMovieLoop();

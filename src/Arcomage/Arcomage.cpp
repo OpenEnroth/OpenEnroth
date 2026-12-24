@@ -1147,7 +1147,7 @@ void ArcomageGame::startGame() {
 }
 
 /**
- * Ends the game, back to the tavern. Destroys the game's window.
+ * Ends the game, back to the tavern.
  */
 static void finishGame() {
     for (size_t i = 0; i < am_effects_array.size(); ++i) {
@@ -1167,7 +1167,7 @@ void ArcomageGame::updateFrame() {
         endMove();
 
     if (pArcomageGame->_phase == ARCOMAGE_FINISHED) {
-        gui()->post(&finishGame);
+        finishGame();
     } else if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         gameOverFrame();
     } else {

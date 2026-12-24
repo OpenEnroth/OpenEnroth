@@ -116,9 +116,11 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
         speakingNPC->flags = NPC_GREETED_FIRST;
 
     if (option >= DIALOGUE_SCRIPTED_LINE_1 && option <= DIALOGUE_SCRIPTED_LINE_6) {
-        DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC, dialogue);
+        DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC);
 
-        if (newTopic != DIALOGUE_MAIN) {
+        if (newTopic == DIALOGUE_NULL) {
+            dialogue->escape();
+        } else if (newTopic != DIALOGUE_MAIN) {
             dialogue->setDisplayedDialogueType(newTopic);
             dialogue->setTopics(listNPCDialogueOptions(newTopic));
         }
@@ -140,15 +142,18 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            dialogue->escape(); // Destroys the window.
+            dialogue->escape();
         }
         return;
     }
 
-    selectSpecialNPCTopicSelection(option, speakingNPC, dialogue);
+    bool isOver = selectSpecialNPCTopicSelection(option, speakingNPC, dialogue);
 
     if (option == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
         currentSpeakingActor->aiState = Removed;
+
+    if (isOver)
+        dialogue->escape();
 }
 
 static void endDialogue() {
@@ -181,7 +186,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     columnTop()->addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
     columnBody()->addChild(&_options, {0, 0});
     _options.setFollowMode(LIST_FOLLOWS_MOUSE);
-    _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); }); // The call can destroy this window.
+    _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
 
     _exit.setId("NpcDialogue_Exit");
     _exit.clicked().connect(this, &GUIWindow_Dialogue::escape);
@@ -222,7 +227,10 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     setTopics(optionList);
 }
 
-GUIWindow_Dialogue::~GUIWindow_Dialogue() {
+GUIWindow_Dialogue::~GUIWindow_Dialogue() = default;
+
+void GUIWindow_Dialogue::close() {
+    GameScreenOverlay::close();
     houseNpcs.clear();
 
     current_screen_type = prev_screen_type;
@@ -231,7 +239,7 @@ GUIWindow_Dialogue::~GUIWindow_Dialogue() {
 }
 
 void GUIWindow_Dialogue::escape() {
-    endDialogue(); // Destroys this window.
+    endDialogue();
 }
 
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {

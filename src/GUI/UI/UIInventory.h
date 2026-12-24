@@ -18,6 +18,8 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
     explicit GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo);
     virtual ~GUIWindow_Inventory_CastSpell() override;
 
+    virtual void close() override;
+
     virtual void updateWidgets() override;
 
     /**

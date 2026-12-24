@@ -45,7 +45,7 @@ static bool closesDialogue(const PlatformKeyEvent *event) {
 bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
     if (!closesDialogue(event))
         return !keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, event->key); // Which still makes the next character active.
-    click(); // Destroys the button's window.
+    click();
     return true;
 }
 
@@ -58,7 +58,7 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
         branchless_dialogue_str = current_npc_text;
     _panel.setText(branchless_dialogue_str);
     world()->addChild(&_panel, 0, 0);
-    _closeButton.clicked().connect(this, &GUIWindow_BranchlessDialogue::escape); // Destroys this window.
+    _closeButton.clicked().connect(this, &GUIWindow_BranchlessDialogue::escape);
     if (opcode == EVENT_PressAnyKey) {
         gui()->root()->addChild(&_closeButton);
     } else {
@@ -72,12 +72,16 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     //                   question, which passes the answer on to the event before the dialogue closes.
 }
 
-GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {
+GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() = default;
+
+void GUIWindow_BranchlessDialogue::close() {
+    GameScreenOverlay::close();
+    takeOut(&_closeButton);
     current_screen_type = prev_screen_type;
 }
 
 void GUIWindow_BranchlessDialogue::escape() {
-    escapeBranchlessDialogue(); // Destroys this window.
+    escapeBranchlessDialogue();
 }
 
 void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation) {

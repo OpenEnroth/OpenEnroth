@@ -55,7 +55,10 @@ MovieWindow::MovieWindow(std::unique_ptr<IMovie> movie) :
     _frameTimer.start(0_ticks, 0_ticks); // Every frame.
 }
 
-MovieWindow::~MovieWindow() {
+MovieWindow::~MovieWindow() = default;
+
+void MovieWindow::close() {
+    GUIWindow::close();
     if (current_screen_type == SCREEN_VIDEO) // A handler that opened the window can go on and close the screen under it.
         current_screen_type = _previousScreenType;
     gameTimer->setPaused(_wasGamePaused);
@@ -88,15 +91,13 @@ bool playMovie(std::string_view name, std::function<void()> whenOver) {
         return false;
 
     pMovieWindow->finished().connect(pMovieWindow.get(), [whenOver = std::move(whenOver)] {
-        gui()->post([whenOver] {
-            pMovieWindow = nullptr;
-            if (!window_SpeakInHouse) {
-                pAudioPlayer->MusicResume();
-                pAudioPlayer->resumeSounds();
-            }
-            if (whenOver)
-                whenOver();
-        });
+        pMovieWindow = nullptr;
+        if (!window_SpeakInHouse) {
+            pAudioPlayer->MusicResume();
+            pAudioPlayer->resumeSounds();
+        }
+        if (whenOver)
+            whenOver();
     });
     return true;
 }

@@ -30,7 +30,7 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
     for (int i = 0; i < count(); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
-        option.button.clicked().connect(this, [this, topic = topics[i]] { _topicClicked.emit(topic); }); // A slot can destroy this button and this list.
+        option.button.clicked().connect(this, [this, topic = topics[i]] { _topicClicked.emit(topic); }); // A slot can destroy this button.
         option.topic = topics[i];
         option.label.setFont(assets->pFontArrus.get());
         option.label.setWordWrap(true);

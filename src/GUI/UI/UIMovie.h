@@ -24,6 +24,8 @@ class MovieWindow : public GUIWindow {
     explicit MovieWindow(std::unique_ptr<IMovie> movie);
     virtual ~MovieWindow() override;
 
+    virtual void close() override;
+
     virtual void paint(Renderer *renderer) override;
 
     [[nodiscard]] virtual bool showsCursor() const override {

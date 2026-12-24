@@ -15,7 +15,9 @@
 class GUIWindow_GameOver : public GUIWindow {
  public:
     GUIWindow_GameOver();
-    virtual ~GUIWindow_GameOver();
+    virtual ~GUIWindow_GameOver() override;
+
+    virtual void close() override;
 
     virtual void paint(Renderer *renderer) override;
 

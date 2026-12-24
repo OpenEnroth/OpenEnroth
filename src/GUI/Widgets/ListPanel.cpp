@@ -81,6 +81,8 @@ void ListPanel::itemPressed(const ListItemButton *button) {
 }
 
 void ListPanel::followHover() {
+    if (!gui())
+        return;
     if (int index = indexOf(gui()->hoverWidget()); index >= 0 && _enabled[index])
         setCurrentIndex(index);
 }

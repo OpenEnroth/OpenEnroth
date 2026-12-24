@@ -35,6 +35,8 @@ class GUIWindow_Transition : public GameScreenOverlay {
     GUIWindow_Transition(WindowType windowType, ScreenType screenType);
     virtual ~GUIWindow_Transition() override;
 
+    virtual void close() override;
+
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
         return _movie.still();
     }

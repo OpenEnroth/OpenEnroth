@@ -218,7 +218,7 @@ void GUIWindow_Spellbook::selectSpell(SpellId spell) {
         return;
 
     if (_selectedSpell == spell) {
-        castSpellFromBook(spell); // Destroys this window.
+        castSpellFromBook(spell);
     } else {
         setSelectedSpell(spell);
     }
@@ -300,13 +300,16 @@ std::string GUIWindow_Spellbook::quickSpellHint() const {
     return localization->str(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
 }
 
-GUIWindow_Spellbook::~GUIWindow_Spellbook() {
+GUIWindow_Spellbook::~GUIWindow_Spellbook() = default;
+
+void GUIWindow_Spellbook::close() {
+    GameScreenOverlay::close();
     onCloseSpellBookPage();
     onCloseSpellBook();
 }
 
 void GUIWindow_Spellbook::escape() {
-    closeSpellbook(); // Destroys this window.
+    closeSpellbook();
 }
 
 void GUIWindow_Spellbook::loadSpellbook() {

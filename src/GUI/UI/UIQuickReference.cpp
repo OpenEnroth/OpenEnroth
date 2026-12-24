@@ -118,5 +118,5 @@ void GUIWindow_QuickReference::updateWidgets() {
 }
 
 void GUIWindow_QuickReference::escape() {
-    closeQuickReference(); // Destroys this window.
+    closeQuickReference();
 }

@@ -106,7 +106,7 @@ void TargetedSpellUI::escape() {
     }
 
     back_to_game();
-    closeTargetedSpellWindow(); // Destroys this window.
+    closeTargetedSpellWindow();
 }
 
 TargetedSpellUI_Hirelings::TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo)

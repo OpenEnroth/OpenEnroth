@@ -225,16 +225,6 @@ static constexpr std::array<std::pair<QuestBit, ItemId>, 27> _4F0882_evt_VAR_Pla
     {QBIT_ORACLE_RECOVERS_PERFECT_BOW,              ITEM_SPECIAL_THE_PERFECT_BOW}
 }};
 
-/**
- * @param conversation                  Window of the conversation, which ends once the topic that was picked is handled.
- */
-static void postEscape(GUIWindow *conversation) {
-    gui()->post([conversation] {
-        if (activeWindow() == conversation)
-            conversation->escape();
-    });
-}
-
 static void teleportPartyToArena() {
     pParty->pos = Vec3f(3849, 5770, 1);
     pParty->velocity = Vec3f();
@@ -244,12 +234,10 @@ static void teleportPartyToArena() {
 }
 
 /**
- * @param conversation                  Window of the conversation with the Arena Master, which ends when the party goes
- *                                      back into its fight.
  * @return                              The dialogue to show, or `DIALOGUE_NULL` when the party goes back into its
  *                                      fight.
  */
-DialogueId arenaMainDialogue(GUIWindow *conversation) {
+DialogueId arenaMainDialogue() {
     if (pParty->arenaState == ARENA_STATE_INITIAL)
         return DIALOGUE_ARENA_WELCOME;
 
@@ -280,13 +268,12 @@ DialogueId arenaMainDialogue(GUIWindow *conversation) {
     } else {
         teleportPartyToArena();
         pAudioPlayer->playUISound(SOUND_51heroism03);
-        postEscape(conversation);
         return DIALOGUE_NULL;
     }
 }
 
 /**
- * Teleports the party into the arena, ends the conversation and summons the monsters of the fight.
+ * Teleports the party into the arena and summons the monsters of the fight.
  *
  * @offset 0x4BC109
  *
@@ -303,7 +290,6 @@ void prepareArenaFight(ArenaLevel level, GUIWindow *conversation) {
     presentFrame();
 
     teleportPartyToArena();
-    postEscape(conversation);
 
     int characterMaxLevel = std::ranges::max(pParty->pCharacters | std::views::transform(&Character::GetActualLevel));
     int monsterMinLevel = std::clamp(characterMaxLevel / 2, 2, 100);
@@ -626,7 +612,7 @@ std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData) {
     return optionList;
 }
 
-DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation) {
+DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData) {
     int eventId;
 
     if (topic == DIALOGUE_SCRIPTED_LINE_1) {
@@ -655,7 +641,7 @@ DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData, G
     if (eventId == 139) {
         oracleDialogue();
     } else if (eventId == 399) {
-        return arenaMainDialogue(conversation);
+        return arenaMainDialogue();
     } else if (eventId >= 400 && eventId <= 410) {
         guildMembershipNPCTopicId = topic;
         current_npc_text = pNPCTopics[eventId - 301].pText;
@@ -687,7 +673,7 @@ std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic) {
 }
 
 
-void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation) {
+bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation) {
     if (topic == DIALOGUE_MASTERY_TEACHER_LEARN) {
         if (membershipOrTrainingApproved) {
             if (pParty->hasActiveCharacter()) {
@@ -698,7 +684,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
                 pParty->activeCharacter().setSkillValue(skillBeingTaught, skillValue);
                 pParty->activeCharacter().playReaction(SPEECH_SKILL_MASTERY_INC);
                 pParty->TakeGold(gold_transaction_amount);
-                postEscape(conversation);
+                return true;
             }
         }
     } else if (topic == DIALOGUE_MAGIC_GUILD_JOIN) {
@@ -737,26 +723,26 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
                 break;
             }
 
-            postEscape(conversation);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_JOINED_GUILD);
+            return true;
         }
     } else if (topic == DIALOGUE_PROFESSION_DETAILS) {
         dialogue_show_profession_details = ~dialogue_show_profession_details;
     } else if (topic >= DIALOGUE_ARENA_SELECT_PAGE && topic <= DIALOGUE_ARENA_SELECT_LORD) {
         prepareArenaFight(arenaLevelForDialogue(topic), conversation);
+        return true;
     } else if (topic == DIALOGUE_USE_HIRED_NPC_ABILITY) {
         int hirelingId;
         for (hirelingId = 0; hirelingId < pParty->pHirelings.size(); hirelingId++)
             if (ascii::noCaseEquals(pParty->pHirelings[hirelingId].name, npcData->name)) // TODO(captainurist): #unicode
                 break;
         assert(hirelingId < pParty->pHirelings.size());
-        if (UseNPCSkill(npcData->profession, hirelingId) == 0) {
-            if (npcData->profession != NPC_PROFESSION_GATE_MASTER)
-                npcData->hasUsedAbility = 1;
-            postEscape(conversation);
-        } else {
+        if (UseNPCSkill(npcData->profession, hirelingId) != 0) {
             engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
+        } else if (npcData->profession != NPC_PROFESSION_GATE_MASTER) { // The Town Portal book took the conversation's place.
+            npcData->hasUsedAbility = 1;
+            return true;
         }
     } else if (topic == DIALOGUE_HIRE_FIRE) {
         if (npcData->Hired()) {
@@ -772,8 +758,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            postEscape(conversation);
-            return;
+            return true;
         }
         if (!pParty->pHirelings[0].name.empty() && !pParty->pHirelings[1].name.empty()) {
             engine->_statusBar->setEvent(LSTR_I_CANNOT_JOIN_YOU_YOURE_PARTY_IS_FULL);
@@ -786,7 +771,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
                     //uDialogueType = DIALOGUE_13_hiring_related;
                     if (pParty->hasActiveCharacter())
                         pParty->activeCharacter().playReaction(SPEECH_NOT_ENOUGH_GOLD);
-                    return;
+                    return false;
                 }
                 pParty->TakeGold(pNPCStats->pProfessions[npcData->profession].uHirePrice);
             }
@@ -800,9 +785,10 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindo
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            postEscape(conversation);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_HIRE_NPC);
+            return true;
         }
     }
+    return false;
 }

@@ -64,7 +64,7 @@ void GUIWindow_Chest::escape() {
     if (current_screen_type == SCREEN_CHEST_INVENTORY) {
         current_screen_type = SCREEN_CHEST;
     } else {
-        closeChest(); // Destroys this window.
+        closeChest();
     }
 }
 

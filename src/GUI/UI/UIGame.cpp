@@ -275,12 +275,12 @@ GameMenuPage::GameMenuPage(WindowType type, OverlayPlace place) : GameScreenOver
 GameMenuPage::~GameMenuPage() = default;
 
 void GameMenuPage::escape() {
-    showGameMenu(); // Destroys this window.
+    showGameMenu();
 }
 
 void GameMenuPage::leaveMenu(const std::function<void()> &action) {
     action();
-    pGUIWindow_CurrentMenu = nullptr; // Destroys this window.
+    pGUIWindow_CurrentMenu = nullptr;
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
@@ -524,7 +524,7 @@ void GUIWindow_GameKeyBindings::escape() {
         keyboardActionMapping->applyKeybindings(_keyMap);
     }
 
-    showGameMenu(); // Destroys this window.
+    showGameMenu();
 }
 
 void GUIWindow_GameKeyBindings::bindKey(PlatformKey key) {

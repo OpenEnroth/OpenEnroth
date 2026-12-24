@@ -36,12 +36,6 @@ Widget *Gui::widgetAt(Pointi point) {
     return result == &_root ? nullptr : result;
 }
 
-void Gui::runPosted() {
-    while (!_posted.empty())
-        for (const std::function<void()> &call : std::exchange(_posted, {}))
-            call();
-}
-
 void Gui::handle(const std::function<void()> &handlers) {
     _handleDepth++;
     handlers();
@@ -53,9 +47,7 @@ void Gui::handle(const std::function<void()> &handlers) {
 bool Gui::event(const PlatformEvent *event) {
     bool taken = false;
     handle([&] {
-        runPosted();
         taken = route(event);
-        runPosted();
     });
     return taken;
 }
@@ -87,24 +79,16 @@ bool Gui::route(const PlatformEvent *event) {
     }
 }
 
-void Gui::post(std::function<void()> call) {
-    _posted.push_back(std::move(call));
-}
-
 void Gui::deleteLater(std::unique_ptr<SignalEndpoint> object) {
     _deleted.push_back(std::move(object));
 }
 
 void Gui::runTimers() {
-    handle([this] { runPosted(); });
     Duration now = time();
     for (GuiTimer *timer : std::vector(_timers)) { // A timeout can start, stop or destroy timers.
         if (!std::ranges::contains(_timers, timer))
             continue;
-        handle([&] {
-            timer->run(now);
-            runPosted();
-        });
+        handle([&] { timer->run(now); });
     }
 }
 

@@ -186,7 +186,7 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
         pParty->pHirelings[casterId - pParty->pCharacters.size()].hasUsedAbility = 1;
     }
 
-    escape(); // Destroys this window.
+    escape();
     goToTown(townPortalList[townId]);
 }
 

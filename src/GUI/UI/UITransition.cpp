@@ -66,7 +66,10 @@ GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType scr
     current_screen_type = screenType;
 }
 
-GUIWindow_Transition::~GUIWindow_Transition() {
+GUIWindow_Transition::~GUIWindow_Transition() = default;
+
+void GUIWindow_Transition::close() {
+    GameScreenOverlay::close();
     // -----------------------------------------
     // 0041C26A void GUIWindow::Release --- part
     // pVideoPlayer->Unload();
@@ -166,7 +169,7 @@ GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREE
 }
 
 void GUIWindow_Travel::escape() {
-    stayAfterTravelQuestion(); // Destroys this window.
+    stayAfterTravelQuestion();
 }
 
 static void travelByFoot() {
@@ -204,7 +207,7 @@ static void travelByFoot() {
 }
 
 void GUIWindow_Travel::confirm() {
-    travelByFoot(); // Destroys this window.
+    travelByFoot();
 }
 
 void GUIWindow_Travel::cancel() {
@@ -289,7 +292,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
 }
 
 void GUIWindow_IndoorEntryExit::escape() {
-    stayAfterEntryQuestion(); // Destroys this window.
+    stayAfterEntryQuestion();
 }
 
 /**
@@ -303,7 +306,7 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
 
     if (pMovie_Track)
         pMediaPlayer->Unload();
-    DialogueEnding(); // Destroys this window.
+    DialogueEnding();
     back_to_game();
     onEscape();
 
@@ -327,7 +330,7 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
 
 void GUIWindow_IndoorEntryExit::confirm() {
     assert(pDialogueWindow.get() == this);
-    enterOrLeave(_destination, _continuation); // Destroys this window.
+    enterOrLeave(_destination, _continuation);
 }
 
 void GUIWindow_IndoorEntryExit::cancel() {

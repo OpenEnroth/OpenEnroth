@@ -203,11 +203,11 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     pAudioPlayer->playSpellSound(SPELL_WATER_LLOYDS_BEACON, false, SOUND_MODE_UI);
     if (_recallingBeacon) {
         LloydBeacon beacon = *character.vBeacons[beaconId];
-        escape(); // Destroys this window.
+        escape();
         recallBeacon(beacon);
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        escape(); // Destroys this window.
+        escape();
     }
 }
 

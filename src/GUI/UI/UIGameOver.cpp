@@ -83,10 +83,14 @@ GUIWindow_GameOver::GUIWindow_GameOver() :
 }
 
 GUIWindow_GameOver::~GUIWindow_GameOver() {
+    assets->evict(std::move(_art));
+}
+
+void GUIWindow_GameOver::close() {
+    GUIWindow::close();
     current_screen_type = prev_screen_type;
     GameOverNoSound = false;
     gameTimer->setPaused(false);
-    assets->evict(std::move(_art));
 }
 
 void GUIWindow_GameOver::paint(Renderer *renderer) {
@@ -95,7 +99,7 @@ void GUIWindow_GameOver::paint(Renderer *renderer) {
 
 void GUIWindow_GameOver::escape() {
     back_to_game();
-    advance(); // Can destroy this window.
+    advance();
 }
 
 void GUIWindow_GameOver::advance() {
@@ -104,7 +108,7 @@ void GUIWindow_GameOver::advance() {
         _box.setVisible(true);
         return;
     }
-    pGameOverWindow = nullptr; // Destroys this window.
+    pGameOverWindow = nullptr;
     returnToHarmondale();
 }
 

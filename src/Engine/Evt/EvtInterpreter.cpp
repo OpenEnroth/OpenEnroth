@@ -309,12 +309,13 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 break;
             }
 
-            // Once the current handler is over, or in the next frame for an event of a map load or of the world.
-            gui()->post([movieName, rest = continuation(ir.step + 1)] {
-                auto resume = [rest] { runEvent(rest.context, rest.step); };
-                if (!playMovie(movieName, resume))
-                    resume();
-            });
+            if (_context.moment == EVT_DURING_MAP_LOAD) {
+                engine->_pendingEvent = continuation(ir.step);
+                return {EVT_FLOW_YIELD};
+            }
+
+            if (!playMovie(movieName, [rest = continuation(ir.step + 1)] { runEvent(rest.context, rest.step); }))
+                break;
             return {EVT_FLOW_YIELD};
         }
         case EVENT_SetSprite:

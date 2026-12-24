@@ -66,6 +66,8 @@ inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f
  * Screen of the game. It isn't a widget, it owns widgets and the screen's logic. The windows are in `lWindowList`,
  * topmost first.
  *
+ * Resetting the `WindowPtr` that owns a window closes it, see `close()`. That is safe in the window's own handlers.
+ *
  * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place. A
  * window without a page in the tree draws over whatever screen is under it, like a message scroll, or fills the
  * interface's area by itself, like the copyright screen.
@@ -131,6 +133,12 @@ class GUIWindow : public SignalEndpoint {
      */
     virtual void escape() {}
 
+    /**
+     * Takes the window's pages out of the interface, and gives the window to `Gui::deleteLater()`. Only its owner calls
+     * it, see `WindowPtr`. A window that has more to do when it closes overrides it, and calls this one first.
+     */
+    virtual void close();
+
     static void InitializeGUI();
     static void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
@@ -149,6 +157,13 @@ class GUIWindow : public SignalEndpoint {
      * Calls `escape()` when Escape is pressed and no widget with the focus uses it, while `page()` is live.
      */
     void takeEscape();
+
+    /**
+     * Takes one of the window's widgets out of the panel it's in, if any, for `close()`.
+     *
+     * @param widget                    Widget to take out.
+     */
+    static void takeOut(Widget *widget);
 
  private:
     class Page : public GridPanel {
@@ -173,8 +188,7 @@ class GUIWindow : public SignalEndpoint {
 };
 
 /**
- * Deleter of the windows' owners, which hides a window's page before the window is destroyed, as `QWidget::close()`
- * does: the window under it is the active one before the window's widgets go.
+ * Deleter of the windows' owners, which closes the window, see `GUIWindow::close()`.
  */
 struct WindowDeleter {
     WindowDeleter() = default;

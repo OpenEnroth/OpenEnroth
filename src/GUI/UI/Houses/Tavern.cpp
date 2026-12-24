@@ -113,8 +113,8 @@ TopicResult GUIWindow_Tavern::payForRoom() {
         std::shared_ptr<GraphicsImage> still = pMediaPlayer->houseMovieStill();
         pMediaPlayer->Unload();
 
-        gui()->post([tavern = houseId(), still = std::move(still)] { rentRoom(tavern, still); }); // Destroys this window, which goes on using itself.
-        return TOPIC_OPENED;
+        rentRoom(houseId(), std::move(still));
+        return TOPIC_LEFT;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);

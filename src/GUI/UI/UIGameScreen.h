@@ -361,6 +361,8 @@ class GameScreenOverlay : public GUIWindow {
     GameScreenOverlay(WindowType type, OverlayPlace place);
     virtual ~GameScreenOverlay() override;
 
+    virtual void close() override;
+
     /**
      * Paints what the 3D view shows around the panel of `view()`, for a window that has it, unless a window under it
      * did.

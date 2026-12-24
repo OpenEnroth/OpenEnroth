@@ -8,8 +8,9 @@
  */
 enum class EvtMoment {
     EVT_DURING_GAME,
-    EVT_DURING_MAP_LOAD, // The loading screen is still up, so status texts are dropped, and an NPC dialogue waits for the
-                         // first frame, like Archibald's on entering MM7's Land of the Giants, out12.evt event 1.
+    EVT_DURING_MAP_LOAD, // The loading screen is still up, so status texts are dropped. An NPC dialogue waits for the first
+                         // frame, like Archibald's on entering MM7's Land of the Giants, out12.evt event 1, and so does a
+                         // movie, like MM6's outb2.evt event 213.
     EVT_DURING_MAP_LEAVE // The map changes right after the event, so nothing in it can wait.
 };
 using enum EvtMoment;

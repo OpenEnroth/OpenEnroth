@@ -8,6 +8,7 @@
 
 #include "Application/GameConfig.h"
 
+#include "Engine/Evt/EvtContinuation.h"
 #include "Engine/Evt/EvtProgram.h"
 #include "Engine/MapEnums.h"
 #include "Engine/PartyPlacement.h"
@@ -156,10 +157,8 @@ class Engine {
     std::array<unsigned char, 50> _OE_transientVariables; // These are cleared on loading a new map
     MapId _currentLoadedMapId = MAP_INVALID;
     std::optional<MapDestination> _pendingTransition; // Set while a map change is in flight, consumed by the loaders.
-    /** NPC that a `SpeakNPC` run by a map load talks to, at the start of the next frame's input. It's polled because
-     * a map is loaded after a frame's input or in a handler, and a posted call can't name a frame that comes next for
-     * both. */
-    std::optional<int> _pendingDialogueNpcId;
+    std::optional<int> _pendingDialogueNpcId; // NPC that a `SpeakNPC` run by a map load talks to, in the level's first frame.
+    std::optional<EvtContinuation> _pendingEvent; // Event of a map load that goes on with a movie in the level's first frame.
     std::string _lastLoadedSaveFileName; // File name of the last loaded savegame, pre-selected in the save & load menus.
     std::string _pendingLoadFileName; // Savegame that the main menu picked, for `PlayingState` to load.
     OverlaySystem &_overlaySystem;

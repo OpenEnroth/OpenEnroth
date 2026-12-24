@@ -30,7 +30,7 @@ class TargetedSpellUI : public GameScreenOverlay {
      * Called when a character's portrait is clicked or their key is pressed.
      *
      * @param index                     Index of the character.
-     * @return                          Whether the character is the target. The call destroys this window then.
+     * @return                          Whether the character is the target. The call closes the window then.
      */
     virtual bool characterClicked(int index) {
         return false;
@@ -40,7 +40,7 @@ class TargetedSpellUI : public GameScreenOverlay {
      * Called when a hireling's portrait is clicked or their key is pressed.
      *
      * @param slot                      0 or 1, counted from the hireling scroll position.
-     * @return                          Whether the window waits for a hireling. The call can destroy it then.
+     * @return                          Whether the window waits for a hireling. The call can close it then.
      */
     virtual bool hirelingClicked(int slot) {
         return false;

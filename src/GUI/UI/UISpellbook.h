@@ -27,6 +27,8 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     GUIWindow_Spellbook();
     virtual ~GUIWindow_Spellbook() override;
 
+    virtual void close() override;
+
     /**
      * Closes the spellbook.
      */
@@ -75,8 +77,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     void cyclePage();
 
     /**
-     * Selects a spell of the open page, or closes the book and casts the spell if it's selected already. That
-     * destroys this window.
+     * Selects a spell of the open page, or closes the book and casts the spell if it's selected already.
      *
      * @param spell                     Spell of the clicked icon.
      */

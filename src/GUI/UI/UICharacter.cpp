@@ -278,7 +278,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
     columnBottom();
-    _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick); // Can destroy this window.
+    _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
     setPage(page.value_or(reopenPage));
     fillAwardsData();
@@ -506,9 +506,9 @@ void GUIWindow_CharacterRecord::updateWidgets() {
 
 void GUIWindow_CharacterRecord::escape() {
     if (_screen == SCREEN_SHOP_INVENTORY) {
-        leaveShopInventory(); // Destroys this window.
+        leaveShopInventory();
     } else {
-        closeCharacterScreen(); // Destroys this window.
+        closeCharacterScreen();
     }
 }
 

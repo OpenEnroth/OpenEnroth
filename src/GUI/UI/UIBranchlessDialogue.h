@@ -29,6 +29,8 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
     virtual ~GUIWindow_BranchlessDialogue() override;
 
+    virtual void close() override;
+
     /**
      * Closes the dialogue, see `releaseBranchlessDialogue()`.
      */

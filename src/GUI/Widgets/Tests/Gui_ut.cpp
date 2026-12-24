@@ -277,30 +277,6 @@ UNIT_TEST(Gui, Release) {
     EXPECT_TRUE(sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, {10, 10}));
 }
 
-UNIT_TEST(Gui, Post) {
-    // A posted call should run once the handler that posted it returns, before the event is done, and so should the calls
-    // it posts. A call posted outside a handler should run before the next event or timer.
-    TestGui gui;
-    Shortcut shortcut(gui.root());
-    std::string calls;
-    shortcut.setActions({PlatformKey::KEY_Q});
-    shortcut.activated().connect(&gui, [&] {
-        gui.post([&] {
-            calls += 'p';
-            gui.post([&] { calls += 'q'; });
-        });
-        calls += 'h';
-    });
-
-    gui.post([&] { calls += 'e'; });
-    EXPECT_EQ(calls, "");
-    pressKey(&gui, PlatformKey::KEY_Q);
-    EXPECT_EQ(calls, "ehpq");
-    gui.post([&] { calls += 't'; });
-    gui.runTimers();
-    EXPECT_EQ(calls, "ehpqt");
-}
-
 UNIT_TEST(Gui, MouseOfPages) {
     // The mouse should go to the topmost page that has a widget there. A modal page should keep it from the pages under
     // it, also beside its own widgets, and a disabled page should give it to nobody.

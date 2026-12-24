@@ -215,7 +215,7 @@ void openInventory();
 /**
  * Handles a click on the active character's paperdoll: equips or uses the item the party holds, or else picks up the
  * clicked item, or makes it the target of the spell that waits for an item. A held scroll whose spell targets an item
- * closes the character screen at once, so the call can destroy the window that holds the paperdoll.
+ * closes the character screen.
  *
  * @param point                         Mouse position in art pixels from the paperdoll's top left corner.
  * @param clickedSlot                   Slot the paperdoll shows at the point, see `Paperdoll::slotAt()`.

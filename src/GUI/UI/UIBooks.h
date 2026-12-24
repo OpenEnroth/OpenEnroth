@@ -35,6 +35,8 @@ class GUIWindow_Book : public GameScreenOverlay {
     GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background);
     virtual ~GUIWindow_Book() override;
 
+    virtual void close() override;
+
     /**
      * Closes the book.
      */

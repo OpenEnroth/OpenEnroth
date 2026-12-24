@@ -14,6 +14,6 @@ class LoadStep2State : public FsmState {
     virtual void exit() override;
 
  private:
-    std::unique_ptr<GUIWindow> _window;
+    WindowPtr<GUIWindow> _window;
     bool _isFirstPass = false;
 };

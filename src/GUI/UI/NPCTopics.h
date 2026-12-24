@@ -26,10 +26,11 @@ std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData);
  *
  * @param topic                         Scripted topic the player clicked.
  * @param npcData                       NPC the party talks to.
- * @param conversation                  Window of the conversation. Going back into an Arena fight defers its Escape.
- * @return                              The dialogue to show with its options, or `DIALOGUE_MAIN` to keep the topics.
+ * @return                              The dialogue to show with its options, `DIALOGUE_MAIN` to keep the topics, or
+ *                                      `DIALOGUE_NULL` to end the conversation, when the party goes back into an Arena
+ *                                      fight.
  */
-DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation);
+[[nodiscard]] DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData);
 std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic);
 
 /**
@@ -38,8 +39,9 @@ std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic);
  *
  * @param topic                         Option the player clicked.
  * @param npcData                       NPC the party talks to.
- * @param conversation                  Window of the conversation. An option that's done defers its Escape.
+ * @param conversation                  Window of the conversation.
+ * @return                              Whether that ends the conversation, which the caller does then.
  */
-void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation);
+[[nodiscard]] bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation);
 
 extern int gold_transaction_amount;

@@ -756,6 +756,7 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
                 actor.monsterInfo.spell2Id = SPELL_SPIRIT_BLESS;
 
     engine->_pendingDialogueNpcId.reset();
+    engine->_pendingEvent.reset();
     engine->_pendingTransition.reset();
     onMapLoad();
 

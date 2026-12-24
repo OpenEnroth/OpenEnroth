@@ -104,8 +104,9 @@ struct HouseNpcDesc {
  * What a topic of the proprietor's did when the player picked it, see `GUIWindow_House::houseDialogueOptionSelected()`.
  */
 enum class TopicResult {
-    TOPIC_OPENED,   // Opened its page, or the screen that takes the house's place, as renting a room does.
+    TOPIC_OPENED,   // Opened its page.
     TOPIC_ACTED,    // Acted and left the current page open.
+    TOPIC_LEFT,     // Closed the house and opened the screen that takes its place, as renting a room does.
 };
 using enum TopicResult;
 
@@ -120,6 +121,8 @@ class GUIWindow_HouseDialogue : public GUIWindow {
      */
     explicit GUIWindow_HouseDialogue(GUIWindow_House *house);
     virtual ~GUIWindow_HouseDialogue() override;
+
+    virtual void close() override;
 
     /**
      * Does the house's Escape, which backs the conversation up a level or leaves the house.
@@ -166,6 +169,8 @@ class GUIWindow_HouseTransition : public GUIWindow {
     GUIWindow_HouseTransition(GUIWindow_House *house, std::string_view hint);
     virtual ~GUIWindow_HouseTransition() override;
 
+    virtual void close() override;
+
     /**
      * Says no, with the house's Escape.
      */
@@ -189,6 +194,8 @@ class GUIWindow_House : public GameScreenOverlay {
 
     explicit GUIWindow_House(HouseId houseId);
     virtual ~GUIWindow_House() override;
+
+    virtual void close() override;
 
     virtual void updateWidgets() override;
 
@@ -251,7 +258,7 @@ class GUIWindow_House : public GameScreenOverlay {
     /**
      * Lets the house know that its conversation window is going away.
      *
-     * @param dialogue                  The window being destroyed.
+     * @param dialogue                  The window being closed.
      */
     void forgetDialogue(GUIWindow_HouseDialogue *dialogue);
 
@@ -421,7 +428,7 @@ class GUIWindow_House : public GameScreenOverlay {
     void showNpcHouseGreetingMessage(NPCData *npcData);
 
  private:
-    GUIWindow_HouseDialogue *_dialogue = nullptr; // Owned by `pDialogueWindow`, forgets itself when destroyed.
+    GUIWindow_HouseDialogue *_dialogue = nullptr; // Owned by `pDialogueWindow`, forgotten when that closes.
     Label _title;
     std::array<NpcPortrait, 6> _portraits;
     std::array<Label, 6> _portraitNames;

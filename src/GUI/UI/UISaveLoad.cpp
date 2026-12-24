@@ -158,7 +158,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
     _cancel.clicked().connect(this, [this, inGame] {
         if (inGame)
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        escape(); // Destroys this window.
+        escape();
     });
     _cancel.setPressedImage(assets->getIcon("x_d"));
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a pixel left.
@@ -239,9 +239,9 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
     _dialog.addChild(&_nameEdit, {0, 0});
     _nameEdit.accepted().connect(this, [this] {
         if (acceptName())
-            _saveLoad.click(); // Destroys this window.
+            _saveLoad.click();
     });
-    _nameEdit.cancelled().connect(this, &GUIWindow_Save::escape); // Destroys this window.
+    _nameEdit.cancelled().connect(this, &GUIWindow_Save::escape);
 
     _slotList.rowClicked().connect(this, [this] { _isEditingName = false; });
     _slotList.slotDoubleClicked().connect(this, [this] { editName(selectedSlot().fileName.empty() ? std::string() : selectedSlot().header.name); });
