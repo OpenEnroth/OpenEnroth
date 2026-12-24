@@ -1367,11 +1367,11 @@ GAME_TEST(Issues, Issue1476) {
         game.startNewGame();
         for (Character &character : pParty->pCharacters)
             character.health = 100; // Enough to survive the fireball.
-        test.startTaping();
         auto hpsTape = charTapes.hps();
         auto speechTape = tapes.custom([] { return pParty->_delayedReactionTimer ? pParty->_delayedReactionSpeech : SPEECH_NONE; });
         auto spritesTape = tapes.sprites();
         game.teleportTo(MAP_LAND_OF_THE_GIANTS, position, yaw, pitch);
+        test.startTaping();
         game.goToGame(); // Out of Archibald's dialogue.
         game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
         game.tick();
