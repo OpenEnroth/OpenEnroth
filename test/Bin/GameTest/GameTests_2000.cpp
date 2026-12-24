@@ -987,9 +987,23 @@ GAME_TEST(Issues, Issue2267) {
 }
 
 GAME_TEST(Issues, Issue2279) {
-    // Game crashed when opening inventory while holding the attack key.
-    test.playTraceFromTestData("issue_2279.mm7", "issue_2279.json");
+    // Opening the inventory while holding the attack key crashed the game.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.moveMouse(240, 180); // This is where the inventory opens.
+    game.pressKey(PlatformKey::KEY_A);
+    for (int i = 0; i < 20; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick(2);
+        game.goToGame();
+    }
+    game.releaseKey(PlatformKey::KEY_A);
     // Test passes if no crash occurred.
+    EXPECT_CONTAINS(screenTape, SCREEN_CHARACTERS); // The inventory opened between the attacks.
+    EXPECT_CONTAINS(activeTape, -1); // And there were times when everyone was recovering.
 }
 
 GAME_TEST(Issues, Issue2289) {
