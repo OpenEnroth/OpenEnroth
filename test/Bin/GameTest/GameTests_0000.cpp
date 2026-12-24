@@ -200,7 +200,6 @@ GAME_TEST(Issues, Issue223) {
         character.sResFireBonus = character.sResAirBonus = 20;
     }
     test.startTaping();
-    game.tick();
     game.startNewGame();
     // expect normal resistances after restart 55-00-00-00.
     EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
