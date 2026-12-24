@@ -145,6 +145,7 @@ void Menu::EventLoop() {
                     continue;
                 }
                 doSavegame(menu->selectedSlot().fileName, menu->selectedSlot().header.name);
+                engine->_messageQueue->clear(); // Save and Return each post this message.
                 continue;
             }
             case UIMSG_Game_OpenSaveGameDialog: {

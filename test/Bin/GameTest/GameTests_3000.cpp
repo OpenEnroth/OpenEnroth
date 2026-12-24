@@ -802,6 +802,33 @@ GAME_TEST(Prs, Pr3244f) {
     EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
 }
 
+GAME_TEST(Prs, Pr3244g) {
+    // Clicking Save in the save menu and confirming the save's name with Return on the same frame or on the next one
+    // crashed the game. The game should be saved once.
+    for (int delay : {0, 1}) {
+        SCOPED_TRACE(fmt::format("delay={}", delay));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick(2);
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // The first slot makes a new save and asks for its name.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressGuiButton("SaveMenu_Save");
+        game.tick(delay);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(2);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
+        EXPECT_EQ(savesTape, tape(1, 2)); // The autosave, then the new save.
+    }
+}
+
 GAME_TEST(Issues, Issue3256) {
     // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
     auto screenTape = tapes.screen();
