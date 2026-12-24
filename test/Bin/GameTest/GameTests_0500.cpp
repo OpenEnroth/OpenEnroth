@@ -647,10 +647,27 @@ GAME_TEST(Issues, Issue673d) {
 }
 
 GAME_TEST(Issues, Issue674) {
-    // Check that map timers are working
-    auto healthTape = charTapes.hp(0);
-    test.playTraceFromTestData("issue_674.mm7", "issue_674.json");
-    EXPECT_EQ(healthTape.delta(), +5);
+    // Map timers didn't run, so the well on Emerald Island that gives gold once a week never gave it again.
+    auto goldTape = tapes.gold();
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetFood(100);
+    pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
+    game.tick(20); // Emerald Island's timers fire once on the first visit.
+    test.startTaping();
+    for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
+        for (int i = 0; i < rests; i++)
+            game.restAndHeal();
+        pParty->SetGold(200);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
+        game.tick();
+    }
+
+    EXPECT_EQ(goldTape, tape(200, 1200, 200, 1200)); // The first and the last drink pay.
+    EXPECT_EQ(statusTape.count("Refreshing!"), 1); // The one in between is too early.
 }
 
 GAME_TEST(Issues, Issue675) {
