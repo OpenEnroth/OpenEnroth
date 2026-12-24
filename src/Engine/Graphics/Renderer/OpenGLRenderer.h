@@ -61,7 +61,6 @@ class OpenGLRenderer : public BaseRenderer {
     virtual Recti uiClipRect() const override;
 
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) override;
-    virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
     virtual void blurRect(const Recti &rect) override;
@@ -72,7 +71,6 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void BeginTextNew(Ptr<GraphicsImage> texture) override;
     virtual void EndTextNew() override;
     virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) override;
-    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) override;
 
     virtual void DrawOutdoorBuildings() override;
 

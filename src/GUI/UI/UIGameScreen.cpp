@@ -474,8 +474,8 @@ void GameScreen::updateWidgets() {
 }
 
 void GameScreen::paint(Renderer *renderer) {
-    if (_rightPanel != PartyBuffIcons::rightPanelImage()) { // The scale picks the image too.
-        _rightPanel = PartyBuffIcons::rightPanelImage();
+    if (_rightPanel != game_ui_rightframe.get()) {
+        _rightPanel = game_ui_rightframe.get();
         _columnArt.recompose();
     }
 }
@@ -620,15 +620,7 @@ void GameScreen::prepareLayout(Sizei size) {
 
     _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
 
-    // The redrawn buff icons are made for a right panel that starts on an even unit, see `BuffIconRedraw.h`. The info
-    // panel moves down by the courses, so at 1.5x they come in pairs, and the column is kept off odd columns.
-    bool redrawnIcons = gui()->uiTransform().scale == 1.5f;
-    if (redrawnIcons)
-        _courses -= _courses % 2;
-    int margin = redrawnIcons && size.w % 2 ? 1 : 0;
-    page()->grid()->setColumn(3, {.minSize = margin, .maxSize = margin});
-
-    Recti viewRect(8, 8, size.w - 8 - 172 - margin, size.h - 8 - 128); // What the strips, the right column and the band leave.
+    Recti viewRect(8, 8, size.w - 8 - 172, size.h - 8 - 128); // What the strips, the right column and the band leave.
     for (GameScreenOverlay *overlay : overlays) {
         overlay->prepareLayout(viewRect, size);
         if (overlay->place() == OVERLAY_ON_VIEW)
@@ -709,7 +701,7 @@ RgbaImage GameScreen::composeBand(Sizei size) const {
 }
 
 RgbaImage GameScreen::composeRightColumn(Sizei size) const {
-    RgbaImageView panel = PartyBuffIcons::rightPanelImage()->rgba();
+    RgbaImageView panel = game_ui_rightframe->rgba();
     int gap = size.h - 480 - COURSE_HEIGHT * _courses;
     if (_courses == 0 && gap == 0)
         return RgbaImage::copy(panel.pixels().data(), panel.size());

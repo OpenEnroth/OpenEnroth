@@ -68,8 +68,6 @@ void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, 
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
 }
 
-void NullRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) {}
-
 void NullRenderer::DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid, Color colourmask) {}
 
 void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) {}
@@ -82,7 +80,6 @@ void NullRenderer::BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<Grap
 void NullRenderer::BeginTextNew(Ptr<GraphicsImage> texture) {}
 void NullRenderer::EndTextNew() {}
 void NullRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) {}
-void NullRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) {}
 
 void NullRenderer::DrawOutdoorBuildings() {}
 

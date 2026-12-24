@@ -2178,36 +2178,6 @@ void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti 
     vertex(drawx, draww, u1, v2);
 }
 
-void OpenGLRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) {
-    float scale = _uiTransform.scale;
-    float x0 = (std::floor(position.x * scale) + pixelOffset.x) / scale;
-    float y0 = (std::floor(position.y * scale) + pixelOffset.y) / scale;
-    float x1 = x0 + srcRect.w / scale;
-    float y1 = y0 + srcRect.h / scale;
-
-    float u1 = static_cast<float>(srcRect.x) / texture->width();
-    float v1 = static_cast<float>(srcRect.y) / texture->height();
-    float u2 = static_cast<float>(srcRect.x + srcRect.w) / texture->width();
-    float v2 = static_cast<float>(srcRect.y + srcRect.h) / texture->height();
-
-    GLuint id = texture->renderId().value();
-    Colorf cf = colorTable.White.toColorf();
-    auto vertex = [&](float x, float y, float u, float v) {
-        TwoDVertex &result = _twodVertices.emplace_back();
-        result.pos = {x, y, 0};
-        result.texuv = {u, v};
-        result.color = cf;
-        result.texid = id;
-        result.paletteid = 0;
-    };
-    vertex(x0, y0, u1, v1);
-    vertex(x1, y0, u2, v1);
-    vertex(x1, y1, u2, v2);
-    vertex(x0, y0, u1, v1);
-    vertex(x1, y1, u2, v2);
-    vertex(x0, y1, u1, v2);
-}
-
 OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Pointi parity) {
     GLuint source = texture->renderId().value();
     auto key = std::make_tuple(source, sourceRect.x, sourceRect.y, sourceRect.w, sourceRect.h, parity.x, parity.y);
@@ -2503,43 +2473,6 @@ void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, con
     vert5.pos = Vec3f(drawx, draww, 0);
     vert5.texuv = Vec2f(texx, texw);
     vert5.colors = cf;
-}
-
-void OpenGLRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) {
-    float scale = _uiTransform.scale;
-
-    // Snapped to the pixel the point is in, so that every atlas pixel lands on one window pixel.
-    float x0 = (std::floor(position.x * scale) + pixelOffset.x) / scale;
-    float y0 = (std::floor(position.y * scale) + pixelOffset.y) / scale;
-    float x1 = x0 + srcRect.w / scale;
-    float y1 = y0 + srcRect.h / scale;
-    if (!Rectf(x0, y0, x1 - x0, y1 - y0).intersects(Rectf(this->clipRect.x, this->clipRect.y, this->clipRect.w, this->clipRect.h)))
-        return;
-
-    float texx = static_cast<float>(srcRect.x) / _textAtlasSize.w;
-    float texy = static_cast<float>(srcRect.y) / _textAtlasSize.h;
-    float texz = static_cast<float>(srcRect.x + srcRect.w) / _textAtlasSize.w;
-    float texw = static_cast<float>(srcRect.y + srcRect.h) / _textAtlasSize.h;
-
-    std::array<Colorf, 4> cf;
-    for (size_t i = 0; i < cf.size(); i++) {
-        cf[i] = colors[i].toColorf();
-        if (cf[i].r == 0.0f)
-            cf[i].r = 0.00392f; // Same as in DrawTextNew().
-    }
-
-    auto vertex = [&](float x, float y, float u, float v) {
-        TextVertex &result = _textVertices.emplace_back();
-        result.pos = Vec3f(x, y, 0);
-        result.texuv = Vec2f(u, v);
-        result.colors = cf;
-    };
-    vertex(x0, y0, texx, texy);
-    vertex(x1, y0, texz, texy);
-    vertex(x1, y1, texz, texw);
-    vertex(x0, y0, texx, texy);
-    vertex(x1, y1, texz, texw);
-    vertex(x0, y1, texx, texw);
 }
 
 void OpenGLRenderer::flush2D() {

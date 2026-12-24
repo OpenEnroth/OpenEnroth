@@ -78,7 +78,6 @@
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Serialization/Serialization.h"
-#include "Library/TrueType/Mm7Typefaces.h"
 
 #include "Media/MediaPlayer.h"
 
@@ -660,13 +659,6 @@ GAME_TEST(Prs, Pr3087d) {
     game.tick();
 
     EXPECT_CONTAINS(statusTape, localization->str(LSTR_CAST_SPELL));
-}
-
-GAME_TEST(Prs, Pr3087e) {
-    // The fonts of English MM7 should be the ones their typefaces were matched to, so that text at 1.5x is rendered
-    // from the typefaces.
-    for (const Mm7Typeface &typeface : mm7Typefaces())
-        EXPECT_EQ(mm7FontFingerprint(engine->resources()->font(typeface.font)), typeface.fingerprint) << typeface.font;
 }
 
 GAME_TEST(Prs, Pr3087f) {

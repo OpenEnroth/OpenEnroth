@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
-        BuffIconRedraw.cpp
         CertificateText.cpp
         CreditsText.cpp
         DialogueOptionList.cpp
@@ -47,7 +46,6 @@ set(GUI_UI_SOURCES
         UIMovie.cpp)
 
 set(GUI_UI_HEADERS
-        BuffIconRedraw.h
         CertificateText.h
         CreditsText.h
         DialogueOptionList.h
@@ -105,7 +103,6 @@ target_link_libraries(gui_ui
         arcomage
         core_serialization
         engine_spells
-        library_pixel_art
         utility)
 
 add_subdirectory(Books)

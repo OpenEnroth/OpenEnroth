@@ -15,8 +15,6 @@
 
 #include "Application/GameConfig.h"
 
-#include "Library/Logger/Logger.h"
-#include "Library/TrueType/Mm7Typefaces.h"
 
 static Color parseColorTag(const char *tag, const Color &defaultColor) {
     char color_code[20];
@@ -83,46 +81,9 @@ void GUIFont::CreateFontTex() {
 
 void GUIFont::ReleaseFontTex() {
     _texture.reset();
-    _scaled.reset();
-    _scaledTried = false;
-}
-
-const GUIFont::ScaledFont *GUIFont::scaledFont() {
-    if (_scaledTried)
-        return _scaled.get();
-    _scaledTried = true;
-
-    std::string typefacePath = engine->config->graphics.TrueTypeFontPath.value();
-    const Mm7Typeface *typeface = findMm7Typeface(_name);
-    if (typefacePath.empty() || !typeface)
-        return nullptr;
-
-    if (mm7FontFingerprint(_font) != typeface->fingerprint) {
-        MM_INFO("Font '{}' isn't the English font its typeface was matched to, it will be scaled at 1.5x", _name);
-        return nullptr;
-    }
-
-    try {
-        auto result = std::make_unique<ScaledFont>();
-        result->font = renderMm7Font(_name, 1.5f, Path(typefacePath));
-        result->texture = buildAtlas(result->font, &result->layout);
-        _scaled = std::move(result);
-    } catch (const std::exception &e) {
-        MM_WARNING("Couldn't render font '{}' at 1.5x, the bitmap font will be scaled instead: {}", _name, e.what());
-    }
-    return _scaled.get();
 }
 
 void GUIFont::drawGlyph(char c, Pointi position, const TextColors &colors, Pointi pixelOffset) {
-    if (render->uiTransform().scale == 1.5f) {
-        if (const ScaledFont *scaled = scaledFont()) {
-            render->BeginTextNew(scaled->texture);
-            Recti cell = scaled->layout[static_cast<uint8_t>(c)];
-            render->DrawTextScaled(Recti(cell.topLeft(), Sizei(scaled->font.metrics(c).width, scaled->font.height())), position, colors, pixelOffset);
-            return;
-        }
-    }
-
     render->BeginTextNew(_texture);
     Recti cell = _layout[static_cast<uint8_t>(c)];
     Recti srcRect(cell.x, cell.y, _font.metrics(c).width, _font.height());
