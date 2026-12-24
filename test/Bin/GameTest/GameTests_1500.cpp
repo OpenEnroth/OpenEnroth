@@ -202,15 +202,21 @@ GAME_TEST(Issues, Issue1516) {
 }
 
 GAME_TEST(Issues, Issue1519) {
-    // Baby Dragon NPC description missing
+    // The Baby Dragon's popup had no description.
     auto messageBoxesTape = tapes.messageBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
-    test.playTraceFromTestData("issue_1519.mm7", "issue_1519.json");
-    // message box body text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto &s) { return s.starts_with("The Baby Dragon"); }).size(), 0);
+    auto textsTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pNPCStats->pNPCData[57].flags |= NPC_HIRED; // The Baby Dragon.
+    pParty->CountHirelings();
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling2"); // The Baby Dragon's portrait, Margaret has the first one.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    EXPECT_GT(messageBoxesTape.flatten().size(), 0); // The popup was drawn.
+    EXPECT_CONTAINS(textsTape.flatten(), "Baby Dragon");
+    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.starts_with("The Baby Dragon grants all Warlocks in the party a bonus"); });
 }
 
 GAME_TEST(Issues, Issue1521) {
