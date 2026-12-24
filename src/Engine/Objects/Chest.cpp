@@ -140,7 +140,6 @@ bool Chest::open(int uChestID, Pid objectPid) {
 
 InventoryEntry Chest::entryAt(Pointi mousePos) {
     Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
-    // TODO(captainurist): need to use mouse->pickedItemOffset here?
     return chest.inventory.entry(mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryTopLeft));
 }
 
