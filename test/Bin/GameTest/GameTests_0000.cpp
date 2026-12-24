@@ -58,17 +58,18 @@ GAME_TEST(Issues, Issue123) {
 GAME_TEST(Issues, Issue125) {
     // The party wasn't hurt by its own fireballs exploding at close range.
     auto hpsTape = charTapes.hps();
-    auto actorHpTape = actorTapes.totalHp();
     auto spritesTape = tapes.sprites();
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
     int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    auto goblinHpTape = actorTapes.hp(goblinId);
     test.startTaping();
     game.castQuickSpellAtActor(3, SPELL_FIRE_FIREBALL, goblinId);
     game.tick(5); // The fireball flies to the goblin and explodes.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
-    EXPECT_LT(actorHpTape.delta(), 0);
+    EXPECT_LT(goblinHpTape.delta(), 0);
     for (int i = 0; i < 4; i++)
         EXPECT_LT(hpsTape.slice(i).delta(), 0);
 }
@@ -1011,6 +1012,7 @@ GAME_TEST(Issues, Issue492) {
     game.startNewGame();
     for (Character &character : pParty->pCharacters)
         character.health = 1;
+    engine->config->debug.NoActors.setValue(false);
     int leftId = game.spawnMonster(pParty->pos + Vec3f(-200, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
     int rightId = game.spawnMonster(pParty->pos + Vec3f(200, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
     int behindId = game.spawnMonster(pParty->pos - Vec3f(0, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;

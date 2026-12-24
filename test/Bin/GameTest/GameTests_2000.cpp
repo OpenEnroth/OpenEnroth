@@ -1481,6 +1481,7 @@ GAME_TEST(Issues, Issue2479) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // This group greets the party.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
