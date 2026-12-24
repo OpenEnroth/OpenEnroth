@@ -638,11 +638,11 @@ GAME_TEST(Issues, Issue3219) {
     // An item picked up from a chest by any cell but its top left one jumped down and to the right.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto positionTape = tapes.custom([] {
+    auto cellTape = tapes.custom([] {
         InventoryEntry armor = vChests[6].inventory.find(ITEM_LEATHER_ARMOR);
         return armor ? armor.geometry().topLeft() : Pointi(-1, -1);
     });
-    auto drawnTape = tapes.custom([] {
+    auto heldDrawPosTape = tapes.custom([] {
         return pParty->pPickedItem.itemId == ITEM_NULL ? Pointi(-1, -1) : mouse->position() + mouse->pickedItemOffset;
     });
     game.startNewGame();
@@ -652,13 +652,13 @@ GAME_TEST(Issues, Issue3219) {
     vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR)); // Takes 3x4 cells.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The armor's bottom right cell, (3, 4). The grid starts at (42, 34) on the screen, a cell is 32x32 pixels.
+    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The middle of the armor's bottom right cell, (3, 4). The grid starts at (42, 34) on the screen, a cell is 32x32 pixels.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // Put it back without moving the mouse.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
-    EXPECT_EQ(drawnTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same place as in the chest. Cell (1, 1) starts at (74, 66), another (5, 9) centers the armor.
-    EXPECT_EQ(positionTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same place as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor adds (5, 9) pixels.
+    EXPECT_EQ(cellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
