@@ -252,12 +252,30 @@ GAME_TEST(Issues, Issue289b) {
 }
 
 GAME_TEST(Issues, Issue290) {
-    // Town Hall bugs.
+    // Paying a part of the fine at a town hall took the same amount again on every frame.
     auto fineTape = tapes.custom([] { return pParty->GetFine(); });
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_290.mm7", "issue_290.json");
-    EXPECT_EQ(fineTape.delta(), -1000);
-    EXPECT_EQ(goldTape.delta(), -1000);
+    game.startNewGame();
+    pParty->SetFine(1000);
+    pParty->SetGold(2000);
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the door of Harmondale's town hall.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (auto [amount, fineLeft] : {std::pair(std::vector{PlatformKey::KEY_DIGIT_1}, 999),
+                                    std::pair(std::vector(3, PlatformKey::KEY_DIGIT_9), 0)}) {
+        game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
+        game.tick();
+        for (PlatformKey digit : amount) {
+            game.pressAndReleaseKey(digit);
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(2); // The payment goes through, then the town hall goes back to its topics.
+        ASSERT_EQ(fineTape.back(), fineLeft);
+    }
+    EXPECT_EQ(fineTape, tape(1000, 999, 0));
+    EXPECT_EQ(goldTape, tape(2000, 1999, 1000));
 }
 
 GAME_TEST(Issues, Issue292a) {
