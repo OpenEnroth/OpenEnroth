@@ -746,7 +746,6 @@ GAME_TEST(Issues, Issue681) {
     game.startNewGame();
     game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
     test.startTaping();
-    game.tick();
     game.pressKey(PlatformKey::KEY_UP);
     game.pressAndReleaseKey(PlatformKey::KEY_X);
     game.tick(20);
@@ -1128,10 +1127,9 @@ GAME_TEST(Issues, Issue815) {
 
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    test.startTaping();
     game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
     game.tick(20); // Bracada's timers fire once on the first visit.
-    test.startTaping();
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
