@@ -13,6 +13,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/Graphics/ActorSprites.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Collisions.h"
 #include "Engine/Graphics/DecalBuilder.h"
@@ -139,19 +140,22 @@ static constexpr IndexedArray<SoundId, MAP_FIRST, MAP_LAST> pDoorSoundIDsByLocat
     {MAP_ARENA,                     SOUND_wood_door0101}
 };
 
+void updateVisibleSectors() {
+    pBLVRenderParams->Reset();
+    pBspRenderer->Render();
+}
+
 //----- (0043F39E) --------------------------------------------------------
 void PrepareDrawLists_BLV() {
-    pBLVRenderParams->Reset();
+    updateVisibleSectors();
     uNumBillboardsToDraw = 0;
 
     pMobileLightsStack->uNumLightsActive = 0;
     //pStationaryLightsStack->uNumLightsActive = 0;
     engine->StackPartyTorchLight();
 
-    pBspRenderer->Render();
-
     render->DrawSpriteObjects();
-    pOutdoor->PrepareActorsDrawList();
+    prepareActorDrawList();
 
      for (unsigned i = 0; i < pBspRenderer->uNumVisibleNotEmptySectors; ++i) {
          int sectorId = pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[i];

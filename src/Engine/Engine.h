@@ -106,6 +106,11 @@ class Engine {
     void StackPartyTorchLight();
     void DrawParticles();
     void Draw();
+
+    /**
+     * Puts the camera where the party's eyes are, looking where the party looks.
+     */
+    void updateCamera();
     void drawWorld();
     void drawOverlay();
 

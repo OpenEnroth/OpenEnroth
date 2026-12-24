@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <optional>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -332,33 +333,15 @@ bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette,
     if (::uNumBillboardsToDraw >= pBillboardRenderList.size())
         return false;
 
-    Vec3f viewspace;
-    if (pCamera3D->ViewClip(pos, &viewspace)) {
-        Vec2f projected = pCamera3D->Project(viewspace);
-        Vec2f billScale = scale * pCamera3D->ViewPlaneDistPixels / viewspace.x;
-        float billboardWidth = billScale.x * sprite->width();
-        float billboardHeight = billScale.y * sprite->height();
-        Rectf billboardRect(projected.x - billboardWidth / 2, projected.y - billboardHeight, billboardWidth, billboardHeight);
-
-        if (pViewport.intersects(billboardRect)) {
-            RenderBillboard& bill = pBillboardRenderList[::uNumBillboardsToDraw++];
-
-            bill.sprite = sprite;
-            bill.worldPos = pos;
-            bill.screenPos = projected;
-            bill.view_space_z = viewspace.x;
-            bill.view_space_L2 = viewspace.length();
-            bill.screenspace_projection_factor = billScale;
-            bill.uPaletteId = palette;
-            bill.flags = flags;
-            bill.uIndoorSectorID = sector;
-            bill.object_pid = id;
-            bill.dimming_level = 0;
-            bill.sTintColor = Color();
-            return true;
-        }
-    }
-    return false;
+    std::optional<RenderBillboard> billboard = pCamera3D->projectSprite(sprite, pos, scale);
+    if (!billboard)
+        return false;
+    billboard->uPaletteId = palette;
+    billboard->flags = flags;
+    billboard->uIndoorSectorID = sector;
+    billboard->object_pid = id;
+    pBillboardRenderList[::uNumBillboardsToDraw++] = *billboard;
+    return true;
 }
 
 void BaseRenderer::MakeParticleBillboardAndPush(const Particle& p) {
@@ -490,33 +473,6 @@ void BaseRenderer::DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
     render->DoRenderBillboards_D3D();
     engine->draw_debug_outlines();
     spell_fx_renderer->RenderSpecialEffects();
-}
-
-// TODO: should this be combined / moved out of render
-std::vector<Actor*> BaseRenderer::getActorsInViewport(int pDepth) {
-    std::vector<Actor*> foundActors;
-
-    for (int i = 0; i < render->uNumBillboardsToDraw; i++) {
-        int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
-        if(renderId == -1)
-            continue; // E.g. spell particle.
-
-        Pid pid = pBillboardRenderList[renderId].object_pid;
-        if (pid.type() == OBJECT_Actor) {
-            if (pBillboardRenderList[renderId].view_space_z <= pDepth) {
-                int id = pid.id();
-                if (pActors[id].aiState != Dead &&
-                    pActors[id].aiState != Dying &&
-                    pActors[id].aiState != Removed &&
-                    pActors[id].aiState != Disabled &&
-                    pActors[id].aiState != Materializing) {
-                    if (vis->DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
-                        foundActors.push_back(&pActors[id]);
-                }
-            }
-        }
-    }
-    return foundActors;
 }
 
 bool BaseRenderer::Reinitialize(bool firstInit) {

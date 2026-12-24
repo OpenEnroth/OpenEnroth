@@ -198,8 +198,6 @@ class Renderer {
 
     virtual RgbaImage MakeFullScreenshot() = 0;
 
-    virtual std::vector<Actor *> getActorsInViewport(int pDepth) = 0;
-
     virtual void BeginDecals() = 0;
     virtual void EndDecals() = 0;
     virtual void DrawDecal(Decal *pDecal, float z_bias) = 0;

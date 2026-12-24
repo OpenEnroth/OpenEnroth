@@ -21,7 +21,6 @@
 #include "OutdoorTerrain.h"
 
 struct DecalBuilder;
-struct SpellFxRenderer;
 struct TileData;
 struct RenderVertexSoft;
 
@@ -34,7 +33,6 @@ struct OutdoorLocation : public SignalEndpoint {
     OutdoorLocation();
     // int New_SKY_NIGHT_ID;
     void ExecDraw();
-    void PrepareActorsDrawList();
     void CreateDebugLocation();
     void Release();
     void Load(std::string_view filename, int days_played, int respawn_interval_days, bool *outdoors_was_respawned);
@@ -103,7 +101,6 @@ struct OutdoorLocation : public SignalEndpoint {
     int uLastSunlightUpdateMinute = 0;
 
     DecalBuilder *decal_builder = nullptr;
-    SpellFxRenderer *spell_fx_renderer = nullptr;
 };
 
 extern OutdoorLocation *pOutdoor;

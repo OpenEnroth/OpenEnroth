@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 
 #include "Engine/Engine.h"
 
@@ -290,6 +291,26 @@ bool Camera3D::ClipFaceToFrustum(RenderVertexSoft *pInVertices,
 Vec2f Camera3D::Project(const Vec3f& pos) const {
     float viewscalefactor = ViewPlaneDistPixels / pos.x;
     return { pViewport.center().x - viewscalefactor * pos.y , pViewport.center().y - viewscalefactor * pos.z };
+}
+
+std::optional<RenderBillboard> Camera3D::projectSprite(GraphicsImage *sprite, const Vec3f &pos, const Vec2f &scale) const {
+    Vec3f viewspace;
+    if (!ViewClip(pos, &viewspace))
+        return {};
+
+    RenderBillboard result;
+    result.sprite = sprite;
+    result.worldPos = pos;
+    result.screenPos = Project(viewspace);
+    result.view_space_z = viewspace.x;
+    result.view_space_L2 = viewspace.length();
+    result.screenspace_projection_factor = scale * ViewPlaneDistPixels / viewspace.x;
+
+    float width = result.screenspace_projection_factor.x * sprite->width();
+    float height = result.screenspace_projection_factor.y * sprite->height();
+    if (!pViewport.intersects(Rectf(result.screenPos.x - width / 2, result.screenPos.y - height, width, height)))
+        return {};
+    return result;
 }
 
 Vec2f Camera3D::FitToViewport(const Vec2f& projPos) const {

@@ -137,9 +137,7 @@ torchB.icon->texture->GetWidth()) / 640.0f, 48 / 480.0f, icon->texture);
 Engine *engine;
 GameState uGameState;
 
-void Engine::drawWorld() {
-    engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
-
+void Engine::updateCamera() {
     pCamera3D->_viewPitch = pParty->_viewPitch;
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
@@ -149,6 +147,11 @@ void Engine::drawWorld() {
     pCamera3D->CalculateRotations(pParty->_viewYaw, pParty->_viewPitch);
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
+}
+
+void Engine::drawWorld() {
+    engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
+    updateCamera();
 
     GameScreen *screen = gameScreen();
     if (!pMovie_Track || (screen && screen->showsWorldAroundView())) { // A house movie covers a 3D view of its size.

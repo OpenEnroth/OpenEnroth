@@ -307,6 +307,10 @@ void BLV_ProcessPartyActions();
  */
 void switchDoorAnimation(unsigned int uDoorID, DoorAction a2);
 int CalcDistPointToLine(int a1, int a2, int a3, int a4, int a5, int a6);
+/**
+ * Finds the faces that the camera sees in an indoor location, and the sectors they are in, see `pBspRenderer`.
+ */
+void updateVisibleSectors();
 void PrepareDrawLists_BLV();
 
 /**

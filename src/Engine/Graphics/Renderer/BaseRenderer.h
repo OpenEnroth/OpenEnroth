@@ -33,8 +33,6 @@ class BaseRenderer : public Renderer {
     virtual void DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) override;
     virtual void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() override;
 
-    virtual std::vector<Actor*> getActorsInViewport(int pDepth) override;
-
     virtual bool Reinitialize(bool firstInit) override;
 
     virtual Sizei GetRenderDimensions() override;
