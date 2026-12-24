@@ -1219,6 +1219,20 @@ GAME_TEST(Prs, Pr2338e) {
     EXPECT_EQ(hirelingTape, tape(std::vector<std::string>{"Ян Öberg", ""}, std::vector<std::string>{"", ""}));
 }
 
+GAME_TEST(Prs, Pr2338f) {
+    // Names in a Russian save of the original game should load right with any game data.
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name,
+                           pParty->pCharacters[3].name, pParty->pHireling1Name, pParty->pHireling2Name};
+    });
+    game.startNewGame();
+    test.startTaping();
+    test.loadGameFromTestData("issue_1478.mm7");
+    game.tick();
+    // The last letter of each character's name is a Russian one.
+    EXPECT_EQ(nameTape.back(), (std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи", "Трина", "Марг"}));
+}
+
 GAME_TEST(Issues, Issue2341) {
     // MouseLook switches off after opening any menu
     test.prepareForNextTest();
