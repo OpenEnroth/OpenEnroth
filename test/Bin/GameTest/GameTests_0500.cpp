@@ -732,10 +732,20 @@ GAME_TEST(Issues, Issue680) {
 }
 
 GAME_TEST(Issues, Issue681) {
-    // Collisions: You can jump through roof in Tidewater Caverns
+    // Collisions: You could jump through roof in Tidewater Caverns
     auto zTape = tapes.custom([] { return pParty->pos.z; });
-    test.playTraceFromTestData("issue_681.mm7", "issue_681.json");
-    EXPECT_LT(zTape.max(), 990);
+    auto airborneTape = tapes.custom([] { return pParty->isAirborne(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.pressAndReleaseKey(PlatformKey::KEY_X);
+    game.tick(20);
+
+    EXPECT_CONTAINS(airborneTape, true); // The party jumped.
+    EXPECT_LT(zTape.max(), 990); // The floor of the upper level is just above this.
 }
 
 GAME_TEST(Issues, Issue689) {
