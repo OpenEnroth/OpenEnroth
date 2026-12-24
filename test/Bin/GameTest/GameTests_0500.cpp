@@ -1121,9 +1121,34 @@ GAME_TEST(Issues, Issue814) {
 }
 
 GAME_TEST(Issues, Issue815) {
-    // Test that subtract variable for character bits work
-    test.playTraceFromTestData("issue_815.mm7", "issue_815.json");
-    EXPECT_EQ(pParty->pCharacters[0]._statBonuses[ATTRIBUTE_INTELLIGENCE], 25);
+    // The fountain outside the School of Sorcery in Bracada Desert gave its bonus once and never refilled.
+    auto intellectTape = charTapes.custom([] (const Character &character) { return character._statBonuses[ATTRIBUTE_INTELLIGENCE]; });
+    auto personalityTape = charTapes.custom([] (const Character &character) { return character._statBonuses[ATTRIBUTE_PERSONALITY]; });
+    auto statusTape = tapes.statusBar();
+
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
+    game.tick(20); // Bracada's timers fire once on the first visit.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
+    game.tick();
+    game.pressGuiButton("Game_Rest");
+    game.tick();
+    game.pressGuiButton("Rest_WaitTillDawn");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving the screen skips to dawn.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day.
+    game.tick();
+
+    EXPECT_EQ(statusTape.count("+25 Intellect and Personality (Temporary)"), 2); // The first drink of each day pays.
+    EXPECT_CONTAINS(statusTape, "Refreshing!"); // The second drink on the first day is refused.
+    EXPECT_EQ(intellectTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0})); // Waiting doesn't take the bonus away, only resting does.
+    EXPECT_EQ(personalityTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0}));
 }
 
 GAME_TEST(Issues, Issue816) {
