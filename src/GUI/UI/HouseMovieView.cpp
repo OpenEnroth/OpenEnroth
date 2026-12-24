@@ -12,10 +12,6 @@ HouseMovieView::HouseMovieView() {
 
 HouseMovieView::~HouseMovieView() = default;
 
-GraphicsImage *HouseMovieView::still() const {
-    return pMediaPlayer->houseMovieStill().get();
-}
-
 void HouseMovieView::paint(Renderer *renderer) {
     if (GraphicsImage *frame = pMediaPlayer->houseMovieFrame())
         renderer->DrawPainting(frame, rect());

@@ -266,8 +266,20 @@ static void openMenuPage(ScreenType screen) {
     current_screen_type = screen;
 }
 
-GameMenuPage::GameMenuPage(WindowType type, OverlayPlace place) : GameScreenOverlay(type, place) {
-    setViewFrameStyle(VIEW_FRAME_STONE);
+GameMenuPage::GameMenuPage(WindowType type, GameMenuPlace place) : GUIWindow(type) {
+    if (place == GAME_MENU_ALONE) {
+        showAsRootPage();
+    } else {
+        gui()->root()->addChild(page());
+        gui()->root()->setModal(page(), true);
+        page()->grid()->setMargins(VIEW_MARGINS);
+        page()->grid()->setRow(0, {.stretch = 1});
+        page()->grid()->setColumn(0, {.stretch = 1});
+        page()->addChild(&_viewPanel, 0, 0);
+        _viewPanel.setFrameStyle(VIEW_FRAME_STONE);
+        gui()->aboutToLayOut().connect(this, [this](Sizei size) { _viewPanel.fit(viewSizeIn(size)); });
+    }
+    takeEscape();
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
@@ -751,9 +763,6 @@ void GUIWindow_GameOptions::updateWidgets() {
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
-    if (pGUIWindow_CastTargetedSpell && pGUIWindow_CastTargetedSpell->characterClicked(uPlayerID))
-        return;
-
     Character *player = &pParty->pCharacters[uPlayerID];
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         if (std::optional<Pointi> pos = player->inventory.findSpace(pParty->pPickedItem)) {

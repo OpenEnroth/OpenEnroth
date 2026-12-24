@@ -1,7 +1,6 @@
 #include "CharacterSlot.h"
 
 #include <algorithm>
-#include <array>
 #include <memory>
 #include <string>
 
@@ -17,8 +16,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
-
-#include "Io/InputEnums.h"
 
 #include "Media/MediaPlayer.h"
 
@@ -125,26 +122,13 @@ static std::string healthManaText(int characterIndex) {
         character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS));
 }
 
-static std::string characterStatusText(int characterIndex) {
-    Character *character = &pParty->pCharacters[characterIndex];
-    return fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
-        localization->characterConditionName(character->GetMajorConditionIdx()));
-}
-
 CharacterSlot::CharacterSlot(int index) :
     _index(index),
+    _portrait(index),
     _health({6, 50}, [index] { return healthManaText(index); }),
     _mana({6, 50}, [index] { return healthManaText(index); }) {
-    static constexpr std::array<InputAction, 4> actions = {
-        INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2, INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4
-    };
-
     setFixedSize({96, 85});
-    _portrait.setId(fmt::format("Game_Character{}", index + 1));
-    _portrait.setActions({actions[index]});
-    _portrait.setFixedSize({63, 81});
-    _portrait.setHintFunction([index] { return characterStatusText(index); });
-    addChild(&_portrait, {6, 3});
+    addChild(&_portrait, CHARACTER_PORTRAIT_OFFSET);
     addChild(&_health, {0, 22});
     addChild(&_mana, {79, 22});
 }

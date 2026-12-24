@@ -59,7 +59,7 @@ int getSpecialTransferMessageIndex(std::string_view locationName) {
     return 0;
 }
 
-GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType screenType) : GameScreenOverlay(windowType, CHARACTERS_INACTIVE) {
+GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType screenType) : GameScreenOverlay(windowType) {
     gameTimer->setPaused(true);
 
     prev_screen_type = current_screen_type;
@@ -76,13 +76,17 @@ void GUIWindow_Transition::close() {
     current_screen_type = prev_screen_type;
 }
 
+void GUIWindow_Transition::updateWidgets() {
+    viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
+}
+
 void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint) {
-    showColumnTablet();
+    column()->showTablet();
 
     _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
     _icon.button()->setHint(okHint);
-    columnTop()->addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    column()->top()->addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
     for (Label *label : {&_title, &_text}) {
         label->setFont(assets->pFontCreate.get());
         label->setColor(colorTable.White);
@@ -92,8 +96,8 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     _title.setFixedWidth(126);
     _text.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
     _text.setFixedHeight(212);
-    columnTop()->addChild(&_title, {25, 4});
-    columnBody()->addChild(&_text, {16, 101});
+    column()->top()->addChild(&_title, {25, 4});
+    column()->body()->addChild(&_text, {16, 101});
 
     _no.setId("Transition_No");
     _no.setActions({INPUT_ACTION_TRANSITION_NO});
@@ -105,8 +109,8 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     _yes.setHint(okHint);
     _yes.setFixedSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    columnBottom()->addChild(&_no, {88, 93}); // Before Yes, so that a key for both says no.
-    columnBottom()->addChild(&_yes, {8, 93});
+    column()->bottom()->addChild(&_no, {88, 93}); // Before Yes, so that a key for both says no.
+    column()->bottom()->addChild(&_yes, {8, 93});
 
     // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
@@ -114,8 +118,8 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     if (pMovie_Track) {
         _viewButton.setFixedSize({460, 344});
         view()->setFixedSize({460, 344});
-        setViewFrameStyle(VIEW_FRAME_STONE);
-        setHidesWorld(true);
+        viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
+        viewPanel()->setHidesWorld(true);
         view()->addChild(&_movie, {0, 0});
         view()->addChild(&_viewButton, {0, 0});
     } else {

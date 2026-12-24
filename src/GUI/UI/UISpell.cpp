@@ -1,7 +1,6 @@
 #include "UISpell.h"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <iterator>
 #include <span>
@@ -24,12 +23,8 @@
 
 #include "Io/Mouse.h"
 
-#include "Utility/String/Format.h"
-
-#include "GUI/Widgets/Gui.h"
-
-#include "UIStatusBar.h"
-#include "Engine/Graphics/Viewport.h"
+#include "GUI/UI/GameScreen/CharacterSlot.h"
+#include "GUI/UI/UIStatusBar.h"
 
 static void pickActor() {
     Pid pid = engine->PickMouseForTargeting().pid;
@@ -65,16 +60,9 @@ static void pickTelekinesisTarget() {
     }
 }
 
-static bool pickCharacter(int index) {
-    if (IsEnchantingInProgress) {
-        // Change character while enchanting is active
-        // TODO(Nik-RE-dev): need separate handler
-        pParty->setActiveCharacterIndex(index);
-    } else {
-        spellTargetPicked(Pid(), index);
-        closeTargetedSpellWindow();
-    }
-    return true;
+static void pickCharacter(int index) {
+    spellTargetPicked(Pid(), index);
+    closeTargetedSpellWindow();
 }
 
 static void pickHireling(int slot) {
@@ -88,8 +76,8 @@ static void pickHireling(int slot) {
     closeTargetedSpellWindow();
 }
 
-TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters, HirelingInput hirelings)
-    : GameScreenOverlay(windowType, characters, hirelings), _spellInfo(spellInfo) {
+TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo) :
+    GameScreenOverlay(windowType), _spellInfo(spellInfo) {
     assert(spellInfo);
 
     gameTimer->setPaused(true);
@@ -109,42 +97,47 @@ void TargetedSpellUI::escape() {
     closeTargetedSpellWindow();
 }
 
-TargetedSpellUI_Hirelings::TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_INACTIVE, HIRELINGS_ACTIVE) {}
+GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
+    gameScreen()->bandSlot()->setModal(band(), true);
 
-bool TargetedSpellUI_Hirelings::hirelingClicked(int slot) {
-    pickHireling(slot);
-    return true;
+    SpellCastFlags flags = spellInfo->flags;
+    if (flags & (ON_CAST_TargetedActor | ON_CAST_TargetedActorOrCharacter))
+        targetView(&pickActor);
+    if (flags & ON_CAST_TargetedTelekinesis)
+        targetView(&pickTelekinesisTarget);
+    if (flags & (ON_CAST_TargetedCharacter | ON_CAST_TargetedActorOrCharacter))
+        targetCharacters();
+    if (flags & ON_CAST_TargetedHireling)
+        targetHirelings();
 }
 
-TargetedSpellUI_Character::TargetedSpellUI_Character(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_ACTIVE) {}
+GUIWindow_SpellTarget::~GUIWindow_SpellTarget() = default;
 
-bool TargetedSpellUI_Character::characterClicked(int index) {
-    return pickCharacter(index);
+void GUIWindow_SpellTarget::prepareLayout(Sizei viewSize, int columnHeight) {
+    TargetedSpellUI::prepareLayout(viewSize, columnHeight);
+    int minimapHeight = gameScreen()->minimapHeight();
+    _info.grid()->setRow(0, {.minSize = minimapHeight, .maxSize = minimapHeight});
 }
 
-TargetedSpellUI_Actor::TargetedSpellUI_Actor(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
-    targetView(&pickActor);
-}
-
-TargetedSpellUI_ActorOrCharacter::TargetedSpellUI_ActorOrCharacter(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_ACTIVE) {
-    targetView(&pickActor);
-}
-
-bool TargetedSpellUI_ActorOrCharacter::characterClicked(int index) {
-    return pickCharacter(index);
-}
-
-TargetedSpellUI_Telekinesis::TargetedSpellUI_Telekinesis(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
-    targetView(&pickTelekinesisTarget);
-}
-
-void TargetedSpellUI::targetView(void (*pickTarget)()) {
+void GUIWindow_SpellTarget::targetView(void (*pickTarget)()) {
     _view.setId("CastSpell_View");
     _view.clicked().connect(this, pickTarget);
     world()->addChild(&_view, 0, 0);
+}
+
+void GUIWindow_SpellTarget::targetCharacters() {
+    for (int i = 0; i < _characters.size(); i++) {
+        _characters[i].clicked().connect(this, [i] { pickCharacter(i); });
+        band()->addChild(&_characters[i], CHARACTER_SLOT_POSITIONS[i] + CHARACTER_PORTRAIT_OFFSET);
+    }
+}
+
+void GUIWindow_SpellTarget::targetHirelings() {
+    _hirelings.applySkin();
+    for (int i = 0; i < 2; i++)
+        _hirelings.portrait(i)->clicked().connect(this, [i] { pickHireling(i); });
+    _infoPanel.setFixedSize({172, 184});
+    _infoPanel.addChild(&_hirelings, HIRELINGS_POSITION);
+    _info.addChild(&_infoPanel, 1, 0);
+    columnPage()->addChild(&_info, 0, 0);
 }

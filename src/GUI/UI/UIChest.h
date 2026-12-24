@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/InventoryView.h"
@@ -26,10 +27,6 @@ class GUIWindow_Chest : public GameScreenOverlay {
 
     virtual void fitView(Sizei viewSize) override;
 
-    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
-        return _chestArt.get();
-    }
-
     int chestId() const {
         return _chestId;
     }
@@ -48,4 +45,5 @@ class GUIWindow_Chest : public GameScreenOverlay {
     InventoryView _inventory;
     Button _exit;
     Shortcut _take{&_items};
+    ScreenHotkeys _screenHotkeys{columnPage()};
 };

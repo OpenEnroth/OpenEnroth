@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
@@ -29,4 +30,5 @@ class GUIWindow_QuickReference : public GameScreenOverlay {
     Label _reputation;
     Label _fame;
     Button _exit;
+    ScreenHotkeys _screenHotkeys{columnPage()};
 };

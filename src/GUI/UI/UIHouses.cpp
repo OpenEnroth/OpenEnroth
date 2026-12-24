@@ -842,7 +842,7 @@ void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) 
     line.setText(std::string(text));
     line.setColor(color);
     line.setVisible(true);
-    columnBody()->moveChild(&line, {16, y});
+    column()->body()->moveChild(&line, {16, y});
 }
 
 void GUIWindow_House::askAmount() {
@@ -861,7 +861,7 @@ void GUIWindow_House::showColumnMessage(std::string_view text, Color color, Colu
     _message.setColor(color);
     _message.setFixedHeight(height);
     _message.setVisible(true);
-    columnBody()->moveChild(&_message, {16, top});
+    column()->body()->moveChild(&_message, {16, top});
 }
 
 void GUIWindow_House::showSpokenText(std::string_view text) {
@@ -980,7 +980,7 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
     }
 }
 
-GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOUSE_INTERIOR, CHARACTERS_ACTIVE), _houseId(houseId) {
+GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOUSE_INTERIOR), _houseId(houseId) {
     gameTimer->setPaused(true);  // pause timer so not attacked
 
     current_screen_type = SCREEN_HOUSE;
@@ -988,8 +988,8 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
     view()->setFixedSize(VIEW_OPENING_SIZE);
-    setViewFrameStyle(VIEW_FRAME_STONE);
-    setHidesWorld(true);
+    viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
+    viewPanel()->setHidesWorld(true);
     view()->addChild(&_movie, {0, 0});
     _viewButton.clicked().connect(this, [this] {
         if (isTransitionPicked()) {
@@ -1005,36 +1005,36 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     view()->addChild(&_scene, {0, 0});
     view()->addChild(&_panel, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
 
-    showColumnTablet();
+    column()->showTablet();
 
     GUIFont *create = assets->pFontCreate.get();
     _title.setFont(create);
     _title.setColor(colorTable.White);
     _title.setFixedWidth(132);
     _title.setFixedHeight(2 * create->GetHeight());
-    columnTop()->addChild(&_title, {22, 4});
+    column()->top()->addChild(&_title, {22, 4});
 
     for (int i = 0; i < _portraits.size(); ++i) {
         Button *button = _portraits[i].button();
         button->setId(fmt::format("House_Npc{}", i));
         button->clicked().connect(this, [i] { pickHouseSpeaker(i); });
-        columnBody()->addChild(&_portraits[i], {0, 0});
+        column()->body()->addChild(&_portraits[i], {0, 0});
         _portraitNames[i].setFont(create);
         _portraitNames[i].setColor(colorTable.EasternBlue);
         _portraitNames[i].setFixedWidth(146);
-        columnBody()->addChild(&_portraitNames[i], {16, 0});
+        column()->body()->addChild(&_portraitNames[i], {16, 0});
     }
     _speaker.button()->setEnabled(false);
-    columnTop()->addChild(&_speaker, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    column()->top()->addChild(&_speaker, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
     _speakerName.setFont(create);
     _speakerName.setColor(colorTable.EasternBlue);
     _speakerName.setFixedWidth(146);
-    columnTop()->addChild(&_speakerName, {16, SIDE_TEXT_BOX_POS_Y});
+    column()->top()->addChild(&_speakerName, {16, SIDE_TEXT_BOX_POS_Y});
 
     for (Label &line : _lines) {
         line.setFont(assets->pFontArrus.get());
         line.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-        columnBody()->addChild(&line, {16, 0});
+        column()->body()->addChild(&line, {16, 0});
     }
     _amount.setId("House_Amount");
     _amount.setFont(assets->pFontArrus.get());
@@ -1049,9 +1049,9 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         goBack();
     });
     _amount.cancelled().connect(this, &GUIWindow_House::goBack);
-    columnBody()->addChild(&_amount, {16, 186});
+    column()->body()->addChild(&_amount, {16, 186});
     _message.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-    columnBody()->addChild(&_message, {16, 0});
+    column()->body()->addChild(&_message, {16, 0});
     for (Label *label : std::initializer_list<Label *>{&_title, &_speakerName, &_message, &_lines[0], &_lines[1], &_lines[2],
                                                        &_portraitNames[0], &_portraitNames[1], &_portraitNames[2], &_portraitNames[3],
                                                        &_portraitNames[4], &_portraitNames[5]}) {
@@ -1063,10 +1063,11 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     _exit.clicked().connect(this, &GUIWindow_House::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
-    columnBottom()->addChild(&_exit, {3, 93});
+    column()->bottom()->addChild(&_exit, {3, 93});
 }
 
 void GUIWindow_House::updateWidgets() {
+    viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
     updateTopics();
     hideFrameContent();
     bool transition = isTransitionPicked();
@@ -1088,7 +1089,7 @@ void GUIWindow_House::updateWidgets() {
         _portraits[i].setPortrait(houseNpcs[i].icon);
         _portraits[i].button()->setHint(houseNpcs[i].label);
         Pointi pos = {pNPCPortraits_x[houseNpcs.size() - 1][i], pNPCPortraits_y[houseNpcs.size() - 1][i]};
-        columnBody()->moveChild(&_portraits[i], pos - Pointi(468 + 4, 4));
+        column()->body()->moveChild(&_portraits[i], pos - Pointi(468 + 4, 4));
     }
     _speaker.setVisible(!choosing);
 
@@ -1116,7 +1117,7 @@ void GUIWindow_House::updateWidgets() {
                 break;
             }
             _portraitNames[i].setVisible(true);
-            columnBody()->moveChild(&_portraitNames[i], {16, yPos});
+            column()->body()->moveChild(&_portraitNames[i], {16, yPos});
         }
         return;
     }
@@ -1158,7 +1159,7 @@ void GUIWindow_House::close() {
 
 GUIWindow_HouseDialogue::GUIWindow_HouseDialogue(GUIWindow_House *house) :
     GUIWindow(WINDOW_DIALOGUE) {
-    house->columnBody()->addChild(&_options, {0, 0});
+    house->column()->body()->addChild(&_options, {0, 0});
     _options.setFollowMode(LIST_FOLLOWS_MOUSE);
 }
 
@@ -1204,13 +1205,13 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(GUIWindow_House *house, std
     _yes.setHint(std::string(hint));
     _yes.setFixedSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    house->columnBottom()->addChild(&_no, {88, 93}); // Before Yes, so that a key for both says no.
-    house->columnBottom()->addChild(&_yes, {8, 93});
+    house->column()->bottom()->addChild(&_no, {88, 93}); // Before Yes, so that a key for both says no.
+    house->column()->bottom()->addChild(&_yes, {8, 93});
 
     _portrait.clicked().connect(this, [] { confirmHouseTransition(); });
     _portrait.setHint(std::string(hint));
     _portrait.setFixedSize({63, 73});
-    house->columnTop()->addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});
+    house->column()->top()->addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});
 }
 
 GUIWindow_HouseTransition::~GUIWindow_HouseTransition() = default;

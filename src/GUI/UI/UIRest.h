@@ -28,10 +28,6 @@ class GUIWindow_Rest : public GameScreenOverlay {
      */
     void setBackdrop(std::shared_ptr<GraphicsImage> backdrop);
 
-    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
-        return _backdrop.get();
-    }
-
     /**
      * @offset 0x41FA01
      */
@@ -64,7 +60,6 @@ class GUIWindow_Rest : public GameScreenOverlay {
     void showSky();
 
  private:
-    std::shared_ptr<GraphicsImage> _backdrop;
     Duration _openTime; // Of `animTimer`.
     GuiTimer _frameTimer{page()};
     Picture _sky;

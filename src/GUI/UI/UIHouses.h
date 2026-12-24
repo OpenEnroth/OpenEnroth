@@ -188,9 +188,7 @@ class GUIWindow_HouseTransition : public GUIWindow {
  */
 class GUIWindow_House : public GameScreenOverlay {
  public:
-    using GameScreenOverlay::columnTop; // For the house's conversations, which are in its column.
-    using GameScreenOverlay::columnBody;
-    using GameScreenOverlay::columnBottom;
+    using GameScreenOverlay::column; // For the house's conversations, which are in it.
 
     explicit GUIWindow_House(HouseId houseId);
     virtual ~GUIWindow_House() override;
@@ -208,10 +206,6 @@ class GUIWindow_House : public GameScreenOverlay {
      * Backs the conversation up a level, and from its top, leaves the house.
      */
     void goBack();
-
-    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
-        return _movie.still();
-    }
 
     HouseType buildingType() const {
         return houseTable[houseId()].uType;
@@ -334,7 +328,7 @@ class GUIWindow_House : public GameScreenOverlay {
     /**
      * Shows a line of text centered in the right column's text box for the frame about to be drawn.
      *
-     * @param y                         Top of the text in vanilla's column, see `GameScreenOverlay::columnBody()`.
+     * @param y                         Top of the text in vanilla's column, see `ScreenColumn::body()`.
      * @param text                      The text, which can wrap.
      * @param color                     Color of the text.
      */

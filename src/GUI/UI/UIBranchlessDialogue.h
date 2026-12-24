@@ -10,6 +10,7 @@
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/ComposedPicture.h"
 
 /**
  * Button of a dialogue that a letter, a digit, Space, Return or Escape clicks while it has the focus. It keeps the
@@ -43,6 +44,7 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  private:
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
+    ComposedPicture _emptyStatusBar; // Hides the text of the game screen's.
     AnyKeyButton _closeButton; // Over the whole screen for `EVENT_PressAnyKey`. Otherwise only the keys click it.
 };
 

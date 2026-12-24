@@ -169,22 +169,22 @@ static void endDialogue() {
     current_screen_type = SCREEN_GAME;
 }
 
-GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
+GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverlay(WINDOW_DIALOGUE) {
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_NPC_DIALOGUE;
 
-    showColumnTablet();
+    column()->showTablet();
 
     _portrait.setPortrait(houseNpcs[0].icon);
     _portrait.button()->setEnabled(false);
-    columnTop()->addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    column()->top()->addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
     _name.setFont(assets->pFontArrus.get());
     _name.setColor(ui_game_dialogue_npc_name_color);
     _name.setWordWrap(true);
     _name.setFixedWidth(146);
     _name.setAlignment(LABEL_ALIGN_CENTER);
-    columnTop()->addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
-    columnBody()->addChild(&_options, {0, 0});
+    column()->top()->addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
+    column()->body()->addChild(&_options, {0, 0});
     _options.setFollowMode(LIST_FOLLOWS_MOUSE);
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
 
@@ -192,7 +192,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _exit.clicked().connect(this, &GUIWindow_Dialogue::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
-    columnBottom()->addChild(&_exit, {3, 93});
+    column()->bottom()->addChild(&_exit, {3, 93});
 
     world()->addChild(&_panel, 0, 0);
 

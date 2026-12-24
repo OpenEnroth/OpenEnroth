@@ -128,7 +128,7 @@ static std::string_view idPrefix(WindowType type) {
 }
 
 GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
-    GameMenuPage(type, inGame ? OVERLAY_ON_GAME_SCREEN : OVERLAY_ALONE), _slotList(idPrefix(type)) {
+    GameMenuPage(type, inGame ? GAME_MENU_OVER_GAME : GAME_MENU_ALONE), _slotList(idPrefix(type)) {
     bool save = type == WINDOW_SAVE;
 
     if (inGame) {

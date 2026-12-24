@@ -11,7 +11,6 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/MouseBlock.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -525,31 +524,6 @@ UNIT_TEST(GuiTimer, Timeouts) {
     first.startOnce(Duration());
     second->startOnce(Duration());
     EXPECT_EQ(logAfter(10), "1");
-}
-
-UNIT_TEST(MouseBlock, Counts) {
-    // Widgets should take no mouse while a block is on them, until the last one is gone. Their shortcuts should act.
-    TestGui gui;
-    CanvasPanel band;
-    Button portrait;
-    band.setFixedSize({100, 100});
-    portrait.setFixedSize({20, 20});
-    portrait.setActions({PlatformKey::KEY_DIGIT_1});
-    gui.root()->addChild(&band);
-    band.addChild(&portrait, {0, 0});
-    gui.layoutIfDirty();
-    int clicks = 0;
-    portrait.clicked().connect(&gui, [&] { clicks++; });
-
-    auto book = std::make_unique<MouseBlock>(std::vector<Widget *>{&portrait});
-    auto spell = std::make_unique<MouseBlock>(std::vector<Widget *>{&portrait});
-    EXPECT_EQ(gui.widgetAt({10, 10}), &band);
-    EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_DIGIT_1));
-    EXPECT_EQ(clicks, 1);
-    book.reset();
-    EXPECT_EQ(gui.widgetAt({10, 10}), &band);
-    spell.reset();
-    EXPECT_EQ(gui.widgetAt({10, 10}), &portrait);
 }
 
 UNIT_TEST(Button, Actions) {

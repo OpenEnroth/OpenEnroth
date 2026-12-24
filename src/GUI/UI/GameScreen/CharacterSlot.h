@@ -1,8 +1,21 @@
 #pragma once
 
-#include "GUI/Widgets/HintArea.h"
-#include "GUI/Widgets/OvalButton.h"
+#include <array>
+
 #include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/HintArea.h"
+
+#include "CharacterPortrait.h"
+
+/**
+ * Places of the characters on the band's panel of 468 by 128 art pixels.
+ */
+inline constexpr std::array<Pointi, 4> CHARACTER_SLOT_POSITIONS = {Pointi(23, 28), Pointi(138, 28), Pointi(253, 28), Pointi(368, 28)};
+
+/**
+ * Where a character's portrait is in the character's place.
+ */
+inline constexpr Pointi CHARACTER_PORTRAIT_OFFSET = {6, 3};
 
 /**
  * A character's place on the band: the portrait with its alert and selection frame, the health and mana bars and the
@@ -21,7 +34,7 @@ class CharacterSlot : public CanvasPanel {
 
  private:
     int _index = 0;
-    OvalButton _portrait;
+    CharacterPortrait _portrait;
     HintArea _health;
     HintArea _mana;
 };

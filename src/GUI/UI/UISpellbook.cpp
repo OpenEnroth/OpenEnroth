@@ -125,14 +125,21 @@ static void closeSpellbook() {
     onEscape();
 }
 
-GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK, CHARACTERS_INACTIVE) {
+bool SpellbookPage::keyPressEvent(const PlatformKeyEvent *event) {
+    if (!keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, event->key))
+        return ListPanel::keyPressEvent(event);
+    if (!event->isAutoRepeat)
+        _turned.emit();
+    return true;
+}
+
+GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK) {
     current_screen_type = SCREEN_SPELL_BOOK;
     gameTimer->setPaused(true);
     initializeTextures();
 
-    _nextPage.setActions({INPUT_ACTION_NEXT_CHAR});
-    _nextPage.activated().connect(this, &GUIWindow_Spellbook::cyclePage);
-    setViewFrameStyle(VIEW_FRAME_CHAIN);
+    _page.turned().connect(this, &GUIWindow_Spellbook::cyclePage);
+    viewPanel()->setFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();
     for (MagicSchool school : allMagicSchools()) {

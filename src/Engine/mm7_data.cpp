@@ -335,8 +335,6 @@ IndexedArray<std::array<PortraitId, 5>, SPEECH_FIRST, SPEECH_LAST> portraitVaria
     {SPEECH_110,                 {PORTRAIT_INVALID,        PORTRAIT_INVALID,           PORTRAIT_INVALID,        PORTRAIT_INVALID,      PORTRAIT_INVALID}}, // Not in the original game's table.
 }};
 
-std::array<int16_t, 4> pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing = {{34, 149, 264, 379}};
-
 IndexedArray<int, SKILL_FIRST, SKILL_LAST> skills_max_level = {
     {SKILL_STAFF, 60},        {SKILL_SWORD, 60},      {SKILL_DAGGER, 60},
     {SKILL_AXE, 60},          {SKILL_SPEAR, 60},      {SKILL_BOW, 60},

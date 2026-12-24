@@ -265,9 +265,9 @@ class Widget : public SignalEndpoint {
      * @return                          The widget that takes the mouse at the point: the topmost of the children that
      *                                  does, see `children()`, then this one, see `hitTest()`, or null when nothing
      *                                  there takes the mouse. A widget that isn't live or that the last layout
-     *                                  didn't place doesn't, and one transparent for mouse events or under a
-     *                                  `MouseBlock` doesn't, and neither do the widgets in it. The children take
-     *                                  the mouse only inside `rect()`.
+     *                                  didn't place doesn't, and one transparent for mouse events doesn't, and
+     *                                  neither do the widgets in it. The children take the mouse only inside
+     *                                  `rect()`.
      */
     [[nodiscard]] Widget *widgetAt(Pointi point);
 
@@ -335,7 +335,6 @@ class Widget : public SignalEndpoint {
 
  private:
     friend class Gui;
-    friend class MouseBlock;
     friend class Panel;
     friend class Shortcut;
 
@@ -346,7 +345,6 @@ class Widget : public SignalEndpoint {
     Gui *_gui = nullptr; // Of the root of a tree, null for the other widgets.
     bool _enabled = true;
     bool _transparentForMouseEvents = false;
-    int _mouseBlocks = 0; // Number of `MouseBlock`s on the widget.
     int _layoutNumber = -1; // Of the last layout that placed the widget, see `Gui::layoutIfDirty()`.
     std::string _hint;
     std::function<std::string()> _hintFunction;

@@ -9,6 +9,7 @@
 
 #include "Engine/LocalizationEnums.h"
 
+#include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
@@ -147,4 +148,5 @@ class GUIWindow_Book : public GameScreenOverlay {
     Label _title;
     std::vector<std::unique_ptr<Label>> _entries;
     std::vector<std::unique_ptr<Picture>> _dividers;
+    ScreenHotkeys _screenHotkeys{columnPage()};
 };

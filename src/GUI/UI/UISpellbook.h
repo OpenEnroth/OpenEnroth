@@ -8,11 +8,33 @@
 
 #include "Engine/Spells/SpellEnums.h"
 
+#include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
-#include "GUI/Widgets/Shortcut.h"
+
+#include "Library/Signals/Signal.h"
+
+/**
+ * List of the spells on a page of the spellbook. While it has the focus, the key that makes the next character active on
+ * other screens is for turning the page.
+ */
+class SpellbookPage : public ListPanel {
+ public:
+    /**
+     * @return                          Signal for a press of that key.
+     */
+    [[nodiscard]] SignalView<> turned() {
+        return _turned.view();
+    }
+
+ protected:
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
+
+ private:
+    Signal<> _turned{this};
+};
 
 /**
  * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
@@ -93,10 +115,10 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
  private:
     SpellId _selectedSpell = SPELL_NONE;
-    ListPanel _page; // With an item for each of `_spells`.
+    SpellbookPage _page; // With an item for each of `_spells`.
     std::vector<std::pair<SpellId, std::unique_ptr<ListItemButton>>> _spells; // Of the open page, on `_page`.
-    Shortcut _nextPage{&_page};
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;
     Button _close;
+    ScreenHotkeys _screenHotkeys{columnPage()};
 };

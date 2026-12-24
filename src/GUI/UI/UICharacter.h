@@ -10,6 +10,7 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/GameScreen/ScreenHotkeys.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/UI/InventoryGrid.h"
@@ -191,6 +192,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     InventoryGrid _inventory;
     Paperdoll _paperdoll;
     Button _detail;
+    ScreenHotkeys _screenHotkeys{columnPage()};
 };
 
 /**
@@ -206,9 +208,7 @@ GUIWindow_CharacterRecord *characterRecord();
 void setCharacterScreenPage(WindowType page);
 
 /**
- * Opens the active character's inventory, for the inventory key, from the game screen or in place of a book, the
- * spellbook, the quick reference, the rest screen or a chest. Does nothing on another screen or without an active
- * character.
+ * Opens the active character's inventory. Does nothing without an active character.
  */
 void openInventory();
 

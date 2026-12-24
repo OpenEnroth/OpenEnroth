@@ -31,17 +31,23 @@ void buttonbox(int x, int y, std::string_view text, int col);
  */
 void showGameMenu();
 
+enum class GameMenuPlace {
+    GAME_MENU_OVER_GAME, // In the middle of the 3D view.
+    GAME_MENU_ALONE, // Instead of the game screen, for the main menu.
+};
+using enum GameMenuPlace;
+
 /**
- * The Esc menu or one of its pages, or the main menu's load menu. It's modal, so the game screen's shortcuts don't act
- * under it, and the game waits while it's open, see `Game::gameLoop()`.
+ * The Esc menu or one of its pages, or the main menu's load menu. It's modal over the whole game screen, so nothing of
+ * that acts under it, and the game waits while it's open, see `Game::gameLoop()`.
  */
-class GameMenuPage : public GameScreenOverlay {
+class GameMenuPage : public GUIWindow {
  public:
     /**
      * @param type                      Type of the window.
-     * @param place                     Over the game screen, or alone for the main menu's load menu.
+     * @param place                     Where the page shows.
      */
-    explicit GameMenuPage(WindowType type, OverlayPlace place = OVERLAY_ON_GAME_SCREEN);
+    explicit GameMenuPage(WindowType type, GameMenuPlace place = GAME_MENU_OVER_GAME);
     virtual ~GameMenuPage() override;
 
     /**
@@ -64,7 +70,17 @@ class GameMenuPage : public GameScreenOverlay {
         return _quickLoadRequested.view();
     }
 
+ protected:
+    /**
+     * @return                          Panel of the page in the middle of the 3D view, see `ViewPanel::center()`, for a
+     *                                  page over the game.
+     */
+    [[nodiscard]] CanvasPanel *view() {
+        return _viewPanel.center();
+    }
+
  private:
+    ViewPanel _viewPanel;
     Shortcut _quickLoad{page()};
     Signal<> _quickLoadRequested{this};
 };

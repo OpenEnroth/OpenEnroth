@@ -93,7 +93,7 @@ bool Widget::isHovered() const {
 }
 
 Widget *Widget::widgetAt(Pointi point) {
-    if (!isPlaced() || !gui()->isLive(this) || _transparentForMouseEvents || _mouseBlocks > 0)
+    if (!isPlaced() || !gui()->isLive(this) || _transparentForMouseEvents)
         return nullptr;
     if (rect().contains(point))
         for (Widget *child : std::views::reverse(children()))

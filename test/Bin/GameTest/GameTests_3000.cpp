@@ -5348,7 +5348,7 @@ GAME_TEST(Prs, Pr3087gw) {
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto worldTape = tapes.custom([&] { return restScreen() && gameScreen()->isWorldShown(); });
-        auto backdropTape = tapes.custom([&] { return restScreen() && restScreen()->viewBackdrop(); });
+        auto backdropTape = tapes.custom([&] { return restScreen() && restScreen()->viewPanel()->backdrop(); });
         game.startNewGame();
         engine->config->debug.NoVideo.setValue(!video);
         game.resizeWindow(1920, 1080);
@@ -5603,6 +5603,114 @@ GAME_TEST(Prs, Pr3087hh) {
     EXPECT_EQ(scaleTape, tape(2.0f, 0.78125f, 0.5f)); // 500 / 640 and 320 / 640.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME,
                                SCREEN_QUICK_REFERENCE, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087hi) {
+    // A click on a character's portrait should make the character active while a book is open.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
+    game.pressGuiButton("Game_Character2");
+    game.tick();
+
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS));
+}
+
+GAME_TEST(Prs, Pr3087hj) {
+    // The map book's key should open the book in place of the character screen, the spellbook, the quick reference and a
+    // chest. On the rest screen, where that key is for a wait, the quest book's key should do nothing.
+    for (ScreenType screen : {SCREEN_CHARACTERS, SCREEN_SPELL_BOOK, SCREEN_QUICK_REFERENCE, SCREEN_CHEST, SCREEN_REST}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu && current_screen_type == SCREEN_BOOKS ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+        game.startNewGame();
+        if (screen == SCREEN_CHEST) {
+            pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+            game.tick();
+        }
+        test.startTaping();
+        game.tick();
+        if (screen == SCREEN_CHARACTERS) {
+            game.pressAndReleaseKey(PlatformKey::KEY_I);
+        } else if (screen == SCREEN_SPELL_BOOK) {
+            game.pressAndReleaseKey(PlatformKey::KEY_C);
+        } else if (screen == SCREEN_QUICK_REFERENCE) {
+            game.pressAndReleaseKey(PlatformKey::KEY_Z);
+        } else if (screen == SCREEN_CHEST) {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_R);
+        }
+        game.tick();
+        game.pressAndReleaseKey(screen == SCREEN_REST ? PlatformKey::KEY_Q : PlatformKey::KEY_M);
+        game.tick();
+
+        if (screen == SCREEN_REST) {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_REST));
+            EXPECT_EQ(bookTape, tape(WINDOW_NULL));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, screen, SCREEN_BOOKS));
+            EXPECT_EQ(bookTape, tape(WINDOW_NULL, WINDOW_MAPS_BOOK));
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087hk) {
+    // While a spell waits for a monster as its target, the portraits, the right column and their keys should do nothing.
+    // Escape should cancel the spell, and they should act again.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    auto zoomTape = tapes.custom([] { return viewparams->uMinimapZoom; });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.castSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.tick(); // The spell starts to wait.
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    for (Pointi point : {Pointi(178, 415), Pointi(499, 370), Pointi(525, 142)}) { // A portrait, a tome and the zoom button.
+        game.pressAndReleaseButton(BUTTON_LEFT, point);
+        game.tick();
+    }
+    EXPECT_EQ(activeTape, tape(0));
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME));
+    EXPECT_EQ(zoomTape.size(), 1);
+    EXPECT_EQ(statusTape.back(), "Select Target");
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("Game_ZoomIn");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(zoomTape.size(), 2);
+    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+}
+
+GAME_TEST(Prs, Pr3087hl) {
+    // The mouse wheel should scroll the hirelings while Dark Sacrifice waits for one of them.
+    auto scrollTape = tapes.custom([] { return pParty->hirelingScrollPosition; });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    hireTwoHirelings();
+    test.startTaping();
+    game.castSpell(0, SPELL_DARK_SACRIFICE);
+    game.tick(); // The spell starts to wait.
+    game.hoverGuiButton("Game_Hireling1");
+    game.turnWheel(-1);
+    game.tick();
+    game.turnWheel(1);
+    game.tick();
+
+    EXPECT_EQ(scrollTape, tape(0, 1, 0));
 }
 
 GAME_TEST(Issues, Issue3130) {

@@ -18,6 +18,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/FrameArt.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardActionMapping.h"
@@ -50,7 +51,7 @@ bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
 }
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
-    : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _continuation(continuation) {
+    : GameScreenOverlay(WINDOW_GREETING_NPC), _continuation(continuation) {
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
@@ -66,7 +67,15 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
         world()->addChild(&_closeButton, 0, 0);
     }
     _closeButton.setFocus();
-    setShowsStatusText(false);
+
+    _emptyStatusBar.setComposer([](Sizei size) {
+        RgbaImage art = RgbaImage::copy(game_ui_bottomframe->rgba());
+        blendImage(&art, game_ui_statusbar->rgba(), {0, 0});
+        return cropImage(art, Recti({10, 0}, size));
+    });
+    _emptyStatusBar.setTransparentForMouseEvents(true);
+    _emptyStatusBar.setFixedSize({448, 23});
+    band()->addChild(&_emptyStatusBar, {10, 0});
 
     // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a `LineEdit` in the status bar after the
     //                   question, which passes the answer on to the event before the dialogue closes.

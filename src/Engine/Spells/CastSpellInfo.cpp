@@ -3084,40 +3084,15 @@ void pushSpellOrRangedAttack(SpellId spell,
 
     // TODO: if no more place for spells in queue then spell is just ignored?
     //       Need assert?
-    if (result != -1 && pGUIWindow_CastTargetedSpell == nullptr) {
-        if (flags & ON_CAST_TargetedCharacter) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Character>(&pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
-        if (flags & ON_CAST_TargetedActor) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Actor>(&pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
-        if (flags & ON_CAST_TargetedTelekinesis) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Telekinesis>(&pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
+    if (result != -1 && pGUIWindow_CastTargetedSpell == nullptr && (flags & ON_CAST_CastingInProgress)) {
         if (flags & ON_CAST_TargetedEnchantment) {
             pGUIWindow_CastTargetedSpell = pCastSpellInfo[result].GetCastSpellInInventoryWindow();
             IsEnchantingInProgress = true;
             enchantingActiveCharacter = pParty->activeCharacterIndex();
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
+        } else {
+            pGUIWindow_CastTargetedSpell = std::make_unique<GUIWindow_SpellTarget>(&pCastSpellInfo[result]);
         }
-        if (flags & ON_CAST_TargetedActorOrCharacter) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_ActorOrCharacter>(&pCastSpellInfo[result]);
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
-        if (flags & ON_CAST_TargetedHireling) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Hirelings>(&pCastSpellInfo[result]);
-            // Next line was added to do something with picked item on Sacrifice cast
-            pParty->placeHeldItemInInventoryOrDrop();
-            return;
-        }
+        pParty->placeHeldItemInInventoryOrDrop();
     }
 }
 

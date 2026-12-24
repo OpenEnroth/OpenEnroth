@@ -6,7 +6,7 @@
 #include "Library/Geometry/Size.h"
 
 /**
- * Border around a window's panel in the middle of the 3D view, see `GameScreenOverlay::setViewFrameStyle()`.
+ * Border around a window's panel in the middle of the 3D view, see `ViewPanel::setFrameStyle()`.
  */
 enum class ViewFrameStyle {
     VIEW_FRAME_NONE,

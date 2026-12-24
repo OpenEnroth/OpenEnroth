@@ -1,30 +1,40 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_GAMESCREEN_SOURCES
+        CharacterPortrait.cpp
         CharacterSlot.cpp
         FoodAndGoldCounters.cpp
         GameViewport.cpp
         HirelingButton.cpp
+        HirelingsRow.cpp
         HudPanel.cpp
         MinimapCompass.cpp
         MinimapIcons.cpp
         MinimapView.cpp
         PartyBuffIcons.cpp
+        ScreenColumn.cpp
+        ScreenHotkeys.cpp
         ViewFrame.cpp
+        ViewPanel.cpp
         ViewportIcons.cpp
         WorldHotkeys.cpp)
 
 set(GUI_UI_GAMESCREEN_HEADERS
+        CharacterPortrait.h
         CharacterSlot.h
         FoodAndGoldCounters.h
         GameViewport.h
         HirelingButton.h
+        HirelingsRow.h
         HudPanel.h
         MinimapCompass.h
         MinimapIcons.h
         MinimapView.h
         PartyBuffIcons.h
+        ScreenColumn.h
+        ScreenHotkeys.h
         ViewFrame.h
+        ViewPanel.h
         ViewportIcons.h
         WorldHotkeys.h)
 

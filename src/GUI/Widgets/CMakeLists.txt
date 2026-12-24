@@ -14,7 +14,6 @@ set(GUI_WIDGETS_SOURCES
         LineEdit.cpp
         ListItemButton.cpp
         ListPanel.cpp
-        MouseBlock.cpp
         OvalButton.cpp
         Panel.cpp
         Picture.cpp
@@ -22,7 +21,6 @@ set(GUI_WIDGETS_SOURCES
         Shortcut.cpp
         Slider.cpp
         StackPanel.cpp
-        SwitchPanel.cpp
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
@@ -42,7 +40,6 @@ set(GUI_WIDGETS_HEADERS
         LineEdit.h
         ListItemButton.h
         ListPanel.h
-        MouseBlock.h
         OvalButton.h
         Panel.h
         Picture.h
@@ -50,7 +47,6 @@ set(GUI_WIDGETS_HEADERS
         Shortcut.h
         Slider.h
         StackPanel.h
-        SwitchPanel.h
         WheelNotches.h
         Widget.h)
 

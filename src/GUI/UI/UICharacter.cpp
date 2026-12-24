@@ -214,7 +214,7 @@ static void setUpLabel(Label *label, GUIFont *font, LabelAlignment alignment, Si
 }
 
 GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page) :
-    GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE), _screen(screen) {
+    GameScreenOverlay(WINDOW_CHARACTER_RECORD), _screen(screen) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
     current_screen_type = screen;
@@ -271,13 +271,11 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     _around.clicked().connect(this, inventoryClicked);
     _inventory.clicked().connect(this, inventoryClicked);
 
-    CanvasPanel *dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
-    _paperdoll.addTo(dollWindow, columnTop(), "CharacterScreen_Paperdoll");
+    _paperdoll.addTo(column()->window(), column()->top(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
     _detail.clicked().connect(this, &GUIWindow_CharacterRecord::toggleRingView);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
-    columnBottom();
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
     setPage(page.value_or(reopenPage));
@@ -426,11 +424,11 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
     if (_paperdoll.isRingViewShown()) {
         _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
         _detail.setFixedSize(ui_exit_cancel_button_background->size());
-        columnBottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
+        column()->bottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
     } else {
         _detail.setImage(nullptr);
         _detail.setFixedSize({30, 30});
-        columnTop()->addChild(&_detail, {132, 300});
+        column()->top()->addChild(&_detail, {132, 300});
     }
 }
 

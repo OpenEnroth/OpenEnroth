@@ -149,7 +149,7 @@ static void closeRest() {
     onEscape();
 }
 
-GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INACTIVE) {
+GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST) {
     prepareToLoadRestUI();
     calculateRequiredFood();
     current_screen_type = SCREEN_REST;
@@ -246,8 +246,8 @@ GUIWindow_Rest::~GUIWindow_Rest() {
 }
 
 void GUIWindow_Rest::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
-    setHidesWorld(true);
-    _backdrop = std::move(backdrop);
+    viewPanel()->setHidesWorld(true);
+    viewPanel()->setBackdrop(std::move(backdrop));
 }
 
 void GUIWindow_Rest::updateWidgets() {

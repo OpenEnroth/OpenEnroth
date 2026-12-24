@@ -44,7 +44,6 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIQuickReference.h"
 #include "GUI/UI/UIRest.h"
-#include "GUI/UI/UISpell.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/FrameArt.h"
@@ -57,38 +56,16 @@
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
-#include "Utility/IndexedArray.h"
-
 static constexpr int MINIMAP_HEIGHT = 130; // Of the minimap's panel in vanilla's column, without extra courses of stones.
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
-static constexpr Color VIEW_DIMMING(0, 0, 0, 166); // Darkens what the 3D view shows behind a window.
-static constexpr float VIEW_BLUR = 10.0f; // Sigma of the blur of what the 3D view shows behind a window.
-static constexpr Marginsi VIEW_MARGINS = {8, 8, 172, 128}; // The strips, the right column and the band around the 3D view.
 
-static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> columnTabletNames = {
-    {PartyAlignment_Good, "evt02-b"},
-    {PartyAlignment_Neutral, "evt02"},
-    {PartyAlignment_Evil, "evt02-c"}
-};
+Sizei viewSizeIn(Sizei size) {
+    return Sizei(size.w - VIEW_MARGINS.left - VIEW_MARGINS.right, size.h - VIEW_MARGINS.top - VIEW_MARGINS.bottom);
+}
 
 static int floorDiv(int a, int b) {
     return a / b - (a % b != 0 && (a < 0) != (b < 0));
-}
-
-/**
- * @param size                          Size of an image.
- * @param aspect                        Size with the aspect ratio wanted.
- * @return                              Largest part of the image in its middle with that aspect ratio.
- */
-static Recti centeredCrop(Sizei size, Sizei aspect) {
-    Sizei crop = size;
-    if (size.w * aspect.h > size.h * aspect.w) {
-        crop.w = size.h * aspect.w / aspect.h;
-    } else {
-        crop.h = size.w * aspect.h / aspect.w;
-    }
-    return Recti(Pointi((size.w - crop.w) / 2, (size.h - crop.h) / 2), crop);
 }
 
 /**
@@ -115,30 +92,6 @@ static RgbaImage growMinimapArea(RgbaImageView image, int courses) {
         int rest = 148 - part.course - COURSE_HEIGHT;
         pasteImage(&result, cropImage(image, {part.x0, part.course + COURSE_HEIGHT, w, rest}), {part.x0, y});
     }
-    return result;
-}
-
-/**
- * @param height                        Height of the gap.
- * @return                              Flagstones of the right column's frame, grown to fill a gap in the column.
- */
-static RgbaImage flagstones(int height) {
-    return growHeight(cropImage(game_ui_right_panel_frame->rgba(), {0, 418, 172, 60}), height, 8);
-}
-
-/**
- * @param size                          Size of the right column above its bottom panel.
- * @param tablet                        Whether the frame's window fills it, for a dialogue tablet. Otherwise flagstones
- *                                      fill what vanilla's column doesn't have.
- * @return                              The paperdoll's frame for the column, with a transparent window.
- */
-static RgbaImage composeColumnFrame(Sizei size, bool tablet) {
-    RgbaImage frame = cropImage(game_ui_right_panel_frame->rgba(), {0, 0, 172, 352});
-    if (tablet || size.h <= frame.height())
-        return growHeight(frame, size.h, 16);
-    RgbaImage result = RgbaImage::solid(Color(), size);
-    pasteImage(&result, frame, {0, 0});
-    pasteImage(&result, flagstones(size.h - frame.height()), {0, frame.height()});
     return result;
 }
 
@@ -191,18 +144,9 @@ static void setMinimapZoom(int zoom) {
     viewparams->uMinimapZoom = zoom;
 }
 
-static bool isWindowSwitchable() {
-    if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
-        || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
-        return false;
-    }
-    return true;
-}
-
 /**
  * Makes way for the screen of a button that opens a screen, or closes it when it's open. Otherwise it closes the screen
- * shown and clears the status bar, unless the screen shown is a conversation, a house, or a question to enter, leave or
- * travel.
+ * shown, if any, and clears the status bar.
  *
  * @param open                          Whether the button's screen is open, as the current menu.
  * @return                              Whether the button opens its screen now.
@@ -212,8 +156,6 @@ static bool makeWayForScreen(bool open) {
         pGUIWindow_CurrentMenu->escape();
         return false;
     }
-    if (!isWindowSwitchable())
-        return false;
     back_to_game();
     onEscape();
     engine->_statusBar->clearAll();
@@ -223,9 +165,8 @@ static bool makeWayForScreen(bool open) {
 static void startHirelingDialogue(int slot) {
     assert(slot == 0 || slot == 1);
 
-    if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId) || current_screen_type != SCREEN_GAME)
+    if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))
         return;
-
 
     FlatHirelings buf;
     buf.Prepare();
@@ -239,20 +180,22 @@ static void startHirelingDialogue(int slot) {
     }
 }
 
-template<class Book>
-static std::unique_ptr<GUIWindow> makeBook() {
-    return std::make_unique<Book>();
-}
-
-/**
- * Opens a book of the bookshelf, or closes it when it's open.
- *
- * @param book                          Type of the book's window.
- * @param makeWindow                    Makes the book's window.
- */
-static void toggleBook(WindowType book, std::unique_ptr<GUIWindow> (*makeWindow)()) {
-    if (makeWayForScreen(current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == book))
-        pGUIWindow_CurrentMenu = makeWindow();
+static std::unique_ptr<GUIWindow> makeBook(WindowType book) {
+    switch (book) {
+      case WINDOW_QUEST_BOOK:
+        return std::make_unique<GUIWindow_QuestBook>();
+      case WINDOW_AUTONOTES_BOOK:
+        return std::make_unique<GUIWindow_AutonotesBook>();
+      case WINDOW_MAPS_BOOK:
+        return std::make_unique<GUIWindow_MapBook>();
+      case WINDOW_CALENDAR_BOOK:
+        return std::make_unique<GUIWindow_CalendarBook>();
+      case WINDOW_JOURNAL_BOOK:
+        return std::make_unique<GUIWindow_JournalBook>();
+      default:
+        assert(false);
+        return nullptr;
+    }
 }
 
 static void cycleActiveCharacter() {
@@ -304,25 +247,15 @@ GameScreen::GameScreen() :
     _info.addChild(&_buffIcons, {0, 0});
     setUpButton(&_zoomIn, "Game_ZoomIn", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_IN));
     setUpButton(&_zoomOut, "Game_ZoomOut", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_OUT));
-    setUpButton(&_npcLeft, "Game_HirelingsLeft", INPUT_ACTION_INVALID, "");
-    setUpButton(&_npcRight, "Game_HirelingsRight", INPUT_ACTION_INVALID, "");
     _zoomIn.clicked().connect(this, &GameScreen::zoomIn);
     _zoomOut.clicked().connect(this, &GameScreen::zoomOut);
-    _npcLeft.clicked().connect(this, &GameScreen::scrollHirelingsLeft);
-    _npcRight.clicked().connect(this, &GameScreen::scrollHirelingsRight);
-    for (int i = 0; i < _hirelings.size(); i++) {
-        _hirelings[i].clicked().connect(this, [this, i] { hirelingClicked(i); });
-    }
+    for (int i = 0; i < 2; i++)
+        _hirelings.portrait(i)->clicked().connect(this, [i] { startHirelingDialogue(i); });
     _zoomRow.setFixedSize({172, 19});
     _zoomRow.addChild(&_zoomIn, {51, 6});
     _zoomRow.addChild(&_zoomOut, {106, 6});
     _info.addChild(&_zoomRow, {0, 0});
-    _hirelingsRow.setFixedSize({172, 75}); // The portraits take the mouse a row below them, as buttons do.
-    _hirelingsRow.addChild(&_hirelings[0], {23, 0});
-    _hirelingsRow.addChild(&_hirelings[1], {93, 0});
-    _hirelingsRow.addChild(&_npcLeft, {1, 29});
-    _hirelingsRow.addChild(&_npcRight, {158, 29});
-    _info.addChild(&_hirelingsRow, {0, 19});
+    _info.addChild(&_hirelings, HIRELINGS_POSITION);
 
     // Food and gold, the bookshelf and the four buttons.
     _lower.addChild(&_counters, {0, 8});
@@ -336,21 +269,20 @@ GameScreen::GameScreen() :
         Pointi imageOffset; // Of the tome pulled out.
         const bool *flashes;
         WindowType book;
-        std::unique_ptr<GUIWindow> (*makeWindow)();
         InputAction action;
         LstrId hint;
     };
     std::array<TomeSpec, 5> tomes = {{
-        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, WINDOW_QUEST_BOOK, &makeBook<GUIWindow_QuestBook>, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
-        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, WINDOW_AUTONOTES_BOOK, &makeBook<GUIWindow_AutonotesBook>, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
-        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, nullptr, WINDOW_MAPS_BOOK, &makeBook<GUIWindow_MapBook>, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
-        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {0, 1}, nullptr, WINDOW_CALENDAR_BOOK, &makeBook<GUIWindow_CalendarBook>, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
-        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, WINDOW_JOURNAL_BOOK, &makeBook<GUIWindow_JournalBook>, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
+        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, WINDOW_QUEST_BOOK, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
+        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, WINDOW_AUTONOTES_BOOK, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
+        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, nullptr, WINDOW_MAPS_BOOK, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
+        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {0, 1}, nullptr, WINDOW_CALENDAR_BOOK, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
+        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, WINDOW_JOURNAL_BOOK, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
         Tome &tome = _tomes[i];
         setUpButton(&tome.button, tomes[i].id, tomes[i].action, localization->str(tomes[i].hint));
-        tome.button.clicked().connect(this, [book = tomes[i].book, makeWindow = tomes[i].makeWindow] { toggleBook(book, makeWindow); });
+        tome.button.clicked().connect(this, [this, book = tomes[i].book] { toggleBook(book); });
         tome.button.setFixedSize(tomes[i].image->size());
         if (tomes[i].flashes != nullptr)
             tome.button.setCheckedImage(tomes[i].image, tomes[i].imageOffset);
@@ -376,7 +308,7 @@ GameScreen::GameScreen() :
     _lower.addChild(&_quickReference, {92, 136});
     _lower.addChild(&_gameSettings, {134, 136});
 
-    for (Button *button : {&_zoomIn, &_zoomOut, &_npcLeft, &_npcRight, &_castSpell, &_rest, &_quickReference, &_gameSettings})
+    for (Button *button : {&_zoomIn, &_zoomOut, &_castSpell, &_rest, &_quickReference, &_gameSettings})
         button->setShowsPress(false); // Their handlers show them pressed when they act.
 
     // The status bar text and the four characters.
@@ -384,7 +316,7 @@ GameScreen::GameScreen() :
     _status.setFixedWidth(450);
     _bandPanel.addChild(&_status, {11, 5});
     for (int i = 0; i < _characters.size(); i++) {
-        _bandPanel.addChild(&_characters[i], {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 11, 28});
+        _bandPanel.addChild(&_characters[i], CHARACTER_SLOT_POSITIONS[i]);
         _characters[i].portrait()->clicked().connect(this, [i] {
             GameUI_OnPlayerPortraitLeftClick(i);
         });
@@ -406,20 +338,20 @@ GameScreen::GameScreen() :
     _nextCharacter.setRepeat(true);
     _nextCharacter.activated().connect(this, &cycleActiveCharacter);
 
+    _bandSlot.addChild(&_bandPanel);
     _bandGrid.addChild(&_band, 0, 0, 1, 3);
-    _bandGrid.addChild(&_bandPanel, 0, 1);
+    _bandGrid.addChild(&_bandSlot, 0, 1);
     _bandGrid.grid()->setColumn(2, {.stretch = 1});
 
     // The minimap at the top, the bookshelf at the bottom, flagstones between the info panel and the bookshelf. The
     // minimap's frame reaches into the info panel, and is drawn under it.
-    _lowerSlot.addChild(&_lower);
     _column.addChild(&_minimapArt, 0, 0);
     _column.addChild(&_infoArt, 1, 0);
     _column.addChild(&_stones, 2, 0);
     _column.addChild(&_lowerArt, 3, 0);
     _column.addChild(&_minimap, 0, 0);
     _column.addChild(&_info, 1, 0);
-    _column.addChild(&_lowerSlot, 3, 0);
+    _column.addChild(&_lower, 3, 0);
     _column.grid()->setRow(2, {.stretch = 1});
     _columnSlot.addChild(&_column);
 
@@ -472,8 +404,10 @@ void GameScreen::updateWidgets() {
         _bookFlashOn = !_bookFlashOn;
     }
     bool flashing = _bookFlashOn && current_screen_type != SCREEN_REST;
-    for (Tome &tome : _tomes)
+    for (Tome &tome : _tomes) {
         tome.button.setChecked(flashing && tome.flashes && *tome.flashes);
+        tome.pulledOut.setVisible(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == tome.book);
+    }
 
     bool showsMap = !pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION;
     for (Widget *widget : std::initializer_list<Widget *>{&_minimapView, &_compass, &_minimapFrame})
@@ -500,15 +434,14 @@ void GameScreen::applySkin() {
     for (ComposedPicture *picture : {&_topStrip, &_leftStrip, &_band, &_minimapArt, &_infoArt, &_stones, &_lowerArt, &_minimapFrame})
         picture->recompose();
     _counters.applySkin();
+    _hirelings.applySkin();
 
-    auto setArt = [](Button *button, const std::shared_ptr<GraphicsImage> &pressed, Pointi offset = {}) {
+    auto setArt = [](Button *button, const std::shared_ptr<GraphicsImage> &pressed) {
         button->setFixedSize(pressed->size());
-        button->setPressedImage(pressed, offset);
+        button->setPressedImage(pressed);
     };
     setArt(&_zoomIn, game_ui_btn_zoomin);
     setArt(&_zoomOut, game_ui_btn_zoomout);
-    setArt(&_npcLeft, ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
-    setArt(&_npcRight, ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
     setArt(&_castSpell, game_ui_btn_cast);
     setArt(&_rest, game_ui_btn_rest);
     setArt(&_quickReference, game_ui_btn_quickref);
@@ -517,40 +450,30 @@ void GameScreen::applySkin() {
 }
 
 bool GameScreen::isWorldShown() const {
-    return page()->isVisible() && !gui()->isCovered(page()) && std::ranges::none_of(overlays(), &GameScreenOverlay::coversWorld);
-}
-
-std::vector<Widget *> GameScreen::inactiveWidgets(CharacterInput characters, HirelingInput hirelings) {
-    std::vector<Widget *> result = {&_minimap, &_zoomRow, &_lower};
-    if (hirelings == HIRELINGS_INACTIVE)
-        result.push_back(&_hirelingsRow);
-    if (characters == CHARACTERS_INACTIVE)
-        for (CharacterSlot &slot : _characters)
-            result.push_back(&slot);
-    return result;
+    return page()->isVisible() && !gui()->isCovered(&_viewport);
 }
 
 std::optional<int> GameScreen::characterAt(Pointi point) const {
-    if (!_bandPanel.isVisible() || !_bandPanel.rect().contains(point))
+    if (!_bandPanel.isPlaced() || !_bandPanel.rect().contains(point))
         return std::nullopt;
     return _bandPanel.art().toArt(point).x / 118;
 }
 
 bool GameScreen::isOverBuffIcons(Pointi point) const {
-    return _info.isVisible() && _info.art().rect(Recti(8, 110, 161, 61)).contains(point);
+    return _info.isPlaced() && _info.art().rect(Recti(8, 110, 161, 61)).contains(point);
 }
 
 std::optional<int> GameScreen::hirelingAt(Pointi point) const {
-    if (!_info.isVisible())
+    if (!_hirelings.isPlaced())
         return std::nullopt;
     for (int i = 0; i < 2; i++)
-        if (_hirelings[i].rect().contains(point))
+        if (_hirelings.portrait(i)->rect().contains(point))
             return i;
     return std::nullopt;
 }
 
 std::optional<std::string> GameScreen::minimapHintAt(Pointi point) const {
-    if (!_minimap.isVisible() || !_minimap.rect().contains(point))
+    if (!_minimap.isPlaced() || !_minimap.rect().contains(point))
         return std::nullopt;
     return _minimapView.hintAt(point);
 }
@@ -567,8 +490,8 @@ Pointi GameScreen::legacyPoint(Pointi point) const {
 
 Pointi GameScreen::popupOffset(PopupAnchor anchor) const {
     std::vector<GameScreenOverlay *> overlays = this->overlays();
-    auto pos = std::ranges::find_if(overlays, &GameScreenOverlay::hasView);
-    const Widget *frame = pos != overlays.end() ? (*pos)->viewPanel() : &_viewport;
+    auto pos = std::ranges::find_if(overlays, [](const GameScreenOverlay *overlay) { return overlay->viewPanel()->hasCenter(); });
+    const Widget *frame = pos != overlays.end() ? static_cast<const Widget *>((*pos)->viewPanel()->center()) : &_viewport;
     Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
     int x = page()->art().toArt(frame->rect().center()).x - legacy.center().x;
     if (anchor == POPUP_ANCHOR_PORTRAITS)
@@ -586,52 +509,12 @@ bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
         _wheelNotches.turn(event, [this] { zoomIn(); }, [this] { zoomOut(); });
         return true;
     }
-    if (hovered->isInside(&_hirelingsRow)) {
-        _wheelNotches.turn(event, [this] { scrollHirelingsLeft(); }, [this] { scrollHirelingsRight(); });
-        return true;
-    }
     return false;
-}
-
-void GameScreen::scrollHirelingsLeft() {
-    _npcLeft.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    if (pParty->hirelingScrollPosition > 0)
-        --pParty->hirelingScrollPosition;
-}
-
-void GameScreen::scrollHirelingsRight() {
-    _npcRight.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
-                            (!pParty->pHirelings[1].name.empty()) +
-                            (uint8_t)pParty->cNonHireFollowers - 2;
-    if (pParty->hirelingScrollPosition < maxScrollPosition)
-        ++pParty->hirelingScrollPosition;
-}
-
-void GameScreen::hirelingClicked(int slot) {
-    if (!pGUIWindow_CastTargetedSpell || !pGUIWindow_CastTargetedSpell->hirelingClicked(slot))
-        startHirelingDialogue(slot);
 }
 
 void GameScreen::prepareLayout(Sizei size) {
     if (!page()->isVisible())
         return;
-
-    std::vector<GameScreenOverlay *> overlays = this->overlays();
-    for (Tome &tome : _tomes)
-        tome.pulledOut.setVisible(std::ranges::contains(overlays, tome.book, &GameScreenOverlay::eWindowType));
-    _viewportIcons.setVisible(std::ranges::none_of(overlays, &GameScreenOverlay::hasView));
-    auto *overlay = dynamic_cast<GameScreenOverlay *>(activeWindow());
-    _status.setVisible(!overlay || overlay->showsStatusText());
-
-    Sizei viewSize(size.w - VIEW_MARGINS.left - VIEW_MARGINS.right, size.h - VIEW_MARGINS.top - VIEW_MARGINS.bottom);
-    for (GameScreenOverlay *overlay : overlays) {
-        overlay->prepareLayout(viewSize, size.h - 128);
-        if (overlay->place() == OVERLAY_ON_VIEW)
-            _viewSlot.setOpaque(overlay->page(), overlay->coversWorld());
-    }
 
     int bandOffset = std::max(0, size.w - 172 - 468) / 8 * 4; // A multiple of 4 is a whole number of pixels at any scale.
     _bandGrid.grid()->setColumn(0, {.minSize = bandOffset, .maxSize = bandOffset});
@@ -642,24 +525,36 @@ void GameScreen::prepareLayout(Sizei size) {
 
     int courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
     int growth = COURSE_HEIGHT * courses;
-    _minimap.setFixedSize({172, MINIMAP_HEIGHT + growth});
-    _minimapArt.setFixedSize({172, MINIMAP_HEIGHT + growth});
+    _minimapHeight = MINIMAP_HEIGHT + growth;
+    _minimap.setFixedSize({172, _minimapHeight});
+    _minimapArt.setFixedSize({172, _minimapHeight});
     _dateTime.setFixedSize({139, 117 + growth});
     _minimapView.setFixedSize({137, 117 + growth});
     _compass.setFixedSize({26, game_ui_minimap_compass ? game_ui_minimap_compass->height() : 0});
     _minimap.moveChild(&_compass, {73, 136 + growth});
     _minimapFrame.setFixedSize({game_ui_minimap_frame ? game_ui_minimap_frame->width() : 0, 148 + growth});
-    _minimapIcons.setFixedSize({172, MINIMAP_HEIGHT + growth});
+    _minimapIcons.setFixedSize({172, _minimapHeight});
+
+    bool dimmed = false;
+    for (GameScreenOverlay *overlay : std::views::reverse(overlays())) {
+        overlay->prepareLayout(viewSizeIn(size), size.h - 128);
+        ViewPanel *panel = overlay->viewPanel();
+        panel->setDimsWorld(!dimmed);
+        dimmed = dimmed || panel->hasCenter();
+        _viewSlot.setOpaque(overlay->page(), panel->coversWorld());
+    }
 }
 
 std::vector<GameScreen::LegacyRegion> GameScreen::legacyRegions() const {
     std::vector<LegacyRegion> result;
     for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
-        if (panel->isVisible())
+        if (panel->isPlaced())
             result.push_back({panel->legacyRect(), panel->art()});
     for (const GameScreenOverlay *overlay : overlays()) { // The first region that holds a point wins.
-        if (overlay->hasView())
-            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), overlay->viewPanel()->artSize()), overlay->viewPanel()->art()});
+        if (overlay->viewPanel()->hasCenter()) {
+            const Widget *center = overlay->viewPanel()->center();
+            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), center->artSize()), center->art()});
+        }
         if (const Widget *column = overlay->shownColumn()) {
             result.push_back({Recti(468, 0, 172, 352), column->art()});
             ArtScale bottom = column->art();
@@ -673,7 +568,7 @@ std::vector<GameScreen::LegacyRegion> GameScreen::legacyRegions() const {
 std::vector<GameScreenOverlay *> GameScreen::overlays() const {
     std::vector<GameScreenOverlay *> result;
     for (GUIWindow *window : lWindowList)
-        if (auto *overlay = dynamic_cast<GameScreenOverlay *>(window); overlay && overlay->place() != OVERLAY_ALONE && overlay->page()->isVisible())
+        if (auto *overlay = dynamic_cast<GameScreenOverlay *>(window); overlay && overlay->page()->isVisible())
             result.push_back(overlay);
     return result;
 }
@@ -715,8 +610,6 @@ RgbaImage GameScreen::composeBand(Sizei size) const {
 }
 
 void GameScreen::zoomIn() {
-    if (current_screen_type != SCREEN_GAME)
-        return;
     _zoomIn.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
@@ -724,12 +617,15 @@ void GameScreen::zoomIn() {
 }
 
 void GameScreen::zoomOut() {
-    if (current_screen_type != SCREEN_GAME)
-        return;
     _zoomOut.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
     setMinimapZoom(viewparams->uMinimapZoom / 2);
+}
+
+void GameScreen::toggleBook(WindowType book) {
+    if (makeWayForScreen(current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == book))
+        pGUIWindow_CurrentMenu = makeBook(book);
 }
 
 void GameScreen::toggleSpellbook() {
@@ -748,10 +644,6 @@ void GameScreen::toggleSpellbook() {
 }
 
 void GameScreen::openRest() {
-    if (current_screen_type != SCREEN_GAME)
-        return;
-    closeTargetedSpellWindow();
-
     if (CheckActors_proximity()) {
         if (pParty->bTurnBasedModeOn) {
             engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
@@ -809,167 +701,59 @@ void GameScreen::toggleQuickReference() {
 }
 
 void GameScreen::openGameMenu() {
-    if (current_screen_type != SCREEN_GAME) {
-        pGUIWindow_CurrentMenu = nullptr;
-        gameTimer->setPaused(false);
-        current_screen_type = SCREEN_GAME;
-    }
-
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     escape();
 }
 
-GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :
-    GUIWindow(type) {
+GameScreenOverlay::GameScreenOverlay(WindowType type) : GUIWindow(type) {
+    page()->grid()->setRow(0, {.stretch = 1});
+    page()->grid()->setColumn(0, {.stretch = 1});
+    page()->addChild(&_viewPanel, 0, 0);
+    _columnPage.grid()->setRow(0, {.stretch = 1});
     gameScreen()->viewSlot()->addChild(page());
     gameScreen()->viewSlot()->setModal(page(), true);
-    _mouseBlock.emplace(gameScreen()->inactiveWidgets(characters, hirelings));
-    setUpPage();
-}
-
-GameScreenOverlay::GameScreenOverlay(WindowType type, OverlayPlace place) :
-    GUIWindow(type), _place(place) {
-    assert(place != OVERLAY_ON_VIEW);
-    if (place == OVERLAY_ALONE) {
-        showAsRootPage();
-        takeEscape();
-    } else {
-        gui()->root()->addChild(page());
-        gui()->root()->setModal(page(), true);
-        page()->grid()->setMargins(VIEW_MARGINS);
-        setUpPage();
-    }
+    gameScreen()->columnSlot()->addChild(&_columnPage);
+    gameScreen()->columnSlot()->setModal(&_columnPage, true);
+    takeEscape();
 }
 
 GameScreenOverlay::~GameScreenOverlay() = default;
 
 void GameScreenOverlay::close() {
     GUIWindow::close();
-    takeOut(&_column);
-    takeOut(&_lower);
-    _mouseBlock.reset();
-}
-
-void GameScreenOverlay::setUpPage() {
-    takeEscape();
-    _world.setBackgroundTransparentForMouseEvents(true);
-    _world.grid()->setRow(0, {.stretch = 1});
-    _world.grid()->setColumn(0, {.stretch = 1});
-    _viewStack.addChild(&_viewFrame, STACK_FIT_CENTER);
-    _viewStack.addChild(&_world);
-    page()->addChild(&_viewStack, 0, 0);
-    page()->grid()->setRow(0, {.stretch = 1});
-    page()->grid()->setColumn(0, {.stretch = 1});
-}
-
-void GameScreenOverlay::paint(Renderer *renderer) {
-    if (!hasView())
-        return;
-    std::vector<GameScreenOverlay *> overlays = gameScreen()->overlays();
-    auto below = std::next(std::ranges::find(overlays, this));
-    if (std::any_of(below, overlays.end(), [](const GameScreenOverlay *overlay) { return overlay->hasView(); }))
-        return;
-    if (_fillsView)
-        return;
-
-    Recti view = _viewStack.rect();
-    if (GraphicsImage *backdrop = viewBackdrop()) {
-        renderer->DrawPainting(backdrop, view, centeredCrop(backdrop->size(), view.size()));
-    } else if (_hidesWorld) {
-        renderer->FillRect(view, Color(0, 0, 0));
-        return;
-    }
-    renderer->blurRect(view, VIEW_BLUR * _viewStack.art().factor);
-    renderer->FillRect(view, VIEW_DIMMING);
+    takeOut(&_columnPage);
+    takeOut(&_band);
 }
 
 void GameScreenOverlay::prepareLayout(Sizei viewSize, int columnHeight) {
-    if (hasView()) {
+    if (_viewPanel.hasCenter())
         fitView(viewSize);
-        Sizei panelSize = _view.artSize();
-        _viewFrame.fit(_viewFrameStyle, panelSize, viewSize);
-        _fillsView = panelSize.w >= viewSize.w && panelSize.h >= viewSize.h;
-        _coversWorld = _hidesWorld || _fillsView;
-    } else {
-        _viewFrame.fit(VIEW_FRAME_NONE, {}, viewSize);
-    }
-
-    _tablet.setFixedSize({161, columnHeight + 2}); // Vanilla's tablet is two pixels taller than the column's window.
-    if (_columnBody.parent())
-        _columnTop.moveChild(&_columnBody, {0, std::max(0, (columnHeight - 352) / 2)});
+    _viewPanel.fit(viewSize);
+    _column.fit(columnHeight);
 }
 
-CanvasPanel *GameScreenOverlay::view() {
-    assert(_place != OVERLAY_ALONE);
-    if (!_view.parent())
-        _viewStack.addChild(&_view, STACK_FIT_CENTER);
-    return &_view;
+ScreenColumn *GameScreenOverlay::column() {
+    if (!_column.parent()) {
+        _columnPage.addChild(&_column, 0, 0, 2, 1);
+        gameScreen()->columnSlot()->setOpaque(&_columnPage, true);
+    }
+    return &_column;
 }
 
 CanvasPanel *GameScreenOverlay::lower() {
     if (!_lower.parent()) {
-        _lower.setBackgroundTransparentForMouseEvents(true);
-        gameScreen()->lowerSlot()->addChild(&_lower);
+        _lower.setFixedSize({172, 166});
+        _columnPage.addChild(&_lower, 1, 0);
     }
     return &_lower;
 }
 
-CanvasPanel *GameScreenOverlay::columnTop() {
-    addColumn();
-    return &_columnTop;
-}
-
-CanvasPanel *GameScreenOverlay::columnBody() {
-    addColumn();
-    return &_columnBody;
-}
-
-CanvasPanel *GameScreenOverlay::columnBottom() {
-    addColumn();
-    return &_columnBottom;
-}
-
-CanvasPanel *GameScreenOverlay::columnWindow() {
-    addColumn();
-    return &_columnWindow;
-}
-
-void GameScreenOverlay::showColumnTablet() {
-    _tablet.setComposer([](Sizei size) {
-        return growHeight(assets->getIcon(columnTabletNames[pParty->alignment])->rgba(), size.h, 16);
-    });
-    columnWindow()->addChild(&_tablet, {9, 0});
-}
-
-void GameScreenOverlay::addColumn() {
-    if (_column.parent())
-        return;
-    for (CanvasPanel *panel : {&_columnWindow, &_columnTop, &_columnBody, &_columnBottom})
-        panel->setBackgroundTransparentForMouseEvents(true);
-    for (CanvasPanel *panel : {&_columnWindow, &_columnTop}) {
-        panel->setMinSize({172, 352});
-        panel->setMaxSize({172, MAX_LAYOUT_SIZE});
+CanvasPanel *GameScreenOverlay::band() {
+    if (!_band.parent()) {
+        _band.setBackgroundTransparentForMouseEvents(true);
+        gameScreen()->bandSlot()->addChild(&_band);
     }
-    for (ComposedPicture *picture : {&_columnFrame, &_columnBottomFrame})
-        picture->setTransparentForMouseEvents(true);
-    _columnBottomFrame.setComposer([](Sizei size) { return cropImage(game_ui_right_panel_frame->rgba(), Recti({0, 352}, size)); });
-    _columnBottomFrame.setFixedSize({172, 128});
-    _columnFrame.setComposer([this](Sizei size) { return composeColumnFrame(size, _tablet.parent()); });
-    _columnFrame.setFixedWidth(172);
-    _columnBody.setFixedSize({172, 352});
-    _columnTop.addChild(&_columnBody, {0, 0});
-    _counters.setFont(assets->pFontSmallnum.get());
-    _columnBottom.setFixedSize({172, 128});
-    _columnBottom.addChild(&_counters, {0, 29});
-
-    _column.addChild(&_columnWindow, 0, 0);
-    _column.addChild(&_columnFrame, 0, 0);
-    _column.addChild(&_columnBottomFrame, 1, 0);
-    _column.addChild(&_minimapIcons, 0, 0);
-    _column.addChild(&_columnTop, 0, 0);
-    _column.addChild(&_columnBottom, 1, 0);
-    _column.grid()->setRow(0, {.stretch = 1});
-    gameScreen()->columnSlot()->addChild(&_column);
+    return &_band;
 }
 
 GameScreen *gameScreen() {

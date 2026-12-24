@@ -6,7 +6,6 @@
 
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/StackPanel.h"
-#include "GUI/Widgets/SwitchPanel.h"
 
 #include "GuiInput.h"
 
@@ -107,26 +106,4 @@ UNIT_TEST(StackPanel, OpaquePage) {
     b.setVisible(true);
     stack.removeChild(&a);
     EXPECT_EQ(paint(), "bc");
-}
-
-UNIT_TEST(SwitchPanel, OnePageAtATime) {
-    // Only the page added last should be painted and take input. When it's gone, the one before it should again.
-    std::string painted;
-    TestGui gui;
-    SwitchPanel panel;
-    Page column('c', &painted);
-    std::optional<Page> house(std::in_place, 'h', &painted);
-    gui.root()->addChild(&panel);
-    panel.addChild(&column);
-    panel.addChild(&*house);
-
-    panel.paint(nullptr);
-    EXPECT_EQ(std::exchange(painted, {}), "h");
-    EXPECT_TRUE(gui.isLive(&*house));
-    EXPECT_FALSE(gui.isLive(&column));
-
-    house.reset();
-    panel.paint(nullptr);
-    EXPECT_EQ(painted, "c");
-    EXPECT_TRUE(gui.isLive(&column));
 }
