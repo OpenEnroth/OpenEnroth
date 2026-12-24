@@ -23,6 +23,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
@@ -821,10 +822,20 @@ GAME_TEST(Issues, Issue724) {
 }
 
 GAME_TEST(Issues, Issue728_746) {
-    // Mousing over facets with nonexisting events shouldn't crash the game.
-    // Clicking faces with invalid events should show message "nothing here" #746
+    // Mousing over a wall with an event that isn't in the map's script crashed the game.
+    // Clicking such a wall didn't show the "Nothing here" message.
     auto statusTape = tapes.statusBar();
-    test.playTraceFromTestData("issue_728.mm7", "issue_728.json");
+    game.startNewGame();
+    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333);
+    game.pointMouseAtFace(270);
+    test.startTaping();
+    game.tick();
+    ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
+    ASSERT_FALSE(engine->_localEventMap.hasEvent(pIndoor->faces[270].eventId));
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(22); // The message goes away.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick(22);
     // Hover, click and space
     EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", ""));
 }
