@@ -1357,12 +1357,29 @@ GAME_TEST(Issues, Issue1475) {
 }
 
 GAME_TEST(Issues, Issue1476) {
-    // Fireball self-damage doesn't always work
-    auto hpTape = tapes.totalHp();
-    auto exprTape = tapes.custom([] { return pParty->_delayedReactionSpeech; });
-    test.playTraceFromTestData("issue_1476.mm7", "issue_1476.json");
-    EXPECT_CONTAINS(exprTape, SPEECH_DAMAGED_PARTY);
-    EXPECT_LT(hpTape.back(), hpTape.front());
+    // A fireball that exploded next to the party didn't hurt it if there was an invisible wall in between.
+    for (auto [position, yaw, pitch] : {std::tuple(Vec3f(15997, 3528, 993), 180, 0), // In front of a house, the fireball explodes on the invisible wall around it.
+                                        std::tuple(Vec3f(15945, 3528, 993), 0, -45)}) { // Between the wall and the house, the fireball flies out through the wall and hits the ground.
+        SCOPED_TRACE(fmt::format("yaw={}", yaw));
+        test.prepareForNextTest();
+        engine->config->debug.AllMagic.setValue(true);
+        engine->config->debug.NoActors.setValue(true); // The fireball would go at a monster in view.
+        game.startNewGame();
+        for (Character &character : pParty->pCharacters)
+            character.health = 100; // Enough to survive the fireball.
+        test.startTaping();
+        auto hpsTape = charTapes.hps();
+        auto speechTape = tapes.custom([] { return pParty->_delayedReactionTimer ? pParty->_delayedReactionSpeech : SPEECH_NONE; });
+        auto spritesTape = tapes.sprites();
+        game.teleportTo(MAP_LAND_OF_THE_GIANTS, position, yaw, pitch);
+        game.goToGame(); // Out of Archibald's dialogue.
+        game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
+        game.tick();
+        EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
+        EXPECT_EQ(speechTape, tape(SPEECH_NONE, SPEECH_DAMAGED_PARTY));
+        for (int i = 0; i < 4; i++)
+            EXPECT_LT(hpsTape.slice(i).delta(), 0);
+    }
 }
 
 GAME_TEST(Issues, Issue1478) {
