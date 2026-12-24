@@ -1243,10 +1243,24 @@ GAME_TEST(Issues, Issue872) {
 }
 
 GAME_TEST(Issues, Issue878) {
-    // Test that numpad number keys are working
+    // The amount to deposit in a bank couldn't be typed on the numpad.
+    auto houseTape = tapes.house();
     auto bankTape = tapes.custom([] { return pParty->uNumGoldInBank; });
-    test.playTraceFromTestData("issue_878.mm7", "issue_878.json");
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9578, 10528, 256), 0); // In front of the door of the Bank of Erathia.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_NUMPAD_1, PlatformKey::KEY_NUMPAD_2, PlatformKey::KEY_NUMPAD_3})
+        game.pressAndReleaseKey(key, MOD_NUM);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BANK_ERATHIA));
     EXPECT_EQ(bankTape, tape(0, 123));
+    EXPECT_EQ(goldTape, tape(200, 77));
 }
 
 GAME_TEST(Issues, Issue880) {
