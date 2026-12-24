@@ -1406,11 +1406,23 @@ GAME_TEST(Issues, Issue1467) {
 }
 
 GAME_TEST(Issues, Issue1471) {
-    // Waiting until dawn doesn't recharge Armageddon.
+    // Waiting until dawn didn't recharge Armageddon.
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
+    auto statusTape = tapes.statusBar();
     auto timeTape = tapes.time();
-    test.playTraceFromTestData("issue_1471.mm7", "issue_1471.json");
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].uNumArmageddonCasts = 4; // A grandmaster's daily limit.
+    test.startTaping();
+    game.castQuickSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_WaitTillDawn");
+    game.tick(35); // The clock runs from 9am to 5am.
+    game.goToGame();
+    game.castQuickSpell(0, SPELL_DARK_ARMAGEDDON);
     EXPECT_EQ(armageddonTape, tape(4, 0, 1)); // blocked/ reset/ cast
+    EXPECT_EQ(statusTape.count("Spell failed"), 1); // Only the first cast failed.
     EXPECT_GT(timeTape.back().toCivilTime().day, timeTape.front().toCivilTime().day); // Time should have passed 3am reset time
     EXPECT_GT(timeTape.back().toCivilTime().hour, 3);
 }
