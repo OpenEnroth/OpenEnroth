@@ -1920,7 +1920,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                         default:
                             break;
                     }
-                    if (pButton->msg > UIMSG_44 &&
+                    if (pButton->msg >= UIMSG_48 &&
                         pButton->msg <=
                             UIMSG_PlayerCreationRemoveDownSkill) { // Sellected
                                                                    // skills info

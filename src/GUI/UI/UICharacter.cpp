@@ -568,7 +568,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
                                             UIMSG_ClickExitCharacterWindowBtn, 0, INPUT_ACTION_INVALID,
                                             localization->str(LSTR_EXIT_DIALOGUE),
                                             {{paperdoll_dbrds[2], paperdoll_dbrds[1]}});
-    CreateButton({0, 0}, {476, 345}, BUTTON_TYPE_NORMAL, UIMSG_7A, UIMSG_InventoryLeftClick, 0);
+    CreateButton({0, 0}, {476, 345}, BUTTON_TYPE_NORMAL, 0, UIMSG_InventoryLeftClick, 0);
     pCharacterScreen_DetalizBtn = CreateButton({600, 300}, {30, 30}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_ChangeDetaliz, 0, INPUT_ACTION_INVALID, localization->str(LSTR_DETAIL_TOGGLE));
     pCharacterScreen_DollBtn = CreateButton({476, 0}, {164, 345}, BUTTON_TYPE_NORMAL, 0, UIMSG_ClickPaperdoll, 0);
@@ -731,7 +731,7 @@ std::unique_ptr<TargetedSpellUI> CastSpellInfo::GetCastSpellInInventoryWindow() 
     pCharacterScreen_ExitBtn = CS_inventory_window->CreateButton({394, 318}, {75, 33}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_ClickExitCharacterWindowBtn, 0, INPUT_ACTION_INVALID, localization->str(LSTR_EXIT_DIALOGUE),
         {{paperdoll_dbrds[2], paperdoll_dbrds[1]}});
-    CS_inventory_window->CreateButton({0, 0}, {0x1DCu, 0x159u}, BUTTON_TYPE_NORMAL, UIMSG_7A, UIMSG_InventoryLeftClick, 0);
+    CS_inventory_window->CreateButton({0, 0}, {0x1DCu, 0x159u}, BUTTON_TYPE_NORMAL, 0, UIMSG_InventoryLeftClick, 0);
     pCharacterScreen_DollBtn = CS_inventory_window->CreateButton({0x1DCu, 0}, {0xA4u, 0x159u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ClickPaperdoll, 0);
 
     CS_inventory_window->CreateCharacterButtons();
@@ -1761,7 +1761,7 @@ void OnPaperdollLeftClick() {
 
             case ITEM_TYPE_RING:
                 if (pParty->activeCharacter().hasUnderwaterSuitEquipped()) { // cant put anything
-                                                                                        // on wearing wetsuit
+                                                                             // on wearing wetsuit
                     pAudioPlayer->playUISound(SOUND_error);
                     return;
                 }

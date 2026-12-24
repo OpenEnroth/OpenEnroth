@@ -26,6 +26,7 @@ enum UIMessageType : uint32_t {
     UIMSG_PlayArcomage = 29,
 
     UIMSG_SpellBook_PressTab = 51,
+
     UIMSG_MainMenu_ShowPartyCreationWnd = 54,
     UIMSG_MainMenu_ShowLoadWindow = 55,
     UIMSG_ShowCredits = 56,
@@ -39,7 +40,7 @@ enum UIMessageType : uint32_t {
     UIMSG_PlayerCreationSelectClass = 65,
     UIMSG_PlayerCreationClickOK = 66,
     UIMSG_PlayerCreationClickReset = 67,
-    UIMSG_44 = 68,
+
     UIMSG_CastSpell_TargetCharacter = 69,
     UIMSG_CastSpell_TargetActor = 70,
     UIMSG_ClickBooksBtn = 71,
@@ -54,6 +55,7 @@ enum UIMessageType : uint32_t {
     UIMSG_HouseScreenClick = 81,
     UIMSG_LoadGame = 82,
     UIMSG_SaveGame = 83,
+
     UIMSG_ChangeDetaliz = 85,
     UIMSG_SelectSpell = 86,
     UIMSG_OpenSpellbookPage = 87,
@@ -89,7 +91,7 @@ enum UIMessageType : uint32_t {
 
     UIMSG_InventoryLeftClick = 120,
     UIMSG_SkillUp = 121,
-    UIMSG_7A = 122,
+
     UIMSG_GameMenu_ReturnToGame = 123,
     UIMSG_StartNewGame = 124,
     UIMSG_Game_OpenLoadGameDialog = 125,
@@ -123,6 +125,7 @@ enum UIMessageType : uint32_t {
     UIMSG_ClickAwardsDownBtn = 170,
     UIMSG_PlayerCreation_FacePrev = 171,
     UIMSG_PlayerCreation_FaceNext = 172,
+
     UIMSG_SelectHouseNPCDialogueOption = 175,
     UIMSG_CycleCharacters = 176,
     UIMSG_OnCastLloydsBeacon = 177,
@@ -137,6 +140,7 @@ enum UIMessageType : uint32_t {
     UIMSG_ChangeVoiceVolume = 186,
     UIMSG_ToggleShowDamage = 187,
     UIMSG_ScrollNPCPanel = 188,
+
     UIMSG_CastSpell_Telekinesis = 190,
     UIMSG_HouseTransitionConfirmation = 191,
     UIMSG_ClickAwardScrollBar = 192,
@@ -144,6 +148,7 @@ enum UIMessageType : uint32_t {
     UIMSG_OnCastTownPortal = 195,
     UIMSG_OnGameOverWindowClose = 196,
     UIMSG_ShowGameOverWindow = 197,
+
     UIMSG_OpenQuestBook = 200,
     UIMSG_OpenAutonotes = 201,
     UIMSG_OpenMapBook = 202,

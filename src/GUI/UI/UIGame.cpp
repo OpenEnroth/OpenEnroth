@@ -1662,12 +1662,6 @@ void GameUI_handleHintMessage(UIMessageType type, int param) {
             break;
         }
 
-        case UIMSG_7A: {
-            // unknown
-            // button msg UIMSG_InventoryLeftClick
-            break;
-        }
-
         default: {
             MM_WARNING("GameUI_handleHintMessage - Unhandled message type: {}", static_cast<int>(type));
             break;
