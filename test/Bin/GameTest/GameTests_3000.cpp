@@ -638,7 +638,7 @@ GAME_TEST(Issues, Issue3219) {
     // An item picked up from a chest by any cell but its top left one jumped down and to the right.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto cellTape = tapes.custom([] {
+    auto armorCellTape = tapes.custom([] {
         InventoryEntry armor = vChests[6].inventory.find(ITEM_LEATHER_ARMOR);
         return armor ? armor.geometry().topLeft() : Pointi(-1, -1);
     });
@@ -659,6 +659,6 @@ GAME_TEST(Issues, Issue3219) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
-    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same place as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9).
-    EXPECT_EQ(cellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
+    EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
