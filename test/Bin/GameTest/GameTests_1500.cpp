@@ -1410,14 +1410,22 @@ GAME_TEST(Issues, Issue1990) {
 }
 
 GAME_TEST(Issues, Issue1997) {
-    // Temple of Baa Clerics casting Spirit Lash did trigger assert.
-    // We've replaced spirit lash with bless.
+    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
     auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_1997.mm7", "issue_1997.json");
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
+    test.startTaping();
+    for (Actor &actor : pActors) {
+        if (actor.monsterInfo.id == MONSTER_CLERIC_MOON_B) {
+            actor.monsterInfo.spell1UseChance = 0;
+            actor.monsterInfo.spell2UseChance = 100; // Spirit Lash in the map file, which the game replaces with Bless.
+        }
+    }
+    game.tick(30); // The clerics see the party and cast.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_GT(blessTape.back(), 0); // Bless was cast at least once.
+    EXPECT_EQ(blessTape.back(), 5); // Each of the five clerics cast it.
 }
 
 GAME_TEST(Issues, Issue1998) {
