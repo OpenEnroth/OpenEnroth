@@ -25,8 +25,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
-#include "Engine/Resources/LOD.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/PriceCalculator.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/ParticleEngine.h"
@@ -917,22 +915,31 @@ GAME_TEST(Issues, Issue1338) {
 }
 
 GAME_TEST(Issues, Issue1340) {
-    // Gold piles in chests are generated with 0 gold.
+    // Gold piles in chests were generated with 0 gold.
     auto goldTape = tapes.gold();
     auto mapTape = tapes.map();
     auto statusTape = tapes.statusBar();
     auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_1340.mm7", "issue_1340.json", [] {
-        // Harmondale should not have been visited - check that the dlv data is the same as what's in games.lod.
-        const Blob &saveHarmondale = pMapDeltas.at("d29.dlv");
-        Blob origHarmondale = pGames_LOD->read("d29.dlv");
-        EXPECT_EQ(saveHarmondale.str(), origHarmondale.str());
-    });
+    game.startNewGame();
+    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(10, MASTERY_GRANDMASTER)); // The chests are trapped.
+    test.startTaping();
+    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs.
+        pParty->pCharacters[0].inventory.clear(); // Makes room for what's in the chest.
+        game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(x, 4250, 896), 90);
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        for (int i = 0; i < 20; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes one item, or one pile of gold.
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
 
     // Emerald Isle -> Castle Harmondale. Map change is important because we want to trigger map respawn on first visit.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_HARMONDALE));
-    EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
-    EXPECT_GT(goldTape.delta(), 0); // Party should have picked some gold from the chest.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
+    EXPECT_GT(goldTape.delta(), 0); // Party should have picked some gold from the chests.
     EXPECT_MISSES(statusTape, "You found 0 gold!"); // No piles of 0 size.
     for (int gold : goldTape.adjacentDeltas())
         EXPECT_CONTAINS(statusTape, fmt::format("You found {} gold!", gold));
