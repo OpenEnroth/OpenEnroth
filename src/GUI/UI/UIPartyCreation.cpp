@@ -613,16 +613,16 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         uX += 158;
     }
 
+    static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486};
+    static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549};
     for (int i = 0; i < 4; i++) {
-        int leftX = std::array{10, 169, 327, 486}[i];
-        int rightX = std::array{74, 233, 391, 549}[i];
-        pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft_{}", i), {leftX, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft_{}", i), {faceLeftX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                    UIMSG_PlayerCreation_FacePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-        pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight_{}", i), {rightX, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight_{}", i), {faceRightX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                     UIMSG_PlayerCreation_FaceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-        pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft_{}", i), {leftX, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft_{}", i), {faceLeftX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                     UIMSG_PlayerCreation_VoicePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-        pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight_{}", i), {rightX, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight_{}", i), {faceRightX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                      UIMSG_PlayerCreation_VoiceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
     }
 

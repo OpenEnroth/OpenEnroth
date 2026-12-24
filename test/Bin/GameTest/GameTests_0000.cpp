@@ -28,6 +28,8 @@
 
 #include "Media/MediaPlayer.h"
 
+#include "Library/Platform/Interface/PlatformEnumFunctions.h"
+
 #include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
@@ -399,11 +401,9 @@ GAME_TEST(Issues, Issue294b) {
 
 // 300
 
-GAME_TEST(Prs, Pr314) {
-    // The buttons of party creation should make the party that the player asks for, and a right click on a button should
-    // explain it.
+GAME_TEST(Prs, Pr314a) {
+    // The buttons of party creation should make the party that the player asks for.
     auto screenTape = tapes.screen();
-    auto textTape = tapes.allGUIWindowsText();
     auto faceTape = charTapes.faces();
     auto voiceTape = charTapes.voices();
     auto classTape = charTapes.classes();
@@ -417,29 +417,51 @@ GAME_TEST(Prs, Pr314) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
     game.tick();
+    press("PartyCreation_FaceLeft_1"); // A new face gives back the points that the character has spent.
+    press("PartyCreation_VoiceLeft_1");
     press("PartyCreation_FaceRight_0");
     press("PartyCreation_VoiceRight_0");
-    press("PartyCreation_FaceLeft_1");
-    press("PartyCreation_VoiceLeft_1");
+    for (int i = 0; i < 11; i++)
+        press("PartyCreation_Plus"); // Up to the maximum.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    for (int i = 0; i < 7; i++)
+        press("PartyCreation_Plus"); // Until there are no points left.
     Class classes[] = {CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT};
     for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(static_cast<PlatformKey>(std::to_underlying(PlatformKey::KEY_DIGIT_1) + i));
+        game.pressAndReleaseKey(platformKeyForDigit(i + 1));
         game.tick();
         press(fmt::format("PartyCreation_Class{}", std::to_underlying(classes[i])));
         press("PartyCreation_AvailableSkill0");
         press("PartyCreation_AvailableSkill1");
-        for (int j = 0; j < 20; j++)
-            press("PartyCreation_Plus"); // Up to the maximum, or until there are no points left.
     }
     press("PartyCreation_RemoveSkill4_0");
     press("PartyCreation_AvailableSkill2");
     press("PartyCreation_Minus");
     press("PartyCreation_Plus");
+    game.pressGuiButton("PartyCreation_OK");
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME));
+    EXPECT_EQ(faceTape, tape({17, 3, 14, 10}, {17, 2, 14, 10}, {18, 2, 14, 10}));
+    EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
+    EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
+    EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
+    EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // By the minus button.
+    EXPECT_EQ(swordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
+    EXPECT_EQ(daggerTape, tape(false, true));
+}
+
+GAME_TEST(Prs, Pr314b) {
+    // A right click on a button of party creation should explain the button.
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
     for (auto [id, text] : {std::pair("PartyCreation_Class0", localization->classDescription(CLASS_KNIGHT)),
-                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_STAFF)),
+                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)),
                             std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL))}) {
         game.hoverGuiButton(id);
         game.tick();
@@ -449,16 +471,6 @@ GAME_TEST(Prs, Pr314) {
         game.releaseButton(BUTTON_RIGHT);
         game.tick();
     }
-    game.pressGuiButton("PartyCreation_OK");
-    game.skipLoadingScreen();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME));
-    EXPECT_EQ(faceTape.frontBack(), tape({17, 3, 14, 10}, {18, 2, 14, 10}));
-    EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
-    EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
-    EXPECT_EQ(luckTape.frontBack(), tape({7, 13, 7, 7}, {20, 16, 7, 7}));
-    EXPECT_EQ(swordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
-    EXPECT_EQ(daggerTape, tape(false, true));
 }
 
 GAME_TEST(Issues, Issue315) {
