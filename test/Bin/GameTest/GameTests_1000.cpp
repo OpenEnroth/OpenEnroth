@@ -869,10 +869,15 @@ GAME_TEST(Issues, Issue1315) {
 GAME_TEST(Prs, Pr1325) {
     // Trolls drop vials of troll blood.
     auto vialsTape = tapes.mapItemCount(ITEM_REAGENT_VIAL_OF_TROLL_BLOOD);
-    auto deadTape = actorTapes.countByState(AIState::Dead);
+    auto deadTape = tapes.custom([] {
+        return std::ranges::count_if(pActors, [] (const Actor &actor) { return actor.monsterInfo.id == MONSTER_TROLL_A && actor.aiState == Dead; });
+    }); // The dragonflies that the island's script brings in die too.
+    auto partyDeathsTape = tapes.deaths();
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 100; // Enough to survive Armageddon.
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
     for (int x = 0; x < 10; x++)
@@ -882,6 +887,7 @@ GAME_TEST(Prs, Pr1325) {
     game.tick(30); // Armageddon shakes the island, then the trolls fall.
     EXPECT_GT(vialsTape.delta(), 0); // We got some vials. Each troll has a 20% chance to drop one.
     EXPECT_EQ(deadTape.delta(), +50); // And a lot of dead Trolls.
+    EXPECT_EQ(partyDeathsTape, tape(0));
 }
 
 GAME_TEST(Issues, Issue1331) {
