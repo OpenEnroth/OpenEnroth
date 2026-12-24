@@ -1346,8 +1346,8 @@ GAME_TEST(Issues, Issue996) {
     character.inventory.equip(ITEM_SLOT_OFF_HAND, Item(ITEM_SPECIAL_VILLAINS_BLADE));
     test.startTaping();
     game.tick();
-    EXPECT_EQ(attackTape, tape(25)); // The blade adds its bonus.
+    EXPECT_EQ(attackTape, tape(25)); // 12 from each weapon and 1 from the sword skill.
     EXPECT_EQ(attackDamageTape, tape("32 - 61"));
-    EXPECT_EQ(shootTape, tape(13)); // The blade's bonus is left out.
+    EXPECT_EQ(shootTape, tape(13)); // Leaves out the blade's own bonus, but counts the sword skill.
     EXPECT_EQ(shootDamageTape, tape("17 - 37"));
 }
