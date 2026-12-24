@@ -9,15 +9,15 @@
 #include "Library/Audio/Interface/AudioSource.h"
 #include "Library/Logger/Logger.h"
 
-#include "Media/AudioBufferDataSource.h"
+#include "Media/AudioDecoder.h"
 
 static constexpr int DECODE_AHEAD_BUFFERS = 400; // An mp3 frame is 26 ms at 44100 Hz, so that's about 10 seconds.
 
-MusicStream::MusicStream(AudioContext *context, std::unique_ptr<AudioSource> source, PAudioDataSource dataSource) :
-    _context(context), _source(std::move(source)), _dataSource(std::move(dataSource)) {
+MusicStream::MusicStream(AudioContext *context, std::unique_ptr<AudioSource> source, std::unique_ptr<AudioDecoder> decoder) :
+    _context(context), _source(std::move(source)), _decoder(std::move(decoder)) {
     assert(_context);
     assert(_source);
-    assert(_dataSource);
+    assert(_decoder);
 
     _source->setRelative(true);
 }
@@ -25,15 +25,15 @@ MusicStream::MusicStream(AudioContext *context, std::unique_ptr<AudioSource> sou
 MusicStream::~MusicStream() = default;
 
 std::unique_ptr<MusicStream> MusicStream::create(AudioContext *context, Blob data) {
-    PAudioDataSource dataSource = CreateAudioBufferDataSource(std::move(data));
-    if (!dataSource->Open())
+    std::unique_ptr<AudioDecoder> decoder = AudioDecoder::create(std::move(data));
+    if (!decoder)
         return nullptr;
 
     std::unique_ptr<AudioSource> source = context->createSource();
     if (!source)
         return nullptr;
 
-    return std::make_unique<MusicStream>(context, std::move(source), std::move(dataSource));
+    return std::make_unique<MusicStream>(context, std::move(source), std::move(decoder));
 }
 
 void MusicStream::play() {
@@ -72,11 +72,9 @@ void MusicStream::update() {
 }
 
 PcmData MusicStream::decodeNext() {
-    if (PcmData result = _dataSource->GetNextBuffer())
+    if (PcmData result = _decoder->decodeNext())
         return result;
 
-    _dataSource->Close();
-    if (!_dataSource->Open())
-        return {};
-    return _dataSource->GetNextBuffer();
+    _decoder->rewind();
+    return _decoder->decodeNext();
 }

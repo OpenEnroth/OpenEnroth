@@ -10,7 +10,7 @@
 #include "Library/Audio/Null/NullAudioSource.h"
 
 #include "Media/Audio/MusicStream.h"
-#include "Media/AudioBufferDataSource.h"
+#include "Media/AudioDecoder.h"
 
 #include "Mp3TestData.h"
 
@@ -38,8 +38,7 @@ class LostAudioSource : public NullAudioSource {
 class MusicStreamTest : public testing::Test {
  protected:
     MusicStreamTest() {
-        PAudioDataSource track = CreateAudioBufferDataSource(silentMp3(20)); // About half a second long.
-        track->Open();
+        std::unique_ptr<AudioDecoder> track = AudioDecoder::create(silentMp3(20)); // About half a second long.
         std::unique_ptr<AudioSource> source = _context.createSource();
         _source = source.get();
         _stream = std::make_unique<MusicStream>(&_context, std::move(source), std::move(track));
@@ -88,9 +87,7 @@ UNIT_TEST_FIXTURE(MusicStreamTest, LostDevice) {
     NullAudioSharedState state([] { return 0; });
     std::unique_ptr<LostAudioSource> source = std::make_unique<LostAudioSource>(&state);
     LostAudioSource *lostSource = source.get();
-    PAudioDataSource track = CreateAudioBufferDataSource(silentMp3(20));
-    track->Open();
-    MusicStream stream(&_context, std::move(source), std::move(track));
+    MusicStream stream(&_context, std::move(source), AudioDecoder::create(silentMp3(20)));
     stream.play();
     int enqueueCount = lostSource->enqueueCount;
     stream.update();

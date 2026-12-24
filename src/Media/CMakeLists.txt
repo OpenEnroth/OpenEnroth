@@ -1,17 +1,14 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(MEDIA_SOURCES
-        AudioBaseDataSource.cpp
-        AudioBufferDataSource.cpp
+        AudioDecoder.cpp
         FFmpegBlobIoContext.cpp
         FFmpegLogProxy.cpp
         FFmpegLogSource.cpp
         MediaPlayer.cpp)
 
 set(MEDIA_HEADERS
-        AudioBaseDataSource.h
-        AudioBufferDataSource.h
-        AudioDataSource.h
+        AudioDecoder.h
         FFmpegBlobIoContext.h
         FFmpegLogProxy.h
         FFmpegLogSource.h
@@ -29,7 +26,7 @@ add_subdirectory(Audio)
 
 if(OE_BUILD_TESTS)
     set(TEST_MEDIA_SOURCES
-            Tests/AudioDataSource_ut.cpp
+            Tests/AudioDecoder_ut.cpp
             Tests/MusicStream_ut.cpp)
 
     set(TEST_MEDIA_HEADERS

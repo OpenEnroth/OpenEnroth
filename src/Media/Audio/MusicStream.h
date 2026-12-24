@@ -2,11 +2,12 @@
 
 #include <memory>
 
-#include "Media/AudioDataSource.h"
+#include "Library/Pcm/PcmData.h"
 
 #include "Utility/Memory/Blob.h"
 
 class AudioContext;
+class AudioDecoder;
 class AudioSource;
 
 /**
@@ -14,7 +15,12 @@ class AudioSource;
  */
 class MusicStream {
  public:
-    MusicStream(AudioContext *context, std::unique_ptr<AudioSource> source, PAudioDataSource dataSource);
+    /**
+     * @param context                   Context that `source` belongs to, must outlive the stream.
+     * @param source                    Source to play the track with, with an empty queue.
+     * @param decoder                   Decoder of the track.
+     */
+    MusicStream(AudioContext *context, std::unique_ptr<AudioSource> source, std::unique_ptr<AudioDecoder> decoder);
     ~MusicStream();
 
     /**
@@ -39,6 +45,6 @@ class MusicStream {
  private:
     AudioContext *_context = nullptr;
     std::unique_ptr<AudioSource> _source;
-    PAudioDataSource _dataSource;
+    std::unique_ptr<AudioDecoder> _decoder;
     bool _playing = false;
 };

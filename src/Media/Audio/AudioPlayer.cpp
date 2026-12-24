@@ -19,7 +19,7 @@
 
 #include "GUI/GUIWindow.h"
 
-#include "Media/AudioBufferDataSource.h"
+#include "Media/AudioDecoder.h"
 
 #include "Library/Audio/Interface/AudioBuffer.h"
 #include "Library/Audio/Interface/AudioContext.h"
@@ -295,9 +295,10 @@ const AudioPlayer::Sound *AudioPlayer::loadSound(const SoundInfo &info) {
         return nullptr;
     }
 
-    PAudioDataSource dataSource = CreateAudioBufferDataSource(std::move(data));
-    std::shared_ptr<AudioBuffer> buffer = _context->createBuffer(decodeAudio(dataSource.get()));
-    return &_sounds.emplace(info.soundId, Sound {std::move(buffer), dataSource->GetDuration()}).first->second;
+    Sound sound;
+    if (std::unique_ptr<AudioDecoder> decoder = AudioDecoder::create(std::move(data)))
+        sound = {_context->createBuffer(decoder->decodeAll()), decoder->duration()};
+    return &_sounds.emplace(info.soundId, std::move(sound)).first->second;
 }
 
 std::unique_ptr<AudioSource> AudioPlayer::createSource(const Sound &sound, float volume, std::optional<Vec3f> position) {

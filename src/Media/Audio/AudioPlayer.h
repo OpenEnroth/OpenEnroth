@@ -149,7 +149,7 @@ class AudioPlayer {
  private:
     struct Sound {
         std::shared_ptr<AudioBuffer> buffer; // Null if the sound didn't decode.
-        float length = 0; // In seconds.
+        float length = 0; // See `AudioDecoder::duration`.
     };
 
     /**

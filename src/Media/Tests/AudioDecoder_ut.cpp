@@ -7,7 +7,7 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Media/AudioBufferDataSource.h"
+#include "Media/AudioDecoder.h"
 
 #include "Library/Binary/BinarySerialization.h"
 #include "Library/Image/Png.h"
@@ -47,21 +47,22 @@ static Blob silentStereoMp3(int frames, int monoFrame = -1) {
 }
 
 static PcmData decode(Blob data) {
-    return decodeAudio(CreateAudioBufferDataSource(std::move(data)).get());
+    std::unique_ptr<AudioDecoder> decoder = AudioDecoder::create(std::move(data));
+    return decoder ? decoder->decodeAll() : PcmData();
 }
 
-UNIT_TEST(AudioBufferDataSource, Mp3WithCoverArt) {
+UNIT_TEST(AudioDecoder, Mp3WithCoverArt) {
     // An mp3 with a cover picture should play like the same mp3 without one.
     EXPECT_EQ(decode(silentMp3(20)).samples(), 20 * mp3FrameSamples);
     EXPECT_EQ(decode(Blob::concat(id3TagWithCoverArt(), silentMp3(20))).samples(), 20 * mp3FrameSamples);
 }
 
-UNIT_TEST(AudioBufferDataSource, BrokenMp3Frame) {
+UNIT_TEST(AudioDecoder, BrokenMp3Frame) {
     // A broken mp3 frame should be skipped, and the frames after it should still play.
     EXPECT_EQ(decode(silentMp3(20, 10)).samples(), 19 * mp3FrameSamples);
 }
 
-UNIT_TEST(AudioBufferDataSource, ChannelCountChange) {
+UNIT_TEST(AudioDecoder, ChannelCountChange) {
     // A mono frame in a stereo mp3 should be skipped, and the stereo frames around it should still play.
     for (int monoFrame : {-1, 10}) {
         SCOPED_TRACE(monoFrame);
@@ -72,14 +73,29 @@ UNIT_TEST(AudioBufferDataSource, ChannelCountChange) {
     }
 }
 
-UNIT_TEST(AudioBufferDataSource, Unopenable) {
-    // A sound FFmpeg can't open should decode to nothing.
-    EXPECT_FALSE(decode(Blob::fromString("not a sound")));
+UNIT_TEST(AudioDecoder, Unopenable) {
+    // A sound FFmpeg can't open should get no decoder.
+    EXPECT_EQ(AudioDecoder::create(Blob::fromString("not a sound")), nullptr);
 }
 
-UNIT_TEST(AudioBufferDataSource, NoAudio) {
+UNIT_TEST(AudioDecoder, NoAudio) {
     // A sound that opens but has no frame that decodes should decode to nothing.
     Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
-    ASSERT_TRUE(CreateAudioBufferDataSource(Blob::share(mp3))->Open());
-    EXPECT_FALSE(decode(std::move(mp3)));
+    std::unique_ptr<AudioDecoder> decoder = AudioDecoder::create(std::move(mp3));
+    ASSERT_NE(decoder, nullptr);
+    EXPECT_FALSE(decoder->decodeAll());
+}
+
+UNIT_TEST(AudioDecoder, Rewind) {
+    // A rewound decoder should decode the same audio again, from the start.
+    std::unique_ptr<AudioDecoder> decoder = AudioDecoder::create(silentMp3(20));
+    ASSERT_NE(decoder, nullptr);
+    for (int chunks : {5, 20}) {
+        SCOPED_TRACE(chunks);
+        for (int i = 0; i < chunks; i++)
+            EXPECT_TRUE(decoder->decodeNext());
+        decoder->rewind();
+        EXPECT_EQ(decoder->decodeAll().samples(), 20 * mp3FrameSamples);
+        decoder->rewind();
+    }
 }
