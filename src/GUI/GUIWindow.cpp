@@ -1072,7 +1072,7 @@ void UI_Create() {
     bFlashQuestBook = false;
     bFlashHistoryBook = false;
 
-    pBtn_ZoomIn = pPrimaryWindow->CreateButton({519, 136}, game_ui_btn_zoomin->size(), BUTTON_TYPE_NORMAL, 0,
+    pBtn_ZoomIn = pPrimaryWindow->CreateButton("Game_ZoomIn", {519, 136}, game_ui_btn_zoomin->size(), BUTTON_TYPE_NORMAL, 0,
                                                UIMSG_ClickZoomInBtn, 0, INPUT_ACTION_ZOOM_IN,
                                                localization->str(LSTR_ZOOM_IN), { game_ui_btn_zoomin }
     );

@@ -563,7 +563,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
                                               paperdoll_dbrds[3]->size(), BUTTON_TYPE_NORMAL, 0,
                                               UIMSG_ClickAwardsBtn, 0, INPUT_ACTION_OPEN_AWARDS, localization->str(LSTR_AWARDS),
                                               {{paperdoll_dbrds[4], paperdoll_dbrds[3]}});
-    pCharacterScreen_ExitBtn = CreateButton(pViewport.topLeft() + Pointi(371, 308),
+    pCharacterScreen_ExitBtn = CreateButton("CharacterScreen_Exit", pViewport.topLeft() + Pointi(371, 308),
                                             paperdoll_dbrds[1]->size(), BUTTON_TYPE_NORMAL, 0,
                                             UIMSG_ClickExitCharacterWindowBtn, 0, INPUT_ACTION_INVALID,
                                             localization->str(LSTR_EXIT_DIALOGUE),
