@@ -1,3 +1,4 @@
+#include <cassert>
 #include <memory>
 #include <string>
 
@@ -260,13 +261,13 @@ void startRestAndHeal() {
     }
 }
 
-void startWait(GUIButton *button, LstrId hint, Duration duration) {
+void startWait(GUIButton *button, LstrId label, Duration duration) {
     if (currentRestType == REST_HEAL) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    new OnButtonClick(button->rect.topLeft(), {0, 0}, button, localization->str(hint));
+    new OnButtonClick(button->rect.topLeft(), {0, 0}, button, localization->str(label));
     currentRestType = REST_WAIT;
     remainingRestTime = duration;
 }

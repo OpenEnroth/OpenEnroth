@@ -26,8 +26,8 @@ class GUIWindow_Tavern : public GUIWindow_House {
 };
 
 /**
- * Leaves the tavern for the rest screen, where the party sleeps until an hour after dawn, or twelve hours longer in a
- * few dark places.
+ * Leaves the tavern for the rest screen, where the party sleeps until an hour after dawn, or twelve hours longer in
+ * Deyja, the Pit and Mount Nighon.
  *
  * @param tavern                        The tavern, already paid.
  */

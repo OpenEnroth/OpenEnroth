@@ -427,6 +427,13 @@ GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, s
     this->receives_keyboard_input = false;
 }
 
+void DialogueEnding() {
+    speakingNpcId = 0;
+    pDialogueWindow = nullptr;
+    animTimer->setPaused(false);
+    gameTimer->setPaused(false);
+}
+
 void closeTargetedSpellWindow() {
     if (pGUIWindow_CastTargetedSpell) {
         if (current_screen_type == SCREEN_CHARACTERS) {
@@ -444,20 +451,13 @@ void closeTargetedSpellWindow() {
 void onEscape() {
     closeTargetedSpellWindow();
 
-    pParty->switchToNextActiveCharacter(); // A shop can leave a character who can't act active.
+    pParty->switchToNextActiveCharacter(); // A shop can leave the turn with a character who can't act.
 
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
     gameTimer->setPaused(false);
     current_screen_type = SCREEN_GAME;
-}
-
-void DialogueEnding() {
-    speakingNpcId = 0;
-    pDialogueWindow = nullptr;
-    animTimer->setPaused(false);
-    gameTimer->setPaused(false);
 }
 
 void OnButtonClick::Update() {
