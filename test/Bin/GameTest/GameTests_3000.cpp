@@ -29,6 +29,8 @@
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 
+#include "Io/Mouse.h"
+
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -640,6 +642,9 @@ GAME_TEST(Issues, Issue3219) {
         InventoryEntry armor = vChests[6].inventory.find(ITEM_LEATHER_ARMOR);
         return armor ? armor.geometry().topLeft() : Pointi(-1, -1);
     });
+    auto drawnTape = tapes.custom([] {
+        return pParty->pPickedItem.itemId == ITEM_NULL ? Pointi(-1, -1) : mouse->position() + mouse->pickedItemOffset;
+    });
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
     test.startTaping();
@@ -647,12 +652,13 @@ GAME_TEST(Issues, Issue3219) {
     vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR));
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 122, 146); // The armor's bottom right cell.
+    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The armor's bottom right cell.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 122, 146); // Put it back without moving the mouse.
+    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // Put it back without moving the mouse.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
+    EXPECT_EQ(drawnTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Where the chest drew the armor.
     EXPECT_EQ(positionTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
