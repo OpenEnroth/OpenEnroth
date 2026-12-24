@@ -603,6 +603,7 @@ GAME_TEST(Issues, Issue408) {
     // The game crashed on the winner's certificate when the party completed the final task.
     auto screenTape = tapes.screen();
     auto mapTape = tapes.map();
+    auto posTape = tapes.custom([] { return pParty->pos; });
     auto certTape = tapes.custom([] { return ufs->exists("MM7_Win.Pcx"); });
     auto overthrusterTape = tapes.hasItem(ITEM_QUEST_OSCILLATION_OVERTHRUSTER);
     auto textsTape = tapes.allGUIWindowsText();
@@ -624,13 +625,14 @@ GAME_TEST(Issues, Issue408) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Brings up the congratulations.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The certificate closes, then Harmondale loads.
+    game.skipLoadingScreen(); // The certificate closes and Harmondale loads.
     EXPECT_EQ(overthrusterTape, tape(true, false)); // Resurectra took it.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME)); // Back in the game.
     EXPECT_EQ(lWindowList.size(), 1); // Only the game's own window is left.
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
     EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.
+    EXPECT_EQ(posTape.back(), Vec3f(-17331, 12547, 466)); // Harmondale's respawn point.
     ASSERT_EQ(messageBoxesTape.flatten().size(), 1); // Ending message box was displayed.
     EXPECT_TRUE(messageBoxesTape.flatten().front().starts_with("Congratulations Adventurer"));
 }
