@@ -675,11 +675,11 @@ GAME_TEST(Issues, Issue674) {
     auto statusTape = tapes.statusBar();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    test.startTaping();
     pParty->SetFood(100);
     pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
     game.tick(20); // Emerald Island's timers fire once on the first visit.
-    test.startTaping();
     for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
         for (int i = 0; i < rests; i++)
             game.restAndHeal();
@@ -773,7 +773,6 @@ GAME_TEST(Issues, Issue681) {
     game.startNewGame();
     game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
     test.startTaping();
-    game.tick();
     game.pressKey(PlatformKey::KEY_UP);
     game.pressAndReleaseKey(PlatformKey::KEY_X);
     game.tick(20);
@@ -1155,10 +1154,9 @@ GAME_TEST(Issues, Issue815) {
 
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    test.startTaping();
     game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
     game.tick(20); // Bracada's timers fire once on the first visit.
-    test.startTaping();
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
