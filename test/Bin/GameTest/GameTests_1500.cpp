@@ -706,7 +706,7 @@ GAME_TEST(Issues, Issue1720) {
     // A master axe must not halve anything.
     for (Mastery mastery : {MASTERY_GRANDMASTER, MASTERY_MASTER}) {
         SCOPED_TRACE(fmt::format("mastery={}", std::to_underlying(mastery)));
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         test.startTaping();

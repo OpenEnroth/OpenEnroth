@@ -361,7 +361,7 @@ GAME_TEST(Issues, Issue2104) {
     std::vector<MonsterProjectile> projectiles;
 
     for (MonsterId monsterId : {MONSTER_ELF_ARCHER_A, MONSTER_DRAGON_A, MONSTER_DRAGON_B, MONSTER_DRAGON_C}) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto hpTape = charTapes.hp(0);
         auto spritesTape = tapes.sprites();
 
@@ -396,7 +396,6 @@ GAME_TEST(Issues, Issue2104) {
 
 GAME_TEST(Issues, Issue2108) {
     // Shield spell does not work.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto hpTape = charTapes.hp(0);
 
     engine->config->debug.NoActors.setValue(true);
@@ -425,7 +424,6 @@ GAME_TEST(Issues, Issue2108) {
 GAME_TEST(Issues, Issue2109) {
     // Shield spell effect being applied from multiple sources.
     // What we had in this test before the fix was that the damage received was reduced 2^6 times, so was always zero.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto hpTape = charTapes.hp(0);
 
     engine->config->debug.NoActors.setValue(true);
@@ -543,7 +541,6 @@ GAME_TEST(Issues, Issue2118) {
 
 GAME_TEST(Issues, Issue2123) {
     // Crash in collisions involving Dragons
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     constexpr Vec3f problemPoint(12122.4883, 3494.72949, 743.489258); // position of dragon where the collision used to fail
 
     auto distTape = tapes.custom([&problemPoint] { return (pActors[0].pos - problemPoint).length(); });
@@ -587,7 +584,7 @@ GAME_TEST(Issues, Issue2142) {
     };
 
     for (const auto &[monsterId, attack, condition] : monsterConditions) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto specialAttack = tapes.specialAttacks();
 
         engine->config->debug.NoActors.setValue(true);
@@ -628,7 +625,7 @@ GAME_TEST(Issues, Issue2146) {
     for (int caseIndex = 0; caseIndex < std::size(cases); caseIndex++) {
         const AttackPreferenceCase &testCase = cases[caseIndex];
 
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         engine->config->gameplay.AttackPreferencesIncludePromotions.setValue(testCase.includePromotions);
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -925,7 +922,6 @@ GAME_TEST(Issues, Issue2267) {
     // Bloodsplats not appearing on save reload.
     // Actor::donebloodsplat is not serialized, and reloading a save mid-session used to keep the in-memory actors,
     // so re-killing the same monster produced no bloodsplat.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto splatsTape = tapes.custom([] { return static_cast<int>(engine->decal_builder->bloodsplat_container->uNumBloodsplats); });
 
     engine->config->debug.NoActors.setValue(true);

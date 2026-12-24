@@ -383,8 +383,6 @@ GAME_TEST(Issues, Issue1226c) {
 GAME_TEST(Issues, Issue1251a) {
     // Wands cast their spell at novice skill 8 like in vanilla, whoever holds them. So a fireball wand rolls 8d6 per
     // charge, and takes 8 to 48 hp off a monster with no fire resistance.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -423,8 +421,6 @@ GAME_TEST(Issues, Issue1251a) {
 GAME_TEST(Issues, Issue1251b) {
     // A charm wand casts charm at novice mastery, which no character can do since charm is an expert spell. This used
     // to hit an assert because the charm duration was only known from expert up.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -515,7 +511,7 @@ GAME_TEST(Issues, Issue1273) {
 GAME_TEST(Issues, Issue1274) {
     // Right clicking in guild when not member brings up skill tooltips
     for (bool isMember : {false, true}) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto houseTape = tapes.house();
         auto textTape = tapes.allGUIWindowsText();
         engine->config->debug.NoMargaret.setValue(true);
@@ -950,7 +946,6 @@ GAME_TEST(Issues, Issue1364) {
 
 GAME_TEST(Issues, Issue1368) {
     // maybeWakeSoloSurvivor() error.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     auto canActTape = tapes.custom([] { return pParty->canActCount(); });
     auto sleepTape = tapes.custom([] { return pParty->pCharacters[0].conditions.has(CONDITION_SLEEP); });
 
@@ -986,7 +981,7 @@ GAME_TEST(Issues, Issue1370) {
 GAME_TEST(Issues, Issue1371) {
     // Party got stuck on the last step of the stairs to the ship's quarter deck, depending on the angle of approach.
     for (auto [x, yaw] : {std::pair(11300, 90), std::pair(11340, 90), std::pair(11260, 60)}) {
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto zTape = tapes.custom([] { return pParty->pos.z; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -1301,7 +1296,6 @@ GAME_TEST(Issues, Issue1473) {
 
 GAME_TEST(Issues, Issue1474) {
     // Wait until dawn ended at 5:02 because every rest frame also added the frame time to the clock.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     auto timeTape = tapes.time();
@@ -1568,7 +1562,7 @@ GAME_TEST(Issues, Issue1497a) {
     // clicked actor. Paralyze shared the code path and had the same bug. The S key keeps opening the picker.
     for (auto [spell, buff] : {std::pair(SPELL_MIND_BERSERK, ACTOR_BUFF_BERSERK), std::pair(SPELL_LIGHT_PARALYZE, ACTOR_BUFF_PARALYZED)}) {
         for (bool atActor : {true, false}) {
-            test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+            test.prepareForNextTest();
 
             engine->config->debug.NoActors.setValue(true);
             engine->config->debug.AllMagic.setValue(true);
@@ -1599,8 +1593,6 @@ GAME_TEST(Issues, Issue1497a) {
 
 GAME_TEST(Issues, Issue1497b) {
     // The Arcane Wand of Paralyzing opened the target picker on every shot, unlike every other wand.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
