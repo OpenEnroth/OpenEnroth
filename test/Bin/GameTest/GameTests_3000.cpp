@@ -26,6 +26,7 @@
 #include "Engine/Resources/EngineFileSystem.h"
 
 #include "GUI/GUIProgressBar.h"
+#include "GUI/UI/Houses/Shops.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -707,7 +708,8 @@ GAME_TEST(Prs, Pr3218b) {
 
 GAME_TEST(Prs, Pr3218c) {
     // A click just below a save's name in the save menu picked the save under it. The load menu picks the right one.
-    for (std::string_view button : {"GameMenu_SaveGame", "GameMenu_LoadGame"}) {
+    for (const auto &[button, expectedTape] : {std::pair("GameMenu_SaveGame", tape<std::string>("", "save5")),
+                                               std::pair("GameMenu_LoadGame", tape<std::string>("", "Autosave", "save5"))}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
         auto selectedTape = tapes.custom([] {
@@ -725,13 +727,13 @@ GAME_TEST(Prs, Pr3218c) {
         game.tick(2);
         game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // Just below the sixth row's name.
         game.tick(2);
-        EXPECT_EQ(selectedTape.back(), "save5"); // The first row is a new save in one menu and the autosave in the other.
+        EXPECT_EQ(selectedTape, expectedTape);
     }
 }
 
 GAME_TEST(Prs, Pr3218d) {
-    // The game crashed on a click on a guild's main page if the shelf was stocked before the game was saved and loaded,
-    // and wasn't opened since. The icons of the books are only loaded when the shelf opens.
+    // The game crashed on a click on a guild's main page if a save with a stocked shelf was loaded right after the
+    // program started. The books' icons are loaded when a shelf opens.
     auto houseTape = tapes.house();
     auto goldTape = tapes.gold();
     auto itemsTape = tapes.totalItemCount();
@@ -740,6 +742,7 @@ GAME_TEST(Prs, Pr3218d) {
     pParty->SetGold(10000);
     pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
     pParty->spellBooksInGuilds[HOUSE_FIRE_GUILD_EMERALD_ISLAND][1].itemId = ITEM_SPELLBOOK_FIRE_BOLT;
+    shop_ui_items_in_store.fill(nullptr); // No shelf was opened since the program started.
     test.startTaping();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
