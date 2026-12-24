@@ -62,6 +62,11 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
     return result;
 }
 
+static void checkPotionBuffs(bool haveBuffs) {
+    for (CharacterBuff buff : allPotionBuffs())
+        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
+}
+
 static std::string actorSpriteName(int actorId) {
     // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
     for (int i = 0; i < uNumBillboardsToDraw; i++)
@@ -995,11 +1000,6 @@ GAME_TEST(Issues, Issue779) {
     EXPECT_EQ(current_screen_type, SCREEN_SAVEGAME);
 }
 
-void check783784Buffs(bool haveBuffs) {
-    for (CharacterBuff buff : allPotionBuffs())
-        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
-}
-
 GAME_TEST(Issues, Issue783) {
     // Personality, Speed, Water Resistance and Water Breathing potions didn't wear off after a rest, all others did.
     auto timeTape = tapes.time();
@@ -1041,9 +1041,9 @@ GAME_TEST(Issues, Issue783) {
 GAME_TEST(Issues, Issue784) {
     // Check that buff potions actually work.
     test.playTraceFromTestData("issue_784.mm7", "issue_784.json", [] {
-        check783784Buffs(false);
+        checkPotionBuffs(false);
     });
-    check783784Buffs(true);
+    checkPotionBuffs(true);
 
     // Check that buffs have effect.
     // Potions were at power 75, that's 75*3=225 points for attribute bonuses.
