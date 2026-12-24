@@ -1198,10 +1198,25 @@ GAME_TEST(Issues, Issue2425) {
     auto screenTape = tapes.screen();
     auto airMem = tapes.custom([] -> bool { return pParty->activeCharacter()._achievedAwardsBits[AWARD_MEMBERSHIP_AIR_GUILD]; });
     auto fireMem = tapes.custom([] -> bool { return pParty->activeCharacter()._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD]; });
-    test.playTraceFromTestData("issue_2425.mm7", "issue_2425.json");
-    EXPECT_EQ(screenTape.size(), 3); // game / house / game
-    EXPECT_EQ(airMem, tape(false, true) ); // and weve bought both memberships
-    EXPECT_EQ(fireMem, tape(false, true) );
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(11770, 6144, 97), 180); // In front of Carolyn Weathers' House.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (int i = 0; i < 2; i++) { // Air Guild first, then Fire Guild takes its place.
+        game.pressGuiButton("HouseNpcDialogue_Option0"); // The membership.
+        game.tick();
+        game.pressGuiButton("HouseNpcDialogue_Option0"); // Join for 50 gold.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // game / house / game
+    EXPECT_EQ(airMem, tape(false, true)); // and weve bought both memberships
+    EXPECT_EQ(fireMem, tape(false, true));
+    EXPECT_EQ(goldTape, tape(200, 150, 100));
 }
 
 GAME_TEST(Issues, Issue2451a) {
