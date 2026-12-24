@@ -76,8 +76,8 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
             }
         }
 
-        // Read through what the seek didn't cover. That's the whole skip without a size or a seek, and whatever
-        // lies past the size, as some files hold more than they report.
+        // Read through what the seek didn't cover. If the size is unknown or the file can't seek, that's the whole
+        // skip. Otherwise it's whatever lies past the size, as some files hold more than they report.
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
             size_t bytesRead = readFile(_buf.get(), chunkSize);
