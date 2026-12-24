@@ -15,6 +15,7 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -661,6 +662,43 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
+GAME_TEST(Prs, Pr3224a) {
+    // Saying no to leaving the map should keep the party on it, back inside the map's bounds, so the question doesn't
+    // come up again.
+    auto screenTape = tapes.screen();
+    auto mapTape = tapes.map();
+    auto outsideTape = tapes.custom([] { return pParty->pos.y > maxPartyAxisDistance; });
+    game.startNewGame();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(10); // The party walks off the edge and the travel window opens.
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.pressGuiButton("Transition_No");
+    game.tick(3); // Three frames in which the question would come up again.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION, SCREEN_GAME));
+    EXPECT_EQ(outsideTape, tape(false, true, false));
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE));
+}
+
+GAME_TEST(Prs, Pr3224b) {
+    // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
+    auto screenTape = tapes.screen();
+    auto mapTape = tapes.map();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.pressAndReleaseKey(PlatformKey::KEY_Y);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
+    EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
 }
 
 GAME_TEST(Issues, Issue3256) {

@@ -451,7 +451,7 @@ void closeTargetedSpellWindow() {
 void onEscape() {
     closeTargetedSpellWindow();
 
-    pParty->switchToNextActiveCharacter(); // A shop can leave the turn with a character who can't act.
+    pParty->switchToNextActiveCharacter(); // A shop can leave a character active who can't act.
 
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentMenu = nullptr;

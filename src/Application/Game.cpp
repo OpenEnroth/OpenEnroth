@@ -635,12 +635,12 @@ void Game::processQueuedMessages() {
             case UIMSG_OnTravelByFoot:
                 playButtonSoundOnEscape = false;
                 if (pDialogueWindow)
-                    static_cast<GUIWindow_Transition *>(pDialogueWindow.get())->confirm();
+                    dynamic_cast<GUIWindow_Transition *>(pDialogueWindow.get())->confirm();
                 continue;
             case UIMSG_CancelIndoorEntryExit:
             case UIMSG_CancelTravelByFoot:
                 if (pDialogueWindow)
-                    static_cast<GUIWindow_Transition *>(pDialogueWindow.get())->cancel();
+                    dynamic_cast<GUIWindow_Transition *>(pDialogueWindow.get())->cancel();
                 continue;
             case UIMSG_CycleCharacters:
                 if (pParty->hasActiveCharacter())
