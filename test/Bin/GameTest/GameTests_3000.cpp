@@ -20,7 +20,6 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
-#include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
@@ -665,8 +664,8 @@ GAME_TEST(Issues, Issue3219) {
 }
 
 GAME_TEST(Prs, Pr3226) {
-    // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should reach every monster in
-    // front of the party and none behind it.
+    // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should affect the monsters in
+    // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
 
     // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
     AccessibleVector<bool> none = {false, false, false, false};
@@ -676,19 +675,18 @@ GAME_TEST(Prs, Pr3226) {
     AccessibleVector<bool> undeadInFront = {true, false, false, false};
     AccessibleVector<bool> livingInFront = {false, true, false, false};
 
-    for (auto [spell, wounded, afraid, hasted] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all),
-                                                  std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all),
-                                                  std::tuple(SPELL_MIND_MASS_FEAR, none, livingInFront, all),
-                                                  std::tuple(SPELL_LIGHT_DISPEL_MAGIC, none, none, behind),
-                                                  std::tuple(SPELL_LIGHT_PRISMATIC_LIGHT, inFront, none, all),
-                                                  std::tuple(SPELL_DARK_SOULDRINKER, inFront, none, all)}) {
+    for (auto [spell, wounded, afraid, hasted, healed] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all, 0),
+                                                          std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all, 0),
+                                                          std::tuple(SPELL_MIND_MASS_FEAR, none, livingInFront, all, 0),
+                                                          std::tuple(SPELL_LIGHT_DISPEL_MAGIC, none, none, behind, 0),
+                                                          std::tuple(SPELL_LIGHT_PRISMATIC_LIGHT, inFront, none, all, 0),
+                                                          std::tuple(SPELL_DARK_SOULDRINKER, inFront, none, all, 137)}) {
         SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
         test.prepareForNextTest();
         engine->config->debug.AllMagic.setValue(true);
         game.startNewGame();
         game.teleportTo(MAP_ARENA, Vec3f(3840, 4600, 1), 90); // Inferno and Prismatic Light only work indoors.
         test.startTaping();
-        pParty->pCharacters[0].setSkillValue(skillForSpell(spell), CombinedSkillValue(10, MASTERY_GRANDMASTER));
         for (Character &character : pParty->pCharacters)
             character.health = 1; // Leaves room for Souldrinker to heal.
         for (int y : {600, -600}) {
@@ -701,12 +699,13 @@ GAME_TEST(Prs, Pr3226) {
         auto afraidTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_AFRAID);
         auto hastedTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_HASTE);
         auto partyHpTape = tapes.totalHp();
-        game.castQuickSpell(0, spell);
+        game.castSpell(0, spell);
+        game.tick(); // The spell goes off a frame after the book closes, once the monsters are drawn again.
 
-        EXPECT_EQ(woundedTape.frontBack(), tape(none, wounded));
-        EXPECT_EQ(afraidTape.frontBack(), tape(none, afraid));
-        EXPECT_EQ(hastedTape.frontBack(), tape(all, hasted));
-        EXPECT_EQ(partyHpTape.delta() > 0, spell == SPELL_DARK_SOULDRINKER); // The only one that heals the party.
+        EXPECT_EQ(woundedTape, tape(none, wounded).unique());
+        EXPECT_EQ(afraidTape, tape(none, afraid).unique());
+        EXPECT_EQ(hastedTape, tape(all, hasted).unique());
+        EXPECT_EQ(partyHpTape.delta(), healed);
     }
 }
 
