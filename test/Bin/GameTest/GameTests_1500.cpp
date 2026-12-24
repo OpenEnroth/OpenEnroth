@@ -1132,8 +1132,8 @@ GAME_TEST(Prs, Pr1953) {
 }
 
 GAME_TEST(Issues, Issue1956) {
-    // Standing still in the Land of the Giants crashed the game. A piece of loot rolled down a slope there, got stuck on
-    // a decoration and gained speed without end.
+    // Standing still in the Land of the Giants crashed the game. A piece of loot rolled down a slope there, got stuck
+    // on a decoration and gained speed without end.
     auto topSpeedTape = tapes.custom([] {
         float result = 0;
         for (const SpriteObject &sprite : pSpriteObjects)
@@ -1141,17 +1141,19 @@ GAME_TEST(Issues, Issue1956) {
                 result = std::max(result, sprite.vVelocity.length());
         return result;
     });
+    auto inBoundsTape = tapes.custom([] {
+        const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
+        return std::ranges::all_of(pSpriteObjects, [&](const Vec3f &pos) { return limitBox.contains(pos); }, &SpriteObject::vPosition);
+    });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(-9560, 5579, 7446), 300);
     game.goToGame(); // A new party arriving here gets a dialogue with Archibald Ironfist.
     test.startTaping();
-    game.tick(500);
+    game.tick(250);
     EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
     EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
-    const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
-    for (const SpriteObject &sprite : pSpriteObjects)
-        EXPECT_TRUE(limitBox.contains(sprite.vPosition));
+    EXPECT_EQ(inBoundsTape, tape(true));
 }
 
 GAME_TEST(Issues, Issue1958) {
