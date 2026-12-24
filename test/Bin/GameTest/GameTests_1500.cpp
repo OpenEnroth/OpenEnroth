@@ -1255,7 +1255,7 @@ GAME_TEST(Issues, Issue1966) {
     test.startTaping();
     game.tick(); // Until a frame runs, the AI lists still hold Emerald Island's monsters.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(10); // The first turn is the monsters'.
+    game.tick(7); // The first turn is the monsters'.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.skipLoadingScreen();
     game.tick();
