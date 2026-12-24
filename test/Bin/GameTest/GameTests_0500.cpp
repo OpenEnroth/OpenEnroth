@@ -120,7 +120,7 @@ GAME_TEST(Issues, Issue504) {
     // Going to prison didn't recharge hirelings.
     auto yearsTape = tapes.custom([] { return pParty->GetPlayingTime().toYears(); });
     auto heroismTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_HEROISM].Active(); });
-    auto castsTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
     auto houseTape = tapes.house();
     game.startNewGame();
     addHireling(NPC_PROFESSION_PIPER);
@@ -142,7 +142,7 @@ GAME_TEST(Issues, Issue504) {
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_JAIL, HOUSE_INVALID));
     EXPECT_EQ(yearsTape.delta(), +1); // A year spent in prison.
     EXPECT_EQ(heroismTape, tape(false, true, false, true)); // Two casts, before & after prison.
-    EXPECT_EQ(castsTape, tape(0, 1, 0, 1)); // Two casts, staying in prison recharges casts.
+    EXPECT_EQ(usesTape, tape(0, 1, 0, 1)); // Two casts, staying in prison recharges casts.
 }
 
 GAME_TEST(Issues, Issue506) {
@@ -334,7 +334,7 @@ GAME_TEST(Issues, Issue601) {
 GAME_TEST(Issues, Issue608) {
     // A hired Gate Master's Town Portal cost the first character mana, and he could cast it again on the same day.
     auto manaTape = charTapes.mps();
-    auto castsTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
     auto mapTape = tapes.map();
     game.startNewGame();
     addHireling(NPC_PROFESSION_GATE_MASTER);
@@ -349,7 +349,7 @@ GAME_TEST(Issues, Issue608) {
     game.skipLoadingScreen();
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA));
     EXPECT_EQ(manaTape, tape({50, 0, 22, 36}));
-    EXPECT_EQ(castsTape, tape(0, 1)); // One use a day, and this was it.
+    EXPECT_EQ(usesTape, tape(0, 1)); // One use a day, and this was it.
 }
 
 GAME_TEST(Issues, Issue611) {
