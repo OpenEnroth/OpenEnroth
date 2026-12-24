@@ -13,6 +13,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/WheelNotches.h"
 
 class GraphicsImage;
 
@@ -39,6 +40,8 @@ class GUIWindow_Book : public GameScreenOverlay {
      */
     virtual void escape() override;
 
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+
  protected:
     /**
      * Adds a button on the pages, which stays pressed for a while.
@@ -50,7 +53,7 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @param hint                      Status bar text.
      * @return                          The button.
      */
-    Button &addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint);
+    Button *addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint);
 
     /**
      * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
@@ -67,12 +70,12 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @param downPosition              Top left corner of that art on the pages.
      * @return                          The button.
      */
-    Button &addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
+    Button *addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
                    std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition);
 
     /**
      * Adds the tabs that turn the pages back and forward, `_previousPageTab` and `_nextPageTab`, at the top of the side
-     * of the pages, and makes the mouse wheel over the book turn the pages as they do, a page for each notch.
+     * of the pages. The mouse wheel over the book turns the pages as they do, a page for each notch.
      *
      * @param idPrefix                  Start of the tabs' ids, which end in `_Previous` and `_Next`.
      * @param size                      Size of each tab.
@@ -127,6 +130,7 @@ class GUIWindow_Book : public GameScreenOverlay {
     std::shared_ptr<GraphicsImage> ui_book_quest_div_bar;
     Button *_previousPageTab = nullptr;
     Button *_nextPageTab = nullptr;
+    WheelNotches _wheelNotches;
 
  private:
     /**

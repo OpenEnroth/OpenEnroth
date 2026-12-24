@@ -33,10 +33,10 @@ class Paperdoll : public Widget {
      * @param columnTop                 The window's panel at the top of the column.
      * @param clickId                   Id of the click area, for tests.
      */
-    void addTo(CanvasPanel &columnWindow, CanvasPanel &columnTop, std::string_view clickId);
+    void addTo(CanvasPanel *columnWindow, CanvasPanel *columnTop, std::string_view clickId);
 
-    [[nodiscard]] Button &clickArea() {
-        return _clickArea;
+    [[nodiscard]] Button *clickArea() {
+        return &_clickArea;
     }
 
     /**
@@ -85,7 +85,7 @@ class Paperdoll : public Widget {
      */
     [[nodiscard]] static bool isOverOffHand(Pointi point);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     Character *_character = nullptr;

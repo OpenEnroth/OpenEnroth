@@ -46,7 +46,7 @@ static void prepareToLoadRestUI() {
     }
     gameTimer->setPaused(true);
     if (currentRestType != REST_HEAL) {
-        gameScreen()->restButton().showPressed();
+        gameScreen()->restButton()->showPressed();
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     }
     remainingRestTime = Duration();
@@ -164,10 +164,10 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     rest_ui_btn_4 = assets->getIcon("restb4");
     rest_ui_btn_exit = assets->getIcon("restexit");
 
-    view().setBackground(rest_ui_restmain);
+    view()->setBackground(rest_ui_restmain);
     showSky();
-    view().addChild(&_sky, {8, 18});
-    view().addChild(&_hourglass, {259, 151});
+    view()->addChild(&_sky, {8, 18});
+    view()->addChild(&_hourglass, {259, 151});
 
     GUIFont *font = assets->pFontCreate.get();
     struct ButtonSpec {
@@ -190,20 +190,21 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
              ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, INPUT_ACTION_REST_WAIT_TILL_DAWN,
                         rest_ui_btn_1, localization->str(LSTR_WAIT_UNTIL_DAWN)}}) {
         spec.button->setId(std::string(spec.id));
-        spec.button->setAction(spec.action);
-        spec.button->setSize(spec.size);
+        spec.button->setActions({spec.action});
+        spec.button->setFixedSize(spec.size);
         spec.button->setPressedImage(spec.pressed);
-        spec.button->setText(std::string(spec.text), font);
-        spec.button->setTextColors(colorTable.Diesel, colorTable.StarkWhite, colorTable.White, colorTable.Black);
-        view().addChild(spec.button, spec.position);
+        spec.button->setText(std::string(spec.text));
+        spec.button->setFont(font);
+        spec.button->setTextColors({.text = colorTable.Diesel, .shadow = colorTable.StarkWhite, .pressedText = colorTable.White, .pressedShadow = colorTable.Black});
+        view()->addChild(spec.button, spec.position);
     }
-    _exit.clicked().connect(this, [this] { escape(); });
+    _exit.clicked().connect(this, &GUIWindow_Rest::escape);
     _restAndHeal.clicked().connect(this, [this] { startRestAndHeal(this); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
         wait->setShowsPress(false); // Refused while the party rests and heals.
-    _waitUntilDawn.clicked().connect(this, [this] { startWait(_waitUntilDawn, timeUntilDawn()); });
-    _wait1Hour.clicked().connect(this, [this] { startWait(_wait1Hour, Duration::fromHours(1)); });
-    _wait5Minutes.clicked().connect(this, [this] { startWait(_wait5Minutes, Duration::fromMinutes(5)); });
+    _waitUntilDawn.clicked().connect(this, [this] { startWait(&_waitUntilDawn, timeUntilDawn()); });
+    _wait1Hour.clicked().connect(this, [this] { startWait(&_wait1Hour, Duration::fromHours(1)); });
+    _wait5Minutes.clicked().connect(this, [this] { startWait(&_wait5Minutes, Duration::fromMinutes(5)); });
 
     struct LabelSpec {
         Label *label;
@@ -225,7 +226,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         spec.label->setAlignment(spec.alignment);
         spec.label->setFixedWidth(spec.box.w);
         spec.label->setFixedHeight(spec.box.h);
-        view().addChild(spec.label, spec.box.topLeft());
+        view()->addChild(spec.label, spec.box.topLeft());
     }
     _restAndHealLabel.setText(std::string(localization->str(LSTR_REST_HEAL_8_HOURS)));
     _waitWithoutHealingLabel.setText(std::string(localization->str(LSTR_WAIT_WITHOUT_HEALING)));
@@ -233,7 +234,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     _monthLabel.setText(std::string(localization->str(LSTR_MONTH)));
     _yearLabel.setText(std::string(localization->str(LSTR_YEAR)));
 
-    _frameTimer.timeout().connect(this, [this] { passFrame(); });
+    _frameTimer.timeout().connect(this, &GUIWindow_Rest::passFrame);
     _frameTimer.start(Duration(), Duration());
     passFrame(); // The timer starts in the next frame, and a rented room starts resting in this one.
     updateWidgets();
@@ -269,13 +270,13 @@ void GUIWindow_Rest::escape() {
     closeRest(); // Destroys this window.
 }
 
-void GUIWindow_Rest::startWait(Button &button, Duration duration) {
+void GUIWindow_Rest::startWait(Button *button, Duration duration) {
     if (currentRestType == REST_HEAL) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    button.showPressed();
+    button->showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     currentRestType = REST_WAIT;
     remainingRestTime = duration;

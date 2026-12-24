@@ -18,7 +18,7 @@ class Picture : public Widget {
     virtual ~Picture() override;
 
     /**
-     * @param image                     Image to draw, or null for none. The picture takes its size.
+     * @param image                     Image to draw, or null for none. The picture has its size.
      */
     void setImage(std::shared_ptr<GraphicsImage> image);
 
@@ -33,7 +33,11 @@ class Picture : public Widget {
         _tint = tint;
     }
 
-    virtual void paint() override;
+    [[nodiscard]] Color tint() const {
+        return _tint;
+    }
+
+    virtual void paint(Renderer *renderer) override;
 
  private:
     std::shared_ptr<GraphicsImage> _image;

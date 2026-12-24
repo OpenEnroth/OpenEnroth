@@ -7,7 +7,7 @@
 
 HouseMovieView::HouseMovieView() {
     setTransparentForMouseEvents(true);
-    box().setFixedSize({460, 344});
+    setFixedSize({460, 344});
 }
 
 HouseMovieView::~HouseMovieView() = default;
@@ -16,7 +16,7 @@ GraphicsImage *HouseMovieView::still() const {
     return pMediaPlayer->houseMovieStill().get();
 }
 
-void HouseMovieView::paint() {
+void HouseMovieView::paint(Renderer *renderer) {
     if (GraphicsImage *frame = pMediaPlayer->houseMovieFrame())
-        render->DrawPainting(frame, render->uiTransform().toPixels(rect()));
+        renderer->DrawPainting(frame, renderer->uiTransform().toPixels(rect()));
 }

@@ -22,7 +22,7 @@ class MovieWindow : public GUIWindow {
      */
     explicit MovieWindow(const IMovie *movie) : GUIWindow(WINDOW_MOVIE, {0, 0}, render->GetRenderDimensions()), _movie(movie) {}
 
-    virtual void paint() override {
+    virtual void paint(Renderer *renderer) override {
         if (GraphicsImage *frame = _movie->frame())
             render->DrawPainting(frame, placePainting(render->uiTransform(), frame->size()).rect);
     }

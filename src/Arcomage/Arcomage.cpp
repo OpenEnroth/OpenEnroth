@@ -1406,7 +1406,7 @@ void ArcomageGame::drawBoard() {
 GUIWindow_Arcomage::GUIWindow_Arcomage() :
     GUIWindow(WINDOW_ARCOMAGE, {0, 0}, render->GetRenderDimensions()) {
     showAsRootPage();
-    page().addChild(&_board, 0, 0);
+    page()->addChild(&_board, 0, 0);
     _board.setFocus();
 }
 

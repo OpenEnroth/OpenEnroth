@@ -17,7 +17,7 @@ class GUIWindow_MessageScroll : public GUIWindow {
     }
     virtual ~GUIWindow_MessageScroll() {}
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
     ItemId scroll_type = ITEM_NULL;
 };

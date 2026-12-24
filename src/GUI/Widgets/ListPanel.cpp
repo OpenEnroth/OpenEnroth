@@ -5,8 +5,8 @@
 
 #include "Io/KeyboardActionMapping.h"
 
-#include "Button.h"
 #include "Gui.h"
+#include "ListItemButton.h"
 
 ListPanel::ListPanel() {
     setBackgroundTransparentForMouseEvents(true);
@@ -15,35 +15,43 @@ ListPanel::ListPanel() {
 ListPanel::~ListPanel() = default;
 
 void ListPanel::setCount(int count) {
+    int oldIndex = currentIndex();
     _enabled.assign(count, true);
     _buttons.assign(count, nullptr);
     _current = count > 0 ? 0 : -1;
+    if (currentIndex() != oldIndex)
+        _currentIndexChanged.emit();
 }
 
 void ListPanel::setItemEnabled(int index, bool enabled) {
+    int oldIndex = currentIndex();
     _enabled[index] = enabled;
+    if (currentIndex() != oldIndex)
+        _currentIndexChanged.emit();
 }
 
 void ListPanel::setCurrentIndex(int index) {
     assert(index >= 0 && index < count());
+    int oldIndex = currentIndex();
     _current = index;
+    if (currentIndex() != oldIndex)
+        _currentIndexChanged.emit();
 }
 
-void ListPanel::setItemButton(int index, Button *button) {
-    assert(index >= 0 && index < count());
+void ListPanel::setItemButton(int index, ListItemButton *button) {
+    assert(index >= 0 && index < count() && button->parent() == this);
     _buttons[index] = button;
-    button->mousePressed().connect(this, [this, button] {
-        if (int index = indexOf(button); index >= 0 && _enabled[index] && _currentFollowsPress)
-            setCurrentIndex(index);
-    });
 }
 
-void ListPanel::followMouse() {
-    assert(gui());
-    gui()->hoverChanged().connect(this, [this](const Widget *, const Widget *hovered) {
-        if (int index = indexOf(hovered); index >= 0 && _enabled[index])
-            setCurrentIndex(index);
-    });
+void ListPanel::setFollowMode(ListFollowMode mode) {
+    if (_followMode == mode)
+        return;
+    assert(gui() || (mode != LIST_FOLLOWS_MOUSE && _followMode != LIST_FOLLOWS_MOUSE));
+    if (_followMode == LIST_FOLLOWS_MOUSE)
+        gui()->hoverChanged().disconnect(this);
+    _followMode = mode;
+    if (mode == LIST_FOLLOWS_MOUSE)
+        gui()->hoverChanged().connect(this, &ListPanel::followHover);
 }
 
 int ListPanel::indexAt(Pointi point) {
@@ -57,10 +65,8 @@ bool ListPanel::keyPressEvent(const PlatformKeyEvent *event) {
     if (event->isAutoRepeat && (arrow == INPUT_ACTION_INVALID || !_arrowsRepeat))
         return true;
 
-    if (int next = arrow == INPUT_ACTION_INVALID ? -1 : nextIndex(arrow); next >= 0) {
-        _current = next;
-        _currentMovedByKey.emit(arrow);
-    }
+    if (int next = arrow == INPUT_ACTION_INVALID ? -1 : nextIndex(arrow); next >= 0)
+        setCurrentIndex(next);
     if (int index = currentIndex(); index >= 0 && (arrow == INPUT_ACTION_INVALID || _arrowsActivate)) {
         if (_buttons[index])
             _buttons[index]->click(); // Can destroy the list, and so can the signal.
@@ -68,6 +74,16 @@ bool ListPanel::keyPressEvent(const PlatformKeyEvent *event) {
             _activated.emit(index);
     }
     return true;
+}
+
+void ListPanel::itemPressed(const ListItemButton *button) {
+    if (int index = indexOf(button); index >= 0 && _enabled[index] && _followMode == LIST_FOLLOWS_PRESS)
+        setCurrentIndex(index);
+}
+
+void ListPanel::followHover() {
+    if (int index = indexOf(gui()->hoverWidget()); index >= 0 && _enabled[index])
+        setCurrentIndex(index);
 }
 
 int ListPanel::indexOf(const Widget *widget) const {
@@ -97,7 +113,7 @@ int ListPanel::nextIndex(InputAction arrow) const {
     if (arrow == INPUT_ACTION_DIALOG_UP || arrow == INPUT_ACTION_DIALOG_DOWN) {
         int step = arrow == INPUT_ACTION_DIALOG_DOWN ? 1 : -1;
         int itemsToEnd = arrow == INPUT_ACTION_DIALOG_DOWN ? count() - 1 - _current : _current;
-        for (int i = 1; i <= (_wrapsAround ? count() - 1 : itemsToEnd); i++)
+        for (int i = 1; i <= (_wrapAround ? count() - 1 : itemsToEnd); i++)
             if (int next = (_current + i * step + count()) % count(); _enabled[next])
                 return next;
     } else if (_columnRows > 0) {

@@ -16,8 +16,8 @@ static UiTransform screenUiTransform(Sizei window) {
 
 static Gui programGui;
 
-Gui &gui() {
-    return programGui;
+Gui *gui() {
+    return &programGui;
 }
 
 static UiTransform guiUiTransform() {
@@ -33,9 +33,9 @@ static void updateUiPresentation() {
         return;
     }
 
-    gui().startFrame();
-    gui().layoutIfDirty(guiUiTransform());
-    render->setUiTransform(gui().uiTransform());
+    gui()->update();
+    gui()->layoutIfDirty(guiUiTransform());
+    render->setUiTransform(gui()->uiTransform());
 }
 
 void updateFullScreenUiPresentation() {
@@ -59,5 +59,5 @@ void presentFrame(const std::function<void()> &drawUnder, const std::function<vo
 }
 
 const UiTransform &inputUiTransform() {
-    return baseWindow() && gui().isLaidOut() ? gui().uiTransform() : render->presentedUiTransform();
+    return baseWindow() && gui()->isLaidOut() ? gui()->uiTransform() : render->presentedUiTransform();
 }

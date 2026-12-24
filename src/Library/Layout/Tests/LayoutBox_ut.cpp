@@ -7,7 +7,7 @@
 
 static int lastWrappedTextWidth = 0;
 
-static int wrappedTextHeight(const LeafBox *box, int width) {
+static int wrappedTextHeight(int width) {
     lastWrappedTextWidth = width;
     return width < 50 ? 40 : 20;
 }
@@ -205,13 +205,59 @@ UNIT_TEST(LayoutBox, DestroyedParent) {
 UNIT_TEST(LayoutBox, MarginSizes) {
     // The sizes of a box should include its margins, and a maximum with no limit should stay that way.
     LeafBox leaf;
-    leaf.setMinSize({10, 20});
-    leaf.setMaxSize({50, INT_MAX});
+    leaf.setContentSizes({10, 20}, {50, INT_MAX});
     leaf.setMargins({1, 2, 3, 4});
 
     EXPECT_EQ(leaf.margins(), Marginsi(1, 2, 3, 4));
     EXPECT_EQ(leaf.minSize(), Sizei(14, 26));
     EXPECT_EQ(leaf.maxSize(), Sizei(54, MAX_LAYOUT_SIZE));
+}
+
+UNIT_TEST(LayoutBox, SetSizes) {
+    // A size that was set should replace the one that follows from the content, also for a layout with children, and -1
+    // should bring that one back.
+    LeafBox leaf;
+    leaf.setContentSizes({30, 40}, {50, 60});
+    GridLayout layout;
+    layout.setMargins({1, 2, 3, 4});
+    layout.addChild(&leaf, 0, 0);
+
+    layout.setMinSize({10, 100});
+    EXPECT_EQ(layout.minSize(), Sizei(10, 100));
+    EXPECT_EQ(layout.maxSize(), Sizei(54, 100));
+
+    layout.setMinSize({-1, -1});
+    layout.setMaxSize({20, -1});
+    EXPECT_EQ(layout.minSize(), Sizei(20, 46));
+    EXPECT_EQ(layout.maxSize(), Sizei(20, 66));
+
+    layout.setMaxSize({-1, -1});
+    layout.setFixedHeight(200);
+    EXPECT_EQ(layout.minSize(), Sizei(34, 200));
+    EXPECT_EQ(layout.maxSize(), Sizei(54, 200));
+
+    layout.setFixedWidth(5);
+    EXPECT_EQ(layout.minSize(), Sizei(5, 200));
+    EXPECT_EQ(layout.maxSize(), Sizei(5, 200));
+}
+
+UNIT_TEST(LayoutBox, FixedWidthHeight) {
+    // A box with height for width should need the height for its width when only one width is allowed, unless its
+    // height was set too.
+    LeafBox leaf;
+    leaf.setHeightForWidth(&wrappedTextHeight);
+    EXPECT_EQ(leaf.minSize(), Sizei(0, 0));
+
+    leaf.setMargins({5, 1, 5, 2});
+    leaf.setFixedWidth(40);
+    EXPECT_EQ(leaf.minSize(), Sizei(40, 43));
+
+    leaf.setFixedWidth(60);
+    EXPECT_EQ(leaf.minSize(), Sizei(60, 23));
+
+    leaf.setFixedHeight(10);
+    EXPECT_EQ(leaf.minSize(), Sizei(60, 10));
+    EXPECT_EQ(leaf.maxSize(), Sizei(60, 10));
 }
 
 UNIT_TEST(LayoutBox, ContentRect) {
@@ -259,7 +305,7 @@ UNIT_TEST(LayoutBox, MarginsHeightForWidth) {
     // The height for a width should be asked at the width that's left inside the margins, at zero when the margins
     // leave none, and should include the margins.
     LeafBox leaf;
-    leaf.setMinSize({10, 10});
+    leaf.setContentSizes({10, 10});
     leaf.setMargins({5, 1, 5, 2});
     EXPECT_EQ(leaf.heightForWidth(60), 13);
 

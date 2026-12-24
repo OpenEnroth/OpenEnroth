@@ -12,8 +12,8 @@ class GridPanel : public Panel {
     GridPanel();
     virtual ~GridPanel() override;
 
-    [[nodiscard]] GridLayout &grid() {
-        return _grid;
+    [[nodiscard]] GridLayout *grid() {
+        return &_grid;
     }
 
     void addChild(Widget *child, int row, int column, int rowSpan = 1, int columnSpan = 1);

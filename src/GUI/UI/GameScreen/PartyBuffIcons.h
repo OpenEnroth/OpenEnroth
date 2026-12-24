@@ -17,5 +17,5 @@ class PartyBuffIcons : public Widget {
      */
     [[nodiscard]] static GraphicsImage *rightPanelImage();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };

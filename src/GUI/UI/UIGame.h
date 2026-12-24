@@ -9,10 +9,12 @@
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Slider.h"
+#include "GUI/Widgets/WheelNotches.h"
 
 #include "Library/Signals/Signal.h"
 
@@ -61,7 +63,7 @@ class GameMenuPage : public GameScreenOverlay {
     }
 
  private:
-    Shortcut _quickLoad{&page()};
+    Shortcut _quickLoad{page()};
     Signal<> _quickLoadRequested{this};
 };
 
@@ -123,12 +125,12 @@ class GUIWindow_GameMenu : public GameMenuPage {
  private:
     Confirmation _confirmation = CONFIRM_NONE;
     ListPanel _buttons;
-    Button _newGame;
-    Button _saveGame;
-    Button _loadGame;
-    Button _controls;
-    Button _quit;
-    Button _resume;
+    ListItemButton _newGame;
+    ListItemButton _saveGame;
+    ListItemButton _loadGame;
+    ListItemButton _controls;
+    ListItemButton _quit;
+    ListItemButton _resume;
     Signal<> _resumeRequested{this};
     Signal<> _newGameRequested{this};
     Signal<> _quitRequested{this};
@@ -175,6 +177,8 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
      */
     virtual void escape() override;
 
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+
     /**
      * Binds the pressed key to the action that waits for one.
      *
@@ -199,6 +203,7 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
 
  private:
     int _page = 0;
+    WheelNotches _wheelNotches;
     Button _return;
     Button _page1;
     Button _page2;

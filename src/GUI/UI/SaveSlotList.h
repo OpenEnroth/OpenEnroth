@@ -47,8 +47,8 @@ class SaveSlotList : public ListPanel {
      * @return                          Scroll bar, whose value is the scroll position, as
      *                                  `QAbstractScrollArea::verticalScrollBar()`.
      */
-    [[nodiscard]] ScrollBar &scrollBar() {
-        return _scrollBar;
+    [[nodiscard]] ScrollBar *scrollBar() {
+        return &_scrollBar;
     }
 
     /**
@@ -59,12 +59,18 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
-     * @return                          Signal of a click on a row, with the index of its slot, which is the current one
-     *                                  by then, or -1 for a row below the last slot, and whether the click was the second
-     *                                  one of a double click. It's emitted where the click is handled.
+     * @return                          Signal of a click on a row. Its slot is the current one by then, unless the row is
+     *                                  below the last slot.
      */
-    [[nodiscard]] SignalView<int, bool> slotClicked() {
-        return _slotClicked.view();
+    [[nodiscard]] SignalView<> rowClicked() {
+        return _rowClicked.view();
+    }
+
+    /**
+     * @return                          Signal of a double click on a row with a slot, which is the current one by then.
+     */
+    [[nodiscard]] SignalView<> slotDoubleClicked() {
+        return _slotDoubleClicked.view();
     }
 
     /**
@@ -81,11 +87,12 @@ class SaveSlotList : public ListPanel {
         Label name;
     };
 
-    void clickRow(int row, bool isDoubleClick);
+    void clickRow(int row);
 
  private:
     std::vector<std::string> _names; // Of each slot.
     std::array<Row, 7> _rows;
     ScrollBar _scrollBar;
-    Signal<int, bool> _slotClicked{this};
+    Signal<> _rowClicked{this};
+    Signal<> _slotDoubleClicked{this};
 };

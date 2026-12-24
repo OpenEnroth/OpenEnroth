@@ -8,7 +8,7 @@ static void setSizes(LeafBox *box, Sizei minSize, Sizei maxSize) {
     box->setMaxSize(maxSize);
 }
 
-static int wrappedTextHeight(const LeafBox *box, int width) {
+static int wrappedTextHeight(int width) {
     return width < 50 ? 40 : 20;
 }
 

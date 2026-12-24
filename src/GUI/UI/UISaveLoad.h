@@ -19,6 +19,7 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/WheelNotches.h"
 
 struct SavegameSlot {
     std::string fileName;
@@ -71,6 +72,7 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     }
 
     virtual void updateWidgets() override;
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
 
  protected:
     /**
@@ -92,6 +94,7 @@ class GUIWindow_SaveLoad : public GameMenuPage {
 
  private:
     std::vector<SavegameSlot> _slots;
+    WheelNotches _wheelNotches;
     CanvasPanel _dialog;
     Picture _title;
     Button _cancel;

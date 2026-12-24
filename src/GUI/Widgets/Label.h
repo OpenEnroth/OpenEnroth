@@ -34,6 +34,18 @@ class Label : public Widget {
         return _text;
     }
 
+    void setFont(GUIFont *font);
+
+    [[nodiscard]] GUIFont *font() const {
+        return _font;
+    }
+
+    /**
+     * @param color                     Color of the text, the one color tags in it switch back to.
+     * @param shadowColor               Color of the shadow.
+     */
+    void setColor(Color color, Color shadowColor = Color(0, 0, 0));
+
     [[nodiscard]] Color color() const {
         return _color;
     }
@@ -42,37 +54,24 @@ class Label : public Widget {
         return _shadowColor;
     }
 
-    void setFont(GUIFont *font);
-
-    /**
-     * @param color                     Color of the text, the one color tags in it switch back to.
-     * @param shadowColor               Color of the shadow.
-     */
-    void setColor(Color color, Color shadowColor = Color(0, 0, 0));
-
     void setAlignment(LabelAlignment alignment) {
         _alignment = alignment;
     }
 
+    [[nodiscard]] LabelAlignment alignment() const {
+        return _alignment;
+    }
+
     /**
      * @param wordWrap                  Whether lines break where the label's width ends. A label with word wrap takes
-     *                                  any width and reports the height of its text at that width, or its fixed width
-     *                                  and the height of its text there. One without reports the size of its text as
-     *                                  its minimum.
+     *                                  any width and needs the height of its text at that width. One without needs the
+     *                                  size of its text.
      */
     void setWordWrap(bool wordWrap);
 
-    /**
-     * @param width                     Width the label always has, for text aligned in a fixed place, or -1 for the
-     *                                  width of the text.
-     */
-    void setFixedWidth(int width);
-
-    /**
-     * @param height                    Height the label always has, with its text centered in it, or -1 for the height
-     *                                  of the text.
-     */
-    void setFixedHeight(int height);
+    [[nodiscard]] bool isWordWrap() const {
+        return _wordWrap;
+    }
 
     /**
      * @param spacing                   Units that lines are closer together than the font is tall, 3 by default like
@@ -80,13 +79,21 @@ class Label : public Widget {
      */
     void setLineSpacing(int spacing);
 
+    [[nodiscard]] int lineSpacing() const {
+        return _lineSpacing;
+    }
+
     /**
-     * @param truncated                 Whether a line wider than the fixed width is cut after the last character that
-     *                                  fits, like vanilla's text in a rectangle.
+     * @param truncated                 Whether a line wider than the label is cut after the last character that fits,
+     *                                  like vanilla's text in a rectangle. The label can be narrower than its text then.
      */
     void setTruncated(bool truncated);
 
-    virtual void paint() override;
+    [[nodiscard]] bool isTruncated() const {
+        return _truncated;
+    }
+
+    virtual void paint(Renderer *renderer) override;
 
     /**
      * @param width                     Width to break lines at, or 0 to break only at line feeds.
@@ -96,6 +103,11 @@ class Label : public Widget {
 
  private:
     void updateSize();
+
+    /**
+     * @param width                     Width to break lines at, or 0 to break only at line feeds.
+     * @return                          The lines of the text.
+     */
     [[nodiscard]] std::vector<std::string> lines(int width) const;
 
  private:
@@ -106,7 +118,5 @@ class Label : public Widget {
     LabelAlignment _alignment = LABEL_ALIGN_LEFT;
     int _lineSpacing = 3;
     bool _wordWrap = false;
-    int _fixedWidth = -1;
-    int _fixedHeight = -1;
     bool _truncated = false;
 };

@@ -26,15 +26,15 @@ static void closeBook() {
 
 GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     initializeFonts();
-    view().setBackground(std::move(background));
+    view()->setBackground(std::move(background));
     if (type != WINDOW_TOWN_PORTAL)
         setViewFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
 
     _exit.setId("Book_Exit");
-    _exit.clicked().connect(this, [this] { escape(); });
+    _exit.clicked().connect(this, &GUIWindow_Book::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
-    lower().addChild(&_exit, {3, 131});
+    lower()->addChild(&_exit, {3, 131});
 
     current_screen_type = SCREEN_BOOKS;
     gameTimer->setPaused(true);
@@ -63,53 +63,53 @@ void GUIWindow_Book::initializeFonts() {
         assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }
 
-Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint) {
+bool GUIWindow_Book::wheelEvent(const PlatformWheelEvent *event) {
+    if (!_previousPageTab)
+        return false;
+    _wheelNotches.turn(event, [this] { _previousPageTab->press(); }, [this] { _nextPageTab->press(); });
+    return true;
+}
+
+Button *GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint) {
     assert(_buttonCount < _buttons.size());
-    Button &button = _buttons[_buttonCount++];
-    button.clicked().connect(this, std::move(onClick));
-    button.setAction(action);
-    button.setHint(std::string(hint));
-    button.setSize(size);
-    view().addChild(&button, position);
+    Button *button = &_buttons[_buttonCount++];
+    button->clicked().connect(this, std::move(onClick));
+    button->setActions({action});
+    button->setHint(std::string(hint));
+    button->setFixedSize(size);
+    view()->addChild(button, position);
     return button;
 }
 
-Button &GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
+Button *GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
                                std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down,
                                Pointi downPosition) {
-    Button &button = addButton(position, size, std::move(onClick), action, hint);
-    button.setImage(std::move(up), upPosition - position);
-    button.setPressedImage(down, downPosition - position);
-    button.setCheckedImage(std::move(down), downPosition - position);
+    Button *button = addButton(position, size, std::move(onClick), action, hint);
+    button->setImage(std::move(up), upPosition - position);
+    button->setPressedImage(down, downPosition - position);
+    button->setCheckedImage(std::move(down), downPosition - position);
     return button;
 }
 
 void GUIWindow_Book::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint,
                                  std::function<void()> previousPage, std::function<void()> nextPage) {
-    _previousPageTab = &addTab({398, 1}, size, previousPage, INPUT_ACTION_DIALOG_LEFT, localization->str(previousHint),
-                               assets->getIcon("tab-an-6b"), {398, 1}, assets->getIcon("tab-an-6a"), {407, 2});
-    _nextPageTab = &addTab({398, 38}, size, nextPage, INPUT_ACTION_DIALOG_RIGHT, localization->str(nextHint),
-                           assets->getIcon("tab-an-7b"), {398, 38}, assets->getIcon("tab-an-7a"), {407, 38});
+    _previousPageTab = addTab({398, 1}, size, std::move(previousPage), INPUT_ACTION_DIALOG_LEFT, localization->str(previousHint),
+                              assets->getIcon("tab-an-6b"), {398, 1}, assets->getIcon("tab-an-6a"), {407, 2});
+    _nextPageTab = addTab({398, 38}, size, std::move(nextPage), INPUT_ACTION_DIALOG_RIGHT, localization->str(nextHint),
+                          assets->getIcon("tab-an-7b"), {398, 38}, assets->getIcon("tab-an-7a"), {407, 38});
     _previousPageTab->setId(fmt::format("{}_Previous", idPrefix));
     _nextPageTab->setId(fmt::format("{}_Next", idPrefix));
     for (Button *tab : {_previousPageTab, _nextPageTab})
-        tab->setAutoRepeat(true);
-    view().setWheelActions([this, previousPage = std::move(previousPage)] {
-        _previousPageTab->showPressed();
-        previousPage();
-    }, [this, nextPage = std::move(nextPage)] {
-        _nextPageTab->showPressed();
-        nextPage();
-    });
+        tab->setRepeat(true);
 }
 
 void GUIWindow_Book::setTitle(std::string text, Color color, const Recti &area) {
     if (!_title.parent()) {
         _title.setFont(assets->pFontBookTitle.get());
         _title.setAlignment(LABEL_ALIGN_CENTER);
-        view().addChild(&_title, area.topLeft());
+        view()->addChild(&_title, area.topLeft());
     } else {
-        view().moveChild(&_title, area.topLeft());
+        view()->moveChild(&_title, area.topLeft());
     }
     _title.setFixedWidth(area.w);
     _title.setColor(color);
@@ -118,9 +118,9 @@ void GUIWindow_Book::setTitle(std::string text, Color color, const Recti &area) 
 
 int GUIWindow_Book::showEntries(const std::vector<std::string> &entries, Color color) {
     for (std::unique_ptr<Label> &label : _entries)
-        view().removeChild(label.get());
+        view()->removeChild(label.get());
     for (std::unique_ptr<Picture> &divider : _dividers)
-        view().removeChild(divider.get());
+        view()->removeChild(divider.get());
     _entries.clear();
     _dividers.clear();
 
@@ -142,17 +142,17 @@ int GUIWindow_Book::showEntries(const std::vector<std::string> &entries, Color c
         label->setFixedWidth(width);
         label->setColor(color);
         label->setText(text);
-        view().addChild(label.get(), {left, y});
+        view()->addChild(label.get(), {left, y});
 
         std::unique_ptr<Picture> &divider = _dividers.emplace_back(std::make_unique<Picture>());
         divider->setImage(ui_book_quest_div_bar);
-        view().addChild(divider.get(), {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - ui_book_quest_div_bar->width()) / 2, y + height + 12});
+        view()->addChild(divider.get(), {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - ui_book_quest_div_bar->width()) / 2, y + height + 12});
         y += height + 24;
     }
     return _entries.size();
 }
 
 Pointi GUIWindow_Book::origin() {
-    return view().rect().topLeft();
+    return view()->rect().topLeft();
 }
 

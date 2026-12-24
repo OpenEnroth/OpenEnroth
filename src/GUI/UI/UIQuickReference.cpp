@@ -33,7 +33,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
 
     if (!ui_game_quickref_background)
         ui_game_quickref_background = assets->getIcon("quikref");
-    view().setBackground(ui_game_quickref_background);
+    view()->setBackground(ui_game_quickref_background);
 
     // The names are on the top line of the art, the other rows start under it and follow the font.
     int rowHeight = assets->pFontArrus->GetHeight() + 1;
@@ -49,7 +49,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
         heading.setFixedWidth(60);
         heading.setTruncated(true);
         heading.setText(localization->str(headings[row]));
-        view().addChild(&heading, {14, rowY(row)});
+        view()->addChild(&heading, {14, rowY(row)});
     }
 
     for (int i = 0; i < _cells.size(); i++) {
@@ -58,24 +58,24 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
             cell.setFont(assets->pFontArrus.get());
             cell.setFixedWidth(84);
             cell.setTruncated(true);
-            view().addChild(&cell, {81 + 94 * i, rowY(row)});
+            view()->addChild(&cell, {81 + 94 * i, rowY(row)});
         }
     }
 
     // Reputation and fame sit 4 units inside the ends of the dark box, which runs from 11 to 371.
     _reputation.setFont(assets->pFontArrus.get());
     _reputation.setFixedWidth(200);
-    view().addChild(&_reputation, {15, 315});
+    view()->addChild(&_reputation, {15, 315});
     _fame.setFont(assets->pFontArrus.get());
     _fame.setFixedWidth(150);
     _fame.setAlignment(LABEL_ALIGN_RIGHT);
-    view().addChild(&_fame, {367 - 150, 315});
+    view()->addChild(&_fame, {367 - 150, 315});
 
     _exit.setId("QuickReference_Exit");
-    _exit.clicked().connect(this, [this] { escape(); });
+    _exit.clicked().connect(this, &GUIWindow_QuickReference::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
-    _exit.setSize({75, 33});
-    view().addChild(&_exit, {383, 308});
+    _exit.setFixedSize({75, 33});
+    view()->addChild(&_exit, {383, 308});
     updateWidgets();
 }
 

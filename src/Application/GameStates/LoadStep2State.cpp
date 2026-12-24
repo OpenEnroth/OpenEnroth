@@ -29,7 +29,7 @@ class CopyrightWindow : public GUIWindow {
         assets->evict(std::move(_painting));
     }
 
-    virtual void paint() override {
+    virtual void paint(Renderer *renderer) override {
         PaintingPlacement placement = placePainting(render->uiTransform(), _painting->size());
         render->DrawPainting(_painting, placement.rect);
 

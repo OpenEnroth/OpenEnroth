@@ -11,22 +11,26 @@
 #include "Io/AutoRepeat.h"
 
 AbstractSlider::AbstractSlider() {
-    _repeatTimer.timeout().connect(this, [this] { repeatHeldArrow(); });
+    _repeatTimer.timeout().connect(this, &AbstractSlider::repeatHeldArrow);
 }
 
 AbstractSlider::~AbstractSlider() = default;
 
 void AbstractSlider::setMaximum(int maximum) {
     _maximum = std::max(0, maximum);
-    _value = std::clamp(_value, 0, _maximum);
+    setValue(_value);
 }
 
 void AbstractSlider::setValue(int value) {
-    _value = std::clamp(value, 0, _maximum);
+    value = std::clamp(value, 0, _maximum);
+    if (value == _value)
+        return;
+    _value = value;
+    _valueChanged.emit();
 }
 
-void AbstractSlider::setTrackRect(Recti rect) {
-    _track = rect;
+void AbstractSlider::setTrack(const Recti &track) {
+    _track = track;
     updateSize();
 }
 
@@ -55,16 +59,16 @@ Recti AbstractSlider::addLineRect() const {
 void AbstractSlider::triggerAction(SliderAction action) {
     switch (action) {
     case SLIDER_SINGLE_STEP_SUB:
-        changeValue(_value - 1);
+        editValue(_value - 1);
         break;
     case SLIDER_SINGLE_STEP_ADD:
-        changeValue(_value + 1);
+        editValue(_value + 1);
         break;
     case SLIDER_PAGE_STEP_SUB:
-        changeValue(_value - _pageStep);
+        editValue(_value - _pageStep);
         break;
     case SLIDER_PAGE_STEP_ADD:
-        changeValue(_value + _pageStep);
+        editValue(_value + _pageStep);
         break;
     }
     _actionTriggered.emit(action);
@@ -78,12 +82,12 @@ bool AbstractSlider::hitTest(Pointi point) const {
     return arrowAt(point) != -1 || Widget::hitTest(point);
 }
 
-void AbstractSlider::paint() {
-    paintThumb();
+void AbstractSlider::paint(Renderer *renderer) {
+    paintThumb(renderer);
 
     for (const Arrow &arrow : _arrows)
         if (arrow.pressedImage && ((&arrow == _clickedArrow && _clickedTimer.isActive()) || (&arrow == _heldArrow && _onHeldArrow)))
-            render->DrawQuad2D(arrow.pressedImage, arrowRect(arrow).topLeft());
+            renderer->DrawQuad2D(arrow.pressedImage, arrowRect(arrow).topLeft());
 }
 
 bool AbstractSlider::mousePressEvent(const PlatformMouseEvent *event) {
@@ -124,12 +128,11 @@ bool AbstractSlider::mouseReleaseEvent(const PlatformMouseEvent *event) {
     return true;
 }
 
-void AbstractSlider::changeValue(int value) {
-    value = std::clamp(value, 0, _maximum);
-    if (value == _value)
-        return;
-    _value = value;
-    _valueEdited.emit(value);
+void AbstractSlider::editValue(int value) {
+    int oldValue = _value;
+    setValue(value);
+    if (_value != oldValue)
+        _valueEdited.emit();
 }
 
 Recti AbstractSlider::arrowRect(const Arrow &arrow) const {
@@ -155,7 +158,7 @@ void AbstractSlider::updateSize() {
             size.h = std::max(size.h, position.y + _arrowSize.h);
         }
     }
-    box().setFixedSize(size);
+    box()->setContentSizes(size, size);
 }
 
 void AbstractSlider::repeatHeldArrow() {

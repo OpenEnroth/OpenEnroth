@@ -47,18 +47,6 @@ class LayoutBox {
      */
     void removeChild(LayoutBox *child);
 
-    /**
-     * @return                          Pointer set with `setData()`, null by default. Layout code never reads it,
-     *                                  it leads from a box back to the object that uses the box.
-     */
-    [[nodiscard]] void *data() const {
-        return _data;
-    }
-
-    void setData(void *data) {
-        _data = data;
-    }
-
     [[nodiscard]] bool isVisible() const {
         return _visible;
     }
@@ -88,9 +76,20 @@ class LayoutBox {
      */
     [[nodiscard]] Recti contentRect() const;
 
+    /**
+     * @return                          Smallest size this box needs, the one that was set or else the one that follows
+     *                                  from what's in the box.
+     */
     [[nodiscard]] Sizei minSize() const {
         return sizes().min;
     }
+
+    /**
+     * Sets the smallest size of this box, with its margins, in place of the one that follows from what's in it.
+     *
+     * @param size                      Size, with -1 for a component that follows from what's in the box.
+     */
+    void setMinSize(Sizei size);
 
     /**
      * @return                          Largest size this box can take, never below `minSize()`. A component is
@@ -101,8 +100,31 @@ class LayoutBox {
     }
 
     /**
+     * Sets the largest size of this box, with its margins, in place of the one that follows from what's in it. The
+     * smallest size is cut to it too, unless that was set.
+     *
+     * @param size                      Size, with -1 for a component that follows from what's in the box.
+     */
+    void setMaxSize(Sizei size);
+
+    void setFixedSize(Sizei size) {
+        setMinSize(size);
+        setMaxSize(size);
+    }
+
+    void setFixedWidth(int width) {
+        setMinSize({width, _minLimit.h});
+        setMaxSize({width, _maxLimit.h});
+    }
+
+    void setFixedHeight(int height) {
+        setMinSize({_minLimit.w, height});
+        setMaxSize({_maxLimit.w, height});
+    }
+
+    /**
      * @return                          Whether the height this box needs depends on its width, as it does for
-     *                                  wrapped text.
+     *                                  wrapped text. When only one width is allowed, `minSize()` has the height for it.
      */
     [[nodiscard]] virtual bool hasHeightForWidth() const;
 
@@ -196,10 +218,17 @@ class LayoutBox {
  private:
     [[nodiscard]] const Sizes &sizes() const;
 
+    /**
+     * @param width                     Width to get the height for, with the margins.
+     * @return                          Height with the margins, not cut to any limits.
+     */
+    [[nodiscard]] int unlimitedHeightForWidth(int width) const;
+
  private:
     LayoutBox *_parent = nullptr;
     std::vector<LayoutBox *> _children;
-    void *_data = nullptr;
+    Sizei _minLimit = {-1, -1}; // As set, -1 for a component that wasn't.
+    Sizei _maxLimit = {-1, -1};
     Marginsi _margins;
     bool _visible = true;
     bool _dirty = true;

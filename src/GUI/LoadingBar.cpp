@@ -4,9 +4,9 @@
 
 LoadingBar::LoadingBar(int length) {
     setTransparentForMouseEvents(true);
-    box().setFixedSize({length, 16});
+    setFixedSize({length, 16});
 }
 
-void LoadingBar::paint() {
-    render->FillRect(rect(), colorTable.Red);
+void LoadingBar::paint(Renderer *renderer) {
+    renderer->FillRect(rect(), colorTable.Red);
 }

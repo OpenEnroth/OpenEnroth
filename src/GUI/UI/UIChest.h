@@ -37,8 +37,8 @@ class GUIWindow_Chest : public GameScreenOverlay {
     /**
      * @return                          The grid that shows, the chest's or the active character's inventory.
      */
-    [[nodiscard]] InventoryGrid &inventoryGrid() {
-        return _inventory.isVisible() ? _inventory.grid() : _items;
+    [[nodiscard]] InventoryGrid *inventoryGrid() {
+        return _inventory.isVisible() ? _inventory.grid() : &_items;
     }
 
  private:

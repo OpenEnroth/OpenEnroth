@@ -11,49 +11,49 @@ StackPanel::~StackPanel() {
     detach();
 }
 
-void StackPanel::addPage(Widget *page, StackFit fit) {
-    addPage(page, fit, {});
+void StackPanel::addChild(Widget *child, StackFit fit) {
+    appendChild(child);
+    _pages.push_back({});
+    _stack.addChild(child->layoutBox(), fit);
 }
 
-void StackPanel::addModalPage(Widget *page, StackFit fit) {
-    addPage(page, fit, {.modal = true});
+void StackPanel::setModal(const Widget *child, bool modal) {
+    _pages[indexOf(child)].modal = modal;
 }
 
-void StackPanel::setPageOpaque(const Widget *page, bool opaque) {
-    _traits[indexOf(page)].opaque = opaque;
+bool StackPanel::isModal(const Widget *child) const {
+    return _pages[indexOf(child)].modal;
 }
 
-bool StackPanel::isPageOpaque(const Widget *page) const {
-    return _traits[indexOf(page)].opaque;
+bool StackPanel::isBlocked(const Widget *child) const {
+    return isUnder(child, &Page::modal);
 }
 
-bool StackPanel::blocksChild(const Widget *child) const {
-    return isUnderPageWith(child, &PageTraits::modal);
+void StackPanel::setOpaque(const Widget *child, bool opaque) {
+    _pages[indexOf(child)].opaque = opaque;
 }
 
-bool StackPanel::coversChild(const Widget *child) const {
-    return isUnderPageWith(child, &PageTraits::opaque);
+bool StackPanel::isOpaque(const Widget *child) const {
+    return _pages[indexOf(child)].opaque;
+}
+
+bool StackPanel::isCovered(const Widget *child) const {
+    return isUnder(child, &Page::opaque);
 }
 
 void StackPanel::childRemoved(size_t index) {
-    _traits.erase(_traits.begin() + index);
+    _pages.erase(_pages.begin() + index);
 }
 
-void StackPanel::addPage(Widget *page, StackFit fit, PageTraits traits) {
-    appendChild(page);
-    _traits.push_back(traits);
-    _stack.addChild(&page->layoutBox(), fit);
-}
-
-bool StackPanel::isUnderPageWith(const Widget *page, bool PageTraits::*trait) const {
-    for (size_t i = indexOf(page) + 1; i < children().size(); i++)
-        if (_traits[i].*trait && children()[i]->layoutBox().isVisible())
+bool StackPanel::isUnder(const Widget *child, bool Page::*property) const {
+    for (size_t i = indexOf(child) + 1; i < children().size(); i++)
+        if (_pages[i].*property && children()[i]->layoutBox()->isVisible())
             return true;
     return false;
 }
 
-size_t StackPanel::indexOf(const Widget *page) const {
-    auto pos = std::ranges::find(children(), page);
+size_t StackPanel::indexOf(const Widget *child) const {
+    auto pos = std::ranges::find(children(), child);
     assert(pos != children().end());
     return pos - children().begin();
 }

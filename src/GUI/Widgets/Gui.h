@@ -17,6 +17,7 @@
 #include "GuiTimer.h"
 #include "StackPanel.h"
 
+class Renderer;
 class Widget;
 
 /**
@@ -24,7 +25,7 @@ class Widget;
  * program has one, see `gui()`.
  *
  * Three rules decide who gets input:
- * - A widget takes input only while it's live, see `Widget::isLive()`.
+ * - A widget takes input only while it's live, see `isLive()`.
  * - A key goes to the focus widget first, which takes only the keys it uses. Any other key activates the live shortcut
  *   for it.
  * - The focus widget is the live one that `Widget::setFocus()` was called for last.
@@ -38,8 +39,8 @@ class Gui : public SignalEndpoint {
      * @return                          Root of the tree, which fills the interface. A screen that covers everything is
      *                                  a modal and opaque page of it.
      */
-    [[nodiscard]] StackPanel &root() {
-        return _root;
+    [[nodiscard]] StackPanel *root() {
+        return &_root;
     }
 
     /**
@@ -71,9 +72,22 @@ class Gui : public SignalEndpoint {
      * Runs the timers that are due, see `GuiTimer`, and presses the held keys again, `AUTO_REPEAT_DELAY` after they went
      * down and then every `AUTO_REPEAT_INTERVAL`. Every held key repeats, also one pressed before the screen on top
      * opened. A repeated press has `PlatformKeyEvent::isAutoRepeat` set, and activates only a shortcut that repeats, see
-     * `Shortcut::setAutoRepeat()`.
+     * `Shortcut::setRepeat()`.
      */
     void runTimers();
+
+    /**
+     * @param widget                    Widget in the tree.
+     * @return                          Whether it takes input: it's shown and enabled, and no page over it blocks it, see
+     *                                  `Panel::isBlocked()`.
+     */
+    [[nodiscard]] bool isLive(const Widget *widget) const;
+
+    /**
+     * @param widget                    Widget in the tree.
+     * @return                          Whether a page over it leaves it out of the picture, see `Panel::isCovered()`.
+     */
+    [[nodiscard]] bool isCovered(const Widget *widget) const;
 
     /**
      * @param point                     Point in interface units.
@@ -94,10 +108,9 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Signal emitted when the mouse is over another widget than before, with the old
-     *                                  one and the new one. Each can be null, and the old one also is when it's gone.
+     * @return                          Signal for each change of `hoverWidget()`, except when the widget leaves the tree.
      */
-    [[nodiscard]] SignalView<Widget *, Widget *> hoverChanged() {
+    [[nodiscard]] SignalView<> hoverChanged() {
         return _hoverChanged.view();
     }
 
@@ -125,15 +138,15 @@ class Gui : public SignalEndpoint {
      * @return                          Signal emitted once a frame before the layout, for a screen to copy the game's
      *                                  state into its widgets. A handler shouldn't change the game.
      */
-    [[nodiscard]] SignalView<> frameStarted() {
-        return _frameStarted.view();
+    [[nodiscard]] SignalView<> updating() {
+        return _updating.view();
     }
 
     /**
-     * Emits `frameStarted()`.
+     * Emits `updating()`.
      */
-    void startFrame() {
-        _frameStarted.emit();
+    void update() {
+        _updating.emit();
     }
 
     /**
@@ -155,8 +168,10 @@ class Gui : public SignalEndpoint {
 
     /**
      * Paints the tree, which has to be laid out, see `layoutIfDirty()`.
+     *
+     * @param renderer                  Renderer to draw with.
      */
-    void paint();
+    void paint(Renderer *renderer);
 
  private:
     friend class Panel;
@@ -265,8 +280,8 @@ class Gui : public SignalEndpoint {
     Widget *_hovered = nullptr;
     int _layoutNumber = 0; // Of the last layout, counted from 1.
     UiTransform _uiTransform;
-    Signal<Widget *, Widget *> _hoverChanged{this};
-    Signal<> _frameStarted{this};
+    Signal<> _hoverChanged{this};
+    Signal<> _updating{this};
     Signal<Sizei> _aboutToLayOut{this};
     StackPanel _root;
 };

@@ -144,8 +144,8 @@ class GUIWindow_HouseDialogue : public GUIWindow {
      */
     void clearTopics();
 
-    [[nodiscard]] DialogueOptionList &options() {
-        return _options;
+    [[nodiscard]] DialogueOptionList *options() {
+        return &_options;
     }
 
  private:
@@ -238,7 +238,7 @@ class GUIWindow_House : public GameScreenOverlay {
      *
      * @return                          The conversation window.
      */
-    GUIWindow_HouseDialogue &openDialogue();
+    GUIWindow_HouseDialogue *openDialogue();
 
     /**
      * Lets the house know that its conversation window is going away.
@@ -352,8 +352,8 @@ class GUIWindow_House : public GameScreenOverlay {
      * @return                          Panel in the 3D view, 460 by 344 units unless `setCoveringScene()` changes it,
      *                                  under what the speaker says, for what a house shows there.
      */
-    [[nodiscard]] CanvasPanel &scene() {
-        return _scene;
+    [[nodiscard]] CanvasPanel *scene() {
+        return &_scene;
     }
 
     /**

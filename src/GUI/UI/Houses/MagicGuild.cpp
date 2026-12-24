@@ -101,7 +101,7 @@ static constexpr IndexedArray<Mastery, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC
 };
 
 GUIWindow_MagicGuild::GUIWindow_MagicGuild(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground) {
-    scene().addChild(&_shelves, {0, 0});
+    scene()->addChild(&_shelves, {0, 0});
     hideSceneContent();
 }
 
@@ -244,9 +244,9 @@ void GUIWindow_MagicGuild::mainDialogue() {
         return;
 
     bool haveLearnableSkills = false;
-    const DialogueOptionList &options = dialogue()->options();
-    for (int i = 0; i < options.count(); ++i)
-        haveLearnableSkills |= IsSkillLearningDialogue(options.topic(i)) && options.isItemEnabled(i);
+    const DialogueOptionList *options = dialogue()->options();
+    for (int i = 0; i < options->count(); ++i)
+        haveLearnableSkills |= IsSkillLearningDialogue(options->topic(i)) && options->isItemEnabled(i);
 
     int pPrice = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 

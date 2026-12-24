@@ -8,8 +8,8 @@
 #include "Panel.h"
 
 /**
- * Panel whose children are pages over the same rectangle, the last one on top. All shown pages are drawn and take
- * input, unless a page over them says otherwise.
+ * Panel whose children lie over the same rectangle, the last one on top. All shown children are drawn and take input,
+ * unless one over them is modal or opaque.
  */
 class StackPanel : public Panel {
  public:
@@ -17,54 +17,57 @@ class StackPanel : public Panel {
     virtual ~StackPanel() override;
 
     /**
-     * @param page                      Page to put on top. The pages under it still take input.
-     * @param fit                       How the page takes the panel's rectangle.
+     * @param child                     Widget to put on top, neither modal nor opaque.
+     * @param fit                       How it takes the panel's rectangle.
      */
-    void addPage(Widget *page, StackFit fit = STACK_FIT_FILL);
+    void addChild(Widget *child, StackFit fit = STACK_FIT_FILL);
 
     /**
-     * @param page                      Page to put on top. While it's shown, the pages under it take no input.
-     * @param fit                       How the page takes the panel's rectangle.
+     * @param child                     One of `children()`.
+     * @param modal                     Whether the children under it take no input while it's shown.
      */
-    void addModalPage(Widget *page, StackFit fit = STACK_FIT_FILL);
+    void setModal(const Widget *child, bool modal);
+    [[nodiscard]] bool isModal(const Widget *child) const;
 
     /**
-     * @param page                      One of the pages.
-     * @param opaque                    Whether the page draws all of its rectangle, so that the pages under it aren't
+     * @param child                     One of `children()`.
+     * @return                          Whether the child is under a shown modal one.
+     */
+    [[nodiscard]] virtual bool isBlocked(const Widget *child) const override;
+
+    /**
+     * @param child                     One of `children()`.
+     * @param opaque                    Whether it draws all of its rectangle, so that the children under it aren't
      *                                  drawn while it's shown.
      */
-    void setPageOpaque(const Widget *page, bool opaque);
+    void setOpaque(const Widget *child, bool opaque);
+    [[nodiscard]] bool isOpaque(const Widget *child) const;
 
     /**
-     * @param page                      One of the pages.
-     * @return                          Whether the page draws all of its rectangle, see `setPageOpaque()`.
+     * @param child                     One of `children()`.
+     * @return                          Whether the child is under a shown opaque one.
      */
-    [[nodiscard]] bool isPageOpaque(const Widget *page) const;
-
-    [[nodiscard]] virtual bool blocksChild(const Widget *child) const override;
-    [[nodiscard]] virtual bool coversChild(const Widget *child) const override;
+    [[nodiscard]] virtual bool isCovered(const Widget *child) const override;
 
  protected:
     virtual void childRemoved(size_t index) override;
 
  private:
-    struct PageTraits {
+    struct Page {
         bool modal = false;
         bool opaque = false;
     };
 
-    void addPage(Widget *page, StackFit fit, PageTraits traits);
-
     /**
-     * @param page                      One of the pages.
-     * @param trait                     Trait to look for.
-     * @return                          Whether a shown page over the page has the trait.
+     * @param child                     One of `children()`.
+     * @param property                  Property to look for.
+     * @return                          Whether a shown child over it has the property.
      */
-    [[nodiscard]] bool isUnderPageWith(const Widget *page, bool PageTraits::*trait) const;
+    [[nodiscard]] bool isUnder(const Widget *child, bool Page::*property) const;
 
-    [[nodiscard]] size_t indexOf(const Widget *page) const;
+    [[nodiscard]] size_t indexOf(const Widget *child) const;
 
  private:
-    std::vector<PageTraits> _traits;
+    std::vector<Page> _pages; // Of each child, in the order of `children()`.
     StackLayout _stack;
 };

@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstdlib>
-#include <functional>
 
 #include "Gui.h"
 
@@ -22,32 +20,23 @@ void Panel::removeChild(Widget *child) {
     _children.erase(pos);
     child->_parent = nullptr;
     childRemoved(index);
-    if (LayoutBox *layout = child->layoutBox().parent())
-        layout->removeChild(&child->layoutBox());
+    if (LayoutBox *layout = child->layoutBox()->parent())
+        layout->removeChild(child->layoutBox());
 }
 
-void Panel::paint() {
-    paintBackground();
-    paintChildren();
+void Panel::paint(Renderer *renderer) {
+    paintBackground(renderer);
+    paintChildren(renderer);
 }
 
 bool Panel::hitTest(Pointi point) const {
     return !_backgroundTransparentForMouseEvents && Widget::hitTest(point);
 }
 
-bool Panel::wheelEvent(const PlatformWheelEvent *event) {
-    if (!_wheelAway)
-        return false;
-    int notches = _wheelNotches.turn(event);
-    for (int i = 0; i < std::abs(notches); i++)
-        (notches > 0 ? _wheelAway : _wheelToward)();
-    return true;
-}
-
-void Panel::paintChildren() {
+void Panel::paintChildren(Renderer *renderer) {
     for (Widget *child : _children)
-        if (child->layoutBox().isVisible() && !coversChild(child))
-            child->paint();
+        if (child->layoutBox()->isVisible() && !isCovered(child))
+            child->paint(renderer);
 }
 
 void Panel::appendChild(Widget *child) {

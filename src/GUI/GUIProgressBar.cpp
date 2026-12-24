@@ -106,8 +106,8 @@ void GUIProgressBar::drawFullScreen() {
 
     FullScreenPicture picture(loading_bg);
     FullScreenLoadingBar bar(&picture, progressbar_loading, static_cast<float>(uProgressCurrent) / uProgressMax);
-    picture.paint();
-    bar.paint();
+    picture.paint(render);
+    bar.paint(render);
 
     render->Present();
 }
@@ -121,7 +121,7 @@ void GUIProgressBar::drawBox() {
         LoadingBar bar(static_cast<int>(std::lround(113.0 * uProgressCurrent / uProgressMax)));
         box.addChild(&bar, Pointi(94, 42));
         Sizei size = progressbar_dungeon->size();
-        box.layoutBox().layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
-        box.paint();
+        box.layoutBox()->layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
+        box.paint(render);
     });
 }

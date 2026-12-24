@@ -9,8 +9,8 @@
 class GraphicsImage;
 
 /**
- * Panel of the size of a picture, with each child at a point of the picture. This is for vanilla art that has the
- * places of its controls painted in.
+ * Panel of the size of a picture, or of the size set for it, with each child at a point of it. This is for vanilla art
+ * that has the places of its controls painted in.
  */
 class CanvasPanel : public Panel {
  public:
@@ -18,20 +18,14 @@ class CanvasPanel : public Panel {
     virtual ~CanvasPanel() override;
 
     /**
-     * @param background                Picture drawn under the children. The panel takes its size.
+     * @param background                Picture drawn under the children. The panel has its size, unless another one is
+     *                                  set.
      */
     void setBackground(std::shared_ptr<GraphicsImage> background);
 
     [[nodiscard]] const std::shared_ptr<GraphicsImage> &background() const {
         return _background;
     }
-
-    /**
-     * Sets the size of a panel without a background.
-     *
-     * @param size                      Size in units.
-     */
-    void setSize(Sizei size);
 
     /**
      * @param child                     Widget to add after the others.
@@ -51,15 +45,8 @@ class CanvasPanel : public Panel {
      */
     void moveChild(Widget *child, Pointi position);
 
-    /**
-     * @return                          Layout of the panel, for a box placed on the picture that isn't a child.
-     */
-    [[nodiscard]] CanvasLayout &canvas() {
-        return _canvas;
-    }
-
  protected:
-    virtual void paintBackground() override;
+    virtual void paintBackground(Renderer *renderer) override;
 
  private:
     std::shared_ptr<GraphicsImage> _background;

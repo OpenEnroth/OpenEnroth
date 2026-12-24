@@ -12,12 +12,12 @@ class CharacterSlot : public CanvasPanel {
  public:
     explicit CharacterSlot(int index);
 
-    [[nodiscard]] Button &portrait() {
-        return _portrait;
+    [[nodiscard]] Button *portrait() {
+        return &_portrait;
     }
 
  protected:
-    virtual void paintBackground() override;
+    virtual void paintBackground(Renderer *renderer) override;
 
  private:
     int _index = 0;

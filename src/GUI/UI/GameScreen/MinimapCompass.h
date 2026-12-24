@@ -9,5 +9,5 @@ class MinimapCompass : public Widget {
  public:
     MinimapCompass();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };

@@ -37,13 +37,13 @@ FsmAction LoadSlotState::enter() {
 }
 
 FsmAction LoadSlotState::update() {
-    gui().runTimers();
+    gui()->runTimers();
 
     return FsmAction::none();
 }
 
 void LoadSlotState::leave(std::string_view transition) {
-    _uiLoadSaveSlot->page().setEnabled(false); // Until the state changes.
+    _uiLoadSaveSlot->page()->setEnabled(false); // Until the state changes.
     requestTransition(transition);
 }
 

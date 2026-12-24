@@ -78,8 +78,8 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     showColumnTablet();
 
     _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
-    _icon.button().setHint(okHint);
-    columnTop().addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    _icon.button()->setHint(okHint);
+    columnTop()->addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
     for (Label *label : {&_title, &_text}) {
         label->setFont(assets->pFontCreate.get());
         label->setColor(colorTable.White);
@@ -89,40 +89,39 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     _title.setFixedWidth(126);
     _text.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
     _text.setFixedHeight(212);
-    columnTop().addChild(&_title, {25, 4});
-    columnBody().addChild(&_text, {16, 101});
+    columnTop()->addChild(&_title, {25, 4});
+    columnBody()->addChild(&_text, {16, 101});
 
     _no.setId("Transition_No");
-    _no.setAction(INPUT_ACTION_TRANSITION_NO);
+    _no.setActions({INPUT_ACTION_TRANSITION_NO});
     _no.setHint(cancelHint);
-    _no.setSize({75, 33});
+    _no.setFixedSize({75, 33});
     _no.setImage(dialogue_ui_x_x_u, {0, 6});
     _yes.setId("Transition_Yes");
     _yes.setActions({INPUT_ACTION_TRANSITION_YES, INPUT_ACTION_INTERACT});
-    _yes.yieldTo({INPUT_ACTION_TRANSITION_NO});
     _yes.setHint(okHint);
-    _yes.setSize({75, 33});
+    _yes.setFixedSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    columnBottom().addChild(&_yes, {8, 93});
-    columnBottom().addChild(&_no, {88, 93});
+    columnBottom()->addChild(&_no, {88, 93}); // Before Yes, so that a key for both says no.
+    columnBottom()->addChild(&_yes, {8, 93});
 
     // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
     _viewButton.setHint(okHint);
     if (pMovie_Track) {
-        _viewButton.setSize({460, 344});
-        view().setSize({460, 344});
+        _viewButton.setFixedSize({460, 344});
+        view()->setFixedSize({460, 344});
         setViewFrameStyle(VIEW_FRAME_STONE);
         setHidesWorld(true);
-        view().addChild(&_movie, {0, 0});
-        view().addChild(&_viewButton, {0, 0});
+        view()->addChild(&_movie, {0, 0});
+        view()->addChild(&_viewButton, {0, 0});
     } else {
-        world().addChild(&_viewButton, 0, 0);
+        world()->addChild(&_viewButton, 0, 0);
     }
 
-    for (Button *button : {&_yes, &_icon.button(), &_viewButton})
-        button->clicked().connect(this, [this] { confirm(); });
-    _no.clicked().connect(this, [this] { cancel(); });
+    for (Button *button : {&_yes, _icon.button(), &_viewButton})
+        button->clicked().connect(this, &GUIWindow_Transition::confirm);
+    _no.clicked().connect(this, &GUIWindow_Transition::cancel);
 }
 
 void GUIWindow_Transition::setTexts(std::string_view title, std::string_view text) {

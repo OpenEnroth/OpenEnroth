@@ -19,7 +19,7 @@ class FoodAndGoldCounters : public CanvasPanel {
      */
     void applySkin();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     Label _food;

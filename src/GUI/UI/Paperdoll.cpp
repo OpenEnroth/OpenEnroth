@@ -381,7 +381,9 @@ static void CharacterUI_DrawPaperdoll(Character *player, Pointi origin, bool rin
     int uPlayerID = pParty->getCharacterIdInParty(player);
 
     render->ResetUIClipRect();
-    render->DrawQuad2D(ui_character_inventory_paperdoll_background, origin);
+    // Without its first column, which is left of the screen's column, over the page.
+    Sizei backgroundSize = ui_character_inventory_paperdoll_background->size();
+    render->DrawQuad2D(ui_character_inventory_paperdoll_background, Recti(1, 0, backgroundSize.w - 1, backgroundSize.h), origin + Pointi(1, 0));
 
     InventoryEntry itemMainHand = player->inventory.entry(ITEM_SLOT_MAIN_HAND);
     InventoryEntry itemOffHand = player->inventory.entry(ITEM_SLOT_OFF_HAND);
@@ -672,14 +674,14 @@ Paperdoll::Paperdoll() {
 
 Paperdoll::~Paperdoll() = default;
 
-void Paperdoll::addTo(CanvasPanel &columnWindow, CanvasPanel &columnTop, std::string_view clickId) {
+void Paperdoll::addTo(CanvasPanel *columnWindow, CanvasPanel *columnTop, std::string_view clickId) {
     assert(ui_character_inventory_paperdoll_background);
     Sizei size = ui_character_inventory_paperdoll_background->size();
-    box().setFixedSize(size);
-    columnWindow.addChild(this, {-1, 0}); // The doll's background starts a unit left of the column.
+    setFixedSize(size);
+    columnWindow->addChild(this, {-1, 0}); // The doll's background starts a unit left of the column.
     _clickArea.setId(std::string(clickId));
-    _clickArea.setSize({164, 345});
-    columnTop.addChild(&_clickArea, {8, 0});
+    _clickArea.setFixedSize({164, 345});
+    columnTop->addChild(&_clickArea, {8, 0});
 }
 
 Pointi Paperdoll::mousePoint() const {
@@ -710,7 +712,7 @@ bool Paperdoll::isOverOffHand(Pointi point) {
     return point.x >= 93;
 }
 
-void Paperdoll::paint() {
+void Paperdoll::paint(Renderer *renderer) {
     if (!_character)
         return;
     _hitMap.clear();

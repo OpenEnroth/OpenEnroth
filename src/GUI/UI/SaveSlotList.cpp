@@ -20,18 +20,22 @@
 static constexpr int ROW_HEIGHT = 21;
 
 SaveSlotList::SaveSlotList(std::string_view idPrefix) {
-    setSize({212, static_cast<int>(_rows.size()) * ROW_HEIGHT});
+    setFixedSize({212, static_cast<int>(_rows.size()) * ROW_HEIGHT});
     setArrowsRepeat(true);
     setWrapAround(false);
-    currentMovedByKey().connect(this, [this] {
+    currentIndexChanged().connect(this, [this] {
         _scrollBar.setValue(std::clamp(scrollPosition(), currentIndex() - static_cast<int>(_rows.size()) + 1, currentIndex()));
     });
 
     for (int i = 0; i < _rows.size(); i++) {
         Button &button = _rows[i].button;
         button.setId(fmt::format("{}_Slot{}", idPrefix, i));
-        button.setSize({191, 18});
-        button.clicked().connect(this, [this, i](bool isDoubleClick) { clickRow(i, isDoubleClick); });
+        button.setFixedSize({191, 18});
+        button.clicked().connect(this, [this, i] { clickRow(i); });
+        button.doubleClicked().connect(this, [this, i] {
+            if (scrollPosition() + i < count())
+                _slotDoubleClicked.emit();
+        });
         addChild(&button, {0, ROW_HEIGHT * i});
 
         Label &name = _rows[i].name;
@@ -41,7 +45,7 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
     }
 
     _scrollBar.setId(fmt::format("{}_Scroll", idPrefix));
-    _scrollBar.setTrackRect({0, 17, 17, 107});
+    _scrollBar.setTrack({0, 17, 17, 107});
     _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
     _scrollBar.setPageStep(_rows.size());
     _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, -17}, assets->getIcon("ar_dn_dn"), {0, 107}); // The arrows win the rows they share with the track.
@@ -83,12 +87,8 @@ void SaveSlotList::updateRows(std::optional<std::string_view> typedName) {
     }
 }
 
-void SaveSlotList::clickRow(int row, bool isDoubleClick) {
-    int index = scrollPosition() + row;
-    if (index < count()) {
+void SaveSlotList::clickRow(int row) {
+    if (int index = scrollPosition() + row; index < count())
         setCurrentIndex(index);
-    } else {
-        index = -1;
-    }
-    _slotClicked.emit(index, isDoubleClick);
+    _rowClicked.emit();
 }

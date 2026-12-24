@@ -1,32 +1,22 @@
 #include "LeafBox.h"
 
 #include <cassert>
+#include <functional>
+#include <utility>
 
-void LeafBox::setMinSize(Sizei minSize) {
-    assert(minSize.w >= 0 && minSize.h >= 0);
+void LeafBox::setContentSizes(Sizei min, Sizei max) {
+    assert(min.w >= 0 && min.h >= 0 && max.w >= 0 && max.h >= 0);
 
-    if (_minSize == minSize)
+    if (_minContentSize == min && _maxContentSize == max)
         return;
 
-    _minSize = minSize;
+    _minContentSize = min;
+    _maxContentSize = max;
     invalidate();
 }
 
-void LeafBox::setMaxSize(Sizei maxSize) {
-    assert(maxSize.w >= 0 && maxSize.h >= 0);
-
-    if (_maxSize == maxSize)
-        return;
-
-    _maxSize = maxSize;
-    invalidate();
-}
-
-void LeafBox::setHeightForWidth(HeightForWidthFunction function) {
-    if (_heightForWidth == function)
-        return;
-
-    _heightForWidth = function;
+void LeafBox::setHeightForWidth(std::function<int(int width)> function) {
+    _heightForWidth = std::move(function);
     invalidate();
 }
 
@@ -35,9 +25,9 @@ bool LeafBox::hasHeightForWidth() const {
 }
 
 LayoutBox::Sizes LeafBox::calculateSizes() const {
-    return {_minSize, _maxSize};
+    return {_minContentSize, _maxContentSize};
 }
 
 int LeafBox::calculateHeightForWidth(int width) const {
-    return _heightForWidth ? _heightForWidth(this, width) : LayoutBox::calculateHeightForWidth(width);
+    return _heightForWidth ? _heightForWidth(width) : LayoutBox::calculateHeightForWidth(width);
 }

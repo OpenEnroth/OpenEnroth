@@ -68,7 +68,7 @@ static int lloydsBookSlotCount() {
     if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
         return 0;
     auto shown = [](int slot) {
-        const Button *button = pGUIWindow_CurrentMenu->page().findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
+        const Button *button = pGUIWindow_CurrentMenu->page()->findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
         return button && button->isVisible();
     };
     int count = 0;

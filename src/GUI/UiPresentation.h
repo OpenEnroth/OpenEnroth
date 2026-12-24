@@ -24,7 +24,7 @@ void drawBlackBackground();
 void keepLastFrame();
 
 /**
- * Draws a frame and shows it: brings the widgets up to date, see `Gui::frameStarted()`, lays them out and paints the
+ * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out and paints the
  * windows, see `paintWindows()`. A loop calls it once a frame, and so do the handlers that show a frame before something
  * slow, like the Arena's "Please wait" one, see `prepareArenaFight()`.
  *
@@ -43,7 +43,7 @@ void presentFrame(const std::function<void()> &drawUnder, const std::function<vo
 /**
  * @return                              The interface of the program, with the pages of its screens.
  */
-[[nodiscard]] Gui &gui();
+[[nodiscard]] Gui *gui();
 
 /**
  * @return                              Where the interface that the mouse is over goes in the window, as of its last

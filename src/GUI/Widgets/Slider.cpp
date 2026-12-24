@@ -1,6 +1,5 @@
 #include "Slider.h"
 
-#include <cstdlib>
 #include <utility>
 
 #include "Engine/Engine.h"
@@ -20,7 +19,7 @@ bool Slider::mousePressEvent(const PlatformMouseEvent *event) {
         return true;
     if (event->button != BUTTON_LEFT)
         return false;
-    changeValue(stepAt(event->pos));
+    editValue(stepAt(event->pos));
     _dragged = true;
     return true;
 }
@@ -28,7 +27,7 @@ bool Slider::mousePressEvent(const PlatformMouseEvent *event) {
 bool Slider::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (!_dragged)
         return AbstractSlider::mouseMoveEvent(event);
-    changeValue(stepAt(event->pos));
+    editValue(stepAt(event->pos));
     return true;
 }
 
@@ -39,19 +38,22 @@ bool Slider::mouseReleaseEvent(const PlatformMouseEvent *event) {
 }
 
 bool Slider::wheelEvent(const PlatformWheelEvent *event) {
-    int notches = _wheelNotches.turn(event);
-    bool towardsMaximum = _orientation == SLIDER_HORIZONTAL ? notches > 0 : notches < 0;
-    for (int i = 0; i < std::abs(notches); i++)
-        triggerAction(towardsMaximum ? SLIDER_SINGLE_STEP_ADD : SLIDER_SINGLE_STEP_SUB);
+    auto stepUp = [&] { triggerAction(SLIDER_SINGLE_STEP_ADD); };
+    auto stepDown = [&] { triggerAction(SLIDER_SINGLE_STEP_SUB); };
+    if (_orientation == SLIDER_HORIZONTAL) {
+        _wheelNotches.turn(event, stepUp, stepDown);
+    } else {
+        _wheelNotches.turn(event, stepDown, stepUp);
+    }
     return true;
 }
 
-void Slider::paintThumb() {
+void Slider::paintThumb(Renderer *renderer) {
     if (!_thumb)
         return;
     int offset = value() * _stepWidth;
     Pointi stepOffset = _orientation == SLIDER_HORIZONTAL ? Pointi(offset, 0) : Pointi(0, offset);
-    render->DrawQuad2D(_thumb, trackRect().topLeft() + _thumbOffset + stepOffset);
+    renderer->DrawQuad2D(_thumb, trackRect().topLeft() + _thumbOffset + stepOffset);
 }
 
 int Slider::stepAt(Pointi position) const {

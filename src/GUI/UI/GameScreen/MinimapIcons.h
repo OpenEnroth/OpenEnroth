@@ -10,5 +10,5 @@ class MinimapIcons : public Widget {
  public:
     MinimapIcons();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };

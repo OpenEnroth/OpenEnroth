@@ -1,30 +1,27 @@
 #pragma once
 
+#include <functional>
+
 #include "LayoutBox.h"
 
 /**
- * Box with no children, whose sizes are set from outside. This is the box of anything that's drawn, like a picture
- * or a line of text.
+ * Box with no children, for anything that's drawn, like a picture or a line of text. Whoever draws it says how large
+ * the content is.
  */
 class LeafBox : public LayoutBox {
  public:
-    using HeightForWidthFunction = int (*)(const LeafBox *box, int width);
-
-    void setMinSize(Sizei minSize);
-    void setMaxSize(Sizei maxSize);
-
-    void setFixedSize(Sizei size) {
-        setMinSize(size);
-        setMaxSize(size);
-    }
+    /**
+     * @param min                       Size that the content needs, without the margins.
+     * @param max                       Largest size it can take.
+     */
+    void setContentSizes(Sizei min, Sizei max = {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
 
     /**
      * @param function                  Function for `heightForWidth()` to call, or null for a box whose height
-     *                                  doesn't depend on its width. It usually finds its object through
-     *                                  `data()`, and has to cope with any width from zero up. Its result is
-     *                                  cut to the heights of `minSize()` and `maxSize()`.
+     *                                  doesn't depend on its width. It gets the width without the margins, and has to
+     *                                  cope with any width from zero up. Call `invalidate()` when its results change.
      */
-    void setHeightForWidth(HeightForWidthFunction function);
+    void setHeightForWidth(std::function<int(int width)> function);
 
     [[nodiscard]] virtual bool hasHeightForWidth() const override;
 
@@ -33,7 +30,7 @@ class LeafBox : public LayoutBox {
     [[nodiscard]] virtual int calculateHeightForWidth(int width) const override;
 
  private:
-    Sizei _minSize;
-    Sizei _maxSize = {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE};
-    HeightForWidthFunction _heightForWidth = nullptr;
+    Sizei _minContentSize;
+    Sizei _maxContentSize = {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE};
+    std::function<int(int width)> _heightForWidth;
 };

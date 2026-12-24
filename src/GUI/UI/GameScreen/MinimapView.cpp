@@ -342,6 +342,6 @@ std::string MinimapView::hintAt(Pointi point) const {
     return minimapHintText(point - Pointi(rect().w / 2, rect().h / 2)); // The map is drawn around the middle.
 }
 
-void MinimapView::paint() {
+void MinimapView::paint(Renderer *renderer) {
     drawMinimap(rect(), viewparams->uMinimapZoom);
 }

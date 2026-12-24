@@ -46,7 +46,7 @@ ViewportIcons::ViewportIcons() {
     setTransparentForMouseEvents(true);
 }
 
-void ViewportIcons::paint() {
+void ViewportIcons::paint(Renderer *renderer) {
     Recti view = rect();
     drawFlyIcon(view.topLeft());
     drawWaterWalkIcon(Pointi(view.x + view.w - 72, view.y));

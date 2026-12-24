@@ -32,7 +32,7 @@ class CreditsText : public Widget {
      */
     bool scroll(float units);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     struct Line {

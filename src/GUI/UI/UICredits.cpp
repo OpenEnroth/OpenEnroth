@@ -27,14 +27,14 @@ GUICredits::GUICredits() :
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
     _text = std::make_unique<CreditsText>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
 
-    page().addChild(_text.get(), 1, 1);
-    page().grid().setColumn(2, {.stretch = 1});
-    page().grid().setRow(2, {.stretch = 1});
-    gui().aboutToLayOut().connect(this, [this] {
-        const UiTransform &transform = gui().uiTransform();
+    page()->addChild(_text.get(), 1, 1);
+    page()->grid()->setColumn(2, {.stretch = 1});
+    page()->grid()->setRow(2, {.stretch = 1});
+    gui()->aboutToLayOut().connect(this, [this] {
+        const UiTransform &transform = gui()->uiTransform();
         Pointi position = panelOverPainting(transform, placePainting(transform, _mm6TitleTexture->size()), creditsRect);
-        page().grid().setColumn(0, {.minSize = position.x, .maxSize = position.x});
-        page().grid().setRow(0, {.minSize = position.y, .maxSize = position.y});
+        page()->grid()->setColumn(0, {.minSize = position.x, .maxSize = position.x});
+        page()->grid()->setRow(0, {.minSize = position.y, .maxSize = position.y});
     });
 
     _scrollTimer.timeout().connect(this, [this] {
@@ -48,8 +48,8 @@ GUICredits::~GUICredits() {
     assets->evict(std::move(_mm6TitleTexture));
 }
 
-void GUICredits::paint() {
-    render->DrawPainting(_mm6TitleTexture, placePainting(gui().uiTransform(), _mm6TitleTexture->size()).rect);
+void GUICredits::paint(Renderer *renderer) {
+    renderer->DrawPainting(_mm6TitleTexture, placePainting(gui()->uiTransform(), _mm6TitleTexture->size()).rect);
 }
 
 void GUICredits::escape() {

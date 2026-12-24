@@ -1,6 +1,7 @@
 #pragma once
 
 #include <initializer_list>
+#include <span>
 #include <vector>
 
 #include "Library/Platform/Interface/PlatformEnums.h"
@@ -12,9 +13,8 @@
 class Widget;
 
 /**
- * Keys of a widget that act while it's live, wherever the focus is, see `Widget::isLive()` and `Gui::event()`. The
- * keys are those of input actions, so that the key bindings choose them. When one key is bound to two live shortcuts,
- * the first one acts, unless it yields to the other, see `yieldTo()`.
+ * Keys of a widget that act while it's live, wherever the focus is, see `Gui::isLive()` and `Gui::event()`. The keys are
+ * those of input actions, so that the key bindings choose them.
  */
 class Shortcut : public SignalEndpoint {
  public:
@@ -32,37 +32,31 @@ class Shortcut : public SignalEndpoint {
     }
 
     /**
-     * @param actions                   Actions whose keys activate the shortcut, as `QAction::setShortcuts()`.
+     * @param actions                   Actions whose keys activate the shortcut, as `QAction::setShortcuts()`, or none.
      */
     void setActions(std::initializer_list<InputAction> actions) {
         _actions = actions;
     }
 
-    /**
-     * Leaves the keys that the player bound to other actions too to the shortcuts of those.
-     *
-     * @param actions                   Actions whose keys don't activate the shortcut.
-     */
-    void yieldTo(std::initializer_list<InputAction> actions) {
-        _strongerActions = actions;
+    [[nodiscard]] std::span<const InputAction> actions() const {
+        return _actions;
     }
 
     /**
-     * @param repeats                   Whether the shortcut acts again while its key is held, as with
+     * @param repeat                    Whether the shortcut acts again while its key is held, as with
      *                                  `QShortcut::setAutoRepeat()`. It doesn't by default.
      */
-    void setAutoRepeat(bool repeats) {
-        _autoRepeat = repeats;
+    void setRepeat(bool repeat) {
+        _repeat = repeat;
     }
 
-    [[nodiscard]] bool isAutoRepeat() const {
-        return _autoRepeat;
+    [[nodiscard]] bool isRepeat() const {
+        return _repeat;
     }
 
     /**
      * @param key                       Key that is pressed.
-     * @return                          Whether the key is bound to one of the shortcut's actions, and to none that it
-     *                                  yields to.
+     * @return                          Whether the key is bound to one of the shortcut's actions.
      */
     [[nodiscard]] bool matches(PlatformKey key) const;
 
@@ -84,7 +78,6 @@ class Shortcut : public SignalEndpoint {
  private:
     Widget *_parent = nullptr;
     std::vector<InputAction> _actions;
-    std::vector<InputAction> _strongerActions; // That the shortcut yields to.
-    bool _autoRepeat = false;
+    bool _repeat = false;
     Signal<> _activated{this};
 };

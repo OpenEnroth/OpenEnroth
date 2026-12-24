@@ -19,7 +19,7 @@ static constexpr int BODY_HEIGHT = 174;
 static constexpr int MAX_SPACING = 32;
 
 DialogueOptionList::DialogueOptionList() {
-    setSize({172, 352});
+    setFixedSize({172, 352});
 }
 
 DialogueOptionList::~DialogueOptionList() = default;
@@ -96,7 +96,7 @@ void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOption
 
         const std::string &text = option.label.text();
         int textHeight = font->CalcTextHeight(text, TEXT_WIDTH, 0);
-        option.button.setSize({TEXT_WIDTH - 1, textHeight + style.buttonMargin - 1}); // A button takes the column and the row after it too.
+        option.button.setFixedSize({TEXT_WIDTH - 1, textHeight + style.buttonMargin - 1}); // A button takes the column and the row after it too.
         moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
         option.button.setHint(style.textAsHint ? text : std::string());
         option.label.setColor(i == currentIndex() ? style.currentColor : style.color);

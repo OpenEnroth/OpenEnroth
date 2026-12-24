@@ -1384,8 +1384,8 @@ GAME_TEST(Issues, Issue1478) {
     game.tick();
     EXPECT_EQ(pParty->alignment, PartyAlignment_Evil);
     // Check buttons have correct texture set.
-    EXPECT_EQ(gameScreen()->quickReferenceButton().pressedImage()->name(), "ib-m3d-c");
-    EXPECT_EQ(gameScreen()->npcLeftButton().pressedImage()->name(), "ib-npcld-c");
+    EXPECT_EQ(gameScreen()->quickReferenceButton()->pressedImage()->name(), "ib-m3d-c");
+    EXPECT_EQ(gameScreen()->npcLeftButton()->pressedImage()->name(), "ib-npcld-c");
 }
 
 GAME_TEST(Issues, Issue1479) {

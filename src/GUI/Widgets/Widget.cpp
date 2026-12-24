@@ -10,9 +10,7 @@
 #include "Gui.h"
 #include "Panel.h"
 
-Widget::Widget() {
-    _box.setData(this);
-}
+Widget::Widget() = default;
 
 Widget::~Widget() {
     assert(_shortcuts.empty());
@@ -56,25 +54,14 @@ bool Widget::isEnabled() const {
     return true;
 }
 
-bool Widget::isLive() const {
-    if (!isVisible() || !isEnabled())
-        return false;
-    for (const Widget *widget = this; widget->_parent; widget = widget->_parent)
-        if (widget->_parent->blocksChild(widget))
-            return false;
-    return true;
-}
-
-bool Widget::isCovered() const {
-    for (const Widget *widget = this; widget->_parent; widget = widget->_parent)
-        if (widget->_parent->coversChild(widget))
-            return true;
-    return false;
-}
-
 void Widget::setFocus() {
     assert(gui());
     gui()->setFocusWidget(this);
+}
+
+bool Widget::isFocused() const {
+    const Gui *gui = this->gui();
+    return gui && gui->focusWidget() == this;
 }
 
 bool Widget::isHovered() const {
@@ -83,7 +70,7 @@ bool Widget::isHovered() const {
 }
 
 Widget *Widget::widgetAt(Pointi point) {
-    if (!isLive() || !isPlaced() || _transparentForMouseEvents || _mouseBlocks > 0)
+    if (!isPlaced() || !gui()->isLive(this) || _transparentForMouseEvents || _mouseBlocks > 0)
         return nullptr;
     if (rect().contains(point))
         for (Widget *child : std::views::reverse(children()))
@@ -142,7 +129,6 @@ std::vector<Widget *> Widget::widgets() {
 
 void Widget::setLayoutBox(LayoutBox *layoutBox) {
     _layoutBox = layoutBox;
-    _layoutBox->setData(this);
 }
 
 void Widget::detach() {

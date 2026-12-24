@@ -63,10 +63,10 @@ GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
 
     // Rows of a name, a colon and a value, in columns as wide as their text, centered on the parchment.
     GUIFont *font = assets->pFontBookCalendar.get();
-    _rows.grid().setColumn(0, {.stretch = 1});
-    _rows.grid().setColumn(4, {.stretch = 1});
-    _rows.grid().setColumnSpacing(6);
-    _rows.grid().setRowSpacing(font->GetHeight() - 6);
+    _rows.grid()->setColumn(0, {.stretch = 1});
+    _rows.grid()->setColumn(4, {.stretch = 1});
+    _rows.grid()->setColumnSpacing(6);
+    _rows.grid()->setRowSpacing(font->GetHeight() - 6);
     std::array<LstrId, 6> names = {LSTR_TIME, LSTR_DAY_CAPITALIZED, LSTR_MONTH, LSTR_YEAR, LSTR_MOON, LSTR_LOCATION};
     std::array<Color, 6> colors = {ui_book_calendar_time_color, ui_book_calendar_day_color, ui_book_calendar_month_color,
                                    ui_book_calendar_year_color, ui_book_calendar_moon_color, ui_book_calendar_location_color};
@@ -81,7 +81,7 @@ GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
         _rows.addChild(&_colons[i], i, 2);
         _rows.addChild(&_values[i], i, 3);
     }
-    view().addChild(&_rows, Recti(BOOK_PARCHMENT.x, 55, BOOK_PARCHMENT.w, 0));
+    view()->addChild(&_rows, Recti(BOOK_PARCHMENT.x, 55, BOOK_PARCHMENT.w, 0));
 
     CivilTime time = pParty->GetPlayingTime().toCivilTime();
     std::string mapName = "Unknown";

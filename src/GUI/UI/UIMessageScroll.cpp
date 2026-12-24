@@ -18,7 +18,7 @@ void CreateMsgScrollWindow(ItemId mscroll_id) {
         pGUIWindow_ScrollWindow = std::make_unique<GUIWindow_MessageScroll>(Pointi(0, 0), render->GetRenderDimensions(), mscroll_id);
 }
 
-void GUIWindow_MessageScroll::paint() {
+void GUIWindow_MessageScroll::paint(Renderer *renderer) {
     ItemId scroll = pGUIWindow_ScrollWindow->scroll_type;
     int createHeight = assets->pFontCreate->GetHeight();
     PopupBox box;

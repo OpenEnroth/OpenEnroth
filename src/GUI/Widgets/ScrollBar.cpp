@@ -1,7 +1,6 @@
 #include "ScrollBar.h"
 
 #include <cmath>
-#include <cstdlib>
 #include <memory>
 #include <utility>
 
@@ -36,7 +35,7 @@ bool ScrollBar::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (!_grabOffset || _thumbTravel <= 0)
         return AbstractSlider::mouseMoveEvent(event);
     int top = event->pos.y - *_grabOffset - trackRect().y - _thumbOffset.y;
-    changeValue(static_cast<int>(std::lround(static_cast<double>(top) * maximum() / _thumbTravel)));
+    editValue(static_cast<int>(std::lround(static_cast<double>(top) * maximum() / _thumbTravel)));
     return true;
 }
 
@@ -47,15 +46,13 @@ bool ScrollBar::mouseReleaseEvent(const PlatformMouseEvent *event) {
 }
 
 bool ScrollBar::wheelEvent(const PlatformWheelEvent *event) {
-    int notches = _wheelNotches.turn(event);
-    for (int i = 0; i < std::abs(notches); i++)
-        triggerAction(notches > 0 ? SLIDER_SINGLE_STEP_SUB : SLIDER_SINGLE_STEP_ADD);
+    _wheelNotches.turn(event, [&] { triggerAction(SLIDER_SINGLE_STEP_SUB); }, [&] { triggerAction(SLIDER_SINGLE_STEP_ADD); });
     return true;
 }
 
-void ScrollBar::paintThumb() {
+void ScrollBar::paintThumb(Renderer *renderer) {
     if (_thumb)
-        render->DrawQuad2D(_thumb, thumbRect().topLeft());
+        renderer->DrawQuad2D(_thumb, thumbRect().topLeft());
 }
 
 Recti ScrollBar::thumbRect() const {

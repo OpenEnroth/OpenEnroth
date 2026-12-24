@@ -27,11 +27,19 @@ class Slider : public AbstractSlider {
         _orientation = orientation;
     }
 
+    [[nodiscard]] SliderOrientation orientation() const {
+        return _orientation;
+    }
+
     /**
      * @param width                     Width of one step of the track, or height on a vertical slider.
      */
     void setStepWidth(int width) {
         _stepWidth = width;
+    }
+
+    [[nodiscard]] int stepWidth() const {
+        return _stepWidth;
     }
 
     /**
@@ -40,16 +48,21 @@ class Slider : public AbstractSlider {
      */
     void setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset);
 
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &thumb() const {
+        return _thumb;
+    }
+
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseReleaseEvent(const PlatformMouseEvent *event) override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
-    virtual void paintThumb() override;
+    virtual void paintThumb(Renderer *renderer) override;
 
  private:
     [[nodiscard]] int stepAt(Pointi position) const;
 
+ private:
     SliderOrientation _orientation = SLIDER_HORIZONTAL;
     int _stepWidth = 1;
     std::shared_ptr<GraphicsImage> _thumb;

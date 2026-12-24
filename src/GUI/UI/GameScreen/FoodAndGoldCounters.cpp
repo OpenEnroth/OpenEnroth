@@ -39,7 +39,7 @@ FoodAndGoldCounters::~FoodAndGoldCounters() = default;
 void FoodAndGoldCounters::setFont(GUIFont *font) {
     _food.setFont(font);
     _gold.setFont(font);
-    setSize({144, font->GetHeight()});
+    setFixedSize({144, font->GetHeight()});
 }
 
 void FoodAndGoldCounters::applySkin() {
@@ -47,8 +47,8 @@ void FoodAndGoldCounters::applySkin() {
     _gold.setColor(uGameUIFontMain, uGameUIFontShadow);
 }
 
-void FoodAndGoldCounters::paint() {
+void FoodAndGoldCounters::paint(Renderer *renderer) {
     _food.setText(toCompactString(pParty->GetFood()));
     _gold.setText(toCompactString(pParty->GetGold()));
-    CanvasPanel::paint();
+    CanvasPanel::paint(renderer);
 }

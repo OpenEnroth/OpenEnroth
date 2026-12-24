@@ -46,8 +46,8 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
         return _inventory.mousePoint();
     }
 
-    [[nodiscard]] Paperdoll &paperdoll() {
-        return _paperdoll;
+    [[nodiscard]] Paperdoll *paperdoll() {
+        return &_paperdoll;
     }
 
  private:

@@ -74,16 +74,16 @@ GUIWindow_GameOver::GUIWindow_GameOver() :
     _box.setVisible(false);
     _canvas.addChild(&_text, {0, 0});
     _canvas.addChild(&_box, {0, 0});
-    _advanceButton.clicked().connect(this, [this] { advance(); });
+    _advanceButton.clicked().connect(this, &GUIWindow_GameOver::advance);
 
-    page().addChild(&_canvas, 0, 0);
-    page().addChild(&_advanceButton, 0, 0);
-    gui().aboutToLayOut().connect(this, [this](Sizei size) {
-        const UiTransform &transform = gui().uiTransform();
+    page()->addChild(&_canvas, 0, 0);
+    page()->addChild(&_advanceButton, 0, 0);
+    gui()->aboutToLayOut().connect(this, [this](Sizei size) {
+        const UiTransform &transform = gui()->uiTransform();
         PaintingPlacement placement = placePainting(transform, _art->size());
-        _canvas.setSize(size);
-        _canvas.moveChild(&_text, panelOverPainting(transform, placement, Recti(TEXT_POSITION, _text.layoutBox().minSize())));
-        _canvas.moveChild(&_box, panelOverPainting(transform, placement, Recti(BOX_POSITION, _box.layoutBox().minSize())));
+        _canvas.setFixedSize(size);
+        _canvas.moveChild(&_text, panelOverPainting(transform, placement, Recti(TEXT_POSITION, _text.minSize())));
+        _canvas.moveChild(&_box, panelOverPainting(transform, placement, Recti(BOX_POSITION, _box.minSize())));
     });
 }
 
@@ -94,8 +94,8 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
     assets->evict(std::move(_art));
 }
 
-void GUIWindow_GameOver::paint() {
-    render->DrawPainting(_art.get(), placePainting(gui().uiTransform(), _art->size()).rect);
+void GUIWindow_GameOver::paint(Renderer *renderer) {
+    renderer->DrawPainting(_art.get(), placePainting(gui()->uiTransform(), _art->size()).rect);
 }
 
 void GUIWindow_GameOver::escape() {
@@ -122,8 +122,8 @@ void GUIWindow_GameOver::saveCertificate() {
     render->setUiTransform(capture); // After presenting, which sets the transform of the next frame.
     render->BeginScene2D();
     render->DrawQuad2D(_art, {0, 0});
-    _text.layoutBox().layout(Recti(TEXT_POSITION, _text.layoutBox().minSize()));
-    _text.paint();
+    _text.layoutBox()->layout(Recti(TEXT_POSITION, _text.minSize()));
+    _text.paint(render);
     render->flush2D();
 
     // One pixel per interface unit, whatever the window size.

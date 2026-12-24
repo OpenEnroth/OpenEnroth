@@ -12,7 +12,7 @@ class HirelingButton : public Button {
      */
     explicit HirelingButton(int slot);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     int _slot = 0;

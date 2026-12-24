@@ -18,6 +18,7 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/ScrollBar.h"
+#include "GUI/Widgets/WheelNotches.h"
 
 /**
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
@@ -43,6 +44,8 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
      */
     virtual void escape() override;
 
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+
     /**
      * Opens a page with its tab shown pressed and a click, as the tab does.
      *
@@ -59,12 +62,12 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
         return _page;
     }
 
-    [[nodiscard]] InventoryGrid &inventoryGrid() {
-        return _inventory;
+    [[nodiscard]] InventoryGrid *inventoryGrid() {
+        return &_inventory;
     }
 
-    [[nodiscard]] Paperdoll &paperdoll() {
-        return _paperdoll;
+    [[nodiscard]] Paperdoll *paperdoll() {
+        return &_paperdoll;
     }
 
     /**
@@ -108,7 +111,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void setUpAwardsPage();
 
     void setPage(WindowType page);
-    [[nodiscard]] Button &pageTab(WindowType page);
+    [[nodiscard]] Button *pageTab(WindowType page);
 
     void updateStatsPage(Character &character);
 
@@ -179,6 +182,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::array<Label, 4> _noSkills;
     std::vector<SkillRow> _skillRows;
 
+    WheelNotches _wheelNotches; // Over the awards page.
     CanvasPanel _awardsPage;
     Label _awardsTitle;
     std::vector<std::unique_ptr<Label>> _awardLabels;

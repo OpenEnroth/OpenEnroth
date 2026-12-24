@@ -1,12 +1,9 @@
 #pragma once
 
 #include <cstddef>
-#include <functional>
 #include <span>
-#include <utility>
 #include <vector>
 
-#include "WheelNotches.h"
 #include "Widget.h"
 
 /**
@@ -39,49 +36,43 @@ class Panel : public Widget {
         _backgroundTransparentForMouseEvents = transparent;
     }
 
-    /**
-     * Makes the panel take the mouse wheel over it, as an override of `QWidget::wheelEvent()` would, and act once for
-     * each notch.
-     *
-     * @param away                      What a notch away from the player does, like going back, up or zooming in.
-     * @param toward                    What a notch towards the player does.
-     */
-    void setWheelActions(std::function<void()> away, std::function<void()> toward) {
-        _wheelAway = std::move(away);
-        _wheelToward = std::move(toward);
+    [[nodiscard]] bool isBackgroundTransparentForMouseEvents() const {
+        return _backgroundTransparentForMouseEvents;
     }
 
     /**
      * @param child                     One of `children()`.
-     * @return                          Whether the panel keeps input from the child and the widgets in it.
+     * @return                          Whether another child keeps input from it and the widgets in it.
      */
-    [[nodiscard]] virtual bool blocksChild(const Widget *child) const {
+    [[nodiscard]] virtual bool isBlocked(const Widget *child) const {
         return false;
     }
 
     /**
      * @param child                     One of `children()`.
-     * @return                          Whether the child isn't drawn because another one covers it.
+     * @return                          Whether it isn't drawn because another child covers it.
      */
-    [[nodiscard]] virtual bool coversChild(const Widget *child) const {
+    [[nodiscard]] virtual bool isCovered(const Widget *child) const {
         return false;
     }
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
 
  protected:
-    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
-
     /**
      * Draws what's under the children.
+     *
+     * @param renderer                  Renderer to draw with.
      */
-    virtual void paintBackground() {}
+    virtual void paintBackground(Renderer *renderer) {}
 
     /**
      * Draws the visible children in the order they were added.
+     *
+     * @param renderer                  Renderer to draw with.
      */
-    void paintChildren();
+    void paintChildren(Renderer *renderer);
 
     /**
      * @param child                     Widget to add after the others. Its layout box has to be added to the
@@ -99,7 +90,4 @@ class Panel : public Widget {
  private:
     std::vector<Widget *> _children;
     bool _backgroundTransparentForMouseEvents = false;
-    std::function<void()> _wheelAway;
-    std::function<void()> _wheelToward;
-    WheelNotches _wheelNotches;
 };

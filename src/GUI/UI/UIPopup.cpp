@@ -237,10 +237,10 @@ uint64_t GetExperienceRequiredForLevel(int level);
  */
 static Pointi inventoryMousePoint() {
     if (current_screen_type == SCREEN_CHEST_INVENTORY)
-        return pGUIWindow_CurrentChest->inventoryGrid().mousePoint();
+        return pGUIWindow_CurrentChest->inventoryGrid()->mousePoint();
     if (current_screen_type == SCREEN_CASTING)
         return static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->inventoryMousePoint();
-    return characterRecord()->inventoryGrid().mousePoint();
+    return characterRecord()->inventoryGrid()->mousePoint();
 }
 
 Pointi GameUI_PopupOffset(PopupAnchor anchor) {
@@ -345,9 +345,9 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     box.setClipped(true);
 
     if (inspect_item->IsBroken() || !inspect_item->IsIdentified()) {
-        Picture &picture = box.addPicture(inspect_item_image, {pictureX, pictureY(iteminfo_window.h)});
+        Picture *picture = box.addPicture(inspect_item_image, {pictureX, pictureY(iteminfo_window.h)});
         if (inspect_item->IsBroken())
-            picture.setTint(colorTable.Red);
+            picture->setTint(colorTable.Red);
         std::string status = localization->str(inspect_item->IsBroken() ? LSTR_BROKEN_ITEM : LSTR_NOT_IDENTIFIED);
         int width = iteminfo_window.w - 24;
         int statusHeight = arrus->CalcTextHeight(status, width - column, 0);
@@ -1227,10 +1227,10 @@ void showSpellbookInfo(ItemId spellbook) {
 //----- new function
 void ShowPopupShopSkills() {
     GUIWindow_HouseDialogue *dialogue = window_SpeakInHouse->dialogue();
-    if (!dialogue || !dialogue->options().isVisible())
+    if (!dialogue || !dialogue->options()->isVisible())
         return;
 
-    std::optional<DialogueId> topic = dialogue->options().topicAt(mouse->position());
+    std::optional<DialogueId> topic = dialogue->options()->topicAt(mouse->position());
     if (topic && IsSkillLearningDialogue(*topic)) {
         Skill skill_id = GetLearningDialogueSkill(*topic);
         if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&
@@ -1370,7 +1370,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             } else {
                 // this could be put into a chest function
 
-                Pointi cell = mapToInventoryGrid(pGUIWindow_CurrentChest->inventoryGrid().mousePoint(), Pointi(0, 0));
+                Pointi cell = mapToInventoryGrid(pGUIWindow_CurrentChest->inventoryGrid()->mousePoint(), Pointi(0, 0));
                 InventoryEntry entry = vChests[pGUIWindow_CurrentChest->chestId()].inventory.entry(cell);
                 if (entry)
                     GameUI_DrawItemInfo(entry.get());
@@ -1566,7 +1566,7 @@ void Inventory_ItemPopupAndAlchemy() {
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
-            gui().post(escapeTopWindow); // The popup acts while the window is painted.
+            gui()->post(escapeTopWindow); // The popup acts while the window is painted.
 
             Vec3f pos = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) + Vec3f::fromPolar(64, pParty->_viewYaw, pParty->_viewPitch);
             SpriteObject::dropItemAt(SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);

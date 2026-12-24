@@ -11,7 +11,7 @@
 #include "Utility/String/Split.h"
 
 CreditsText::CreditsText(GUIFont *font, GUIFont *headingFont, std::string_view text, Sizei size) {
-    box().setFixedSize(size);
+    setFixedSize(size);
     _height = font->GetStringHeightWithSecondFont(headingFont, text, size.w, 0) + 2 * size.h;
     std::string wrapped = font->FitTwoFontStringInWindow(text, headingFont, size.w, 0);
     int y = size.h;
@@ -35,10 +35,10 @@ bool CreditsText::scroll(float units) {
     return _scroll >= _height;
 }
 
-void CreditsText::paint() {
+void CreditsText::paint(Renderer *renderer) {
     Recti area = rect();
-    render->SetUIClipRect(area);
-    int pixels = static_cast<int>(_scroll * render->uiTransform().scale); // The text moves pixel by pixel.
+    renderer->SetUIClipRect(area);
+    int pixels = static_cast<int>(_scroll * renderer->uiTransform().scale); // The text moves pixel by pixel.
     for (const Line &line : _lines) {
         int y = area.y + line.y;
         if (y - _scroll + line.font->GetHeight() < area.y || y - _scroll > area.y + area.h)
@@ -46,6 +46,6 @@ void CreditsText::paint() {
         int x = area.x + std::max(0, (area.w - line.font->GetLineWidth(line.text)) / 2);
         line.font->drawLine(line.text, {x, y}, line.color, line.color, colorTable.Black, {0, -pixels});
     }
-    render->flush2D(); // The text has to go out while the clip rect is set.
-    render->ResetUIClipRect();
+    renderer->flush2D(); // The text has to go out while the clip rect is set.
+    renderer->ResetUIClipRect();
 }

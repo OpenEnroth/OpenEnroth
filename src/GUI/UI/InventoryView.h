@@ -41,8 +41,8 @@ class InventoryView : public CanvasPanel {
         return _grid.mousePoint();
     }
 
-    [[nodiscard]] InventoryGrid &grid() {
-        return _grid;
+    [[nodiscard]] InventoryGrid *grid() {
+        return &_grid;
     }
 
  private:

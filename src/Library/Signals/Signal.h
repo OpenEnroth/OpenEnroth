@@ -54,7 +54,7 @@ template<class... Args>
 class Signal;
 
 /**
- * What a signal shows outside its owner: connecting, but not emitting.
+ * What a signal shows outside its owner: connecting and disconnecting, but not emitting.
  */
 template<class... Args>
 class SignalView {
@@ -66,9 +66,26 @@ class SignalView {
      *                                  the signal's owner is destroyed.
      * @param call                      Function to call on each emission, with the signal's arguments or with none.
      */
-    template<class Call>
+    template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
     void connect(SignalEndpoint *receiver, Call &&call) {
         _signal->connect(receiver, std::forward<Call>(call));
+    }
+
+    /**
+     * @param receiver                  Endpoint whose function to call, see the other overload.
+     * @param method                    Member function of the receiver's class or of a base of it, like
+     *                                  `&HouseScreen::leave`. It takes the signal's arguments or none.
+     */
+    template<class Receiver, class Method> requires std::is_member_function_pointer_v<Method>
+    void connect(Receiver *receiver, Method method) {
+        _signal->connect(receiver, method);
+    }
+
+    /**
+     * @param receiver                  Endpoint whose connections to drop.
+     */
+    void disconnect(SignalEndpoint *receiver) {
+        _signal->disconnect(receiver);
     }
 
  private:
@@ -108,7 +125,7 @@ class Signal final : public SignalBase {
      * @param receiver                  Endpoint the call belongs to.
      * @param call                      Function to call on each emission, with the signal's arguments or with none.
      */
-    template<class Call>
+    template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
     void connect(SignalEndpoint *receiver, Call &&call) {
         assert(receiver);
         std::function<void(Args...)> function;
@@ -121,6 +138,20 @@ class Signal final : public SignalBase {
         assert(function);
         registerReceiver(receiver);
         _slots.push_back(std::make_shared<Slot>(receiver, std::move(function)));
+    }
+
+    /**
+     * @param receiver                  Endpoint whose function to call.
+     * @param method                    Member function of the receiver's class or of a base of it. It takes the signal's
+     *                                  arguments or none.
+     */
+    template<class Receiver, class Method> requires std::is_member_function_pointer_v<Method>
+    void connect(Receiver *receiver, Method method) {
+        if constexpr (std::is_invocable_v<Method, Receiver *, Args...>) {
+            connect(receiver, [receiver, method](Args... args) { std::invoke(method, receiver, args...); });
+        } else {
+            connect(receiver, [receiver, method] { std::invoke(method, receiver); });
+        }
     }
 
     virtual void disconnect(SignalEndpoint *receiver) override {
@@ -136,8 +167,10 @@ class Signal final : public SignalBase {
     /**
      * Calls the connected functions in the order they were connected. Connections made during the call wait for the next
      * emission.
+     *
+     * @return                          Whether the signal still exists. A slot can destroy its owner.
      */
-    void emit(Args... args) {
+    bool emit(Args... args) {
         std::shared_ptr<bool> alive = _alive;
         std::vector<std::shared_ptr<Slot>> slots = _slots;
         for (const std::shared_ptr<Slot> &slot : slots) {
@@ -145,8 +178,9 @@ class Signal final : public SignalBase {
                 continue;
             slot->call(args...);
             if (!*alive)
-                return;
+                return false;
         }
+        return true;
     }
 
  private:

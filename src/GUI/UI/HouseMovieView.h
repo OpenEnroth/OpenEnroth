@@ -18,5 +18,5 @@ class HouseMovieView : public Widget {
      */
     [[nodiscard]] GraphicsImage *still() const;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };

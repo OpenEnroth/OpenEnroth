@@ -99,7 +99,7 @@ static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_L
 };
 
 GUIWindow_Transport::GUIWindow_Transport(HouseId houseId) : GUIWindow_House(houseId) {
-    _departure.timeout().connect(this, [this] { depart(); });
+    _departure.timeout().connect(this, &GUIWindow_Transport::depart);
 }
 
 std::optional<std::string> GUIWindow_Transport::proprietorTopicText(DialogueId topic) const {
@@ -125,7 +125,7 @@ void GUIWindow_Transport::mainDialogue() {
     std::string travelCost = localization->format(LSTR_TRAVEL_COST_D_GOLD, price);
     int startingOffset = assets->pFontArrus->CalcTextHeight(travelCost, SIDE_TEXT_BOX_WIDTH, 0) + (assets->pFontArrus->GetHeight() - 3) + 146;
 
-    if (dialogue()->options().hasShownOptions()) {
+    if (dialogue()->options()->hasShownOptions()) {
         showColumnLine(146, travelCost, colorTable.White);
         layOutTopics(colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
     } else {

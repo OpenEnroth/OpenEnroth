@@ -131,7 +131,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     initializeTextures();
 
     _nextPage.setActions({INPUT_ACTION_NEXT_CHAR});
-    _nextPage.activated().connect(this, [this] { cyclePage(); });
+    _nextPage.activated().connect(this, &GUIWindow_Spellbook::cyclePage);
     setViewFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();
@@ -143,27 +143,27 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
         button->setId(fmt::format("SpellBook_School{}", std::to_underlying(school)));
         button->clicked().connect(this, [this, school] { openSchool(school); });
         button->setHint(localization->spellSchoolName(school));
-        button->setSize({50, 36});
+        button->setFixedSize({50, 36});
         button->setImage(ui_spellbook_school_tabs[school][0], closedTabPositions[school] - tabPositions[school]);
         button->setCheckedImage(ui_spellbook_school_tabs[school][1], openTabPositions[school] - tabPositions[school]);
-        view().addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
+        view()->addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
     _page.setArrowsActivate(true);
-    _page.setCurrentFollowsPress(false);
-    view().addChild(&_page, {0, 0});
+    _page.setFollowMode(LIST_FOLLOWS_NOTHING);
+    view()->addChild(&_page, {0, 0});
     _page.setFocus();
 
     _quickSpell.setId("SpellBook_QuickSpell");
-    _quickSpell.clicked().connect(this, [this] { installOrRemoveQuickSpell(); });
+    _quickSpell.clicked().connect(this, &GUIWindow_Spellbook::installOrRemoveQuickSpell);
     _quickSpell.setHintFunction([this] { return quickSpellHint(); });
     _quickSpell.setImage(ui_spellbook_btn_quckspell);
     _quickSpell.setPressedImage(ui_spellbook_btn_quckspell_click);
-    lower().addChild(&_quickSpell, {8, 136});
-    _close.clicked().connect(this, [this] { escape(); });
+    lower()->addChild(&_quickSpell, {8, 136});
+    _close.clicked().connect(this, &GUIWindow_Spellbook::escape);
     _close.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _close.setImage(ui_spellbook_btn_close);
     _close.setPressedImage(ui_spellbook_btn_close_click);
-    lower().addChild(&_close, {93, 136});
+    lower()->addChild(&_close, {93, 136});
 
     openSpellbook();
     // Sound 48 is absent in MM7
@@ -252,8 +252,8 @@ void GUIWindow_Spellbook::openSpellbook() {
     loadSpellbook();
 
     MagicSchool chapter = player.lastOpenedSpellbookPage;
-    view().setBackground(ui_spellbook_school_backgrounds[chapter]);
-    _page.setSize(ui_spellbook_school_backgrounds[chapter]->size());
+    view()->setBackground(ui_spellbook_school_backgrounds[chapter]);
+    _page.setFixedSize(ui_spellbook_school_backgrounds[chapter]->size());
     for (MagicSchool school : allMagicSchools())
         if (_schools[school])
             _schools[school]->setChecked(school == chapter);
@@ -264,17 +264,17 @@ void GUIWindow_Spellbook::openSpellbook() {
 
         int index = spellIndexInMagicSchool(spell);
         SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
-        Button &button = *_spells.emplace_back(spell, std::make_unique<Button>()).second;
-        button.setId(fmt::format("SpellBook_Spell{}", index));
-        button.clicked().connect(this, [this, spell] { selectSpell(spell); });
-        button.setHintFunction([this, spell] {
+        ListItemButton *button = _spells.emplace_back(spell, std::make_unique<ListItemButton>()).second.get();
+        button->setId(fmt::format("SpellBook_Spell{}", index));
+        button->clicked().connect(this, [this, spell] { selectSpell(spell); });
+        button->setHintFunction([this, spell] {
             if (!pParty->hasActiveCharacter())
                 return std::string();
             return localization->format(_selectedSpell == spell ? LSTR_CAST_S : LSTR_SELECT_S, pSpellStats->pInfos[spell].name);
         });
-        button.setSize(SBPageSSpellsTextureList[index + 1]->size());
-        button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
-        _page.addChild(&button, {iconPos.Xpos, iconPos.Ypos});
+        button->setFixedSize(SBPageSSpellsTextureList[index + 1]->size());
+        button->setHoverImage(SBPageCSpellsTextureList[index + 1]);
+        _page.addChild(button, {iconPos.Xpos, iconPos.Ypos});
     }
     _page.setCount(std::ssize(_spells));
     for (int i = 0; i < _page.count(); i++)

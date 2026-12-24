@@ -17,6 +17,5 @@ Shortcut::~Shortcut() {
 }
 
 bool Shortcut::matches(PlatformKey key) const {
-    auto isBoundTo = [&](InputAction action) { return keyboardActionMapping->isBound(action, key); };
-    return std::ranges::any_of(_actions, isBoundTo) && std::ranges::none_of(_strongerActions, isBoundTo);
+    return std::ranges::any_of(_actions, [&](InputAction action) { return keyboardActionMapping->isBound(action, key); });
 }

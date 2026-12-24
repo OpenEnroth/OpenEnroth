@@ -44,16 +44,6 @@ void Label::setWordWrap(bool wordWrap) {
     updateSize();
 }
 
-void Label::setFixedWidth(int width) {
-    _fixedWidth = width;
-    updateSize();
-}
-
-void Label::setFixedHeight(int height) {
-    _fixedHeight = height;
-    updateSize();
-}
-
 void Label::setLineSpacing(int spacing) {
     _lineSpacing = spacing;
     updateSize();
@@ -61,9 +51,10 @@ void Label::setLineSpacing(int spacing) {
 
 void Label::setTruncated(bool truncated) {
     _truncated = truncated;
+    updateSize();
 }
 
-void Label::paint() {
+void Label::paint(Renderer *renderer) {
     Recti area = rect();
     std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
     if (textLines.empty())
@@ -76,7 +67,11 @@ void Label::paint() {
     int y = area.y + (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;
     Color color = _color;
     int cell = 0; // Vanilla's cell codes move the text, and a line starts in the cell where the last one moved it.
-    for (const std::string &line : textLines) {
+    for (std::string &line : textLines) {
+        if (_truncated) {
+            int lineWidth = 0;
+            line.resize(_font->GetTextLenLimitedByWidth(line, area.w, lineWidth));
+        }
         int width = _font->GetLineWidth(line);
         int x = area.x;
         if (_alignment == LABEL_ALIGN_CENTER) {
@@ -116,35 +111,19 @@ int Label::textHeight(int width) const {
 }
 
 void Label::updateSize() {
-    if (_wordWrap && _fixedWidth >= 0) {
-        box().setHeightForWidth(nullptr);
-        int height = _fixedHeight >= 0 ? _fixedHeight : textHeight(_fixedWidth);
-        box().setFixedSize({_fixedWidth, height});
-        return;
-    }
-
     if (_wordWrap) {
-        box().invalidate(); // The height for width changes with the text.
-        box().setMinSize({0, 0});
-        box().setHeightForWidth([](const LeafBox *box, int width) {
-            return static_cast<const Label *>(static_cast<const Widget *>(box->data()))->textHeight(std::max(width, 1));
-        });
+        box()->setContentSizes({0, 0});
+        box()->setHeightForWidth([this](int width) { return textHeight(std::max(width, 1)); });
         return;
     }
 
-    box().setHeightForWidth(nullptr);
-    int width = _fixedWidth;
-    if (width < 0) {
-        width = 0;
+    int width = 0;
+    if (!_truncated)
         for (const std::string &line : lines(0))
             width = std::max(width, _font->GetLineWidth(line));
-    }
-    int height = _fixedHeight;
-    if (height < 0)
-        height = _font ? std::max(textHeight(0), _font->GetHeight()) : 0;
-    box().setMinSize({width, height});
-    if (_fixedWidth >= 0 || _fixedHeight >= 0)
-        box().setMaxSize({_fixedWidth >= 0 ? width : MAX_LAYOUT_SIZE, height});
+    int height = _font ? std::max(textHeight(0), _font->GetHeight()) : 0;
+    box()->setHeightForWidth(nullptr);
+    box()->setContentSizes({width, height});
 }
 
 std::vector<std::string> Label::lines(int width) const {
@@ -153,12 +132,7 @@ std::vector<std::string> Label::lines(int width) const {
         return result;
 
     std::string text = width > 0 ? _font->WrapText(_text, width, 0) : _text;
-    for (std::string_view line : split(std::string_view(text)).by('\n')) {
-        if (_truncated && _fixedWidth >= 0) {
-            int lineWidth = 0;
-            line = line.substr(0, _font->GetTextLenLimitedByWidth(line, _fixedWidth, lineWidth));
-        }
+    for (std::string_view line : split(std::string_view(text)).by('\n'))
         result.emplace_back(line);
-    }
     return result;
 }

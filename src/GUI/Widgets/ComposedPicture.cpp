@@ -21,7 +21,7 @@ void ComposedPicture::recompose() {
     _image.reset();
 }
 
-void ComposedPicture::paint() {
+void ComposedPicture::paint(Renderer *renderer) {
     Recti rect = this->rect();
     if (!_composer || rect.w <= 0 || rect.h <= 0)
         return;
@@ -33,5 +33,5 @@ void ComposedPicture::paint() {
         assert(image.width() == rect.w && image.height() == rect.h);
         _image = GraphicsImage::Create(std::move(image));
     }
-    render->DrawQuad2D(_image, rect.topLeft());
+    renderer->DrawQuad2D(_image, rect.topLeft());
 }

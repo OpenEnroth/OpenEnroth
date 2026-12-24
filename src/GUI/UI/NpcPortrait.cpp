@@ -7,8 +7,8 @@
 
 NpcPortrait::NpcPortrait() {
     setBackgroundTransparentForMouseEvents(true);
-    setSize({71, 81});
-    _button.setSize({63, 73});
+    setFixedSize({71, 81});
+    _button.setFixedSize({63, 73});
     addChild(&_frame, {0, 0});
     addChild(&_button, {4, 4});
 }

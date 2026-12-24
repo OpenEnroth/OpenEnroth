@@ -35,7 +35,7 @@ PopupBox::PopupBox() {
 
 PopupBox::~PopupBox() = default;
 
-Label &PopupBox::addText(GUIFont *font, Pointi position, int width, Color color, std::string text) {
+Label *PopupBox::addText(GUIFont *font, Pointi position, int width, Color color, std::string text) {
     auto label = std::make_unique<Label>();
     label->setFont(font);
     label->setColor(color);
@@ -45,13 +45,13 @@ Label &PopupBox::addText(GUIFont *font, Pointi position, int width, Color color,
     return addWidget(std::move(label), position);
 }
 
-Label &PopupBox::addTitle(GUIFont *font, Pointi position, int width, Color color, std::string text) {
-    Label &label = addText(font, position, width, color, std::move(text));
-    label.setAlignment(LABEL_ALIGN_CENTER);
+Label *PopupBox::addTitle(GUIFont *font, Pointi position, int width, Color color, std::string text) {
+    Label *label = addText(font, position, width, color, std::move(text));
+    label->setAlignment(LABEL_ALIGN_CENTER);
     return label;
 }
 
-Picture &PopupBox::addPicture(std::shared_ptr<GraphicsImage> image, Pointi position) {
+Picture *PopupBox::addPicture(std::shared_ptr<GraphicsImage> image, Pointi position) {
     return addWidget(std::make_unique<Picture>(std::move(image)), position);
 }
 
@@ -60,26 +60,26 @@ void PopupBox::show(Recti area) {
 }
 
 void PopupBox::showAt(Recti area) {
-    setSize(area.size());
-    layoutBox().layout(area);
-    paint();
+    setFixedSize(area.size());
+    layoutBox()->layout(area);
+    paint(render);
 }
 
-void PopupBox::paint() {
+void PopupBox::paint(Renderer *renderer) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_POPUP_BOX, rect());
-    render->flush2D(); // Text is drawn after the quads, so the text under the box goes out before it.
-    paintBackground();
+    renderer->flush2D(); // Text is drawn after the quads, so the text under the box goes out before it.
+    paintBackground(renderer);
     if (_clipped) {
         Recti area = rect();
-        render->SetUIClipRect(Recti(area.x + 12, area.y + 12, area.w - 24, area.h - 24));
+        renderer->SetUIClipRect(Recti(area.x + 12, area.y + 12, area.w - 24, area.h - 24));
     }
-    paintChildren();
+    paintChildren(renderer);
     if (_clipped)
-        render->ResetUIClipRect();
+        renderer->ResetUIClipRect();
 }
 
-void PopupBox::paintBackground() {
+void PopupBox::paintBackground(Renderer *renderer) {
     Recti area = rect();
     drawPopupArt(area);
 }

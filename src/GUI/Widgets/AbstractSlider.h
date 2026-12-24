@@ -25,8 +25,7 @@ using enum SliderAction;
 /**
  * Control that the player moves through the values from 0 to `maximum()`, the base of `ScrollBar` and `Slider`. It has
  * a track, and it can have an arrow on each side, the sub-line and add-line controls of `QScrollBar`. As a
- * `QScrollBar`, the widget covers the track and the arrows, but the mouse goes through the rest of it. The changes the
- * player makes are emitted through `valueEdited()`, a value set with `setValue()` isn't.
+ * `QScrollBar`, the widget covers the track and the arrows, but the mouse goes through the rest of it.
  */
 class AbstractSlider : public Widget {
  public:
@@ -34,7 +33,7 @@ class AbstractSlider : public Widget {
     virtual ~AbstractSlider() override;
 
     /**
-     * @param maximum                   Last value.
+     * @param maximum                   Last value. A value above it goes down to it.
      */
     void setMaximum(int maximum);
 
@@ -55,10 +54,18 @@ class AbstractSlider : public Widget {
         _pageStep = steps;
     }
 
+    [[nodiscard]] int pageStep() const {
+        return _pageStep;
+    }
+
     /**
-     * @param rect                      Track, from the slider's top left corner. The slider grows to cover it.
+     * @param track                     Track, from the slider's top left corner. The slider grows to cover it.
      */
-    void setTrackRect(Recti rect);
+    void setTrack(const Recti &track);
+
+    [[nodiscard]] const Recti &track() const {
+        return _track;
+    }
 
     /**
      * @return                          Rectangle of the track in interface units, as of the last layout.
@@ -101,10 +108,17 @@ class AbstractSlider : public Widget {
     void triggerAction(SliderAction action);
 
     /**
-     * @return                          Signal with the new value, for each change the player makes, as
-     *                                  `QLineEdit::textEdited()` is for text.
+     * @return                          Signal for each change of `value()`, by the player or by a setter.
      */
-    [[nodiscard]] SignalView<int> valueEdited() {
+    [[nodiscard]] SignalView<> valueChanged() {
+        return _valueChanged.view();
+    }
+
+    /**
+     * @return                          Signal for each change of `value()` that the player makes, emitted after
+     *                                  `valueChanged()`.
+     */
+    [[nodiscard]] SignalView<> valueEdited() {
         return _valueEdited.view();
     }
 
@@ -127,7 +141,7 @@ class AbstractSlider : public Widget {
      * @return                          Whether the point is in `hitRect()` or on an arrow.
      */
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
@@ -139,12 +153,14 @@ class AbstractSlider : public Widget {
      *
      * @param value                     New value, clamped to the range.
      */
-    void changeValue(int value);
+    void editValue(int value);
 
     /**
      * Draws the thumb over the track, under the arrows.
+     *
+     * @param renderer                  Renderer to draw with.
      */
-    virtual void paintThumb() {}
+    virtual void paintThumb(Renderer *renderer) {}
 
  private:
     struct Arrow {
@@ -183,6 +199,7 @@ class AbstractSlider : public Widget {
     GuiTimer _repeatTimer; // Of `_heldArrow`, while the mouse is on it.
     Arrow *_clickedArrow = nullptr; // The last one.
     GuiTimer _clickedTimer; // Runs while `_clickedArrow` shows pressed, also when it isn't held that long.
-    Signal<int> _valueEdited{this};
+    Signal<> _valueChanged{this};
+    Signal<> _valueEdited{this};
     Signal<SliderAction> _actionTriggered{this};
 };

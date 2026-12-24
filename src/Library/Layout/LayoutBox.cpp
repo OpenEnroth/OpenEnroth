@@ -42,6 +42,26 @@ void LayoutBox::setMargins(const Marginsi &margins) {
     invalidate();
 }
 
+void LayoutBox::setMinSize(Sizei size) {
+    assert(size.w >= -1 && size.h >= -1);
+
+    if (_minLimit == size)
+        return;
+
+    _minLimit = size;
+    invalidate();
+}
+
+void LayoutBox::setMaxSize(Sizei size) {
+    assert(size.w >= -1 && size.h >= -1);
+
+    if (_maxLimit == size)
+        return;
+
+    _maxLimit = size;
+    invalidate();
+}
+
 Recti LayoutBox::contentRect() const {
     int w = std::max(0, _geometry.w - _margins.left - _margins.right);
     int h = std::max(0, _geometry.h - _margins.top - _margins.bottom);
@@ -54,10 +74,7 @@ bool LayoutBox::hasHeightForWidth() const {
 
 int LayoutBox::heightForWidth(int width) const {
     assert(width >= 0);
-
-    int contentWidth = std::max(0, width - _margins.left - _margins.right);
-    int64_t height = int64_t(calculateHeightForWidth(contentWidth)) + _margins.top + _margins.bottom;
-    return static_cast<int>(std::clamp<int64_t>(height, minSize().h, maxSize().h));
+    return std::clamp(unlimitedHeightForWidth(width), minSize().h, maxSize().h);
 }
 
 void LayoutBox::layout(const Recti &geometry) {
@@ -106,11 +123,30 @@ const LayoutBox::Sizes &LayoutBox::sizes() const {
         auto withMargins = [](int size, int margin1, int margin2) {
             return static_cast<int>(std::min<int64_t>(int64_t(size) + margin1 + margin2, MAX_LAYOUT_SIZE));
         };
+        auto applyLimits = [](int *min, int *max, int minLimit, int maxLimit) {
+            if (maxLimit >= 0) {
+                *max = std::min(maxLimit, MAX_LAYOUT_SIZE);
+                *min = std::min(*min, *max);
+            }
+            if (minLimit >= 0)
+                *min = std::min(minLimit, MAX_LAYOUT_SIZE);
+            *max = std::max(*min, *max);
+        };
         _sizes.min.w = withMargins(content.min.w, _margins.left, _margins.right);
         _sizes.min.h = withMargins(content.min.h, _margins.top, _margins.bottom);
-        _sizes.max.w = std::max(withMargins(content.max.w, _margins.left, _margins.right), _sizes.min.w);
-        _sizes.max.h = std::max(withMargins(content.max.h, _margins.top, _margins.bottom), _sizes.min.h);
+        _sizes.max.w = withMargins(content.max.w, _margins.left, _margins.right);
+        _sizes.max.h = withMargins(content.max.h, _margins.top, _margins.bottom);
+        applyLimits(&_sizes.min.w, &_sizes.max.w, _minLimit.w, _maxLimit.w);
+        if (_sizes.min.w == _sizes.max.w && hasHeightForWidth())
+            _sizes.min.h = std::max(_sizes.min.h, unlimitedHeightForWidth(_sizes.min.w));
+        applyLimits(&_sizes.min.h, &_sizes.max.h, _minLimit.h, _maxLimit.h);
         _sizesValid = true;
     }
     return _sizes;
+}
+
+int LayoutBox::unlimitedHeightForWidth(int width) const {
+    int contentWidth = std::max(0, width - _margins.left - _margins.right);
+    int64_t height = int64_t(calculateHeightForWidth(contentWidth)) + _margins.top + _margins.bottom;
+    return static_cast<int>(std::min<int64_t>(height, MAX_LAYOUT_SIZE));
 }

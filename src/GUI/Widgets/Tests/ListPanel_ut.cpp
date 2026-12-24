@@ -5,8 +5,8 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
@@ -18,11 +18,11 @@ class ListGui : public SignalEndpoint {
  public:
     explicit ListGui(int count) {
         // A list with the focus as the only widget.
-        gui.root().addPage(&list);
-        list.setSize({200, 200});
+        gui.root()->addChild(&list);
+        list.setFixedSize({200, 200});
         list.setCount(count);
         list.setFocus();
-        list.currentMovedByKey().connect(this, [this](InputAction arrow) { moves.push_back(arrow); });
+        list.currentIndexChanged().connect(this, [this] { changes.push_back(list.currentIndex()); });
         list.activated().connect(this, [this](int index) { activated.push_back(index); });
     }
 
@@ -47,13 +47,13 @@ class ListGui : public SignalEndpoint {
 
     Gui gui;
     ListPanel list;
-    std::vector<InputAction> moves;
+    std::vector<int> changes;
     std::vector<int> activated;
 };
 
 UNIT_TEST(ListPanel, UpAndDown) {
-    // Up and down should move the current item past the disabled ones and around the ends, and tell each move. A held
-    // key should move it once, unless the list lets the arrows repeat. The only item should take the keys without a move.
+    // Up and down should move the current item past the disabled ones and around the ends, and tell each change. A held
+    // key should move it once, unless the list lets the arrows repeat. The only item should take the keys without a change.
     ListGui screen(5);
     screen.list.setItemEnabled(1, false);
     screen.list.setItemEnabled(4, false);
@@ -61,32 +61,33 @@ UNIT_TEST(ListPanel, UpAndDown) {
     EXPECT_EQ(screen.list.currentIndex(), 0);
     EXPECT_EQ(screen.indicesAfter({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}),
               std::vector({2, 3, 0, 3}));
-    EXPECT_EQ(screen.moves, std::vector({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}));
+    EXPECT_EQ(screen.changes, std::vector({2, 3, 0, 3}));
     EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_UP));
-    EXPECT_EQ(screen.moves.size(), 4);
+    EXPECT_EQ(screen.changes.size(), 4);
     EXPECT_EQ(screen.list.currentIndex(), 3);
     screen.list.setArrowsRepeat(true);
     EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_UP));
     EXPECT_EQ(screen.list.currentIndex(), 2);
-    screen.moves.clear();
     screen.list.setCount(1);
+    screen.changes.clear();
     EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_DOWN));
     EXPECT_EQ(screen.list.currentIndex(), 0);
-    EXPECT_TRUE(screen.moves.empty());
+    EXPECT_TRUE(screen.changes.empty());
 }
 
 UNIT_TEST(ListPanel, WrapAround) {
     // In a list that doesn't wrap around, up on the first enabled item and down on the last one should take the key and
-    // leave the current item, without a move.
+    // leave the current item, without a change.
     ListGui screen(5);
     screen.list.setItemEnabled(0, false);
     screen.list.setItemEnabled(4, false);
     screen.list.setCurrentIndex(2);
     screen.list.setWrapAround(false);
+    screen.changes.clear();
 
     EXPECT_EQ(screen.indicesAfter({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP}),
               std::vector({3, 3, 2, 1, 1}));
-    EXPECT_EQ(screen.moves, std::vector({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP}));
+    EXPECT_EQ(screen.changes, std::vector({3, 2, 1}));
     EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_UP));
 }
 
@@ -110,7 +111,7 @@ UNIT_TEST(ListPanel, LeftAndRight) {
 UNIT_TEST(ListPanel, DisabledCurrent) {
     // A list should have no current item while its current item is disabled, and the select key should do nothing then.
     // The item should be the current one again once it's enabled, unless the arrows, which start from it, picked another
-    // one. Replaced items should all be enabled, with the first one current.
+    // one. Replaced items should all be enabled, with the first one current. All of that should be told.
     ListGui screen(3);
     screen.list.setCurrentIndex(1);
     screen.list.setItemEnabled(1, false);
@@ -119,6 +120,7 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
     EXPECT_TRUE(screen.activated.empty());
     screen.list.setItemEnabled(1, true);
     EXPECT_EQ(screen.list.currentIndex(), 1);
+    EXPECT_EQ(screen.changes, std::vector({1, -1, 1}));
 
     for (auto [arrow, index] : {std::pair(INPUT_ACTION_DIALOG_UP, 0), std::pair(INPUT_ACTION_DIALOG_DOWN, 2)}) {
         screen.list.setCurrentIndex(1);
@@ -129,10 +131,10 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
     }
 
     screen.list.setItemEnabled(0, false);
+    screen.changes.clear();
     screen.list.setCount(2);
-    EXPECT_EQ(screen.list.currentIndex(), 0);
     screen.list.setCount(0);
-    EXPECT_EQ(screen.list.currentIndex(), -1);
+    EXPECT_EQ(screen.changes, std::vector({0, -1}));
 }
 
 UNIT_TEST(ListPanel, Activate) {
@@ -151,22 +153,21 @@ UNIT_TEST(ListPanel, Activate) {
     EXPECT_TRUE(screen.activated.empty());
 
     screen.list.setArrowsActivate(true);
-    screen.moves.clear();
+    screen.changes.clear();
     for (InputAction arrow : {INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_LEFT})
         EXPECT_TRUE(screen.press(arrow));
     EXPECT_EQ(screen.activated, std::vector({1, 1, 0, 0}));
-    EXPECT_EQ(screen.moves, std::vector({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}));
+    EXPECT_EQ(screen.changes, std::vector({1, 0}));
 }
 
 UNIT_TEST(ListPanel, Mouse) {
-    // A left press on an item's button should make the item the current one, unless the list says otherwise. A right
-    // press and the button's shortcut shouldn't. The mouse coming over a button should do it only in a list whose current
-    // item follows the mouse. The mouse shouldn't pick a disabled item. None of it should count as a move or an activation
-    // by the keys.
+    // A left press on an item's button should make the item the current one, unless the list follows the mouse, which
+    // does it when it comes over the button, or nothing. A right press and the button's shortcut shouldn't. The mouse
+    // shouldn't pick a disabled item, and none of it should count as an activation by the keys.
     ListGui screen(3);
-    std::array<Button, 3> buttons;
+    std::array<ListItemButton, 3> buttons;
     for (int i = 0; i < 3; i++) {
-        buttons[i].setSize({20, 20});
+        buttons[i].setFixedSize({20, 20});
         screen.list.addChild(&buttons[i], {0, 40 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
@@ -183,20 +184,21 @@ UNIT_TEST(ListPanel, Mouse) {
     indices.push_back(screen.list.currentIndex());
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[2].rect().center());
     indices.push_back(screen.list.currentIndex());
-    screen.list.setCurrentFollowsPress(false);
+    screen.list.setFollowMode(LIST_FOLLOWS_NOTHING);
     click(&screen.gui, BUTTON_LEFT, buttons[2].rect().center());
     indices.push_back(screen.list.currentIndex());
-    screen.list.followMouse();
+    screen.list.setFollowMode(LIST_FOLLOWS_MOUSE);
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[0].rect().center());
     indices.push_back(screen.list.currentIndex());
-    screen.list.setCurrentFollowsPress(true);
     screen.list.setItemEnabled(1, false);
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[1].rect().center());
+    indices.push_back(screen.list.currentIndex());
+    screen.list.setFollowMode(LIST_FOLLOWS_PRESS);
     click(&screen.gui, BUTTON_LEFT, buttons[1].rect().center());
+    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[2].rect().center());
     indices.push_back(screen.list.currentIndex());
 
-    EXPECT_EQ(indices, std::vector({1, 1, 1, 1, 1, 0, 0}));
-    EXPECT_TRUE(screen.moves.empty());
+    EXPECT_EQ(indices, std::vector({1, 1, 1, 1, 1, 0, 0, 0}));
     EXPECT_TRUE(screen.activated.empty());
 }
 
@@ -204,10 +206,10 @@ UNIT_TEST(ListPanel, ItemButtons) {
     // A key that activates an item should click the item's button. The item at a point should be the one whose button is
     // on top there. A button should stand for no item once the items are replaced, and for its new item once it has one.
     ListGui screen(3);
-    std::array<Button, 3> buttons;
+    std::array<ListItemButton, 3> buttons;
     std::vector<int> clicks;
     for (int i = 0; i < 3; i++) {
-        buttons[i].setSize({20, 20});
+        buttons[i].setFixedSize({20, 20});
         buttons[i].clicked().connect(&screen, [&clicks, i] { clicks.push_back(i); });
         screen.list.addChild(&buttons[i], {0, 10 * i});
         screen.list.setItemButton(i, &buttons[i]);
@@ -244,7 +246,7 @@ UNIT_TEST(ListPanel, UsedKeys) {
     // left and right only where there's a column to go to or where they activate, and the select key only where it
     // activates. A list without items or without the focus should leave all of them to the shortcuts.
     ListGui screen(4);
-    Shortcut shortcut(&screen.gui.root());
+    Shortcut shortcut(screen.gui.root());
     int activations = 0;
     shortcut.activated().connect(&screen, [&] { activations++; });
     auto wanted = [&] {
@@ -272,7 +274,7 @@ UNIT_TEST(ListPanel, UsedKeys) {
     EXPECT_EQ(wanted(), std::vector<InputAction>());
     screen.list.setCount(4);
     Widget other;
-    screen.gui.root().addPage(&other);
+    screen.gui.root()->addChild(&other);
     other.setFocus();
     EXPECT_EQ(wanted(), std::vector<InputAction>());
 }

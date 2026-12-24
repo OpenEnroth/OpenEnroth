@@ -2,6 +2,7 @@
 
 #include <initializer_list>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -19,6 +20,16 @@ class GraphicsImage;
 class GUIFont;
 
 /**
+ * Colors of a button's text and of its shadow, and those while the button shows pressed.
+ */
+struct ButtonTextColors {
+    Color text;
+    Color shadow;
+    Color pressedText;
+    Color pressedShadow;
+};
+
+/**
  * Button that clicks when it's pressed with the left mouse button or by its shortcut: it emits `clicked()`. It draws
  * its image, or instead of it the image of its state: shown pressed for a moment after a press, then checked. Over
  * that it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
@@ -29,19 +40,17 @@ class Button : public Widget {
     virtual ~Button() override;
 
     /**
-     * @return                          Signal for each click. Its argument says whether the click was the second one of
-     *                                  a double click.
+     * @return                          Signal for each click.
      */
-    [[nodiscard]] SignalView<bool> clicked() {
+    [[nodiscard]] SignalView<> clicked() {
         return _clicked.view();
     }
 
     /**
-     * @return                          Signal emitted when the left mouse button presses the button, before its click.
-     *                                  The shortcut and `press()` don't emit it.
+     * @return                          Signal for the second click of a double click, emitted after `clicked()`.
      */
-    [[nodiscard]] SignalView<> mousePressed() {
-        return _mousePressed.view();
+    [[nodiscard]] SignalView<> doubleClicked() {
+        return _doubleClicked.view();
     }
 
     /**
@@ -52,52 +61,57 @@ class Button : public Widget {
         _showsPress = shows;
     }
 
-    /**
-     * @param action                    Action whose key presses the button, or `INPUT_ACTION_INVALID` for none.
-     */
-    void setAction(InputAction action);
+    [[nodiscard]] bool showsPress() const {
+        return _showsPress;
+    }
 
     /**
-     * Makes the keys of actions press the button, through a shortcut of the button, as `QAction::setShortcuts()`.
-     *
-     * @param actions                   Actions whose keys press the button, or none.
+     * @param actions                   Actions whose keys press the button, see `Shortcut::setActions()`, or none.
      */
-    void setActions(std::initializer_list<InputAction> actions);
+    void setActions(std::initializer_list<InputAction> actions) {
+        _shortcut.setActions(actions);
+    }
+
+    [[nodiscard]] std::span<const InputAction> actions() const {
+        return _shortcut.actions();
+    }
 
     /**
-     * Leaves the keys that the player bound to other actions too to the shortcuts of those, see `Shortcut::yieldTo()`.
-     * The button needs an action before the call.
-     *
-     * @param actions                   Actions whose keys don't press the button.
+     * @param repeat                    Whether a held key presses the button again, see `Shortcut::setRepeat()`.
      */
-    void yieldTo(std::initializer_list<InputAction> actions);
+    void setRepeat(bool repeat) {
+        _shortcut.setRepeat(repeat);
+    }
+
+    [[nodiscard]] bool isRepeat() const {
+        return _shortcut.isRepeat();
+    }
 
     /**
-     * @param repeats                   Whether the shortcut presses the button again while its key is held, see
-     *                                  `Shortcut::setAutoRepeat()`. The button needs an action before the call.
-     */
-    void setAutoRepeat(bool repeats);
-
-    /**
-     * @param size                      Size of the button. An image set later doesn't change it.
-     */
-    void setSize(Sizei size);
-
-    /**
-     * @param image                     Image drawn while the button is shown, or null. Sets the button's size if it
-     *                                  has none yet.
+     * @param image                     Image drawn while the button is shown, or null. The button has its size, unless
+     *                                  another one is set.
      * @param offset                    Where the image goes from the button's top left corner.
      */
     void setImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {});
 
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &image() const {
+        return _image;
+    }
+
     /**
      * @param image                     Image drawn while the mouse is over the button, or null.
      */
-    void setHoverImage(std::shared_ptr<GraphicsImage> image);
+    void setHoverImage(std::shared_ptr<GraphicsImage> image) {
+        _hoverImage = std::move(image);
+    }
+
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &hoverImage() const {
+        return _hoverImage;
+    }
 
     /**
-     * @param image                     Image drawn while the button shows pressed, or null. Sets the button's
-     *                                  size if it has none yet.
+     * @param image                     Image drawn while the button shows pressed, or null. A button without an image
+     *                                  of its own has its size, unless another one is set.
      * @param offset                    Where the image goes from the button's top left corner.
      */
     void setPressedImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {});
@@ -116,6 +130,10 @@ class Button : public Widget {
         _checkedOffset = offset;
     }
 
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &checkedImage() const {
+        return _checkedImage;
+    }
+
     void setChecked(bool checked) {
         _checked = checked;
     }
@@ -125,32 +143,42 @@ class Button : public Widget {
     }
 
     /**
-     * @param text                      Text drawn centered on the button's area, or empty for none.
-     * @param font                      Font of the text.
+     * @param text                      Text drawn centered on the button, or empty for none. It needs a font, see
+     *                                  `setFont()`.
      */
-    void setText(std::string text, GUIFont *font);
+    void setText(std::string text) {
+        _text = std::move(text);
+    }
 
-    /**
-     * @param color                     Color of the text.
-     * @param shadowColor               Color of its shadow.
-     * @param pressedColor              Color of the text while the button shows pressed.
-     * @param pressedShadowColor        Color of its shadow then.
-     */
-    void setTextColors(Color color, Color shadowColor, Color pressedColor, Color pressedShadowColor);
+    [[nodiscard]] const std::string &text() const {
+        return _text;
+    }
+
+    void setFont(GUIFont *font) {
+        _font = font;
+    }
+
+    [[nodiscard]] GUIFont *font() const {
+        return _font;
+    }
+
+    void setTextColors(const ButtonTextColors &colors) {
+        _textColors = colors;
+    }
+
+    [[nodiscard]] const ButtonTextColors &textColors() const {
+        return _textColors;
+    }
 
     /**
      * Clicks, and shows the button pressed if it shows its presses, see `setShowsPress()`.
-     *
-     * @param isDoubleClick             Whether the press is the second click of a double click.
      */
-    void press(bool isDoubleClick = false);
+    void press();
 
     /**
      * Clicks without showing the button pressed.
-     *
-     * @param isDoubleClick             Whether the click is the second one of a double click.
      */
-    void click(bool isDoubleClick = false);
+    void click();
 
     /**
      * Shows the button pressed for a moment without clicking.
@@ -166,13 +194,16 @@ class Button : public Widget {
      */
     [[nodiscard]] virtual Recti hitRect() const override;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
 
  private:
-    std::unique_ptr<Shortcut> _shortcut;
+    void updateSize();
+
+ private:
+    Shortcut _shortcut{this};
     bool _showsPress = true;
     std::shared_ptr<GraphicsImage> _image;
     std::shared_ptr<GraphicsImage> _hoverImage;
@@ -183,13 +214,9 @@ class Button : public Widget {
     Pointi _checkedOffset;
     std::string _text;
     GUIFont *_font = nullptr;
-    Color _textColor;
-    Color _textShadowColor;
-    Color _pressedTextColor;
-    Color _pressedTextShadowColor;
-    bool _sized = false;
+    ButtonTextColors _textColors;
     bool _checked = false;
     GuiTimer _pressedTimer; // Runs while the button shows pressed.
-    Signal<bool> _clicked{this};
-    Signal<> _mousePressed{this};
+    Signal<> _clicked{this};
+    Signal<> _doubleClicked{this};
 };

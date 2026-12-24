@@ -8,7 +8,17 @@
 
 #include "CanvasPanel.h"
 
-class Button;
+class ListItemButton;
+
+/**
+ * What makes an item of a `ListPanel` the current one, besides the arrow keys.
+ */
+enum class ListFollowMode {
+    LIST_FOLLOWS_NOTHING,
+    LIST_FOLLOWS_PRESS,         // A press of the left mouse button on the item's button.
+    LIST_FOLLOWS_MOUSE,         // The mouse coming over the item's button.
+};
+using enum ListFollowMode;
 
 /**
  * Panel with a list of items that keeps a current item, as `QListView` keeps its `currentIndex()`. The arrow keys move
@@ -20,7 +30,7 @@ class Button;
  * A list with a button for each item adds the buttons as children and names them with `setItemButton()`. The mouse then
  * makes an item the current one through its button, and a key that activates the item clicks it. A list that shows a
  * part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked, and brings the
- * current item into view on `currentMovedByKey()`.
+ * current item into view on `currentIndexChanged()`.
  *
  * The keys reach a list that has the focus, so a screen gives it to its list with `setFocus()` when it opens. The mouse
  * goes through the list where it has no children.
@@ -67,18 +77,26 @@ class ListPanel : public CanvasPanel {
     void setCurrentIndex(int index);
 
     /**
+     * @return                          Signal for each change of `currentIndex()`.
+     */
+    [[nodiscard]] SignalView<> currentIndexChanged() {
+        return _currentIndexChanged.view();
+    }
+
+    /**
      * @param index                     Index of the item.
      * @return                          Button that shows the item, or null when it has none.
      */
-    [[nodiscard]] Button *itemButton(int index) const {
+    [[nodiscard]] ListItemButton *itemButton(int index) const {
         return _buttons[index];
     }
 
     /**
      * @param index                     Index of the item.
-     * @param button                    Button that shows the item. It has to stay until `setCount()` replaces the item.
+     * @param button                    Button that shows the item, one of `children()`. It has to stay until
+     *                                  `setCount()` replaces the item.
      */
-    void setItemButton(int index, Button *button);
+    void setItemButton(int index, ListItemButton *button);
 
     /**
      * @param point                     Point in interface units.
@@ -88,23 +106,24 @@ class ListPanel : public CanvasPanel {
     [[nodiscard]] int indexAt(Pointi point);
 
     /**
-     * @param follows                   Whether a press of the left mouse button makes an item current when it's on the
-     *                                  item's button. It does by default.
+     * @param mode                      What makes an enabled item the current one, a press by default. A list that
+     *                                  follows the mouse has to be in the tree of a `Gui`.
      */
-    void setCurrentFollowsPress(bool follows) {
-        _currentFollowsPress = follows;
-    }
+    void setFollowMode(ListFollowMode mode);
 
-    /**
-     * Makes an item current when the mouse comes over its button. The list has to be in the tree of a `Gui`.
-     */
-    void followMouse();
+    [[nodiscard]] ListFollowMode followMode() const {
+        return _followMode;
+    }
 
     /**
      * @param activates                 Whether the dialog select key activates the current item. It does by default.
      */
     void setEnterActivates(bool activates) {
         _enterActivates = activates;
+    }
+
+    [[nodiscard]] bool enterActivates() const {
+        return _enterActivates;
     }
 
     /**
@@ -115,6 +134,10 @@ class ListPanel : public CanvasPanel {
         _arrowsActivate = activates;
     }
 
+    [[nodiscard]] bool arrowsActivate() const {
+        return _arrowsActivate;
+    }
+
     /**
      * @param repeat                    Whether an arrow key moves the current item again while it's held, as in
      *                                  `QListView`. It doesn't by default.
@@ -123,13 +146,21 @@ class ListPanel : public CanvasPanel {
         _arrowsRepeat = repeat;
     }
 
+    [[nodiscard]] bool arrowsRepeat() const {
+        return _arrowsRepeat;
+    }
+
     /**
      * @param wraps                     Whether up on the first item goes to the last one, and down on the last one to
      *                                  the first, as with `QCompleter::setWrapAround()`. They do by default. Otherwise
      *                                  the current item stays there, as in `QListView`.
      */
     void setWrapAround(bool wraps) {
-        _wrapsAround = wraps;
+        _wrapAround = wraps;
+    }
+
+    [[nodiscard]] bool wrapAround() const {
+        return _wrapAround;
     }
 
     /**
@@ -140,18 +171,14 @@ class ListPanel : public CanvasPanel {
         _columnRows = rows;
     }
 
-    /**
-     * @return                          Signal of an arrow key that moved the current item, with the key's action,
-     *                                  emitted at once. `setCurrentIndex()` and the mouse don't emit it.
-     */
-    [[nodiscard]] SignalView<InputAction> currentMovedByKey() {
-        return _currentMovedByKey.view();
+    [[nodiscard]] int columnRows() const {
+        return _columnRows;
     }
 
     /**
-     * @return                          Signal of a key that activated the current item, with the item's index, emitted at
-     *                                  once, as `QAbstractItemView::activated()`. The click that the key makes on the
-     *                                  item's button comes later, see `Button::clicked()`. The mouse doesn't emit it.
+     * @return                          Signal of a key that activated the current item, with the item's index, as
+     *                                  `QAbstractItemView::activated()`. For an item with a button, the button clicks
+     *                                  instead. The mouse doesn't emit it.
      */
     [[nodiscard]] SignalView<int> activated() {
         return _activated.view();
@@ -173,6 +200,15 @@ class ListPanel : public CanvasPanel {
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
  private:
+    friend class ListItemButton;
+
+    void itemPressed(const ListItemButton *button);
+
+    /**
+     * Makes the item under the mouse the current one, if it's enabled.
+     */
+    void followHover();
+
     /**
      * @param widget                    Widget to look for, or null.
      * @return                          Index of the item that has the widget as its button, or -1.
@@ -195,14 +231,14 @@ class ListPanel : public CanvasPanel {
 
  private:
     std::vector<bool> _enabled; // For each item.
-    std::vector<Button *> _buttons; // For each item, null where there's none.
+    std::vector<ListItemButton *> _buttons; // For each item, null where there's none.
     int _current = -1; // Can be disabled, see `currentIndex()`.
-    bool _currentFollowsPress = true;
+    ListFollowMode _followMode = LIST_FOLLOWS_PRESS;
     bool _enterActivates = true;
     bool _arrowsActivate = false;
     bool _arrowsRepeat = false;
-    bool _wrapsAround = true;
+    bool _wrapAround = true;
     int _columnRows = 0;
-    Signal<InputAction> _currentMovedByKey{this};
+    Signal<> _currentIndexChanged{this};
     Signal<int> _activated{this};
 };

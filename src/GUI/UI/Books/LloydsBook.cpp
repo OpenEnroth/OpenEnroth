@@ -51,19 +51,19 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     ui_book_button1_off = assets->getIcon("tab-an-6a");
 
     _setBeacon.setId("LloydsBook_SetBeacon");
-    _setBeacon.clicked().connect(this, [this] { showSetPage(); });
+    _setBeacon.clicked().connect(this, &GUIWindow_LloydsBook::showSetPage);
     _setBeacon.setHint(localization->str(LSTR_SET_BEACON));
-    _setBeacon.setSize({39, 36});
+    _setBeacon.setFixedSize({39, 36});
     _setBeacon.setImage(ui_book_button1_on);
     _setBeacon.setCheckedImage(ui_book_button1_off);
-    view().addChild(&_setBeacon, {407, 5});
+    view()->addChild(&_setBeacon, {407, 5});
     _recallBeacon.setId("LloydsBook_RecallBeacon");
-    _recallBeacon.clicked().connect(this, [this] { showRecallPage(); });
+    _recallBeacon.clicked().connect(this, &GUIWindow_LloydsBook::showRecallPage);
     _recallBeacon.setHint(localization->str(LSTR_RECALL_BEACON));
-    _recallBeacon.setSize({39, 36});
+    _recallBeacon.setFixedSize({39, 36});
     _recallBeacon.setImage(ui_book_button1_on);
     _recallBeacon.setCheckedImage(ui_book_button1_off);
-    view().addChild(&_recallBeacon, {407, 40});
+    view()->addChild(&_recallBeacon, {407, 40});
 
     int casterId = casterPid.id();
     assert(casterId < pParty->pCharacters.size());
@@ -82,8 +82,8 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     for (int i = 0; i < _maxBeacons; ++i) {
         Pointi preview = Pointi(lloydsBeaconsPreviewXs[i], lloydsBeaconsPreviewYs[i]) - LEGACY_VIEWPORT.topLeft();
         _borders[i].setImage(ui_book_lloyds_border);
-        view().addChild(&_borders[i], Pointi(lloydsBeacons_SomeXs[i], lloydsBeacons_SomeYs[i]) - LEGACY_VIEWPORT.topLeft());
-        view().addChild(&_previews[i], preview);
+        view()->addChild(&_borders[i], Pointi(lloydsBeacons_SomeXs[i], lloydsBeacons_SomeYs[i]) - LEGACY_VIEWPORT.topLeft());
+        view()->addChild(&_previews[i], preview);
         for (Label *label : {&_names[i], &_times[i], &_available[i]}) {
             label->setFont(assets->pFontBookLloyds.get());
             label->setColor(colorTable.Black);
@@ -92,17 +92,17 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
             label->setFixedWidth(92);
         }
         _available[i].setText(std::string(localization->str(LSTR_AVAILABLE)));
-        view().addChild(&_names[i], preview);
-        view().addChild(&_times[i], preview + Pointi(0, 68 + 4));
+        view()->addChild(&_names[i], preview);
+        view()->addChild(&_times[i], preview + Pointi(0, 68 + 4));
         _available[i].setFixedHeight(68);
-        view().addChild(&_available[i], preview);
+        view()->addChild(&_available[i], preview);
 
         Button &slot = _slots[i];
         slot.setId(fmt::format("LloydsBook_Slot{}", i));
         slot.clicked().connect(this, [this, i] { installOrRecallBeacon(i); });
         slot.setHintFunction([this, i] { return beaconSlotHint(i); });
-        slot.setSize({92, 68});
-        view().addChild(&slot, Pointi(lloydsBeaconsPreviewXs[i], lloydsBeaconsPreviewYs[i]) - LEGACY_VIEWPORT.topLeft());
+        slot.setFixedSize({92, 68});
+        view()->addChild(&slot, Pointi(lloydsBeaconsPreviewXs[i], lloydsBeaconsPreviewYs[i]) - LEGACY_VIEWPORT.topLeft());
     }
 
     // purges expired beacons
@@ -138,7 +138,7 @@ void GUIWindow_LloydsBook::showBeacons() {
         _previews[beaconId].setImage(beacon.image);
         _names[beaconId].setText(pMapTable->pInfos[beacon.mapId].name);
         int nameHeight = assets->pFontBookLloyds->CalcTextHeight(pMapTable->pInfos[beacon.mapId].name, 92, 0); // Vanilla's measure.
-        view().moveChild(&_names[beaconId], preview - Pointi(0, 6 + nameHeight));
+        view()->moveChild(&_names[beaconId], preview - Pointi(0, 6 + nameHeight));
 
         CivilDuration d = (beacon.uBeaconTime - pParty->GetPlayingTime()).toCivilDuration();
         if (d.days > 0) {

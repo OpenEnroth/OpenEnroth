@@ -82,7 +82,7 @@ class InventoryGrid : public Widget {
      */
     [[nodiscard]] virtual Recti hitRect() const override;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
 
  private:

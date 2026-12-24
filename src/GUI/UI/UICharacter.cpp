@@ -207,11 +207,10 @@ static void closeCharacterScreen() {
     onEscape();
 }
 
-static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Sizei size) {
-    label.setFont(font);
-    label.setAlignment(alignment);
-    label.setFixedWidth(size.w);
-    label.setFixedHeight(size.h);
+static void setUpLabel(Label *label, GUIFont *font, LabelAlignment alignment, Sizei size) {
+    label->setFont(font);
+    label->setAlignment(alignment);
+    label->setFixedSize(size);
 }
 
 GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page) :
@@ -223,19 +222,19 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
 
-    world().addChild(&_around, 0, 0);
+    world()->addChild(&_around, 0, 0);
 
-    view().setSize({460, 344});
+    view()->setFixedSize({460, 344});
 
     setUpStatsPage();
     setUpSkillsPage();
     setUpAwardsPage();
 
     _inventory.setId("CharacterScreen_InventoryGrid");
-    _inventory.box().setFixedSize({460, 344});
+    _inventory.setFixedSize({460, 344});
     _inventory.setGridOrigin({6, 9});
     _inventory.setLook(INVENTORY_GRID_MARKED);
-    view().addChild(&_inventory, {0, 0});
+    view()->addChild(&_inventory, {0, 0});
 
     struct Tab {
         Button *button;
@@ -253,7 +252,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
                            Tab{&_awardsTab, WINDOW_CHARACTER_AWARDS, "CharacterScreen_Awards", 282, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d"},
                            Tab{&_exit, WINDOW_NULL, "CharacterScreen_Exit", 371, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d"}}) {
         tab.button->setId(std::string(tab.id));
-        tab.button->setAction(tab.action);
+        tab.button->setActions({tab.action});
         tab.button->setHint(localization->str(tab.hint));
         tab.button->setPressedImage(assets->getIcon(tab.pressedImage));
         if (tab.page != WINDOW_NULL) {
@@ -261,21 +260,21 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
             tab.button->setShowsPress(false); // `showPage()` shows it pressed.
             tab.button->clicked().connect(this, [this, page = tab.page] { showPage(page); });
         }
-        view().addChild(tab.button, {tab.x, 308});
+        view()->addChild(tab.button, {tab.x, 308});
     }
-    _exit.clicked().connect(this, [this] { escape(); });
+    _exit.clicked().connect(this, &GUIWindow_CharacterRecord::escape);
     auto inventoryClicked = [this] {
         if (_page == WINDOW_CHARACTER_INVENTORY) // The stats page takes the clicks around it too, and does nothing with them.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
     };
-    gameScreen()->viewBorder().clicked().connect(this, inventoryClicked);
+    gameScreen()->viewBorder()->clicked().connect(this, inventoryClicked);
     _around.clicked().connect(this, inventoryClicked);
     _inventory.clicked().connect(this, inventoryClicked);
 
-    CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
+    CanvasPanel *dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
     _paperdoll.addTo(dollWindow, columnTop(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
-    _detail.clicked().connect(this, [this] { toggleRingView(); });
+    _detail.clicked().connect(this, &GUIWindow_CharacterRecord::toggleRingView);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
     columnBottom();
@@ -290,9 +289,9 @@ GUIWindow_CharacterRecord::~GUIWindow_CharacterRecord() = default;
 
 Paperdoll *shownPaperdoll() {
     if (current_screen_type == SCREEN_CASTING)
-        return &static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->paperdoll();
+        return static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->paperdoll();
     if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CHARACTER_RECORD)
-        return &characterRecord()->paperdoll();
+        return characterRecord()->paperdoll();
     return nullptr;
 }
 
@@ -313,29 +312,29 @@ void openInventory() {
 }
 
 void GUIWindow_CharacterRecord::setUpStatsPage() {
-    _statsPage.setSize({460, 344});
-    view().addChild(&_statsPage, {0, 0});
+    _statsPage.setFixedSize({460, 344});
+    view()->addChild(&_statsPage, {0, 0});
     GUIFont *font = assets->pFontArrus.get();
     int pitch = font->GetHeight() - 2;
 
     Sizei headerSize(PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h);
     Pointi headerPosition(PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y);
-    setUpLabel(_statsTitle, font, LABEL_ALIGN_LEFT, headerSize);
-    setUpLabel(_statsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
+    setUpLabel(&_statsTitle, font, LABEL_ALIGN_LEFT, headerSize);
+    setUpLabel(&_statsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
     _statsPage.addChild(&_statsTitle, headerPosition);
     _statsPage.addChild(&_statsSkillPoints, headerPosition);
 
     // Each box is a grid of rows on the font's pitch, centered between two rows that stretch. The values, the slashes
     // and the maximums are in columns as wide as their widest text, so that the slashes line up.
-    auto setUpGrid = [&](GridPanel &grid, const Recti &box, int rows) {
-        grid.layoutBox().setMargins({TEXT_INSET, 0, TEXT_INSET, 0});
-        grid.grid().setRow(0, {.stretch = 1});
-        grid.grid().setRow(rows + 1, {.stretch = 1});
-        _statsPage.addChild(&grid, box);
+    auto setUpGrid = [&](GridPanel *grid, const Recti &box, int rows) {
+        grid->layoutBox()->setMargins({TEXT_INSET, 0, TEXT_INSET, 0});
+        grid->grid()->setRow(0, {.stretch = 1});
+        grid->grid()->setRow(rows + 1, {.stretch = 1});
+        _statsPage.addChild(grid, box);
     };
-    auto setUpRows = [&](GridPanel &grid, const Recti &box, std::span<StatRow> rows) {
+    auto setUpRows = [&](GridPanel *grid, const Recti &box, std::span<StatRow> rows) {
         setUpGrid(grid, box, rows.size());
-        grid.grid().setColumn(0, {.stretch = 1});
+        grid->grid()->setColumn(0, {.stretch = 1});
         for (int i = 0; i < rows.size(); i++) {
             StatRow &row = rows[i];
             for (Label *label : {&row.name, &row.value, &row.slash, &row.maximum, &row.wide}) {
@@ -344,22 +343,22 @@ void GUIWindow_CharacterRecord::setUpStatsPage() {
             }
             row.value.setAlignment(LABEL_ALIGN_RIGHT);
             row.wide.setAlignment(LABEL_ALIGN_RIGHT);
-            grid.addChild(&row.name, i + 1, 0);
-            grid.addChild(&row.value, i + 1, 1);
-            grid.addChild(&row.slash, i + 1, 2);
-            grid.addChild(&row.maximum, i + 1, 3);
-            grid.addChild(&row.wide, i + 1, 0, 1, 4);
+            grid->addChild(&row.name, i + 1, 0);
+            grid->addChild(&row.value, i + 1, 1);
+            grid->addChild(&row.slash, i + 1, 2);
+            grid->addChild(&row.maximum, i + 1, 3);
+            grid->addChild(&row.wide, i + 1, 0, 1, 4);
         }
     };
-    setUpRows(_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes);
-    setUpRows(_vitalsGrid, STATS_VITALS_BOX, _vitals);
-    setUpRows(_levelGrid, STATS_LEVEL_BOX, _level);
-    setUpRows(_resistancesGrid, STATS_RESISTANCES_BOX, _resistances);
+    setUpRows(&_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes);
+    setUpRows(&_vitalsGrid, STATS_VITALS_BOX, _vitals);
+    setUpRows(&_levelGrid, STATS_LEVEL_BOX, _level);
+    setUpRows(&_resistancesGrid, STATS_RESISTANCES_BOX, _resistances);
 
     // The combat values aren't pairs, they start after the longest name.
-    setUpGrid(_combatGrid, STATS_COMBAT_BOX, _combat.size());
-    _combatGrid.grid().setColumn(1, {.stretch = 1});
-    _combatGrid.grid().setColumnSpacing(COMBAT_SPACING);
+    setUpGrid(&_combatGrid, STATS_COMBAT_BOX, _combat.size());
+    _combatGrid.grid()->setColumn(1, {.stretch = 1});
+    _combatGrid.grid()->setColumnSpacing(COMBAT_SPACING);
     for (int i = 0; i < _combat.size(); i++) {
         for (Label *label : {&_combat[i].name, &_combat[i].value}) {
             label->setFont(font);
@@ -369,9 +368,9 @@ void GUIWindow_CharacterRecord::setUpStatsPage() {
         _combatGrid.addChild(&_combat[i].value, i + 1, 1);
     }
 
-    setUpGrid(_conditionGrid, STATS_CONDITION_BOX, 2);
+    setUpGrid(&_conditionGrid, STATS_CONDITION_BOX, 2);
     for (Label *label : {&_condition, &_quickSpell}) {
-        setUpLabel(*label, font, LABEL_ALIGN_LEFT, {STATS_CONDITION_BOX.w - 2 * TEXT_INSET, pitch});
+        setUpLabel(label, font, LABEL_ALIGN_LEFT, {STATS_CONDITION_BOX.w - 2 * TEXT_INSET, pitch});
         label->setTruncated(true);
     }
     _conditionGrid.addChild(&_condition, 1, 0);
@@ -379,14 +378,14 @@ void GUIWindow_CharacterRecord::setUpStatsPage() {
 }
 
 void GUIWindow_CharacterRecord::setUpSkillsPage() {
-    _skillsPage.setSize({460, 344});
-    view().addChild(&_skillsPage, {0, 0});
+    _skillsPage.setFixedSize({460, 344});
+    view()->addChild(&_skillsPage, {0, 0});
     GUIFont *font = assets->pFontArrus.get();
 
     Sizei headerSize(PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h);
     Pointi headerPosition(PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y);
-    setUpLabel(_skillsTitle, font, LABEL_ALIGN_LEFT, headerSize);
-    setUpLabel(_skillsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
+    setUpLabel(&_skillsTitle, font, LABEL_ALIGN_LEFT, headerSize);
+    setUpLabel(&_skillsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
     _skillsPage.addChild(&_skillsTitle, headerPosition);
     _skillsPage.addChild(&_skillsSkillPoints, headerPosition);
 
@@ -394,9 +393,9 @@ void GUIWindow_CharacterRecord::setUpSkillsPage() {
     for (int i = 0; i < 4; i++) {
         const Recti &box = i < 2 ? SKILLS_LEFT_BOX : SKILLS_RIGHT_BOX;
         Sizei size(box.w - 2 * TEXT_INSET, font->GetHeight());
-        setUpLabel(_skillGroupNames[i], font, LABEL_ALIGN_LEFT, size);
-        setUpLabel(_skillGroupLevels[i], font, LABEL_ALIGN_RIGHT, size);
-        setUpLabel(_noSkills[i], assets->pFontLucida.get(), LABEL_ALIGN_LEFT, {size.w, assets->pFontLucida->GetHeight()});
+        setUpLabel(&_skillGroupNames[i], font, LABEL_ALIGN_LEFT, size);
+        setUpLabel(&_skillGroupLevels[i], font, LABEL_ALIGN_RIGHT, size);
+        setUpLabel(&_noSkills[i], assets->pFontLucida.get(), LABEL_ALIGN_LEFT, {size.w, assets->pFontLucida->GetHeight()});
         _skillGroupNames[i].setColor(ui_character_header_text_color);
         _skillGroupLevels[i].setColor(ui_character_header_text_color);
         _skillGroupNames[i].setText(std::string(localization->str(groupNames[i])));
@@ -408,18 +407,16 @@ void GUIWindow_CharacterRecord::setUpSkillsPage() {
 }
 
 void GUIWindow_CharacterRecord::setUpAwardsPage() {
-    _awardsPage.setSize({460, 344});
-    view().addChild(&_awardsPage, {0, 0});
-    setUpLabel(_awardsTitle, assets->pFontArrus.get(), LABEL_ALIGN_LEFT, {PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h});
+    _awardsPage.setFixedSize({460, 344});
+    view()->addChild(&_awardsPage, {0, 0});
+    setUpLabel(&_awardsTitle, assets->pFontArrus.get(), LABEL_ALIGN_LEFT, {PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h});
     _awardsPage.addChild(&_awardsTitle, {PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y});
 
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
-    _awardsScroll.setTrackRect({2, 16, 16, 232});
+    _awardsScroll.setTrack({2, 16, 16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
     _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {-2, -16}, assets->getIcon("ar_dn_dn"), {-2, 230}); // The arrows win the rows they share with the track.
     _awardsPage.addChild(&_awardsScroll, {430, 38});
-    _awardsPage.setWheelActions([this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
-                                [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
     _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
 }
 
@@ -428,12 +425,12 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
         _detail.parent()->removeChild(&_detail);
     if (_paperdoll.isRingViewShown()) {
         _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
-        _detail.setSize(ui_exit_cancel_button_background->size());
-        columnBottom().addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
+        _detail.setFixedSize(ui_exit_cancel_button_background->size());
+        columnBottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
     } else {
         _detail.setImage(nullptr);
-        _detail.setSize({30, 30});
-        columnTop().addChild(&_detail, {132, 300});
+        _detail.setFixedSize({30, 30});
+        columnTop()->addChild(&_detail, {132, 300});
     }
 }
 
@@ -453,17 +450,25 @@ void GUIWindow_CharacterRecord::setPage(WindowType page) {
     _awardsTab.setChecked(page == WINDOW_CHARACTER_AWARDS);
 }
 
-Button &GUIWindow_CharacterRecord::pageTab(WindowType page) {
+bool GUIWindow_CharacterRecord::wheelEvent(const PlatformWheelEvent *event) {
+    if (!_awardsPage.isVisible())
+        return false;
+    _wheelNotches.turn(event, [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
+                       [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
+    return true;
+}
+
+Button *GUIWindow_CharacterRecord::pageTab(WindowType page) {
     switch (page) {
     case WINDOW_CHARACTER_STATS:
-        return _statsTab;
+        return &_statsTab;
     case WINDOW_CHARACTER_SKILLS:
-        return _skillsTab;
+        return &_skillsTab;
     case WINDOW_CHARACTER_INVENTORY:
-        return _inventoryTab;
+        return &_inventoryTab;
     default:
         assert(page == WINDOW_CHARACTER_AWARDS);
-        return _awardsTab;
+        return &_awardsTab;
     }
 }
 
@@ -474,19 +479,19 @@ void GUIWindow_CharacterRecord::updateWidgets() {
 
     switch (_page) {
     case WINDOW_CHARACTER_STATS:
-        view().setBackground(ui_character_stats_background);
+        view()->setBackground(ui_character_stats_background);
         updateStatsPage(*player);
         break;
     case WINDOW_CHARACTER_SKILLS:
-        view().setBackground(ui_character_skills_background);
+        view()->setBackground(ui_character_skills_background);
         updateSkillsPage(*player);
         break;
     case WINDOW_CHARACTER_AWARDS:
-        view().setBackground(ui_character_awards_background);
+        view()->setBackground(ui_character_awards_background);
         updateAwardsPage();
         break;
     case WINDOW_CHARACTER_INVENTORY:
-        view().setBackground(ui_character_inventory_background);
+        view()->setBackground(ui_character_inventory_background);
         _inventory.setInventory(&player->inventory);
         break;
     default:
@@ -509,7 +514,7 @@ void GUIWindow_CharacterRecord::escape() {
 
 void GUIWindow_CharacterRecord::showPage(WindowType page) {
     setPage(page);
-    pageTab(page).showPressed();
+    pageTab(page)->showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     if (page == WINDOW_CHARACTER_AWARDS)
         fillAwardsData();
@@ -638,9 +643,9 @@ void GUIWindow_CharacterRecord::createSkillRows() {
             row.button->setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
             row.button->clicked().connect(this, [skill] { raiseSkill(skill); });
             row.button->setHintFunction([skill] { return skillUpHint(skill); });
-            row.button->setSize(size);
-            setUpLabel(*row.name, font, LABEL_ALIGN_LEFT, {size.w, font->GetHeight()});
-            setUpLabel(*row.level, font, LABEL_ALIGN_RIGHT, {size.w, font->GetHeight()});
+            row.button->setFixedSize(size);
+            setUpLabel(row.name.get(), font, LABEL_ALIGN_LEFT, {size.w, font->GetHeight()});
+            setUpLabel(row.level.get(), font, LABEL_ALIGN_RIGHT, {size.w, font->GetHeight()});
             Pointi position(box.x + TEXT_INSET, y);
             _skillsPage.addChild(row.button.get(), position);
             _skillsPage.addChild(row.name.get(), position);

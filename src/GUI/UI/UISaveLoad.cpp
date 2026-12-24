@@ -136,22 +136,20 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
         _title.setImage(assets->getIcon(save ? "save_up" : "load_up"));
         _saveLoad.setImage(assets->getIcon(save ? "LS_saveU" : "LS_loadU"));
         _cancel.setImage(assets->getIcon("x_u"));
-        view().setSize(_dialog.background()->size());
-        view().addChild(&_dialog, {0, 0});
+        view()->setFixedSize(_dialog.background()->size());
+        view()->addChild(&_dialog, {0, 0});
     } else {
-        _dialog.setSize({460, 344}); // The main menu's frame has the art of the dialog in it.
+        _dialog.setFixedSize({460, 344}); // The main menu's frame has the art of the dialog in it.
         _mainMenuFrame.setBackground(assets->getIcon("lsave640.pcx"));
         _mainMenuFrame.addChild(&_dialog, {90, 68});
-        page().grid().centerMiddleCell();
-        page().addChild(&_mainMenuFrame, 1, 1);
+        page()->grid()->centerMiddleCell();
+        page()->addChild(&_mainMenuFrame, 1, 1);
     }
     _dialog.addChild(&_title, {10, 131});
 
     _slotList.activated().connect(this, [this] { _saveLoad.press(); });
     _dialog.addChild(&_slotList, {13, 190});
     _slotList.setFocus();
-    _dialog.setWheelActions([this] { _slotList.scrollBar().triggerAction(SLIDER_SINGLE_STEP_SUB); },
-                            [this] { _slotList.scrollBar().triggerAction(SLIDER_SINGLE_STEP_ADD); });
 
     _saveLoad.setId(fmt::format("{}_{}", idPrefix(type), save ? "Save" : "Load"));
     _saveLoad.setPressedImage(assets->getIcon(save ? "LS_saveD" : "LS_loadD"));
@@ -209,6 +207,12 @@ void GUIWindow_SaveLoad::updateWidgets() {
     _slotList.updateRows(typedName);
 }
 
+bool GUIWindow_SaveLoad::wheelEvent(const PlatformWheelEvent *event) {
+    _wheelNotches.turn(event, [this] { _slotList.scrollBar()->triggerAction(SLIDER_SINGLE_STEP_SUB); },
+                       [this] { _slotList.scrollBar()->triggerAction(SLIDER_SINGLE_STEP_ADD); });
+    return true;
+}
+
 void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
     _slots = std::move(slots);
     std::vector<std::string> names;
@@ -216,7 +220,7 @@ void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
     _slotList.setNames(std::move(names));
     if (auto pos = std::ranges::find(_slots, engine->_lastLoadedSaveFileName, &SavegameSlot::fileName); pos != _slots.end()) {
         _slotList.setCurrentIndex(pos - _slots.begin());
-        _slotList.scrollBar().setValue(pos - _slots.begin());
+        _slotList.scrollBar()->setValue(pos - _slots.begin());
     }
 }
 
@@ -231,15 +235,13 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
     // e.g. when playing a new game - then it's the new save slot, which is shown first.
     setSlots(saveMenuSlots());
 
-    _slotList.slotClicked().connect(this, [this](int index, bool isDoubleClick) {
-        keyboardInputHandler->EndTextInput(this);
-        if (index < 0 || !isDoubleClick)
-            return;
+    _slotList.rowClicked().connect(this, [this] { keyboardInputHandler->EndTextInput(this); });
+    _slotList.slotDoubleClicked().connect(this, [this] {
         editName();
         if (!selectedSlot().fileName.empty())
             keyboardInputHandler->SetTextInput(selectedSlot().header.name);
     });
-    _saveLoad.clicked().connect(this, [this] { save(); });
+    _saveLoad.clicked().connect(this, &GUIWindow_Save::save);
     updateWidgets();
 }
 
@@ -286,10 +288,7 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 
     setSlots(loadMenuSlots());
 
-    _slotList.slotClicked().connect(this, [this](int index, bool isDoubleClick) {
-        if (index >= 0 && isDoubleClick)
-            _saveLoad.click();
-    });
+    _slotList.slotDoubleClicked().connect(this, [this] { _saveLoad.click(); });
     _saveLoad.clicked().connect(this, [this] {
         if (hasSelectedSlot())
             _loadChosen.emit(selectedSlot().fileName);

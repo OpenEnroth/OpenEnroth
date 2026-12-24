@@ -11,6 +11,7 @@ set(GUI_WIDGETS_SOURCES
         GuiTimer.cpp
         HintArea.cpp
         Label.cpp
+        ListItemButton.cpp
         ListPanel.cpp
         MouseBlock.cpp
         OvalButton.cpp
@@ -34,6 +35,7 @@ set(GUI_WIDGETS_HEADERS
         GuiTimer.h
         HintArea.h
         Label.h
+        ListItemButton.h
         ListPanel.h
         MouseBlock.h
         OvalButton.h

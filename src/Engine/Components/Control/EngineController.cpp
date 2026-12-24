@@ -532,14 +532,14 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
 }
 
 Recti EngineController::guiWidgetRect(std::string_view widgetId) {
-    Widget *widget = gui().root().findWidget<Widget>(widgetId);
+    Widget *widget = gui()->root()->findWidget<Widget>(widgetId);
     if (!widget)
         throw Exception("GUI widget '{}' not found", widgetId);
     if (!widget->isVisible())
         throw Exception("GUI widget '{}' is hidden", widgetId);
     if (!widget->isPlaced())
         throw Exception("GUI widget '{}' was not in the last frame", widgetId);
-    if (gui().widgetAt(widget->rect().center()) != widget)
+    if (gui()->widgetAt(widget->rect().center()) != widget)
         throw Exception("GUI widget '{}' is covered or not in the active screen", widgetId);
     return widget->rect();
 }
@@ -577,7 +577,7 @@ void EngineController::pointMouseAt(Pid target) {
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
     // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
     // waits for a spell's target takes the clicks on the 3D view with a button of its own.
-    Widget *spellView = gui().root().findWidget<Widget>("CastSpell_View");
+    Widget *spellView = gui()->root()->findWidget<Widget>("CastSpell_View");
     Recti viewport = guiWidgetRect(spellView && spellView->isVisible() ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;

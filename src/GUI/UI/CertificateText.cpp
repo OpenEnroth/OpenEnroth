@@ -19,7 +19,7 @@ static constexpr Sizei TEXT_FRAME_SIZE(469, 338); // Of vanilla's frame around t
 CertificateText::CertificateText() {
     _font = GUIFont::LoadFont("endgame.fnt");
     int height = _font->GetHeight();
-    setSize({TEXT_FRAME_SIZE.w, TEXT_FRAME_SIZE.h + height});
+    setFixedSize({TEXT_FRAME_SIZE.w, TEXT_FRAME_SIZE.h + height});
 
     Duration playTime = pParty->GetPlayingTime() - gameStartingTime;
     int totalDays = std::max(1, playTime.days());

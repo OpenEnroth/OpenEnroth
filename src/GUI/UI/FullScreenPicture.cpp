@@ -18,6 +18,6 @@ PaintingPlacement FullScreenPicture::placement() const {
     return placePainting(render->uiTransform(), _image->size());
 }
 
-void FullScreenPicture::paint() {
-    render->DrawPainting(_image, placement().rect);
+void FullScreenPicture::paint(Renderer *renderer) {
+    renderer->DrawPainting(_image, placement().rect);
 }

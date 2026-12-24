@@ -23,7 +23,7 @@ class FullScreenPicture : public Widget {
      */
     [[nodiscard]] PaintingPlacement placement() const;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     std::shared_ptr<GraphicsImage> _image;

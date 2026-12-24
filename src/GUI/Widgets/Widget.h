@@ -14,11 +14,12 @@
 
 class Gui;
 class Panel;
+class Renderer;
 class Shortcut;
 
 /**
  * Something drawn in the interface. A widget is placed by its layout box, which is put into the layout of its panel or
- * of its screen. The box's data points back at the widget.
+ * of its screen.
  */
 class Widget : public SignalEndpoint {
  public:
@@ -40,26 +41,50 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @return                          Box of a widget that has no children, whose limits are set from outside.
+     * @return                          Box that places this widget, the one that goes into a layout.
      */
-    [[nodiscard]] LeafBox &box() {
-        return _box;
+    [[nodiscard]] LayoutBox *layoutBox() {
+        return _layoutBox;
     }
 
-    [[nodiscard]] const LeafBox &box() const {
-        return _box;
+    [[nodiscard]] const LayoutBox *layoutBox() const {
+        return _layoutBox;
+    }
+
+    [[nodiscard]] Sizei minSize() const {
+        return _layoutBox->minSize();
     }
 
     /**
-     * @return                          Box that places this widget, the one that goes into a layout. That's `box()`,
-     *                                  or the layout of a widget with children.
+     * @param size                      Smallest size of the widget in place of the one its content needs, see
+     *                                  `LayoutBox::setMinSize()`.
      */
-    [[nodiscard]] LayoutBox &layoutBox() {
-        return *_layoutBox;
+    void setMinSize(Sizei size) {
+        _layoutBox->setMinSize(size);
     }
 
-    [[nodiscard]] const LayoutBox &layoutBox() const {
-        return *_layoutBox;
+    [[nodiscard]] Sizei maxSize() const {
+        return _layoutBox->maxSize();
+    }
+
+    /**
+     * @param size                      Largest size of the widget in place of the one its content allows, see
+     *                                  `LayoutBox::setMaxSize()`.
+     */
+    void setMaxSize(Sizei size) {
+        _layoutBox->setMaxSize(size);
+    }
+
+    void setFixedSize(Sizei size) {
+        _layoutBox->setFixedSize(size);
+    }
+
+    void setFixedWidth(int width) {
+        _layoutBox->setFixedWidth(width);
+    }
+
+    void setFixedHeight(int height) {
+        _layoutBox->setFixedHeight(height);
     }
 
     /**
@@ -148,18 +173,6 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @return                          Whether the widget takes input: it's shown and enabled, and no panel above it
-     *                                  blocks it, see `Panel::blocksChild()`.
-     */
-    [[nodiscard]] bool isLive() const;
-
-    /**
-     * @return                          Whether a panel above the widget leaves it out of the picture, see
-     *                                  `Panel::coversChild()`.
-     */
-    [[nodiscard]] bool isCovered() const;
-
-    /**
      * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
      *                                  under them, as with Qt's `WA_TransparentForMouseEvents`, for a widget that only
      *                                  shows something. Unlike a disabled widget's, their shortcuts still act.
@@ -168,11 +181,20 @@ class Widget : public SignalEndpoint {
         _transparentForMouseEvents = transparent;
     }
 
+    [[nodiscard]] bool isTransparentForMouseEvents() const {
+        return _transparentForMouseEvents;
+    }
+
     /**
      * Makes the widget the focus widget, see `Gui::focusWidget()`. While it isn't live, the widget that had the focus
      * before it and is live has it instead. The widget has to be in the tree of a `Gui`.
      */
     void setFocus();
+
+    /**
+     * @return                          Whether the widget gets the keys first, see `Gui::focusWidget()`.
+     */
+    [[nodiscard]] bool isFocused() const;
 
     /**
      * @return                          Whether the widget is the one that takes the mouse where it is, see
@@ -188,16 +210,29 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @param hintFunction              Function that makes the status bar text while the mouse is over the widget.
+     * @param hintFunction              Function that makes the status bar text while the mouse is over the widget, or
+     *                                  null.
      */
     void setHintFunction(std::function<std::string()> hintFunction) {
         _hintFunction = std::move(hintFunction);
     }
 
+    [[nodiscard]] const std::function<std::string()> &hintFunction() const {
+        return _hintFunction;
+    }
+
+    /**
+     * @return                          Text for the status bar while the mouse is over the widget, or empty to look at
+     *                                  the panel's.
+     */
+    [[nodiscard]] std::string hint() const;
+
     /**
      * Draws the widget at `rect()`.
+     *
+     * @param renderer                  Renderer to draw with.
      */
-    virtual void paint() {}
+    virtual void paint(Renderer *renderer) {}
 
     /**
      * Called after every layout if the widget is shown, for a widget that keeps something outside the layout in step
@@ -246,13 +281,15 @@ class Widget : public SignalEndpoint {
      */
     virtual bool event(const PlatformEvent *event);
 
-    /**
-     * @return                          Text for the status bar while the mouse is over the widget, or empty to look at
-     *                                  the panel's.
-     */
-    [[nodiscard]] virtual std::string hint() const;
-
  protected:
+    /**
+     * @return                          Box of a widget that has no children, for the widget to say how large what it
+     *                                  draws is.
+     */
+    [[nodiscard]] LeafBox *box() {
+        return &_box;
+    }
+
     virtual bool mousePressEvent(const PlatformMouseEvent *event);
     virtual bool mouseReleaseEvent(const PlatformMouseEvent *event);
     virtual bool mouseMoveEvent(const PlatformMouseEvent *event);

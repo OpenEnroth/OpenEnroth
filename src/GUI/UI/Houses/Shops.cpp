@@ -249,11 +249,11 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
 }
 
 GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
-    _inventory.grid().clicked().connect(this, [this] { houseScreenClick(); });
-    scene().addChild(&_shelves, {0, 0});
-    scene().addChild(&_inventory, {0, 0});
+    _inventory.grid()->clicked().connect(this, &GUIWindow_Shop::houseScreenClick);
+    scene()->addChild(&_shelves, {0, 0});
+    scene()->addChild(&_inventory, {0, 0});
     hideSceneContent();
-    _throwOutTimer.timeout().connect(this, [this] { goBack(); });
+    _throwOutTimer.timeout().connect(this, &GUIWindow_Shop::goBack);
 }
 
 GUIWindow_Shop::~GUIWindow_Shop() = default;
@@ -598,7 +598,7 @@ void GUIWindow_Shop::hideSceneContent() {
 
 void GUIWindow_Shop::fitView(Sizei viewSize) {
     _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    setCoveringScene(_inventory.isVisible() ? std::optional(_inventory.layoutBox().minSize()) : std::nullopt);
+    setCoveringScene(_inventory.isVisible() ? std::optional(_inventory.minSize()) : std::nullopt);
 }
 
 void GUIWindow_Shop::mainDialogue() {

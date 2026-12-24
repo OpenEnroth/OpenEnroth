@@ -29,14 +29,14 @@ Recti InventoryGrid::hitRect() const {
     return vanillaHitRect(rect());
 }
 
-void InventoryGrid::paint() {
+void InventoryGrid::paint(Renderer *renderer) {
     Pointi origin = rect().topLeft() + _gridOrigin;
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         Pointi cell = cellAt(mousePoint());
         Sizei itemSize = pParty->pPickedItem.inventorySize();
-        render->SetUIClipRect(Recti(origin, Sizei(_gridSize.w * 32, _gridSize.h * 32)));
-        render->FillRect(Recti(origin + cell * 32, Sizei(itemSize.w * 32, itemSize.h * 32)), Color(96, 96, 96, 128));
-        render->ResetUIClipRect();
+        renderer->SetUIClipRect(Recti(origin, Sizei(_gridSize.w * 32, _gridSize.h * 32)));
+        renderer->FillRect(Recti(origin + cell * 32, Sizei(itemSize.w * 32, itemSize.h * 32)), Color(96, 96, 96, 128));
+        renderer->ResetUIClipRect();
     }
 
     if (!_entries)
@@ -49,7 +49,7 @@ void InventoryGrid::paint() {
         if (_look != INVENTORY_GRID_PLAIN) {
             drawInventoryItem(position, entry.get(), texture, markUnidentified);
         } else {
-            render->DrawQuad2D(texture, position);
+            renderer->DrawQuad2D(texture, position);
         }
     }
 }

@@ -11,12 +11,12 @@ UNIT_TEST(Panel, MouseThrough) {
     Button under;
     CanvasPanel panel;
     Button child;
-    under.setSize({100, 100});
-    panel.setSize({100, 100});
-    child.setSize({20, 20});
+    under.setFixedSize({100, 100});
+    panel.setFixedSize({100, 100});
+    child.setFixedSize({20, 20});
     panel.addChild(&child, {0, 0});
-    gui.root().addPage(&under);
-    gui.root().addPage(&panel);
+    gui.root()->addChild(&under);
+    gui.root()->addChild(&panel);
     gui.layoutIfDirty({.size = {640, 480}});
     Pointi onChild = child.rect().center();
     Pointi onBackground = panel.rect().topLeft() + Pointi(50, 50);

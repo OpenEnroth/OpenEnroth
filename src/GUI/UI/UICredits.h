@@ -19,7 +19,7 @@ class GUICredits : public GUIWindow {
     GUICredits();
     virtual ~GUICredits();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
     /**
      * Emits `closeRequested()`.

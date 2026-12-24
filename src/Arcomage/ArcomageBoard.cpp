@@ -10,7 +10,7 @@
 
 #include "Io/KeyboardActionMapping.h"
 
-void ArcomageBoard::paint() {
+void ArcomageBoard::paint(Renderer *renderer) {
     ScopedUiTranslation translation(boardOrigin());
     ArcomageGame::drawBoard();
 }

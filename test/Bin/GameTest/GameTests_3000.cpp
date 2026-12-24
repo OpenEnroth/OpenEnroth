@@ -131,7 +131,7 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
 template<class T>
 static const T *findGuiWidget(std::string_view id) {
     // The topmost shown widget with the id that is a `T`, or null.
-    const T *widget = gui().root().findWidget<T>(id);
+    const T *widget = gui()->root()->findWidget<T>(id);
     return widget && widget->isVisible() ? widget : nullptr;
 }
 
@@ -160,7 +160,7 @@ static std::pair<Color, Color> counterColors(std::string_view id) {
     // screen's when no window does.
     const auto *counter = findGuiWidget<Label>(id);
     if (!counter)
-        counter = gui().root().findWidget<Label>(id);
+        counter = gui()->root()->findWidget<Label>(id);
     return {counter->color(), counter->shadowColor()};
 }
 
@@ -271,7 +271,7 @@ static Pointi arcomageBoardOrigin() {
 static std::string currentItemId() {
     // Id of the button of the current item in the list that has the focus, like the highlighted topic of a conversation.
     // Empty when no list has the focus, and for the list of saves, whose rows show different saves as it scrolls.
-    auto *list = dynamic_cast<ListPanel *>(gui().focusWidget());
+    auto *list = dynamic_cast<ListPanel *>(gui()->focusWidget());
     const Button *button = list && list->currentIndex() >= 0 ? list->itemButton(list->currentIndex()) : nullptr;
     return button ? button->id() : std::string();
 }
@@ -3591,7 +3591,7 @@ GAME_TEST(Prs, Pr3087dz) {
 GAME_TEST(Prs, Pr3087ea) {
     // A key pressed in the frame between the main menu and party creation reached the game screen's shortcuts with no
     // game loaded, and the quest book's key pressed its tome.
-    auto pressedTape = tapes.custom([] { return gui().root().findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
+    auto pressedTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     test.startTaping();
@@ -3711,7 +3711,7 @@ GAME_TEST(Prs, Pr3087eg) {
     // With the map book open, a click on the quest tome should change nothing, as the game screen under a book takes no
     // mouse.
     auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
-    auto pressedTape = tapes.custom([] { return gui().root().findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
+    auto pressedTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
     game.startNewGame();
     test.startTaping();
     Pointi tome = game.guiWidgetRect("Game_QuestBook").center();
@@ -3768,7 +3768,7 @@ GAME_TEST(Prs, Pr3087ej) {
         auto alignmentTape = tapes.custom([] { return pParty->alignment; });
         auto foodTape = tapes.custom([] { return counterColors("Game_Food"); });
         auto goldTape = tapes.custom([] { return counterColors("Game_Gold"); });
-        auto buttonTape = tapes.custom([] { return gui().root().findWidget<Button>("Game_CastSpell")->rect().w; });
+        auto buttonTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_CastSpell")->rect().w; });
         game.startNewGame();
         test.startTaping();
         bringJudgeToArbiter(game, judge);

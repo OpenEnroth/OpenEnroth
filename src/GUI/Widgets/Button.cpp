@@ -1,10 +1,6 @@
 #include "Button.h"
 
-#include <cassert>
-#include <initializer_list>
 #include <memory>
-#include <optional>
-#include <string>
 #include <utility>
 
 #include "Engine/Engine.h"
@@ -14,83 +10,32 @@
 
 #include "GUI/GUIFont.h"
 
-Button::Button() = default;
+Button::Button() {
+    _shortcut.activated().connect(this, &Button::press);
+}
 
 Button::~Button() = default;
-
-void Button::setAction(InputAction action) {
-    if (action == INPUT_ACTION_INVALID) {
-        setActions({});
-    } else {
-        setActions({action});
-    }
-}
-
-void Button::setActions(std::initializer_list<InputAction> actions) {
-    if (actions.size() == 0) {
-        _shortcut.reset();
-        return;
-    }
-    if (!_shortcut) {
-        _shortcut = std::make_unique<Shortcut>(this);
-        _shortcut->activated().connect(this, [this] { press(); });
-    }
-    _shortcut->setActions(actions);
-}
-
-void Button::yieldTo(std::initializer_list<InputAction> actions) {
-    assert(_shortcut);
-    _shortcut->yieldTo(actions);
-}
-
-void Button::setAutoRepeat(bool repeats) {
-    assert(_shortcut);
-    _shortcut->setAutoRepeat(repeats);
-}
-
-void Button::setSize(Sizei size) {
-    box().setFixedSize(size);
-    _sized = true;
-}
 
 void Button::setImage(std::shared_ptr<GraphicsImage> image, Pointi offset) {
     _image = std::move(image);
     _imageOffset = offset;
-    if (_image && !_sized)
-        setSize(_image->size());
-}
-
-void Button::setHoverImage(std::shared_ptr<GraphicsImage> image) {
-    _hoverImage = std::move(image);
+    updateSize();
 }
 
 void Button::setPressedImage(std::shared_ptr<GraphicsImage> image, Pointi offset) {
     _pressedImage = std::move(image);
     _pressedOffset = offset;
-    if (_pressedImage && !_sized)
-        setSize(_pressedImage->size());
+    updateSize();
 }
 
-void Button::setText(std::string text, GUIFont *font) {
-    _text = std::move(text);
-    _font = font;
-}
-
-void Button::setTextColors(Color color, Color shadowColor, Color pressedColor, Color pressedShadowColor) {
-    _textColor = color;
-    _textShadowColor = shadowColor;
-    _pressedTextColor = pressedColor;
-    _pressedTextShadowColor = pressedShadowColor;
-}
-
-void Button::press(bool isDoubleClick) {
+void Button::press() {
     if (_showsPress)
         showPressed();
-    click(isDoubleClick);
+    click();
 }
 
-void Button::click(bool isDoubleClick) {
-    _clicked.emit(isDoubleClick); // Can destroy the button.
+void Button::click() {
+    _clicked.emit(); // Can destroy the button.
 }
 
 void Button::showPressed() {
@@ -101,33 +46,41 @@ Recti Button::hitRect() const {
     return vanillaHitRect(rect());
 }
 
-void Button::paint() {
+void Button::paint(Renderer *renderer) {
     Pointi position = rect().topLeft();
     bool pressed = isShowingPressed();
     if (_pressedImage && pressed) {
-        render->DrawQuad2D(_pressedImage, position + _pressedOffset);
+        renderer->DrawQuad2D(_pressedImage, position + _pressedOffset);
     } else if (_checkedImage && _checked) {
-        render->DrawQuad2D(_checkedImage, position + _checkedOffset);
+        renderer->DrawQuad2D(_checkedImage, position + _checkedOffset);
     } else if (_image) {
-        render->DrawQuad2D(_image, position + _imageOffset);
+        renderer->DrawQuad2D(_image, position + _imageOffset);
     }
     if (_hoverImage && !pressed && isHovered())
-        render->DrawQuad2D(_hoverImage, position);
+        renderer->DrawQuad2D(_hoverImage, position);
 
     if (!_text.empty() && _font) {
         Recti area = rect();
         Pointi textPosition(area.x + (area.w - _font->GetLineWidth(_text)) / 2, area.y + (area.h - _font->GetHeight()) / 2);
         if (engine->callObserver)
             engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
-        _font->drawLine(_text, textPosition, pressed ? _pressedTextColor : _textColor, pressed ? _pressedTextColor : _textColor,
-                        pressed ? _pressedTextShadowColor : _textShadowColor);
+        Color color = pressed ? _textColors.pressedText : _textColors.text;
+        _font->drawLine(_text, textPosition, color, color, pressed ? _textColors.pressedShadow : _textColors.shadow);
     }
 }
 
 bool Button::mousePressEvent(const PlatformMouseEvent *event) {
     if (event->button != BUTTON_LEFT)
         return false;
-    _mousePressed.emit();
-    press(event->isDoubleClick);
+    if (_showsPress)
+        showPressed();
+    if (_clicked.emit() && event->isDoubleClick) // The click can destroy the button.
+        _doubleClicked.emit();
     return true;
+}
+
+void Button::updateSize() {
+    const std::shared_ptr<GraphicsImage> &image = _image ? _image : _pressedImage;
+    Sizei size = image ? image->size() : Sizei();
+    box()->setContentSizes(size, size);
 }

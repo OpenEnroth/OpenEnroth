@@ -23,9 +23,9 @@ DialoguePanel::DialoguePanel() {
     _text.setWordWrap(true);
     _text.setColor(colorTable.White);
     _text.setVisible(false);
-    grid().setMargins(TEXT_MARGINS);
-    grid().setRow(0, {.stretch = 1});
-    grid().setColumn(0, {.stretch = 1});
+    grid()->setMargins(TEXT_MARGINS);
+    grid()->setRow(0, {.stretch = 1});
+    grid()->setColumn(0, {.stretch = 1});
     addChild(&_text, 1, 0);
 }
 
@@ -45,7 +45,7 @@ void DialoguePanel::setText(std::string text) {
     _text.setVisible(true);
 }
 
-void DialoguePanel::paintBackground() {
+void DialoguePanel::paintBackground(Renderer *renderer) {
     if (!_text.isVisible())
         return;
 
@@ -69,6 +69,6 @@ void DialoguePanel::paintBackground() {
 
     int top = _text.rect().y - STRIP_ABOVE_TEXT;
     int height = area.y + area.h - top;
-    render->DrawQuad2D(_leather.get(), Recti(0, 0, area.w, height), Recti(area.x, top, area.w, height));
-    render->DrawQuad2D(_endcap.get(), {area.x, top - _endcap->height()});
+    renderer->DrawQuad2D(_leather.get(), Recti(0, 0, area.w, height), Recti(area.x, top, area.w, height));
+    renderer->DrawQuad2D(_endcap.get(), {area.x, top - _endcap->height()});
 }

@@ -5,8 +5,8 @@
 #include "Panel.h"
 
 /**
- * Panel that shows one of its children at a time, the page added last. Taking that page out shows the one added before
- * it again. The panel sets the visibility of its pages, see `SwitchLayout`.
+ * Panel that shows one of its children at a time, the one added last. Taking that one out shows the one added before
+ * it again. The panel sets the visibility of its children, see `SwitchLayout`.
  */
 class SwitchPanel : public Panel {
  public:
@@ -14,9 +14,9 @@ class SwitchPanel : public Panel {
     virtual ~SwitchPanel() override;
 
     /**
-     * @param page                      Page to add and show.
+     * @param child                     Widget to add and show.
      */
-    void addPage(Widget *page);
+    void addChild(Widget *child);
 
  private:
     SwitchLayout _switch;

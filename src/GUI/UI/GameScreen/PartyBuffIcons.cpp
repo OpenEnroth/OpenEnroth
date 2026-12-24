@@ -112,17 +112,17 @@ GraphicsImage *PartyBuffIcons::rightPanelImage() {
 }
 
 //----- (0044162D) --------------------------------------------------------
-void PartyBuffIcons::paint() {
+void PartyBuffIcons::paint(Renderer *renderer) {
     Pointi infoOrigin = rect().topLeft();
     if (RedrawnBuffIcons *redrawn = redrawnBuffIcons()) {
         for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
             if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
                 AtlasLayout layout({16, 8}, redrawn->rects[i].size());
                 int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], infoOrigin, redrawn->rects[i].topLeft());
+                renderer->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], infoOrigin, redrawn->rects[i].topLeft());
             } else {
                 Recti all(Pointi(0, 0), redrawn->offImages[i]->size());
-                render->DrawQuad2DScaled(redrawn->offImages[i], all, infoOrigin, redrawn->rects[i].topLeft());
+                renderer->DrawQuad2DScaled(redrawn->offImages[i], all, infoOrigin, redrawn->rects[i].topLeft());
             }
         }
         return;
@@ -133,7 +133,7 @@ void PartyBuffIcons::paint() {
             std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
             AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
             int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-            render->DrawQuad2D(icon, layout[frame], infoOrigin + BUFF_ICON_POSITIONS[i]);
+            renderer->DrawQuad2D(icon, layout[frame], infoOrigin + BUFF_ICON_POSITIONS[i]);
         }
     }
 }

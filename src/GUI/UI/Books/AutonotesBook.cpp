@@ -71,11 +71,11 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
                                NoteTab{{397, 226}, AUTONOTE_SEER, LSTR_SEER_NOTES, ui_book_button6_on, ui_book_button6_off, {408, 226}},
                                NoteTab{{397, 264}, AUTONOTE_MISC, LSTR_MISCELLANEOUS_NOTES, ui_book_button7_on, ui_book_button7_off, {408, 263}},
                                NoteTab{{397, 302}, AUTONOTE_TEACHER, LSTR_INSTRUCTORS, ui_book_button8_on, ui_book_button8_off, {408, 302}}}) {
-        Button &button = addButton(tab.position, {50, 34}, [this, type = tab.type] { showNotes(type); }, INPUT_ACTION_INVALID, localization->str(tab.hint));
-        button.setId(fmt::format("AutonotesBook_Notes{}", std::to_underlying(tab.type)));
-        button.setImage(tab.down, tab.downPosition - tab.position);
-        button.setCheckedImage(tab.up); // The tab of the notes shown sticks out, the others are pressed in.
-        _noteTabs.push_back({&button, tab.type});
+        Button *button = addButton(tab.position, {50, 34}, [this, type = tab.type] { showNotes(type); }, INPUT_ACTION_INVALID, localization->str(tab.hint));
+        button->setId(fmt::format("AutonotesBook_Notes{}", std::to_underlying(tab.type)));
+        button->setImage(tab.down, tab.downPosition - tab.position);
+        button->setCheckedImage(tab.up); // The tab of the notes shown sticks out, the others are pressed in.
+        _noteTabs.push_back({button, tab.type});
     }
 
     setTitle(std::string(localization->str(LSTR_AUTO_NOTES)), ui_book_autonotes_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));

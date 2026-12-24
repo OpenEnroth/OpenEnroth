@@ -4,7 +4,7 @@
 
 #include "Library/Layout/LeafBox.h"
 
-static int wrappedTextHeight(const LeafBox *box, int width) {
+static int wrappedTextHeight(int width) {
     return width < 50 ? 40 : 20;
 }
 
@@ -28,10 +28,7 @@ UNIT_TEST(LeafBox, HeightForWidth) {
     EXPECT_EQ(box.heightForWidth(100), 10);
 
     int area = 3000;
-    box.setData(&area);
-    box.setHeightForWidth([](const LeafBox *leaf, int width) {
-        return *static_cast<int *>(leaf->data()) / std::max(width, 1);
-    });
+    box.setHeightForWidth([&](int width) { return area / std::max(width, 1); });
 
     EXPECT_TRUE(box.hasHeightForWidth());
     EXPECT_EQ(box.heightForWidth(100), 30);
@@ -58,9 +55,12 @@ UNIT_TEST(LeafBox, Setters) {
     box.setMaxSize({50, 50});
     EXPECT_FALSE(box.isDirty());
 
-    box.setHeightForWidth(&wrappedTextHeight);
+    box.setContentSizes({20, 20});
     EXPECT_TRUE(box.isDirty());
     box.polish();
-    box.setHeightForWidth(&wrappedTextHeight);
+    box.setContentSizes({20, 20});
     EXPECT_FALSE(box.isDirty());
+
+    box.setHeightForWidth(&wrappedTextHeight);
+    EXPECT_TRUE(box.isDirty());
 }

@@ -20,7 +20,7 @@ class ParchmentBox : public PopupBox {
      */
     void setText(std::string text, int width);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     Label _text;

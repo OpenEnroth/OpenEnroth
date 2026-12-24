@@ -171,25 +171,25 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     showColumnTablet();
 
     _portrait.setPortrait(houseNpcs[0].icon);
-    _portrait.button().setEnabled(false);
-    columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    _portrait.button()->setEnabled(false);
+    columnTop()->addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
     _name.setFont(assets->pFontArrus.get());
     _name.setColor(ui_game_dialogue_npc_name_color);
     _name.setWordWrap(true);
     _name.setFixedWidth(146);
     _name.setAlignment(LABEL_ALIGN_CENTER);
-    columnTop().addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
-    columnBody().addChild(&_options, {0, 0});
-    _options.followMouse();
+    columnTop()->addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
+    columnBody()->addChild(&_options, {0, 0});
+    _options.setFollowMode(LIST_FOLLOWS_MOUSE);
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); }); // The call can destroy this window.
 
     _exit.setId("NpcDialogue_Exit");
-    _exit.clicked().connect(this, [this] { escape(); });
+    _exit.clicked().connect(this, &GUIWindow_Dialogue::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
-    columnBottom().addChild(&_exit, {3, 93});
+    columnBottom()->addChild(&_exit, {3, 93});
 
-    world().addChild(&_panel, 0, 0);
+    world()->addChild(&_panel, 0, 0);
 
     NPCData *speakingNPC = getNPCData(speakingNpcId);
     std::vector<DialogueId> optionList;

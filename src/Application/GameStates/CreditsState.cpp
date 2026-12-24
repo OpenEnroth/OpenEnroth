@@ -19,7 +19,7 @@ FsmAction CreditsState::enter() {
 
     _uiCredits = std::make_unique<GUICredits>();
     auto goBack = [this] {
-        _uiCredits->page().setEnabled(false);
+        _uiCredits->page()->setEnabled(false);
         requestTransition("back");
     };
     _uiCredits->finished().connect(this, goBack);
@@ -30,7 +30,7 @@ FsmAction CreditsState::enter() {
 }
 
 FsmAction CreditsState::update() {
-    gui().runTimers();
+    gui()->runTimers();
 
     return FsmAction::none();
 }

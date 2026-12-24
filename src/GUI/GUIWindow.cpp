@@ -140,7 +140,7 @@ void escapeTopWindow() {
 }
 
 void WindowDeleter::operator()(GUIWindow *window) const {
-    window->page().setVisible(false);
+    window->page()->setVisible(false);
     delete window;
 }
 
@@ -205,35 +205,36 @@ void GUIWindow::InitializeGUI() {
  * @return                              Whether a window that fills the interface covers the widget.
  */
 static bool isUnderRootPage(const Widget *page) {
-    while (page->parent() != &gui().root())
+    while (page->parent() != gui()->root())
         page = page->parent();
-    return page->isCovered();
+    return gui()->isCovered(page);
 }
 
 GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions) : eWindowType(windowType) {
     MM_TRACE("New window: {}", toString(windowType));
     lWindowList.push_front(this);
     frameRect = Recti(position.x, position.y, dimensions.w, dimensions.h);
-    gui().frameStarted().connect(this, [this] {
+    gui()->updating().connect(this, [this] {
         if (hasPage() && _page.isVisible() && !isUnderRootPage(&_page))
             updateWidgets();
     });
 }
 
 void GUIWindow::showAsRootPage() {
-    gui().root().addModalPage(&_page);
-    gui().root().setPageOpaque(&_page, true);
+    gui()->root()->addChild(&_page);
+    gui()->root()->setModal(&_page, true);
+    gui()->root()->setOpaque(&_page, true);
 }
 
 void GUIWindow::takeEscape() {
     _escape.setActions({INPUT_ACTION_ESCAPE});
-    _escape.activated().connect(this, [this] { escape(); });
+    _escape.activated().connect(this, &GUIWindow::escape);
 }
 
-void GUIWindow::Page::paint() {
-    render->flush2D(); // The text of the windows under this one, which would go over its pictures.
-    GridPanel::paint();
-    render->flush2D();
+void GUIWindow::Page::paint(Renderer *renderer) {
+    renderer->flush2D(); // The text of the windows under this one, which would go over its pictures.
+    GridPanel::paint(renderer);
+    renderer->flush2D();
 }
 
 void DialogueEnding() {
@@ -272,13 +273,13 @@ void onEscape() {
 
 void paintWindows() {
     if (baseWindow())
-        gui().paint();
+        gui()->paint(render);
     if (baseWindow() == gameScreen())
         engine->drawDebugText();
     for (GUIWindow *window : std::views::reverse(lWindowList)) {
         if (window->hasPage())
             continue;
-        window->paint();
+        window->paint(render);
         render->flush2D();
     }
 
@@ -802,14 +803,14 @@ void UI_Create() {
 }
 
 GUIWindow *activeWindow() {
-    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) { return window->hasPage() && window->page().isLive(); });
+    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) { return window->hasPage() && gui()->isLive(window->page()); });
     return pos == lWindowList.end() ? nullptr : *pos;
 }
 
 GUIWindow *baseWindow() {
     auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) {
-        const GridPanel &page = window->page();
-        return page.parent() == &gui().root() && page.isVisible() && gui().root().isPageOpaque(&page);
+        const GridPanel *page = window->page();
+        return page->parent() == gui()->root() && page->isVisible() && gui()->root()->isOpaque(page);
     });
     return pos == lWindowList.end() ? nullptr : *pos;
 }

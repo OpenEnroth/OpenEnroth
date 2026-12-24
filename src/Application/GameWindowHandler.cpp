@@ -172,12 +172,12 @@ void GameWindowHandler::OnMouseLeftClick(const PlatformMouseEvent *event) {
         pMediaPlayer->StopMovie();
 
     if (current_screen_type != SCREEN_VIDEO && !isHoldingMouseRightButton() && !pGUIWindow_ScrollWindow)
-        gui().event(event);
+        gui()->event(event);
 }
 
 void GameWindowHandler::OnMouseRightClick(const PlatformMouseEvent *event) {
     Pointi position = mouse->position();
-    gui().event(event);
+    gui()->event(event);
     if (!activeWindow())
         return; // The menu that was open is about to close.
     if (pArcomageGame->isInProgress())
@@ -331,7 +331,7 @@ bool GameWindowHandler::handleKeyPress(const PlatformKeyEvent *event) {
         pMediaPlayer->StopMovie();
     if (current_screen_type == SCREEN_VIDEO)
         return true;
-    if (gui().event(event))
+    if (gui()->event(event))
         return true;
 
     if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, event->key)) {
@@ -354,7 +354,7 @@ void GameWindowHandler::updateGamepadKey(PlatformKey key, bool isDown) {
         handleKeyPress(&event);
     } else {
         _heldGamepadKeys.erase(key);
-        gui().event(&event);
+        gui()->event(&event);
     }
 }
 
@@ -405,13 +405,13 @@ bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
         return false;
 
     keyboardInputHandler->setTakenByInterface(event->key, taken);
-    if (!taken && gameScreen() && gameScreen()->page().isLive())
+    if (!taken && gameScreen() && gui()->isLive(gameScreen()->page()))
         keyboardInputHandler->pressKey(event->key);
     return false;
 }
 
 bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
-    gui().event(event);
+    gui()->event(event);
     return false;
 }
 
@@ -420,7 +420,7 @@ bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
     if (!pArcomageGame->isInProgress())
         mouse->DoMouseLook(event->rel);
     PlatformMouseEvent move = atCursor(event);
-    gui().event(&move);
+    gui()->event(&move);
     return false;
 }
 
@@ -438,14 +438,14 @@ bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
 bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
     mouse->setPixel(event->pos);
     PlatformMouseEvent release = atCursor(event);
-    gui().event(&release);
+    gui()->event(&release);
     if (event->button == BUTTON_RIGHT || (event->button == BUTTON_LEFT && !isHoldingMouseRightButton()))
         back_to_game();
     return false;
 }
 
 bool GameWindowHandler::wheelEvent(const PlatformWheelEvent *event) {
-    gui().event(event);
+    gui()->event(event);
     return false;
 }
 
@@ -484,7 +484,7 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
         OnDeactivated();
-        gui().event(event);
+        gui()->event(event);
         _heldGamepadKeys.clear();
     }
     return false;

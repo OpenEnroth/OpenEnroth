@@ -42,7 +42,7 @@ class ViewFrame : public ComposedPicture {
      */
     void fit(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     ViewFrameStyle _style = VIEW_FRAME_NONE;

@@ -26,29 +26,29 @@ static void closeChest() {
 GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     GameScreenOverlay(WINDOW_CHEST, CHARACTERS_ACTIVE), _chestId(chestId), _inventory("Chest_Inventory") {
     _chestArt = assets->getIcon(chestTable[vChests[chestId].chestTypeId].textureName);
-    view().setBackground(_chestArt);
+    view()->setBackground(_chestArt);
     setViewFrameStyle(VIEW_FRAME_STONE);
     setHidesWorld(true);
     _items.setId("Chest_Items");
-    _items.box().setFixedSize(VIEW_OPENING_SIZE);
+    _items.setFixedSize(VIEW_OPENING_SIZE);
     _items.setInventory(&vChests[chestId].inventory);
     _items.setGridOrigin(chestTable[vChests[chestId].chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft());
-    view().addChild(&_items, {0, 0});
+    view()->addChild(&_items, {0, 0});
     _inventory.setVisible(false);
-    view().addChild(&_inventory, {0, 0});
+    view()->addChild(&_inventory, {0, 0});
 
     _exit.setId("Chest_Exit");
-    _exit.clicked().connect(this, [this] { escape(); });
+    _exit.clicked().connect(this, &GUIWindow_Chest::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
-    lower().addChild(&_exit, {3, 131});
+    lower()->addChild(&_exit, {3, 131});
     _items.clicked().connect(this, [this] { Chest::OnChestLeftClick(_items.mousePoint()); });
-    _inventory.grid().clicked().connect(this, [this] {
-        pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid().mousePoint());
+    _inventory.grid()->clicked().connect(this, [this] {
+        pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid()->mousePoint());
     });
 
     _take.setActions({INPUT_ACTION_INTERACT});
-    _take.setAutoRepeat(true);
+    _take.setRepeat(true);
     _take.activated().connect(this, [] { Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled()); });
 
     current_screen_type = SCREEN_CHEST;
@@ -74,12 +74,12 @@ void GUIWindow_Chest::updateWidgets() {
     _inventory.setVisible(inventory);
     if (inventory)
         _inventory.setInventory(&pParty->activeCharacter().inventory);
-    view().setBackground(inventory ? nullptr : _chestArt);
+    view()->setBackground(inventory ? nullptr : _chestArt);
 }
 
 void GUIWindow_Chest::fitView(Sizei viewSize) {
     if (!_inventory.isVisible())
         return;
     _inventory.setTrimmed(viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    view().setSize(_inventory.layoutBox().minSize());
+    view()->setFixedSize(_inventory.minSize());
 }

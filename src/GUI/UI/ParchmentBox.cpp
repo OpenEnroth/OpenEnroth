@@ -26,21 +26,21 @@ void ParchmentBox::setText(std::string text, int width) {
     int textWidth = width - 2 * TEXT_INSET;
     int textHeight = font->CalcTextHeight(text, textWidth, 0);
     int height = std::max(MIN_HEIGHT, textHeight + 24);
-    setSize({width, height});
+    setFixedSize({width, height});
     _text.setFont(font);
     _text.setFixedWidth(textWidth);
     _text.setText(std::move(text));
     moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2});
 }
 
-void ParchmentBox::paint() {
+void ParchmentBox::paint(Renderer *renderer) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_MESSAGE_BOX, std::string(_text.text()));
-    PopupBox::paint();
+    PopupBox::paint(renderer);
 }
 
 void showMessageBox(const Recti &area, std::string text) {
     ParchmentBox box;
     box.setText(std::move(text), area.w);
-    box.showAt(Recti(placePopup(area).topLeft(), box.layoutBox().minSize()));
+    box.showAt(Recti(placePopup(area).topLeft(), box.minSize()));
 }

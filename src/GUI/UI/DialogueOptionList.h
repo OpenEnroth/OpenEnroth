@@ -9,6 +9,7 @@
 #include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
 
 #include "Library/Color/Color.h"
@@ -97,7 +98,7 @@ class DialogueOptionList : public ListPanel {
 
  private:
     struct Option {
-        Button button;
+        ListItemButton button;
         Label label;
         DialogueId topic = DIALOGUE_NULL;
         bool shown = true;

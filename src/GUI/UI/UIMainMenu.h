@@ -19,22 +19,22 @@ class GUIWindow_MainMenu : public GUIWindow {
     GUIWindow_MainMenu();
     virtual ~GUIWindow_MainMenu() override;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
-    [[nodiscard]] Button &newGameButton() {
-        return _newGame;
+    [[nodiscard]] Button *newGameButton() {
+        return &_newGame;
     }
 
-    [[nodiscard]] Button &loadGameButton() {
-        return _loadGame;
+    [[nodiscard]] Button *loadGameButton() {
+        return &_loadGame;
     }
 
-    [[nodiscard]] Button &creditsButton() {
-        return _credits;
+    [[nodiscard]] Button *creditsButton() {
+        return &_credits;
     }
 
-    [[nodiscard]] Button &exitButton() {
-        return _exit;
+    [[nodiscard]] Button *exitButton() {
+        return &_exit;
     }
 
     /**
@@ -54,6 +54,6 @@ class GUIWindow_MainMenu : public GUIWindow {
     Button _loadGame;
     Button _credits;
     Button _exit;
-    Shortcut _quickLoad{&page()};
+    Shortcut _quickLoad{page()};
     Signal<> _quickLoadRequested{this};
 };

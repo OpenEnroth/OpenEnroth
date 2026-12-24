@@ -34,24 +34,24 @@ static void closeCastWindow() {
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
     TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid") {
-    _inventory.grid().clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
+    _inventory.grid()->clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
     setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The window counts as the character screen's inventory page.
     current_screen_type = SCREEN_CASTING;
 
-    view().setSize({460, 344});
-    view().addChild(&_inventory, {0, 0});
+    view()->setFixedSize({460, 344});
+    view()->addChild(&_inventory, {0, 0});
     _cancel.setId("CastSpell_Cancel");
-    _cancel.clicked().connect(this, [this] { escape(); });
+    _cancel.clicked().connect(this, &GUIWindow_Inventory_CastSpell::escape);
     _cancel.setHint(std::string(localization->str(LSTR_CANCEL)));
     _cancel.setImage(dialogue_ui_x_x_u);
-    view().addChild(&_cancel, {384, 310});
+    view()->addChild(&_cancel, {384, 310});
 
-    CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
+    CanvasPanel *dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
     _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
     columnBottom();
 
-    _escapeTimer.timeout().connect(this, [this] { escape(); });
+    _escapeTimer.timeout().connect(this, &GUIWindow_Inventory_CastSpell::escape);
     updateWidgets();
 }
 

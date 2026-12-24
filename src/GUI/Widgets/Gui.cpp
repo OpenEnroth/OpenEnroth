@@ -12,8 +12,6 @@
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
-#include "Engine/Graphics/Renderer/Renderer.h"
-
 #include "Io/AutoRepeat.h"
 
 #include "Library/Logger/Logger.h"
@@ -89,6 +87,22 @@ void Gui::runTimers() {
     GuiTimer::runTimers([&](const std::function<void()> &timeout) { runHandlers(timeout); });
 }
 
+bool Gui::isLive(const Widget *widget) const {
+    if (!widget->isVisible() || !widget->isEnabled())
+        return false;
+    for (; widget->parent(); widget = widget->parent())
+        if (widget->parent()->isBlocked(widget))
+            return false;
+    return true;
+}
+
+bool Gui::isCovered(const Widget *widget) const {
+    for (; widget->parent(); widget = widget->parent())
+        if (widget->parent()->isCovered(widget))
+            return true;
+    return false;
+}
+
 void Gui::moveMouse(Pointi pixel) {
     _mousePixel = pixel;
     updateHover();
@@ -149,7 +163,8 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
 }
 
 bool Gui::wheel(const PlatformWheelEvent *event) {
-    return deliver(widgetAt(_uiTransform.toUnits(_mousePixel)), event);
+    updateHover();
+    return deliver(_hovered, event);
 }
 
 bool Gui::keyPress(const PlatformKeyEvent *event) {
@@ -199,7 +214,7 @@ bool Gui::deliverKey(const PlatformKeyEvent *event) {
 
 Widget *Gui::focusWidget() const {
     auto lastToFirst = std::views::reverse(_focusHistory);
-    auto pos = std::ranges::find_if(lastToFirst, &Widget::isLive);
+    auto pos = std::ranges::find_if(lastToFirst, [this](const Widget *widget) { return isLive(widget); });
     return pos == lastToFirst.end() ? nullptr : *pos;
 }
 
@@ -211,43 +226,44 @@ std::string Gui::hint() const {
 }
 
 void Gui::layoutIfDirty(const UiTransform &transform) {
-    if (!isLaidOut() || _uiTransform != transform || _root.layoutBox().isDirty()) {
+    if (!isLaidOut() || _uiTransform != transform || _root.layoutBox()->isDirty()) {
         _layoutNumber++;
         _uiTransform = transform;
         _aboutToLayOut.emit(transform.size);
-        _root.layoutBox().layout(Recti(Pointi(0, 0), transform.size));
+        _root.layoutBox()->layout(Recti(Pointi(0, 0), transform.size));
         place(&_root);
     }
     updateHover(); // Widgets start and stop taking the mouse without a layout too.
 }
 
-void Gui::paint() {
-    assert(isLaidOut() && !_root.layoutBox().isDirty());
-    _root.paint();
+void Gui::paint(Renderer *renderer) {
+    assert(isLaidOut() && !_root.layoutBox()->isDirty());
+    _root.paint(renderer);
 }
 
 /**
+ * @param gui                           Interface the widget is in the tree of.
  * @param widget                        Widget to start with.
  * @param[out] result                   Gets the live shortcuts of the widget and then of the widgets in it.
  */
-static void appendLiveShortcuts(const Widget *widget, std::vector<Shortcut *> *result) {
-    if (!widget->isLive())
+static void appendLiveShortcuts(const Gui *gui, const Widget *widget, std::vector<Shortcut *> *result) {
+    if (!gui->isLive(widget))
         return;
     std::ranges::copy(widget->shortcuts(), std::back_inserter(*result));
     for (const Widget *child : widget->children())
-        appendLiveShortcuts(child, result);
+        appendLiveShortcuts(gui, child, result);
 }
 
 bool Gui::tryShortcut(const PlatformKeyEvent *event) {
     std::vector<Shortcut *> matches;
-    appendLiveShortcuts(&_root, &matches);
+    appendLiveShortcuts(this, &_root, &matches);
     std::erase_if(matches, [&](const Shortcut *shortcut) { return !shortcut->matches(event->key); });
     if (matches.empty())
         return false;
     if (matches.size() > 1 && !event->isAutoRepeat)
         MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', only the first one acts",
                    toString(event->key), matches[0]->parent()->id(), matches[1]->parent()->id());
-    if (!event->isAutoRepeat || matches[0]->isAutoRepeat())
+    if (!event->isAutoRepeat || matches[0]->isRepeat())
         matches[0]->activate();
     return true;
 }
@@ -259,8 +275,10 @@ void Gui::setFocusWidget(Widget *widget) {
 
 void Gui::updateHover() {
     Widget *hovered = widgetAt(_uiTransform.toUnits(_mousePixel));
-    if (hovered != _hovered)
-        _hoverChanged.emit(std::exchange(_hovered, hovered), hovered);
+    if (hovered == _hovered)
+        return;
+    _hovered = hovered;
+    _hoverChanged.emit();
 }
 
 void Gui::forget(const Widget *widget) {
@@ -285,7 +303,7 @@ void Gui::releaseGrab(PlatformMouseButton button) {
 }
 
 void Gui::place(Widget *widget) {
-    if (!widget->layoutBox().isVisible())
+    if (!widget->layoutBox()->isVisible())
         return;
     widget->_layoutNumber = _layoutNumber;
     widget->placed();

@@ -15,7 +15,7 @@ class MonsterDoll : public Widget {
      */
     MonsterDoll(SpriteFrame *frame, int yOffset);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     SpriteFrame *_frame = nullptr;

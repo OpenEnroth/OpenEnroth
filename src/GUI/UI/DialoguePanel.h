@@ -21,7 +21,7 @@ class DialoguePanel : public GridPanel {
     void setText(std::string text);
 
  protected:
-    virtual void paintBackground() override;
+    virtual void paintBackground(Renderer *renderer) override;
 
  private:
     Label _text;

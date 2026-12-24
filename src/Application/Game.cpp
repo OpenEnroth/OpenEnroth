@@ -185,7 +185,7 @@ void Game::runInput() {
         engine->_pendingDialogueNpcId.reset();
     }
 
-    gui().runTimers();
+    gui()->runTimers();
 
     if (!gameScreen()->isUnderMenu()) // A spell cast before the Esc menu opened waits until it closes.
         CastSpellInfoHelpers::castSpell();

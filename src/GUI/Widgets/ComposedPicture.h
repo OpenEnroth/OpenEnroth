@@ -11,7 +11,7 @@ class GraphicsImage;
 
 /**
  * Image made for the size the widget gets, for frame art that has to grow. The image is made again only when the size
- * changes. The limits of the box are left to the owner.
+ * changes. The limits of the size are left to the owner.
  */
 class ComposedPicture : public Widget {
  public:
@@ -31,7 +31,7 @@ class ComposedPicture : public Widget {
      */
     void recompose();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     Composer _composer;

@@ -10,6 +10,7 @@
 
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
@@ -92,7 +93,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
  private:
     SpellId _selectedSpell = SPELL_NONE;
     ListPanel _page; // With an item for each of `_spells`.
-    std::vector<std::pair<SpellId, std::unique_ptr<Button>>> _spells; // Of the open page, on `_page`.
+    std::vector<std::pair<SpellId, std::unique_ptr<ListItemButton>>> _spells; // Of the open page, on `_page`.
     Shortcut _nextPage{&_page};
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;

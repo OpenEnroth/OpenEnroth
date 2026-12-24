@@ -26,16 +26,21 @@ class ScrollBar : public AbstractSlider {
      */
     void setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, int travel);
 
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &thumb() const {
+        return _thumb;
+    }
+
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseMoveEvent(const PlatformMouseEvent *event) override;
     virtual bool mouseReleaseEvent(const PlatformMouseEvent *event) override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
-    virtual void paintThumb() override;
+    virtual void paintThumb(Renderer *renderer) override;
 
  private:
     [[nodiscard]] Recti thumbRect() const;
 
+ private:
     std::shared_ptr<GraphicsImage> _thumb;
     Pointi _thumbOffset;
     int _thumbTravel = 0;

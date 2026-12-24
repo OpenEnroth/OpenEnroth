@@ -49,7 +49,7 @@ class GUIWindow_Rest : public GameScreenOverlay {
      * @param button                    Button of the wait, shown pressed if the wait starts.
      * @param duration                  How long the party waits.
      */
-    void startWait(Button &button, Duration duration);
+    void startWait(Button *button, Duration duration);
 
     /**
      * Passes a frame of the rest in progress. Closes the screen once a heal is done, or once nobody is alive.

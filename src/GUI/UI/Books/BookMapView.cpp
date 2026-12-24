@@ -224,8 +224,8 @@ std::string BookMapView::hintAt(Pointi point) const {
     return result;
 }
 
-void BookMapView::paint() {
+void BookMapView::paint(Renderer *renderer) {
     Recti rect = this->rect();
     DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
-    render->ResetUIClipRect();
+    renderer->ResetUIClipRect();
 }

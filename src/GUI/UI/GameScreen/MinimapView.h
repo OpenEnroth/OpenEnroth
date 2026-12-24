@@ -18,5 +18,5 @@ class MinimapView : public Widget {
      */
     [[nodiscard]] std::string hintAt(Pointi point) const;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };

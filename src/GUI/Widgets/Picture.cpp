@@ -18,10 +18,10 @@ Picture::~Picture() = default;
 void Picture::setImage(std::shared_ptr<GraphicsImage> image) {
     _image = std::move(image);
     Sizei size = _image ? _image->size() : Sizei();
-    box().setFixedSize(size);
+    box()->setContentSizes(size, size);
 }
 
-void Picture::paint() {
+void Picture::paint(Renderer *renderer) {
     if (_image)
-        render->DrawQuad2D(_image, rect().topLeft(), _tint);
+        renderer->DrawQuad2D(_image, rect().topLeft(), _tint);
 }

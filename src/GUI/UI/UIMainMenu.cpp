@@ -132,7 +132,7 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
     _swordRect = opaqueBounds(sword);
     _sword = GraphicsImage::Create(cropImage(sword, _swordRect));
 
-    _swordPanel.setSize(_swordRect.size());
+    _swordPanel.setFixedSize(_swordRect.size());
 
     struct ButtonSpec {
         Button *button;
@@ -147,20 +147,20 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
                                    ButtonSpec{&_exit, "MainMenu_ExitGame", "title_exit", {495, 337}, INPUT_ACTION_EXIT_GAME}}) {
         std::shared_ptr<GraphicsImage> image = assets->getIcon(spec.image);
         spec.button->setId(std::string(spec.id));
-        spec.button->setAction(spec.action);
+        spec.button->setActions({spec.action});
         spec.button->setHoverImage(image);
         spec.button->setPressedImage(image);
         _swordPanel.addChild(spec.button, spec.position - _swordRect.topLeft());
     }
 
-    page().addChild(&_swordPanel, 1, 1);
-    page().grid().setColumn(2, {.stretch = 1});
-    page().grid().setRow(2, {.stretch = 1});
-    gui().aboutToLayOut().connect(this, [this] {
-        const UiTransform &transform = gui().uiTransform();
+    page()->addChild(&_swordPanel, 1, 1);
+    page()->grid()->setColumn(2, {.stretch = 1});
+    page()->grid()->setRow(2, {.stretch = 1});
+    gui()->aboutToLayOut().connect(this, [this] {
+        const UiTransform &transform = gui()->uiTransform();
         Pointi position = panelOverPainting(transform, placePainting(transform, _painting->size()), _swordRect);
-        page().grid().setColumn(0, {.minSize = position.x, .maxSize = position.x});
-        page().grid().setRow(0, {.minSize = position.y, .maxSize = position.y});
+        page()->grid()->setColumn(0, {.minSize = position.x, .maxSize = position.x});
+        page()->grid()->setRow(0, {.minSize = position.y, .maxSize = position.y});
     });
 
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
@@ -169,13 +169,13 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
-void GUIWindow_MainMenu::paint() {
+void GUIWindow_MainMenu::paint(Renderer *renderer) {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
-    PaintingPlacement placement = placePainting(gui().uiTransform(), _painting->size());
-    if (placement.factor == 1.0f && gui().uiTransform().scale == 1.0f) {
-        render->DrawPainting(_title, placement.rect);
+    PaintingPlacement placement = placePainting(gui()->uiTransform(), _painting->size());
+    if (placement.factor == 1.0f && gui()->uiTransform().scale == 1.0f) {
+        renderer->DrawPainting(_title, placement.rect);
     } else {
-        render->DrawPainting(_painting, placement.rect);
-        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
+        renderer->DrawPainting(_painting, placement.rect);
+        renderer->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
     }
 }

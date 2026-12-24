@@ -12,5 +12,5 @@ class LoadingBar : public Widget {
      */
     explicit LoadingBar(int length);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };

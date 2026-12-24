@@ -138,17 +138,17 @@ CharacterSlot::CharacterSlot(int index) :
         INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2, INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4
     };
 
-    setSize({96, 85});
+    setFixedSize({96, 85});
     _portrait.setId(fmt::format("Game_Character{}", index + 1));
-    _portrait.setAction(actions[index]);
-    _portrait.setSize({63, 81});
+    _portrait.setActions({actions[index]});
+    _portrait.setFixedSize({63, 81});
     _portrait.setHintFunction([index] { return characterStatusText(index); });
     addChild(&_portrait, {6, 3});
     addChild(&_health, {0, 22});
     addChild(&_mana, {79, 22});
 }
 
-void CharacterSlot::paintBackground() {
+void CharacterSlot::paintBackground(Renderer *renderer) {
     Pointi origin = rect().topLeft();
     drawCharacterSlot(_index, origin);
     if (!pMovie_Track)

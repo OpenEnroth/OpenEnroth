@@ -28,7 +28,7 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
     _page.setFont(assets->pFontBookOnlyShadow.get());
     _page.setFixedWidth(360);
     _page.setColor(ui_book_journal_text_color, ui_book_journal_text_shadow);
-    view().addChild(&_page, {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - 360) / 2, 62});
+    view()->addChild(&_page, {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - 360) / 2, 62});
 
     Recti journal_window(48, 70, 360, 264);
     journal_window.h = (assets->pFontBookOnlyShadow->GetHeight() - 3) * 264 / assets->pFontBookOnlyShadow->GetHeight() - 3;

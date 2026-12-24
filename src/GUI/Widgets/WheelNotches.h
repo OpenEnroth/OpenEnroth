@@ -10,13 +10,18 @@ class WheelNotches {
  public:
     /**
      * @param event                     Turn of the wheel.
-     * @return                          Number of notches that the turn completes, positive away from the player.
+     * @param away                      Called for each notch that the turn completes away from the player.
+     * @param toward                    Called for each one towards the player.
      */
-    [[nodiscard]] int turn(const PlatformWheelEvent *event) {
+    template<class Away, class Toward>
+    void turn(const PlatformWheelEvent *event, Away &&away, Toward &&toward) {
         _angle += event->angleDelta.y;
-        int result = _angle / WHEEL_NOTCH;
-        _angle -= result * WHEEL_NOTCH;
-        return result;
+        int notches = _angle / WHEEL_NOTCH;
+        _angle -= notches * WHEEL_NOTCH;
+        for (; notches > 0; notches--)
+            away();
+        for (; notches < 0; notches++)
+            toward();
     }
 
  private:

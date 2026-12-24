@@ -16,7 +16,7 @@ MinimapIcons::MinimapIcons() {
 }
 
 //----- (00441498) --------------------------------------------------------
-void MinimapIcons::paint() {
+void MinimapIcons::paint(Renderer *renderer) {
     if (pMovie_Track)
         return;
     Pointi origin = rect().topLeft();
@@ -33,8 +33,8 @@ void MinimapIcons::paint() {
         current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
         current_screen_type == SCREEN_QUICK_REFERENCE) {
         if (pParty->TorchlightActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), origin);
+            renderer->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), origin);
         if (pParty->wizardEyeActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), origin + Pointi(138, 0));
+            renderer->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), origin + Pointi(138, 0));
     }
 }

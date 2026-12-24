@@ -116,12 +116,12 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
         marker->setId(fmt::format("TownPortalBook_Marker{}", i));
         marker->clicked().connect(this, [this, i] { portalTo(i); });
         marker->setHintFunction([this, i] { return townHint(i); });
-        marker->setSize(townPortalButtonsPos[i].size());
+        marker->setFixedSize(townPortalButtonsPos[i].size());
         if (i >= TOWN_PORTAL_DESTINATION_COUNT)
             marker->setImage(ui_townportal_cheat_destination_icon); // The book's art has the other towns painted in.
         if (engine->config->debug.TownPortal.value() || pParty->_questBits[townPortalList[i].qBit])
             marker->setHoverImage(ui_book_townportal_icons[i]);
-        view().addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
+        view()->addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
     }
 
     setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), colorTable.White, Recti(0, 22, LEGACY_VIEWPORT.w, 0));

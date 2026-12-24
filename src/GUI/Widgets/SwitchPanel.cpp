@@ -8,7 +8,7 @@ SwitchPanel::~SwitchPanel() {
     detach();
 }
 
-void SwitchPanel::addPage(Widget *page) {
-    appendChild(page);
-    _switch.addChild(&page->layoutBox());
+void SwitchPanel::addChild(Widget *child) {
+    appendChild(child);
+    _switch.addChild(child->layoutBox());
 }

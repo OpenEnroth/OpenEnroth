@@ -10,7 +10,7 @@
 
 GameViewport::GameViewport() {
     setId("Game_Viewport");
-    box().setMinSize(VIEW_OPENING_SIZE);
+    setMinSize(VIEW_OPENING_SIZE);
 }
 
 Recti GameViewport::hitRect() const {
@@ -23,8 +23,8 @@ void GameViewport::placed() {
     pViewport = Recti(rect.x, rect.y, rect.w + 1, rect.h + 1); // Vanilla's viewport is one unit larger than the opening.
 }
 
-void GameViewport::paint() {
-    Button::paint();
+void GameViewport::paint(Renderer *renderer) {
+    Button::paint(renderer);
     if (current_screen_type == SCREEN_GAME && uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
         pWeather->Draw();
 }

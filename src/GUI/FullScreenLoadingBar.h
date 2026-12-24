@@ -20,7 +20,7 @@ class FullScreenLoadingBar : public Widget {
     FullScreenLoadingBar(const FullScreenPicture *picture, std::shared_ptr<GraphicsImage> image, float progress);
     virtual ~FullScreenLoadingBar() override;
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     const FullScreenPicture *_picture = nullptr;

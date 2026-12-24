@@ -34,11 +34,11 @@ static void drawHireling(int slot, Pointi position) {
 
 HirelingButton::HirelingButton(int slot) : _slot(slot) {
     setId(fmt::format("Game_Hireling{}", slot + 1));
-    setAction(slot == 0 ? INPUT_ACTION_SELECT_NPC_1 : INPUT_ACTION_SELECT_NPC_2);
-    setSize({64, 74});
+    setActions({slot == 0 ? INPUT_ACTION_SELECT_NPC_1 : INPUT_ACTION_SELECT_NPC_2});
+    setFixedSize({64, 74});
 }
 
-void HirelingButton::paint() {
+void HirelingButton::paint(Renderer *renderer) {
     drawHireling(_slot, rect().topLeft() + Pointi(-2, 3)); // The portraits sit a little off their buttons.
-    Button::paint();
+    Button::paint(renderer);
 }

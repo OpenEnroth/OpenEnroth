@@ -16,6 +16,4 @@ class HintArea : public Widget {
      * @param hintFunction              Makes the text.
      */
     HintArea(Sizei size, std::function<std::string()> hintFunction);
-
-    void setSize(Sizei size);
 };

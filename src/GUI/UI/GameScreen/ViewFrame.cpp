@@ -66,13 +66,13 @@ void ViewFrame::fit(ViewFrameStyle style, Sizei panelSize, Sizei viewSize) {
         _edges = edges;
         recompose();
     }
-    box().setFixedSize(Sizei(size.w, std::min(size.h, viewSize.h)));
+    setFixedSize(Sizei(size.w, std::min(size.h, viewSize.h)));
 }
 
-void ViewFrame::paint() {
+void ViewFrame::paint(Renderer *renderer) {
     if (_style == VIEW_FRAME_STONE) {
         drawPopupBorder(rect(), _edges);
     } else if (_style == VIEW_FRAME_CHAIN) {
-        ComposedPicture::paint();
+        ComposedPicture::paint(renderer);
     }
 }

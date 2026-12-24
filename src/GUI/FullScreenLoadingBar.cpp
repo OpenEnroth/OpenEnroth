@@ -20,10 +20,10 @@ FullScreenLoadingBar::FullScreenLoadingBar(const FullScreenPicture *picture, std
 
 FullScreenLoadingBar::~FullScreenLoadingBar() = default;
 
-void FullScreenLoadingBar::paint() {
+void FullScreenLoadingBar::paint(Renderer *renderer) {
     int width = std::min(_image->width(), static_cast<int>(std::lround(SLOT.w * _progress)));
     if (width == 0)
         return;
     Recti source(0, 0, width, SLOT.h); // Vanilla clips the image to the slot too.
-    render->DrawPainting(_image, paintingPixels(_picture->placement(), Recti(SLOT.topLeft(), source.size())), source);
+    renderer->DrawPainting(_image, paintingPixels(_picture->placement(), Recti(SLOT.topLeft(), source.size())), source);
 }

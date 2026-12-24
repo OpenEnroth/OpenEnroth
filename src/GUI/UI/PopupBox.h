@@ -34,7 +34,7 @@ class PopupBox : public CanvasPanel {
      * @param text                      Text, with vanilla's cell and color codes.
      * @return                          The label.
      */
-    Label &addText(GUIFont *font, Pointi position, int width, Color color, std::string text);
+    Label *addText(GUIFont *font, Pointi position, int width, Color color, std::string text);
 
     /**
      * Adds a label that wraps its text at `width` and centers each line in it. Letters next to a color tag keep their
@@ -47,14 +47,14 @@ class PopupBox : public CanvasPanel {
      * @param text                      Text, with vanilla's color codes.
      * @return                          The label.
      */
-    Label &addTitle(GUIFont *font, Pointi position, int width, Color color, std::string text);
+    Label *addTitle(GUIFont *font, Pointi position, int width, Color color, std::string text);
 
     /**
      * @param image                     Picture to add.
      * @param position                  Its top left corner in the box.
      * @return                          The picture.
      */
-    Picture &addPicture(std::shared_ptr<GraphicsImage> image, Pointi position);
+    Picture *addPicture(std::shared_ptr<GraphicsImage> image, Pointi position);
 
     /**
      * @param widget                    Widget the box takes and paints over its parchment.
@@ -62,9 +62,9 @@ class PopupBox : public CanvasPanel {
      * @return                          The widget.
      */
     template<class T>
-    T &addWidget(std::unique_ptr<T> widget, Pointi position) {
-        T &result = *widget;
-        addChild(widget.get(), position);
+    T *addWidget(std::unique_ptr<T> widget, Pointi position) {
+        T *result = widget.get();
+        addChild(result, position);
         _owned.push_back(std::move(widget));
         return result;
     }
@@ -93,10 +93,10 @@ class PopupBox : public CanvasPanel {
      */
     void showAt(Recti area);
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  protected:
-    virtual void paintBackground() override;
+    virtual void paintBackground(Renderer *renderer) override;
 
  private:
     std::vector<std::unique_ptr<Widget>> _owned;

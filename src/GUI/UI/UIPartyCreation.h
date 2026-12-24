@@ -17,6 +17,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/ListItemButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 
@@ -123,6 +124,14 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
     void editName(int characterIndex);
 
  private:
+    /**
+     * The stats of the characters side by side. Left and right select another character with the sound of a click on it.
+     */
+    class StatList : public ListPanel {
+     protected:
+        virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
+    };
+
     struct Column {
         Picture portrait;
         Picture classIcon;
@@ -140,7 +149,7 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
         Button voiceRight;
         std::array<Button, 4> skillButtons;
         Button select;
-        std::array<Button, 7> stats;
+        std::array<ListItemButton, 7> stats;
     };
 
     bool _accepted = false;
@@ -160,7 +169,7 @@ class GUIWindow_PartyCreation : public GUIWindow, public PopupHost {
     CanvasPanel _screen;
     Picture _top;
     Label _title;
-    ListPanel _stats; // Seven of each character.
+    StatList _stats; // Seven of each character.
     std::array<Column, 4> _columns;
     Picture _frame;
     Picture _arrowLeft;

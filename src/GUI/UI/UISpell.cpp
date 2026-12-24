@@ -146,5 +146,5 @@ TargetedSpellUI_Telekinesis::TargetedSpellUI_Telekinesis(CastSpellInfo *spellInf
 void TargetedSpellUI::targetView(void (*pickTarget)()) {
     _view.setId("CastSpell_View");
     _view.clicked().connect(this, pickTarget);
-    world().addChild(&_view, 0, 0);
+    world()->addChild(&_view, 0, 0);
 }

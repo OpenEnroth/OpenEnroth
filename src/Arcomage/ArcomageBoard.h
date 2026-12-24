@@ -11,7 +11,7 @@
  */
 class ArcomageBoard : public Widget {
  public:
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;

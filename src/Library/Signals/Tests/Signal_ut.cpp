@@ -19,6 +19,21 @@ class SignalTestEmitter : public SignalEndpoint {
     Signal<int> _valueChanged{this};
 };
 
+class SignalTestReceiver : public SignalEndpoint {
+ public:
+    void add(int value) {
+        calls.push_back(value);
+    }
+
+    void clear() {
+        calls.clear();
+    }
+
+    std::vector<int> calls;
+};
+
+class SignalTestDerivedReceiver : public SignalTestReceiver {};
+
 UNIT_TEST(Signal, CallsInConnectionOrder) {
     // Every connected function should be called with the emitted value, in the order they were connected.
     SignalTestEmitter emitter;
@@ -129,4 +144,32 @@ UNIT_TEST(Signal, SlotWithoutArguments) {
     emitter.setValue(4);
     emitter.setValue(5);
     EXPECT_EQ(calls, 2);
+}
+
+UNIT_TEST(Signal, MemberFunction) {
+    // A signal should call a member function of the receiver or of its base class, with its arguments or with none.
+    SignalTestEmitter emitter;
+    SignalTestDerivedReceiver receiver;
+    emitter.valueChanged().connect(&receiver, &SignalTestDerivedReceiver::add);
+    emitter.setValue(4);
+    emitter.setValue(5);
+    EXPECT_EQ(receiver.calls, std::vector<int>({4, 5}));
+
+    emitter.valueChanged().connect(&receiver, &SignalTestDerivedReceiver::clear);
+    emitter.setValue(6);
+    EXPECT_EQ(receiver.calls, std::vector<int>());
+}
+
+UNIT_TEST(Signal, Disconnect) {
+    // Disconnecting a receiver should end all of its connections and leave those of others.
+    SignalTestEmitter emitter;
+    SignalTestReceiver receiver, other;
+    emitter.valueChanged().connect(&receiver, &SignalTestReceiver::add);
+    emitter.valueChanged().connect(&other, &SignalTestReceiver::add);
+    emitter.valueChanged().connect(&receiver, &SignalTestReceiver::add);
+    emitter.setValue(4);
+    emitter.valueChanged().disconnect(&receiver);
+    emitter.setValue(5);
+    EXPECT_EQ(receiver.calls, std::vector<int>({4, 4}));
+    EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
 }

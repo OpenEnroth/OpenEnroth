@@ -44,7 +44,7 @@ UNIT_TEST(Gui, KeyPress) {
     Gui gui;
     KeyRecorder<CanvasPanel> outer, inner;
     KeyRecorder<Widget> child;
-    gui.root().addPage(&outer);
+    gui.root()->addChild(&outer);
     outer.addChild(&inner, {0, 0});
     inner.addChild(&child, {0, 0});
 
@@ -67,7 +67,7 @@ UNIT_TEST(Gui, ShortcutAfterFocus) {
     CanvasPanel screen;
     KeyRecorder<CanvasPanel> panel;
     KeyRecorder<Widget> child;
-    gui.root().addPage(&screen);
+    gui.root()->addChild(&screen);
     screen.addChild(&panel, {0, 0});
     panel.addChild(&child, {0, 0});
     int activations = 0;
@@ -91,12 +91,13 @@ UNIT_TEST(Gui, ShortcutAfterFocus) {
 
 UNIT_TEST(Gui, ShortcutsOfPages) {
     // A shortcut should act while its widget is live, so not under a modal page and not on a hidden or a disabled one.
-    // Of two for the same key the first one should act, unless it yields to the other.
+    // Of two for the same key the first one should act.
     Gui gui;
     CanvasPanel game, book, menu;
-    gui.root().addPage(&game);
-    gui.root().addPage(&book);
-    gui.root().addModalPage(&menu);
+    gui.root()->addChild(&game);
+    gui.root()->addChild(&book);
+    gui.root()->addChild(&menu);
+    gui.root()->setModal(&menu, true);
     menu.setVisible(false);
     std::string activated;
     Shortcut quests(&game), gameRest(&game), bookRest(&book), menuSave(&menu);
@@ -113,14 +114,10 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
 
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), "q");
     EXPECT_EQ(press(INPUT_ACTION_REST), "g");
-    gameRest.setActions({INPUT_ACTION_EXIT_GAME}); // The same key as for the quests by default.
+    game.setEnabled(false);
     EXPECT_EQ(press(INPUT_ACTION_REST), "b");
-    gameRest.setActions({INPUT_ACTION_REST});
-    gameRest.yieldTo({INPUT_ACTION_REST});
-    EXPECT_EQ(press(INPUT_ACTION_REST), "b");
-    book.setEnabled(false);
-    EXPECT_EQ(press(INPUT_ACTION_REST), "");
-    book.setEnabled(true);
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), "");
+    game.setEnabled(true);
     EXPECT_EQ(press(INPUT_ACTION_QUICK_SAVE), "");
     menu.setVisible(true);
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), "");
@@ -132,14 +129,14 @@ UNIT_TEST(Gui, KeyRelease) {
     // A release should be taken when its press was, and so should the presses that the system repeats in between, which
     // shouldn't activate anything.
     Gui gui;
-    Shortcut shortcut(&gui.root());
+    Shortcut shortcut(gui.root());
     shortcut.setActions({INPUT_ACTION_REST});
-    shortcut.setAutoRepeat(true);
+    shortcut.setRepeat(true);
     int activations = 0;
     shortcut.activated().connect(&gui, [&] { activations++; });
 
     for (bool taken : {true, false}) {
-        gui.root().setEnabled(taken);
+        gui.root()->setEnabled(taken);
         PlatformKey key = keyboardActionMapping->keyFor(INPUT_ACTION_REST);
         EXPECT_EQ(sendKey(&gui, EVENT_KEY_PRESS, key), taken);
         EXPECT_EQ(sendKey(&gui, EVENT_KEY_PRESS, key, true), taken);
@@ -154,8 +151,9 @@ UNIT_TEST(Gui, FocusHistory) {
     // that widget closes, or when the widget is shown or enabled again.
     Gui gui;
     CanvasPanel house, menu;
-    gui.root().addPage(&house);
-    gui.root().addModalPage(&menu);
+    gui.root()->addChild(&house);
+    gui.root()->addChild(&menu);
+    gui.root()->setModal(&menu, true);
     menu.setVisible(false);
     Widget exit, topic, menuButton;
     house.addChild(&exit, {0, 0});
@@ -185,7 +183,7 @@ UNIT_TEST(Gui, FocusLifetime) {
     // The focus should leave a widget that is destroyed, and one whose panel leaves the tree or is destroyed.
     Gui gui;
     CanvasPanel panel;
-    gui.root().addPage(&panel);
+    gui.root()->addChild(&panel);
     Widget last;
     panel.addChild(&last, {0, 0});
     last.setFocus();
@@ -208,9 +206,9 @@ UNIT_TEST(Gui, FocusLifetime) {
     }
     EXPECT_EQ(gui.focusWidget(), &last);
 
-    gui.root().removeChild(&panel);
+    gui.root()->removeChild(&panel);
     EXPECT_EQ(gui.focusWidget(), nullptr);
-    gui.root().addPage(&panel);
+    gui.root()->addChild(&panel);
     EXPECT_EQ(gui.focusWidget(), nullptr);
 }
 
@@ -219,19 +217,16 @@ UNIT_TEST(Gui, Hover) {
     // when a layout brings another widget under a mouse that stands still.
     Gui gui;
     CanvasPanel panel;
-    panel.setSize({200, 50});
-    gui.root().addPage(&panel);
+    panel.setFixedSize({200, 50});
+    gui.root()->addChild(&panel);
     Button first, second;
     for (Button *button : {&first, &second})
-        button->setSize({20, 20});
+        button->setFixedSize({20, 20});
     panel.addChild(&first, {0, 0});
     panel.addChild(&second, {40, 0});
     gui.layoutIfDirty({.size = {640, 480}});
     std::vector<Widget *> hovered;
-    gui.hoverChanged().connect(&gui, [&](Widget *old, Widget *current) {
-        EXPECT_EQ(old, hovered.empty() ? nullptr : hovered.back());
-        hovered.push_back(current);
-    });
+    gui.hoverChanged().connect(&gui, [&] { hovered.push_back(gui.hoverWidget()); });
 
     for (int x : {0, 0, 40, 20, 0, 0})
         sendMouse(&gui, EVENT_MOUSE_MOVE, BUTTON_NONE, {x + 10, 10});
@@ -249,9 +244,9 @@ UNIT_TEST(Gui, Release) {
     auto screen = std::make_unique<CanvasPanel>();
     Button close;
     screen->setBackgroundTransparentForMouseEvents(true);
-    close.setSize({20, 20});
+    close.setFixedSize({20, 20});
     close.clicked().connect(&gui, [&] { gui.post([&] { screen.reset(); }); });
-    gui.root().addPage(screen.get());
+    gui.root()->addChild(screen.get());
     screen->addChild(&close, {0, 0});
     gui.layoutIfDirty({.size = {640, 480}});
 
@@ -268,7 +263,7 @@ UNIT_TEST(Gui, Post) {
     // it posts. A call posted outside a handler should wait for the timers. An event loop inside a handler should run its
     // own handlers' calls and leave the ones of the handler that runs it.
     Gui gui;
-    Shortcut outer(&gui.root()), inner(&gui.root());
+    Shortcut outer(gui.root()), inner(gui.root());
     std::string calls;
     outer.setActions({INPUT_ACTION_OPEN_QUESTS});
     inner.setActions({INPUT_ACTION_OPEN_MAP});
@@ -299,16 +294,17 @@ UNIT_TEST(Gui, MouseOfPages) {
     Gui gui;
     CanvasPanel game, conversation, menu;
     Button world, topic, resume;
-    gui.root().addPage(&game);
-    gui.root().addPage(&conversation);
-    gui.root().addModalPage(&menu);
+    gui.root()->addChild(&game);
+    gui.root()->addChild(&conversation);
+    gui.root()->addChild(&menu);
+    gui.root()->setModal(&menu, true);
     menu.setVisible(false);
     for (auto [page, button, x] : {std::tuple(&game, &world, 0), std::tuple(&conversation, &topic, 20), std::tuple(&menu, &resume, 40)}) {
         page->setBackgroundTransparentForMouseEvents(true);
-        button->setSize({20 + x, 20});
+        button->setFixedSize({20 + x, 20});
         page->addChild(button, {x, 0});
     }
-    world.setSize({60, 20});
+    world.setFixedSize({60, 20});
     auto taking = [&] {
         // The widgets that take the mouse at three points, the first one only over the world's button.
         gui.layoutIfDirty({.size = {640, 480}});
@@ -334,7 +330,7 @@ UNIT_TEST(Gui, LayoutIfDirty) {
     Button button;
     int layouts = 0;
     gui.aboutToLayOut().connect(&gui, [&] { layouts++; });
-    gui.root().addPage(&base);
+    gui.root()->addChild(&base);
     base.addChild(&button, {0, 0});
     auto layoutsFor = [&](UiTransform transform) {
         for (int i = 0; i < 2; i++)
@@ -344,8 +340,8 @@ UNIT_TEST(Gui, LayoutIfDirty) {
 
     EXPECT_EQ(layoutsFor({.size = {640, 480}}), 1);
     for (std::function<void()> change : std::initializer_list<std::function<void()>>{
-             [&] { over = std::make_unique<CanvasPanel>(); gui.root().addPage(over.get()); }, [&] { over->setVisible(false); },
-             [&] { over->setVisible(true); }, [&] { over.reset(); }, [&] { button.setSize({20, 20}); }}) {
+             [&] { over = std::make_unique<CanvasPanel>(); gui.root()->addChild(over.get()); }, [&] { over->setVisible(false); },
+             [&] { over->setVisible(true); }, [&] { over.reset(); }, [&] { button.setFixedSize({20, 20}); }}) {
         change();
         EXPECT_EQ(layoutsFor({.size = {640, 480}}), 1);
     }
@@ -359,10 +355,10 @@ UNIT_TEST(Gui, PlacedWidgets) {
     CanvasPanel screen;
     Button button;
     int clicks = 0;
-    button.setSize({20, 20});
-    button.setAction(INPUT_ACTION_REST);
+    button.setFixedSize({20, 20});
+    button.setActions({INPUT_ACTION_REST});
     button.clicked().connect(&gui, [&] { clicks++; });
-    gui.root().addPage(&screen);
+    gui.root()->addChild(&screen);
     auto clicksOf = [&](const std::function<void()> &input) {
         input();
         return std::exchange(clicks, 0);
@@ -398,7 +394,7 @@ UNIT_TEST(Gui, CloseWindow) {
      public:
         explicit Menu(std::function<void()> destroyed) : GUIWindow(WINDOW_GAME_MENU, {0, 0}, {0, 0}), widget(std::move(destroyed)) {
             showAsRootPage();
-            page().addChild(&widget, 0, 0);
+            page()->addChild(&widget, 0, 0);
             widget.setFocus();
         }
 
@@ -407,10 +403,10 @@ UNIT_TEST(Gui, CloseWindow) {
     const Widget *focus = nullptr;
     CanvasPanel house;
     Button topic;
-    gui().root().addPage(&house);
+    gui()->root()->addChild(&house);
     house.addChild(&topic, {0, 0});
     topic.setFocus();
-    WindowPtr<Menu> menu = std::make_unique<Menu>([&] { focus = gui().focusWidget(); });
+    WindowPtr<Menu> menu = std::make_unique<Menu>([&] { focus = gui()->focusWidget(); });
     menu.reset();
 
     EXPECT_EQ(focus, &topic);
@@ -421,10 +417,10 @@ UNIT_TEST(MouseBlock, Counts) {
     Gui gui;
     CanvasPanel band;
     Button portrait;
-    band.setSize({100, 100});
-    portrait.setSize({20, 20});
-    portrait.setAction(INPUT_ACTION_SELECT_CHAR_1);
-    gui.root().addPage(&band);
+    band.setFixedSize({100, 100});
+    portrait.setFixedSize({20, 20});
+    portrait.setActions({INPUT_ACTION_SELECT_CHAR_1});
+    gui.root()->addChild(&band);
     band.addChild(&portrait, {0, 0});
     gui.layoutIfDirty({.size = {640, 480}});
     int clicks = 0;
@@ -442,11 +438,10 @@ UNIT_TEST(MouseBlock, Counts) {
 }
 
 UNIT_TEST(Shortcut, ButtonActions) {
-    // A button's shortcut should match the keys of each of the button's actions, press the button, and go away with the
-    // actions.
+    // A button's shortcut should match the keys of each of the button's actions and press the button.
     Gui gui;
     Button button;
-    gui.root().addPage(&button);
+    gui.root()->addChild(&button);
     button.setActions({INPUT_ACTION_OPEN_QUESTS, INPUT_ACTION_OPEN_MAP});
     ASSERT_EQ(button.shortcuts().size(), 1);
     Shortcut *shortcut = button.shortcuts()[0];
@@ -457,6 +452,6 @@ UNIT_TEST(Shortcut, ButtonActions) {
     EXPECT_FALSE(button.isShowingPressed());
     shortcut->activate();
     EXPECT_TRUE(button.isShowingPressed());
-    button.setAction(INPUT_ACTION_INVALID);
-    EXPECT_TRUE(button.shortcuts().empty());
+    button.setActions({INPUT_ACTION_INVALID});
+    EXPECT_FALSE(shortcut->matches(keyboardActionMapping->keyFor(INPUT_ACTION_OPEN_QUESTS)));
 }

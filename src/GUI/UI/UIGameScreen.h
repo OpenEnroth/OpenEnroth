@@ -32,6 +32,7 @@
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/StackPanel.h"
 #include "GUI/Widgets/SwitchPanel.h"
+#include "GUI/Widgets/WheelNotches.h"
 
 class GameScreenOverlay;
 class GraphicsImage;
@@ -76,7 +77,8 @@ class GameScreen : public GUIWindow, public PopupHost {
     void setShown(bool shown);
 
     virtual void updateWidgets() override;
-    virtual void paint() override;
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+    virtual void paint(Renderer *renderer) override;
 
     /**
      * Opens the Esc menu.
@@ -115,31 +117,31 @@ class GameScreen : public GUIWindow, public PopupHost {
     /**
      * @return                          The 3D view, its icons, and the pages of the windows over them.
      */
-    [[nodiscard]] StackPanel &viewSlot() {
-        return _viewSlot;
+    [[nodiscard]] StackPanel *viewSlot() {
+        return &_viewSlot;
     }
 
     /**
      * @return                          Button on the strips above and to the left of `viewSlot()`, for a window that
      *                                  takes the clicks there. It does nothing by itself.
      */
-    [[nodiscard]] Button &viewBorder() {
-        return _viewBorder;
+    [[nodiscard]] Button *viewBorder() {
+        return &_viewBorder;
     }
 
     /**
      * @return                          The right column, the default one or a window's.
      */
-    [[nodiscard]] SwitchPanel &columnSlot() {
-        return _columnSlot;
+    [[nodiscard]] SwitchPanel *columnSlot() {
+        return &_columnSlot;
     }
 
     /**
      * @return                          The panel with food, gold, the bookshelf and the four buttons, and the windows'
      *                                  buttons over it.
      */
-    [[nodiscard]] StackPanel &lowerSlot() {
-        return _lowerSlot;
+    [[nodiscard]] StackPanel *lowerSlot() {
+        return &_lowerSlot;
     }
 
     /**
@@ -194,20 +196,20 @@ class GameScreen : public GUIWindow, public PopupHost {
      */
     [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
-    [[nodiscard]] Button &restButton() {
-        return _rest;
+    [[nodiscard]] Button *restButton() {
+        return &_rest;
     }
 
-    [[nodiscard]] Button &quickReferenceButton() {
-        return _quickReference;
+    [[nodiscard]] Button *quickReferenceButton() {
+        return &_quickReference;
     }
 
-    [[nodiscard]] Button &gameSettingsButton() {
-        return _gameSettings;
+    [[nodiscard]] Button *gameSettingsButton() {
+        return &_gameSettings;
     }
 
-    [[nodiscard]] Button &npcLeftButton() {
-        return _npcLeft;
+    [[nodiscard]] Button *npcLeftButton() {
+        return &_npcLeft;
     }
 
  private:
@@ -285,6 +287,7 @@ class GameScreen : public GUIWindow, public PopupHost {
     GridPanel _column; // The default column, of the panels below.
     ComposedPicture _columnArt;
 
+    WheelNotches _wheelNotches;
     HudPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
     MinimapView _minimapView;
     MinimapCompass _compass;
@@ -326,6 +329,8 @@ class GameScreen : public GUIWindow, public PopupHost {
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
     Shortcut _openMenu{&_viewport};
     Shortcut _openInventory{&_viewport};
+    Shortcut _zoomInKey{&_viewport};
+    Shortcut _zoomOutKey{&_viewport};
     Shortcut _nextCharacter{&_bandPanel}; // Makes the next character active, or the previous one while the key that cycles back is held.
 };
 
@@ -368,7 +373,7 @@ class GameScreenOverlay : public GUIWindow {
      * Paints what the 3D view shows around the panel of `view()`, for a window that has it, unless a window under it
      * did.
      */
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
     [[nodiscard]] OverlayPlace place() const {
         return _place;
@@ -438,7 +443,7 @@ class GameScreenOverlay : public GUIWindow {
      * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
      *                                  with the first call. The window gives it a background or a size, and children.
      */
-    CanvasPanel &view();
+    CanvasPanel *view();
 
     /**
      * @param style                     Border around the panel of `view()`, for art that vanilla framed with the 3D
@@ -468,8 +473,8 @@ class GameScreenOverlay : public GUIWindow {
      * @return                          Panel that fills the 3D view under the panel of `view()`, with a grid of one
      *                                  cell. Only its children take the mouse.
      */
-    [[nodiscard]] GridPanel &world() {
-        return _world;
+    [[nodiscard]] GridPanel *world() {
+        return &_world;
     }
 
     /**
@@ -477,7 +482,7 @@ class GameScreenOverlay : public GUIWindow {
      *                                  its size and with points of its art, which vanilla has at (468, 314). It goes
      *                                  on the screen with the first call, and only its children take the mouse.
      */
-    CanvasPanel &lower();
+    CanvasPanel *lower();
 
     /**
      * @return                          Panel at the top of the right column, 172 units wide and reaching down to the
@@ -485,26 +490,26 @@ class GameScreenOverlay : public GUIWindow {
      *                                  first call the window's column takes the place of the minimap and the panels
      *                                  under it. Only the panel's children take the mouse, as in the ones below.
      */
-    CanvasPanel &columnTop();
+    CanvasPanel *columnTop();
 
     /**
      * @return                          Panel of vanilla's 352 units of the column in `columnTop()`, moved down to stay
      *                                  centered in a taller column. What vanilla put under the column's header goes
      *                                  there, at vanilla's positions.
      */
-    CanvasPanel &columnBody();
+    CanvasPanel *columnBody();
 
     /**
      * @return                          Panel at the bottom of the right column, 172 by 128 units, with the food and
      *                                  gold counters.
      */
-    CanvasPanel &columnBottom();
+    CanvasPanel *columnBottom();
 
     /**
      * @return                          Panel like `columnTop()`, but under the column's frame, so that it shows through
      *                                  the frame's window, like the paperdoll.
      */
-    CanvasPanel &columnWindow();
+    CanvasPanel *columnWindow();
 
     /**
      * Shows the dark tablet of dialogues in the frame's window of the right column. The window and the tablet reach

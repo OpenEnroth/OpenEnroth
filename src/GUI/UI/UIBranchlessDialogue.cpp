@@ -57,13 +57,13 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     if (branchless_dialogue_str.empty())
         branchless_dialogue_str = current_npc_text;
     _panel.setText(branchless_dialogue_str);
-    world().addChild(&_panel, 0, 0);
-    _closeButton.clicked().connect(this, [this] { escape(); }); // Destroys this window.
+    world()->addChild(&_panel, 0, 0);
+    _closeButton.clicked().connect(this, &GUIWindow_BranchlessDialogue::escape); // Destroys this window.
     if (opcode == EVENT_PressAnyKey) {
-        gui().root().addPage(&_closeButton);
+        gui()->root()->addChild(&_closeButton);
     } else {
         _closeButton.setTransparentForMouseEvents(true);
-        world().addChild(&_closeButton, 0, 0);
+        world()->addChild(&_closeButton, 0, 0);
     }
     _closeButton.setFocus();
     setShowsStatusText(false);

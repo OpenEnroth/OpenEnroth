@@ -22,7 +22,7 @@ class MonsterHealthBar : public Widget {
         return _length;
     }
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 
  private:
     std::shared_ptr<GraphicsImage> _bar;

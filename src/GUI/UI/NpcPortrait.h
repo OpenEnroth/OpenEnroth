@@ -23,8 +23,8 @@ class NpcPortrait : public CanvasPanel {
      */
     void setPortrait(std::shared_ptr<GraphicsImage> portrait, bool framed = true);
 
-    [[nodiscard]] Button &button() {
-        return _button;
+    [[nodiscard]] Button *button() {
+        return &_button;
     }
 
  private:

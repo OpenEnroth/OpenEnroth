@@ -139,7 +139,7 @@ std::unordered_map<InputAction, PlatformKey> curr_key_map;
  */
 static void setUpMenuButton(Button *button, std::string_view id, InputAction action, std::string_view hint) {
     button->setId(std::string(id));
-    button->setAction(action);
+    button->setActions({action});
     button->setHint(std::string(hint));
 }
 
@@ -254,7 +254,7 @@ static void bindToggle(GUIWindow *window, Button *button, ConfigEntry<bool> &opt
 static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &option) {
     slider->setValue(option.value());
     option.changed().connect(window, [slider, &option] { slider->setValue(option.value()); });
-    slider->valueEdited().connect(window, [&option](int value) { option.setValue(value); });
+    slider->valueEdited().connect(window, [slider, &option] { option.setValue(slider->value()); });
 }
 
 /**
@@ -288,12 +288,12 @@ void GameMenuPage::leaveMenu(const std::function<void()> &action) {
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     game_ui_menu_options = assets->getIcon("options");
-    view().setBackground(game_ui_menu_options);
-    _buttons.setSize(game_ui_menu_options->size());
-    view().addChild(&_buttons, {0, 0});
+    view()->setBackground(game_ui_menu_options);
+    _buttons.setFixedSize(game_ui_menu_options->size());
+    view()->addChild(&_buttons, {0, 0});
 
     struct Spec {
-        Button *button;
+        ListItemButton *button;
         std::string_view id;
         Pointi position;
         InputAction action;
@@ -309,11 +309,11 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
         {&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}
     }};
     _buttons.setCount(specs.size());
-    _buttons.followMouse();
+    _buttons.setFollowMode(LIST_FOLLOWS_MOUSE);
     for (int i = 0; i < specs.size(); i++) {
         const Spec &spec = specs[i];
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
-        spec.button->setSize({214, 40});
+        spec.button->setFixedSize({214, 40});
         _buttons.addChild(spec.button, spec.position);
         _buttons.setItemButton(i, spec.button);
     }
@@ -322,7 +322,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });
     _controls.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
     _quit.clicked().connect(this, [this] { confirm(CONFIRM_QUIT, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT, &_quitRequested); });
-    _resume.clicked().connect(this, [this] { escape(); });
+    _resume.clicked().connect(this, &GUIWindow_GameMenu::escape);
 
     _buttons.setFocus();
 }
@@ -409,29 +409,28 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
     game_ui_options_controls[2] = assets->getIcon("resume1");
     game_ui_options_controls[3] = assets->getIcon("optkb_1");
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
-    view().setBackground(game_ui_options_controls[0]);
+    view()->setBackground(game_ui_options_controls[0]);
 
     setUpMenuButton(&_return, "KeyBinding_Return", INPUT_ACTION_INVALID, "");
-    _return.clicked().connect(this, [this] { escape(); });
-    _return.setSize({214, 40});
-    view().addChild(&_return, {233, 294});
+    _return.clicked().connect(this, &GUIWindow_GameKeyBindings::escape);
+    _return.setFixedSize({214, 40});
+    view()->addChild(&_return, {233, 294});
     setUpMenuButton(&_page2, "", INPUT_ACTION_INVALID, "");
-    _page2.setSize({108, 20});
-    view().addChild(&_page2, {119, 294});
+    _page2.setFixedSize({108, 20});
+    view()->addChild(&_page2, {119, 294});
     setUpMenuButton(&_page1, "", INPUT_ACTION_INVALID, "");
-    _page1.setSize({108, 20});
-    view().addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
+    _page1.setFixedSize({108, 20});
+    view()->addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
     setUpMenuButton(&_options, "KeyBinding_Options", INPUT_ACTION_INVALID, "");
-    _options.setSize({108, 20});
-    view().addChild(&_options, {11, 316});
+    _options.setFixedSize({108, 20});
+    view()->addChild(&_options, {11, 316});
     setUpMenuButton(&_default, "KeyBinding_Default", INPUT_ACTION_INVALID, "");
-    _default.setSize({108, 20});
-    view().addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
+    _default.setFixedSize({108, 20});
+    view()->addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
     _page1.setCheckedImage(game_ui_options_controls[3]);
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
-    view().setWheelActions([this] { showPage(0); }, [this] { showPage(1); });
     _options.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
     _default.clicked().connect(this, [] {
         curr_key_map = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
@@ -448,16 +447,16 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
         Pointi actionCell(11 + 223 * column, 134 + 21 * row);
         Pointi keyCell(115 + 223 * column, 134 + 21 * row);
         setUpMenuButton(&_keys[i], fmt::format("KeyBinding_Key{}", i), INPUT_ACTION_INVALID, "");
-        _keys[i].setSize({110, 19});
-        view().addChild(&_keys[i], keyCell);
+        _keys[i].setFixedSize({110, 19});
+        view()->addChild(&_keys[i], keyCell);
         _keys[i].clicked().connect(this, [this, i] { changeKey(i); });
 
         for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
             label->setFont(assets->pFontLucida.get());
             label->setFixedHeight(19);
         }
-        view().addChild(&_actionNames[i], actionCell + Pointi(4, 0));
-        view().addChild(&_keyNames[i], keyCell + Pointi(4, 0));
+        view()->addChild(&_actionNames[i], actionCell + Pointi(4, 0));
+        view()->addChild(&_keyNames[i], keyCell + Pointi(4, 0));
     }
 
     showPage(0);
@@ -465,6 +464,11 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
     key_map_conflicted.clear();
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
     updateWidgets();
+}
+
+bool GUIWindow_GameKeyBindings::wheelEvent(const PlatformWheelEvent *event) {
+    _wheelNotches.turn(event, [this] { showPage(0); }, [this] { showPage(1); });
+    return true;
 }
 
 GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
@@ -549,19 +553,19 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     game_ui_menu_options_video_gamma_positions[7] = assets->getIcon("convol80");
     game_ui_menu_options_video_gamma_positions[8] = assets->getIcon("convol90");
     game_ui_menu_options_video_gamma_positions[9] = assets->getIcon("convol00");
-    view().setBackground(game_ui_menu_options_video_background);
+    view()->setBackground(game_ui_menu_options_video_background);
 
     setUpMenuButton(&_return, "VideoOptions_Return", INPUT_ACTION_INVALID, "");
-    _return.clicked().connect(this, [this] { escape(); });
-    _return.setSize({214, 40});
-    view().addChild(&_return, {233, 294});
+    _return.clicked().connect(this, &GUIWindow_GameVideoOptions::escape);
+    _return.setFixedSize({214, 40});
+    view()->addChild(&_return, {233, 294});
 
-    _gamma.setTrackRect({21, 0, 170, 17});
+    _gamma.setTrack({21, 0, 170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
     _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
     bindSlider(this, &_gamma, engine->config->graphics.Gamma);
-    view().addChild(&_gamma, {13, 152});
+    view()->addChild(&_gamma, {13, 152});
     _gamma.valueEdited().connect(this, [this] {
         pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
         updateGammaPreview();
@@ -577,15 +581,15 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
                                  Toggle{&_coloredLights, "VideoOptions_ColoredLights", game_ui_menu_options_video_coloredlights, 294},
                                  Toggle{&_tinting, "VideoOptions_Tinting", game_ui_menu_options_video_tinting, 316}}) {
         setUpMenuButton(toggle.button, toggle.id, INPUT_ACTION_INVALID, "");
-        toggle.button->setSize({214, 18});
+        toggle.button->setFixedSize({214, 18});
         toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a unit inside.
-        view().addChild(toggle.button, {11, toggle.y});
+        view()->addChild(toggle.button, {11, toggle.y});
     }
     bindToggle(this, &_bloodSplats, engine->config->graphics.BloodSplats);
     bindToggle(this, &_coloredLights, engine->config->graphics.ColoredLights);
     bindToggle(this, &_tinting, engine->config->graphics.Tinting);
 
-    view().addChild(&_gammaPreview, {266, 161});
+    view()->addChild(&_gammaPreview, {266, 161});
 
     _gammaText.setFont(assets->pFontSmallnum.get());
     _gammaText.setWordWrap(true);
@@ -593,7 +597,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     _gammaText.setAlignment(LABEL_ALIGN_CENTER);
     _gammaText.setColor(ui_gamemenu_video_gamma_title_color);
     _gammaText.setText(localization->str(LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS));
-    view().addChild(&_gammaText, {14, 182});
+    view()->addChild(&_gammaText, {14, 182});
 
     updateGammaPreview();
     updateWidgets();
@@ -634,17 +638,17 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTION
     options_menu_skin.uTextureID_ShowDamage = assets->getIcon("option02");
     options_menu_skin.uTextureID_WalkSound = assets->getIcon("option01");
 
-    view().setBackground(game_ui_menu_options);
+    view()->setBackground(game_ui_menu_options);
     _background.setImage(options_menu_skin.uTextureID_Background);
-    view().addChild(&_background, {0, 124});
+    view()->addChild(&_background, {0, 124});
 
     std::array<int, 3> turnSpeeds = {128, 64, 0};
     std::array<int, 3> turnSpeedX = {14, 85, 156};
     for (int i = 0; i < 3; i++) {
         setUpMenuButton(&_turnSpeeds[i], "", INPUT_ACTION_INVALID, "");
-        _turnSpeeds[i].setSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
+        _turnSpeeds[i].setFixedSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
         _turnSpeeds[i].setCheckedImage(options_menu_skin.uTextureID_TurnSpeed[2 - i]);
-        view().addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
+        view()->addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
         _turnSpeeds[i].clicked().connect(this, [speed = turnSpeeds[i]] {
             if (speed)
                 pParty->_viewYaw = speed * pParty->_viewYaw / speed;
@@ -672,9 +676,9 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTION
                                  Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, {12, 317}},
                                  Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, {120, 317}}}) {
         setUpMenuButton(toggle.button, toggle.id, INPUT_ACTION_INVALID, "");
-        toggle.button->setSize(toggle.image->size());
+        toggle.button->setFixedSize(toggle.image->size());
         toggle.button->setCheckedImage(toggle.image);
-        view().addChild(toggle.button, toggle.position);
+        view()->addChild(toggle.button, toggle.position);
     }
     bindToggle(this, &_walkSound, engine->config->settings.WalkSound);
     bindToggle(this, &_showDamage, engine->config->settings.ShowHits);
@@ -692,39 +696,37 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTION
                                  Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel, 262}}) {
         Slider &slider = *volume.slider;
         slider.setId(std::string(volume.id));
-        slider.setTrackRect({20, 0, 172, 17});
+        slider.setTrack({20, 0, 172, 17});
         slider.setStepWidth(17);
         slider.setMaximum(9);
         slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0}); // The right arrow wins the column it shares with the track.
         bindSlider(this, &slider, volume.level);
-        view().addChild(&slider, {235, volume.y});
+        view()->addChild(&slider, {235, volume.y});
     }
-    _sound.valueEdited().connect(this, [](int level) {
-        pAudioPlayer->SetMasterVolume(level);
+    _sound.valueEdited().connect(this, [this] {
+        pAudioPlayer->SetMasterVolume(_sound.value());
         pAudioPlayer->playExclusiveSound(SOUND_church);
     });
-    _music.valueEdited().connect(this, [](int level) {
-        pAudioPlayer->SetMusicVolume(level);
+    _music.valueEdited().connect(this, [this] {
+        pAudioPlayer->SetMusicVolume(_music.value());
         pAudioPlayer->playSound(SOUND_hurp, SOUND_MODE_MUSIC);
     });
-    _voice.valueEdited().connect(this, [](int level) {
-        pAudioPlayer->SetVoiceVolume(level);
-        if (level > 0)
+    _voice.valueEdited().connect(this, [this] {
+        pAudioPlayer->SetVoiceVolume(_voice.value());
+        if (_voice.value() > 0)
             pAudioPlayer->playSound(SOUND_hf445a, SOUND_MODE_SPEECH);
     });
 
     setUpMenuButton(&_return, "GameOptions_Return", INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
-    _return.clicked().connect(this, [this] { escape(); });
-    _return.setSize({214, 40});
-    view().addChild(&_return, {233, 294});
+    _return.clicked().connect(this, &GUIWindow_GameOptions::escape);
+    _return.setFixedSize({214, 40});
+    view()->addChild(&_return, {233, 294});
     setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", INPUT_ACTION_PASS, "");
-    _keyBindings.setSize({214, 40});
-    view().addChild(&_keyBindings, {11, 132});
+    _keyBindings.setFixedSize({214, 40});
+    view()->addChild(&_keyBindings, {11, 132});
     setUpMenuButton(&_video, "GameOptions_Video", INPUT_ACTION_OPEN_OPTIONS, "");
-    _video.yieldTo({INPUT_ACTION_PASS});
-    _keyBindings.yieldTo({INPUT_ACTION_QUICK_LOAD});
-    _video.setSize({214, 40});
-    view().addChild(&_video, {11, 186});
+    _video.setFixedSize({214, 40});
+    view()->addChild(&_video, {11, 186});
     _keyBindings.clicked().connect(this, [] { openMenuPage<GUIWindow_GameKeyBindings>(SCREEN_KEYBOARD_OPTIONS); });
     _video.clicked().connect(this, [] { openMenuPage<GUIWindow_GameVideoOptions>(SCREEN_VIDEO_OPTIONS); });
     updateWidgets();
@@ -837,7 +839,7 @@ void GameUI_WritePointedObjectStatusString() {
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
-    if (std::string hint = gui().hint(); !hint.empty()) {
+    if (std::string hint = gui()->hint(); !hint.empty()) {
         engine->_statusBar->setPermanent(hint);
         uLastPointedObjectID = Pid::dummy();
         return;

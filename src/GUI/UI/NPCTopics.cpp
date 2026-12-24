@@ -229,7 +229,7 @@ static constexpr std::array<std::pair<QuestBit, ItemId>, 27> _4F0882_evt_VAR_Pla
  * @param conversation                  Window of the conversation, which ends once the topic that was picked is handled.
  */
 static void postEscape(GUIWindow *conversation) {
-    gui().post([conversation] {
+    gui()->post([conversation] {
         if (activeWindow() == conversation)
             conversation->escape();
     });

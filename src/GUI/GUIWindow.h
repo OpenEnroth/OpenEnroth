@@ -68,12 +68,12 @@ class GUIWindow : public SignalEndpoint {
      * @return                          Page that stands for the window: it takes input and is drawn with it. The
      *                                  window's hotkeys belong to it.
      */
-    [[nodiscard]] GridPanel &page() {
-        return _page;
+    [[nodiscard]] GridPanel *page() {
+        return &_page;
     }
 
-    [[nodiscard]] const GridPanel &page() const {
-        return _page;
+    [[nodiscard]] const GridPanel *page() const {
+        return &_page;
     }
 
     /**
@@ -92,7 +92,7 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
-     * Brings the window's widgets up to date with the game, see `Gui::frameStarted()`. What can't change while the
+     * Brings the window's widgets up to date with the game, see `Gui::updating()`. What can't change while the
      * window is open belongs in the constructor. A window that's hidden, or under one that fills the interface, isn't
      * updated.
      */
@@ -100,8 +100,18 @@ class GUIWindow : public SignalEndpoint {
 
     /**
      * Paints what's under the widgets of `page()`, or all of a window that has no page.
+     *
+     * @param renderer                  Renderer to draw with.
      */
-    virtual void paint() {}
+    virtual void paint(Renderer *renderer) {}
+
+    /**
+     * @param event                     Turn of the mouse wheel over `page()` that no widget took.
+     * @return                          Whether the window takes it.
+     */
+    virtual bool wheelEvent(const PlatformWheelEvent *event) {
+        return false;
+    }
 
     /**
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.
@@ -139,9 +149,12 @@ class GUIWindow : public SignalEndpoint {
         explicit Page(GUIWindow *window) : _window(window) {}
 
      protected:
-        virtual void paint() override;
-        virtual void paintBackground() override {
-            _window->paint();
+        virtual void paint(Renderer *renderer) override;
+        virtual void paintBackground(Renderer *renderer) override {
+            _window->paint(renderer);
+        }
+        virtual bool wheelEvent(const PlatformWheelEvent *event) override {
+            return _window->wheelEvent(event);
         }
 
      private:
@@ -174,7 +187,7 @@ using WindowPtr = std::unique_ptr<T, WindowDeleter>;
 extern std::list<GUIWindow*> lWindowList;
 
 /**
- * @return                              The topmost window whose page takes input, see `Widget::isLive()`, or null.
+ * @return                              The topmost window whose page takes input, see `Gui::isLive()`, or null.
  */
 [[nodiscard]] GUIWindow *activeWindow();
 

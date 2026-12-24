@@ -10,5 +10,5 @@ class ViewportIcons : public Widget {
  public:
     ViewportIcons();
 
-    virtual void paint() override;
+    virtual void paint(Renderer *renderer) override;
 };
