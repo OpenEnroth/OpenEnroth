@@ -659,6 +659,6 @@ GAME_TEST(Issues, Issue3219) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
-    EXPECT_EQ(drawnTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Where the chest drew the armor.
+    EXPECT_EQ(drawnTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same place as in the chest, (5, 9) pixels into cell (1, 1).
     EXPECT_EQ(positionTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
