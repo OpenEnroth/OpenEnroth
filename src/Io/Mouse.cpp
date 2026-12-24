@@ -31,7 +31,7 @@ Pointi Io::Mouse::position() const {
  * @param center                        Window pixel that the image goes over.
  */
 static void drawCenteredCursor(const std::shared_ptr<GraphicsImage> &image, Pointi center) {
-    ArtScale art = {center, gui()->scale()};
+    ArtScale art = {center, gui()->scaleFactor()};
     render->DrawQuad2D(image, art.rect(Pointi(-image->width() / 2, -image->height() / 2), image->size()));
 }
 
@@ -177,7 +177,7 @@ void Io::Mouse::DrawPickedItem() {
     std::shared_ptr<GraphicsImage> pTexture = assets->getIcon(pParty->pPickedItem.GetIconName());
     if (!pTexture) return;
 
-    ArtScale art = {position(), gui()->scale()};
+    ArtScale art = {position(), gui()->scaleFactor()};
     Recti drawRect = art.rect(pickedItemOffset, pTexture->size());
 
     if (pParty->pPickedItem.IsBroken()) {

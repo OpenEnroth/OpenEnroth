@@ -21,6 +21,12 @@ void presentFrame();
 void presentOverLastFrame(const std::function<void()> &drawOver = {});
 
 /**
- * @return                              The interface of the program, with the pages of its screens.
+ * @return                              The interface of the program, with the pages of its screens. The program makes it
+ *                                      before the first screen, see `GameStarter`.
  */
 [[nodiscard]] Gui *gui();
+
+/**
+ * @param gui                           The interface that `gui()` returns from now on, or null.
+ */
+void setGui(Gui *gui);

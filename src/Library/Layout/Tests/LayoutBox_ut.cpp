@@ -290,6 +290,25 @@ UNIT_TEST(LayoutBox, SetMargins) {
     EXPECT_FALSE(layout.isDirty());
 }
 
+UNIT_TEST(LayoutBox, ArtSize) {
+    // A box of a fixed size should show that size of art at any scale, and another one the art that covers its geometry.
+    for (float scale : {0.3f, 0.78125f, 1.0f, 1.25f, 1.75f, 3.0f}) {
+        for (int size = 0; size < 200; size++) {
+            LeafBox leaf;
+            leaf.setFixedSize({size, size});
+            leaf.setScale(scale);
+            leaf.layout(Recti(Pointi(), leaf.minSize()));
+            EXPECT_EQ(leaf.artSize(), Sizei(size, size)) << scale;
+        }
+    }
+    LeafBox leaf;
+    leaf.setMinSize({10, -1});
+    leaf.setMaxSize({MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
+    leaf.setScale(1.5f);
+    leaf.layout(Recti(0, 0, 100, 0));
+    EXPECT_EQ(leaf.artSize(), Sizei(67, 0));
+}
+
 UNIT_TEST(LayoutBox, MarginsOnly) {
     // A layout with nothing in it should be exactly as large as its margins.
     GridLayout layout;

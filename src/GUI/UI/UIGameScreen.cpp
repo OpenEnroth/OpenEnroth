@@ -282,9 +282,12 @@ GameScreen::GameScreen() :
         RgbaImage grown = growMinimapArea(cropImage(game_ui_rightframe->rgba(), {0, 0, 172, 148}), (size.h - MINIMAP_HEIGHT) / COURSE_HEIGHT);
         return cropImage(grown, Recti(Pointi(), size));
     });
-    _infoArt.setComposer([](Sizei) { return cropImage(game_ui_rightframe->rgba(), {0, 130, 172, 184}); });
+    _infoArt.setComposer([](Sizei size) { return cropImage(game_ui_rightframe->rgba(), Recti({0, 130}, size)); });
+    _infoArt.setFixedSize({172, 184});
     _stones.setComposer([](Sizei size) { return flagstones(size.h); });
-    _lowerArt.setComposer([](Sizei) { return cropImage(game_ui_rightframe->rgba(), {0, 314, 172, 166}); });
+    _stones.setFixedWidth(172);
+    _lowerArt.setComposer([](Sizei size) { return cropImage(game_ui_rightframe->rgba(), Recti({0, 314}, size)); });
+    _lowerArt.setFixedSize({172, 166});
 
     // The minimap and the compass under the frame, which reaches into the info panel, with torchlight and wizard eye
     // in the frame's top corners.
@@ -640,6 +643,7 @@ void GameScreen::prepareLayout(Sizei size) {
     int courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
     int growth = COURSE_HEIGHT * courses;
     _minimap.setFixedSize({172, MINIMAP_HEIGHT + growth});
+    _minimapArt.setFixedSize({172, MINIMAP_HEIGHT + growth});
     _dateTime.setFixedSize({139, 117 + growth});
     _minimapView.setFixedSize({137, 117 + growth});
     _compass.setFixedSize({26, game_ui_minimap_compass ? game_ui_minimap_compass->height() : 0});
@@ -941,8 +945,10 @@ void GameScreenOverlay::addColumn() {
     }
     for (ComposedPicture *picture : {&_columnFrame, &_columnBottomFrame})
         picture->setTransparentForMouseEvents(true);
-    _columnBottomFrame.setComposer([](Sizei) { return cropImage(game_ui_right_panel_frame->rgba(), {0, 352, 172, 128}); });
+    _columnBottomFrame.setComposer([](Sizei size) { return cropImage(game_ui_right_panel_frame->rgba(), Recti({0, 352}, size)); });
+    _columnBottomFrame.setFixedSize({172, 128});
     _columnFrame.setComposer([this](Sizei size) { return composeColumnFrame(size, _tablet.parent()); });
+    _columnFrame.setFixedWidth(172);
     _columnBody.setFixedSize({172, 352});
     _columnTop.addChild(&_columnBody, {0, 0});
     _counters.setFont(assets->pFontSmallnum.get());

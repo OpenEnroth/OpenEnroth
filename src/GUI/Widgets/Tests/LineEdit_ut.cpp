@@ -1,13 +1,13 @@
+#include <functional>
 #include <initializer_list>
 #include <string>
+#include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/Shortcut.h"
-
-#include "Io/KeyboardActionMapping.h"
 
 #include "GuiInput.h"
 
@@ -26,7 +26,9 @@ static std::string typedText(LineEdit *edit, std::initializer_list<PlatformKey> 
 
 UNIT_TEST(LineEdit, Typing) {
     // The field should type letters, digits and spaces up to its length, and Backspace should delete the last character.
+    TestGui gui;
     LineEdit edit;
+    gui.root()->addChild(&edit);
     edit.setMaxLength(4);
 
     EXPECT_EQ(typedText(&edit, {PlatformKey::KEY_A, PlatformKey::KEY_SPACE, PlatformKey::KEY_DIGIT_1}), "a 1");
@@ -42,13 +44,13 @@ UNIT_TEST(LineEdit, Typing) {
 UNIT_TEST(LineEdit, UsedKeys) {
     // The field should take the keys of characters, also of those it can't hold, Backspace, Enter and Escape, and leave
     // the others to the shortcuts. Enter and Escape should end the edit once, however long they're held.
-    Gui gui;
+    TestGui gui;
     LineEdit edit;
     gui.root()->addChild(&edit);
     edit.setDigitsOnly(true);
     edit.setFocus();
     Shortcut shortcut(gui.root());
-    shortcut.setActions({INPUT_ACTION_QUICK_LOAD});
+    shortcut.setActions({PlatformKey::KEY_F11});
     std::string log;
     edit.accepted().connect(&gui, [&] { log += 'a'; });
     edit.cancelled().connect(&gui, [&] { log += 'c'; });
@@ -61,6 +63,49 @@ UNIT_TEST(LineEdit, UsedKeys) {
         EXPECT_TRUE(sendKey(&edit, EVENT_KEY_PRESS, key, true));
     EXPECT_EQ(log, "ac");
     EXPECT_FALSE(sendKey(&edit, EVENT_KEY_PRESS, PlatformKey::KEY_DOWN));
-    EXPECT_TRUE(pressKey(&gui, keyboardActionMapping->keyFor(INPUT_ACTION_QUICK_LOAD)));
+    EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_F11));
     EXPECT_EQ(log, "acs");
+}
+
+UNIT_TEST(LineEdit, CancelKey) {
+    // A key that cancels should cancel the edit, unless it types a character.
+    TestGui gui;
+    LineEdit edit;
+    gui.root()->addChild(&edit);
+    int cancels = 0;
+    edit.cancelled().connect(&gui, [&] { cancels++; });
+    edit.startEdit("a");
+
+    EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_C));
+    EXPECT_EQ(edit.text(), "ac");
+    EXPECT_EQ(cancels, 0);
+    EXPECT_TRUE(pressKey(&gui, PlatformKey::KEY_GAMEPAD_B));
+    EXPECT_EQ(cancels, 1);
+}
+
+UNIT_TEST(LineEdit, FocusLoss) {
+    // An edit should be cancelled once when the focus goes elsewhere while the field is shown, by another widget that
+    // takes it or a page over the field, but not when the field is hidden.
+    TestGui gui;
+    LineEdit edit;
+    Widget list, page;
+    gui.root()->addChild(&edit);
+    gui.root()->addChild(&list);
+    gui.root()->addChild(&page);
+    page.setVisible(false);
+    gui.root()->setModal(&page, true);
+    int cancels = 0;
+    edit.cancelled().connect(&gui, [&] { cancels++; });
+    auto cancelsAfter = [&](const std::function<void()> &call) {
+        edit.startEdit("");
+        call();
+        return std::exchange(cancels, 0);
+    };
+
+    EXPECT_EQ(cancelsAfter([&] { list.setFocus(); page.setVisible(true); }), 1);
+    page.setVisible(false);
+    EXPECT_EQ(cancelsAfter([&] { page.setVisible(true); }), 1);
+    page.setVisible(false);
+    EXPECT_EQ(cancelsAfter([&] { edit.setVisible(false); }), 0);
+    EXPECT_EQ(cancelsAfter([&] { gui.root()->removeChild(&edit); }), 0);
 }

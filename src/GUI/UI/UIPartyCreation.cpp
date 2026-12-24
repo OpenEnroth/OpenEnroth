@@ -504,8 +504,6 @@ void GUIWindow_PartyCreation::removeSkill(int characterIndex, int order) {
 void GUIWindow_PartyCreation::editName(int characterIndex) {
     pAudioPlayer->playUISound(SOUND_ClickSkill);
     _nameEditCharacter = characterIndex;
-    _nameEdit.setText("");
     _screen.moveChild(&_nameEdit, namePosition(characterIndex));
-    _nameEdit.setVisible(true);
-    _nameEdit.setFocus();
+    _nameEdit.startEdit("");
 }

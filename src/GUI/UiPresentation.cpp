@@ -14,15 +14,19 @@
 
 #include "Media/MediaPlayer.h"
 
-static Gui programGui;
+static Gui *programGui = nullptr;
 
 Gui *gui() {
-    return &programGui;
+    return programGui;
+}
+
+void setGui(Gui *gui) {
+    programGui = gui;
 }
 
 static void layOutGui() {
     gui()->update();
-    gui()->layoutIfDirty(render->GetPresentDimensions());
+    gui()->layoutIfDirty();
 }
 
 void presentFrame() {

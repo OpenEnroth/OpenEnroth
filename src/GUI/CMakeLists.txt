@@ -6,6 +6,7 @@ set(GUI_SOURCES
         GUIFont.cpp
         GUIProgressBar.cpp
         GUIWindow.cpp
+        GuiAdapters.cpp
         LoadingBar.cpp
         UiPresentation.cpp)
 
@@ -16,6 +17,7 @@ set(GUI_HEADERS
         GUIFont.h
         GUIProgressBar.h
         GUIWindow.h
+        GuiAdapters.h
         LoadingBar.h
         UiPresentation.h)
 

@@ -841,9 +841,7 @@ void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) 
 }
 
 void GUIWindow_House::askAmount() {
-    _amount.setText("");
-    _amount.setVisible(true);
-    _amount.setFocus();
+    _amount.startEdit("");
 }
 
 void GUIWindow_House::showColumnMessage(std::string_view text, Color color, ColumnMessageBox box, GUIFont *font) {

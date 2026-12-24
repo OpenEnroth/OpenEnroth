@@ -10,8 +10,6 @@
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
-#include "Io/KeyboardActionMapping.h"
-
 #include "GuiInput.h"
 
 class ListGui : public SignalEndpoint {
@@ -26,26 +24,26 @@ class ListGui : public SignalEndpoint {
         list.activated().connect(this, [this](int index) { activated.push_back(index); });
     }
 
-    bool press(InputAction action) {
-        return pressKey(&gui, keyboardActionMapping->keyFor(action));
+    bool press(PlatformKey key) {
+        return pressKey(&gui, key);
     }
 
-    bool repeat(InputAction action) {
+    bool repeat(PlatformKey key) {
         // What the interface does while the key is held.
-        return sendKey(&list, EVENT_KEY_PRESS, keyboardActionMapping->keyFor(action), true);
+        return sendKey(&list, EVENT_KEY_PRESS, key, true);
     }
 
-    std::vector<int> indicesAfter(std::initializer_list<InputAction> actions) {
+    std::vector<int> indicesAfter(std::initializer_list<PlatformKey> keys) {
         // Current item after each key.
         std::vector<int> result;
-        for (InputAction action : actions) {
-            press(action);
+        for (PlatformKey key : keys) {
+            press(key);
             result.push_back(list.currentIndex());
         }
         return result;
     }
 
-    Gui gui;
+    TestGui gui;
     ListPanel list;
     std::vector<int> changes;
     std::vector<int> activated;
@@ -59,18 +57,18 @@ UNIT_TEST(ListPanel, UpAndDown) {
     screen.list.setItemEnabled(4, false);
 
     EXPECT_EQ(screen.list.currentIndex(), 0);
-    EXPECT_EQ(screen.indicesAfter({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}),
+    EXPECT_EQ(screen.indicesAfter({PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_UP}),
               std::vector({2, 3, 0, 3}));
     EXPECT_EQ(screen.changes, std::vector({2, 3, 0, 3}));
-    EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_UP));
+    EXPECT_TRUE(screen.repeat(PlatformKey::KEY_UP));
     EXPECT_EQ(screen.changes.size(), 4);
     EXPECT_EQ(screen.list.currentIndex(), 3);
     screen.list.setArrowsRepeat(true);
-    EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_UP));
+    EXPECT_TRUE(screen.repeat(PlatformKey::KEY_UP));
     EXPECT_EQ(screen.list.currentIndex(), 2);
     screen.list.setCount(1);
     screen.changes.clear();
-    EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_DOWN));
+    EXPECT_TRUE(screen.press(PlatformKey::KEY_DOWN));
     EXPECT_EQ(screen.list.currentIndex(), 0);
     EXPECT_TRUE(screen.changes.empty());
 }
@@ -85,27 +83,27 @@ UNIT_TEST(ListPanel, WrapAround) {
     screen.list.setWrapAround(false);
     screen.changes.clear();
 
-    EXPECT_EQ(screen.indicesAfter({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP}),
+    EXPECT_EQ(screen.indicesAfter({PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_UP, PlatformKey::KEY_UP, PlatformKey::KEY_UP}),
               std::vector({3, 3, 2, 1, 1}));
     EXPECT_EQ(screen.changes, std::vector({3, 2, 1}));
-    EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_UP));
+    EXPECT_TRUE(screen.press(PlatformKey::KEY_UP));
 }
 
 UNIT_TEST(ListPanel, LeftAndRight) {
     // Left and right should go to the same row of the columns beside, past a disabled item there, and go on where there's
     // no such item. Without columns they should go on.
     ListGui screen(8);
-    EXPECT_FALSE(screen.press(INPUT_ACTION_DIALOG_RIGHT));
+    EXPECT_FALSE(screen.press(PlatformKey::KEY_RIGHT));
     screen.list.setColumnRows(3);
     std::vector<std::pair<bool, int>> steps;
-    for (InputAction action : {INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_LEFT}) {
-        bool taken = screen.press(action);
+    for (PlatformKey key : {PlatformKey::KEY_LEFT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
+        bool taken = screen.press(key);
         steps.emplace_back(taken, screen.list.currentIndex());
     }
     EXPECT_EQ(steps, (std::vector<std::pair<bool, int>>({{false, 0}, {true, 3}, {true, 6}, {false, 6}, {true, 3}})));
     screen.list.setItemEnabled(4, false);
     screen.list.setCurrentIndex(1);
-    EXPECT_EQ(screen.indicesAfter({INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_LEFT}), std::vector({7, 1}));
+    EXPECT_EQ(screen.indicesAfter({PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}), std::vector({7, 1}));
 }
 
 UNIT_TEST(ListPanel, DisabledCurrent) {
@@ -116,13 +114,13 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
     screen.list.setCurrentIndex(1);
     screen.list.setItemEnabled(1, false);
     EXPECT_EQ(screen.list.currentIndex(), -1);
-    EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_PRESS));
+    EXPECT_TRUE(screen.press(PlatformKey::KEY_RETURN));
     EXPECT_TRUE(screen.activated.empty());
     screen.list.setItemEnabled(1, true);
     EXPECT_EQ(screen.list.currentIndex(), 1);
     EXPECT_EQ(screen.changes, std::vector({1, -1, 1}));
 
-    for (auto [arrow, index] : {std::pair(INPUT_ACTION_DIALOG_UP, 0), std::pair(INPUT_ACTION_DIALOG_DOWN, 2)}) {
+    for (auto [arrow, index] : {std::pair(PlatformKey::KEY_UP, 0), std::pair(PlatformKey::KEY_DOWN, 2)}) {
         screen.list.setCurrentIndex(1);
         screen.list.setItemEnabled(1, false);
         EXPECT_TRUE(screen.press(arrow));
@@ -144,17 +142,17 @@ UNIT_TEST(ListPanel, Activate) {
     ListGui screen(2);
     screen.list.setArrowsRepeat(true);
     screen.list.setCurrentIndex(1);
-    EXPECT_TRUE(screen.press(INPUT_ACTION_DIALOG_PRESS));
-    EXPECT_TRUE(screen.repeat(INPUT_ACTION_DIALOG_PRESS));
-    screen.press(INPUT_ACTION_DIALOG_DOWN);
+    EXPECT_TRUE(screen.press(PlatformKey::KEY_RETURN));
+    EXPECT_TRUE(screen.repeat(PlatformKey::KEY_RETURN));
+    screen.press(PlatformKey::KEY_DOWN);
     EXPECT_EQ(std::exchange(screen.activated, {}), std::vector({1}));
     screen.list.setEnterActivates(false);
-    EXPECT_FALSE(screen.press(INPUT_ACTION_DIALOG_PRESS));
+    EXPECT_FALSE(screen.press(PlatformKey::KEY_RETURN));
     EXPECT_TRUE(screen.activated.empty());
 
     screen.list.setArrowsActivate(true);
     screen.changes.clear();
-    for (InputAction arrow : {INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_LEFT})
+    for (PlatformKey arrow : {PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT, PlatformKey::KEY_UP, PlatformKey::KEY_LEFT})
         EXPECT_TRUE(screen.press(arrow));
     EXPECT_EQ(screen.activated, std::vector({1, 1, 0, 0}));
     EXPECT_EQ(screen.changes, std::vector({1, 0}));
@@ -171,16 +169,16 @@ UNIT_TEST(ListPanel, Mouse) {
         screen.list.addChild(&buttons[i], {0, 40 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
-    screen.gui.layoutIfDirty({640, 480});
+    screen.gui.layoutIfDirty();
 
-    buttons[2].setActions({INPUT_ACTION_OPEN_QUESTS});
+    buttons[2].setActions({PlatformKey::KEY_Q});
 
     std::vector<int> indices;
     for (auto [button, i] : {std::pair(BUTTON_LEFT, 1), std::pair(BUTTON_RIGHT, 2)}) {
         click(&screen.gui, button, buttons[i].rect().center());
         indices.push_back(screen.list.currentIndex());
     }
-    EXPECT_TRUE(screen.press(INPUT_ACTION_OPEN_QUESTS));
+    EXPECT_TRUE(screen.press(PlatformKey::KEY_Q));
     indices.push_back(screen.list.currentIndex());
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[2].rect().center());
     indices.push_back(screen.list.currentIndex());
@@ -214,7 +212,7 @@ UNIT_TEST(ListPanel, ItemButtons) {
         screen.list.addChild(&buttons[i], {0, 10 * i});
         screen.list.setItemButton(i, &buttons[i]);
     }
-    screen.gui.layoutIfDirty({640, 480});
+    screen.gui.layoutIfDirty();
     auto indicesAt = [&] {
         std::vector<int> result;
         for (int y : {5, 15, 25, 35, 45})
@@ -223,17 +221,17 @@ UNIT_TEST(ListPanel, ItemButtons) {
     };
 
     screen.list.setCurrentIndex(1);
-    screen.press(INPUT_ACTION_DIALOG_PRESS);
+    screen.press(PlatformKey::KEY_RETURN);
     EXPECT_EQ(clicks, std::vector({1}));
     EXPECT_EQ(indicesAt(), std::vector({0, 1, 2, 2, -1}));
 
     screen.list.setCount(2);
     screen.list.setItemButton(0, &buttons[2]);
-    screen.press(INPUT_ACTION_DIALOG_PRESS);
+    screen.press(PlatformKey::KEY_RETURN);
     EXPECT_EQ(clicks, std::vector({1, 2}));
     EXPECT_EQ(indicesAt(), std::vector({-1, -1, 0, 0, -1}));
     screen.list.setCurrentIndex(1);
-    screen.press(INPUT_ACTION_DIALOG_PRESS);
+    screen.press(PlatformKey::KEY_RETURN);
     EXPECT_EQ(clicks, std::vector({1, 2}));
     for (auto [y, index] : {std::pair(5, 1), std::pair(35, 0)}) { // On the first button, which has no item, and on the last one.
         click(&screen.gui, BUTTON_LEFT, screen.list.rect().topLeft() + Pointi(10, y));
@@ -250,31 +248,31 @@ UNIT_TEST(ListPanel, UsedKeys) {
     int activations = 0;
     shortcut.activated().connect(&screen, [&] { activations++; });
     auto wanted = [&] {
-        std::vector<InputAction> result;
-        for (InputAction action : {INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_PRESS, INPUT_ACTION_OPEN_QUESTS}) {
-            shortcut.setActions({action});
+        std::vector<PlatformKey> result;
+        for (PlatformKey key : {PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_LEFT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RETURN, PlatformKey::KEY_Q}) {
+            shortcut.setActions({key});
             activations = 0;
             if (screen.list.count() > 0)
                 screen.list.setCurrentIndex(0);
-            screen.press(action);
+            screen.press(key);
             if (activations == 0)
-                result.push_back(action);
+                result.push_back(key);
         }
         return result;
     };
 
-    EXPECT_EQ(wanted(), std::vector({INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_PRESS}));
+    EXPECT_EQ(wanted(), std::vector({PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}));
     screen.list.setColumnRows(2);
     screen.list.setEnterActivates(false);
-    EXPECT_EQ(wanted(), std::vector({INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_RIGHT}));
+    EXPECT_EQ(wanted(), std::vector({PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT}));
     screen.list.setArrowsActivate(true);
-    EXPECT_EQ(wanted(), std::vector({INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT}));
+    EXPECT_EQ(wanted(), std::vector({PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_LEFT, PlatformKey::KEY_RIGHT}));
     screen.list.setEnterActivates(true);
     screen.list.setCount(0);
-    EXPECT_EQ(wanted(), std::vector<InputAction>());
+    EXPECT_EQ(wanted(), std::vector<PlatformKey>());
     screen.list.setCount(4);
     Widget other;
     screen.gui.root()->addChild(&other);
     other.setFocus();
-    EXPECT_EQ(wanted(), std::vector<InputAction>());
+    EXPECT_EQ(wanted(), std::vector<PlatformKey>());
 }

@@ -10,6 +10,7 @@
 #include <list>
 #include <memory>
 #include <ranges>
+#include <span>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -177,8 +178,7 @@ std::string MakeDateTimeString(Duration time) {
 
 //----- (0044CE08) --------------------------------------------------------
 void GUIWindow::DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
+    GUIFont::notifyTextDrawn(text);
     font->DrawText(art, frameRect, position, color, text, maxY, shadowColor);
 }
 
@@ -206,8 +206,10 @@ GUIWindow::GUIWindow(WindowType windowType) : eWindowType(windowType) {
     });
 }
 
-void GUIWindow::showAsRootPage() {
+void GUIWindow::showAsRootPage(std::span<const float> scales) {
+    _page.setMinSize(LEGACY_SCREEN_SIZE);
     gui()->root()->addChild(&_page);
+    gui()->setScale(scales, &_page);
     gui()->root()->setModal(&_page, true);
     gui()->root()->setOpaque(&_page, true);
 }

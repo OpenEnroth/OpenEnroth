@@ -12,6 +12,12 @@ Panel::~Panel() {
 }
 
 void Panel::removeChild(Widget *child) {
+    takeChild(child);
+    if (Gui *gui = this->gui())
+        gui->liveChanged();
+}
+
+void Panel::takeChild(Widget *child) {
     auto pos = std::ranges::find(_children, child);
     assert(pos != _children.end());
     if (Gui *gui = this->gui())

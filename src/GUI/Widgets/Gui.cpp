@@ -12,20 +12,24 @@
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
-#include "Io/AutoRepeat.h"
-
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/EnumSerialization.h"
 
+#include "AutoRepeat.h"
 #include "Panel.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
-Gui::Gui() {
+Gui::Gui(Sizei window, const KeyLookup *keys, const Clock *clock) : _keys(keys), _clock(clock), _window(window) {
+    assert(keys && clock);
     _root._gui = this;
 }
 
-Gui::~Gui() = default;
+Gui::~Gui() {
+    _heldKeys.clear();
+    while (!_deleted.empty())
+        std::exchange(_deleted, {}).clear();
+}
 
 Widget *Gui::widgetAt(Pointi point) {
     Widget *result = _root.widgetAt(point);
@@ -38,48 +42,70 @@ void Gui::runPosted() {
             call();
 }
 
+void Gui::handle(const std::function<void()> &handlers) {
+    _handleDepth++;
+    handlers();
+    _handleDepth--;
+    while (_handleDepth == 0 && !_deleted.empty())
+        std::exchange(_deleted, {}).clear(); // A destructor can give more.
+}
+
 bool Gui::event(const PlatformEvent *event) {
-    runPosted();
     bool taken = false;
+    handle([&] {
+        runPosted();
+        taken = route(event);
+        runPosted();
+    });
+    return taken;
+}
+
+bool Gui::route(const PlatformEvent *event) {
     switch (event->type) {
     case EVENT_MOUSE_BUTTON_PRESS:
-        taken = mousePress(static_cast<const PlatformMouseEvent *>(event));
-        break;
+        return mousePress(static_cast<const PlatformMouseEvent *>(event));
     case EVENT_MOUSE_BUTTON_RELEASE:
-        taken = mouseRelease(static_cast<const PlatformMouseEvent *>(event));
-        break;
+        return mouseRelease(static_cast<const PlatformMouseEvent *>(event));
     case EVENT_MOUSE_MOVE:
-        taken = mouseMove(static_cast<const PlatformMouseEvent *>(event));
-        break;
+        return mouseMove(static_cast<const PlatformMouseEvent *>(event));
     case EVENT_MOUSE_WHEEL:
-        taken = wheel(static_cast<const PlatformWheelEvent *>(event));
-        break;
+        return wheel(static_cast<const PlatformWheelEvent *>(event));
     case EVENT_KEY_PRESS:
-        taken = keyPress(static_cast<const PlatformKeyEvent *>(event));
-        break;
+        return keyPress(static_cast<const PlatformKeyEvent *>(event));
     case EVENT_KEY_RELEASE:
-        taken = keyRelease(static_cast<const PlatformKeyEvent *>(event));
-        break;
+        return keyRelease(static_cast<const PlatformKeyEvent *>(event));
+    case EVENT_WINDOW_RESIZE:
+        _window = static_cast<const PlatformResizeEvent *>(event)->size;
+        _isScaleChosen = false;
+        _root.layoutBox()->invalidate();
+        return false;
     case EVENT_WINDOW_DEACTIVATE:
         _heldKeys.clear();
-        break;
+        return false;
     default:
-        break;
+        return false;
     }
-    runPosted();
-    return taken;
 }
 
 void Gui::post(std::function<void()> call) {
     _posted.push_back(std::move(call));
 }
 
+void Gui::deleteLater(std::unique_ptr<SignalEndpoint> object) {
+    _deleted.push_back(std::move(object));
+}
+
 void Gui::runTimers() {
-    runPosted();
-    GuiTimer::runTimers([this](const std::function<void()> &timeout) {
-        timeout();
-        runPosted();
-    });
+    handle([this] { runPosted(); });
+    Duration now = time();
+    for (GuiTimer *timer : std::vector(_timers)) { // A timeout can start, stop or destroy timers.
+        if (!std::ranges::contains(_timers, timer))
+            continue;
+        handle([&] {
+            timer->run(now);
+            runPosted();
+        });
+    }
 }
 
 bool Gui::isLive(const Widget *widget) const {
@@ -167,7 +193,7 @@ bool Gui::keyPress(const PlatformKeyEvent *event) {
     }
 
     std::unique_ptr<HeldKey> &held = _heldKeys[event->key];
-    held = std::make_unique<HeldKey>();
+    held = std::make_unique<HeldKey>(&_root);
     held->repeatTimer.timeout().connect(this, [this, repeat = *event]() mutable {
         repeat.isAutoRepeat = true;
         deliverKey(&repeat);
@@ -212,28 +238,57 @@ std::string Gui::hint() const {
     return {};
 }
 
-void Gui::layoutIfDirty(Sizei window) {
-    if (!isLaidOut() || _window != window || _root.layoutBox()->isDirty()) {
-        _layoutNumber++;
-        _window = window;
-        float limit = std::min(static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h);
-        if (std::ranges::none_of(std::views::reverse(GUI_SCALES), [&](float scale) { return scale <= limit && tryScale(scale); }))
-            tryScale(limit > 0.0f ? std::min(limit, 1.0f) : 1.0f); // A minimized window can be empty.
-        _root.layoutBox()->layout(Recti(Pointi(0, 0), window));
-        place(&_root);
-    }
-    updateHover(); // Widgets start and stop taking the mouse without a layout too.
+void Gui::update() {
+    handle([this] { _updating.emit(); });
 }
 
-bool Gui::tryScale(float scale) {
+void Gui::setScale(std::span<const float> steps, const Widget *mustFit) {
+    assert(!steps.empty() && std::ranges::is_sorted(steps) && mustFit->gui() == this);
+    std::erase_if(_scaleChoices, [&](const ScaleChoice &choice) { return choice.mustFit == mustFit; });
+    _scaleChoices.push_back({.steps = {steps.begin(), steps.end()}, .mustFit = mustFit});
+    _isScaleChosen = false;
+    _root.layoutBox()->invalidate();
+}
+
+void Gui::layoutIfDirty() {
+    if (_root.layoutBox()->isDirty()) {
+        _layoutNumber++;
+        updateScale();
+        _aboutToLayOut.emit(Sizei(static_cast<int>(_window.w / scaleFactor()), static_cast<int>(_window.h / scaleFactor())));
+        _root.layoutBox()->layout(Recti(Pointi(0, 0), _window));
+        place(&_root, true);
+    }
+    liveChanged(); // The layout moves the widgets, and a destructor leaves its change to be announced here.
+}
+
+void Gui::updateScale() {
+    auto lastToFirst = std::views::reverse(_scaleChoices);
+    auto choice = std::ranges::find_if(lastToFirst, [](const ScaleChoice &choice) { return choice.mustFit->isVisible(); });
+    if (choice == lastToFirst.end())
+        return;
+    if (_isScaleChosen && _scaledFor == choice->mustFit && _scaledSize == choice->mustFit->minSize())
+        return;
+
+    _root.layoutBox()->setScale(1.0f);
+    Sizei size = choice->mustFit->minSize();
+    auto fits = [&](float scale) {
+        Sizei scaled = ArtScale{.factor = scale}.rect(Pointi(), size).size();
+        return scaled.w <= _window.w && scaled.h <= _window.h;
+    };
+    float scale = choice->steps[0];
+    if (fits(scale)) {
+        scale = *std::ranges::find_if(std::views::reverse(choice->steps), fits);
+    } else if (_window.w > 0 && _window.h > 0) { // A minimized window can be empty.
+        scale = std::min(static_cast<float>(_window.w) / std::max(size.w, 1), static_cast<float>(_window.h) / std::max(size.h, 1));
+    }
     _root.layoutBox()->setScale(scale);
-    _aboutToLayOut.emit(Sizei(static_cast<int>(_window.w / scale), static_cast<int>(_window.h / scale)));
-    Sizei size = _root.minSize();
-    return size.w <= _window.w && size.h <= _window.h;
+    _isScaleChosen = true;
+    _scaledFor = choice->mustFit;
+    _scaledSize = choice->mustFit->minSize();
 }
 
 void Gui::paint(Renderer *renderer) {
-    assert(isLaidOut() && !_root.layoutBox()->isDirty());
+    assert(!_root.layoutBox()->isDirty());
     _root.paint(renderer);
 }
 
@@ -253,7 +308,9 @@ static void appendLiveShortcuts(const Gui *gui, const Widget *widget, std::vecto
 bool Gui::tryShortcut(const PlatformKeyEvent *event) {
     std::vector<Shortcut *> matches;
     appendLiveShortcuts(this, &_root, &matches);
-    std::erase_if(matches, [&](const Shortcut *shortcut) { return !shortcut->matches(event->key); });
+    std::erase_if(matches, [&](const Shortcut *shortcut) {
+        return std::ranges::none_of(shortcut->actions(), [&](ActionId action) { return _keys->isBound(action, event->key); });
+    });
     if (matches.empty())
         return false;
     if (matches.size() > 1 && !event->isAutoRepeat)
@@ -267,24 +324,50 @@ bool Gui::tryShortcut(const PlatformKeyEvent *event) {
 void Gui::setFocusWidget(Widget *widget) {
     std::erase(_focusHistory, widget);
     _focusHistory.push_back(widget);
+    updateFocus();
+}
+
+void Gui::liveChanged() {
+    updateFocus();
+    updateHover();
+}
+
+void Gui::updateFocus() {
+    Widget *focused = focusWidget();
+    if (focused == _focused && !_isFocusForgotten)
+        return;
+    _focused = focused;
+    _isFocusForgotten = false;
+    _focusChanged.emit();
 }
 
 void Gui::updateHover() {
     Widget *hovered = widgetAt(_mousePosition);
-    if (hovered == _hovered)
+    if (hovered == _hovered && !_isHoverForgotten)
         return;
     _hovered = hovered;
+    _isHoverForgotten = false;
     _hoverChanged.emit();
 }
 
 void Gui::forget(const Widget *widget) {
     std::erase_if(_focusHistory, [&](const Widget *focused) { return focused->isInside(widget); });
+    if (_focused && _focused->isInside(widget)) {
+        _focused = nullptr;
+        _isFocusForgotten = true;
+    }
+    std::erase_if(_scaleChoices, [&](const ScaleChoice &choice) { return choice.mustFit->isInside(widget); });
+    for (GuiTimer *timer : std::vector(_timers))
+        if (timer->_parent->isInside(widget))
+            timer->stop();
     if (_grabber && _grabber->isInside(widget))
         for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
             if (_grabButtons & button)
                 releaseGrab(button);
-    if (_hovered && _hovered->isInside(widget))
+    if (_hovered && _hovered->isInside(widget)) {
         _hovered = nullptr;
+        _isHoverForgotten = true;
+    }
 }
 
 void Gui::releaseGrab(PlatformMouseButton button) {
@@ -298,11 +381,13 @@ void Gui::releaseGrab(PlatformMouseButton button) {
     grabber->event(&release);
 }
 
-void Gui::place(Widget *widget) {
+void Gui::place(Widget *widget, bool isDrawn) {
     if (!widget->layoutBox()->isVisible())
         return;
-    widget->_layoutNumber = _layoutNumber;
+    if (widget->parent() && widget->parent()->isCovered(widget))
+        isDrawn = false;
+    widget->_layoutNumber = isDrawn ? _layoutNumber : -1;
     widget->placed();
     for (Widget *child : widget->children())
-        place(child);
+        place(child, isDrawn);
 }

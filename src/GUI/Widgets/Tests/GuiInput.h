@@ -1,8 +1,72 @@
 #pragma once
 
+#include "GUI/Widgets/Clock.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/KeyLookup.h"
 
 #include "Library/Platform/Interface/PlatformEvents.h"
+
+/**
+ * Key lookup in which a key is the action that it's bound to.
+ */
+class TestKeys : public KeyLookup {
+ public:
+    [[nodiscard]] virtual bool isBound(ActionId action, PlatformKey key) const override {
+        return action == key;
+    }
+
+    [[nodiscard]] virtual bool isNavigationKey(NavigationAction action, PlatformKey key) const override {
+        switch (action) {
+        case NAVIGATION_UP: return key == PlatformKey::KEY_UP;
+        case NAVIGATION_DOWN: return key == PlatformKey::KEY_DOWN;
+        case NAVIGATION_LEFT: return key == PlatformKey::KEY_LEFT;
+        case NAVIGATION_RIGHT: return key == PlatformKey::KEY_RIGHT;
+        case NAVIGATION_SELECT: return key == PlatformKey::KEY_RETURN;
+        case NAVIGATION_CANCEL: return key == PlatformKey::KEY_GAMEPAD_B || key == PlatformKey::KEY_C;
+        }
+        return false;
+    }
+};
+
+/**
+ * Clock that a test sets.
+ */
+class TestClock : public Clock {
+ public:
+    [[nodiscard]] virtual Duration time() const override {
+        return now;
+    }
+
+    Duration now;
+};
+
+/**
+ * Interface with test keys and a test clock, in a window of 640x480 pixels to begin with.
+ */
+class TestGui : public Gui {
+ public:
+    TestGui() : Gui({640, 480}, &keys, &clock) {}
+
+    void resize(Sizei window) {
+        PlatformResizeEvent resize;
+        resize.type = EVENT_WINDOW_RESIZE;
+        resize.size = window;
+        event(&resize);
+    }
+
+    /**
+     * Lets time pass and runs the timers once.
+     *
+     * @param milliseconds              How much time passes.
+     */
+    void wait(int milliseconds) {
+        clock.now += Duration::fromRealtimeMilliseconds(milliseconds);
+        runTimers();
+    }
+
+    TestKeys keys;
+    TestClock clock;
+};
 
 /**
  * @param receiver                      The interface or a widget.

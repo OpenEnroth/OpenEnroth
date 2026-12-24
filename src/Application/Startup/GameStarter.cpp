@@ -27,7 +27,11 @@
 #include "Engine/Components/Deterministic/EngineDeterministicComponent.h"
 #include "Engine/Components/Random/EngineRandomComponent.h"
 
+#include "GUI/GuiAdapters.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/GamepadKeyFilter.h"
 #include "Io/KeyboardController.h"
@@ -189,6 +193,12 @@ void GameStarter::initialize() {
     );
     ::mouse = EngineIocContainer::ResolveMouse();
 
+    // Init the interface.
+    _keyLookup = std::make_unique<KeyBindingLookup>();
+    _clock = std::make_unique<PlatformClock>();
+    _gui = std::make_unique<Gui>(_renderer->GetPresentDimensions(), _keyLookup.get(), _clock.get());
+    ::setGui(_gui.get());
+
     // Init engine.
     _engine = std::make_unique<Engine>(_config, *_overlaySystem);
     ::engine = _engine.get();
@@ -214,6 +224,9 @@ GameStarter::~GameStarter() {
     _application->removeComponent<EngineControlComponent>(); // Join the control thread first.
 
     _game.reset();
+    pPrimaryWindow.reset(); // Still alive if Game::run was never called.
+    _gui.reset();
+    ::setGui(nullptr);
     _engine.reset();
     _overlaySystem.reset();
     _scriptingSystem.reset();

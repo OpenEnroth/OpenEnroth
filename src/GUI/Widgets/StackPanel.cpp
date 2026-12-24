@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cassert>
 
+#include "Gui.h"
+
 StackPanel::StackPanel() {
     setLayoutBox(&_stack);
 }
@@ -19,6 +21,8 @@ void StackPanel::addChild(Widget *child, StackFit fit) {
 
 void StackPanel::setModal(const Widget *child, bool modal) {
     _pages[indexOf(child)].modal = modal;
+    if (Gui *gui = this->gui())
+        gui->liveChanged();
 }
 
 bool StackPanel::isModal(const Widget *child) const {
@@ -30,7 +34,11 @@ bool StackPanel::isBlocked(const Widget *child) const {
 }
 
 void StackPanel::setOpaque(const Widget *child, bool opaque) {
-    _pages[indexOf(child)].opaque = opaque;
+    bool &pageOpaque = _pages[indexOf(child)].opaque;
+    if (pageOpaque == opaque)
+        return;
+    pageOpaque = opaque;
+    _stack.invalidate(); // A layout places only what's drawn, see `Widget::isPlaced()`.
 }
 
 bool StackPanel::isOpaque(const Widget *child) const {

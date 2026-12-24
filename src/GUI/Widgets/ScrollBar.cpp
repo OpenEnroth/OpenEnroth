@@ -4,7 +4,6 @@
 #include <memory>
 #include <utility>
 
-#include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 

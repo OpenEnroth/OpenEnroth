@@ -66,7 +66,7 @@ class GUIWindow_Rest : public GameScreenOverlay {
  private:
     std::shared_ptr<GraphicsImage> _backdrop;
     Duration _openTime; // Of `animTimer`.
-    GuiTimer _frameTimer;
+    GuiTimer _frameTimer{page()};
     Picture _sky;
     Picture _hourglass;
     Button _restAndHeal;

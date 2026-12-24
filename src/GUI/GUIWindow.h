@@ -5,6 +5,7 @@
 #include <functional>
 #include <list>
 #include <memory>
+#include <span>
 #include <vector>
 #include <string>
 
@@ -45,6 +46,21 @@ struct NPCData;
 class GraphicsImage;
 class TargetedSpellUI;
 struct Item;
+
+/**
+ * Size of vanilla's screen in art pixels, the smallest window that a screen has to fit at a scale of 1.
+ */
+inline constexpr Sizei LEGACY_SCREEN_SIZE = {640, 480};
+
+/**
+ * The scales of the interface, see `Gui::setScale()`.
+ */
+inline constexpr std::array<float, 7> GUI_SCALES = {1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
+
+/**
+ * Those of them that show the art in whole pixels, for a screen that draws in vanilla's coordinates.
+ */
+inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f};
 
 /**
  * Screen of the game. It isn't a widget, it owns widgets and the screen's logic. The windows are in `lWindowList`,
@@ -122,9 +138,12 @@ class GUIWindow : public SignalEndpoint {
 
  protected:
     /**
-     * Puts `page()` over everything else, for a window that fills the interface.
+     * Puts `page()` over everything else, for a window that fills the interface. While the window is shown, the scale
+     * is chosen for it.
+     *
+     * @param scales                    Scales that the window can have, see `Gui::setScale()`.
      */
-    void showAsRootPage();
+    void showAsRootPage(std::span<const float> scales = GUI_SCALES);
 
     /**
      * Calls `escape()` when Escape is pressed and no widget with the focus uses it, while `page()` is live.

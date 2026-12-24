@@ -98,7 +98,7 @@ static PlatformMouseEvent mouseEvent(PlatformEventType type, Pointi pixel) {
 
 static Pointi pointOnWidget(EngineController &game, std::string_view widgetId, Pointi point) {
     // Pixel of the window where a point of the widget's art is.
-    return ArtScale{game.guiWidgetRect(widgetId).topLeft(), gui()->scale()}.point(point);
+    return ArtScale{game.guiWidgetRect(widgetId).topLeft(), gui()->scaleFactor()}.point(point);
 }
 
 static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
@@ -592,7 +592,7 @@ GAME_TEST(Prs, Pr3087a) {
         game.resizeWindow(expected.window.w, expected.window.h);
         test.startTaping();
         game.tick();
-        EXPECT_EQ(gui()->scale(), expected.scale);
+        EXPECT_EQ(gui()->scaleFactor(), expected.scale);
         EXPECT_EQ(game.guiWidgetRect("Game_Viewport"), expected.view);
         EXPECT_EQ(pViewport.topLeft(), expected.view.topLeft());
         game.pressGuiButton("Game_QuickReference");
@@ -781,8 +781,7 @@ GAME_TEST(Prs, Pr3087i) {
     pParty->pCharacters[0].uSkillPoints = 10;
     game.tick();
 
-    EXPECT_EQ(statusTape, tape(std::string(localization->str(LSTR_GAME_OPTIONS)), std::string(),
-                               localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 2),
+    EXPECT_EQ(statusTape, tape(std::string(), localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 2),
                                localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, 2)));
 }
 
@@ -1875,8 +1874,7 @@ GAME_TEST(Prs, Pr3087bf) {
     EXPECT_EQ(pointsTape, tape(2, 0));
     using Sounds = std::initializer_list<SoundId>;
     EXPECT_EQ(soundsTape, tape(Sounds{SOUND_StartMainChoice02}, Sounds{}, {SOUND_StartMainChoice02}, {SOUND_quest}, Sounds{}));
-    EXPECT_EQ(statusTape, tape(std::string(localization->str(LSTR_GAME_OPTIONS)), std::string(),
-                               localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 3),
+    EXPECT_EQ(statusTape, tape(std::string(), localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 3),
                                std::string(localization->str(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS))));
 }
 
@@ -5582,6 +5580,28 @@ GAME_TEST(Prs, Pr3087hg) {
                                std::pair(MAP_COLONY_ZOD, SCREEN_GAME), // The loading screen.
                                std::pair(MAP_EMERALD_ISLAND, SCREEN_GAME)));
     EXPECT_EQ(popupTape, tape(false));
+}
+
+GAME_TEST(Prs, Pr3087hh) {
+    // In a window smaller than 640x480 the interface should shrink to fit and still work, also when the window was a
+    // large one before.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto scaleTape = tapes.custom([] { return gui()->scaleFactor(); });
+    for (Sizei window : {Sizei(1920, 1080), Sizei(500, 400), Sizei(320, 480)}) {
+        game.resizeWindow(window.w, window.h);
+        game.tick();
+        game.pressGuiButton("Game_QuickReference");
+        game.tick();
+        game.pressGuiButton("QuickReference_Exit");
+        game.tick();
+    }
+
+    EXPECT_EQ(scaleTape, tape(2.0f, 0.78125f, 0.5f)); // 500 / 640 and 320 / 640.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME,
+                               SCREEN_QUICK_REFERENCE, SCREEN_GAME));
 }
 
 GAME_TEST(Issues, Issue3130) {

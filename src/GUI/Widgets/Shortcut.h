@@ -4,17 +4,16 @@
 #include <span>
 #include <vector>
 
-#include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Signals/Signal.h"
 #include "Library/Signals/SignalEndpoint.h"
 
-#include "Io/InputEnums.h"
+#include "KeyLookup.h"
 
 class Widget;
 
 /**
  * Keys of a widget that act while it's live, wherever the focus is, see `Gui::isLive()` and `Gui::event()`. The keys are
- * those of input actions, so that the key bindings choose them.
+ * those bound to its actions, see `KeyLookup`.
  */
 class Shortcut : public SignalEndpoint {
  public:
@@ -34,11 +33,11 @@ class Shortcut : public SignalEndpoint {
     /**
      * @param actions                   Actions whose keys activate the shortcut, as `QAction::setShortcuts()`, or none.
      */
-    void setActions(std::initializer_list<InputAction> actions) {
+    void setActions(std::initializer_list<ActionId> actions) {
         _actions = actions;
     }
 
-    [[nodiscard]] std::span<const InputAction> actions() const {
+    [[nodiscard]] std::span<const ActionId> actions() const {
         return _actions;
     }
 
@@ -53,12 +52,6 @@ class Shortcut : public SignalEndpoint {
     [[nodiscard]] bool isRepeat() const {
         return _repeat;
     }
-
-    /**
-     * @param key                       Key that is pressed.
-     * @return                          Whether the key is bound to one of the shortcut's actions.
-     */
-    [[nodiscard]] bool matches(PlatformKey key) const;
 
     /**
      * @return                          Signal emitted at once when a key activates the shortcut, as
@@ -77,7 +70,7 @@ class Shortcut : public SignalEndpoint {
 
  private:
     Widget *_parent = nullptr;
-    std::vector<InputAction> _actions;
+    std::vector<ActionId> _actions;
     bool _repeat = false;
     Signal<> _activated{this};
 };

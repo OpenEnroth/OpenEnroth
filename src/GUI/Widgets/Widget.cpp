@@ -1,6 +1,5 @@
 #include "Widget.h"
 
-#include <algorithm>
 #include <cassert>
 #include <iterator>
 #include <ranges>
@@ -40,11 +39,7 @@ ArtScale Widget::art() const {
 }
 
 Sizei Widget::artSize() const {
-    ArtScale art{.factor = _layoutBox->scale()};
-    Sizei size = art.coveringSize(rect().size());
-    Sizei min = art.coveringSize(minSize());
-    Sizei max = art.coveringSize(maxSize());
-    return Sizei(std::clamp(size.w, min.w, max.w), std::clamp(size.h, min.h, max.h));
+    return _layoutBox->artSize();
 }
 
 bool Widget::isPlaced() const {
@@ -59,11 +54,27 @@ bool Widget::isVisible() const {
     return true;
 }
 
+void Widget::setVisible(bool visible) {
+    if (_layoutBox->isVisible() == visible)
+        return;
+    _layoutBox->setVisible(visible);
+    if (Gui *gui = this->gui())
+        gui->liveChanged();
+}
+
 bool Widget::isEnabled() const {
     for (const Widget *widget = this; widget; widget = widget->parent())
         if (!widget->_enabled)
             return false;
     return true;
+}
+
+void Widget::setEnabled(bool enabled) {
+    if (_enabled == enabled)
+        return;
+    _enabled = enabled;
+    if (Gui *gui = this->gui())
+        gui->liveChanged();
 }
 
 void Widget::setFocus() {
@@ -145,7 +156,7 @@ void Widget::setLayoutBox(LayoutBox *layoutBox) {
 
 void Widget::detach() {
     if (_parent)
-        _parent->removeChild(this);
+        _parent->takeChild(this);
 }
 
 Recti rootGeometry(const LayoutBox *box) {

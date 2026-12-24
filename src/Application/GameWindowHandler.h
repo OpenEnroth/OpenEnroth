@@ -47,6 +47,11 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnToggleWindowMode();
 
     /**
+     * Fits the renderer and the interface to the size of the window.
+     */
+    void updateRenderSize();
+
+    /**
      * @param event                     Mouse event.
      * @return                          The event for the interface, at the crosshair with mouse look, see
      *                                  `Io::Mouse::position()`.

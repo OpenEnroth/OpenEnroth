@@ -27,14 +27,17 @@ set(GUI_WIDGETS_SOURCES
 
 set(GUI_WIDGETS_HEADERS
         AbstractSlider.h
+        AutoRepeat.h
         Button.h
         CanvasPanel.h
+        Clock.h
         ComposedPicture.h
         FrameArt.h
         GridPanel.h
         Gui.h
         GuiTimer.h
         HintArea.h
+        KeyLookup.h
         Label.h
         LineEdit.h
         ListItemButton.h
@@ -72,5 +75,5 @@ if(OE_BUILD_TESTS)
 
     target_check_style(test_gui_widgets)
 
-    target_link_libraries(OpenEnroth_GameTest PUBLIC test_gui_widgets)
+    target_link_libraries(OpenEnroth_UnitTest PUBLIC test_gui_widgets)
 endif()

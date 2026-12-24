@@ -166,8 +166,9 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] Sizei artSize() const;
 
     /**
-     * @return                          Whether the last layout placed the widget. It places the shown ones, so not one
-     *                                  that was added or shown since.
+     * @return                          Whether the widget is where the player sees it: it's shown, and the last layout
+     *                                  placed it. That one places what is drawn after it, so not a widget that was
+     *                                  added or shown since, or that was under an opaque page.
      */
     [[nodiscard]] bool isPlaced() const;
 
@@ -179,9 +180,7 @@ class Widget : public SignalEndpoint {
     /**
      * @param visible                   Whether the widget is shown.
      */
-    void setVisible(bool visible) {
-        _layoutBox->setVisible(visible);
-    }
+    void setVisible(bool visible);
 
     /**
      * @return                          Whether the widget and every panel above it take input.
@@ -191,9 +190,7 @@ class Widget : public SignalEndpoint {
     /**
      * @param enabled                   Whether the widget and the widgets in it take input.
      */
-    void setEnabled(bool enabled) {
-        _enabled = enabled;
-    }
+    void setEnabled(bool enabled);
 
     /**
      * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
@@ -350,7 +347,7 @@ class Widget : public SignalEndpoint {
     bool _enabled = true;
     bool _transparentForMouseEvents = false;
     int _mouseBlocks = 0; // Number of `MouseBlock`s on the widget.
-    int _layoutNumber = 0; // Of the last layout that placed the widget, see `Gui::layoutIfDirty()`.
+    int _layoutNumber = -1; // Of the last layout that placed the widget, see `Gui::layoutIfDirty()`.
     std::string _hint;
     std::function<std::string()> _hintFunction;
     std::vector<Shortcut *> _shortcuts;

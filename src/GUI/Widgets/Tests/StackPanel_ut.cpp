@@ -5,9 +5,10 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "GUI/Widgets/GridPanel.h"
-#include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/StackPanel.h"
 #include "GUI/Widgets/SwitchPanel.h"
+
+#include "GuiInput.h"
 
 namespace {
 class Page : public Widget {
@@ -28,7 +29,7 @@ UNIT_TEST(StackPanel, ModalPage) {
     // A modal page should block the input of the pages under it, of the widgets in them too, but not of what's over it
     // or outside the panel. A hidden one shouldn't block anything, and one that's gone shouldn't either.
     std::string painted;
-    Gui gui;
+    TestGui gui;
     GridPanel root, bottom;
     StackPanel stack;
     Page outside('o', &painted), inBottom('i', &painted), icons('c', &painted), top('t', &painted);
@@ -63,7 +64,7 @@ UNIT_TEST(StackPanel, ModalPage) {
 UNIT_TEST(StackPanel, MouseUnderModalPage) {
     // The mouse shouldn't reach a page under a modal one, also where the modal page has nothing.
     std::string painted;
-    Gui gui;
+    TestGui gui;
     StackPanel stack;
     Page bottom('b', &painted), modal('m', &painted);
     modal.setFixedSize({10, 10});
@@ -71,7 +72,8 @@ UNIT_TEST(StackPanel, MouseUnderModalPage) {
     stack.addChild(&modal, STACK_FIT_CENTER);
     stack.setModal(&modal, true);
     gui.root()->addChild(&stack);
-    gui.layoutIfDirty({100, 100});
+    gui.resize({100, 100});
+    gui.layoutIfDirty();
 
     EXPECT_EQ(stack.widgetAt({50, 50}), &modal);
     EXPECT_EQ(stack.widgetAt({5, 5}), &stack);
@@ -82,7 +84,7 @@ UNIT_TEST(StackPanel, MouseUnderModalPage) {
 UNIT_TEST(StackPanel, OpaquePage) {
     // The pages should be painted from the bottom one up, without those under a shown opaque page.
     std::string painted;
-    Gui gui;
+    TestGui gui;
     StackPanel stack;
     Page a('a', &painted), b('b', &painted), c('c', &painted);
     gui.root()->addChild(&stack);
@@ -110,7 +112,7 @@ UNIT_TEST(StackPanel, OpaquePage) {
 UNIT_TEST(SwitchPanel, OnePageAtATime) {
     // Only the page added last should be painted and take input. When it's gone, the one before it should again.
     std::string painted;
-    Gui gui;
+    TestGui gui;
     SwitchPanel panel;
     Page column('c', &painted);
     std::optional<Page> house(std::in_place, 'h', &painted);

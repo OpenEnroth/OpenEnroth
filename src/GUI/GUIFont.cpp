@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "Engine/Engine.h"
+#include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
@@ -42,6 +43,11 @@ std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
     result->CreateFontTex();
 
     return result;
+}
+
+void GUIFont::notifyTextDrawn(std::string_view text) {
+    if (engine->callObserver)
+        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
 }
 
 // TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?

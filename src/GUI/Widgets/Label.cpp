@@ -7,9 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include "Engine/Engine.h"
-#include "Engine/EngineCallObserver.h"
-
 #include "GUI/GUIFont.h"
 
 #include "Utility/String/Split.h"
@@ -61,8 +58,7 @@ void Label::paint(Renderer *renderer) {
     if (textLines.empty())
         return;
 
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
+    GUIFont::notifyTextDrawn(_text);
 
     int lineHeight = _font->GetHeight() - _lineSpacing;
     int y = (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;

@@ -2,7 +2,6 @@
 
 #include <utility>
 
-#include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 Slider::Slider() = default;

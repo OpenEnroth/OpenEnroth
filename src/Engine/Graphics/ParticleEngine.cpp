@@ -110,7 +110,7 @@ void ParticleEngine::Draw() {
 
     DrawParticles_BLV();
     if (pLines.uNumLines) {
-        int width = std::max(1, static_cast<int>(gui()->scale()));
+        int width = std::max(1, static_cast<int>(gui()->scaleFactor()));
         render->BeginLines2D();
         for (int i = 0; i < pLines.uNumLines; i++)
             render->RasterLine2D(pLines.pLineVertices[i * 2].pos.xy().toInt(),

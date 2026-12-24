@@ -168,6 +168,13 @@ class LayoutBox {
     }
 
     /**
+     * @return                          Size in art pixels that `geometry()` shows. It's the smallest one that covers the
+     *                                  rectangle, but within the limits of the size, so for a box of a fixed size it's
+     *                                  that one, however `geometry()` was rounded.
+     */
+    [[nodiscard]] Sizei artSize() const;
+
+    /**
      * Places this box, and then its visible children inside it. A parent box calls this for its children, so
      * outside code only calls it for the root of a tree.
      *

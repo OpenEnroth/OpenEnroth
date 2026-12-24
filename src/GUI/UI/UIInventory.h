@@ -54,7 +54,7 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
     InventoryView _inventory;
     Button _cancel;
     Paperdoll _paperdoll;
-    GuiTimer _escapeTimer;
+    GuiTimer _escapeTimer{page()};
 };
 
 /**

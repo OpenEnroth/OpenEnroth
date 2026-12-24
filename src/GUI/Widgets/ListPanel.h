@@ -1,12 +1,12 @@
 #pragma once
 
+#include <optional>
 #include <vector>
-
-#include "Io/InputEnums.h"
 
 #include "Library/Signals/Signal.h"
 
 #include "CanvasPanel.h"
+#include "KeyLookup.h"
 
 class ListItemButton;
 
@@ -22,7 +22,7 @@ using enum ListFollowMode;
 
 /**
  * Panel with a list of items that keeps a current item, as `QListView` keeps its `currentIndex()`. The arrow keys move
- * the current item, and the dialog select key, Enter by default, activates it. A held key does nothing again, unless
+ * the current item, and the select key activates it, see `NavigationAction`. A held key does nothing again, unless
  * `setArrowsRepeat()` says otherwise.
  *
  * The list knows its items only as indices from 0 to `count()`, which of them are enabled, and the button of each if
@@ -116,7 +116,7 @@ class ListPanel : public CanvasPanel {
     }
 
     /**
-     * @param activates                 Whether the dialog select key activates the current item. It does by default.
+     * @param activates                 Whether the select key activates the current item. It does by default.
      */
     void setEnterActivates(bool activates) {
         _enterActivates = activates;
@@ -188,11 +188,10 @@ class ListPanel : public CanvasPanel {
     /**
      * Moves the current item with the arrow keys, past the disabled ones. Up and down go to the previous and the next
      * item, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
-     * `setColumnRows()`, and don't go past the first and the last column. The dialog select key activates the current
-     * item.
+     * `setColumnRows()`, and don't go past the first and the last column. The select key activates the current item.
      *
      * A list without items uses no keys. Left and right are the list's only where there's an item to go to or they
-     * activate the current one, and the dialog select key only if it activates.
+     * activate the current one, and the select key only if it activates.
      *
      * @param event                     The press.
      * @return                          Whether the key is one of the list's, also when a repeated press does nothing.
@@ -219,15 +218,15 @@ class ListPanel : public CanvasPanel {
 
     /**
      * @param key                       Key that is pressed.
-     * @return                          The arrow key that the list takes, or `INPUT_ACTION_INVALID` if it's none.
+     * @return                          The arrow key that the list takes, or nothing if it's none.
      */
-    [[nodiscard]] InputAction takenArrow(PlatformKey key) const;
+    [[nodiscard]] std::optional<NavigationAction> takenArrow(PlatformKey key) const;
 
     /**
      * @param arrow                     Arrow key.
      * @return                          Index of the item that the key goes to, or -1 when it goes nowhere.
      */
-    [[nodiscard]] int nextIndex(InputAction arrow) const;
+    [[nodiscard]] int nextIndex(NavigationAction arrow) const;
 
  private:
     std::vector<bool> _enabled; // For each item.

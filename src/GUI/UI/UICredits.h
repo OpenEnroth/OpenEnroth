@@ -45,7 +45,7 @@ class GUICredits : public GUIWindow {
     std::unique_ptr<GUIFont> _fontCChar;
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
     std::unique_ptr<CreditsText> _text;
-    GuiTimer _scrollTimer;
+    GuiTimer _scrollTimer{page()};
     Signal<> _finished{this};
     Signal<> _closeRequested{this};
 };

@@ -164,7 +164,7 @@ class GUIWindow_Arcomage : public GUIWindow {
 
  private:
     ArcomageBoard _board;
-    GuiTimer _frameTimer;
+    GuiTimer _frameTimer{page()};
 };
 
 struct ArcomageGame {

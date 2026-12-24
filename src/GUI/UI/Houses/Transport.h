@@ -47,7 +47,7 @@ class GUIWindow_Transport : public GUIWindow_House {
      */
     int getTravelTimeTransportDays(int schedule_id) const;
 
-    GuiTimer _departure; // Runs while the sound of a trip that the party paid for plays.
+    GuiTimer _departure{page()}; // Runs while the sound of a trip that the party paid for plays.
     std::optional<int> _paidRouteId; // Index into the transport schedule of the route the party paid for.
 };
 

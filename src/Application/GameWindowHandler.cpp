@@ -193,7 +193,7 @@ void GameWindowHandler::OnPaint() {
 
 void GameWindowHandler::OnActivated() {
     if (engineFlags & ENGINE_APP_INACTIVE) {
-        render->Reinitialize();
+        updateRenderSize();
 
         engineFlags &= ~ENGINE_APP_INACTIVE;
 
@@ -267,7 +267,16 @@ void GameWindowHandler::OnToggleWindowMode() {
         window->resize({engine->config->window.Width.value(), engine->config->window.Height.value()});
         window->setPosition(std::get<1>(GetWindowConfigPosition(engine->config.get())));
     }
+    updateRenderSize();
+}
+
+void GameWindowHandler::updateRenderSize() {
     render->Reinitialize();
+    PlatformResizeEvent resize;
+    resize.type = EVENT_WINDOW_RESIZE;
+    resize.window = window;
+    resize.size = render->GetPresentDimensions();
+    gui()->event(&resize);
 }
 
 PlatformMouseEvent GameWindowHandler::atCursor(const PlatformMouseEvent *event) const {
@@ -352,7 +361,7 @@ bool GameWindowHandler::moveEvent(const PlatformMoveEvent *event) {
 }
 
 bool GameWindowHandler::resizeEvent(const PlatformResizeEvent *event) {
-    render->Reinitialize();
+    updateRenderSize();
     PlatformWindowMode mode = window->windowMode();
     if (mode == WINDOW_MODE_WINDOWED || mode == WINDOW_MODE_BORDERLESS) {
         auto [display, relativePos, wsize] = GetWindowRelativePosition();

@@ -9,7 +9,6 @@ set(IO_SOURCES
         Mouse.cpp)
 
 set(IO_HEADERS
-        AutoRepeat.h
         GamepadKeyFilter.h
         KeyboardController.h
         InputEnums.h

@@ -1,5 +1,6 @@
 #include "ArtScale.h"
 
+#include <algorithm>
 #include <cmath>
 
 int ArtScale::edge(int art) const {
@@ -21,5 +22,5 @@ Pointi ArtScale::toArt(Pointi pixel) const {
 
 Sizei ArtScale::coveringSize(Sizei size) const {
     Pointi last = toArt(origin + Pointi(size.w - 1, size.h - 1));
-    return Sizei(last.x + 1, last.y + 1);
+    return Sizei(std::max(0, last.x + 1), std::max(0, last.y + 1));
 }

@@ -272,10 +272,9 @@ void GUIWindow_Save::updateWidgets() {
 }
 
 void GUIWindow_Save::editName(std::string name) {
-    _nameEdit.setText(std::move(name));
-    _nameEdit.setFocus();
     _isEditingName = true;
-    updateWidgets(); // The next key is typed.
+    _nameEdit.startEdit(std::move(name));
+    updateWidgets(); // Puts the field over the slot's name.
 }
 
 bool GUIWindow_Save::acceptName() {

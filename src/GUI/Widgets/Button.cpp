@@ -3,8 +3,6 @@
 #include <memory>
 #include <utility>
 
-#include "Engine/Engine.h"
-#include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
@@ -58,8 +56,7 @@ void Button::paint(Renderer *renderer) {
     if (!_text.empty() && _font) {
         Sizei size = artSize();
         Pointi textPosition((size.w - _font->GetLineWidth(_text)) / 2, (size.h - _font->GetHeight()) / 2);
-        if (engine->callObserver)
-            engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
+        GUIFont::notifyTextDrawn(_text);
         Color color = pressed ? _textColors.pressedText : _textColors.text;
         _font->drawLine(_text, art.translated(textPosition), color, color, pressed ? _textColors.pressedShadow : _textColors.shadow);
     }

@@ -33,6 +33,13 @@ class GUIFont {
 
     static std::unique_ptr<GUIFont> LoadFont(std::string_view pFontFile);
 
+    /**
+     * Tells the engine's call observer that a text is drawn. `drawLine()` gets the text only in pieces.
+     *
+     * @param text                      The whole text.
+     */
+    static void notifyTextDrawn(std::string_view text);
+
     void CreateFontTex();
     void ReleaseFontTex();
 

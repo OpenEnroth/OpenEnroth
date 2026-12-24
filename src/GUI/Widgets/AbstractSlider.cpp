@@ -8,7 +8,7 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "Io/AutoRepeat.h"
+#include "AutoRepeat.h"
 
 AbstractSlider::AbstractSlider() {
     _repeatTimer.timeout().connect(this, &AbstractSlider::repeatHeldArrow);

@@ -121,7 +121,7 @@ void GUIProgressBar::drawBox() {
         box.addChild(&icon, Pointi(20, 24));
         LoadingBar bar(static_cast<int>(std::lround(113.0 * uProgressCurrent / uProgressMax)));
         box.addChild(&bar, Pointi(94, 42));
-        box.layoutBox()->setScale(gui()->scale());
+        box.layoutBox()->setScale(gui()->scaleFactor());
         Sizei size = box.minSize();
         box.layoutBox()->layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
         box.paint(render);

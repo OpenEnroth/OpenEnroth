@@ -1,13 +1,13 @@
 #include "ArcomageBoard.h"
 
 #include <algorithm>
-#include <cmath>
 #include <initializer_list>
 
 #include "Arcomage.h"
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardActionMapping.h"
@@ -89,11 +89,8 @@ void ArcomageBoard::pressKey(PlatformKey key) {
 }
 
 ArtScale ArcomageBoard::boardArt() const {
-    float factor = std::min(static_cast<float>(rect().w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(rect().h) / LEGACY_SCREEN_SIZE.h);
-    if (factor > 1.0f)
-        factor = std::floor(factor);
-    ArtScale result = {Pointi(), factor};
+    ArtScale result = art();
     Sizei size = result.rect(Pointi(), LEGACY_SCREEN_SIZE).size();
-    result.origin = rect().topLeft() + Pointi((rect().w - size.w) / 2, (rect().h - size.h) / 2);
+    result.origin = result.origin + Pointi((rect().w - size.w) / 2, (rect().h - size.h) / 2);
     return result;
 }

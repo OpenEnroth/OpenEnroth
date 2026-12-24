@@ -191,9 +191,9 @@ class AbstractSlider : public Widget {
     std::array<Arrow, 2> _arrows = {Arrow{.action = SLIDER_SINGLE_STEP_SUB}, Arrow{.action = SLIDER_SINGLE_STEP_ADD}};
     Arrow *_heldArrow = nullptr;
     bool _onHeldArrow = false; // Whether the mouse is on `_heldArrow`.
-    GuiTimer _repeatTimer; // Of `_heldArrow`, while the mouse is on it.
+    GuiTimer _repeatTimer{this}; // Of `_heldArrow`, while the mouse is on it.
     Arrow *_clickedArrow = nullptr; // The last one.
-    GuiTimer _clickedTimer; // Runs while `_clickedArrow` shows pressed, also when it isn't held that long.
+    GuiTimer _clickedTimer{this}; // Runs while `_clickedArrow` shows pressed, also when it isn't held that long.
     Signal<> _valueChanged{this};
     Signal<> _valueEdited{this};
     Signal<SliderAction> _actionTriggered{this};

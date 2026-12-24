@@ -94,6 +94,19 @@ Recti LayoutBox::contentRect() const {
     return Recti(left, top, w, h);
 }
 
+Sizei LayoutBox::artSize() const {
+    ArtScale art{.factor = _scale};
+    Sizei size = art.coveringSize(_geometry.size());
+    Sizei min = art.coveringSize(minSize());
+    Sizei max = art.coveringSize(maxSize());
+    auto limit = [](int size, int min, int max, int minLimit, int maxLimit) {
+        min = minLimit >= 0 ? minLimit : min; // Below a scale of 1, `min` can cover the same pixels with less art.
+        max = maxLimit >= 0 ? maxLimit : max;
+        return std::clamp(size, min, std::max(min, max));
+    };
+    return Sizei(limit(size.w, min.w, max.w, _minLimit.w, _maxLimit.w), limit(size.h, min.h, max.h, _minLimit.h, _maxLimit.h));
+}
+
 bool LayoutBox::hasHeightForWidth() const {
     return false;
 }

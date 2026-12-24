@@ -32,7 +32,7 @@ static void drawPopupArt(const ArtScale &art, Sizei size) {
 }
 
 PopupBox::PopupBox() {
-    layoutBox()->setScale(::gui()->scale()); // A box over a screen isn't in the tree.
+    layoutBox()->setScale(::gui()->scaleFactor()); // A box over a screen isn't in the tree.
     setBackgroundTransparentForMouseEvents(true);
 }
 

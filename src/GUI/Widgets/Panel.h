@@ -21,7 +21,7 @@ class Panel : public Widget {
 
     /**
      * Takes a child out of the panel and its layout, without destroying it. The child and the widgets in it are
-     * forgotten as hovered, grabbing or focused.
+     * forgotten as hovered, grabbing or focused, and their timers stop. Destroying the child does the same.
      *
      * @param child                     One of `children()`.
      */
@@ -86,6 +86,17 @@ class Panel : public Widget {
      * @param index                     Index that the child had in `children()`.
      */
     virtual void childRemoved(size_t index) {}
+
+ private:
+    friend class Widget;
+
+    /**
+     * Does what `removeChild()` does, but doesn't announce a change of the focus or of the hovered widget, for a
+     * destructor.
+     *
+     * @param child                     One of `children()`.
+     */
+    void takeChild(Widget *child);
 
  private:
     std::vector<Widget *> _children;

@@ -1,20 +1,15 @@
 #include "GuiTimer.h"
 
 #include <algorithm>
-#include <functional>
+#include <cassert>
 #include <vector>
 
-#include "Engine/EngineGlobals.h"
+#include "Gui.h"
+#include "Widget.h"
 
-#include "Library/Platform/Interface/Platform.h"
-
-static std::vector<GuiTimer *> activeTimers;
-
-static Duration platformTime() {
-    return Duration::fromRealtimeMilliseconds(platform->tickCount());
+GuiTimer::GuiTimer(Widget *parent) : _parent(parent) {
+    assert(parent);
 }
-
-GuiTimer::GuiTimer() = default;
 
 GuiTimer::~GuiTimer() {
     stop();
@@ -22,10 +17,11 @@ GuiTimer::~GuiTimer() {
 
 void GuiTimer::start(Duration delay, Duration interval) {
     stop();
+    _gui = _parent->gui();
+    assert(_gui);
+    _gui->_timers.push_back(this);
     _interval = interval;
-    _deadline = platformTime() + delay;
-    activeTimers.push_back(this);
-    _active = true;
+    _deadline = _gui->time() + delay;
     _singleShot = false;
 }
 
@@ -35,22 +31,18 @@ void GuiTimer::startOnce(Duration delay) {
 }
 
 void GuiTimer::stop() {
-    if (_active)
-        std::erase(activeTimers, this);
-    _active = false;
+    if (_gui)
+        std::erase(_gui->_timers, this);
+    _gui = nullptr;
 }
 
-void GuiTimer::runTimers(const std::function<void(const std::function<void()> &timeout)> &run) {
-    Duration now = platformTime();
-    std::vector<GuiTimer *> timers = activeTimers; // A timeout can start, stop or destroy timers.
-    for (GuiTimer *timer : timers) {
-        if (!std::ranges::contains(activeTimers, timer) || now < timer->_deadline)
-            continue;
-        if (timer->_singleShot) {
-            timer->stop();
-        } else {
-            timer->_deadline = std::max(timer->_deadline, now - timer->_interval) + timer->_interval; // Frames longer than the interval leave no backlog.
-        }
-        run([timer] { timer->_timeout.emit(); });
+void GuiTimer::run(Duration now) {
+    if (now < _deadline)
+        return;
+    if (_singleShot) {
+        stop();
+    } else {
+        _deadline = std::max(_deadline, now - _interval) + _interval; // Frames longer than the interval leave no backlog.
     }
+    _timeout.emit(); // Can destroy the timer.
 }

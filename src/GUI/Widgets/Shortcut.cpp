@@ -1,9 +1,7 @@
 #include "Shortcut.h"
 
-#include <algorithm>
 #include <cassert>
-
-#include "Io/KeyboardActionMapping.h"
+#include <vector>
 
 #include "Widget.h"
 
@@ -14,8 +12,4 @@ Shortcut::Shortcut(Widget *parent) : _parent(parent) {
 
 Shortcut::~Shortcut() {
     std::erase(_parent->_shortcuts, this);
-}
-
-bool Shortcut::matches(PlatformKey key) const {
-    return std::ranges::any_of(_actions, [&](InputAction action) { return keyboardActionMapping->isBound(action, key); });
 }

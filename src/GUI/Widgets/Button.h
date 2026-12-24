@@ -8,11 +8,10 @@
 
 #include "Library/Color/Color.h"
 
-#include "Io/InputEnums.h"
-
 #include "Library/Signals/Signal.h"
 
 #include "GuiTimer.h"
+#include "KeyLookup.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
@@ -68,11 +67,11 @@ class Button : public Widget {
     /**
      * @param actions                   Actions whose keys press the button, see `Shortcut::setActions()`, or none.
      */
-    void setActions(std::initializer_list<InputAction> actions) {
+    void setActions(std::initializer_list<ActionId> actions) {
         _shortcut.setActions(actions);
     }
 
-    [[nodiscard]] std::span<const InputAction> actions() const {
+    [[nodiscard]] std::span<const ActionId> actions() const {
         return _shortcut.actions();
     }
 
@@ -211,7 +210,7 @@ class Button : public Widget {
     GUIFont *_font = nullptr;
     ButtonTextColors _textColors;
     bool _checked = false;
-    GuiTimer _pressedTimer; // Runs while the button shows pressed.
+    GuiTimer _pressedTimer{this}; // Runs while the button shows pressed.
     Signal<> _clicked{this};
     Signal<> _doubleClicked{this};
 };

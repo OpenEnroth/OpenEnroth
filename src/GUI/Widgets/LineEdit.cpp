@@ -4,16 +4,29 @@
 #include <string>
 #include <utility>
 
-#include "Engine/EngineGlobals.h"
-
 #include "GUI/GUIFont.h"
 
-#include "Io/KeyboardActionMapping.h"
-
-#include "Library/Platform/Interface/Platform.h"
+#include "Gui.h"
 
 LineEdit::LineEdit() = default;
 LineEdit::~LineEdit() = default;
+
+void LineEdit::startEdit(std::string text) {
+    if (!_watchesFocus)
+        gui()->focusChanged().connect(this, &LineEdit::focusChanged);
+    _watchesFocus = true;
+    setText(std::move(text));
+    setVisible(true);
+    setFocus();
+}
+
+void LineEdit::focusChanged() {
+    if (!gui() || !isVisible() || isFocused())
+        return;
+    gui()->focusChanged().disconnect(this);
+    _watchesFocus = false;
+    _cancelled.emit(); // Can destroy the widget.
+}
 
 // TODO(captainurist): #unicode use the platform's text input events, this types only on a US keyboard.
 static char charForKey(const PlatformKeyEvent *event) {
@@ -33,11 +46,6 @@ bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
             _accepted.emit(); // Can destroy the widget.
         return true;
     }
-    if (event->key == PlatformKey::KEY_ESCAPE || event->key == keyboardActionMapping->gamepadKeyFor(INPUT_ACTION_ESCAPE)) {
-        if (!event->isAutoRepeat)
-            _cancelled.emit(); // Can destroy the widget.
-        return true;
-    }
 
     std::string edited = text();
     if (event->key == PlatformKey::KEY_BACKSPACE) {
@@ -46,6 +54,10 @@ bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
     } else if (char c = charForKey(event)) {
         if (std::ssize(edited) < _maxLength && (!_digitsOnly || std::isdigit(c)))
             edited.push_back(c);
+    } else if (event->key == PlatformKey::KEY_ESCAPE || gui()->keyLookup()->isNavigationKey(NAVIGATION_CANCEL, event->key)) {
+        if (!event->isAutoRepeat)
+            _cancelled.emit(); // Can destroy the widget.
+        return true;
     } else {
         return false;
     }
@@ -55,7 +67,7 @@ bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
 
 void LineEdit::paint(Renderer *renderer) {
     Label::paint(renderer);
-    if (!isFocused() || platform->tickCount() % 1000 <= 500)
+    if (!isFocused() || gui()->time().realtimeMilliseconds() % 1000 <= 500)
         return;
     Sizei area = artSize();
     int x = font()->GetLineWidth(text());
