@@ -66,7 +66,7 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         size_t bytesSkipped = 0;
         if (*fileSize != static_cast<size_t>(-1)) {
             size_t offset = position(); // The buffer is drained, so this is the offset in the file.
-            size_t end = std::max(offset, *fileSize); // Keeps `end - offset` from underflowing if the file shrank below the offset.
+            size_t end = std::max(offset, *fileSize); // Keeps `end - offset` from underflowing if the offset is past the file's size.
             size_t available = end - offset;
             size_t seekSize = std::min(size, available); // Clamped before adding, as `offset + size` can overflow.
             if (auto moved = _handle.seek(offset + seekSize)) {
