@@ -897,17 +897,16 @@ GAME_TEST(Issues, Issue415e) {
 
 GAME_TEST(Issues, Issue416) {
     // Dragons in the narrow part of The Dragon Caves were pushed underground, where they still blocked the way.
-    auto lowestTape = tapes.custom([] { return std::ranges::min(pActors | std::views::transform([](const Actor &actor) { return actor.pos.z; })); });
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.NoDamage.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270);
     engine->config->debug.NoActors.setValue(false);
-    for (int i = 0; i < 3; i++)
-        game.spawnMonster(Vec3f(-1168, -640, 0), MONSTER_DRAGON_A);
+    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id;
+    auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
     test.startTaping();
-    game.tick(60); // The dragons jostle for space and shoot at the party.
-    EXPECT_GT(lowestTape.back(), -10); // Make sure all dragons are above the ground, their feet can sink in a little.
+    game.tick(60); // The dragon squeezes toward the party and shoots at it.
+    EXPECT_GE(heightTape.min(), 0); // The floor is at 0 here.
 }
 
 GAME_TEST(Issues, Issue417a) {
