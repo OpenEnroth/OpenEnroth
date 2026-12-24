@@ -201,15 +201,36 @@ GAME_TEST(Issues, Issue571) {
 }
 
 GAME_TEST(Issues, Issue573) {
-    // Make Recharge Item effect non-decreasing
-    auto chargeTape = tapes.custom([] {  return pParty->pCharacters[1].inventory.entry(33)->numCharges; });
-    auto manaTape = tapes.custom([] { return pParty->pCharacters[0].mana; });
+    // Recharging a fully charged wand, with the spell or with the potion, took charges away from it.
+    Pointi wandPos(30, 33), potionPos(62, 33); // Centers of the first two cells of the inventory grid.
+    game.startNewGame();
+    pParty->pCharacters[3].setSkillValue(SKILL_WATER, CombinedSkillValue(4, MASTERY_EXPERT));
+    pParty->pCharacters[3].bHaveSpell[SPELL_WATER_RECHARGE_ITEM] = true;
+    pParty->pCharacters[1].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[1].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    wand->numCharges = wand->maxCharges = 20;
+    pParty->pCharacters[1].inventory.add(Pointi(1, 0), Item(ITEM_POTION_RECHARGE_ITEM));
+    auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
+    auto manaTape = charTapes.mp(3);
     auto itemsTape = tapes.totalItemCount();
-    test.playTraceFromTestData("issue_573.mm7", "issue_573.json");
-    EXPECT_EQ(chargeTape.size(), 1); // Make sure we dont lose any charges
-    EXPECT_EQ(chargeTape.back(), 21);
-    EXPECT_LT(manaTape.back(), manaTape.front()); // Make sure spell was cast
+    auto statusTape = tapes.statusBar();
+    test.startTaping();
+    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM);
+    game.tick();
+    game.pressGuiButton("Game_Character2"); // The wand is in the second character's inventory.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, wandPos);
+    game.tick(15); // The inventory closes.
+    game.goToInventory(1);
+    game.pressAndReleaseButton(BUTTON_LEFT, potionPos); // Pick up the potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, wandPos); // Use it on the wand.
+    game.tick();
+
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
+    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure spell was cast
     EXPECT_EQ(itemsTape.delta(), -1); // And that potion was used
+    EXPECT_EQ(statusTape.count("Wand already charged!"), 2); // Once for the spell and once for the potion.
 }
 
 GAME_TEST(Issues, Issue574) {
