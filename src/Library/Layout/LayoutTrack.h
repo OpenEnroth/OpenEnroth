@@ -15,9 +15,11 @@ struct LayoutTrack {
 };
 
 /**
- * Splits a length between tracks. Every track starts at its minimum. What's left goes to the tracks with a stretch
- * above zero, in proportion to their stretch and up to their maximum, then to the other tracks in equal parts and up
- * to their maximum. Whatever none of them can take stays unused at the end.
+ * Splits a length between tracks. The tracks with a stretch above zero divide all of it that the others leave at their
+ * minimums, in proportion to their stretch, as with Qt's stretch factors or `fr` in CSS. So tracks with the same
+ * stretch have the same size, unless that's outside the limits of one of them. Such a track gets the limit, and the
+ * others divide the rest. What's left when every stretching track is at its maximum goes to the other tracks in equal
+ * parts, up to their maximum, and what none of them can take stays unused at the end.
  *
  * @param tracks                        Tracks to size, `minSize <= maxSize` for each.
  * @param length                        Length to split. When it's below the sum of the minimums, every track gets its

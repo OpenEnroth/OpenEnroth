@@ -11,9 +11,27 @@ UNIT_TEST(LayoutTrack, BelowMinimum) {
 }
 
 UNIT_TEST(LayoutTrack, Stretch) {
-    // The space above the minimums should go to the tracks with a stretch, in proportion to it.
+    // The tracks with a stretch should divide what the others leave in proportion to it, whatever their minimums.
     std::vector<LayoutTrack> tracks = {{.minSize = 10, .stretch = 1}, {.stretch = 3}, {.minSize = 5}};
-    EXPECT_EQ(distributeLayoutLength(tracks, 115), std::vector<int>({35, 75, 5}));
+    EXPECT_EQ(distributeLayoutLength(tracks, 125), std::vector<int>({30, 90, 5}));
+
+    tracks = {{.minSize = 60, .stretch = 1}, {.minSize = 120, .stretch = 1}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 420), std::vector<int>({210, 210}));
+}
+
+UNIT_TEST(LayoutTrack, StretchDownToMinimum) {
+    // A track whose share is too small should get its minimum, and the others should divide the rest.
+    std::vector<LayoutTrack> tracks = {{.minSize = 10, .stretch = 1}, {.minSize = 50, .stretch = 1}, {.stretch = 2}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 110), std::vector<int>({20, 50, 40}));
+}
+
+UNIT_TEST(LayoutTrack, StretchBetweenLimits) {
+    // When some shares are too small and others too large, only the ones that stay so should get their limits.
+    std::vector<LayoutTrack> tracks = {{.minSize = 70, .stretch = 1}, {.maxSize = 30, .stretch = 1}, {.stretch = 1}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 120), std::vector<int>({70, 25, 25}));
+
+    tracks = {{.minSize = 45, .stretch = 1}, {.maxSize = 10, .stretch = 1}, {.stretch = 1}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 120), std::vector<int>({55, 10, 55}));
 }
 
 UNIT_TEST(LayoutTrack, StretchUpToMaximum) {

@@ -62,8 +62,8 @@ UNIT_TEST(GridLayout, TrackSettings) {
 }
 
 UNIT_TEST(GridLayout, Stretch) {
-    // The space above the minimums should go to the tracks with a stretch first, and to the others once those are
-    // full.
+    // The tracks with a stretch should divide the width in proportion to it, up to their maximums, and the others should
+    // grow once those are full.
     LeafBox a, b, c;
     setSizes(&a, {10, 10}, {MAX_LAYOUT_SIZE, 10});
     setSizes(&b, {10, 10}, {50, 10});
@@ -252,6 +252,20 @@ UNIT_TEST(GridLayout, HeightForWidth) {
 
     text.setVisible(false);
     EXPECT_FALSE(grid.hasHeightForWidth());
+}
+
+UNIT_TEST(GridLayout, HeightForWidthPastMaximum) {
+    // Text beside a picture should make their row as high as the text needs, also when the picture is lower than that.
+    LeafBox picture, text;
+    setSizes(&picture, {20, 20}, {20, 20});
+    text.setHeightForWidth(&wrappedTextHeight);
+    GridLayout grid;
+    grid.addChild(&picture, 0, 0);
+    grid.addChild(&text, 0, 1);
+
+    EXPECT_EQ(grid.heightForWidth(69), 40);
+    grid.layout({0, 0, 69, 40});
+    EXPECT_EQ(text.geometry(), Recti(20, 0, 49, 40));
 }
 
 UNIT_TEST(GridLayout, RemovedChild) {

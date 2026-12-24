@@ -130,9 +130,9 @@ class LayoutBox {
 
     /**
      * @param width                     Width to get the height for, zero or more.
-     * @return                          Height this box needs at the given width, never outside the heights of
-     *                                  `minSize()` and `maxSize()`. For a box without height for width that's the
-     *                                  height of `minSize()`.
+     * @return                          Height this box needs at the given width, never below the height of `minSize()`,
+     *                                  and not above a height given to `setMaxSize()`. For a box without height for
+     *                                  width that's the height of `minSize()`.
      */
     [[nodiscard]] int heightForWidth(int width) const;
 

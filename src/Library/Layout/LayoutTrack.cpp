@@ -1,78 +1,117 @@
 #include "LayoutTrack.h"
 
+#include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 /**
- * Gives a length to some of the tracks, in proportion to a weight, never past a track's maximum.
+ * Splits a length between the tracks with a stretch, in proportion to it and within the limits of each track.
  *
  * @param tracks                        All tracks.
- * @param sizes                         Current size of every track, grown in place.
- * @param extra                         Length to give.
- * @param takes                         Picks the tracks that take part.
- * @param weight                        Weight of a picked track, above zero.
- * @return                              What's left of `extra`, more than zero only when every picked track is full.
+ * @param length                        Length to split. Negative when the other tracks need more than there is.
+ * @param sizes                         Sizes of all tracks, set in place for the ones with a stretch.
+ * @return                              What's left of `length`: above zero when every one of them is at its maximum,
+ *                                      below zero when every one is at its minimum.
  */
-template<class Takes, class Weight>
-static int64_t fill(std::span<const LayoutTrack> tracks, std::vector<int> &sizes, int64_t extra, Takes takes, Weight weight) {
+static int64_t shareByStretch(std::span<const LayoutTrack> tracks, int64_t length, std::vector<int> &sizes) {
     std::vector<size_t> open;
     for (size_t i = 0; i < tracks.size(); i++)
-        if (takes(tracks[i]) && sizes[i] < tracks[i].maxSize)
+        if (tracks[i].stretch > 0)
             open.push_back(i);
 
-    while (extra > 0 && !open.empty()) {
-        int64_t totalWeight = 0;
+    while (!open.empty()) {
+        int64_t totalStretch = 0;
         for (size_t i : open)
-            totalWeight += weight(tracks[i]);
+            totalStretch += tracks[i].stretch;
 
-        // A track that can't take its whole share is filled to its maximum, and the rest is shared again among the
-        // others.
-        std::vector<size_t> full;
-        for (size_t i : open)
-            if (extra * weight(tracks[i]) / totalWeight >= tracks[i].maxSize - sizes[i])
-                full.push_back(i);
-        if (!full.empty()) {
-            for (size_t i : full) {
-                extra -= tracks[i].maxSize - sizes[i];
-                sizes[i] = tracks[i].maxSize;
-            }
-            std::erase_if(open, [&](size_t i) { return sizes[i] == tracks[i].maxSize; });
-            continue;
-        }
+        // How far a share is outside the limits of its track, times the total stretch to stay in integers.
+        auto violation = [&](size_t i) {
+            int64_t share = length * tracks[i].stretch;
+            return std::clamp(share, tracks[i].minSize * totalStretch, tracks[i].maxSize * totalStretch) - share;
+        };
 
-        int64_t given = 0;
+        int64_t totalViolation = 0;
+        bool isViolated = false;
         for (size_t i : open) {
-            int64_t share = extra * weight(tracks[i]) / totalWeight;
-            sizes[i] += share;
-            given += share;
+            totalViolation += violation(i);
+            isViolated |= violation(i) != 0;
         }
 
-        // What rounding left over goes one by one to the tracks in order.
-        int64_t rest = extra - given;
-        for (size_t k = 0; k < open.size() && rest > 0; k++, rest--) {
-            assert(sizes[open[k]] < tracks[open[k]].maxSize);
-            sizes[open[k]]++;
+        if (!isViolated) {
+            int64_t rest = length;
+            for (size_t i : open) {
+                sizes[i] = static_cast<int>(length * tracks[i].stretch / totalStretch);
+                rest -= sizes[i];
+            }
+            for (size_t i : open) {
+                if (rest > 0 && sizes[i] < tracks[i].maxSize) {
+                    sizes[i]++;
+                    rest--;
+                }
+            }
+            assert(rest == 0);
+            return 0;
         }
-        extra = 0;
+
+        // Fixing the minimums makes the other shares smaller, and fixing the maximums makes them larger. So only the
+        // side that's off by more is fixed, because the other one can come back into its limits.
+        int64_t fixed = 0;
+        std::vector<size_t> stillOpen;
+        for (size_t i : open) {
+            int64_t v = violation(i);
+            if ((v > 0 && totalViolation >= 0) || (v < 0 && totalViolation <= 0)) {
+                sizes[i] = v > 0 ? tracks[i].minSize : tracks[i].maxSize;
+                fixed += sizes[i];
+            } else {
+                stillOpen.push_back(i);
+            }
+        }
+        length -= fixed;
+        open.swap(stillOpen);
     }
-    return extra;
+    return length;
+}
+
+/**
+ * Makes the tracks without a stretch larger by equal parts of a length, each up to its maximum.
+ *
+ * @param tracks                        All tracks.
+ * @param length                        Length to share.
+ * @param sizes                         Sizes of all tracks, grown in place for the ones without a stretch.
+ */
+static void shareEqually(std::span<const LayoutTrack> tracks, int64_t length, std::vector<int> &sizes) {
+    while (length > 0) {
+        std::vector<size_t> open;
+        for (size_t i = 0; i < tracks.size(); i++)
+            if (tracks[i].stretch == 0 && sizes[i] < tracks[i].maxSize)
+                open.push_back(i);
+        if (open.empty())
+            return;
+
+        int64_t count = open.size();
+        int64_t part = length / count;
+        int64_t rest = length % count;
+        for (size_t i : open) {
+            int64_t given = std::min<int64_t>(part + (rest-- > 0 ? 1 : 0), tracks[i].maxSize - sizes[i]);
+            sizes[i] += static_cast<int>(given);
+            length -= given;
+        }
+    }
 }
 
 std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length) {
     std::vector<int> sizes(tracks.size());
-    int64_t extra = length;
+    int64_t rest = length;
     for (size_t i = 0; i < tracks.size(); i++) {
         assert(tracks[i].minSize >= 0 && tracks[i].minSize <= tracks[i].maxSize && tracks[i].stretch >= 0);
-        sizes[i] = tracks[i].minSize;
-        extra -= tracks[i].minSize;
+        if (tracks[i].stretch == 0) {
+            sizes[i] = tracks[i].minSize;
+            rest -= sizes[i];
+        }
     }
-    if (extra <= 0)
-        return sizes;
-
-    extra = fill(tracks, sizes, extra, [](const LayoutTrack &track) { return track.stretch > 0; },
-                 [](const LayoutTrack &track) { return track.stretch; });
-    fill(tracks, sizes, extra, [](const LayoutTrack &track) { return track.stretch == 0; },
-         [](const LayoutTrack &) { return 1; });
+    shareEqually(tracks, shareByStretch(tracks, rest, sizes), sizes);
     return sizes;
 }

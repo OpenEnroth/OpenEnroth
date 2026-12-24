@@ -74,7 +74,8 @@ bool LayoutBox::hasHeightForWidth() const {
 
 int LayoutBox::heightForWidth(int width) const {
     assert(width >= 0);
-    return std::clamp(unlimitedHeightForWidth(width), minSize().h, maxSize().h);
+    int height = std::max(unlimitedHeightForWidth(width), minSize().h);
+    return _maxLimit.h >= 0 ? std::min(height, maxSize().h) : height;
 }
 
 void LayoutBox::layout(const Recti &geometry) {

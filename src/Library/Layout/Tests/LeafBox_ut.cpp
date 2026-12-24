@@ -18,8 +18,8 @@ UNIT_TEST(LeafBox, Defaults) {
 }
 
 UNIT_TEST(LeafBox, HeightForWidth) {
-    // A leaf box should report the height its function returns, kept within its minimum and maximum heights, and its
-    // minimum height without a function.
+    // A leaf box should report the height its function returns, kept within the minimum and maximum heights that were set,
+    // and its minimum height without a function.
     LeafBox box;
     box.setMinSize({0, 10});
     box.setMaxSize({MAX_LAYOUT_SIZE, 50});
