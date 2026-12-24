@@ -105,8 +105,7 @@ class GUIWindow {
     /**
      * @return                          Button of another window that this window draws as pressed for one frame,
      *                                  `nullptr` if there is none. `GUIButton::Release()` deletes this window together
-     *                                  with the button, so nothing else may own it. `GUIWindow_BooksButtonOverlay` is
-     *                                  owned by its book, and must not override this function.
+     *                                  with the button, so nothing else may own it.
      */
     virtual GUIButton *pressedButton() const { return nullptr; }
 

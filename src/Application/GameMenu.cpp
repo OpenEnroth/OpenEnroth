@@ -328,7 +328,7 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_Escape:
-                engine->_messageQueue->clear(); // Buttons post their message a frame after the click, so it can be behind the Escape.
+                engine->_messageQueue->clear(); // Save, Load and Cancel act when they are drawn as pressed, so their message can be behind the Escape.
                 confirmationState = CONFIRM_NONE;
 
                 if (current_screen_type == SCREEN_MENU) {

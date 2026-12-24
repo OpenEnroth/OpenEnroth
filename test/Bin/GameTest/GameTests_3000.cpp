@@ -723,7 +723,7 @@ GAME_TEST(Prs, Pr3244c) {
 
         EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME));
         EXPECT_EQ(messagesTape.flatten(), tape(openMessage, clickMessage, UIMSG_Escape));
-        EXPECT_MISSES(soundsTape.flatten(), SOUND_StartMainChoice02); // Plays when a button is drawn as pressed.
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_StartMainChoice02); // "Wait 1 hour" used to play it from the deleted button.
     }
 }
 
@@ -772,7 +772,7 @@ GAME_TEST(Prs, Pr3244e) {
         game.pressGuiButton(button);
         game.tick(delay);
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick(3); // Escape closes the save menu, and the button would act on the second frame.
+        game.tick(3); // Save used to crash the game here, and Cancel used to close the game menu too.
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_MENU));
         EXPECT_EQ(savesTape, tape(1)); // The autosave.

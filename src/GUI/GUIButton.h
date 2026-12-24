@@ -30,7 +30,7 @@ class GUIButton {
     bool containsOval(Pointi position) const;
 
     /**
-     * Deletes this button, along with any window that draws it as pressed. See `GUIWindow::pressedButton()`.
+     * Deletes this button, along with the windows that return it from `GUIWindow::pressedButton()`.
      */
     void Release();
 
