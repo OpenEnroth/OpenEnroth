@@ -1677,6 +1677,7 @@ GAME_TEST(Issues, Issue2945) {
 GAME_TEST(Issues, Issue2950) {
     // Pressing the spellbook key right after reading a Lloyd's Beacon scroll opened the Lloyd's Beacon book with no
     // buttons, so the scroll was wasted.
+    auto screenTape = tapes.screen();
     auto bookTape = tapes.book();
     auto beaconTape = charTapes.hasBeacon(3, 0);
     game.startNewGame();
@@ -1687,7 +1688,10 @@ GAME_TEST(Issues, Issue2950) {
     game.tick();
     game.pressGuiButton("LloydsBook_Slot0"); // Throws if the book came up with no buttons.
     game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the spellbook when no book is open.
+    game.tick();
 
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME, SCREEN_SPELL_BOOK));
     EXPECT_EQ(bookTape, tape(BOOK_LLOYDS_BEACON, BOOK_NONE));
     EXPECT_EQ(beaconTape, tape(false, true));
 }

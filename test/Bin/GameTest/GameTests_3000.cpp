@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <numbers>
+#include <optional>
 #include <ranges>
 #include <set>
 #include <span>
@@ -716,19 +717,13 @@ GAME_TEST(Prs, Pr3087d) {
 GAME_TEST(Prs, Pr3087f) {
     // In a large window the Esc menu and its controls screen should open in the middle of the 3D view, and
     // their buttons, toggles and sliders should work there.
-    int soundLevel = engine->config->settings.SoundLevel.value();
-    bool walkSound = engine->config->settings.WalkSound.value();
-    MM_AT_SCOPE_EXIT({
-        engine->config->settings.SoundLevel.setValue(soundLevel);
-        engine->config->settings.WalkSound.setValue(walkSound);
-        game.resizeWindow(640, 480);
-    });
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
     test.startTaping();
     auto screenTape = tapes.screen();
-    auto soundTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
-    auto walkSoundTape = tapes.custom([] { return engine->config->settings.WalkSound.value(); });
+    auto soundTape = tapes.config(engine->config->settings.SoundLevel);
+    auto walkSoundTape = tapes.config(engine->config->settings.WalkSound);
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -747,8 +742,8 @@ GAME_TEST(Prs, Pr3087f) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
-    EXPECT_EQ(soundTape, tape(soundLevel, 3));
-    EXPECT_EQ(walkSoundTape, tape(walkSound, !walkSound));
+    EXPECT_EQ(soundTape, tape(1, 3));
+    EXPECT_EQ(walkSoundTape, tape(true, false));
 }
 
 GAME_TEST(Prs, Pr3087g) {

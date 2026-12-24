@@ -59,7 +59,9 @@ target_link_libraries(gui_widgets PUBLIC library_layout library_image library_si
 
 if(OE_BUILD_TESTS)
     set(TEST_GUI_WIDGETS_SOURCES
+            Tests/Button_ut.cpp
             Tests/Gui_ut.cpp
+            Tests/GuiTimer_ut.cpp
             Tests/LineEdit_ut.cpp
             Tests/ListPanel_ut.cpp
             Tests/Panel_ut.cpp

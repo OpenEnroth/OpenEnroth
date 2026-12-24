@@ -1,10 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "Application/GameConfig.h"
 #include "Application/Startup/GameStarter.h"
 
 #include "Engine/Components/Control/EngineController.h"
-#include "Engine/Engine.h"
 
 #include "Testing/Extensions/GoogleTestHelp.h"
 #include "Testing/Game/GameTest.h"

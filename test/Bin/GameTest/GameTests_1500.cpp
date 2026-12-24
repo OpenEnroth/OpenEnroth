@@ -24,7 +24,6 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
-
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
