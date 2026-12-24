@@ -94,6 +94,8 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void flushAndScale() override;
     virtual void swapBuffers() override;
 
+    virtual bool initOverlays() override;
+    virtual void shutdownOverlays() override;
     virtual void beginOverlays() override;
     virtual void endOverlays() override;
 
@@ -108,9 +110,6 @@ class OpenGLRenderer : public BaseRenderer {
     void SetFogParametersGL();
 
     void ensurePaletteTexture();
-
-    void _initImGui();
-    void _shutdownImGui();
 
     FrameLimiter _frameLimiter;
 

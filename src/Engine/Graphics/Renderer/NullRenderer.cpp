@@ -98,6 +98,8 @@ void NullRenderer::DoRenderBillboards_D3D() {
     SortBillboards();
 }
 
+bool NullRenderer::initOverlays() { return false; }
+void NullRenderer::shutdownOverlays() {}
 void NullRenderer::beginOverlays() {}
 void NullRenderer::endOverlays() {}
 void NullRenderer::flushAndScale() {}

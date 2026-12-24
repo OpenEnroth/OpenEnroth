@@ -175,7 +175,7 @@ void GameStarter::initialize() {
     _renderer->Initialize();
 
     // Init overlays.
-    _overlaySystem = std::make_unique<OverlaySystem>(*_renderer, *_application);
+    _overlaySystem = std::make_unique<OverlaySystem>(*_renderer, *_application); // Inits the renderer's ImGui backend, so the renderer must be initialized.
 
     // Init io.
     ::keyboardActionMapping = std::make_shared<Io::KeyboardActionMapping>(_config);;
