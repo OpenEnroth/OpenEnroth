@@ -1,8 +1,10 @@
 #include "Tavern.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIButton.h"
@@ -208,4 +210,20 @@ void GUIWindow_Tavern::updateDialogueOnEscape() {
         return;
     }
     _currentDialogue = DIALOGUE_MAIN;
+}
+
+void rentRoom(HouseId tavern) {
+    assert(isTavern(tavern));
+
+    window_SpeakInHouse.reset();
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
+
+    remainingRestTime = timeUntilDawn() + Duration::fromHours(1);
+    if (tavern == HOUSE_TAVERN_DEYJA || tavern == HOUSE_TAVERN_PIT || tavern == HOUSE_TAVERN_MOUNT_NIGHON)
+        remainingRestTime = remainingRestTime + Duration::fromHours(12);
+    currentRestType = REST_HEAL;
+    pParty->restAndHeal();
+    pParty->days_played_without_rest = 0;
+    for (Character &character : pParty->pCharacters)
+        character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
 }

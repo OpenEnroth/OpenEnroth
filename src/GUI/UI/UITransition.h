@@ -55,3 +55,27 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
     MapDestination _destination;
     EvtContinuation _continuation;
 };
+
+/**
+ * Takes the party to the neighboring map, with the days, the food and the rest that the trip costs. A flying party, or
+ * one at an edge with no map behind it, stays.
+ */
+void travelByFoot();
+
+/**
+ * Closes the question whether to leave the map, and moves the party back from the map's edge.
+ */
+void cancelTravelByFoot();
+
+/**
+ * Closes the question whether to enter or leave a place, and does what the party said yes to.
+ *
+ * @param destination                   Where the party goes, or no map to stay on this one.
+ * @param continuation                  Event to resume if the party stays where it is.
+ */
+void enterOrLeave(MapDestination destination, EvtContinuation continuation);
+
+/**
+ * Closes the question whether to enter or leave a place, and leaves the party where it is.
+ */
+void cancelIndoorEntryExit();

@@ -24,3 +24,11 @@ class GUIWindow_Tavern : public GUIWindow_House {
     void restDialogue();
     void buyFoodDialogue();
 };
+
+/**
+ * Leaves the tavern for the rest screen, where the party sleeps until an hour after dawn, or twelve hours longer in a
+ * few dark places.
+ *
+ * @param tavern                        The tavern, already paid.
+ */
+void rentRoom(HouseId tavern);
