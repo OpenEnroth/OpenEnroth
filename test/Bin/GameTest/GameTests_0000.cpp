@@ -189,13 +189,20 @@ GAME_TEST(Issues, Issue211) {
 }
 
 GAME_TEST(Issues, Issue223) {
-    // Fire and air resistance not resetting between games
+    // Fire and air resistances weren't reset in a new game.
     auto fireTape = charTapes.resistances(ATTRIBUTE_RESIST_FIRE);
     auto airTape = charTapes.resistances(ATTRIBUTE_RESIST_AIR);
-    test.playTraceFromTestData("issue_223.mm7", "issue_223.json");
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters) {
+        character.sResFireBase = character.sResAirBase = 10;
+        character.sResFireBonus = character.sResAirBonus = 20;
+    }
+    test.startTaping();
+    game.tick();
+    game.startNewGame();
     // expect normal resistances after restart 55-00-00-00.
-    EXPECT_EQ(fireTape.frontBack(), tape({280, 262, 390, 241}, {5, 0, 0, 0}));
-    EXPECT_EQ(airTape.frontBack(), tape({389, 385, 385, 381}, {5, 0, 0, 0}));
+    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
+    EXPECT_EQ(airTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
 }
 
 GAME_TEST(Issues, Issue238) {
