@@ -14,6 +14,7 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
@@ -28,6 +29,7 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UISaveLoad.h"
 
 #include "Io/Mouse.h"
 
@@ -632,6 +634,91 @@ GAME_TEST(Issues, Issue3212) {
     EXPECT_EQ(heldTape, tape(ITEM_TEMPLE_IN_A_BOTTLE));
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
+}
+
+GAME_TEST(Prs, Pr3218a) {
+    // Clicking the place of a book on the shelf bought the book from the guild's main page too, where no shelf shows.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    auto itemsTape = tapes.totalItemCount();
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(10000);
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 50, 120); // The first book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN));
+    EXPECT_EQ(itemsTape.delta(), 1);
+    EXPECT_EQ(goldTape.size(), 2); // Paid for one book.
+}
+
+GAME_TEST(Prs, Pr3218b) {
+    // An armor shop with nothing but its last two items left said to come back later.
+    auto houseTape = tapes.house();
+    auto itemsTape = tapes.totalItemCount();
+    auto textTape = tapes.allGUIWindowsText();
+    auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
+    auto buyItem = [&](int index) {
+        Pointi pos = index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135);
+        game.pressAndReleaseButton(BUTTON_LEFT, pos);
+        game.tick();
+    };
+    game.startNewGame();
+    pParty->SetGold(100000);
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    for (int i = 0; i < 6; i++)
+        buyItem(i);
+
+    EXPECT_EQ(houseTape, tape(HOUSE_ARMOR_SHOP_ERATHIA));
+    EXPECT_EQ(itemsTape.delta(), 6);
+    EXPECT_FALSE(textTape.flatten().contains(isTryBack));
+
+    buyItem(6);
+    buyItem(7);
+    EXPECT_EQ(itemsTape.delta(), 8);
+    EXPECT_TRUE(textTape.flatten().contains(isTryBack));
+}
+
+GAME_TEST(Prs, Pr3218c) {
+    // A click just below a save's name in the save menu picked the save under it. The load menu picks the right one.
+    for (std::string_view button : {"GameMenu_SaveGame", "GameMenu_LoadGame"}) {
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        auto selectedTape = tapes.custom([] {
+            auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+            return menu ? static_cast<int>(&menu->selectedSlot() - menu->slots().data()) : -1;
+        });
+        game.startNewGame();
+        game.runGameRoutine([] {
+            for (int i = 0; i < 7; i++)
+                saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+        });
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton(button);
+        game.tick(2);
+        game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // Just below the sixth row's name.
+        game.tick(2);
+        EXPECT_EQ(selectedTape, tape(-1, 0, 5));
+    }
 }
 
 GAME_TEST(Issues, Issue3219) {
