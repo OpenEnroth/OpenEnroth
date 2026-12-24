@@ -36,6 +36,12 @@ struct Chest {
      */
     static bool open(int uChestID, Pid objectPid);
     static void toggleFlag(int uChestID, ChestFlag uFlag, bool bValue);
+
+    /**
+     * @param mousePos                  Position on the screen.
+     * @return                          Item under `mousePos` in the open chest, or an empty entry if there is none.
+     */
+    static InventoryEntry entryAt(Pointi mousePos);
     static bool ChestUI_WritePointedObjectStatusString();
     static void OnChestLeftClick();
     static void GrabItem(bool all = false);
