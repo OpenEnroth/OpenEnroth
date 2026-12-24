@@ -631,3 +631,28 @@ GAME_TEST(Issues, Issue3212) {
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }
+
+GAME_TEST(Issues, Issue3219) {
+    // An item picked up from a chest by any cell but its top left one jumped down and to the right.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto positionTape = tapes.custom([] {
+        InventoryEntry armor = vChests[6].inventory.find(ITEM_LEATHER_ARMOR);
+        return armor ? armor.geometry().topLeft() : Pointi(-1, -1);
+    });
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    test.startTaping();
+    vChests[6].inventory.clear();
+    vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR));
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 122, 146); // The armor's bottom right cell.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 122, 146); // Put it back without moving the mouse.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
+    EXPECT_EQ(positionTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
