@@ -376,10 +376,19 @@ GAME_TEST(Issues, Issue613a) {
 }
 
 GAME_TEST(Issues, Issue613b) {
-    // Check that maximum food cooked by NPC is 14. "Prepare meal" option.
+    // A hired Cook refused to cook when the party had 13 food. He should cook up to 14.
     auto foodTape = tapes.food();
-    test.playTraceFromTestData("issue_613b.mm7", "issue_613b.json");
+    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+    game.startNewGame();
+    addHireling(NPC_PROFESSION_COOK);
+    pParty->SetFood(13);
+    test.startTaping();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option2"); // Prepare Meal.
+    game.tick();
     EXPECT_EQ(foodTape, tape(13, 14));
+    EXPECT_EQ(usesTape, tape(0, 1));
 }
 
 GAME_TEST(Issues, Issue615a) {
