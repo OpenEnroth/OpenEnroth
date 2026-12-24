@@ -988,6 +988,7 @@ GAME_TEST(Issues, Issue1912) {
     auto activeCharTape = tapes.activeCharacterIndex();
     game.startNewGame();
     pParty->pCharacters[1].inventory.add(Item(ITEM_POTION_CURE_WOUNDS));
+    pParty->pCharacters[3].inventory.add(Item(ITEM_POTION_CURE_WOUNDS));
     test.startTaping();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(10928, 13896, 885), 90); // In front of Brent Filiant.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -996,10 +997,10 @@ GAME_TEST(Issues, Issue1912) {
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Trade Potion for Hat.
     game.tick();
-    game.pressGuiButton("Game_Character1"); // Put the hat into the first character's inventory.
+    game.pressGuiButton("Game_Character1"); // The hat is in hand.
     game.tick();
     EXPECT_EQ(activeCharTape, tape(0)); // First char was talking.
-    EXPECT_EQ(potionTape, tape({false, true, false, false}, {false, false, false, false})); // But 2nd char had the potion.
+    EXPECT_EQ(potionTape, tape({false, true, false, true}, {false, false, false, true})); // But 2nd and 4th chars had a potion each, and only one was taken.
     EXPECT_EQ(hatTape, tape({false, false, false, false}, {true, false, false, false})); // We passed the hat to the 1st char.
 }
 
