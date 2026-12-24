@@ -1161,7 +1161,7 @@ GAME_TEST(Issues, Issue1447a) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(5); // Turn based mode opens with a short pause before the party's turn.
+    game.tick(6); // Turn based mode opens with the monsters' turn, which takes half a second.
     test.startTaping();
     game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
     game.tick(3); // The bolt is in flight.
@@ -1180,7 +1180,7 @@ GAME_TEST(Issues, Issue1447b) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(5); // Turn based mode opens with a short pause before the party's turn.
+    game.tick(6); // Turn based mode opens with the monsters' turn, which takes half a second.
     test.startTaping();
     game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
     game.tick(3); // The fireball is in flight.
@@ -1199,7 +1199,7 @@ GAME_TEST(Issues, Issue1447c) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn based mode opens with a short pause before the party's turn.
+    game.tick(6); // Turn based mode opens with the monsters' turn, which takes half a second.
     test.startTaping();
     game.castQuickSpell(0, SPELL_WATER_ACID_BURST);
     game.tick(3); // The burst is in flight.
