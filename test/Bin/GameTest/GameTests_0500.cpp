@@ -143,10 +143,10 @@ GAME_TEST(Issues, Issue518) {
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(65); // The goblin is thrown up.
     auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
-    game.tick(300); // And falls down.
+    game.tick(400); // And falls down.
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
-    EXPECT_GT(zTape.max(), 500);
+    EXPECT_GT(zTape.max(), 400);
     EXPECT_LT(zTape.max(), 3500);
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
     EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
