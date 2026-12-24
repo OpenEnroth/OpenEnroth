@@ -1132,15 +1132,26 @@ GAME_TEST(Prs, Pr1953) {
 }
 
 GAME_TEST(Issues, Issue1956) {
-    // Crash shortly after entering Land of Giants
-    test.playTraceFromTestData("issue_1956.mm7", "issue_1956.json");
-    // trace launches a load of items down the slope
-    // test that they all slow down and all are in bounds
+    // Standing still in the Land of the Giants crashed the game. A piece of loot rolled down a slope there, got stuck on
+    // a decoration and gained speed without end.
+    auto topSpeedTape = tapes.custom([] {
+        float result = 0;
+        for (const SpriteObject &sprite : pSpriteObjects)
+            if (sprite.uObjectDescID != 0)
+                result = std::max(result, sprite.vVelocity.length());
+        return result;
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(-9560, 5579, 7446), 300);
+    game.goToGame(); // A new party arriving here gets a dialogue with Archibald Ironfist.
+    test.startTaping();
+    game.tick(500);
+    EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
+    EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
     const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
-    for (const auto& item : pSpriteObjects) {
-        EXPECT_LT(item.vVelocity.length(), 100.0f);
-        EXPECT_TRUE(limitBox.contains(item.vPosition));
-    }
+    for (const SpriteObject &sprite : pSpriteObjects)
+        EXPECT_TRUE(limitBox.contains(sprite.vPosition));
 }
 
 GAME_TEST(Issues, Issue1958) {
