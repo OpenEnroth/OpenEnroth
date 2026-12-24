@@ -649,16 +649,16 @@ GAME_TEST(Issues, Issue3219) {
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
     test.startTaping();
     vChests[6].inventory.clear();
-    vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR));
+    vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR)); // Takes 3x4 cells.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The armor's bottom right cell.
+    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The armor's bottom right cell, (3, 4). The grid starts at (42, 34) on the screen, a cell is 32x32 pixels.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // Put it back without moving the mouse.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
-    EXPECT_EQ(drawnTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same place as in the chest, (5, 9) pixels into cell (1, 1).
+    EXPECT_EQ(drawnTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same place as in the chest. Cell (1, 1) starts at (74, 66), another (5, 9) centers the armor.
     EXPECT_EQ(positionTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
