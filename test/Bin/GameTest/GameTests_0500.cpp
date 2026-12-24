@@ -3,6 +3,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -973,19 +974,41 @@ void check783784Buffs(bool haveBuffs) {
 }
 
 GAME_TEST(Issues, Issue783) {
-    // Check that all character buffs expire after rest.
+    // Personality, Speed, Water Resistance and Water Breathing potions didn't wear off after a rest, all others did.
     auto timeTape = tapes.time();
-    test.playTraceFromTestData("issue_783.mm7", "issue_783.json", [&] {
-        check783784Buffs(true); // Should have all buffs at start.
+    std::vector<std::pair<CharacterBuff, TestTape<bool>>> buffTapes;
+    for (CharacterBuff buff : allPotionBuffs())
+        buffTapes.emplace_back(buff, charTapes.hasBuff(0, buff));
 
-        // And all buffs should expire way in the future.
-        for (CharacterBuff buff : allPotionBuffs())
-            EXPECT_GT(pParty->pCharacters[0].pCharacterBuffs[buff].GetExpireTime(), pParty->GetPlayingTime() + Duration::fromHours(10));
-    });
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->settings.AlwaysRun.setValue(false); // Running halves the recovery speed.
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+
+    for (ItemId itemId : {ITEM_POTION_HASTE, ITEM_POTION_HEROISM, ITEM_POTION_BLESS, ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD,
+                          ITEM_POTION_STONESKIN, ITEM_POTION_WATER_BREATHING, ITEM_POTION_MIGHT_BOOST, ITEM_POTION_INTELLECT_BOOST,
+                          ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_SPEED_BOOST,
+                          ITEM_POTION_ACCURACY_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_FIRE_RESISTANCE,
+                          ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
+                          ITEM_POTION_MIND_RESISTANCE, ITEM_POTION_BODY_RESISTANCE}) {
+        Item potion(itemId);
+        potion.potionPower = 75;
+        pParty->setHoldingItem(potion);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
+        game.tick(5); // Handing over a potion takes 17 frames to recover from, and the four characters take turns.
+    }
+
+    // All buffs should expire way in the future.
+    for (CharacterBuff buff : allPotionBuffs())
+        EXPECT_GT(pParty->pCharacters[0].pCharacterBuffs[buff].GetExpireTime(), pParty->GetPlayingTime() + Duration::fromHours(10));
+
+    game.restAndHeal();
 
     EXPECT_GT(timeTape.delta(), Duration::fromHours(8)); // Check that we did rest.
     EXPECT_LT(timeTape.delta(), Duration::fromHours(10)); // Check that we didn't wait out the buff expire times.
-    check783784Buffs(false); // Check that the buffs still expired.
+    for (const auto &[buff, buffTape] : buffTapes)
+        EXPECT_EQ(buffTape, tape(false, true, false)) << "buff=" << static_cast<int>(buff); // Check that the buffs still expired.
 }
 
 GAME_TEST(Issues, Issue784) {
