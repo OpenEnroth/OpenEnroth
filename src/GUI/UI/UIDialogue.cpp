@@ -164,12 +164,10 @@ static void endDialogue() {
         npcIdToDismissAfterDialogue = 0;
     }
     DialogueEnding();
-    current_screen_type = SCREEN_GAME;
 }
 
 GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
-    prev_screen_type = current_screen_type;
-    current_screen_type = SCREEN_NPC_DIALOGUE;
+    setScreenType(SCREEN_NPC_DIALOGUE);
 
     column()->showTablet()->addChild(&_conversation);
     _conversation.setPortrait(houseNpcs[0].icon);
@@ -226,7 +224,6 @@ void GUIWindow_Dialogue::close() {
     GameScreenOverlay::close();
     houseNpcs.clear();
 
-    current_screen_type = prev_screen_type;
     currentSpeakingActor = nullptr;
     pParty->switchToNextActiveCharacter();
 }

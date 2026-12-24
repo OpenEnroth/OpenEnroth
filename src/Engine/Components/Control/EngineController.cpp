@@ -216,7 +216,7 @@ void EngineController::hoverGuiButton(std::string_view widgetId) {
 
 void EngineController::goToGame() {
     goToGameOrMainMenu();
-    if (current_screen_type == SCREEN_MAIN_MENU)
+    if (currentScreenType() == SCREEN_MAIN_MENU)
         throw Exception("Can't go to game from the main menu");
 }
 
@@ -231,13 +231,13 @@ void EngineController::goToInventory(int characterIndex) {
 
 void EngineController::goToMainMenu() {
     goToGameOrMainMenu();
-    if (current_screen_type == SCREEN_MAIN_MENU)
+    if (currentScreenType() == SCREEN_MAIN_MENU)
         return;
 
     ThrowingTicker ticker(this, "Couldn't return to main menu");
 
     // Go to in-game menu.
-    while (current_screen_type != SCREEN_MENU) {
+    while (currentScreenType() != SCREEN_MENU) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick();
     }
@@ -246,7 +246,7 @@ void EngineController::goToMainMenu() {
     pressGuiButton("GameMenu_Quit");
     tick(1);
     pressGuiButton("GameMenu_Quit");
-    while (current_screen_type != SCREEN_MAIN_MENU)
+    while (currentScreenType() != SCREEN_MAIN_MENU)
         ticker.tick();
 }
 
@@ -327,7 +327,7 @@ void EngineController::restAndHeal() {
     pressGuiButton("Game_Rest");
     tick();
     pressGuiButton("Rest_RestAndHeal");
-    while (current_screen_type != SCREEN_GAME)
+    while (currentScreenType() != SCREEN_GAME)
         ticker.tick();
     tick(); // This is when the characters actually wake up.
 }
@@ -472,19 +472,19 @@ void EngineController::goToGameOrMainMenu() {
     ThrowingTicker ticker(this, "Couldn't return to game");
 
     // Skip movies, and wait for the main menu if the game is starting up.
-    while (current_screen_type == SCREEN_VIDEO) {
+    while (currentScreenType() == SCREEN_VIDEO) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick();
     }
 
     // Can't always leave key settings menu by pressing ESC, so need custom handling.
-    if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
+    if (currentScreenType() == SCREEN_KEYBOARD_OPTIONS) {
         pressGuiButton("KeyBinding_Default");
         ticker.tick();
     }
 
     // Leave to game screen if we're in the game, or to main menu if we're in menus.
-    while (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_MAIN_MENU) {
+    while (currentScreenType() != SCREEN_GAME && currentScreenType() != SCREEN_MAIN_MENU) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick(2); // Somehow tick(1) is not enough when we're trying to leave the game loading menu.
     }

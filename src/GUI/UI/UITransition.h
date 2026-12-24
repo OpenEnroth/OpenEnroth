@@ -36,8 +36,6 @@ class GUIWindow_Transition : public GameScreenOverlay {
     explicit GUIWindow_Transition(ScreenType screenType);
     virtual ~GUIWindow_Transition() override;
 
-    virtual void close() override;
-
     virtual void updateWidgets() override;
 
  protected:

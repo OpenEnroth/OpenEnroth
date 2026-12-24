@@ -18,6 +18,7 @@
 constexpr Recti creditsRect(389, 19, 250, 440);
 
 GUICredits::GUICredits() {
+    setScreenType(SCREEN_CREATORS);
     showAsRootPage();
     takeEscape();
     _fontQuick = GUIFont::LoadFont("quick.fnt");

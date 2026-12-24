@@ -18,6 +18,6 @@ void GameViewport::placed() {
 
 void GameViewport::paint(Renderer *renderer) {
     WorldButton::paint(renderer);
-    if (current_screen_type == SCREEN_GAME && uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
+    if (currentScreenType() == SCREEN_GAME && uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
         pWeather->Draw(art(), artSize());
 }

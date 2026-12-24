@@ -62,19 +62,10 @@ int getSpecialTransferMessageIndex(std::string_view locationName) {
 GUIWindow_Transition::GUIWindow_Transition(ScreenType screenType) {
     gameTimer->setPaused(true);
 
-    prev_screen_type = current_screen_type;
-    current_screen_type = screenType;
+    setScreenType(screenType);
 }
 
 GUIWindow_Transition::~GUIWindow_Transition() = default;
-
-void GUIWindow_Transition::close() {
-    GameScreenOverlay::close();
-    // -----------------------------------------
-    // 0041C26A void GUIWindow::Release --- part
-    // pVideoPlayer->Unload();
-    current_screen_type = prev_screen_type;
-}
 
 void GUIWindow_Transition::updateWidgets() {
     viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
@@ -164,7 +155,6 @@ static void travelByFoot() {
         pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
         pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
         DialogueEnding();
-        current_screen_type = SCREEN_GAME;
     } else {
         DialogueEnding();
         pAudioPlayer->stopSounds();
@@ -199,7 +189,6 @@ void GUIWindow_Travel::cancel() {
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
     DialogueEnding();
-    current_screen_type = SCREEN_GAME;
 }
 
 static void stayAfterEntryQuestion() {
@@ -214,7 +203,6 @@ static void stayAfterEntryQuestion() {
         npcIdToDismissAfterDialogue = 0;
     }
     DialogueEnding();
-    current_screen_type = SCREEN_GAME;
 }
 
 //----- (00444839) --------------------------------------------------------

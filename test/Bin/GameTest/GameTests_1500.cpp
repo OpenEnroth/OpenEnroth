@@ -144,7 +144,7 @@ GAME_TEST(Issues, Issue1511) {
     game.tick(2);
     game.skipLoadingScreen();
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA, MAP_EMERALD_ISLAND));
 }
 

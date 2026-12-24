@@ -58,7 +58,7 @@ void Io::KeyboardInputHandler::GenerateInputActions() {
         pParty->uFlags2 &= ~PARTY_FLAGS_2_RUNNING;
     }
 
-    if (gameTimer->isPaused() || current_screen_type != SCREEN_GAME)
+    if (gameTimer->isPaused() || currentScreenType() != SCREEN_GAME)
         return;
 
     if (isHeld(INPUT_ACTION_MOVE_FORWARD))

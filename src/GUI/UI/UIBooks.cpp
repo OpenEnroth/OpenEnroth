@@ -34,7 +34,7 @@ GUIWindow_Book::GUIWindow_Book(BookType type, std::shared_ptr<GraphicsImage> bac
     _exit.setImage(ui_exit_cancel_button_background);
     lower()->addChild(&_exit, {3, 131});
 
-    current_screen_type = SCREEN_BOOKS;
+    setScreenType(SCREEN_BOOKS);
     gameTimer->setPaused(true);
 }
 

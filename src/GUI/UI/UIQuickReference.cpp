@@ -27,7 +27,7 @@ static void closeQuickReference() {
 GUIWindow_QuickReference::GUIWindow_QuickReference() {
     // 004304E7 Game_EventLoop --- part
     gameTimer->setPaused(true);
-    current_screen_type = SCREEN_QUICK_REFERENCE;
+    setScreenType(SCREEN_QUICK_REFERENCE);
 
     if (!ui_game_quickref_background)
         ui_game_quickref_background = assets->getIcon("quikref");

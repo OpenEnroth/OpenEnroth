@@ -123,6 +123,7 @@ static Recti opaqueBounds(RgbaImageView image) {
 }
 
 GUIWindow_MainMenu::GUIWindow_MainMenu() {
+    setScreenType(SCREEN_MAIN_MENU);
     showAsRootPage();
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");

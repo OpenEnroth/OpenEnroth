@@ -39,10 +39,7 @@ Duration remainingRestTime;
 RestType currentRestType;
 
 static void prepareToLoadRestUI() {
-    if (current_screen_type != SCREEN_GAME) {
-        pGUIWindow_CurrentMenu = nullptr;
-        current_screen_type = SCREEN_GAME;
-    }
+    pGUIWindow_CurrentMenu = nullptr;
     gameTimer->setPaused(true);
     if (currentRestType != REST_HEAL) {
         gameScreen()->restButton()->showPressed();
@@ -151,7 +148,7 @@ static void closeRest() {
 GUIWindow_Rest::GUIWindow_Rest() {
     prepareToLoadRestUI();
     calculateRequiredFood();
-    current_screen_type = SCREEN_REST;
+    setScreenType(SCREEN_REST);
 
     _openTime = animTimer->time();
 

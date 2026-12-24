@@ -133,7 +133,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void toggleRingView();
 
  private:
-    ScreenType _screen = SCREEN_CHARACTERS; // `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
     CharacterPage _page = CHARACTER_PAGE_STATS;
     int _awardsCharacterId = -1;
     int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.

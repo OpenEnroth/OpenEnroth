@@ -206,6 +206,7 @@ GameScreen::GameScreen() :
     _dateTime({139, 117}, dateTimeText),
     _foodHint({78, 18}, foodText),
     _goldHint({78, 18}, fundsText) {
+    setScreenType(SCREEN_GAME);
     _info.setFixedSize(INFO_SIZE);
     _lower.setFixedSize({172, 166});
     _bandPanel.setFixedSize({468, 128});
@@ -400,7 +401,7 @@ void GameScreen::updateWidgets() {
         _bookFlashTime = pParty->GetPlayingTime();
         _bookFlashOn = !_bookFlashOn;
     }
-    bool flashing = _bookFlashOn && current_screen_type != SCREEN_REST;
+    bool flashing = _bookFlashOn && currentScreenType() != SCREEN_REST;
     for (Tome &tome : _tomes) {
         tome.button.setChecked(flashing && tome.flashes && *tome.flashes);
         tome.pulledOut.setVisible(currentBook() == tome.book);
@@ -574,7 +575,7 @@ void GameScreen::toggleSpellbook() {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery || !makeWayForScreen(current_screen_type == SCREEN_SPELL_BOOK))
+    if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery || !makeWayForScreen(currentScreenType() == SCREEN_SPELL_BOOK))
         return;
     _castSpell.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -631,7 +632,7 @@ void GameScreen::openRest() {
 }
 
 void GameScreen::toggleQuickReference() {
-    if (!makeWayForScreen(current_screen_type == SCREEN_QUICK_REFERENCE))
+    if (!makeWayForScreen(currentScreenType() == SCREEN_QUICK_REFERENCE))
         return;
     _quickReference.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);

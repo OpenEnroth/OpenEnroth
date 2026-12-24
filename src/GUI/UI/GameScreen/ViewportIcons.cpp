@@ -20,7 +20,7 @@
  *                                      show them.
  */
 static std::optional<Duration> flyAndWaterWalkFrameTime() {
-    if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_NPC_DIALOGUE)
+    if (currentScreenType() != SCREEN_GAME && currentScreenType() != SCREEN_NPC_DIALOGUE)
         return std::nullopt;
     return animTimer->time() * 50 / 128; // Purposefully slower than what's in the data files.
 }

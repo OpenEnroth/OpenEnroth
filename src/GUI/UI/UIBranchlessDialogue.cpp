@@ -51,8 +51,7 @@ bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
     : _continuation(continuation) {
-    prev_screen_type = current_screen_type;
-    current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
+    setScreenType(SCREEN_BRANCHLESS_NPC_DIALOG);
 
     if (branchless_dialogue_str.empty())
         branchless_dialogue_str = current_npc_text;
@@ -85,7 +84,6 @@ GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() = default;
 void GUIWindow_BranchlessDialogue::close() {
     GameScreenOverlay::close();
     takeOut(&_closeButton);
-    current_screen_type = prev_screen_type;
 }
 
 void GUIWindow_BranchlessDialogue::escape() {
@@ -105,7 +103,6 @@ void releaseBranchlessDialogue() {
     std::optional<EvtContinuation> continuation = pGUIWindow_BranchlessDialogue->continuation();
     pGUIWindow_BranchlessDialogue.reset();
     DialogueEnding();
-    current_screen_type = SCREEN_GAME;
     if (continuation)
         runEvent(continuation->context, continuation->step); // Can open another dialogue, so nothing may run after it.
 }

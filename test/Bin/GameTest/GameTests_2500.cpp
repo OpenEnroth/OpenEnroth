@@ -302,7 +302,7 @@ GAME_TEST(Issues, Issue2551c) {
     auto checkQuickLoaded = [&] {
         game.skipLoadingScreen();
         game.tick(2);
-        EXPECT_EQ(current_screen_type, SCREEN_GAME);
+        EXPECT_EQ(currentScreenType(), SCREEN_GAME);
         EXPECT_EQ(engine->_lastLoadedSaveFileName, quickSaveName);
         engine->_lastLoadedSaveFileName.clear(); // Make sure the next check is not vacuous.
     };
@@ -316,7 +316,7 @@ GAME_TEST(Issues, Issue2551c) {
     game.tick(2);
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
-    ASSERT_EQ(current_screen_type, SCREEN_SAVEGAME);
+    ASSERT_EQ(currentScreenType(), SCREEN_SAVEGAME);
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     checkQuickLoaded();
 
@@ -329,7 +329,7 @@ GAME_TEST(Issues, Issue2551c) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
     game.tick(3);
-    ASSERT_EQ(current_screen_type, SCREEN_LOADGAME);
+    ASSERT_EQ(currentScreenType(), SCREEN_LOADGAME);
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     checkQuickLoaded();
 }
@@ -495,24 +495,24 @@ GAME_TEST(Issues, Pr2635) {
     game.tick(2);
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
-    ASSERT_EQ(current_screen_type, SCREEN_LOADGAME);
+    ASSERT_EQ(currentScreenType(), SCREEN_LOADGAME);
     ASSERT_TRUE(saveLoadMenu()->hasSelectedSlot()); // A row is selected before the player clicks anything...
     ASSERT_EQ(saveLoadMenu()->selectedSlot().fileName, "save000.mm7"); // ...and it's the one Slot0 points at.
 
     // Clicking the already selected row does nothing, however many times it's clicked slowly.
     game.pressGuiButton("LoadMenu_Slot0");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_LOADGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_LOADGAME);
     game.pressGuiButton("LoadMenu_Slot0");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_LOADGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_LOADGAME);
 
     // A double click on it loads.
     game.doubleClickGuiButton("LoadMenu_Slot0");
     game.tick(2);
     game.skipLoadingScreen();
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
 
     // Same rule in the save menu - two slow clicks don't open the name input, a double click does.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -540,7 +540,7 @@ GAME_TEST(Issues, Issue2636) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C); // Switch to the stats tab.
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_CHARACTERS);
+    EXPECT_EQ(currentScreenType(), SCREEN_CHARACTERS);
     game.pressButton(BUTTON_RIGHT, 100, 60); // Right-click hold over the Might row shows its tooltip.
     game.tick(2);
     game.releaseButton(BUTTON_RIGHT);
@@ -1564,7 +1564,7 @@ GAME_TEST(Issues, Issue2932) {
         auto goldTape = tapes.gold();
         auto dayTape = tapes.custom([] { return pParty->GetPlayingTime().toDays(); });
         auto frameTape = tapes.custom([] { // The tick count keeps every frame a separate sample.
-            return std::tuple(current_screen_type, pParty->GetGold(), pParty->GetPlayingTime().toDays(), platform->tickCount());
+            return std::tuple(currentScreenType(), pParty->GetGold(), pParty->GetPlayingTime().toDays(), platform->tickCount());
         });
         game.startNewGame();
         test.startTaping();
@@ -1707,7 +1707,7 @@ GAME_TEST(Issues, Issue2991) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Rent Room.
     game.tick();
-    while (current_screen_type != SCREEN_GAME)
+    while (currentScreenType() != SCREEN_GAME)
         game.tick(); // The party sleeps until dawn and wakes up outside.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_REST, SCREEN_GAME));

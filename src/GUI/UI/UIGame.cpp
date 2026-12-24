@@ -39,6 +39,7 @@
 #include "GUI/UI/Books/LloydsBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIChest.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UiPresentation.h"
@@ -155,17 +156,14 @@ static void quickLoadFromGameMenu(GameMenuPage *page) {
 
 static void resumeGame() {
     gameTimer->setPaused(false);
-    current_screen_type = SCREEN_GAME;
 }
 
 static void leaveForNewGame() {
     uGameState = GAME_STATE_NEWGAME_OUT_GAMEMENU;
-    current_screen_type = SCREEN_GAME;
     engine->_statusBar->clearAll();
 }
 
 static void leaveForMainMenu() {
-    current_screen_type = SCREEN_GAME;
     pAudioPlayer->stopSounds();
     pAudioPlayer->playUISound(SOUND_WoodDoorClosing);
     uGameState = GAME_STATE_GAME_QUITTING_TO_MAIN_MENU;
@@ -188,7 +186,6 @@ static Page *showMenuPage() {
 }
 
 void showGameMenu() {
-    current_screen_type = SCREEN_MENU;
     auto *menu = showMenuPage<GUIWindow_GameMenu>();
     menu->resumeRequested().connect(menu, [menu] { menu->leaveMenu(resumeGame); });
     menu->newGameRequested().connect(menu, [menu] { menu->leaveMenu(leaveForNewGame); });
@@ -202,7 +199,6 @@ static void openSaveMenu() {
         return;
     }
     engine->_statusBar->clearEvent();
-    current_screen_type = SCREEN_SAVEGAME;
     auto *menu = showMenuPage<GUIWindow_Save>();
     menu->saveChosen().connect(menu, [menu](const std::string &fileName, const std::string &title) {
         menu->leaveMenu([fileName, title] {
@@ -214,7 +210,6 @@ static void openSaveMenu() {
 
 static void openLoadMenu() {
     engine->_statusBar->clearEvent();
-    current_screen_type = SCREEN_LOADGAME;
     auto menu = std::make_unique<GUIWindow_Load>(true);
     menu->loadChosen().connect(menu.get(), [menu = menu.get()](const std::string &fileName) {
         menu->leaveMenu([fileName] {
@@ -253,18 +248,6 @@ static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &opti
     slider->valueEdited().connect(window, [slider, &option] { option.setValue(slider->value()); });
 }
 
-/**
- * Shows a page of the Esc menu for a click on its button, see `showMenuPage()`.
- *
- * @tparam Page                         Window of the page.
- * @param screen                        Screen type of the page.
- */
-template<class Page>
-static void openMenuPage(ScreenType screen) {
-    showMenuPage<Page>();
-    current_screen_type = screen;
-}
-
 GameMenuPage::GameMenuPage(GameMenuPlace place) {
     if (place == GAME_MENU_ALONE) {
         showAsRootPage();
@@ -295,6 +278,7 @@ void GameMenuPage::leaveMenu(const std::function<void()> &action) {
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() {
+    setScreenType(SCREEN_MENU);
     game_ui_menu_options = assets->getIcon("options");
     view()->setBackground(game_ui_menu_options);
     _buttons.grid()->setColumnSpacing(8);
@@ -328,7 +312,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() {
     _newGame.clicked().connect(this, [this] { confirm(CONFIRM_NEW_GAME, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW, &_newGameRequested); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });
-    _controls.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
+    _controls.clicked().connect(this, [] { showMenuPage<GUIWindow_GameOptions>(); });
     _quit.clicked().connect(this, [this] { confirm(CONFIRM_QUIT, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT, &_quitRequested); });
     _resume.clicked().connect(this, &GUIWindow_GameMenu::escape);
 
@@ -428,6 +412,7 @@ bool KeyBindingButton::keyPressEvent(const PlatformKeyEvent *event) {
 }
 
 GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
+    setScreenType(SCREEN_KEYBOARD_OPTIONS);
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
     game_ui_options_controls[2] = assets->getIcon("resume1");
@@ -455,7 +440,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
-    _options.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
+    _options.clicked().connect(this, [] { showMenuPage<GUIWindow_GameOptions>(); });
     _default.clicked().connect(this, [this] {
         _keyMap = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
         keyboardActionMapping->applyKeybindings(_keyMap);
@@ -558,6 +543,7 @@ void GUIWindow_GameKeyBindings::bindKey(PlatformKey key) {
 }
 
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
+    setScreenType(SCREEN_VIDEO_OPTIONS);
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
     game_ui_menu_options_video_background = assets->getIcon("optvid");
@@ -639,6 +625,7 @@ void GUIWindow_GameVideoOptions::updateGammaPreview() {
 OptionsMenuSkin options_menu_skin;  // 507C60
 
 GUIWindow_GameOptions::GUIWindow_GameOptions() {
+    setScreenType(SCREEN_OPTIONS);
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
     options_menu_skin.uTextureID_TurnSpeed[1] = assets->getIcon("con_32x");
@@ -749,8 +736,8 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
     setUpMenuButton(&_video, "GameOptions_Video", INPUT_ACTION_OPEN_OPTIONS, "");
     _video.setFixedSize({214, 40});
     view()->addChild(&_video, {11, 186});
-    _keyBindings.clicked().connect(this, [] { openMenuPage<GUIWindow_GameKeyBindings>(SCREEN_KEYBOARD_OPTIONS); });
-    _video.clicked().connect(this, [] { openMenuPage<GUIWindow_GameVideoOptions>(SCREEN_VIDEO_OPTIONS); });
+    _keyBindings.clicked().connect(this, [] { showMenuPage<GUIWindow_GameKeyBindings>(); });
+    _video.clicked().connect(this, [] { showMenuPage<GUIWindow_GameVideoOptions>(); });
     updateWidgets();
 }
 
@@ -775,7 +762,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             player->playReaction(SPEECH_NO_ROOM);
     }
 
-    if (current_screen_type == SCREEN_GAME) {
+    if (currentScreenType() == SCREEN_GAME) {
         if (pParty->hasActiveCharacter()) {
             if (pParty->activeCharacterIndex() != uPlayerID) {
                 if (player->timeToRecovery || !player->CanAct())
@@ -790,13 +777,13 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
     }
 
-    if (current_screen_type == SCREEN_SPELL_BOOK)
+    if (currentScreenType() == SCREEN_SPELL_BOOK)
         return;
 
-    if (current_screen_type == SCREEN_CHEST) {
+    if (currentScreenType() == SCREEN_CHEST) {
         if (pParty->activeCharacterIndex() == uPlayerID) {
             setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
-            current_screen_type = SCREEN_CHEST_INVENTORY;
+            pGUIWindow_CurrentChest->showInventory();
             return;
         }
         if (player->timeToRecovery)
@@ -804,18 +791,18 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
-    if (current_screen_type != SCREEN_HOUSE) {
-        if (current_screen_type == SCREEN_SHOP_INVENTORY || current_screen_type == SCREEN_CHEST_INVENTORY) {
+    if (currentScreenType() != SCREEN_HOUSE) {
+        if (currentScreenType() == SCREEN_SHOP_INVENTORY || currentScreenType() == SCREEN_CHEST_INVENTORY) {
             pParty->setActiveCharacterIndex(uPlayerID);
             return;
         }
-        if (current_screen_type != SCREEN_CHEST_INVENTORY) {
+        if (currentScreenType() != SCREEN_CHEST_INVENTORY) {
             pParty->setActiveCharacterIndex(uPlayerID);
             return;
         }
         if (pParty->activeCharacterIndex() == uPlayerID) {
             setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
-            current_screen_type = SCREEN_CHEST_INVENTORY;
+            pGUIWindow_CurrentChest->showInventory();
             pParty->setActiveCharacterIndex(uPlayerID);
             return;
         }
@@ -863,7 +850,7 @@ void GameUI_WritePointedObjectStatusString() {
         return;
     }
 
-    if (current_screen_type == SCREEN_GAME) {
+    if (currentScreenType() == SCREEN_GAME) {
         if (pX <= pViewport.x + pViewport.w - 2 && pY <= pViewport.y + pViewport.h - 3) {
             if (!pViewport.contains(Pointi(pX, pY))) {
                 if (uLastPointedObjectID)

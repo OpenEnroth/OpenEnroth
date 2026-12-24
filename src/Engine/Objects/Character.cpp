@@ -3377,7 +3377,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
     }
 
     if (pParty->pPickedItem.isSpellScroll()) {
-        if (current_screen_type == SCREEN_CASTING)
+        if (currentScreenType() == SCREEN_CASTING)
             return;
         if (!playerAffected->CanAct()) {
             engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
@@ -3400,11 +3400,10 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         if (isSpellTargetsItem(scrollSpellId)) {
             pParty->takeHoldingItem();
             pGUIWindow_CurrentMenu = nullptr;
-            current_screen_type = SCREEN_GAME;
             pushScrollSpell(scrollSpellId, targetCharacter);
         } else {
             pParty->takeHoldingItem();
-            if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu)
+            if (currentScreenType() != SCREEN_GAME && pGUIWindow_CurrentMenu)
                 escapeTopWindow();
             pushSpellUnlessPartyMoves(scrollSpellId, targetCharacter, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
         }

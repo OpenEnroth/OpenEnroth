@@ -79,7 +79,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
     auto type = pid.type();
 
     // was SCREEN_BRANCHLESS_NPC_DIALOG
-    if (current_screen_type != SCREEN_GAME)
+    if (currentScreenType() != SCREEN_GAME)
         return;
 
     switch (type) {

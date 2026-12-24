@@ -177,7 +177,7 @@ GAME_TEST(Issues, Issue2018a) {
     pParty->pCharacters[3].mana = 10;
 
     // A scroll casts Town Portal at master, where it fails half the time.
-    for (int i = 0; i < 10 && current_screen_type != SCREEN_BOOKS; i++) {
+    for (int i = 0; i < 10 && currentScreenType() != SCREEN_BOOKS; i++) {
         readScroll(game, 3, ITEM_SCROLL_TOWN_PORTAL);
         game.tick(3);
     }
@@ -851,7 +851,7 @@ GAME_TEST(Issues, Issue2223) {
     game.pressKey(PlatformKey::KEY_UP); // Move forward to trigger tutorial
     game.tick(10);
     game.releaseKey(PlatformKey::KEY_UP);
-    EXPECT_EQ(current_screen_type, SCREEN_NPC_DIALOGUE); // expect tutorial dialog
+    EXPECT_EQ(currentScreenType(), SCREEN_NPC_DIALOGUE); // expect tutorial dialog
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // close tutorial
     game.tick();
     game.pressKey(PlatformKey::KEY_UP); // Move forward outside trigger area
@@ -991,7 +991,7 @@ GAME_TEST(Issues, Issue2267) {
 
 GAME_TEST(Issues, Issue2279) {
     // Opening the inventory while holding the attack key crashed the game.
-    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    auto screenTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -1050,7 +1050,7 @@ GAME_TEST(Issues, Issue2317) {
             result += chest.inventory.size();
         return result;
     });
-    auto chestIdTape = tapes.custom([] { return current_screen_type == SCREEN_CHEST ? pGUIWindow_CurrentChest->chestId() : -1; });
+    auto chestIdTape = tapes.custom([] { return currentScreenType() == SCREEN_CHEST ? pGUIWindow_CurrentChest->chestId() : -1; });
 
     game.startNewGame();
     test.startTaping();
@@ -1091,7 +1091,7 @@ GAME_TEST(Issues, Issue2318) {
     // Enter party creation.
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
+    EXPECT_EQ(currentScreenType(), SCREEN_PARTY_CREATION);
 
     // Uncheck a couple skills.
     game.pressGuiButton("PartyCreation_RemoveSkill3_0");
@@ -1102,7 +1102,7 @@ GAME_TEST(Issues, Issue2318) {
     // Click OK without proper skills - this should trigger an error message.
     game.pressGuiButton("PartyCreation_OK");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION); // Nah, still in party creation.
+    EXPECT_EQ(currentScreenType(), SCREEN_PARTY_CREATION); // Nah, still in party creation.
     ASSERT_FALSE(messagesTape.back().empty());
     EXPECT_CONTAINS(messagesTape.back().front(), "Create Party cannot be completed"); // Error message appeared.
 
@@ -1110,7 +1110,7 @@ GAME_TEST(Issues, Issue2318) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
+    EXPECT_EQ(currentScreenType(), SCREEN_PARTY_CREATION);
     EXPECT_TRUE(messagesTape.back().empty()); // No error messages.
     game.tick(1);
     EXPECT_TRUE(messagesTape.back().empty()); // Still no error messages.
@@ -1127,12 +1127,12 @@ GAME_TEST(Issues, Issue2341) {
     EXPECT_EQ(mouse->_mouseLook, Io::Mouse::MouseLookState::Enabled);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    EXPECT_EQ(current_screen_type, SCREEN_MENU);
+    EXPECT_EQ(currentScreenType(), SCREEN_MENU);
     EXPECT_EQ(mouse->_mouseLook, Io::Mouse::MouseLookState::Suspended);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.tick();
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
     EXPECT_EQ(mouse->_mouseLook, Io::Mouse::MouseLookState::Enabled); // MouseLook should be re-enabled after closing the menu.
 }
 
@@ -1307,7 +1307,7 @@ GAME_TEST(Issues, Issue2452) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_CHARACTERS);
+    EXPECT_EQ(currentScreenType(), SCREEN_CHARACTERS);
 
     test.startTaping();
 
@@ -1435,7 +1435,7 @@ GAME_TEST(Issues, Issue2464a) {
     game.teleportTo(MAP_ARENA, Vec3f(3840, 2810, 193), 270); // In front of the Arena Master's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_NPC_DIALOGUE);
+    ASSERT_EQ(currentScreenType(), SCREEN_NPC_DIALOGUE);
 
     test.startTaping();
     game.hoverGuiButton("NpcDialogue_Option0");
@@ -1453,7 +1453,7 @@ GAME_TEST(Issues, Issue2464b) {
     game.tick(2);
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick(2);
-    ASSERT_EQ(current_screen_type, SCREEN_HOUSE);
+    ASSERT_EQ(currentScreenType(), SCREEN_HOUSE);
 
     test.startTaping();
     game.hoverGuiButton("HouseDialogue_Option0");
@@ -1470,7 +1470,7 @@ GAME_TEST(Issues, Issue2464c) {
     game.tick();
     game.pressGuiButton("House_Npc0"); // Spark Burnkindle.
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_HOUSE);
+    ASSERT_EQ(currentScreenType(), SCREEN_HOUSE);
 
     test.startTaping();
     game.hoverGuiButton("HouseNpcDialogue_Option0");
@@ -1482,7 +1482,7 @@ GAME_TEST(Issues, Issue2479) {
     // Character selection hotkeys stopped working after closing an NPC's dialogue with the interact key.
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
-    auto branchLessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
+    auto branchLessCharIndex = tapes.custom([] { return currentScreenType() == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -1506,6 +1506,6 @@ GAME_TEST(Issues, Issue2490) {
     game.tick(2);
     game.pressAndReleaseKey(PlatformKey::KEY_N); // Open autonotes.
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_BOOKS); // Book opened, no assertion.
+    EXPECT_EQ(currentScreenType(), SCREEN_BOOKS); // Book opened, no assertion.
 }
 

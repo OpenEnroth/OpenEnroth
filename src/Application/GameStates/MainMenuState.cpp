@@ -20,8 +20,6 @@ FsmAction MainMenuState::enter() {
     pAudioPlayer->stopSounds();
     pAudioPlayer->MusicPlayTrack(MUSIC_MAIN_MENU);
 
-    current_screen_type = SCREEN_MAIN_MENU;
-
     pGUIWindow_BranchlessDialogue = nullptr;
 
     _mainMenuUI = std::make_unique<GUIWindow_MainMenu>();

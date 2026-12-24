@@ -895,7 +895,7 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
 GUIWindow_House::GUIWindow_House(HouseId houseId) : _houseId(houseId) {
     gameTimer->setPaused(true);  // pause timer so not attacked
 
-    current_screen_type = SCREEN_HOUSE;
+    setScreenType(SCREEN_HOUSE);
     if (buildingType() >= HOUSE_TYPE_WEAPON_SHOP && buildingType() <= HOUSE_TYPE_MIRRORED_PATH_GUILD)
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 

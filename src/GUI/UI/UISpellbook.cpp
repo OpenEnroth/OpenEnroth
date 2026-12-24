@@ -118,7 +118,6 @@ static void playPageTurnSound() {
 static void castSpellFromBook(SpellId spell) {
     pGUIWindow_CurrentMenu = nullptr;  // spellbook close
     gameTimer->setPaused(false);
-    current_screen_type = SCREEN_GAME;
     pushSpellUnlessPartyMoves(spell, pParty->activeCharacterIndex(), CombinedSkillValue::none(), 0);
 }
 
@@ -135,7 +134,7 @@ bool SpellbookPage::keyPressEvent(const PlatformKeyEvent *event) {
 }
 
 GUIWindow_Spellbook::GUIWindow_Spellbook() {
-    current_screen_type = SCREEN_SPELL_BOOK;
+    setScreenType(SCREEN_SPELL_BOOK);
     gameTimer->setPaused(true);
     initializeTextures();
 

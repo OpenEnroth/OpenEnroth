@@ -116,7 +116,7 @@ TestTape<MapId> CommonTapeRecorder::map() {
 }
 
 TestTape<ScreenType> CommonTapeRecorder::screen() {
-    return custom([] { return current_screen_type; });
+    return custom([] { return currentScreenType(); });
 }
 
 TestTape<BookType> CommonTapeRecorder::book() {

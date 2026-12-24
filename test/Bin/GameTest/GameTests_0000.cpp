@@ -115,7 +115,7 @@ GAME_TEST(Issues, Issue163) {
 
     game.pressGuiButton("LoadMenu_Load");
     game.tick(10);
-    EXPECT_EQ(current_screen_type, SCREEN_LOADGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_LOADGAME);
     EXPECT_FALSE(pGameLoadingUI_ProgressBar->IsActive()); // Load button shouldn't do anything.
 }
 
@@ -266,7 +266,7 @@ GAME_TEST(Issues, Issue272a) {
 GAME_TEST(Issues, Issue272b) {
     // Check you cant leave menu with conflicting keys.
     test.playTraceFromTestData("issue_272b.mm7", "issue_272b.json");
-    EXPECT_EQ(current_screen_type, SCREEN_KEYBOARD_OPTIONS);
+    EXPECT_EQ(currentScreenType(), SCREEN_KEYBOARD_OPTIONS);
     EXPECT_EQ(engine->_statusBar->get(), "Please resolve all key conflicts!");
 }
 

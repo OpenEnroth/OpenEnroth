@@ -504,7 +504,7 @@ GAME_TEST(Issues, Issue1253) {
     EXPECT_GT(flatPopupBoxes.size(), 0);
     EXPECT_GT(flatText.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
     EXPECT_FALSE(pParty->hasActiveCharacter());
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
 }
 
 GAME_TEST(Issues, Issue1255) {
@@ -535,7 +535,7 @@ GAME_TEST(Issues, Issue1272) {
     auto deathsTape = tapes.deaths();
     auto screenTape = tapes.screen();
     auto actorWiggleAfterDeath = tapes.custom([] {
-        if (pParty->uNumDeaths == 0 || current_screen_type != SCREEN_GAME)
+        if (pParty->uNumDeaths == 0 || currentScreenType() != SCREEN_GAME)
             return 0;
 
         int result = 0;
@@ -631,7 +631,7 @@ GAME_TEST(Issues, Issue1275) {
 GAME_TEST(Issues, Issue1277) {
     // Crash when press enter on character skills tab
     test.playTraceFromTestData("issue_1277.mm7", "issue_1277.json");
-    EXPECT_EQ(current_screen_type, SCREEN_CHARACTERS);
+    EXPECT_EQ(currentScreenType(), SCREEN_CHARACTERS);
 }
 
 GAME_TEST(Issues, Issue1281) {
@@ -747,7 +747,7 @@ GAME_TEST(Issues, Issue1293) {
         pParty->setActiveCharacterIndex(3); // The sorcerer, so the spellbook has pages to draw.
         game.pressAndReleaseKey(PlatformKey::KEY_C);
         game.tick(2);
-        ASSERT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+        ASSERT_EQ(currentScreenType(), SCREEN_SPELL_BOOK);
 
         auto texturesTape = tapes.hudTextures();
         test.startTaping();
@@ -755,7 +755,7 @@ GAME_TEST(Issues, Issue1293) {
         game.tick(2);
         test.stopTaping();
         ASSERT_EQ(mouse->position().y, y); // Not clamped to the render area.
-        EXPECT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+        EXPECT_EQ(currentScreenType(), SCREEN_SPELL_BOOK);
         EXPECT_CONTAINS(texturesTape.back(), "sbfs03"); // Torch Light's icon, drawn by the highlight code that crashed.
     }
 }
@@ -1342,11 +1342,11 @@ GAME_TEST(Issues, Issue1454) {
     game.tick(1);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(1);
-    EXPECT_EQ(current_screen_type, ScreenType::SCREEN_BOOKS);
+    EXPECT_EQ(currentScreenType(), ScreenType::SCREEN_BOOKS);
     EXPECT_EQ(currentBook(), BOOK_MAPS);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(1);
-    EXPECT_EQ(current_screen_type, ScreenType::SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), ScreenType::SCREEN_GAME);
     EXPECT_EQ(pGUIWindow_CurrentMenu, nullptr);
 }
 
@@ -1409,7 +1409,7 @@ GAME_TEST(Issues, Issue1466) {
     EXPECT_GT(flatPopupBoxes.size(), 0);
     EXPECT_GT(flatText.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
     EXPECT_FALSE(pParty->pCharacters[0].HasSkill(SKILL_FIRE));
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
 }
 
 GAME_TEST(Issues, Issue1467) {
@@ -1490,7 +1490,7 @@ GAME_TEST(Issues, Issue1474) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_REST);
+    ASSERT_EQ(currentScreenType(), SCREEN_REST);
     game.pressGuiButton("Rest_WaitTillDawn");
     game.tick();
     ASSERT_EQ(currentRestType, REST_WAIT);

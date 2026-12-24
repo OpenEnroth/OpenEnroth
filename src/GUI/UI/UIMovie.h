@@ -62,7 +62,6 @@ class MovieWindow : public GUIWindow {
     std::unique_ptr<IMovie> _movie;
     SkipArea _skipArea{this};
     GuiTimer _frameTimer{page()};
-    ScreenType _previousScreenType = SCREEN_GAME;
     bool _wasGamePaused = false;
     Signal<> _finished{this};
 };

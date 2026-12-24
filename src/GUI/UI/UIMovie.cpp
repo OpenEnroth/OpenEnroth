@@ -44,8 +44,7 @@ MovieWindow::MovieWindow(std::unique_ptr<IMovie> movie) :
     gameTimer->setPaused(true);
     pAudioPlayer->pauseLooping();
     pAudioPlayer->MusicPause();
-    _previousScreenType = current_screen_type;
-    current_screen_type = SCREEN_VIDEO;
+    setScreenType(SCREEN_VIDEO);
 
     _movie->Play();
     _frameTimer.timeout().connect(this, [this] {
@@ -59,8 +58,6 @@ MovieWindow::~MovieWindow() = default;
 
 void MovieWindow::close() {
     GUIWindow::close();
-    if (current_screen_type == SCREEN_VIDEO) // A handler that opened the window can go on and close the screen under it.
-        current_screen_type = _previousScreenType;
     gameTimer->setPaused(_wasGamePaused);
 }
 

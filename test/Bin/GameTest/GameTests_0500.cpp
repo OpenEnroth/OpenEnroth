@@ -96,8 +96,8 @@ GAME_TEST(Issues, Issue503) {
     // Town Portal book didn't pause the game, monsters kept attacking the party while it was open.
     // A monster hits the party, then the party opens the Town Portal book. The clock and the party's hp should freeze.
     test.prepareForNextTest(200, RANDOM_ENGINE_MERSENNE_TWISTER);
-    auto timeTape = tapes.custom([] { return std::pair(current_screen_type, pParty->GetPlayingTime()); });
-    auto screenHpTape = tapes.custom([] { return std::pair(current_screen_type, pParty->pCharacters[0].health); });
+    auto timeTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->GetPlayingTime()); });
+    auto screenHpTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->pCharacters[0].health); });
     auto hpTape = charTapes.hp(0);
 
     engine->config->debug.NoActors.setValue(true);
@@ -848,7 +848,7 @@ GAME_TEST(Issues, Issue700) {
 GAME_TEST(Issues, Issue720) {
     // Test that quest book is opening fine
     test.playTraceFromTestData("issue_720.mm7", "issue_720.json");
-    EXPECT_EQ(current_screen_type, SCREEN_BOOKS);
+    EXPECT_EQ(currentScreenType(), SCREEN_BOOKS);
     EXPECT_EQ(currentBook(), BOOK_QUESTS);
 }
 
@@ -1043,7 +1043,7 @@ GAME_TEST(Issues, Issue774) {
 GAME_TEST(Issues, Issue779) {
     // Test that you can't load game from save menu
     test.playTraceFromTestData("issue_779.mm7", "issue_779.json");
-    EXPECT_EQ(current_screen_type, SCREEN_SAVEGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_SAVEGAME);
 }
 
 GAME_TEST(Issues, Issue783) {

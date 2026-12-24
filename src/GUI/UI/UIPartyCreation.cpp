@@ -77,7 +77,7 @@ static Pointi namePosition(int characterIndex) {
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     showAsRootPage();
     takeEscape();
-    current_screen_type = SCREEN_PARTY_CREATION;
+    setScreenType(SCREEN_PARTY_CREATION);
 
     _backgroundImage = assets->getIcon("makeme.pcx");
     static constexpr std::array<std::string_view, 9> classIconNames = {"IC_KNIGHT", "IC_THIEF", "IC_MONK", "IC_PALAD", "IC_ARCH",

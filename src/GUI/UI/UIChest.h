@@ -19,6 +19,11 @@ class GUIWindow_Chest : public GameScreenOverlay {
     virtual ~GUIWindow_Chest() override;
 
     /**
+     * Shows the active character's inventory in place of the chest.
+     */
+    void showInventory();
+
+    /**
      * Closes the chest, or while the active character's inventory takes its place, shows the chest again.
      */
     virtual void escape() override;

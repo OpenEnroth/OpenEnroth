@@ -120,8 +120,6 @@ void loadGame(std::string_view fileName) {
         }
     }
 */
-    current_screen_type = SCREEN_GAME;
-
     SetUserInterface(pParty->alignment);
 
     if (!pGames_LOD->exists(state.header.locationName))

@@ -367,7 +367,7 @@ void AudioPlayer::UpdateSounds() {
     _regularSoundPool.update();
     _loopingSoundPool.update();
 
-    if (current_screen_type != SCREEN_GAME)
+    if (currentScreenType() != SCREEN_GAME)
         stopWalkingSounds();
     if (_currentWalkingSample && _currentWalkingSample->IsStopped())
         _currentWalkingSample = nullptr;

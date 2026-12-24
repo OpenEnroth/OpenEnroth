@@ -199,7 +199,6 @@ static CharacterPage reopenPage = CHARACTER_PAGE_STATS; // The page the next cha
 static void leaveShopInventory() {
     PlayButtonClickSound();
     pGUIWindow_CurrentMenu = nullptr;
-    current_screen_type = SCREEN_HOUSE;
 }
 
 static void closeCharacterScreen() {
@@ -212,11 +211,10 @@ static void setUpLabel(Label *label, GUIFont *font, LabelAlignment alignment, Si
     label->setFixedSize(size);
 }
 
-GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<CharacterPage> page) :
-    _screen(screen) {
+GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<CharacterPage> page) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
-    current_screen_type = screen;
+    setScreenType(screen);
     ui_character_skills_background = assets->getIcon("fr_skill");
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
@@ -494,7 +492,7 @@ void GUIWindow_CharacterRecord::updateWidgets() {
 }
 
 void GUIWindow_CharacterRecord::escape() {
-    if (_screen == SCREEN_SHOP_INVENTORY) {
+    if (screenType() == SCREEN_SHOP_INVENTORY) {
         leaveShopInventory();
     } else {
         closeCharacterScreen();

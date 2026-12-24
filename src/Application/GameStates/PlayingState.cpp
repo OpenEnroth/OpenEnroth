@@ -57,7 +57,6 @@ static void startLevel(bool isLoadingGame) {
     DoPrepareWorld(isLoadingGame, 1);
     gameTimer->setPaused(false);
     engineFlags |= ENGINE_SKIP_NEXT_USER_INPUT;
-    current_screen_type = SCREEN_GAME;
 }
 
 /**

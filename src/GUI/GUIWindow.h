@@ -93,6 +93,14 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
+     * @return                          What `currentScreenType()` says while the window is on top, or none for a window that
+     *                                  counts as the screen under it.
+     */
+    [[nodiscard]] std::optional<ScreenType> screenType() const {
+        return _screenType;
+    }
+
+    /**
      * @return                          Whether the mouse cursor shows while the window fills the interface.
      */
     [[nodiscard]] virtual bool showsCursor() const {
@@ -152,6 +160,10 @@ class GUIWindow : public SignalEndpoint {
      */
     void showAsRootPage(std::span<const float> scales = GUI_SCALES);
 
+    void setScreenType(ScreenType type) {
+        _screenType = type;
+    }
+
     /**
      * Calls `escape()` when Escape is pressed and no widget with the focus uses it, while `page()` is live.
      */
@@ -190,6 +202,7 @@ class GUIWindow : public SignalEndpoint {
         GUIWindow *_window;
     };
 
+    std::optional<ScreenType> _screenType;
     Page _page{this};
     Shortcut _escape{&_page};
 };
@@ -222,6 +235,12 @@ using WindowPtr = std::unique_ptr<T, WindowDeleter>;
  *                                      null.
  */
 [[nodiscard]] GUIWindow *baseWindow();
+
+/**
+ * @return                              Type of the topmost window that has one, see `GUIWindow::screenType()`, or
+ *                                      `SCREEN_VIDEO` when there is none, like at startup.
+ */
+[[nodiscard]] ScreenType currentScreenType();
 
 /**
  * Closes every window over the game screen and goes back to it. Also drops the deferred input and unloads the movie.
@@ -364,7 +383,5 @@ extern std::shared_ptr<GraphicsImage> ui_btn_npc_left;
 extern std::shared_ptr<GraphicsImage> ui_leather_mm6;
 extern std::shared_ptr<GraphicsImage> ui_leather_mm7;
 
-extern ScreenType current_screen_type;
-extern ScreenType prev_screen_type;
 
 extern const IndexedArray<Color, CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST> ui_game_character_record_playerbuff_colors;

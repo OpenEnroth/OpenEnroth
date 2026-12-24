@@ -84,7 +84,7 @@ void startEnchantmentAnimation(Item *item, ItemFlag aura) {
 }
 
 static bool isItemScreenOpen() {
-    switch (current_screen_type) {
+    switch (currentScreenType()) {
     case SCREEN_CHARACTERS:
     case SCREEN_CASTING:
     case SCREEN_CHEST_INVENTORY:

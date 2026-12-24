@@ -13,7 +13,6 @@ LoadSlotState::LoadSlotState() = default;
 LoadSlotState::~LoadSlotState() = default;
 
 FsmAction LoadSlotState::enter() {
-    current_screen_type = SCREEN_LOADGAME;
     bool isInGame = false;
     // Unfortunately there's a need to set this global pointer if we don't want to refactor the entire SaveLoad UI ( not worth it right now )
     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Load>(isInGame);

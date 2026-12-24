@@ -22,7 +22,6 @@ FsmAction CreditsState::enter() {
     };
     _uiCredits->finished().connect(this, goBack);
     _uiCredits->closeRequested().connect(this, goBack);
-    current_screen_type = SCREEN_CREATORS;
     return FsmAction::none();
 }
 

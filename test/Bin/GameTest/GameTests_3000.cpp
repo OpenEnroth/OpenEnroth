@@ -879,13 +879,13 @@ GAME_TEST(Prs, Pr3087m) {
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto chestItemsTape = tapes.custom([] {
-        return current_screen_type == SCREEN_CHEST ? vChests[pGUIWindow_CurrentChest->chestId()].inventory.size() : -1;
+        return currentScreenType() == SCREEN_CHEST ? vChests[pGUIWindow_CurrentChest->chestId()].inventory.size() : -1;
     });
     pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+    ASSERT_EQ(currentScreenType(), SCREEN_CHEST);
 
     const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
     Pointi firstCell = chestTable[chest.chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft();
@@ -961,7 +961,7 @@ GAME_TEST(Prs, Pr3087p) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+    ASSERT_EQ(currentScreenType(), SCREEN_SPELL_BOOK);
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
     game.tick();
 
@@ -1333,10 +1333,10 @@ GAME_TEST(Prs, Pr3087ai) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+    ASSERT_EQ(currentScreenType(), SCREEN_CHEST);
     game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
+    ASSERT_EQ(currentScreenType(), SCREEN_CHEST_INVENTORY);
     EXPECT_EQ(game.guiWidgetRect("Chest_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
     EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
@@ -1360,7 +1360,7 @@ GAME_TEST(Prs, Pr3087aj) {
     game.tick();
     game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
+    ASSERT_EQ(currentScreenType(), SCREEN_CHEST_INVENTORY);
     game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "Chest_Inventory", {22, 7})); // Inside the first cell, which starts 6 art pixels down.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
@@ -4140,7 +4140,7 @@ GAME_TEST(Prs, Pr3087ff) {
             game.tick();
         };
         auto screenTape = tapes.screen();
-        auto itemsTape = tapes.custom([] { return std::pair(vChests[6].inventory.size(), current_screen_type == SCREEN_CHEST_INVENTORY); });
+        auto itemsTape = tapes.custom([] { return std::pair(vChests[6].inventory.size(), currentScreenType() == SCREEN_CHEST_INVENTORY); });
         game.startNewGame();
         pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
         game.tick();
@@ -5420,7 +5420,7 @@ GAME_TEST(Prs, Pr3087gz) {
 
 GAME_TEST(Prs, Pr3087ha) {
     // A quick spell whose key is pressed with Escape should be cast once the Esc menu closes, not under it.
-    auto castTape = tapes.custom([] { return std::pair(current_screen_type, pParty->wizardEyeActive()); });
+    auto castTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->wizardEyeActive()); });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     pParty->pCharacters[0].uQuickSpell = SPELL_AIR_WIZARD_EYE;
@@ -5453,7 +5453,7 @@ GAME_TEST(Prs, Pr3087hc) {
 
 GAME_TEST(Prs, Pr3087hd) {
     // Tab should switch the character before an Escape in the same frame opens the Esc menu.
-    auto activeTape = tapes.custom([] { return std::pair(current_screen_type, pParty->activeCharacterIndex()); });
+    auto activeTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->activeCharacterIndex()); });
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_TAB);
@@ -5488,7 +5488,7 @@ GAME_TEST(Prs, Pr3087he) {
 GAME_TEST(Prs, Pr3087hf) {
     // The movie of the freed King Roland should play when the party leaves Colony Zod with Xenofex dead, and the next map
     // should load once the movie is over.
-    auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, current_screen_type); });
+    auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, currentScreenType()); });
     auto killedTape = tapes.questBit(QBIT_XENOFEX_KILLED);
     game.startNewGame();
     engine->config->debug.NoVideo.setValue(false);
@@ -5512,7 +5512,7 @@ GAME_TEST(Prs, Pr3087hf) {
 GAME_TEST(Prs, Pr3087hg) {
     // A right press should skip the movie that plays when the party recalls a Lloyd's Beacon from Colony Zod, and open no
     // popup.
-    auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, current_screen_type); });
+    auto screenTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, currentScreenType()); });
     auto popupTape = tapes.custom([] { return popupFilter()->isHeld(); });
     game.startNewGame();
     engine->config->debug.NoVideo.setValue(false);
@@ -5857,7 +5857,7 @@ GAME_TEST(Issues, Issue3130) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+    ASSERT_EQ(currentScreenType(), SCREEN_CHEST);
 
     Pointi potion = chestTable[2].inventoryOffset + Pointi(32 + 16, 16); // The middle of the magic potion's cell.
     game.pressButton(BUTTON_RIGHT, potion);

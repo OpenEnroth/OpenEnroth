@@ -384,7 +384,7 @@ Vis_PIDAndDepth Engine::PickMouse(float fPickDepth, int uMouseX, int uMouseY,
 
 //----- (0044EB12) --------------------------------------------------------
 Vis_PIDAndDepth Engine::PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter) {
-    if (current_screen_type == SCREEN_GAME) {
+    if (currentScreenType() == SCREEN_GAME) {
         return vis->PickKeyboard(pick_depth, sprite_filter, face_filter);
     } else {
         return Vis_PIDAndDepth();
@@ -411,7 +411,7 @@ void Engine::onGameViewportClick() {
 
     // bug fix - stops you entering shops while dialog still open.
     // was SCREEN_NPC_DIALOGUE
-    if (current_screen_type != SCREEN_GAME)
+    if (currentScreenType() != SCREEN_GAME)
         return;
 
     if (keyboardInputHandler->IsStealingToggled()) {
@@ -564,7 +564,6 @@ Game_outline_selection((int)this);
 return Result::Success;
 }
 */
-// 4E28F8: using guessed type int current_screen_type;
 
 void PlayButtonClickSound() {
     pAudioPlayer->playNonResetableSound(SOUND_StartMainChoice02);
@@ -1249,7 +1248,7 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
 }
 
 void maybeWakeSoloSurvivor() {
-    if (current_screen_type == SCREEN_REST)
+    if (currentScreenType() == SCREEN_REST)
         return;
 
     if (pParty->canActCount() != 0)
@@ -1268,12 +1267,12 @@ void maybeWakeSoloSurvivor() {
 }
 
 void updatePartyDeathState() {
-    if (current_screen_type != SCREEN_REST && pParty->canActCount() == 0)
+    if (currentScreenType() != SCREEN_REST && pParty->canActCount() == 0)
         uGameState = GAME_STATE_PARTY_DIED;
 }
 
 void dropFocusFromIncapacitatedCharacter() {
-    if (current_screen_type != SCREEN_REST && pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct())
+    if (currentScreenType() != SCREEN_REST && pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct())
         pParty->switchToNextActiveCharacter();
 }
 
@@ -1562,5 +1561,4 @@ void TeleportToNWCDungeon() {
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));
     pGUIWindow_CurrentMenu = nullptr;
-    current_screen_type = SCREEN_GAME;
 }

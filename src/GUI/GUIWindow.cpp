@@ -67,8 +67,6 @@ WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
 WindowPtr<MovieWindow> pMovieWindow;
 
 
-ScreenType current_screen_type = SCREEN_VIDEO;
-ScreenType prev_screen_type;
 
 std::shared_ptr<GraphicsImage> ui_exit_cancel_button_background;
 std::shared_ptr<GraphicsImage> game_ui_right_panel_frame;
@@ -238,14 +236,14 @@ void DialogueEnding() {
 
 void closeTargetedSpellWindow() {
     if (pGUIWindow_CastTargetedSpell) {
-        if (current_screen_type == SCREEN_CHARACTERS) {
+        if (currentScreenType() == SCREEN_CHARACTERS) {
             mouse->SetCursorImage("MICON2");
         } else {
             pGUIWindow_CastTargetedSpell = nullptr;
             mouse->SetCursorImage("MICON1");
             engine->_statusBar->clearEvent();
             IsEnchantingInProgress = false;
-            if (current_screen_type == SCREEN_GAME)
+            if (currentScreenType() == SCREEN_GAME)
                 gameTimer->setPaused(false);
         }
     }
@@ -261,7 +259,6 @@ void onEscape() {
     pGUIWindow_CurrentChest = nullptr;
 
     gameTimer->setPaused(false);
-    current_screen_type = SCREEN_GAME;
 }
 
 void paintWindows() {
@@ -702,9 +699,6 @@ void closeAllWindows() {
 
     assert(gameScreen()->overlays().empty() && "Leaking GUIWindows");
 
-    // reset screen state after deleting all windows
-    current_screen_type = SCREEN_GAME;
-
     // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
     //                     So we hack. Find a better way.
     bool wasPaused = gameTimer->isPaused();
@@ -781,21 +775,36 @@ void UI_Create() {
     }
 }
 
-GUIWindow *activeWindow() {
-    if (gameScreen())
-        for (GameScreenOverlay *overlay : gameScreen()->overlays())
-            if (gui()->isLive(overlay->page()))
-                return overlay;
-
-    for (Widget *page : gui()->root()->children() | std::views::reverse)
-        if (GUIWindow *window = GUIWindow::forPage(page); window && gui()->isLive(page))
+/**
+ * @param predicate                     Predicate on a `const GUIWindow *`.
+ * @return                              The topmost open window that satisfies the predicate, or null.
+ */
+template<class Predicate>
+static GUIWindow *findWindow(Predicate predicate) {
+    for (Widget *page : gui()->root()->children() | std::views::reverse) {
+        GUIWindow *window = GUIWindow::forPage(page);
+        if (window && window == gameScreen())
+            for (GameScreenOverlay *overlay : gameScreen()->overlays())
+                if (predicate(overlay))
+                    return overlay;
+        if (window && predicate(window))
             return window;
+    }
     return nullptr;
 }
 
+GUIWindow *activeWindow() {
+    return findWindow([](const GUIWindow *window) { return gui()->isLive(window->page()); });
+}
+
 GUIWindow *baseWindow() {
-    for (Widget *page : gui()->root()->children() | std::views::reverse)
-        if (GUIWindow *window = GUIWindow::forPage(page); window && page->isVisible() && gui()->root()->isOpaque(page))
-            return window;
-    return nullptr;
+    return findWindow([](const GUIWindow *window) {
+        const GridPanel *page = window->page();
+        return page->parent() == gui()->root() && page->isVisible() && gui()->root()->isOpaque(page);
+    });
+}
+
+ScreenType currentScreenType() {
+    const GUIWindow *window = findWindow([](const GUIWindow *window) { return window->screenType().has_value(); });
+    return window ? *window->screenType() : SCREEN_VIDEO;
 }

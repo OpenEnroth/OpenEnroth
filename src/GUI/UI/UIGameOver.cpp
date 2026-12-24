@@ -53,8 +53,7 @@ GUIWindow_GameOver::GUIWindow_GameOver() {
     showAsRootPage();
     takeEscape();
     gameTimer->setPaused(true);
-    prev_screen_type = current_screen_type;
-    current_screen_type = SCREEN_GAMEOVER_WINDOW;
+    setScreenType(SCREEN_GAMEOVER_WINDOW);
     GameOver_Setup();
     _art = assets->getIcon("winbg.pcx");
     saveCertificate();
@@ -83,7 +82,6 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
 
 void GUIWindow_GameOver::close() {
     GUIWindow::close();
-    current_screen_type = prev_screen_type;
     GameOverNoSound = false;
     gameTimer->setPaused(false);
 }

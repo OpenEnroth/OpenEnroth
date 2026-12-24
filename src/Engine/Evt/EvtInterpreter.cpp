@@ -257,12 +257,11 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             }
 
             _transition = EVT_TRANSITION_STARTED;
-            if (current_screen_type == SCREEN_HOUSE) {
+            if (currentScreenType() == SCREEN_HOUSE) {
                 if (uGameState == GAME_STATE_CHANGE_LOCATION) {
                     window_SpeakInHouse->goBackToFirstPage();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse = nullptr;
-                    current_screen_type = SCREEN_GAME;
                 }
                 return {EVT_FLOW_STOP};
             }

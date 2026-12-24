@@ -18,7 +18,6 @@
 
 static void closeChest() {
     pGUIWindow_CurrentChest = nullptr;
-    current_screen_type = SCREEN_GAME;
     gameTimer->setPaused(false);
 }
 
@@ -51,24 +50,28 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     _take.setRepeat(true);
     _take.activated().connect(this, [] { Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled()); });
 
-    current_screen_type = SCREEN_CHEST;
+    setScreenType(SCREEN_CHEST);
     gameTimer->setPaused(true);
     updateWidgets();
 }
 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
+void GUIWindow_Chest::showInventory() {
+    setScreenType(SCREEN_CHEST_INVENTORY);
+}
+
 void GUIWindow_Chest::escape() {
     PlayButtonClickSound();
-    if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-        current_screen_type = SCREEN_CHEST;
+    if (screenType() == SCREEN_CHEST_INVENTORY) {
+        setScreenType(SCREEN_CHEST);
     } else {
         closeChest();
     }
 }
 
 void GUIWindow_Chest::updateWidgets() {
-    bool inventory = current_screen_type == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
+    bool inventory = screenType() == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
     _items.setVisible(!inventory);
     _inventory.setVisible(inventory);
     if (inventory)

@@ -109,7 +109,7 @@ bool PopupFilter::mouseReleaseEvent(const PlatformMouseEvent *event) {
 
     closePopup();
     _hasReacted = false;
-    if (_isHeld && current_screen_type == SCREEN_GAME && !pGUIWindow_CastTargetedSpell)
+    if (_isHeld && currentScreenType() == SCREEN_GAME && !pGUIWindow_CastTargetedSpell)
         gameTimer->setPaused(false);
     _isHeld = false;
     return false;
@@ -124,7 +124,7 @@ std::optional<PopupSubject> PopupFilter::subjectAt(Pointi point) const {
 }
 
 void PopupFilter::openPopupAt(Pointi point) {
-    if (current_screen_type == SCREEN_GAME)
+    if (currentScreenType() == SCREEN_GAME)
         gameTimer->setPaused(true);
 
     std::optional<PopupSubject> subject = subjectAt(point);
