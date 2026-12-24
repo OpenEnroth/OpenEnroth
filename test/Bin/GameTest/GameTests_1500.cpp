@@ -454,13 +454,20 @@ GAME_TEST(Issues, Issue1655) {
 }
 
 GAME_TEST(Issues, Issue1657) {
-    // Party can be placed at wrong position after canceling indoor transfer and changing map after it
+    // A new game started after canceling the entry into a dungeon put the party in the wrong place.
     auto screenTape = tapes.screen();
     auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_1657.mm7", "issue_1657.json");
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-18136, 15494, 132), 180); // In front of the Erathian Sewers.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_No");
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV, SCREEN_GAME)); // Asked to enter and declined.
+    game.startNewGame();
     EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // party is back at new game start position
-    EXPECT_EQ(mapTape, tape(MAP_ERATHIA, MAP_EMERALD_ISLAND));
-    EXPECT_CONTAINS(screenTape, SCREEN_INPUT_BLV);
+    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA, MAP_EMERALD_ISLAND));
 }
 
 GAME_TEST(Issues, Issue1665) {
