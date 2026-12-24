@@ -1,6 +1,7 @@
 #include "GUI/GUIButton.h"
 
 #include <cassert>
+#include <list>
 #include <vector>
 
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -77,6 +78,10 @@ GUIButton *pBtnCancel;
 GUIButton *pBtnLoadSlot;
 
 void GUIButton::Release() {
+    for (GUIWindow *window : std::list(lWindowList)) // Deleting a window takes it off the list.
+        if (window->pressedButton() == this)
+            delete window;
+
     std::vector<GUIButton *>::iterator it =
         std::find(pParent->vButtons.begin(), pParent->vButtons.end(), this);
     if (it != pParent->vButtons.end())

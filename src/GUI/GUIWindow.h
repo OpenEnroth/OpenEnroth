@@ -101,6 +101,13 @@ class GUIWindow {
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
 
     virtual void Update() {}
+
+    /**
+     * @return                          Button of another window that this window draws as pressed for one frame,
+     *                                  `nullptr` if there is none. Releasing the button deletes this window.
+     */
+    virtual GUIButton *pressedButton() const { return nullptr; }
+
     void DeleteButtons();
 
 
@@ -129,6 +136,7 @@ class OnButtonClick : public GUIWindow {
     {}
 
     virtual void Update() override;
+    virtual GUIButton *pressedButton() const override { return _button; }
 
  private:
     bool _playSound = false;
@@ -143,6 +151,7 @@ class OnButtonClick3 : public GUIWindow {
     {}
 
     virtual void Update() override;
+    virtual GUIButton *pressedButton() const override { return _button; }
 
  private:
     GUIButton *_button = nullptr;
@@ -156,6 +165,7 @@ class OnSaveLoad : public GUIWindow {
     {}
 
     virtual void Update() override;
+    virtual GUIButton *pressedButton() const override { return _button; }
 
  private:
     GUIButton *_button = nullptr;
@@ -169,6 +179,7 @@ class OnCancel : public GUIWindow {
     {}
 
     virtual void Update() override;
+    virtual GUIButton *pressedButton() const override { return _button; }
 
  private:
     GUIButton *_button = nullptr;
@@ -182,6 +193,7 @@ class OnCancel2 : public GUIWindow {
     {}
 
     virtual void Update() override;
+    virtual GUIButton *pressedButton() const override { return _button; }
 
  private:
     GUIButton *_button = nullptr;
@@ -195,6 +207,7 @@ class OnCancel3 : public GUIWindow {
     {}
 
     virtual void Update() override;
+    virtual GUIButton *pressedButton() const override { return _button; }
 
  private:
     GUIButton *_button = nullptr;
