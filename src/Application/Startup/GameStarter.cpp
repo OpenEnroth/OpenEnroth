@@ -182,8 +182,8 @@ void GameStarter::initialize() {
     );
     ::mouse = EngineIocContainer::ResolveMouse();
 
-    // Init audio. The null context takes over in headless mode, and when there is no audio device to play through.
-    if (!_options.headless) {
+    // Init audio. The null context takes over when no sound is wanted, and when there is no audio device to play through.
+    if (!_options.headless && !_config->debug.NoSound.value()) {
         _audioContext = AudioContext::createStandardContext({.disableHrtf = _config->audio.DisableHRTF.value()});
         if (!_audioContext)
             MM_WARNING("Couldn't open an audio device, the game will be silent.");

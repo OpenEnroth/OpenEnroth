@@ -24,13 +24,12 @@ class MusicStream;
 
 class AudioPlayer {
  public:
-    AudioPlayer();
-    virtual ~AudioPlayer();
-
     /**
      * @param context                   Context to play all sounds and music through, must outlive the player.
      */
-    void Initialize(AudioContext *context);
+    explicit AudioPlayer(AudioContext *context);
+    virtual ~AudioPlayer();
+
     void UpdateVolumeFromConfig();
 
     Blob LoadSound(std::string_view pSoundName);
@@ -172,7 +171,6 @@ class AudioPlayer {
 
  private:
     AudioContext *_context = nullptr;
-    bool bPlayerReady = false;
     MusicId currentMusicTrack = MUSIC_INVALID;
     float uMasterVolume = 0;
     float uMusicVolume = 0;

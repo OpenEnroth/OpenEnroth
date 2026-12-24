@@ -41,30 +41,34 @@ constexpr Pid FAKE_HOUSE_SPEECH_PID = Pid::fromPacked(-6);
 
 static constexpr AudioAttenuation SOUND_ATTENUATION = {.referenceDistance = 300.0f, .maxDistance = 60000.0f, .rolloffFactor = 1.5f};
 
-AudioPlayer::AudioPlayer() = default;
+AudioPlayer::AudioPlayer(AudioContext *context) : _context(context) {
+    assert(context);
+
+    UpdateVolumeFromConfig();
+    _sndReader.open(dfs->read("sounds/audio.snd"));
+}
+
 AudioPlayer::~AudioPlayer() = default;
 
 void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
     if (currentMusicTrack == eTrack)
         return;
 
-    if (!engine->config->debug.NoSound.value() && bPlayerReady) {
-        MusicStop();
+    MusicStop();
 
-        std::string file_path = fmt::format("music/{}.mp3", std::to_underlying(eTrack));
-        if (!dfs->exists(file_path)) {
-            MM_WARNING("AudioPlayer: {} not found", file_path);
-            return;
-        }
+    std::string file_path = fmt::format("music/{}.mp3", std::to_underlying(eTrack));
+    if (!dfs->exists(file_path)) {
+        MM_WARNING("AudioPlayer: {} not found", file_path);
+        return;
+    }
 
-        _musicStream = MusicStream::create(_context, dfs->read(file_path));
-        if (_musicStream) {
-            currentMusicTrack = eTrack;
+    _musicStream = MusicStream::create(_context, dfs->read(file_path));
+    if (_musicStream) {
+        currentMusicTrack = eTrack;
 
-            _musicStream->setVolume(uMusicVolume);
-            if (uMusicVolume != 0.0)
-                _musicStream->play();
-        }
+        _musicStream->setVolume(uMusicVolume);
+        if (uMusicVolume != 0.0)
+            _musicStream->play();
     }
 }
 
@@ -123,9 +127,6 @@ void AudioPlayer::SetVoiceVolume(int level) {
 }
 
 void AudioPlayer::stopSounds() {
-    if (!bPlayerReady)
-        return;
-
     _voiceSoundPool.stop();
     _regularSoundPool.stop();
     _loopingSoundPool.stop();
@@ -133,9 +134,6 @@ void AudioPlayer::stopSounds() {
 }
 
 void AudioPlayer::stopVoiceSounds() {
-    if (!bPlayerReady)
-        return;
-
     _voiceSoundPool.stop();
 }
 
@@ -152,9 +150,6 @@ void AudioPlayer::resumeSounds() {
 }
 
 void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
-    if (!bPlayerReady)
-        return;
-
     //logger->Info("AudioPlayer: trying to load sound id {}", eSoundID);
 
     // TODO(pskelton): do we need to reinstate this optimisation? dropped to allow better sound tracing
@@ -325,9 +320,6 @@ std::unique_ptr<AudioSource> AudioPlayer::createSource(const Sound &sound, float
 }
 
 void AudioPlayer::UpdateSounds() {
-    if (!bPlayerReady)
-        return;
-
     float pitch = M_PI * pParty->_viewPitch / 1024.f;
     float yaw = M_PI * pParty->_viewYaw / 1024.f;
 
@@ -376,19 +368,6 @@ float AudioPlayer::getSoundLength(SoundId eSoundID) {
 
     const Sound *sound = loadSound(*si);
     return sound ? sound->length : 0.0f;
-}
-
-void AudioPlayer::Initialize(AudioContext *context) {
-    assert(context);
-
-    _context = context;
-    currentMusicTrack = MUSIC_INVALID;
-    uMasterVolume = 127;
-
-    UpdateVolumeFromConfig();
-    _sndReader.open(dfs->read("sounds/audio.snd"));
-
-    bPlayerReady = true;
 }
 
 void AudioPlayer::UpdateVolumeFromConfig() {

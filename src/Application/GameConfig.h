@@ -97,7 +97,7 @@ class GameConfig : public Config {
 
         // TODO(captainurist): Move to [audio]?
         Bool NoSound = {this, "no_sound", false,
-            "Don't play any sounds. Currently in-house movies are not affected."};
+            "Don't play any sounds."};
 
         Bool NoVideo = {this, "no_video", false,
             "Don't play any movies."};

@@ -891,8 +891,7 @@ void Engine::MM7_Initialize() {
     pSoundList = new SoundList;
     deserialize(engine->resources()->eventsData("dsounds.bin"), pSoundList);
 
-    if (!config->debug.NoSound.value())
-        pAudioPlayer->Initialize(_audioContext);
+    pAudioPlayer = std::make_unique<AudioPlayer>(_audioContext);
 
     pMediaPlayer = std::make_unique<MPlayer>(_audioContext);
     pMediaPlayer->Initialize();
@@ -981,7 +980,6 @@ void Engine::Initialize() {
 //----- (00466082) --------------------------------------------------------
 void MM6_Initialize() {
     viewparams = std::make_unique<ViewingParams>();
-    pAudioPlayer = std::make_unique<AudioPlayer>();
 }
 
 //----- (00464479) --------------------------------------------------------
