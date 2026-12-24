@@ -1384,12 +1384,25 @@ GAME_TEST(Issues, Issue1466) {
 }
 
 GAME_TEST(Issues, Issue1467) {
-    // Dark sacrificing an empty npc slot asserts.
+    // Casting Dark Sacrifice on an empty hireling slot crashed the game.
+    auto screenTape = tapes.screen();
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
-    test.playTraceFromTestData("issue_1467.mm7", "issue_1467.json");
+    startGameWithHireling(game);
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
+    game.tick(10); // The sacrifice ends.
+    game.castQuickSpell(1, SPELL_DARK_SACRIFICE);
+    game.pressAndReleaseButton(BUTTON_LEFT); // His slot is empty now.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
     EXPECT_EQ(statusTape, tape("", "Select Target", "", "Select Target", "")); // Sacrifice was cast twice. Also, no "Spell Failed".
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape canceled the second cast instead of opening the menu.
 }
 
 GAME_TEST(Issues, Issue1471) {
