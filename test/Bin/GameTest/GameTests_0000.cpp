@@ -55,10 +55,21 @@ GAME_TEST(Issues, Issue123) {
 }
 
 GAME_TEST(Issues, Issue125) {
-    // check that fireballs hurt party
-    auto healthTape = tapes.totalHp();
-    test.playTraceFromTestData("issue_125.mm7", "issue_125.json");
-    EXPECT_LT(healthTape.delta(), 0);
+    // The party wasn't hurt by its own fireballs exploding at close range.
+    auto hpsTape = charTapes.hps();
+    auto actorHpTape = actorTapes.totalHp();
+    auto spritesTape = tapes.sprites();
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    test.startTaping();
+    game.castQuickSpellAtActor(3, SPELL_FIRE_FIREBALL, goblinId);
+    game.tick(5); // The fireball flies to the goblin and explodes.
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
+    EXPECT_LT(actorHpTape.delta(), 0);
+    for (int i = 0; i < 4; i++)
+        EXPECT_LT(hpsTape.slice(i).delta(), 0);
 }
 
 GAME_TEST(Issues, Issue159) {
