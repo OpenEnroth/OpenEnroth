@@ -114,21 +114,6 @@ UNIT_TEST(GridLayout, EmptyTracks) {
     EXPECT_EQ(b.geometry(), Recti(90, 0, 10, 10));
 }
 
-UNIT_TEST(GridLayout, Centering) {
-    // A child between two stretching empty tracks should end up in the middle.
-    LeafBox a;
-    setSizes(&a, {20, 20}, {20, 20});
-    GridLayout grid;
-    grid.addChild(&a, 1, 1);
-    grid.setRow(0, {.stretch = 1});
-    grid.setRow(2, {.stretch = 1});
-    grid.setColumn(0, {.stretch = 1});
-    grid.setColumn(2, {.stretch = 1});
-
-    grid.layout({0, 0, 100, 60});
-    EXPECT_EQ(a.geometry(), Recti(40, 20, 20, 20));
-}
-
 UNIT_TEST(GridLayout, CenterMiddleCell) {
     // A child of a fixed size in the middle cell should stay in the middle of the grid at any size, and the grid should
     // stretch before the child is in it.

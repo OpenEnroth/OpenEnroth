@@ -1130,26 +1130,6 @@ GAME_TEST(Prs, Pr3087w) {
     EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
 }
 
-GAME_TEST(Prs, Pr3087x) {
-    // The arrow keys and Enter should do nothing in a guild that won't talk to the active character.
-    auto houseTape = tapes.house();
-    auto dialogueTape = tapes.dialogueType();
-    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
-    game.startNewGame();
-    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_UP);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick();
-
-    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
-}
-
 GAME_TEST(Prs, Pr3087y) {
     // In a large window a transition without a movie should take a click anywhere on the 3D view as a yes,
     // like vanilla's over its smaller 3D view, but not a click on the strips of the frame beside it.
@@ -1613,31 +1593,6 @@ GAME_TEST(Prs, Pr3087as) {
     EXPECT_EQ(levelTape, tape(0, 3, 5, 7, 8));
 }
 
-GAME_TEST(Prs, Pr3087at) {
-    // A volume arrow should move the level and play its sound, and do neither at the end of the track.
-    for (bool atEnd : {true, false}) {
-        test.prepareForNextTest();
-        auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
-        auto soundsTape = tapes.sounds();
-        game.startNewGame();
-        engine->config->settings.SoundLevel.setValue(atEnd ? 9 : 8);
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
-        game.pressGuiButton("GameMenu_Controls");
-        game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, sliderArrow("GameOptions_SoundVolume", SLIDER_SINGLE_STEP_ADD));
-        game.tick();
-        if (atEnd) {
-            EXPECT_EQ(levelTape, tape(9));
-            EXPECT_TRUE(soundsTape.flatten().empty());
-        } else {
-            EXPECT_EQ(levelTape, tape(8, 9));
-            EXPECT_EQ(soundsTape.flatten(), tape(SOUND_church));
-        }
-    }
-}
-
 GAME_TEST(Prs, Pr3087au) {
     // A click on a volume track should keep the level it set when another click comes in the same frame.
     auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
@@ -1743,28 +1698,6 @@ GAME_TEST(Prs, Pr3087ay) {
     EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR, MAGIC_SCHOOL_WATER, MAGIC_SCHOOL_AIR));
     EXPECT_EQ(tabTape, tape(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR),
                             std::to_underlying(MAGIC_SCHOOL_WATER), std::to_underlying(MAGIC_SCHOOL_AIR)));
-}
-
-GAME_TEST(Prs, Pr3087az) {
-    // The tabs of the Lloyd's Beacon book should switch between the page that sets beacons and the one that recalls
-    // them, and check the tab of the page shown.
-    auto textTape = tapes.allGUIWindowsText();
-    auto setTape = tapes.custom([] { return checkedState("LloydsBook_SetBeacon"); });
-    auto recallTape = tapes.custom([] { return checkedState("LloydsBook_RecallBeacon"); });
-    game.startNewGame();
-    test.startTaping();
-    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
-    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
-    game.tick();
-    game.pressGuiButton("LloydsBook_RecallBeacon");
-    game.tick();
-    game.pressGuiButton("LloydsBook_SetBeacon");
-    game.tick();
-
-    auto emptySlotsTape = textTape.map([](const auto &frame) { return frame.count(std::string(localization->str(LSTR_AVAILABLE))); });
-    EXPECT_EQ(emptySlotsTape, tape(5, 0, 5)); // The recall page hides the empty slots.
-    EXPECT_EQ(setTape, tape(1, 0, 1));
-    EXPECT_EQ(recallTape, tape(0, 1, 0));
 }
 
 GAME_TEST(Prs, Pr3087ba) {
@@ -2661,26 +2594,34 @@ GAME_TEST(Prs, Pr3087cn) {
 }
 
 GAME_TEST(Prs, Pr3087co) {
-    // Holding a volume arrow should step the level with its sound, then after half a second every 62.5 ms, up to the
-    // end of the track.
+    // A volume arrow should step the level with its sound, and when it's held, again after half a second and then every
+    // 62.5 ms, up to the end of the track. At the end it should do neither.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its sounds come frames apart.
     auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
-    engine->config->settings.SoundLevel.setValue(4);
+    engine->config->settings.SoundLevel.setValue(3);
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
     game.tick();
     Pointi right = sliderArrow("GameOptions_SoundVolume", SLIDER_SINGLE_STEP_ADD);
+    game.pressAndReleaseButton(BUTTON_LEFT, right);
+    game.tick(2); // A frame without a sound in between, since the tape merges equal frames.
+    EXPECT_EQ(levelTape, tape(3, 4));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_church));
     game.pressButton(BUTTON_LEFT, right);
     game.tick(40); // The level reaches the end of the track before the arrow is let go.
     game.releaseButton(BUTTON_LEFT, right);
     game.tick();
 
-    EXPECT_EQ(levelTape, tape(4, 5, 6, 7, 8, 9));
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_church), 5);
+    EXPECT_EQ(levelTape, tape(3, 4, 5, 6, 7, 8, 9));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_church), 6);
+    game.pressAndReleaseButton(BUTTON_LEFT, right);
+    game.tick();
+    EXPECT_EQ(levelTape, tape(3, 4, 5, 6, 7, 8, 9));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_church), 6);
 }
 
 GAME_TEST(Prs, Pr3087cp) {
@@ -3800,11 +3741,12 @@ GAME_TEST(Prs, Pr3087ep) {
 }
 
 GAME_TEST(Prs, Pr3087eq) {
-    // A guild's topics should follow the active character. The first character isn't a member and gets none. The fourth
-    // one has the Learning skill, so that topic should stop being the current one, with Enter doing nothing, and be
-    // the current one again when the second character is back.
+    // A guild's topics should follow the active character. The first character isn't a member and gets none, and the arrow
+    // keys and Enter should do nothing. The fourth one has the Learning skill, so that topic should stop being the
+    // current one, with Enter doing nothing, and be the current one again when the second character is back.
     auto topicTape = tapes.custom([] { return currentItemId(); });
     auto activeTape = tapes.activeCharacterIndex();
+    auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -3817,7 +3759,7 @@ GAME_TEST(Prs, Pr3087eq) {
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DOWN, PlatformKey::KEY_DIGIT_4,
                             PlatformKey::KEY_RETURN, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_DOWN,
-                            PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_RETURN}) {
+                            PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_UP, PlatformKey::KEY_RETURN}) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
@@ -3825,6 +3767,7 @@ GAME_TEST(Prs, Pr3087eq) {
     EXPECT_EQ(topicTape, tape("", "HouseDialogue_Option0", "HouseDialogue_Option2", "", "HouseDialogue_Option2", "",
                               "HouseDialogue_Option0", ""));
     EXPECT_EQ(activeTape, tape(0, 1, 3, 1, 3, 0));
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
     EXPECT_EQ(goldTape, tape(1000));
 }
@@ -4692,9 +4635,12 @@ GAME_TEST(Prs, Pr3087gc) {
 }
 
 GAME_TEST(Prs, Pr3087gd) {
-    // The Lloyd's Beacon book should show the beacons and the free slots on the page for setting, only the beacons on
-    // the page for recalling, and close once the player sets a beacon.
+    // The tabs of the Lloyd's Beacon book should switch between the page for setting, with the beacons and the free slots,
+    // and the page for recalling, with the beacons only. The tab of the page shown should be checked, and the book should
+    // close once the player sets a beacon.
     auto textTape = tapes.allGUIWindowsText();
+    auto setTape = tapes.custom([] { return checkedState("LloydsBook_SetBeacon"); });
+    auto recallTape = tapes.custom([] { return checkedState("LloydsBook_RecallBeacon"); });
     game.startNewGame();
     pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
     test.startTaping();
@@ -4710,6 +4656,8 @@ GAME_TEST(Prs, Pr3087gd) {
         return std::pair(frame.count(pMapTable->pInfos[MAP_EMERALD_ISLAND].name), frame.count(localization->str(LSTR_AVAILABLE)));
     });
     EXPECT_EQ(slotsTape.unique(), tape(std::pair(1, 4), std::pair(1, 0), std::pair(1, 4), std::pair(0, 0)));
+    EXPECT_EQ(setTape, tape(1, 0, 1, -1));
+    EXPECT_EQ(recallTape, tape(0, 1, 0, -1));
 }
 
 GAME_TEST(Prs, Pr3087ge) {
