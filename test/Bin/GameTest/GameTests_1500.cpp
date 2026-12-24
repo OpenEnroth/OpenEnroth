@@ -1127,7 +1127,7 @@ GAME_TEST(Issues, Issue1956) {
     test.playTraceFromTestData("issue_1956.mm7", "issue_1956.json");
     // trace launches a load of items down the slope
     // test that they all slow down and all are in bounds
-        const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
+    const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
     for (const auto& item : pSpriteObjects) {
         EXPECT_LT(item.vVelocity.length(), 100.0f);
         EXPECT_TRUE(limitBox.contains(item.vPosition));
