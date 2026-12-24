@@ -15,7 +15,6 @@
 #include "GUI/GUIProgressBar.h"
 
 #include "Engine/Tables/ItemTable.h"
-#include "Engine/Tables/QuestTable.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
@@ -27,6 +26,8 @@
 #include "Engine/Spells/CastSpellInfo.h"
 
 #include "Media/MediaPlayer.h"
+
+#include "Library/Platform/Interface/PlatformEnumFunctions.h"
 
 #include "Utility/ScopeGuard.h"
 
@@ -424,46 +425,76 @@ GAME_TEST(Issues, Issue294b) {
 
 // 300
 
-GAME_TEST(Prs, Pr314_742) {
-    // A party made after pressing Clear in party creation started without the quests of Emerald Island.
+GAME_TEST(Prs, Pr314a) {
+    // The buttons of party creation should make the party that the player asks for.
     auto screenTape = tapes.screen();
-    auto textTape = tapes.allGUIWindowsText();
+    auto faceTape = charTapes.faces();
+    auto voiceTape = charTapes.voices();
     auto classTape = charTapes.classes();
-    auto raceTape = charTapes.custom([](const Character &character) { return character.GetRace(); });
     auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
-    auto hatTape = tapes.questBit(QBIT_EMERALD_ISLAND_HAT_ACTIVE);
+    auto swordTape = charTapes.hasSkill(0, SKILL_SWORD);
+    auto daggerTape = charTapes.hasSkill(0, SKILL_DAGGER);
     auto press = [&](std::string_view id) {
         game.pressGuiButton(id);
         game.tick();
     };
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
-    press("PartyCreation_Clear");
+    test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
     game.tick();
+    press("PartyCreation_FaceLeft_1"); // A new face gives back the points that the character has spent.
+    press("PartyCreation_VoiceLeft_1");
+    press("PartyCreation_FaceRight_0");
+    press("PartyCreation_VoiceRight_0");
+    for (int i = 0; i < 11; i++)
+        press("PartyCreation_Plus"); // Up to the maximum.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    for (int i = 0; i < 7; i++)
+        press("PartyCreation_Plus"); // Until there are no points left.
+    Class classes[] = {CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT};
     for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 3; j++)
-            press(fmt::format("PartyCreation_FaceRight_{}", i));
-        press(fmt::format("PartyCreation_Class{}", std::array{7, 2, 4, 0}[i])); // Monk, ranger, druid, knight.
+        game.pressAndReleaseKey(platformKeyForDigit(i + 1));
+        game.tick();
+        press(fmt::format("PartyCreation_Class{}", std::to_underlying(classes[i])));
         press("PartyCreation_AvailableSkill0");
         press("PartyCreation_AvailableSkill1");
-        for (int j = 0; j < 16; j++)
-            press("PartyCreation_Plus"); // Up to the maximum, or until there are no points left.
     }
-    test.startTaping();
+    press("PartyCreation_RemoveSkill4_0");
+    press("PartyCreation_AvailableSkill2");
+    press("PartyCreation_Minus");
+    press("PartyCreation_Plus");
     game.pressGuiButton("PartyCreation_OK");
     game.skipLoadingScreen();
-    game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick();
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS));
-    EXPECT_EQ(classTape, tape({CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT}));
-    EXPECT_EQ(raceTape, tape({RACE_HUMAN, RACE_HUMAN, RACE_GOBLIN, RACE_DWARF}));
-    EXPECT_EQ(luckTape, tape({25, 25, 20, 16}));
-    EXPECT_EQ(hatTape, tape(true)); // Its quest is on the second page of the quest book, the others are on the first.
-    for (QuestBit quest : {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
-                           QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE})
-        EXPECT_CONTAINS(textTape.back(), pQuestTable[quest]);
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME));
+    EXPECT_EQ(faceTape, tape({17, 3, 14, 10}, {17, 2, 14, 10}, {18, 2, 14, 10}));
+    EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
+    EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
+    EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
+    EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // By the minus button.
+    EXPECT_EQ(swordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
+    EXPECT_EQ(daggerTape, tape(false, true));
+}
+
+GAME_TEST(Prs, Pr314b) {
+    // A right click on a button of party creation should explain the button.
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    for (auto [id, text] : {std::pair("PartyCreation_Class0", localization->classDescription(CLASS_KNIGHT)),
+                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)),
+                            std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL))}) {
+        game.hoverGuiButton(id);
+        game.tick();
+        game.pressButton(BUTTON_RIGHT);
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), text);
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+    }
 }
 
 GAME_TEST(Issues, Issue315) {

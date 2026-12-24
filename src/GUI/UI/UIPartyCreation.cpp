@@ -234,7 +234,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         }
     }
     for (int k = 0; k < 9; ++k) {
-        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", k));
+        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", std::to_underlying(classesByButton[k])));
         _classButtons[k].clicked().connect(this, [this, classType = classesByButton[k]] { changeClass(classType); });
         _classButtons[k].setFixedSize({65, row});
         _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
