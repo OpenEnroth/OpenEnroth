@@ -931,7 +931,6 @@ GAME_TEST(Issues, Issue2792) {
         auto buffsTape = charTapes.haveBuffs(CHARACTER_BUFF_PAIN_REFLECTION);
         game.castSpell(3, SPELL_DARK_PAIN_REFLECTION);
         Time castAt = pParty->GetPlayingTime(); // The cast runs before the clock advances and the picker pauses it, so the buff lands at exactly this time.
-        game.tick(); // The target picker opens a frame after the spellbook click, and a party-wide cast lands there.
         if (mastery == MASTERY_EXPERT) {
             ASSERT_NE(pGUIWindow_CastTargetedSpell, nullptr);
             game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);

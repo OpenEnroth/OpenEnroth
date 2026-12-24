@@ -645,7 +645,7 @@ GAME_TEST(Prs, Pr3087b) {
     game.tick();
     EXPECT_EQ(game.guiWidgetRect("MainMenu_NewGame"), Recti(966, 282, 127, 45));
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU, SCREEN_PARTY_CREATION));
 }
@@ -665,7 +665,7 @@ GAME_TEST(Prs, Pr3087c) {
     game.tick();
     EXPECT_EQ(game.guiWidgetRect("CharacterScreen_Exit").topLeft(), Pointi(1078, 692));
     game.pressGuiButton("CharacterScreen_Exit");
-    game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
 }
@@ -718,7 +718,7 @@ GAME_TEST(Prs, Pr3087f) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the menu.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The menu ends after the frame of the input is presented.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
     EXPECT_EQ(soundTape, tape(soundLevel, 3));
@@ -748,7 +748,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
     game.tick();
     game.pressGuiButton("SaveMenu_Save");
-    game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+    game.tick();
 
     game.teleportTo(MAP_EMERALD_ISLAND, start + Vec3f(500, 0, 0), 0);
     game.goToMainMenu();
@@ -1003,7 +1003,7 @@ GAME_TEST(Prs, Pr3087q) {
     game.resizeWindow(1920, 1080);
     game.tick();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     auto boxesTape = tapes.messageBoxes();
 
@@ -1209,7 +1209,7 @@ GAME_TEST(Prs, Pr3087aa) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.pressGuiButton("PartyCreation_Clear");
     game.tick(2); // A frame without the click in between, since the tape merges equal frames.
@@ -1233,7 +1233,7 @@ GAME_TEST(Prs, Pr3087ac) {
     game.resizeWindow(1920, 1080);
     game.tick();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     auto boxesTape = tapes.popupBoxes();
     game.hoverGuiButton("PartyCreation_OK");
@@ -1492,9 +1492,9 @@ GAME_TEST(Prs, Pr3087ao) {
     auto skillsTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].GetSkillIdxByOrder(2), pParty->pCharacters[0].GetSkillIdxByOrder(3)); });
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(); // The pressed button shows for a frame.
+    game.tick();
     test.startTaping();
-    game.tick(); // The party creation opens.
+    game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 83, 358); // The lowest row of the first character's third skill.
     game.tick();
 
@@ -1514,7 +1514,7 @@ GAME_TEST(Prs, Pr3087ap) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.pressAndReleaseKey(PlatformKey::KEY_I);
-    game.tick(2); // The keys post their commands for the next frame.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Where the window's paperdoll was.
@@ -1672,7 +1672,7 @@ GAME_TEST(Prs, Pr3087av) {
     game.goToMainMenu();
     test.startTaping();
     game.pressGuiButton("MainMenu_LoadGame");
-    game.tick(2);
+    game.tick(2); // The saves are read in a frame of their own.
     game.pressGuiButton("LoadMenu_Load");
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -1977,7 +1977,6 @@ GAME_TEST(Prs, Pr3087bj) {
     test.startTaping();
     auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND)->specialEnchantment; });
     game.castSpell(0, SPELL_FIRE_FIRE_AURA);
-    game.tick(); // The window that waits for the item opens a frame after the spellbook click.
     Pointi doll = game.guiWidgetRect("CastSpell_Paperdoll").topLeft();
     game.pressAndReleaseButton(BUTTON_LEFT, doll + Pointi(45, 95)); // On the sword in the doll's hand.
     game.tick();
@@ -2064,7 +2063,6 @@ GAME_TEST(Prs, Pr3087bo) {
     hireTwoHirelings();
     test.startTaping();
     game.castSpell(0, SPELL_DARK_SACRIFICE);
-    game.tick(); // The window that waits for the target opens a frame after the spellbook click.
     game.pressGuiButton("Game_HirelingsRight");
     game.tick();
     game.pressGuiButton("Game_Hireling1");
@@ -2129,7 +2127,7 @@ GAME_TEST(Prs, Pr3087br) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressGuiButton("PartyCreation_FaceRight_1");
@@ -2158,7 +2156,7 @@ GAME_TEST(Prs, Pr3087bs) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressGuiButton("PartyCreation_VoiceRight_1");
@@ -2183,7 +2181,7 @@ GAME_TEST(Prs, Pr3087bt) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
@@ -2205,7 +2203,7 @@ GAME_TEST(Prs, Pr3087bu) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressGuiButton("PartyCreation_Minus");
@@ -2228,7 +2226,7 @@ GAME_TEST(Prs, Pr3087bv) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressGuiButton("PartyCreation_RemoveSkill3_0");
@@ -2251,7 +2249,7 @@ GAME_TEST(Prs, Pr3087bw) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.pressGuiButton("PartyCreation_Name_1");
     game.tick();
@@ -2273,7 +2271,7 @@ GAME_TEST(Prs, Pr3087bx) {
     auto boxesTape = tapes.popupBoxes();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     Pointi column = findGuiWidget<Button>("PartyCreation_Character_0")->rect().topLeft(); // The column's button is under the stats.
     for (auto [point, title, text] : {
@@ -2354,7 +2352,7 @@ GAME_TEST(Prs, Pr3087bz) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressAndReleaseKey(PlatformKey::KEY_RIGHT);
@@ -2402,7 +2400,6 @@ GAME_TEST(Prs, Pr3087cb) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.tick(); // The main menu's buttons take the mouse from the frame after the one the credits close in.
     game.pressGuiButton("MainMenu_Credits");
     game.tick();
 
@@ -2426,7 +2423,7 @@ GAME_TEST(Prs, Pr3087cc) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick(2); // The main menu runs what's left of the frame's input in the next one.
+        game.tick();
 
         EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU));
         EXPECT_EQ(loadedTape, tape(std::string()));
@@ -2602,9 +2599,9 @@ GAME_TEST(Prs, Pr3087cl) {
     game.startNewGame(); // Its autosave gives the Load screen a save to load.
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
-    game.tick(2);
+    game.tick(2); // The saves are read in a frame of their own.
     game.pressGuiButton("LoadMenu_Load");
-    game.tick(3); // The button clicks after it's drawn pressed, the game loads, then its loading screen shows.
+    game.tick();
     ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -3273,7 +3270,7 @@ GAME_TEST(Prs, Pr3087dn) {
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     game.pressGuiButton("PartyCreation_Minus"); // The default party spends every point, so this frees some from the first character's Might.
     game.tick();
     test.startTaping();
@@ -3513,7 +3510,7 @@ GAME_TEST(Prs, Pr3087dy) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick(2); // A typed key closes the dialogue in the frame after it.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
     EXPECT_EQ(goldTape, tape(200, 300));
@@ -3580,14 +3577,14 @@ GAME_TEST(Prs, Pr3087ed) {
     auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     game.pressGuiButton("PartyCreation_Name_0");
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_A);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(2); // A click on OK would act a frame after the key.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
     EXPECT_EQ(nameTape, tape("Zoltan", "a"));
@@ -3608,7 +3605,7 @@ GAME_TEST(Prs, Pr3087ee) {
         game.tick();
     }
     pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
-    game.tick(2); // The menu ends after the frame of the input is presented.
+    game.tick();
 
     EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
@@ -3667,7 +3664,6 @@ GAME_TEST(Prs, Pr3087eh) {
     pParty->pCharacters[2].bHaveSpell[SPELL_SPIRIT_BLESS] = true;
     test.startTaping();
     game.castSpell(2, SPELL_SPIRIT_BLESS);
-    game.tick(); // The window that waits for the target opens a frame after the spellbook click.
     game.pressGuiButton("Game_Character2");
     game.tick();
 
@@ -3792,7 +3788,7 @@ GAME_TEST(Prs, Pr3087en) {
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_DIGIT_3, PlatformKey::KEY_TAB, PlatformKey::KEY_C, PlatformKey::KEY_TAB}) {
         game.pressAndReleaseKey(key);
-        game.tick(2); // Tab acts in the frame after the key.
+        game.tick();
     }
 
     EXPECT_EQ(activeTape, tape(2, 3));
@@ -3941,7 +3937,7 @@ GAME_TEST(Prs, Pr3087eu) {
     game.pressAndReleaseButton(BUTTON_LEFT, tome);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The menu ends after the frame of the input is presented.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
     EXPECT_EQ(bookTape, tape(BOOK_NONE));
@@ -4047,9 +4043,9 @@ GAME_TEST(Prs, Pr3087ez) {
     test.startTaping();
     Pointi loadGame = game.guiWidgetRect("MainMenu_LoadGame").center();
     game.pressGuiButton("MainMenu_LoadGame");
-    game.tick();
+    game.tick(2); // The saves are read in a frame of their own.
     game.pressGuiButton("LoadMenu_Cancel");
-    game.tick(3); // The pressed button shows for two frames, the main menu opens in the next one.
+    game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME, SCREEN_MAIN_MENU));
     for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE})
         game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(type, loadGame)));
@@ -4131,7 +4127,7 @@ GAME_TEST(Prs, Pr3087fe) {
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_TAB, PlatformKey::KEY_F3, PlatformKey::KEY_ESCAPE}) {
         game.pressAndReleaseKey(key);
-        game.tick(2); // Tab acts in the frame after the key.
+        game.tick();
     }
 
     EXPECT_EQ(activeTape, tape(0, 1));
@@ -4185,7 +4181,7 @@ GAME_TEST(Prs, Pr3087fg) {
             game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_I);
-        game.tick(2); // The key acts in the frame after it.
+        game.tick();
         game.releaseButton(BUTTON_RIGHT);
         game.tick();
 
@@ -4212,7 +4208,7 @@ GAME_TEST(Prs, Pr3087fh) {
     test.startTaping();
     game.tick(20); // The window would close two seconds after the click.
     game.pressAndReleaseKey(PlatformKey::KEY_I);
-    game.tick(2); // The key acts in the frame after it.
+    game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 521, 95);
     game.tick();
 
@@ -4446,7 +4442,7 @@ GAME_TEST(Prs, Pr3087fq) {
         game.pressGuiButton(button);
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick(2); // The menu ends after the frame of the input is presented.
+        game.tick();
 
         EXPECT_EQ(screenTape, screens);
     }
@@ -4457,7 +4453,7 @@ GAME_TEST(Prs, Pr3087fr) {
     auto screenTape = tapes.screen();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("PartyCreation_Name_0");
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
@@ -4599,7 +4595,7 @@ GAME_TEST(Prs, Pr3087fx) {
     test.startTaping();
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_UP);
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(zoomTape, tape(384, 768));
 }
@@ -4616,7 +4612,7 @@ GAME_TEST(Prs, Pr3087fy) {
     game.pressGuiButton("GameMenu_Controls");
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_O);
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS));
 }
@@ -4674,7 +4670,7 @@ GAME_TEST(Prs, Pr3087ga) {
         game.tick();
         for (PlatformKey typed : {PlatformKey::KEY_DIGIT_9, PlatformKey::KEY_DIGIT_0, PlatformKey::KEY_DIGIT_0, key})
             game.pressAndReleaseKey(typed);
-        game.tick(2); // The page closes a frame after the key.
+        game.tick();
     }
 
     EXPECT_EQ(goldTape, tape(200, 0, 200));
@@ -4835,7 +4831,7 @@ GAME_TEST(Prs, Pr3087gg) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
-    game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+    game.tick();
     pParty->SetGold(400);
     for (std::string_view slot : {"LoadMenu_Slot1", "LoadMenu_Slot2"}) {
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -4866,12 +4862,11 @@ GAME_TEST(Prs, Pr3087gh) {
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(3); // The Save button is drawn pressed, and then it clicks.
+    game.tick();
     for (PlatformKey key : {PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_A, PlatformKey::KEY_RETURN}) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
-    game.tick(); // The game saves in this frame, which reads no keys.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
@@ -5060,7 +5055,7 @@ GAME_TEST(Prs, Pr3087go) {
         selectOther();
         game.tick();
         selectOther();
-        game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+        game.tick();
         pParty->SetGold(400);
         game.tick();
         for (std::string_view slot : {"LoadMenu_Slot1", "LoadMenu_Slot2"}) {
@@ -5801,7 +5796,7 @@ GAME_TEST(Prs, Pr3087hq) {
     // The box that says why a party can't be created should be tall enough for all of its text.
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.tick();
     test.startTaping();
     auto boxTape = tapes.popupBoxes();
 
@@ -5906,7 +5901,7 @@ GAME_TEST(Prs, Pr3087hu) {
         game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
         game.tick();
         game.pressAndReleaseKey(key);
-        game.tick(2);
+        game.tick();
 
         EXPECT_EQ(typedTape, tape("", "a", ""));
         EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(0, 1), std::pair(1, 1), std::pair(-1, -1)));
@@ -6224,7 +6219,7 @@ GAME_TEST(Issues, Issue3212) {
     game.skipLoadingScreen();
     test.startTaping();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
     EXPECT_EQ(loadingTape, tape(false)); // The first trip's loading isn't taped, and there was no second one.

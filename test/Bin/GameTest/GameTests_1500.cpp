@@ -93,7 +93,7 @@ GAME_TEST(Issues, Issue1503) {
     game.pressGuiButton("PartyCreation_RemoveSkill3_0");
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
-    game.tick(2); // A new game starts on the frame after the click.
+    game.tick();
     EXPECT_FALSE(PlayerCreation_Choose4Skills());
     EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION)); // Still in party creation.
