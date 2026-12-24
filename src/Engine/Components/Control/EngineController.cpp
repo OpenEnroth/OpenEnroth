@@ -138,6 +138,8 @@ void EngineController::moveMouse(Pointi point) {
 }
 
 void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mods) {
+    assert(!(mods & ~MOD_NUM));
+
     pressOrReleaseKey(EVENT_KEY_PRESS, key, mods, false);
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, mods, false);
 }

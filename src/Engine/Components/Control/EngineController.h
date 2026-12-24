@@ -72,8 +72,7 @@ class EngineController {
      * Presses and releases a key in the same frame.
      *
      * @param key                       Key to press.
-     * @param mods                      Modifiers the key events carry, e.g. `MOD_NUM` when Num Lock is on. The modifier
-     *                                  keys aren't pressed.
+     * @param mods                      `MOD_NUM` if Num Lock is on, other modifiers aren't supported.
      */
     void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
 
