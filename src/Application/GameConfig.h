@@ -713,11 +713,3 @@ class GameConfig : public Config {
 
     CheatCommands commands{this};
 };
-
-/**
- * Gives the gamepad's Exit Game key its default when both it and the Return to Game key are B in a loaded config. B was
- * the default of both, and a key that two buttons of the Esc menu share presses neither.
- *
- * @param config                        Config to repair.
- */
-void repairGamepadKeys(GameConfig *config);

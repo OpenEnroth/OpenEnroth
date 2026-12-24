@@ -3440,19 +3440,24 @@ GAME_TEST(Prs, Pr3087du) {
 }
 
 GAME_TEST(Prs, Pr3087dv) {
-    // The gamepad's B in the Esc menu asked whether to quit as it went back to the game, B was the key of Quit and of
-    // Resume.
-    auto screenTape = tapes.screen();
-    auto statusTape = tapes.statusBar();
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
-    game.tick(2); // The menu ends after the frame of the input is presented.
+    // The gamepad's B should go back to the game from the Esc menu without asking whether to quit, and its Back button
+    // should ask.
+    for (auto [key, screens, asks] : {std::tuple(PlatformKey::KEY_GAMEPAD_B, tape(SCREEN_MENU, SCREEN_GAME), false),
+                                      std::tuple(PlatformKey::KEY_GAMEPAD_BACK, tape(SCREEN_MENU), true)}) {
+        SCOPED_TRACE(toString(key));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto statusTape = tapes.statusBar();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        pressAndReleaseGamepadKey(game, key);
+        game.tick();
 
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
-    EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
+        EXPECT_EQ(screenTape, screens);
+        EXPECT_EQ(statusTape.contains(localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT)), asks);
+    }
 }
 
 GAME_TEST(Prs, Pr3087dw) {
@@ -3549,24 +3554,6 @@ GAME_TEST(Prs, Pr3087ea) {
 
     EXPECT_EQ(pressedTape, tape(false));
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
-}
-
-GAME_TEST(Prs, Pr3087eb) {
-    // The gamepad's B should resume the game from the Esc menu with a config saved while B was the default key of both
-    // Resume and Quit.
-    auto screenTape = tapes.screen();
-    auto statusTape = tapes.statusBar();
-    engine->config->gamepad.ExitGame.setValue(PlatformKey::KEY_GAMEPAD_B);
-    repairGamepadKeys(engine->config.get());
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
-    game.tick(2); // The menu ends after the frame of the input is presented.
-
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
-    EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
 }
 
 GAME_TEST(Prs, Pr3087ec) {
