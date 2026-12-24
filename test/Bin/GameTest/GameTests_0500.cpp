@@ -125,13 +125,30 @@ GAME_TEST(Issues, Issue506) {
 }
 
 GAME_TEST(Issues, Issue518) {
-    // Armageddon yeets the actors way too far into the sky & actors take stops when falling down.
+    // Armageddon yeeted the actors way too far into the sky, and they took stops when falling down.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes the actors once a frame, so shorter frames throw them higher.
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
-    test.playTraceFromTestData("issue_518.mm7", "issue_518.json");
-    EXPECT_EQ(armageddonTape, tape(2, 3)); // +1 armageddon cast.
+    test.startTaping();
+    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Outside of the full AI range, that's where actors took stops.
+    goblin->hp = 1000; // Survives the spell.
+    auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.aiState(goblin->id);
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(65); // The goblin is thrown up.
+    auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
+    game.tick(300); // And falls down.
 
-    for (auto &actor : pActors)
-        EXPECT_LT(actor.pos.z, 3500);
+    EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
+    EXPECT_GT(zTape.max(), 500);
+    EXPECT_LT(zTape.max(), 3500);
+    EXPECT_EQ(zTape.back(), 96); // Back on the ground.
+    EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
+    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
 GAME_TEST(Issues, Issue520) {
