@@ -31,7 +31,7 @@
 
 #include "OpenEnrothOptions.h"
 
-CMRC_DECLARE(notice);
+CMRC_DECLARE(licenses);
 
 int runRetrace(const OpenEnrothOptions &options) {
     GameStarter starter(options);
@@ -121,8 +121,8 @@ int openEnrothMain(int argc, char **argv) {
             return 1;
 
         if (options.printLicense) {
-            cmrc::file notice = cmrc::notice::get_filesystem().open("NOTICE");
-            fmt::print("{}", std::string_view(notice.begin(), notice.size()));
+            cmrc::file licenses = cmrc::licenses::get_filesystem().open("licenses.txt");
+            fmt::print("{}", std::string_view(licenses.begin(), licenses.size()));
             return 0;
         }
 
