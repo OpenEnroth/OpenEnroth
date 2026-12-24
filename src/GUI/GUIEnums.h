@@ -25,7 +25,7 @@ enum UIMessageType : uint32_t {
     UIMSG_CastQuickSpell = 25,
 
     UIMSG_STEALFROMACTOR = 27,
-    UIMSG_1C = 28,
+
     UIMSG_PlayArcomage = 29,
 
     UIMSG_31 = 49,
@@ -269,7 +269,7 @@ enum class ScreenType {
     SCREEN_GAMEOVER_WINDOW = 22,
     SCREEN_CASTING = 23,
     SCREEN_24 = 24,
-    SCREEN_19 = 25,
+
     SCREEN_KEYBOARD_OPTIONS = 26,
     SCREEN_1B = 27,
     SCREEN_VIDEO_OPTIONS = 28,
