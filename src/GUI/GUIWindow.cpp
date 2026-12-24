@@ -968,6 +968,10 @@ void WindowManager::DeleteAllVisibleWindows() {
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
+    for (GUIWindow *window : std::list(lWindowList)) // Deleting a window takes it off the list.
+        if (window->pressedButton())
+            delete window;
+
     // Only primary window should be left now
     assert(lWindowList.size() == 1 && "Leaking GUIWindows");
 
