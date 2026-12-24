@@ -1026,13 +1026,25 @@ GAME_TEST(Issues, Issue1911) {
 }
 
 GAME_TEST(Issues, Issue1912) {
-    // Trading a Red Potion for a Wealthy Hat doesn't remove the potion from the inventory.
+    // Trading a Red Potion for a Wealthy Hat didn't remove the potion from the inventory.
     auto potionTape = charTapes.haveItem(ITEM_POTION_CURE_WOUNDS);
     auto hatTape = charTapes.haveItem(ITEM_QUEST_WEALTHY_HAT);
     auto activeCharTape = tapes.activeCharacterIndex();
-    test.playTraceFromTestData("issue_1912.mm7", "issue_1912.json");
+    game.startNewGame();
+    pParty->pCharacters[1].inventory.add(Item(ITEM_POTION_CURE_WOUNDS));
+    pParty->pCharacters[3].inventory.add(Item(ITEM_POTION_CURE_WOUNDS));
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(10928, 13896, 885), 90); // In front of Brent Filiant.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // Potion for a Hat?
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // Trade Potion for Hat.
+    game.tick();
+    game.pressGuiButton("Game_Character1"); // The hat is in hand.
+    game.tick();
     EXPECT_EQ(activeCharTape, tape(0)); // First char was talking.
-    EXPECT_EQ(potionTape, tape({false, true, false, false}, {false, false, false, false})); // But 2nd char had the potion.
+    EXPECT_EQ(potionTape, tape({false, true, false, true}, {false, false, false, true})); // But 2nd and 4th chars had a potion each, and only one was taken.
     EXPECT_EQ(hatTape, tape({false, false, false, false}, {true, false, false, false})); // We passed the hat to the 1st char.
 }
 
