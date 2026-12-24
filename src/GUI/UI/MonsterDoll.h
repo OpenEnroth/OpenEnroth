@@ -8,8 +8,8 @@
 #include "GUI/Widgets/Widget.h"
 
 /**
- * Animated portrait of a monster, 128 art pixels square, on black and in a frame one pixel wide around that. The monster
- * stands, and now and then it attacks or looks bored.
+ * Animated portrait of a monster, 128 art pixels square, on black and in a frame one pixel wide around that. The
+ * monster stands, and now and then it attacks or looks bored.
  */
 class MonsterDoll : public Widget {
  public:

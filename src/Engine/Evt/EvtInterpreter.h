@@ -80,7 +80,7 @@ class EvtInterpreter {
 
      /**
       * @param step                     Step to resume from.
-      * @return                         Continuation for the dialogue the current instruction opens.
+      * @return                         Rest of the event, for the dialogue or the movie the current instruction opens.
       */
      [[nodiscard]] EvtContinuation continuation(int step) const;
 

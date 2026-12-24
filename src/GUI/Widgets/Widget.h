@@ -286,7 +286,8 @@ class Widget : public SignalEndpoint {
      *
      * A press, a move and a turn of the wheel go to the widget under the mouse, a key press to the focus widget. What a
      * widget doesn't take goes to the panel it's in. A widget that takes a press grabs the mouse, as in Qt: until every
-     * button pressed since is up, all mouse events go to it alone, wherever the mouse is.
+     * button pressed since is up, the widget isn't live anymore or the window loses the focus, all presses, moves and
+     * releases go to it alone.
      *
      * @param event                     The event, with mouse positions in window pixels.
      * @return                          Whether the widget took it.

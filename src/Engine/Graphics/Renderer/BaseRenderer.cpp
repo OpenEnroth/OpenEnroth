@@ -190,7 +190,8 @@ void BaseRenderer::PrepareDecorationsRenderList_ODM() {
                         // In MM8 pedestals and campfires have large radius and bright color (too bright actually).
                         // The following changes makes OpenEnroth look more like MM8.
                         // OpenEnroth do not support mods and data patches right now. TODO(pskelton): data patch
-                        // So the changes are in C++ code. But it better be placed in lua scripts or binary data patches.
+                        // So the changes are in C++ code. But it better be placed in lua scripts or binary data
+                        // patches.
                         static const std::unordered_set<DecorationId> lightEmittingDecorations = {
                             DECORATION_CAMPFIRE_5, DECORATION_CAULDRON_6, DECORATION_BARREL_27, DECORATION_BURNED_OUT_FIRE_222, DECORATION_FIRE_184, DECORATION_MUSHROOM_187,
                             DECORATION_MUSHROOM_190, DECORATION_BEACON_FIRE_206, DECORATION_BEACON_FIRE_207, DECORATION_BEACON_FIRE_208, DECORATION_BEACON_FIRE_209,

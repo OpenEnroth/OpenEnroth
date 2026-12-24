@@ -20,7 +20,7 @@ void drawPopupBorder(const ArtScale &art, Sizei size, PopupBorderEdges edges) {
         render->DrawQuad2D(image, art.rect(position, image->size()));
     };
 
-    int right = size.w - 1 - messagebox_border_right->width(); // The right edge's stone is a pixel thinner, it ends a pixel in to look as thick.
+    int right = size.w - 1 - messagebox_border_right->width(); // The neutral skin's right edge has a pixel less of stone, it ends a pixel in to look as thick.
     if (edges == POPUP_BORDER_SIDES) {
         render->SetUIClipRect(art.rect(Pointi(), size));
         for (int y = 0; y < size.h; y += messagebox_border_left->height()) {

@@ -84,8 +84,8 @@ class EngineController {
     void pressAndReleaseGamepadKey(PlatformKey key);
 
     /**
-     * @param axis                      Axis of a stick or a trigger of the gamepad, e.g. `KEY_GAMEPAD_LEFTSTICK_DOWN` for
-     *                                  the vertical one of the left stick.
+     * @param axis                      Axis of a stick or a trigger of the gamepad, e.g. `KEY_GAMEPAD_LEFTSTICK_DOWN`
+     *                                  for the vertical one of the left stick.
      * @param value                     Where the axis goes, from -1 to 1. It stays there until the next call.
      */
     void moveGamepadAxis(PlatformKey axis, float value);

@@ -37,8 +37,8 @@ static void showScrollBar(TestGui *gui, CanvasPanel *panel, ScrollBar *bar) {
 }
 
 UNIT_TEST(ScrollBar, Drag) {
-    // The thumb should follow the mouse from where the player grabbed it until the button is let go, and stop at the ends
-    // of its way.
+    // The thumb should follow the mouse from where the player grabbed it until the button is let go, and stop at the
+    // ends of its way.
     TestGui gui;
     CanvasPanel panel;
     ScrollBar bar;

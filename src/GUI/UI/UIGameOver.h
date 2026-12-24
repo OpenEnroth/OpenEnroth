@@ -22,8 +22,8 @@ class GUIWindow_GameOver : public GUIWindow {
     virtual void paint(Renderer *renderer) override;
 
     /**
-     * Shows the box with the game's totals, or once it's shown, closes the certificate and sends the party back to
-     * Harmondale.
+     * Shows the box with the developers' farewell, or once it's shown, closes the certificate and sends the party back
+     * to Harmondale.
      */
     virtual void escape() override;
 

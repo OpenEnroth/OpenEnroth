@@ -41,8 +41,8 @@ UNIT_TEST(AbstractSlider, Value) {
 }
 
 UNIT_TEST(AbstractSlider, HeldArrow) {
-    // An arrow should step the value when it's pressed, and after a delay at a steady rate, up to the end of the range. It
-    // should stop while the mouse is off it, and wait again once the mouse is back.
+    // An arrow should step the value when it's pressed, and after a delay at a steady rate, up to the end of the range.
+    // It should stop while the mouse is off it, and wait again once the mouse is back.
     TestGui gui;
     CanvasPanel panel;
     AbstractSlider slider;

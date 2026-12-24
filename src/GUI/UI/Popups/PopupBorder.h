@@ -18,7 +18,7 @@ using enum PopupBorderEdges;
 
 /**
  * Draws the stone border of popups in the party's skin around the inside of a rectangle. Its stone is 7 art pixels
- * thick on every side.
+ * thick, except for the neutral skin's right edge, which has 6.
  *
  * @param art                           Where the rectangle goes.
  * @param size                          Size of the rectangle in art pixels.

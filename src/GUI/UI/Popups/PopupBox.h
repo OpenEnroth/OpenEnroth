@@ -66,13 +66,22 @@ class PopupBox : public GridPanel {
     Label *makeLabel(GUIFont *font, Color color, std::string text);
 
     /**
-     * Makes a left-aligned label that wraps its text at the width it gets, with the parameters of `makeLabel()`.
+     * Makes a left-aligned label that wraps its text at the width it gets.
+     *
+     * @param font                      Font of the text.
+     * @param color                     Color of the text up to its first color tag.
+     * @param text                      Text, with vanilla's color codes.
+     * @return                          The label.
      */
     Label *makeText(GUIFont *font, Color color, std::string text);
 
     /**
-     * Makes a label that wraps its text at the width it gets and centers each line, with the parameters of
-     * `makeLabel()`.
+     * Makes a label that wraps its text at the width it gets and centers each line.
+     *
+     * @param font                      Font of the text.
+     * @param color                     Color of the text up to its first color tag.
+     * @param text                      Text, with vanilla's color codes.
+     * @return                          The label.
      */
     Label *makeTitle(GUIFont *font, Color color, std::string text);
 

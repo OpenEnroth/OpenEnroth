@@ -160,7 +160,7 @@ class Engine {
     std::optional<int> _pendingDialogueNpcId; // NPC that a `SpeakNPC` run by a map load talks to, in the level's first frame.
     std::optional<EvtContinuation> _pendingEvent; // Event of a map load that goes on with a movie in the level's first frame.
     std::string _lastLoadedSaveFileName; // File name of the last loaded savegame, pre-selected in the save & load menus.
-    std::string _pendingLoadFileName; // Savegame that the main menu picked, for `PlayingState` to load.
+    std::string _pendingLoadFileName; // Savegame for `PlayingState` to load, or empty.
     OverlaySystem &_overlaySystem;
 
     std::unique_ptr<StatusBar> _statusBar;

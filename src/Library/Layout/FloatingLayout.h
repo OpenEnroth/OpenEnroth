@@ -21,8 +21,8 @@ class FloatingLayout : public LayoutBox {
     using Placer = std::function<Pointi(Sizei child, Sizei area)>;
 
     /**
-     * @param child                     Box to add. Must have no parent. It gets its minimum width and the height it needs
-     *                                  at that width, cut to the size of the layout.
+     * @param child                     Box to add. Must have no parent. It gets its minimum width and the height it
+     *                                  needs at that width, cut to the size of the layout.
      * @param placer                    Function that places it, called at each layout.
      */
     void addChild(LayoutBox *child, Placer placer);

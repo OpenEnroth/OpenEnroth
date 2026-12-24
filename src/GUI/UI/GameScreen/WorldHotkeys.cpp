@@ -86,7 +86,7 @@ WorldHotkeys::WorldHotkeys(Widget *world) {
     struct Hotkey {
         InputAction action;
         bool repeats; // Acts again while the key is held.
-        bool worksPaused; // Acts also while a popup or a spell that waits for its target stops the time.
+        bool worksPaused; // Acts also while a popup stops the time.
         void (*act)();
     };
 

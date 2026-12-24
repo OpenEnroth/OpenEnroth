@@ -10,8 +10,8 @@ class GraphicsImage;
 
 /**
  * Page of the right column of a conversation, over the column's tablet, see `ScreenColumn::showTablet()`: a title, a
- * portrait and a name one under another, and under them what the page is about. A part without a text or a picture stays
- * empty. Without a portrait, the room under the title is for the rest.
+ * portrait and a name one under another, and under them what the page is about. A part without a text or a picture
+ * stays empty. Without a portrait, the room under the title is for the rest.
  */
 class ColumnPage : public GridPanel {
  public:
@@ -46,7 +46,8 @@ class ColumnPage : public GridPanel {
     }
 
     /**
-     * @return                          Panel for the rest of the page, 144 art pixels wide. Its first cell takes all of it.
+     * @return                          Panel for the rest of the page, 144 art pixels wide. Its first cell takes all of
+     *                                  it.
      */
     [[nodiscard]] GridPanel *content() {
         return &_content;

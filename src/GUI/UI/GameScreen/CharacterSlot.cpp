@@ -26,7 +26,7 @@
  * selection frame.
  *
  * @param index                         Index of the character.
- * @param art                           Where the place goes. In the vanilla layout its top left corner is 11 pixels
+ * @param art                           Where the place goes. In the vanilla layout its top left corner is 12 pixels
  *                                      left of the portrait and at y 380.
  */
 static void drawCharacterSlot(int index, const ArtScale &art) {

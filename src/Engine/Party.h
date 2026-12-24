@@ -288,7 +288,8 @@ struct Party {
     PartyTimeStruct PartyTimes;
     Vec3f pos;
     Vec3f velocity; // Party speed, negative z => falling, positive z => jumping.
-                 // Note that only z component is preserved between frames, x & y are fully determined by the keys pressed.
+                 // Note that only z component is preserved between frames, x & y are fully determined by the keys
+                 // pressed.
     int _viewYaw = 0; // View yaw in polar coordinates, 0 is positive X, 512 (pi/2) is positive Y.
     int _viewPitch = 0; // View pitch in polar coordinates, 0 is horizontal, positive is looking up, negative is looking down.
     int sPartySavedFlightZ = 0;  // this saves the Z position when flying without bob mods
@@ -384,8 +385,8 @@ struct Party {
     }
 
     /**
-     * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are up
-     * to it, and the status bar says so when they aren't. An item that needs no skill is identified by anyone.
+     * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are
+     * up to it, and the status bar says so when they aren't. An item that needs no skill is identified by anyone.
      *
      * @param item                      The item.
      * @return                          What the active character says to that, or `SPEECH_NONE`.

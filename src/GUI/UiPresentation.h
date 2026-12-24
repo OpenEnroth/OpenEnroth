@@ -8,8 +8,7 @@ class PopupFilter;
 /**
  * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out over the window,
  * draws the world if the 3D view shows any of it, and paints the windows over it, see `paintWindows()`. The main loop
- * calls it once a frame, and so does a handler that shows a frame before something slow, like the Arena's "Please wait"
- * one, see `prepareArenaFight()`.
+ * calls it once a frame.
  */
 void presentFrame();
 
@@ -22,8 +21,8 @@ void presentFrame();
 void presentOverLastFrame(const std::function<void()> &drawOver = {});
 
 /**
- * @return                              The interface of the program, with the pages of its screens. The program makes it
- *                                      before the first screen, see `GameStarter`.
+ * @return                              The interface of the program, with the pages of its screens. The program makes
+ *                                      it before the first screen, see `GameStarter`.
  */
 [[nodiscard]] Gui *gui();
 

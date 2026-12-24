@@ -92,13 +92,14 @@ class Renderer {
     virtual void ScreenFade(Color color, float t) = 0;
 
     /**
-     * @param rect                      Rectangle in window pixels to clip 2D drawing to.
+     * @param rect                      Rectangle in window pixels to clip 2D drawing to, except for `DrawPainting()`.
      */
     virtual void SetUIClipRect(const Recti &rect) = 0;
     virtual void ResetUIClipRect() = 0;
 
     /**
-     * Core 2D quad drawing function. All other 2D texture drawing functions (except `DrawImage`) delegate to this one.
+     * Core 2D quad drawing function. All other 2D texture drawing functions (except `DrawImage`
+     * and `DrawPainting`) delegate to this one.
      *
      * A part that's enlarged a whole number of times keeps its pixels as squares. One that's enlarged by a fraction
      * goes through xBR, and one that's made smaller is smoothed.
@@ -128,7 +129,7 @@ class Renderer {
 
     /**
      * Draws a part of an image smoothly scaled into a rectangle of the window and blended by the image's alpha, for a
-     * painting or a part of one at whatever factor fits. Unlike the other 2D calls this one is drawn right away.
+     * painting or a part of one at whatever factor fits. Unlike `DrawQuad2D()`, this one draws right away.
      *
      * @param image                     Image to draw.
      * @param pixelRect                 Rectangle in window pixels.

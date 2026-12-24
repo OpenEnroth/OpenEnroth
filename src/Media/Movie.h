@@ -30,7 +30,7 @@ class IMovie {
     virtual bool decodeFrame() = 0;
 
     /**
-     * @return                          Frame that `decodeFrame()` decoded last, or null before the first one.
+     * @return                          Frame that `decodeFrame()` decoded last, or a blank one before the first.
      */
     [[nodiscard]] virtual GraphicsImage *frame() const = 0;
 };

@@ -7,8 +7,8 @@
 #include "GuiInput.h"
 
 UNIT_TEST(FloatingPanel, Children) {
-    // Each child should have the size it needs at the place its function picks, which follows the size of the panel, and
-    // the child added last should be on top.
+    // Each child should have the size it needs at the place its function picks, which follows the size of the panel,
+    // and the child added last should be on top.
     TestGui gui;
     FloatingPanel panel;
     Button box, close;
