@@ -72,8 +72,4 @@ class NullRenderer : public BaseRenderer {
     virtual void shutdownOverlays() override;
     virtual void beginOverlays() override;
     virtual void endOverlays() override;
-
- protected:
-    virtual void _beginScene3D() override;
-    virtual void _doRenderBillboards() override;
 };

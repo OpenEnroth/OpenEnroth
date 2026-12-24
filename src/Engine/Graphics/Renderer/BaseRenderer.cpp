@@ -25,8 +25,7 @@ void BaseRenderer::Initialize() {
 }
 
 void BaseRenderer::BeginScene3D() {
-    numBillboardsD3D = 0; // Mouse picking and spell targeting read the last frame's billboards until here.
-    _beginScene3D();
+    numBillboardsD3D = 0; // Picking and spell targeting read the last frame's billboards until here.
 }
 
 unsigned int BaseRenderer::NextBillboardIndex() {
@@ -297,7 +296,6 @@ bool BaseRenderer::Reinitialize(bool firstInit) {
 
 void BaseRenderer::DoRenderBillboards_D3D() {
     SortBillboards();
-    _doRenderBillboards();
 }
 
 Sizei BaseRenderer::GetRenderDimensions() {

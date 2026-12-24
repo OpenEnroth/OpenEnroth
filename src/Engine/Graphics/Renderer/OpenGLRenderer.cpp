@@ -273,7 +273,9 @@ void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor
     v2.color = bcolor.toColorf();
 }
 
-void OpenGLRenderer::_beginScene3D() {
+void OpenGLRenderer::BeginScene3D() {
+    BaseRenderer::BeginScene3D();
+
     // Setup for 3D
 
     if (outputRender != outputPresent) {
@@ -1698,7 +1700,9 @@ void OpenGLRenderer::SetFogParametersGL() {
 }
 
 //----- (004A1C1E) --------------------------------------------------------
-void OpenGLRenderer::_doRenderBillboards() {
+void OpenGLRenderer::DoRenderBillboards_D3D() {
+    BaseRenderer::DoRenderBillboards_D3D();
+
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE); // in theory billboards all sorted by depth so dont cull by depth test
     glDisable(GL_CULL_FACE); // some quads are reversed to reuse sprites opposite hand

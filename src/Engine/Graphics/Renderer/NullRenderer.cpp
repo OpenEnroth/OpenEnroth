@@ -97,6 +97,3 @@ void NullRenderer::flushAndScale() {}
 void NullRenderer::swapBuffers() {
     openGLContext->swapBuffers();
 }
-
-void NullRenderer::_beginScene3D() {}
-void NullRenderer::_doRenderBillboards() {}

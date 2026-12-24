@@ -36,9 +36,6 @@ class BaseRenderer : public Renderer {
     virtual Pointi MapToPresent(Pointi position) override;
 
  protected:
-    virtual void _beginScene3D() = 0;
-    virtual void _doRenderBillboards() = 0;
-
     unsigned int NextBillboardIndex();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
