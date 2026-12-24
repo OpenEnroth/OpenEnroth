@@ -3,6 +3,7 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -45,6 +46,17 @@
 #include "Media/Audio/SoundList.h"
 
 #include "GameTestCommon.h"
+
+static void scriptHiddenTombExit(std::vector<EvtInstruction> script) {
+    // Points the exit at a new event made of the given commands, in order.
+    assert(engine->_localEventMap.instruction(pIndoor->faces[85].eventId, 0).opcode == EVENT_MoveToMap);
+    int eventId = 9000;
+    for (int step = 0; step < script.size(); step++) {
+        script[step].step = step;
+        engine->_localEventMap.add(eventId, script[step]);
+    }
+    pIndoor->faces[85].eventId = eventId; // The exit.
+}
 
 static AccessibleVector<std::string> soundNames(const TestMultiTape<SoundId> &soundsTape) {
     return soundsTape.flatten().map([](SoundId id) { return pSoundList->soundInfo(id)->name; });

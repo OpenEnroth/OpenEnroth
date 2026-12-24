@@ -2,7 +2,6 @@
 
 #include <vector>
 
-#include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Objects/CharacterEnums.h"
 
 struct CharacterPreset {
@@ -19,10 +18,3 @@ struct CharacterPreset {
  * - Zeroes out luck on each configured character so that luck rolls don't randomly bump damage dealt to them.
  */
 void prepareForBattleTest(const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
-
-/**
- * Points the Hidden Tomb's exit at a new event made of the given commands, in order.
- *
- * @param script                        Commands of the new event.
- */
-void scriptHiddenTombExit(std::vector<EvtInstruction> script);

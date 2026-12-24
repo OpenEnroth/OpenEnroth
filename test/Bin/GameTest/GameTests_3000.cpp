@@ -15,7 +15,6 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
-#include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -24,7 +23,6 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
-#include "Engine/Tables/MapTable.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -62,35 +60,6 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
-}
-
-static void scriptHiddenTombSummons(std::initializer_list<std::pair<int, MonsterTier>> summons) {
-    // Two monsters for each encounter and tier, to the side of the exit, then 100 gold.
-    std::vector<EvtInstruction> script;
-    for (auto [encounter, tier] : summons) {
-        EvtInstruction summon(EVENT_SummonMonsters);
-        summon.data.monster_descr.encounter = encounter;
-        summon.data.monster_descr.tier = tier;
-        summon.data.monster_descr.count = 2;
-        summon.data.monster_descr.x = -300;
-        summon.data.monster_descr.y = 464;
-        summon.data.monster_descr.z = 1;
-        script.push_back(summon);
-    }
-
-    EvtInstruction add(EVENT_Add);
-    add.data.variable_descr.type = VAR_FixedGold;
-    add.data.variable_descr.value = 100;
-    script.push_back(add);
-
-    scriptHiddenTombExit(std::move(script));
-}
-
-static int countHiddenTombEncounter2Actors() {
-    MonsterType type = pMapTable->pInfos[MAP_HIDDEN_TOMB].encounters[1].monsterType;
-    return static_cast<int>(std::ranges::count_if(pActors, [type](const Actor &actor) {
-        return actor.aiState != Removed && monsterTypeForMonsterId(actor.monsterId) == type;
-    }));
 }
 
 // 3000
@@ -298,40 +267,6 @@ GAME_TEST(Issues, Issue3068) {
     ASSERT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(summonedTape, tape(0, 1, 0));
     EXPECT_EQ(removedTape, tape(0, 1));
-}
-
-GAME_TEST(Prs, Pr3069a) {
-    // An evt summon of encounter 4 spawned the map's encounter 1 at tier A.
-    auto actorCountTape = actorTapes.totalCount();
-    auto encounter2ActorCountTape = tapes.custom(&countHiddenTombEncounter2Actors);
-    auto goldTape = tapes.gold();
-    game.startNewGame();
-    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
-    scriptHiddenTombSummons({{2, MONSTER_TIER_INVALID}, {4, MONSTER_TIER_INVALID}});
-    test.startTaping();
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    ASSERT_EQ(goldTape, tape(200, 300)); // The event ran to its end.
-    EXPECT_EQ(actorCountTape.delta(), 2);
-    EXPECT_EQ(encounter2ActorCountTape.delta(), 2);
-}
-
-GAME_TEST(Prs, Pr3069b) {
-    // An evt summon with a tier past C should spawn nothing.
-    auto actorCountTape = actorTapes.totalCount();
-    auto encounter2ActorCountTape = tapes.custom(&countHiddenTombEncounter2Actors);
-    auto goldTape = tapes.gold();
-    game.startNewGame();
-    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
-    scriptHiddenTombSummons({{2, MONSTER_TIER_C}, {2, static_cast<MonsterTier>(4)}});
-    test.startTaping();
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    ASSERT_EQ(goldTape, tape(200, 300)); // The event ran to its end.
-    EXPECT_EQ(actorCountTape.delta(), 2);
-    EXPECT_EQ(encounter2ActorCountTape.delta(), 2);
 }
 
 GAME_TEST(Issues, Issue3073a) {

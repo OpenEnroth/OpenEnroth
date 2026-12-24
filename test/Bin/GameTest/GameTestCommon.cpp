@@ -4,9 +4,6 @@
 #include <vector>
 
 #include "Engine/Engine.h"
-#include "Engine/MapEnums.h"
-#include "Engine/Evt/EvtProgram.h"
-#include "Engine/Graphics/Indoor.h"
 #include "Engine/Party.h"
 
 static int faceForRace(Race race) {
@@ -54,16 +51,4 @@ void prepareForBattleTest(const std::vector<CharacterPreset> &presets) {
         c.health = c.GetMaxHealth();
         c._stats[ATTRIBUTE_LUCK] = 0; // We don't want luck rolls that decrease damage dealt.
     }
-}
-
-void scriptHiddenTombExit(std::vector<EvtInstruction> script) {
-    assert(engine->_currentLoadedMapId == MAP_HIDDEN_TOMB);
-    assert(engine->_localEventMap.instruction(pIndoor->faces[85].eventId, 0).opcode == EVENT_MoveToMap);
-    int eventId = 9000;
-    assert(!engine->_localEventMap.hasEvent(eventId));
-    for (int step = 0; step < script.size(); step++) {
-        script[step].step = step;
-        engine->_localEventMap.add(eventId, script[step]);
-    }
-    pIndoor->faces[85].eventId = eventId; // The exit.
 }
