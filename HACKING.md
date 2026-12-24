@@ -112,6 +112,7 @@ Code formatting:
 * An `if`, a `for` or a `while` doesn't need braces when its body is a single statement that carries no braces itself. This applies recursively, so a brace at any depth forces braces all the way up. A braced initializer or a lambda body doesn't count when it's on a single line. The innermost statement has to fit on one line as well, so a call wrapped over several lines gets braces.
 * An `if` with an `else` braces all of its bodies. A lone `if` doesn't have to. When an `else` holds nothing but an `if`, write `} else if (...) {`.
 * A `do`/`while`, a `switch` and a `try`/`catch` always brace their bodies.
+* Header files start with `#pragma once`. Don't use the `#ifndef` guards that the Google style guide and the `check_style` message ask for.
 * `*` and `&` in type declarations should be preceded by a space. So it's `char *string`, and not `char* string`.
 * Sort method definitions in `.cpp` files in the same order as they appear in the `.h` file.
 * In header files, use an additional `private:` label before listing all class fields at the end of the class declaration.
