@@ -25,8 +25,6 @@ class Game {
     bool loop();
     void processQueuedMessages();
     void gameLoop();
-    void closeTargetedSpellWindow();
-    void onEscape();
     void onPressSpace();
 
  private:

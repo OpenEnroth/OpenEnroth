@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -17,7 +16,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Interaction.h"
 #include "Engine/Data/AwardEnums.h"
-#include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/DecalBuilder.h"
 #include "Engine/Graphics/ParticleEngine.h"
@@ -49,7 +47,6 @@
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/MapEnumFunctions.h"
-#include "Engine/Tables/MapTable.h"
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
@@ -68,6 +65,7 @@
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/Houses/Tavern.h"
 #include "GUI/UI/UITransition.h"
 #include "GUI/UI/UIMainMenu.h"
 #include "GUI/UI/UIGameOver.h"
@@ -254,34 +252,6 @@ void Game_StartHirelingDialogue(int hireling_id) {
 
         initializeNPCDialogue(-1 - pParty->hirelingScrollPosition - hireling_id, true);
     }
-}
-
-void Game::closeTargetedSpellWindow() {
-    if (pGUIWindow_CastTargetedSpell) {
-        if (current_screen_type == SCREEN_CHARACTERS) {
-            mouse->SetCursorImage("MICON2");
-        } else {
-            pGUIWindow_CastTargetedSpell = nullptr;
-            mouse->SetCursorImage("MICON1");
-            engine->_statusBar->clearEvent();
-            IsEnchantingInProgress = false;
-            back_to_game();
-        }
-    }
-}
-
-void Game::onEscape() {
-    closeTargetedSpellWindow();
-
-    pParty->switchToNextActiveCharacter(); // always check this - could leave
-                                           // shops with characters who couldnt
-                                           // act sctive
-
-    window_SpeakInHouse = nullptr;
-    pGUIWindow_CurrentMenu = nullptr;
-
-    gameTimer->setPaused(false);
-    current_screen_type = SCREEN_GAME;
 }
 
 bool IsWindowSwitchable() {
@@ -665,100 +635,24 @@ void Game::processQueuedMessages() {
                 if (!pDialogueWindow)
                     continue; // A No in the same frame has closed it.
                 assert(pDialogueWindow->eWindowType == WINDOW_INDOOR_ENTRY_EXIT);
-                GUIWindow_IndoorEntryExit *window = static_cast<GUIWindow_IndoorEntryExit *>(pDialogueWindow.get());
-                MapDestination destination = window->destination();
-                EvtContinuation continuation = window->continuation();
-
-                engine->_messageQueue->clear();
                 playButtonSoundOnEscape = false;
-                // PID_INVALID was used (exclusive sound)
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-                // PlayHouseSound( // this is wrong - what is it meant to do??
-                //    uCurrentHouse_Animation,
-                //    HouseSound_NotEnoughMoney);
-
-                if (pMovie_Track)
-                    pMediaPlayer->Unload();
-                DialogueEnding();
-
-                bool stayingPut = false;
-                if (destination.map() != MAP_INVALID) {
-                    //pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Box);
-                    bool leavingArena = engine->_currentLoadedMapId == MAP_ARENA;
-                    onMapLeave();
-                    startMapTransition(destination);
-                    if (leavingArena)
-                        pParty->GetPlayingTime() += Duration::fromDays(4);
-                } else if (std::optional<PartyPlacement> placement = destination.resolvePlacement()) {
-                    placeParty(*placement);
-                } else {
-                    stayingPut = true;
-                }
-
-                PlayButtonClickSound();
-                DialogueEnding();
-                back_to_game();
-                onEscape();
-                if (stayingPut)
-                    runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
+                GUIWindow_IndoorEntryExit *window = static_cast<GUIWindow_IndoorEntryExit *>(pDialogueWindow.get());
+                enterOrLeave(window->destination(), window->continuation());
                 continue;
             }
             case UIMSG_CancelIndoorEntryExit:
-                PlayButtonClickSound();
-                pMediaPlayer->Unload();
-                DialogueEnding();
-                back_to_game();
-                onEscape();
+                cancelIndoorEntryExit();
                 continue;
             case UIMSG_CycleCharacters:
                 if (pParty->hasActiveCharacter())
                     pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
                 continue;
-            case UIMSG_OnTravelByFoot: {
-                engine->_messageQueue->clear();
+            case UIMSG_OnTravelByFoot:
                 playButtonSoundOnEscape = false;
-
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                // encounter_index = (NPCData *)getTravelTime();
-                MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
-                if (!engine->IsUnderwater() && pParty->bFlying || travelDestination.map() == MAP_INVALID) {
-                    PlayButtonClickSound();
-                    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-                    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);;
-                    DialogueEnding();
-                    current_screen_type = SCREEN_GAME;
-                } else {
-                    DialogueEnding();
-                    pAudioPlayer->stopSounds();
-                    gameTimer->setPaused(true);
-                    autoSave();
-                    uGameState = GAME_STATE_CHANGE_LOCATION;
-                    engine->_pendingTransition = travelDestination;
-                    // TODO(Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
-                    restAndHeal(Duration::fromDays(getTravelTime()));
-                    if (pParty->GetFood() > 0) {
-                        pParty->restAndHeal();
-                        if (pParty->GetFood() < getTravelTime()) {
-                            for (Character &character : pParty->pCharacters)
-                                character.SetCondition(CONDITION_WEAK, 0);
-                            ++pParty->days_played_without_rest;
-                        }
-                        pParty->TakeFood(getTravelTime());
-                    } else {
-                        for (Character &character : pParty->pCharacters)
-                            character.SetCondition(CONDITION_WEAK, 0);
-                        ++pParty->days_played_without_rest;
-                    }
-                }
+                travelByFoot();
                 continue;
-            }
             case UIMSG_CancelTravelByFoot:
-                PlayButtonClickSound();
-                pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-                pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
-                DialogueEnding();
-                current_screen_type = SCREEN_GAME;
+                cancelTravelByFoot();
                 continue;
             case UIMSG_CastSpell_Telekinesis: {
                 engine->_messageQueue->clear();
@@ -951,160 +845,22 @@ void Game::processQueuedMessages() {
                 new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
                 continue;
             case UIMSG_Wait5Minutes:
-                if (currentRestType == REST_HEAL) {
-                    engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
-                    pAudioPlayer->playUISound(SOUND_error);
-                    continue;
-                }
-                new OnButtonClick(pButton_RestUI_Wait5Minutes->rect.topLeft(), {0, 0}, pButton_RestUI_Wait5Minutes,
-                    localization->str(LSTR_WAIT_5_MINUTES));
-                currentRestType = REST_WAIT;
-                remainingRestTime = Duration::fromMinutes(5);
+                startWait(pButton_RestUI_Wait5Minutes, LSTR_WAIT_5_MINUTES, Duration::fromMinutes(5));
                 continue;
             case UIMSG_Wait1Hour:
-                if (currentRestType == REST_HEAL) {
-                    engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
-                    pAudioPlayer->playUISound(SOUND_error);
+                startWait(pButton_RestUI_Wait1Hour, LSTR_WAIT_1_HOUR, Duration::fromHours(1));
                     continue;
-                }
-                new OnButtonClick(pButton_RestUI_Wait1Hour->rect.topLeft(), {0, 0}, pButton_RestUI_Wait1Hour,
-                    localization->str(LSTR_WAIT_1_HOUR));
-                currentRestType = REST_WAIT;
-                remainingRestTime = Duration::fromHours(1);
+            case UIMSG_RentRoom:
+                rentRoom(static_cast<HouseId>(uMessageParam));
                 continue;
-            case UIMSG_RentRoom: {
-                HouseId tavern = static_cast<HouseId>(uMessageParam);
-                assert(isTavern(tavern));
-
-                window_SpeakInHouse.reset();
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
-
-                remainingRestTime = timeUntilDawn() + Duration::fromHours(1);
-                if (tavern == HOUSE_TAVERN_DEYJA || tavern == HOUSE_TAVERN_PIT || tavern == HOUSE_TAVERN_MOUNT_NIGHON)
-                    remainingRestTime = remainingRestTime + Duration::fromHours(12);
-                currentRestType = REST_HEAL;
-                pParty->restAndHeal();
-                pParty->days_played_without_rest = 0;
-                for (Character &character : pParty->pCharacters)
-                    character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
-                continue;
-            }
             case UIMSG_RestWindow:
-                engine->_messageQueue->clear();
-                // toggle
-                //if (current_screen_type == SCREEN_REST) {
-                //    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                //    continue;
-                //}
-                if (current_screen_type != SCREEN_GAME) continue;
-                closeTargetedSpellWindow();
-
-                if (CheckActors_proximity()) {
-                    if (pParty->bTurnBasedModeOn) {
-                        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-                        continue;
-                    }
-
-                    if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) { // airbourne or on water
-                        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
-                    } else {
-                        engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
-                    }
-
-                    if (!pParty->hasActiveCharacter()) continue;
-                    pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
-                    continue;
-                }
-                if (pParty->bTurnBasedModeOn) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-                    continue;
-                }
-
-                if (!(pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER))) {
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
-                    continue;
-                } else {
-                    if (pParty->uFlags & PARTY_FLAG_AIRBORNE)
-                        MM_TRACE("Party is airborne");
-                    if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER)
-                        MM_TRACE("Party on water");
-                }
-
-                if (pParty->bTurnBasedModeOn) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-                    continue;
-                }
-
-                if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
-                } else {
-                    engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
-                }
-
-                if (!pParty->hasActiveCharacter()) continue;
-                pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
+                openRest();
                 continue;
             case UIMSG_Rest8Hour:
-                if (currentRestType != REST_NONE) {
-                    engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
-                    pAudioPlayer->playUISound(SOUND_error);
-                    continue;
-                }
-                if (pParty->GetFood() < foodRequiredToRest) {
-                    engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_FOOD_TO_REST);
-                    if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct())
-                        pParty->activeCharacter().playReaction(SPEECH_NOT_ENOUGH_FOOD);
-                } else {
-                    for (Character &character : pParty->pCharacters)
-                        character.conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
-                    MapId mapIdx = engine->_currentLoadedMapId;
-                    assert(mapIdx != MAP_INVALID);
-                    const MapData &mapData = pMapTable->pInfos[mapIdx];
-
-                    // Encounters when resting
-                    if ((grng->random(100) + 1) <= mapData.encounterChance && !engine->config->debug.NoActors.value()) {
-                        int encRand = grng->random(100) + 1;
-                        int encounterIndex;
-                        if (encRand <= mapData.encounters[0].chance) {
-                            encounterIndex = 0;
-                        } else if (encRand <= mapData.encounters[0].chance + mapData.encounters[1].chance) {
-                            encounterIndex = 1;
-                        } else {
-                            encounterIndex = 2;
-                        }
-
-                        if (SpawnEncounterMonsters(mapData, encounterIndex)) {
-                            pParty->pCharacters[grng->random(pParty->pCharacters.size())].conditions.reset(CONDITION_SLEEP);
-                            Rest(Duration::fromHours(1) + Duration::fromMinutes(grng->random(6)));
-                            remainingRestTime = Duration();
-                            currentRestType = REST_NONE;
-
-                            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                            engine->_statusBar->setEvent(LSTR_ENCOUNTER);
-                            pAudioPlayer->playUISound(SOUND_encounter);
-                            continue;
-                        }
-                    }
-
-                    pParty->TakeFood(foodRequiredToRest);
-                    remainingRestTime = Duration::fromHours(8);
-                    currentRestType = REST_HEAL;
-                    pParty->restAndHeal();
-                    pParty->days_played_without_rest = 0;
-                    for (Character &character : pParty->pCharacters)
-                        character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
-                }
+                startRestAndHeal();
                 continue;
             case UIMSG_WaitTillDawn:
-                if (currentRestType == REST_HEAL) {
-                    engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
-                    pAudioPlayer->playUISound(SOUND_error);
-                    continue;
-                }
-                new OnButtonClick(pButton_RestUI_WaitUntilDawn->rect.topLeft(), {0, 0}, pButton_RestUI_WaitUntilDawn,
-                                   localization->str(LSTR_WAIT_UNTIL_DAWN));
-                currentRestType = REST_WAIT;
-                remainingRestTime = timeUntilDawn();
+                startWait(pButton_RestUI_WaitUntilDawn, LSTR_WAIT_UNTIL_DAWN, timeUntilDawn());
                 continue;
 
             case UIMSG_ClickInstallRemoveQuickSpellBtn: {

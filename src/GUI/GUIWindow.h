@@ -270,6 +270,16 @@ void OnPaperdollLeftClick();
 void DialogueEnding();
 
 /**
+ * Closes the window that picks a spell's target, except over the character screen, where it stays open.
+ */
+void closeTargetedSpellWindow();
+
+/**
+ * Closes the open window and goes back to the game screen.
+ */
+void onEscape();
+
+/**
  * @offset 0x4637E0
  */
 bool isHoldingMouseRightButton();

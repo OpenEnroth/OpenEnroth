@@ -1,7 +1,9 @@
 #include "UITransition.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "Engine/Engine.h"
@@ -17,9 +19,12 @@
 #include "Engine/Timer.h"
 #include "Engine/Tables/TransitionTable.h"
 #include "Engine/mm7_data.h"
+#include "Engine/SaveLoad.h"
+#include "Engine/Evt/Processor.h"
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"
@@ -195,4 +200,92 @@ void GUIWindow_IndoorEntryExit::Update() {
     } else {
         MM_ERROR("Troubles in da house");
     }
+}
+
+void travelByFoot() {
+    engine->_messageQueue->clear();
+
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    // encounter_index = (NPCData *)getTravelTime();
+    MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
+    if (!engine->IsUnderwater() && pParty->bFlying || travelDestination.map() == MAP_INVALID) {
+        PlayButtonClickSound();
+        pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+        pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+        DialogueEnding();
+        current_screen_type = SCREEN_GAME;
+    } else {
+        DialogueEnding();
+        pAudioPlayer->stopSounds();
+        gameTimer->setPaused(true);
+        autoSave();
+        uGameState = GAME_STATE_CHANGE_LOCATION;
+        engine->_pendingTransition = travelDestination;
+        // TODO(Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
+        restAndHeal(Duration::fromDays(getTravelTime()));
+        if (pParty->GetFood() > 0) {
+            pParty->restAndHeal();
+            if (pParty->GetFood() < getTravelTime()) {
+                for (Character &character : pParty->pCharacters)
+                    character.SetCondition(CONDITION_WEAK, 0);
+                ++pParty->days_played_without_rest;
+            }
+            pParty->TakeFood(getTravelTime());
+        } else {
+            for (Character &character : pParty->pCharacters)
+                character.SetCondition(CONDITION_WEAK, 0);
+            ++pParty->days_played_without_rest;
+        }
+    }
+}
+
+void cancelTravelByFoot() {
+    PlayButtonClickSound();
+    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+    DialogueEnding();
+    current_screen_type = SCREEN_GAME;
+}
+
+void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
+    engine->_messageQueue->clear();
+    // PID_INVALID was used (exclusive sound)
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+
+    // PlayHouseSound( // this is wrong - what is it meant to do??
+    //    uCurrentHouse_Animation,
+    //    HouseSound_NotEnoughMoney);
+
+    if (pMovie_Track)
+        pMediaPlayer->Unload();
+    DialogueEnding();
+
+    bool stayingPut = false;
+    if (destination.map() != MAP_INVALID) {
+        //pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Box);
+        bool leavingArena = engine->_currentLoadedMapId == MAP_ARENA;
+        onMapLeave();
+        startMapTransition(destination);
+        if (leavingArena)
+            pParty->GetPlayingTime() += Duration::fromDays(4);
+    } else if (std::optional<PartyPlacement> placement = destination.resolvePlacement()) {
+        placeParty(*placement);
+    } else {
+        stayingPut = true;
+    }
+
+    PlayButtonClickSound();
+    DialogueEnding();
+    back_to_game();
+    onEscape();
+    if (stayingPut)
+        runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
+}
+
+void cancelIndoorEntryExit() {
+    PlayButtonClickSound();
+    pMediaPlayer->Unload();
+    DialogueEnding();
+    back_to_game();
+    onEscape();
 }

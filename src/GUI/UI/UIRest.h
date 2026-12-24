@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "Engine/LocalizationEnums.h"
+
 #include "GUI/GUIWindow.h"
 
 #include "Core/Time/Time.h"
@@ -35,3 +37,22 @@ extern std::shared_ptr<GraphicsImage> rest_ui_sky_frame_current;
 extern int foodRequiredToRest;
 extern Duration remainingRestTime;
 extern RestType currentRestType;
+
+/**
+ * Opens the rest screen, or says why the party can't rest here.
+ */
+void openRest();
+
+/**
+ * Starts the eight hours of sleep that heal the party and cost food, which monsters can interrupt.
+ */
+void startRestAndHeal();
+
+/**
+ * Starts to pass time without healing.
+ *
+ * @param button                        Button of the rest screen to show pressed.
+ * @param hint                          Hint of the button.
+ * @param duration                      How long to wait.
+ */
+void startWait(GUIButton *button, LstrId hint, Duration duration);
