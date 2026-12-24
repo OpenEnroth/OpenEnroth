@@ -91,14 +91,16 @@ inline bool pressKey(Gui *gui, PlatformKey key) {
 /**
  * @param gui                           The interface, at one window pixel per unit.
  * @param type                          What the mouse does.
- * @param button                        Button pressed or released, or `BUTTON_NONE` for a move without buttons.
+ * @param button                        Button pressed or released, or held while the mouse moves, or `BUTTON_NONE`
+ *                                      for a move without buttons.
  * @param position                      Where the mouse is.
  * @return                              Whether the interface took the event.
  */
 inline bool sendMouse(Gui *gui, PlatformEventType type, PlatformMouseButton button, Pointi position) {
     PlatformMouseEvent event;
     event.type = type;
-    event.button = button;
+    event.button = type == EVENT_MOUSE_MOVE ? BUTTON_NONE : button;
+    event.buttons = type == EVENT_MOUSE_BUTTON_RELEASE ? BUTTON_NONE : button;
     event.pos = position;
     return gui->event(&event);
 }
@@ -106,4 +108,16 @@ inline bool sendMouse(Gui *gui, PlatformEventType type, PlatformMouseButton butt
 inline void click(Gui *gui, PlatformMouseButton button, Pointi position) {
     sendMouse(gui, EVENT_MOUSE_BUTTON_PRESS, button, position);
     sendMouse(gui, EVENT_MOUSE_BUTTON_RELEASE, button, position);
+}
+
+/**
+ * @param gui                           The interface.
+ * @param notches                       Notches to turn the wheel by where the mouse is, positive away from the player.
+ * @return                              Whether the interface took the event.
+ */
+inline bool turnWheel(Gui *gui, int notches) {
+    PlatformWheelEvent event;
+    event.type = EVENT_MOUSE_WHEEL;
+    event.angleDelta = {0, notches * WHEEL_NOTCH};
+    return gui->event(&event);
 }

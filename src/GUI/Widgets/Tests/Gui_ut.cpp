@@ -2,6 +2,7 @@
 #include <initializer_list>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -13,6 +14,9 @@
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
+
+#include "Library/Logger/LogSink.h"
+#include "Library/Logger/Logger.h"
 
 #include "GuiInput.h"
 
@@ -118,6 +122,47 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
     EXPECT_EQ(press(PlatformKey::KEY_Q), "");
     EXPECT_EQ(press(PlatformKey::KEY_R), "");
     EXPECT_EQ(press(PlatformKey::KEY_S), "s");
+}
+
+UNIT_TEST(Gui, SharedKey) {
+    // A key that two live shortcuts share should activate the first one, and each press should log a warning that names
+    // the widgets of both.
+    class RecordingSink : public LogSink {
+     public:
+        virtual void write(const LogCategory &category, LogLevel level, std::string_view message) override {
+            messages.emplace_back(level, message);
+        }
+
+        std::vector<std::pair<LogLevel, std::string>> messages;
+    };
+    RecordingSink sink;
+    Logger logger(LOG_WARNING, &sink);
+    TestGui gui;
+    CanvasPanel game, book;
+    game.setId("Game");
+    book.setId("Book");
+    gui.root()->addChild(&game);
+    gui.root()->addChild(&book);
+    std::string activated;
+    Shortcut gameRest(&game), bookRest(&book);
+    for (auto [shortcut, name] : {std::pair(&gameRest, 'g'), std::pair(&bookRest, 'b')}) {
+        shortcut->setActions({PlatformKey::KEY_R});
+        shortcut->activated().connect(&gui, [&activated, name] { activated += name; });
+    }
+
+    pressKey(&gui, PlatformKey::KEY_R);
+    sendKey(&gui, EVENT_KEY_PRESS, PlatformKey::KEY_R, true);
+    sendKey(&gui, EVENT_KEY_RELEASE, PlatformKey::KEY_R);
+    EXPECT_EQ(activated, "g");
+    ASSERT_EQ(sink.messages.size(), 1);
+    EXPECT_EQ(sink.messages[0].first, LOG_WARNING);
+    for (std::string_view word : {"'R'", "'Game'", "'Book'"})
+        EXPECT_TRUE(sink.messages[0].second.contains(word)) << sink.messages[0].second;
+
+    game.setEnabled(false);
+    pressKey(&gui, PlatformKey::KEY_R);
+    EXPECT_EQ(activated, "gb");
+    EXPECT_EQ(sink.messages.size(), 1);
 }
 
 UNIT_TEST(Gui, KeyRelease) {

@@ -59,12 +59,19 @@ target_link_libraries(gui_widgets PUBLIC library_layout library_image library_si
 
 if(OE_BUILD_TESTS)
     set(TEST_GUI_WIDGETS_SOURCES
+            Tests/AbstractSlider_ut.cpp
             Tests/Button_ut.cpp
+            Tests/FloatingPanel_ut.cpp
             Tests/Gui_ut.cpp
             Tests/GuiTimer_ut.cpp
+            Tests/HintArea_ut.cpp
+            Tests/Label_ut.cpp
             Tests/LineEdit_ut.cpp
             Tests/ListPanel_ut.cpp
+            Tests/OvalButton_ut.cpp
             Tests/Panel_ut.cpp
+            Tests/ScrollBar_ut.cpp
+            Tests/Slider_ut.cpp
             Tests/StackPanel_ut.cpp)
 
     set(TEST_GUI_WIDGETS_HEADERS
