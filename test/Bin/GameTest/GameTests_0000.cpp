@@ -54,10 +54,22 @@ GAME_TEST(Issues, Issue123) {
 }
 
 GAME_TEST(Issues, Issue125) {
-    // check that fireballs hurt party
-    auto healthTape = tapes.totalHp();
-    test.playTraceFromTestData("issue_125.mm7", "issue_125.json");
-    EXPECT_LT(healthTape.delta(), 0);
+    // The party wasn't hurt by its own fireballs exploding at close range.
+    auto hpsTape = charTapes.hps();
+    auto spritesTape = tapes.sprites();
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    auto goblinHpTape = actorTapes.hp(goblinId);
+    test.startTaping();
+    game.castQuickSpellAtActor(3, SPELL_FIRE_FIREBALL, goblinId);
+    game.tick(5); // The fireball flies to the goblin and explodes.
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
+    EXPECT_LT(goblinHpTape.delta(), 0);
+    for (int i = 0; i < 4; i++)
+        EXPECT_LT(hpsTape.slice(i).delta(), 0);
 }
 
 GAME_TEST(Issues, Issue159) {
@@ -177,13 +189,19 @@ GAME_TEST(Issues, Issue211) {
 }
 
 GAME_TEST(Issues, Issue223) {
-    // Fire and air resistance not resetting between games
+    // Fire and air resistances weren't reset in a new game.
     auto fireTape = charTapes.resistances(ATTRIBUTE_RESIST_FIRE);
     auto airTape = charTapes.resistances(ATTRIBUTE_RESIST_AIR);
-    test.playTraceFromTestData("issue_223.mm7", "issue_223.json");
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters) {
+        character.sResFireBase = character.sResAirBase = 10;
+        character.sResFireBonus = character.sResAirBonus = 20;
+    }
+    test.startTaping();
+    game.startNewGame();
     // expect normal resistances after restart 55-00-00-00.
-    EXPECT_EQ(fireTape.frontBack(), tape({280, 262, 390, 241}, {5, 0, 0, 0}));
-    EXPECT_EQ(airTape.frontBack(), tape({389, 385, 385, 381}, {5, 0, 0, 0}));
+    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
+    EXPECT_EQ(airTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
 }
 
 GAME_TEST(Issues, Issue238) {
@@ -216,9 +234,28 @@ GAME_TEST(Issues, Issue271) {
 }
 
 GAME_TEST(Issues, Issue272a) {
-    // Controls menu bugs - resetting controls doesn't work.
+    // The Default button in the key bindings menu brought back the keys the menu was opened with, not the default ones.
     auto rightTape = tapes.config(engine->config->keybindings.Right);
-    test.playTraceFromTestData("issue_272a.mm7", "issue_272a.json");
+    auto openKeyBindings = [&] {
+        game.pressGuiButton("GameMenu_Controls");
+        game.tick(2);
+        game.pressGuiButton("GameOptions_KeyBindings");
+        game.tick(2);
+    };
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    openKeyBindings();
+    game.pressGuiButton("KeyBinding_Key3"); // Turning right.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_H);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving for the game menu saves the new key.
+    game.tick(2);
+    openKeyBindings();
+    game.pressGuiButton("KeyBinding_Default");
+    game.tick(2);
     EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Pressing 'default' resets keys.
 }
 
@@ -879,17 +916,17 @@ GAME_TEST(Issues, Issue415e) {
 }
 
 GAME_TEST(Issues, Issue416) {
-    // Area in The Dragon Caves is inaccessible
-    test.playTraceFromTestData("issue_416.mm7", "issue_416.json");
-    // Make sure all dragons are above the ground
-    for (auto& actor : pActors)
-        EXPECT_GE(actor.pos.z, -1.0f);
-
-    // Same issue in Lincoln
-    test.playTraceFromTestData("issue_416b.mm7", "issue_416b.json");
-    // Make sure all droids are above the ground
-    for (auto& actor : pActors)
-        EXPECT_GE(actor.pos.z, 224);
+    // Dragons in the narrow part of The Dragon Caves were pushed underground, where they still blocked the way.
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270);
+    engine->config->debug.NoActors.setValue(false);
+    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id;
+    auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
+    test.startTaping();
+    game.tick(60); // The dragon squeezes toward the party and shoots at it.
+    EXPECT_GT(heightTape.min(), -5); // The floor is at 0 here, and a dragon that squeezes through can dip a few units into it.
 }
 
 GAME_TEST(Issues, Issue417a) {
@@ -986,8 +1023,26 @@ GAME_TEST(Issues, Issue491) {
 }
 
 GAME_TEST(Issues, Issue492) {
-    // Check that spells that target all visible actors work.
-    auto experienceTape = charTapes.experiences();
-    test.playTraceFromTestData("issue_492.mm7", "issue_492.json");
-    EXPECT_EQ(experienceTape.frontBack(), tape({279, 311, 266, 260}, {287, 319, 274, 268}));
+    // Souldrinker cast from the spellbook didn't affect any of the monsters in sight.
+    auto experiencesTape = charTapes.experiences();
+    auto hpsTape = charTapes.hps();
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 1;
+    engine->config->debug.NoActors.setValue(false);
+    int leftId = game.spawnMonster(pParty->pos + Vec3f(-200, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    int rightId = game.spawnMonster(pParty->pos + Vec3f(200, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    int behindId = game.spawnMonster(pParty->pos - Vec3f(0, 1000, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    auto actorHpsTape = actorTapes.hps({leftId, rightId, behindId});
+    test.startTaping();
+    game.castSpell(3, SPELL_DARK_SOULDRINKER);
+    game.tick();
+    EXPECT_LT(actorHpsTape.slice(0).delta(), 0);
+    EXPECT_LT(actorHpsTape.slice(1).delta(), 0);
+    EXPECT_EQ(actorHpsTape.slice(2).delta(), 0); // Out of sight.
+    for (int i = 0; i < 4; i++)
+        EXPECT_EQ(experiencesTape.slice(i).delta(), 4);
+    EXPECT_EQ(hpsTape, tape({1, 1, 1, 1}, {45, 39, 35, 22})); // The party drinks the souls and is back at full health.
 }

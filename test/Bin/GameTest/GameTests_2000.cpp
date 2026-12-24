@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "Testing/Game/GameTest.h"
@@ -317,15 +318,29 @@ GAME_TEST(Issues, Issue2074) {
 }
 
 GAME_TEST(Issues, Issue2075) {
-    // Paralyze works on dead enemies
-    auto turnBased = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    // Paralyze cast on a corpse brought the monster back to life.
+    auto turnBased = tapes.turnBasedMode();
     auto statusTape = tapes.statusBar();
-    auto actorsTape = tapes.custom([] { return pActors[2].aiState; });
-    test.playTraceFromTestData("issue_2075.mm7", "issue_2075.json");
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY)->id;
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
+    game.tick(10); // The peasant dies and falls to the ground.
+    auto stateTape = actorTapes.aiState(peasantId);
+    auto paralyzedTape = actorTapes.hasBuff(peasantId, ACTOR_BUFF_PARALYZED);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+    game.castSpell(pParty->activeCharacterIndex(), SPELL_LIGHT_PARALYZE);
+    game.pointMouseAtActor(peasantId);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
     EXPECT_TRUE(turnBased.back());
     EXPECT_CONTAINS(statusTape, "Spell failed");
-    EXPECT_EQ(actorsTape.back(), Dead);
-    EXPECT_EQ(actorsTape.size(), 1);
+    EXPECT_EQ(stateTape, tape(Dead));
+    EXPECT_EQ(paralyzedTape, tape(false));
 }
 
 GAME_TEST(Prs, Pr2083) {
@@ -508,13 +523,22 @@ GAME_TEST(Issues, Issue2116) {
 }
 
 GAME_TEST(Issues, Issue2117) {
-    // Jumping down from Celeste crashes the game.
+    // Jumping down from Celeste crashed the game.
     auto mapTape = tapes.map();
-    auto posTape = tapes.custom([] { return pParty->pos; });
-    test.playTraceFromTestData("issue_2117.mm7", "issue_2117.json");
-    EXPECT_EQ(mapTape.front(), MAP_CELESTE);
-    EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
-    EXPECT_TRUE(posTape.contains(Vec3f(8146, 4379, 3700))); // Via the dodgy teleport step.
+    auto placeTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pos); });
+    std::pair dodgyPlace(MAP_BRACADA_DESERT, Vec3f(8146, 4379, 3700));
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    for (int i = 0; i < 50 && !placeTape.contains(dodgyPlace); i++) { // The event picks one of six teleport steps at random.
+        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262);
+        game.pressKey(PlatformKey::KEY_UP);
+        game.skipLoadingScreen();
+        game.releaseKey(PlatformKey::KEY_UP);
+        game.tick();
+        EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
+    }
+    EXPECT_TRUE(placeTape.contains(dodgyPlace)); // Via the dodgy teleport step.
 }
 
 GAME_TEST(Issues, Issue2118) {
@@ -966,9 +990,22 @@ GAME_TEST(Issues, Issue2267) {
 }
 
 GAME_TEST(Issues, Issue2279) {
-    // Game crashed when opening inventory while holding the attack key.
-    test.playTraceFromTestData("issue_2279.mm7", "issue_2279.json");
-    // Test passes if no crash occurred.
+    // Opening the inventory while holding the attack key crashed the game.
+    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.moveMouse(240, 180); // This is where the inventory opens.
+    game.pressKey(PlatformKey::KEY_A);
+    for (int i = 0; i < 30; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick(2);
+        game.goToGame();
+    }
+    game.releaseKey(PlatformKey::KEY_A);
+    EXPECT_CONTAINS(screenTape, std::pair(SCREEN_CHARACTERS, 0));
+    EXPECT_CONTAINS(screenTape, std::pair(SCREEN_GAME, -1)); // Everyone was recovering at times.
+    EXPECT_MISSES(screenTape, std::pair(SCREEN_CHARACTERS, -1)); // The inventory opens only for an active character.
 }
 
 GAME_TEST(Issues, Issue2289) {
@@ -1442,12 +1479,21 @@ GAME_TEST(Issues, Issue2464c) {
 }
 
 GAME_TEST(Issues, Issue2479) {
-    // Character select hotkeys stop working
+    // Character selection hotkeys stopped working after closing an NPC's dialogue with the interact key.
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
-    auto branchLessCharIndex = tapes.custom([] { if (current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) return pParty->activeCharacterIndex(); return -1; });
-
-    test.playTraceFromTestData("issue_2479.mm7", "issue_2479.json");
+    auto branchLessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // This group greets the party.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
     EXPECT_EQ(activeChar, tape(0, 3)); // We switched characters.
     EXPECT_EQ(branchLessCharIndex, tape(-1, 0, -1)); // We didnt switch before the dialog closed.

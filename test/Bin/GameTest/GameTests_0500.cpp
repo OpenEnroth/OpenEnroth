@@ -2,6 +2,7 @@
 #include <unordered_set>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -25,6 +26,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
@@ -61,6 +63,11 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
         CHARACTER_BUFF_WATER_WALK
     };
     return result;
+}
+
+static void checkPotionBuffs(bool haveBuffs) {
+    for (CharacterBuff buff : allPotionBuffs())
+        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
 }
 
 static std::string actorSpriteName(int actorId) {
@@ -128,13 +135,30 @@ GAME_TEST(Issues, Issue506) {
 }
 
 GAME_TEST(Issues, Issue518) {
-    // Armageddon yeets the actors way too far into the sky & actors take stops when falling down.
+    // Armageddon yeeted the actors way too far into the sky, and they took stops when falling down.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes the actors once a frame, so shorter frames throw them higher.
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
-    test.playTraceFromTestData("issue_518.mm7", "issue_518.json");
-    EXPECT_EQ(armageddonTape, tape(2, 3)); // +1 armageddon cast.
+    test.startTaping();
+    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Outside of the full AI range, that's where actors took stops.
+    goblin->hp = 1000; // Survives the spell.
+    auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.aiState(goblin->id);
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(65); // The goblin is thrown up.
+    auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
+    game.tick(400); // And falls down.
 
-    for (auto &actor : pActors)
-        EXPECT_LT(actor.pos.z, 3500);
+    EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
+    EXPECT_GT(zTape.max(), 400);
+    EXPECT_LT(zTape.max(), 3600);
+    EXPECT_EQ(zTape.back(), 96); // Back on the ground.
+    EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
+    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
 GAME_TEST(Issues, Issue520) {
@@ -186,16 +210,53 @@ GAME_TEST(Issues, Issue571) {
     EXPECT_NE(pParty->pPickedItem.itemId, ITEM_NULL);
 }
 
-GAME_TEST(Issues, Issue573) {
-    // Make Recharge Item effect non-decreasing
-    auto chargeTape = tapes.custom([] {  return pParty->pCharacters[1].inventory.entry(33)->numCharges; });
-    auto manaTape = tapes.custom([] { return pParty->pCharacters[0].mana; });
+GAME_TEST(Issues, Issue573a) {
+    // Casting Recharge Item on a fully charged wand took charges away from it.
+    game.startNewGame();
+    pParty->pCharacters[3].setSkillValue(SKILL_WATER, CombinedSkillValue(4, MASTERY_EXPERT));
+    pParty->pCharacters[3].bHaveSpell[SPELL_WATER_RECHARGE_ITEM] = true;
+    pParty->pCharacters[1].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[1].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    wand->numCharges = wand->maxCharges = 20;
+    auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
+    auto manaTape = charTapes.mp(3);
+    auto statusTape = tapes.statusBar();
+    test.startTaping();
+    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM);
+    game.tick();
+    game.pressGuiButton("Game_Character2"); // The wand is in the second character's inventory.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 33); // Center of the first cell of the inventory grid.
+    game.tick();
+
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
+    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure spell was cast
+    EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
+}
+
+GAME_TEST(Issues, Issue573b) {
+    // Using a Recharge Item potion on a fully charged wand took charges away from it.
+    Pointi wandPos(30, 33), potionPos(62, 33); // Centers of the first two cells of the inventory grid.
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    wand->numCharges = wand->maxCharges = 20;
+    pParty->pCharacters[0].inventory.add(Pointi(1, 0), Item(ITEM_POTION_RECHARGE_ITEM));
+    auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
     auto itemsTape = tapes.totalItemCount();
-    test.playTraceFromTestData("issue_573.mm7", "issue_573.json");
-    EXPECT_EQ(chargeTape.size(), 1); // Make sure we dont lose any charges
-    EXPECT_EQ(chargeTape.back(), 21);
-    EXPECT_LT(manaTape.back(), manaTape.front()); // Make sure spell was cast
-    EXPECT_EQ(itemsTape.delta(), -1); // And that potion was used
+    auto statusTape = tapes.statusBar();
+    test.startTaping();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, potionPos); // Pick up the potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, wandPos); // Use it on the wand.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, wandPos);
+    game.tick();
+
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
+    EXPECT_EQ(itemsTape.delta(), -1); // Make sure potion was used
+    EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
 }
 
 GAME_TEST(Issues, Issue574) {
@@ -343,10 +404,18 @@ GAME_TEST(Issues, Issue613b) {
 }
 
 GAME_TEST(Issues, Issue615a) {
-    // Ensure that clicking between active portraits changes active character.
+    // Clicking a character's portrait makes that character active.
     auto activeCharTape = tapes.activeCharacterIndex();
-    test.playTraceFromTestData("issue_615a.mm7", "issue_615a.json");
-    EXPECT_EQ(activeCharTape.frontBack(), tape(0, 2));
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (int portrait : {4, 2, 3, 1}) {
+        game.pressGuiButton(fmt::format("Game_Character{}", portrait));
+        game.tick();
+    }
+    EXPECT_EQ(activeCharTape, tape(0, 3, 1, 2, 0));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Clicking the active character's portrait would have opened the character screen.
 }
 
 GAME_TEST(Issues, Issue615b) {
@@ -603,10 +672,27 @@ GAME_TEST(Issues, Issue673d) {
 }
 
 GAME_TEST(Issues, Issue674) {
-    // Check that map timers are working
-    auto healthTape = charTapes.hp(0);
-    test.playTraceFromTestData("issue_674.mm7", "issue_674.json");
-    EXPECT_EQ(healthTape.delta(), +5);
+    // Map timers didn't run, so the well on Emerald Island that gives gold once a week never gave it again.
+    auto goldTape = tapes.gold();
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->SetFood(100);
+    pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
+    game.tick(20); // Emerald Island's timers fire once on the first visit.
+    for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
+        for (int i = 0; i < rests; i++)
+            game.restAndHeal();
+        pParty->SetGold(200);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
+        game.tick();
+    }
+
+    EXPECT_EQ(goldTape, tape(200, 1200, 200, 1200)); // The first and the last drink pay.
+    EXPECT_EQ(statusTape.count("Refreshing!"), 1); // The one in between is too early.
 }
 
 GAME_TEST(Issues, Issue675) {
@@ -682,10 +768,19 @@ GAME_TEST(Issues, Issue680) {
 }
 
 GAME_TEST(Issues, Issue681) {
-    // Collisions: You can jump through roof in Tidewater Caverns
+    // Collisions: You could jump through roof in Tidewater Caverns
     auto zTape = tapes.custom([] { return pParty->pos.z; });
-    test.playTraceFromTestData("issue_681.mm7", "issue_681.json");
-    EXPECT_LT(zTape.max(), 990);
+    auto airborneTape = tapes.custom([] { return pParty->isAirborne(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.pressAndReleaseKey(PlatformKey::KEY_X);
+    game.tick(20);
+
+    EXPECT_CONTAINS(airborneTape, true); // The party jumped.
+    EXPECT_LT(zTape.max(), 990); // The floor of the upper level is just above this.
 }
 
 GAME_TEST(Issues, Issue689) {
@@ -761,10 +856,20 @@ GAME_TEST(Issues, Issue724) {
 }
 
 GAME_TEST(Issues, Issue728_746) {
-    // Mousing over facets with nonexisting events shouldn't crash the game.
-    // Clicking faces with invalid events should show message "nothing here" #746
+    // Mousing over a wall with an event that isn't in the map's script crashed the game.
+    // Clicking such a wall didn't show the "Nothing here" message.
     auto statusTape = tapes.statusBar();
-    test.playTraceFromTestData("issue_728.mm7", "issue_728.json");
+    game.startNewGame();
+    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333);
+    game.pointMouseAtFace(270);
+    test.startTaping();
+    game.tick();
+    ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
+    ASSERT_FALSE(engine->_localEventMap.hasEvent(pIndoor->faces[270].eventId));
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(22); // The message goes away.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick(22);
     // Hover, click and space
     EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", ""));
 }
@@ -896,33 +1001,50 @@ GAME_TEST(Issues, Issue779) {
     EXPECT_EQ(current_screen_type, SCREEN_SAVEGAME);
 }
 
-void check783784Buffs(bool haveBuffs) {
-    for (CharacterBuff buff : allPotionBuffs())
-        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
-}
-
 GAME_TEST(Issues, Issue783) {
-    // Check that all character buffs expire after rest.
+    // Personality, Speed, Water Resistance and Water Breathing potions didn't wear off after a rest, all others did.
     auto timeTape = tapes.time();
-    test.playTraceFromTestData("issue_783.mm7", "issue_783.json", [&] {
-        check783784Buffs(true); // Should have all buffs at start.
+    std::vector<std::pair<CharacterBuff, TestTape<bool>>> buffTapes;
+    for (CharacterBuff buff : allPotionBuffs())
+        buffTapes.emplace_back(buff, charTapes.hasBuff(0, buff));
 
-        // And all buffs should expire way in the future.
-        for (CharacterBuff buff : allPotionBuffs())
-            EXPECT_GT(pParty->pCharacters[0].pCharacterBuffs[buff].GetExpireTime(), pParty->GetPlayingTime() + Duration::fromHours(10));
-    });
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->settings.AlwaysRun.setValue(false); // Running halves the recovery speed.
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+
+    for (ItemId itemId : {ITEM_POTION_HASTE, ITEM_POTION_HEROISM, ITEM_POTION_BLESS, ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD,
+                          ITEM_POTION_STONESKIN, ITEM_POTION_WATER_BREATHING, ITEM_POTION_MIGHT_BOOST, ITEM_POTION_INTELLECT_BOOST,
+                          ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_SPEED_BOOST,
+                          ITEM_POTION_ACCURACY_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_FIRE_RESISTANCE,
+                          ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
+                          ITEM_POTION_MIND_RESISTANCE, ITEM_POTION_BODY_RESISTANCE}) {
+        Item potion(itemId);
+        potion.potionPower = 75;
+        pParty->setHoldingItem(potion);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
+        game.tick(5); // Handing over a potion takes 17 frames to recover from, and the four characters take turns.
+    }
+
+    // All buffs should expire way in the future.
+    for (CharacterBuff buff : allPotionBuffs())
+        EXPECT_GT(pParty->pCharacters[0].pCharacterBuffs[buff].GetExpireTime(), pParty->GetPlayingTime() + Duration::fromHours(10));
+
+    game.restAndHeal();
 
     EXPECT_GT(timeTape.delta(), Duration::fromHours(8)); // Check that we did rest.
     EXPECT_LT(timeTape.delta(), Duration::fromHours(10)); // Check that we didn't wait out the buff expire times.
-    check783784Buffs(false); // Check that the buffs still expired.
+    for (const auto &[buff, buffTape] : buffTapes)
+        EXPECT_EQ(buffTape, tape(false, true, false)) << "buff=" << static_cast<int>(buff); // Check that the buffs still expired.
 }
 
 GAME_TEST(Issues, Issue784) {
     // Check that buff potions actually work.
     test.playTraceFromTestData("issue_784.mm7", "issue_784.json", [] {
-        check783784Buffs(false);
+        checkPotionBuffs(false);
     });
-    check783784Buffs(true);
+    checkPotionBuffs(true);
 
     // Check that buffs have effect.
     // Potions were at power 75, that's 75*3=225 points for attribute bonuses.
@@ -953,10 +1075,28 @@ GAME_TEST(Issues, Issue784) {
 }
 
 GAME_TEST(Issues, Issue790) {
-    // Test that pressing New Game button in game menu works
-    auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_790.mm7", "issue_790.json");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
+    // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
+    for (bool isLoadedGame : {false, true}) {
+        SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto statusTape = tapes.statusBar();
+        game.startNewGame();
+        if (isLoadedGame)
+            game.loadGame(game.saveGame());
+        test.startTaping();
+        game.tick();
+
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_NewGame");
+        game.tick();
+        game.pressGuiButton("GameMenu_NewGame"); // Confirm.
+        game.tick(2);
+
+        EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
+    }
 }
 
 GAME_TEST(Issues, Issue792) {
@@ -1009,9 +1149,33 @@ GAME_TEST(Issues, Issue814) {
 }
 
 GAME_TEST(Issues, Issue815) {
-    // Test that subtract variable for character bits work
-    test.playTraceFromTestData("issue_815.mm7", "issue_815.json");
-    EXPECT_EQ(pParty->pCharacters[0]._statBonuses[ATTRIBUTE_INTELLIGENCE], 25);
+    // The fountain outside the School of Sorcery in Bracada Desert gave its bonus once and never refilled.
+    auto intellectTape = charTapes.custom([] (const Character &character) { return character._statBonuses[ATTRIBUTE_INTELLIGENCE]; });
+    auto personalityTape = charTapes.custom([] (const Character &character) { return character._statBonuses[ATTRIBUTE_PERSONALITY]; });
+    auto statusTape = tapes.statusBar();
+
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
+    game.tick(20); // Bracada's timers fire once on the first visit.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
+    game.tick();
+    game.pressGuiButton("Game_Rest");
+    game.tick();
+    game.pressGuiButton("Rest_WaitTillDawn");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving the screen skips to dawn.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day.
+    game.tick();
+
+    EXPECT_EQ(statusTape.count("+25 Intellect and Personality (Temporary)"), 2); // The first drink of each day pays.
+    EXPECT_CONTAINS(statusTape, "Refreshing!"); // The second drink on the first day is refused.
+    EXPECT_EQ(intellectTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0})); // Waiting until dawn doesn't take the bonus away, resting would.
+    EXPECT_EQ(personalityTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0}));
 }
 
 GAME_TEST(Issues, Issue816) {
