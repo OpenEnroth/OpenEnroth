@@ -728,17 +728,40 @@ GAME_TEST(Issues, Issue1293) {
 }
 
 GAME_TEST(Issues, Issue1294_1389) {
-    // Bow and Blaster recovery times
-    // Character::GetAttackRecoveryTime assert when character is using blaster
-    auto windowTape = tapes.custom([] { return current_character_screen_window; });
-    test.playTraceFromTestData("issue_1294.mm7", "issue_1294.json");
-
-    // Check that we get back to stats screen without asserting
-    EXPECT_CONTAINS(windowTape, WINDOW_CHARACTER_INVENTORY);
-    EXPECT_EQ(windowTape.back(), WINDOW_CHARACTER_STATS);
-    // Check min values are used
-    EXPECT_EQ(pParty->pCharacters[0].GetAttackRecoveryTime(false), Duration::fromTicks(engine->config->gameplay.MinRecoveryBlasters.value()));
-    EXPECT_EQ(pParty->pCharacters[2].GetAttackRecoveryTime(true), Duration::fromTicks(engine->config->gameplay.MinRecoveryRanged.value()));
+    // The Shoot Bonus tooltip asserted for a character with a blaster and no bow, and the recovery time of a fast
+    // shooter went below the minimum, so shots took no recovery.
+    auto textTape = tapes.allGUIWindowsText();
+    auto spritesTape = tapes.sprites();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pPartyBuffs[PARTY_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 30, 0, 0);
+    for (int i : {0, 1}) {
+        Character &character = pParty->pCharacters[i];
+        character._stats[ATTRIBUTE_SPEED] = 500;
+        character.setSkillValue(SKILL_BOW, CombinedSkillValue(60, MASTERY_GRANDMASTER));
+        character.inventory.clear();
+    }
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BLASTER));
+    pParty->pCharacters[1].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_GRIFFIN_BOW));
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_2}) {
+        game.pressAndReleaseKey(key); // The character is active, so this opens the stats screen.
+        game.tick();
+        game.moveMouse(366, 169); // The Shoot Bonus row.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT);
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), [] (std::string_view text) { return text.starts_with("Shoot Bonus") && text.ends_with("Recovery time: 5"); }); // The minimum value is used.
+        game.releaseButton(BUTTON_RIGHT);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+    }
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_PROJECTILE_BLASTER);
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_PROJECTILE_ARROW);
+    EXPECT_EQ(activeTape, tape(0, 1, 2)); // Each shooter had to recover, so the next character took over.
 }
 
 // 1300
