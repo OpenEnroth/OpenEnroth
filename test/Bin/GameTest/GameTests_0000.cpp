@@ -235,9 +235,28 @@ GAME_TEST(Issues, Issue271) {
 }
 
 GAME_TEST(Issues, Issue272a) {
-    // Controls menu bugs - resetting controls doesn't work.
+    // The Default button in the key bindings menu brought back the keys the menu was opened with, not the default ones.
     auto rightTape = tapes.config(engine->config->keybindings.Right);
-    test.playTraceFromTestData("issue_272a.mm7", "issue_272a.json");
+    auto openKeyBindings = [&] {
+        game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Controls.
+        game.tick(2);
+        game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Configure Keyboard.
+        game.tick(2);
+    };
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    openKeyBindings();
+    game.pressAndReleaseButton(BUTTON_LEFT, 164, 214); // The key for turning right.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_H);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving for the game menu saves the new key.
+    game.tick(2);
+    openKeyBindings();
+    game.pressGuiButton("KeyBinding_Default");
+    game.tick(2);
     EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Pressing 'default' resets keys.
 }
 
