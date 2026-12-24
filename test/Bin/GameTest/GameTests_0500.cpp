@@ -1,5 +1,6 @@
 #include <unordered_set>
 #include <string>
+#include <tuple>
 #include <utility>
 
 #include "Testing/Game/GameTest.h"
@@ -1284,6 +1285,28 @@ GAME_TEST(Issues, Issue959) {
     EXPECT_EQ(soundsTape.flatten().count(SOUND_HumanTownHall), 1);
 }
 
+GAME_TEST(Issues, Issue970) {
+    // Armor class went up with accuracy and not with speed.
+    for (auto [potion, attribute, acChange] : {std::tuple(ITEM_POTION_SPEED_BOOST, ATTRIBUTE_SPEED, +8),
+                                               std::tuple(ITEM_POTION_ACCURACY_BOOST, ATTRIBUTE_ACCURACY, 0)}) {
+        test.prepareForNextTest();
+        auto attributeTape = charTapes.stat(0, attribute);
+        auto acTape = charTapes.ac(0);
+        auto baseAcTape = charTapes.custom(0, [] (const Character &character) { return character.GetBaseAC(); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        Item item(potion);
+        item.potionPower = 10;
+        pParty->setHoldingItem(item);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
+        game.tick();
+        EXPECT_EQ(attributeTape.delta(), +30); // Three points per point of the potion's power.
+        EXPECT_EQ(acTape.delta(), acChange);
+        EXPECT_EQ(baseAcTape.delta(), acChange);
+    }
+}
+
 GAME_TEST(Issues, Issue987) {
     // Light and Dark grandmaster teachers should accept either corresponding final promotion.
 
@@ -1309,4 +1332,22 @@ GAME_TEST(Issues, Issue987) {
     expectGrandmasterTrainingAvailable(CLASS_PRIEST_OF_SUN, SKILL_LIGHT);
     expectGrandmasterTrainingAvailable(CLASS_LICH, SKILL_DARK);
     expectGrandmasterTrainingAvailable(CLASS_PRIEST_OF_MOON, SKILL_DARK);
+}
+
+GAME_TEST(Issues, Issue996) {
+    // Attack damage of a blaster and an offhand weapon counted only the blaster.
+    auto attackTape = tapes.custom([] { return pParty->pCharacters[0].GetActualAttack(false); });
+    auto attackDamageTape = tapes.custom([] { return pParty->pCharacters[0].GetMeleeDamageString(); });
+    auto shootTape = tapes.custom([] { return pParty->pCharacters[0].GetRangedAttack(); });
+    auto shootDamageTape = tapes.custom([] { return pParty->pCharacters[0].GetRangedDamageString(); });
+    game.startNewGame();
+    Character &character = pParty->pCharacters[0];
+    character.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BLASTER_RIFLE));
+    character.inventory.equip(ITEM_SLOT_OFF_HAND, Item(ITEM_SPECIAL_VILLAINS_BLADE));
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(attackTape, tape(25)); // The blade adds its bonus.
+    EXPECT_EQ(attackDamageTape, tape("32 - 61"));
+    EXPECT_EQ(shootTape, tape(13)); // The blade's bonus is left out.
+    EXPECT_EQ(shootDamageTape, tape("17 - 37"));
 }
