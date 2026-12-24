@@ -34,6 +34,6 @@ class NullAudioContext : public AudioContext {
  private:
     std::unique_ptr<NullAudioSharedState> _state;
     Vec3f _listenerPosition;
-    Vec3f _listenerForward = Vec3f(0, 0, -1); // OpenAL's default orientation.
+    Vec3f _listenerForward = Vec3f(0, 0, -1);
     Vec3f _listenerUp = Vec3f(0, 1, 0);
 };

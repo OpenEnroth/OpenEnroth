@@ -6,11 +6,34 @@
 
 #include "Library/Audio/Interface/AudioSource.h"
 #include "Library/Audio/Null/NullAudioContext.h"
+#include "Library/Audio/Null/NullAudioSharedState.h"
+#include "Library/Audio/Null/NullAudioSource.h"
 
 #include "Media/Audio/MusicStream.h"
 #include "Media/AudioBufferDataSource.h"
 
 #include "Mp3TestData.h"
+
+class LostAudioSource : public NullAudioSource {
+ public:
+    // OpenAL sources behave like this once the audio device is gone.
+    using NullAudioSource::NullAudioSource;
+
+    virtual AudioState state() const override {
+        return AUDIO_STOPPED;
+    }
+
+    virtual int queuedBufferCount() const override {
+        return 0;
+    }
+
+    virtual void enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) override {
+        enqueueCount++;
+        NullAudioSource::enqueueBuffer(std::move(buffer));
+    }
+
+    int enqueueCount = 0;
+};
 
 class MusicStreamTest : public testing::Test {
  protected:
@@ -58,4 +81,18 @@ UNIT_TEST_FIXTURE(MusicStreamTest, Pause) {
     EXPECT_EQ(_source->state(), AUDIO_PAUSED);
     _stream->play();
     EXPECT_EQ(_source->state(), AUDIO_PLAYING);
+}
+
+UNIT_TEST_FIXTURE(MusicStreamTest, LostDevice) {
+    // Music should give up once the audio device is gone, and not decode the track over and over with nobody to hear it.
+    NullAudioSharedState state([] { return 0; });
+    std::unique_ptr<LostAudioSource> source = std::make_unique<LostAudioSource>(&state);
+    LostAudioSource *lostSource = source.get();
+    PAudioDataSource track = CreateAudioBufferDataSource(silentMp3(20));
+    track->Open();
+    MusicStream stream(&_context, std::move(source), std::move(track));
+    stream.play();
+    int enqueueCount = lostSource->enqueueCount;
+    stream.update();
+    EXPECT_EQ(lostSource->enqueueCount, enqueueCount);
 }

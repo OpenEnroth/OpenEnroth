@@ -41,26 +41,24 @@ OpenALContext::OpenALContext(std::unique_ptr<OpenALSharedState> state) : _state(
 
 OpenALContext::~OpenALContext() = default;
 
-std::unique_ptr<OpenALContext> OpenALContext::create(ALCdevice *device, std::span<const ALCint> attributes) {
+std::unique_ptr<OpenALContext> OpenALContext::create(std::unique_ptr<ALCdevice, OpenALDeviceDeleter> device,
+                                                     std::span<const ALCint> attributes) {
     assert(device);
     assert(!attributes.empty() && attributes.back() == 0);
     assert(alcGetCurrentContext() == nullptr);
 
-    ALCcontext *context = alcCreateContext(device, attributes.data());
+    std::unique_ptr<ALCcontext, OpenALContextDeleter> context(alcCreateContext(device.get(), attributes.data()));
     if (!context) {
-        checkOpenALDeviceError(device, "alcCreateContext");
-        alcCloseDevice(device);
+        checkOpenALDeviceError(device.get(), "alcCreateContext");
         return nullptr;
     }
 
-    if (alcMakeContextCurrent(context) != ALC_TRUE) {
-        checkOpenALDeviceError(device, "alcMakeContextCurrent");
-        alcDestroyContext(context);
-        alcCloseDevice(device);
+    if (alcMakeContextCurrent(context.get()) != ALC_TRUE) {
+        checkOpenALDeviceError(nullptr, "alcMakeContextCurrent");
         return nullptr;
     }
 
-    return std::make_unique<OpenALContext>(std::make_unique<OpenALSharedState>(device, context));
+    return std::make_unique<OpenALContext>(std::make_unique<OpenALSharedState>(std::move(device), std::move(context)));
 }
 
 Vec3f OpenALContext::listenerPosition() const {
@@ -128,7 +126,7 @@ std::unique_ptr<AudioSource> OpenALContext::createSource() {
 std::unique_ptr<AudioContext> AudioContext::createStandardContext(const AudioContextOptions &options) {
     logOpenALDevices();
 
-    ALCdevice *device = alcOpenDevice(nullptr);
+    std::unique_ptr<ALCdevice, OpenALDeviceDeleter> device(alcOpenDevice(nullptr));
     if (!device) {
         checkOpenALDeviceError(nullptr, "alcOpenDevice");
         return nullptr;
@@ -138,5 +136,5 @@ std::unique_ptr<AudioContext> AudioContext::createStandardContext(const AudioCon
     if (options.disableHrtf)
         attributes.insert(attributes.end(), {ALC_HRTF_SOFT, ALC_FALSE});
     attributes.push_back(0);
-    return OpenALContext::create(device, attributes);
+    return OpenALContext::create(std::move(device), attributes);
 }

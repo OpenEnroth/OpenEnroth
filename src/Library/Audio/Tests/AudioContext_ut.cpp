@@ -145,8 +145,9 @@ UNIT_TEST(AudioContext, Pause) {
     });
 }
 
-UNIT_TEST(AudioContext, PlayRewinds) {
-    // Playing a stopped source should start it over, and playing a playing source should change nothing.
+UNIT_TEST(AudioContext, PlayAgain) {
+    // Playing a playing source should change nothing, and so should playing one that has nothing left to play. A looping
+    // source should start over.
     testAllBackends([](AudioTester &tester) {
         std::unique_ptr<AudioSource> source = tester.createSource(500);
         source->play();
@@ -156,12 +157,24 @@ UNIT_TEST(AudioContext, PlayRewinds) {
         EXPECT_EQ(source->state(), AUDIO_STOPPED);
 
         source->play();
-        tester.advance(499);
-        EXPECT_EQ(source->state(), AUDIO_PLAYING);
-        source->stop();
         EXPECT_EQ(source->state(), AUDIO_STOPPED);
 
+        source = tester.createSource(500);
         source->play();
+        tester.advance(300);
+        source->stop();
+        EXPECT_EQ(source->state(), AUDIO_STOPPED);
+        source->play();
+        EXPECT_EQ(source->state(), AUDIO_STOPPED);
+
+        source = tester.createSource(500);
+        source->setLooping(true);
+        source->play();
+        tester.advance(300);
+        source->stop();
+        EXPECT_EQ(source->state(), AUDIO_STOPPED);
+        source->play();
+        source->setLooping(false);
         tester.advance(499);
         EXPECT_EQ(source->state(), AUDIO_PLAYING);
         tester.advance(1);
@@ -190,7 +203,7 @@ UNIT_TEST(AudioContext, EmptyQueue) {
 }
 
 UNIT_TEST(AudioContext, BufferQueue) {
-    // A source should play its buffers back to back, and enqueueing should drop the ones that have played.
+    // A source should play its buffers back to back, and one queued while it plays should follow them.
     testAllBackends([](AudioTester &tester) {
         std::unique_ptr<AudioSource> source = tester.createSource(300);
         source->enqueueBuffer(tester.createBuffer(200));

@@ -9,12 +9,12 @@ class AudioSource;
 class PcmData;
 
 struct AudioContextOptions {
-    bool disableHrtf = false; // OpenAL turns HRTF on by itself for headphones.
+    bool disableHrtf = false; // HRTF is otherwise on for headphones.
 };
 
 /**
  * Audio abstraction layer. A context holds the listener, and creates buffers that hold PCM data and sources that play
- * them.
+ * them. The listener starts out at the origin, facing (0, 0, -1), with (0, 1, 0) for up.
  *
  * Buffers and sources must not outlive the context that created them. The context and everything it created must only
  * be used by one thread at a time.

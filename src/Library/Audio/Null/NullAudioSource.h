@@ -54,6 +54,8 @@ class NullAudioSource : public AudioSource {
      */
     void sync();
 
+    void dropPlayedBuffers();
+
     [[nodiscard]] int64_t queueLengthUs() const;
     [[nodiscard]] int playedBufferCount(const Playback &playback) const;
 

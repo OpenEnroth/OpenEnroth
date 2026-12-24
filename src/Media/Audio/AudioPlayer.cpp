@@ -147,7 +147,7 @@ void AudioPlayer::resumeSounds() {
     _voiceSoundPool.resume();
     _regularSoundPool.resume();
     _loopingSoundPool.resume();
-    if (_walkingSource && _walkingSource->state() == AUDIO_PAUSED)
+    if (_walkingSource)
         _walkingSource->play();
 }
 

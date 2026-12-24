@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(LIBRARY_AUDIO_OPENAL_SOURCES
         OpenALBuffer.cpp
         OpenALContext.cpp
+        OpenALDeleters.cpp
         OpenALEnumTranslation.cpp
         OpenALErrors.cpp
         OpenALSharedState.cpp
@@ -11,6 +12,7 @@ set(LIBRARY_AUDIO_OPENAL_SOURCES
 set(LIBRARY_AUDIO_OPENAL_HEADERS
         OpenALBuffer.h
         OpenALContext.h
+        OpenALDeleters.h
         OpenALEnumTranslation.h
         OpenALErrors.h
         OpenALSharedState.h

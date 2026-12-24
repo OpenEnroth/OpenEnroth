@@ -1,12 +1,14 @@
 #include "OpenALSharedState.h"
 
 #include <cassert>
+#include <memory>
+#include <utility>
 
-#include "OpenALErrors.h"
-
-OpenALSharedState::OpenALSharedState(ALCdevice *device, ALCcontext *context) : _device(device), _context(context) {
-    assert(device);
-    assert(context);
+OpenALSharedState::OpenALSharedState(std::unique_ptr<ALCdevice, OpenALDeviceDeleter> device,
+                                     std::unique_ptr<ALCcontext, OpenALContextDeleter> context) :
+    _device(std::move(device)), _context(std::move(context)) {
+    assert(_device);
+    assert(_context);
     assertCurrent();
 }
 
@@ -14,16 +16,10 @@ OpenALSharedState::~OpenALSharedState() {
     assert(_sourceCount == 0); // Context should be destroyed after all of its sources and buffers.
     assert(_bufferCount == 0);
     assertCurrent();
-
-    alcMakeContextCurrent(nullptr);
-    alcDestroyContext(_context);
-    checkOpenALDeviceError(_device, "alcDestroyContext");
-    if (alcCloseDevice(_device) != ALC_TRUE)
-        checkOpenALDeviceError(_device, "alcCloseDevice");
 }
 
 void OpenALSharedState::assertCurrent() const {
-    assert(alcGetCurrentContext() == _context);
+    assert(alcGetCurrentContext() == _context.get());
 }
 
 void OpenALSharedState::registerBuffer(OpenALBuffer *) {

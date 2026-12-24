@@ -7,6 +7,7 @@
 #include "Library/Audio/Interface/AudioBuffer.h"
 #include "Library/Audio/Interface/AudioContext.h"
 #include "Library/Audio/Interface/AudioSource.h"
+#include "Library/Logger/Logger.h"
 
 #include "Media/AudioBufferDataSource.h"
 
@@ -53,7 +54,8 @@ void MusicStream::update() {
     if (!_playing)
         return;
 
-    while (_source->queuedBufferCount() < DECODE_AHEAD_BUFFERS) {
+    int queuedBufferCount = _source->queuedBufferCount(); // Once the audio device is gone, new buffers count as played too.
+    for (int i = queuedBufferCount; i < DECODE_AHEAD_BUFFERS; i++) {
         std::shared_ptr<AudioBuffer> buffer = _context->createBuffer(decodeNext());
         if (!buffer) {
             _playing = false;
@@ -63,6 +65,10 @@ void MusicStream::update() {
     }
 
     _source->play();
+    if (_source->state() != AUDIO_PLAYING) {
+        MM_WARNING("Music stopped, either the audio device is gone or the track doesn't decode.");
+        _playing = false;
+    }
 }
 
 PcmData MusicStream::decodeNext() {

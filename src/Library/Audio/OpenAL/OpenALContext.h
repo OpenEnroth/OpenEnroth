@@ -7,6 +7,8 @@
 
 #include "Library/Audio/Interface/AudioContext.h"
 
+#include "OpenALDeleters.h"
+
 class OpenALSharedState;
 
 /**
@@ -21,11 +23,12 @@ class OpenALContext : public AudioContext {
     virtual ~OpenALContext();
 
     /**
-     * @param device                    Open OpenAL device. The context takes ownership of it, and it's closed on error.
+     * @param device                    Open OpenAL device.
      * @param attributes                Context attributes for `alcCreateContext`, zero-terminated.
      * @return                          New context on `device`, or `nullptr` on error.
      */
-    static std::unique_ptr<OpenALContext> create(ALCdevice *device, std::span<const ALCint> attributes);
+    static std::unique_ptr<OpenALContext> create(std::unique_ptr<ALCdevice, OpenALDeviceDeleter> device,
+                                                 std::span<const ALCint> attributes);
 
     virtual Vec3f listenerPosition() const override;
     virtual void setListenerPosition(Vec3f position) override;

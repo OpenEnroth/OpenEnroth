@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstddef>
+#include <memory>
 
 #include <alc.h> // NOLINT: not a C system header.
+
+#include "OpenALDeleters.h"
 
 class OpenALBuffer;
 class OpenALSource;
@@ -14,10 +17,11 @@ class OpenALSource;
 class OpenALSharedState {
  public:
     /**
-     * @param device                    Open OpenAL device, closed in the destructor.
-     * @param context                   Current OpenAL context on `device`, destroyed in the destructor.
+     * @param device                    Open OpenAL device.
+     * @param context                   Current OpenAL context on `device`.
      */
-    OpenALSharedState(ALCdevice *device, ALCcontext *context);
+    OpenALSharedState(std::unique_ptr<ALCdevice, OpenALDeviceDeleter> device,
+                      std::unique_ptr<ALCcontext, OpenALContextDeleter> context);
     ~OpenALSharedState();
 
     /**
@@ -32,8 +36,8 @@ class OpenALSharedState {
     void unregisterSource(OpenALSource *source);
 
  private:
-    ALCdevice *_device = nullptr;
-    ALCcontext *_context = nullptr;
+    std::unique_ptr<ALCdevice, OpenALDeviceDeleter> _device; // Must be closed after the context is destroyed.
+    std::unique_ptr<ALCcontext, OpenALContextDeleter> _context;
     size_t _bufferCount = 0;
     size_t _sourceCount = 0;
 };

@@ -36,8 +36,7 @@ void AudioSamplePool::pause() {
 
 void AudioSamplePool::resume() {
     for (AudioSamplePoolEntry &entry : _samplePool)
-        if (entry.source->state() == AUDIO_PAUSED) // Playing a stopped source would start it over.
-            entry.source->play();
+        entry.source->play();
 }
 
 void AudioSamplePool::stop() {

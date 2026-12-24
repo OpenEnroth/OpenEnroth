@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "Library/Audio/OpenAL/OpenALContext.h"
@@ -19,8 +20,9 @@ class OpenALLoopback {
         // OpenAL Soft's loopback device has no sound card behind it, and plays only as much as it's told to render.
         auto openDevice = reinterpret_cast<LPALCLOOPBACKOPENDEVICESOFT>(alcGetProcAddress(nullptr, "alcLoopbackOpenDeviceSOFT"));
         _render = reinterpret_cast<LPALCRENDERSAMPLESSOFT>(alcGetProcAddress(nullptr, "alcRenderSamplesSOFT"));
-        _device = openDevice(nullptr);
-        _context = OpenALContext::create(_device, std::array<ALCint, 9> {
+        std::unique_ptr<ALCdevice, OpenALDeviceDeleter> device(openDevice(nullptr));
+        _device = device.get();
+        _context = OpenALContext::create(std::move(device), std::array<ALCint, 9> {
             ALC_FORMAT_CHANNELS_SOFT, ALC_STEREO_SOFT,
             ALC_FORMAT_TYPE_SOFT, ALC_SHORT_SOFT,
             ALC_FREQUENCY, FREQUENCY,

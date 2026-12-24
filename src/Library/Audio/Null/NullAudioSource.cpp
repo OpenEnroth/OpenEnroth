@@ -79,10 +79,12 @@ void NullAudioSource::setState(AudioState state) {
             _playback.state = AUDIO_PAUSED;
         break;
     case AUDIO_PLAYING:
+        dropPlayedBuffers();
+        if (_buffers.empty())
+            break;
         if (_playback.state == AUDIO_STOPPED)
             _playback.positionUs = 0;
-        if (!_buffers.empty())
-            _playback.state = AUDIO_PLAYING;
+        _playback.state = AUDIO_PLAYING;
         break;
     }
 }
@@ -91,12 +93,7 @@ void NullAudioSource::enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) {
     assert(dynamic_cast<NullAudioBuffer *>(buffer.get()));
 
     sync();
-
-    for (int i = playedBufferCount(_playback); i > 0; i--) {
-        _playback.positionUs -= _buffers.front()->lengthUs();
-        _buffers.pop_front();
-    }
-
+    dropPlayedBuffers();
     _buffers.push_back(std::static_pointer_cast<NullAudioBuffer>(std::move(buffer)));
 }
 
@@ -128,6 +125,13 @@ void NullAudioSource::sync() {
     int64_t nowMs = _state->nowMs();
     _playback = playback(nowMs);
     _syncTimeMs = nowMs;
+}
+
+void NullAudioSource::dropPlayedBuffers() {
+    for (int i = playedBufferCount(_playback); i > 0; i--) {
+        _playback.positionUs -= _buffers.front()->lengthUs();
+        _buffers.pop_front();
+    }
 }
 
 int64_t NullAudioSource::queueLengthUs() const {

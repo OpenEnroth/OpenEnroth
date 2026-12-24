@@ -42,6 +42,14 @@ class OpenALSource : public AudioSource {
     virtual int queuedBufferCount() const override;
 
  private:
+    /**
+     * Unqueues the buffers that have played.
+     *
+     * @param unplayedBufferCount       Number of buffers at the end of the queue to keep even if OpenAL counts them as
+     *                                  processed.
+     */
+    void dropPlayedBuffers(int unplayedBufferCount);
+
     [[nodiscard]] ALint intParameter(ALenum parameter) const;
     void setIntParameter(ALenum parameter, ALint value);
     [[nodiscard]] float floatParameter(ALenum parameter) const;

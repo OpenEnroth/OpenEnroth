@@ -101,6 +101,7 @@ void OpenALSource::setState(AudioState state) {
     case AUDIO_PLAYING:
         if (this->state() == AUDIO_PLAYING)
             break; // alSourcePlay would start the source over.
+        dropPlayedBuffers(0);
         alSourcePlay(_id);
         checkOpenALError("alSourcePlay");
         break;
@@ -110,25 +111,15 @@ void OpenALSource::setState(AudioState state) {
 void OpenALSource::enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) {
     assert(dynamic_cast<OpenALBuffer *>(buffer.get()));
 
-    bool stopped = intParameter(AL_SOURCE_STATE) == AL_STOPPED;
-
-    if (int processed = intParameter(AL_BUFFERS_PROCESSED); processed > 0) {
-        assert(processed <= _buffers.size());
-        std::vector<ALuint> ids(processed);
-        alSourceUnqueueBuffers(_id, processed, ids.data());
-        if (checkOpenALError("alSourceUnqueueBuffers"))
-            _buffers.erase(_buffers.begin(), _buffers.begin() + processed);
-    }
-
-    if (stopped) {
-        alSourceRewind(_id); // A source in AL_STOPPED counts everything on its queue as processed, one in AL_INITIAL doesn't.
-        checkOpenALError("alSourceRewind");
-    }
+    dropPlayedBuffers(0);
 
     ALuint id = static_cast<OpenALBuffer *>(buffer.get())->id();
     alSourceQueueBuffers(_id, 1, &id);
-    if (checkOpenALError("alSourceQueueBuffers"))
-        _buffers.push_back(std::static_pointer_cast<OpenALBuffer>(std::move(buffer)));
+    if (!checkOpenALError("alSourceQueueBuffers"))
+        return;
+    _buffers.push_back(std::static_pointer_cast<OpenALBuffer>(std::move(buffer)));
+
+    dropPlayedBuffers(1); // OpenAL's mixer thread can stop the source right before the new buffer gets on the queue.
 }
 
 void OpenALSource::clearBuffers() {
@@ -139,6 +130,23 @@ void OpenALSource::clearBuffers() {
 
 int OpenALSource::queuedBufferCount() const {
     return intParameter(AL_BUFFERS_QUEUED) - intParameter(AL_BUFFERS_PROCESSED);
+}
+
+void OpenALSource::dropPlayedBuffers(int unplayedBufferCount) {
+    bool stopped = intParameter(AL_SOURCE_STATE) == AL_STOPPED;
+
+    int count = std::min(intParameter(AL_BUFFERS_PROCESSED), static_cast<int>(_buffers.size()) - unplayedBufferCount);
+    if (count > 0) {
+        std::vector<ALuint> ids(count);
+        alSourceUnqueueBuffers(_id, count, ids.data());
+        if (checkOpenALError("alSourceUnqueueBuffers"))
+            _buffers.erase(_buffers.begin(), _buffers.begin() + count);
+    }
+
+    if (stopped) {
+        alSourceRewind(_id); // A source in AL_STOPPED counts everything on its queue as processed, one in AL_INITIAL doesn't.
+        checkOpenALError("alSourceRewind");
+    }
 }
 
 ALint OpenALSource::intParameter(ALenum parameter) const {

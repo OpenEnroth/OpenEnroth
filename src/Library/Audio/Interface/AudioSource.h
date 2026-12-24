@@ -12,15 +12,17 @@ class AudioBuffer;
 /**
  * Sound source in an `AudioContext` that plays the buffers queued on it one after another.
  *
+ * A new source is stopped at the origin, at full volume, not relative and not looping.
+ *
  * State transitions:
- * - `play()` on a stopped source rewinds it to the start of its queue, on a paused one resumes it, and on a playing
- *   one does nothing. A source with an empty queue stays stopped.
+ * - `play()` plays the buffers that haven't played yet. It resumes a paused source, and does nothing on a playing one
+ *   or when there is nothing left to play.
  * - `pause()` pauses a playing source and does nothing otherwise.
  * - `stop()` stops a playing or paused source.
  * - A source that isn't looping stops by itself after its last buffer.
  *
  * A buffer counts as played once playback has gone past its end, and once a source stops, every buffer queued before
- * that counts as played. Buffers on a looping source never count as played.
+ * that counts as played, and won't play again. Buffers on a looping source never count as played.
  *
  * Only mono buffers are positioned and attenuated.
  */
