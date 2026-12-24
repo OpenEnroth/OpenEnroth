@@ -34,12 +34,12 @@ void NullAudioSource::setRelative(bool relative) {
     _relative = relative;
 }
 
-float NullAudioSource::maxDistance() const {
-    return _maxDistance;
+AudioAttenuation NullAudioSource::attenuation() const {
+    return _attenuation;
 }
 
-void NullAudioSource::setMaxDistance(float maxDistance) {
-    _maxDistance = maxDistance;
+void NullAudioSource::setAttenuation(const AudioAttenuation &attenuation) {
+    _attenuation = attenuation;
 }
 
 bool NullAudioSource::isLooping() const {

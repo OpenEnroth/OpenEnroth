@@ -1,8 +1,8 @@
 #include "AudioBufferDataSource.h"
 
-#include <algorithm>
-#include <utility>
 #include <memory>
+#include <utility>
+#include <vector>
 
 extern "C" {
 #include <libavformat/avformat.h> // NOLINT: not a C system header.
@@ -41,4 +41,15 @@ bool AudioBufferDataSource::Open() {
 
 PAudioDataSource CreateAudioBufferDataSource(Blob buffer) {
     return std::make_shared<AudioBufferDataSource>(std::move(buffer));
+}
+
+PcmData decodeAudio(IAudioDataSource *source) {
+    if (!source->Open())
+        return {};
+
+    std::vector<PcmData> chunks;
+    while (PcmData chunk = source->GetNextBuffer())
+        chunks.push_back(std::move(chunk));
+    source->Close();
+    return PcmData::concat(chunks);
 }

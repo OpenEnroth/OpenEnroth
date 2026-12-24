@@ -4,6 +4,7 @@
 
 #include "Library/Geometry/Vec.h"
 
+#include "AudioAttenuation.h"
 #include "AudioEnums.h"
 
 class AudioBuffer;
@@ -20,6 +21,8 @@ class AudioBuffer;
  *
  * A buffer counts as played once playback has gone past its end, and once a source stops, every buffer queued before
  * that counts as played. Buffers on a looping source never count as played.
+ *
+ * Only mono buffers are positioned and attenuated.
  */
 class AudioSource {
  public:
@@ -38,11 +41,8 @@ class AudioSource {
     virtual bool isRelative() const = 0;
     virtual void setRelative(bool relative) = 0;
 
-    /**
-     * @return                          Distance from the listener past which the source gets no quieter.
-     */
-    virtual float maxDistance() const = 0;
-    virtual void setMaxDistance(float maxDistance) = 0;
+    virtual AudioAttenuation attenuation() const = 0;
+    virtual void setAttenuation(const AudioAttenuation &attenuation) = 0;
 
     virtual bool isLooping() const = 0;
     virtual void setLooping(bool looping) = 0;
@@ -63,7 +63,8 @@ class AudioSource {
     /**
      * Drops the buffers that have already played from the queue, then appends a new one.
      *
-     * @param buffer                    Buffer to append, created by the same context.
+     * @param buffer                    Buffer to append, created by the same context. All buffers on a queue must have
+     *                                  the same bitness, channels and frequency.
      */
     virtual void enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) = 0;
 

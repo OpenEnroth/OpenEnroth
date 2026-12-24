@@ -18,9 +18,7 @@ class AudioBaseDataSource : public IAudioDataSource {
     virtual bool Open() override;
     virtual void Close() override;
 
-    virtual size_t GetSampleRate() override;
-    virtual size_t GetChannelCount() override;
-    virtual Blob GetNextBuffer() override;
+    virtual PcmData GetNextBuffer() override;
 
     virtual float GetDuration() override;
 
@@ -33,10 +31,11 @@ class AudioBaseDataSource : public IAudioDataSource {
     AVCodecContext *pCodecContext = nullptr;
     SwrContext *pConverter = nullptr;
     bool bOpened = false;
-    std::queue<Blob> queue;
+    std::queue<PcmData> queue;
 
     float _savedDuration = 0;
 
  private:
-    int _channelCount = 0;
+    PcmChannels _channels = PCM_STEREO;
+    int _frequency = 0;
 };

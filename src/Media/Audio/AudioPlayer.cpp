@@ -2,10 +2,9 @@
 
 #include <cmath>
 #include <algorithm>
-#include <map>
+#include <memory>
 #include <string>
 #include <utility>
-#include <memory>
 
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Objects/Decoration.h"
@@ -22,18 +21,13 @@
 
 #include "Media/AudioBufferDataSource.h"
 
+#include "Library/Audio/Interface/AudioBuffer.h"
 #include "Library/Audio/Interface/AudioContext.h"
+#include "Library/Audio/Interface/AudioSource.h"
 #include "Library/Logger/Logger.h"
 
-#include "Utility/MapAccess.h"
-
+#include "MusicStream.h"
 #include "SoundList.h"
-#include "ContextAudioDataSource.h"
-#include "ContextAudioSample.h"
-#include "OpenALTrack16.h"
-#include "OpenALSample16.h"
-#include "OpenALAudioDataSource.h"
-#include "OpenALSoundProvider.h"
 
 std::unique_ptr<AudioPlayer> pAudioPlayer;
 
@@ -45,8 +39,9 @@ static constexpr std::array<float, 10> pSoundVolumeLevels = {{
 constexpr Pid FAKE_HOUSE_DOOR_PID = Pid::fromPacked(-7);
 constexpr Pid FAKE_HOUSE_SPEECH_PID = Pid::fromPacked(-6);
 
-extern OpenALSoundProvider *provider;
+static constexpr AudioAttenuation SOUND_ATTENUATION = {.referenceDistance = 300.0f, .maxDistance = 60000.0f, .rolloffFactor = 1.5f};
 
+AudioPlayer::AudioPlayer() = default;
 AudioPlayer::~AudioPlayer() = default;
 
 void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
@@ -54,9 +49,7 @@ void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
         return;
 
     if (!engine->config->debug.NoSound.value() && bPlayerReady) {
-        if (pCurrentMusicTrack)
-            pCurrentMusicTrack->Stop();
-        currentMusicTrack = MUSIC_INVALID;
+        MusicStop();
 
         std::string file_path = fmt::format("music/{}.mp3", std::to_underlying(eTrack));
         if (!dfs->exists(file_path)) {
@@ -64,20 +57,13 @@ void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
             return;
         }
 
-        // TODO(captainurist): stream music through the audio context.
-        if (_context) {
-            currentMusicTrack = eTrack;
-            return;
-        }
-
-        pCurrentMusicTrack = CreateAudioTrack(dfs->read(file_path));
-        if (pCurrentMusicTrack) {
+        _musicStream = MusicStream::create(_context, dfs->read(file_path));
+        if (_musicStream) {
             currentMusicTrack = eTrack;
 
-            pCurrentMusicTrack->SetVolume(uMusicVolume);
-            pCurrentMusicTrack->Play();
-            if (uMusicVolume == 0.0)
-                pCurrentMusicTrack->Pause();
+            _musicStream->setVolume(uMusicVolume);
+            if (uMusicVolume != 0.0)
+                _musicStream->play();
         }
     }
 }
@@ -85,40 +71,33 @@ void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
 void AudioPlayer::MusicStart() {}
 
 void AudioPlayer::MusicStop() {
-    if (pCurrentMusicTrack)
-        pCurrentMusicTrack->Stop();
-    pCurrentMusicTrack.reset();
+    _musicStream.reset();
     currentMusicTrack = MUSIC_INVALID;
 }
 
 void AudioPlayer::MusicPause() {
-    if (!pCurrentMusicTrack)
-        return;
-
-    pCurrentMusicTrack->Pause();
+    if (_musicStream)
+        _musicStream->pause();
 }
 
 void AudioPlayer::MusicResume() {
-    if (!pCurrentMusicTrack)
-        return;
+    if (_musicStream)
+        _musicStream->play();
+}
 
-    if (!pCurrentMusicTrack->Resume()) {
-        MusicId playedMusicTrack = currentMusicTrack;
-        if (currentMusicTrack != MUSIC_INVALID) {
-            MusicStop();
-            MusicPlayTrack(playedMusicTrack);
-        }
-    }
+void AudioPlayer::updateMusic() {
+    if (_musicStream)
+        _musicStream->update();
 }
 
 void AudioPlayer::SetMusicVolume(int level) {
     level = std::clamp(level, 0, 9);
     uMusicVolume = pSoundVolumeLevels[level];
 
-    if (!pCurrentMusicTrack)
+    if (!_musicStream)
         return;
 
-    pCurrentMusicTrack->SetVolume(uMusicVolume);
+    _musicStream->setVolume(uMusicVolume);
     if (level == 0) {
         MusicPause();
     } else {
@@ -132,8 +111,8 @@ void AudioPlayer::SetMasterVolume(int level) {
 
     _regularSoundPool.setVolume(uMasterVolume);
     _loopingSoundPool.setVolume(uMasterVolume);
-    if (_currentWalkingSample)
-        _currentWalkingSample->SetVolume(uMasterVolume);
+    if (_walkingSource)
+        _walkingSource->setVolume(uMasterVolume);
 }
 
 void AudioPlayer::SetVoiceVolume(int level) {
@@ -150,10 +129,7 @@ void AudioPlayer::stopSounds() {
     _voiceSoundPool.stop();
     _regularSoundPool.stop();
     _loopingSoundPool.stop();
-    if (_currentWalkingSample) {
-        _currentWalkingSample->Stop();
-        _currentWalkingSample = nullptr;
-    }
+    _walkingSource.reset();
 }
 
 void AudioPlayer::stopVoiceSounds() {
@@ -164,21 +140,15 @@ void AudioPlayer::stopVoiceSounds() {
 }
 
 void AudioPlayer::stopWalkingSounds() {
-    if (!bPlayerReady)
-        return;
-
-    if (_currentWalkingSample) {
-        _currentWalkingSample->Stop();
-        _currentWalkingSample = nullptr;
-    }
+    _walkingSource.reset();
 }
 
 void AudioPlayer::resumeSounds() {
     _voiceSoundPool.resume();
     _regularSoundPool.resume();
     _loopingSoundPool.resume();
-    if (_currentWalkingSample)
-        _currentWalkingSample->Resume();
+    if (_walkingSource && _walkingSource->state() == AUDIO_PAUSED)
+        _walkingSource->play();
 }
 
 void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
@@ -199,40 +169,33 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
 
     //logger->Info("AudioPlayer: sound id {} found as '{}'", eSoundID, si.sName);
 
-    PAudioDataSource dataSource = loadSoundDataSource(si);
-    if (!dataSource)
+    const Sound *sound = loadSound(*si);
+    if (!sound)
         return;
 
-    PAudioSample sample = createAudioSample();
-
     SoundPlaybackResult result = SOUND_PLAYBACK_INVALID;
-    sample->SetVolume(uMasterVolume);
 
     if (mode == SOUND_MODE_UI) {
-        result = _regularSoundPool.playNew(sample, dataSource);
+        result = _regularSoundPool.playNew(createSource(*sound, uMasterVolume));
     } else if (mode == SOUND_MODE_EXCLUSIVE) {
         _regularSoundPool.stopSoundId(eSoundID);
-        result = _regularSoundPool.playUniqueSoundId(sample, dataSource, eSoundID);
+        result = _regularSoundPool.playUniqueSoundId(createSource(*sound, uMasterVolume), eSoundID);
     } else if (mode == SOUND_MODE_NON_RESETTABLE) {
-        result = _regularSoundPool.playUniqueSoundId(sample, dataSource, eSoundID);
+        result = _regularSoundPool.playUniqueSoundId(createSource(*sound, uMasterVolume), eSoundID);
     } else if (mode == SOUND_MODE_WALKING) {
-        stopWalkingSounds();
-        if (sample->Open(dataSource)) {
-            _currentWalkingSample = sample;
-            _currentWalkingSample->Play();
-        }
+        _walkingSource = createSource(*sound, uMasterVolume);
+        if (_walkingSource)
+            _walkingSource->play();
     } else if (mode == SOUND_MODE_MUSIC) {
-        sample->SetVolume(uMusicVolume);
         _regularSoundPool.stopSoundId(eSoundID);
-        result = _regularSoundPool.playUniqueSoundId(sample, dataSource, eSoundID);
+        result = _regularSoundPool.playUniqueSoundId(createSource(*sound, uMusicVolume), eSoundID);
     } else if (mode == SOUND_MODE_SPEECH) {
-        sample->SetVolume(uVoiceVolume);
         _regularSoundPool.stopSoundId(eSoundID);
-        result = _regularSoundPool.playUniqueSoundId(sample, dataSource, eSoundID);
+        result = _regularSoundPool.playUniqueSoundId(createSource(*sound, uVoiceVolume), eSoundID);
     } else if (mode == SOUND_MODE_HOUSE_DOOR || mode == SOUND_MODE_HOUSE_SPEECH) {
         pid = mode == SOUND_MODE_HOUSE_DOOR ? FAKE_HOUSE_DOOR_PID : FAKE_HOUSE_SPEECH_PID;
         _regularSoundPool.stopPid(pid);
-        result = _regularSoundPool.playUniquePid(sample, dataSource, pid);
+        result = _regularSoundPool.playUniquePid(createSource(*sound, uMasterVolume), pid);
     } else {
         assert(pid);
 
@@ -243,18 +206,14 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
                 assert(uCurrentlyLoadedLevelType == LEVEL_INDOOR);
                 assert((int)object_id < pIndoor->doors.size());
 
-                sample->SetPosition(pIndoor->doors[object_id].offsets[0].x,
-                                    pIndoor->doors[object_id].offsets[0].y,
-                                    pIndoor->doors[object_id].offsets[0].z, MAX_SOUND_DIST);
-
-                result = _regularSoundPool.playUniquePid(sample, dataSource, pid, true);
+                Vec3f position = pIndoor->doors[object_id].offsets[0];
+                result = _regularSoundPool.playUniquePid(createSource(*sound, uMasterVolume, position), pid);
 
                 break;
             }
 
             case OBJECT_Character: {
-                sample->SetVolume(uVoiceVolume);
-                result = _voiceSoundPool.playUniquePid(sample, dataSource, pid);
+                result = _voiceSoundPool.playUniquePid(createSource(*sound, uVoiceVolume), pid);
 
                 break;
             }
@@ -262,13 +221,9 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
             case OBJECT_Actor: {
                 assert(object_id < pActors.size());
 
-                sample->SetPosition(pActors[object_id].pos.x,
-                                    pActors[object_id].pos.y,
-                                    pActors[object_id].pos.z, MAX_SOUND_DIST);
-
                 // TODO(pskelton): Vanilla sounds like it does unique id but as exclusives
                 // Actors play unique sounds between them. Avoids issues where in a real time mob you are hit with a cacophony of overlapping attack noises.
-                result = _regularSoundPool.playUniqueSoundId(sample, dataSource, eSoundID, true);
+                result = _regularSoundPool.playUniqueSoundId(createSource(*sound, uMasterVolume, pActors[object_id].pos), eSoundID);
 
                 break;
             }
@@ -276,11 +231,7 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
             case OBJECT_Decoration: {
                 assert(object_id < pLevelDecorations.size());
 
-                sample->SetPosition(pLevelDecorations[object_id].vPosition.x,
-                                    pLevelDecorations[object_id].vPosition.y,
-                                    pLevelDecorations[object_id].vPosition.z, MAX_SOUND_DIST);
-
-                result = _loopingSoundPool.playNew(sample, dataSource, true);
+                result = _loopingSoundPool.playNew(createSource(*sound, uMasterVolume, pLevelDecorations[object_id].vPosition));
 
                 break;
             }
@@ -288,22 +239,18 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
             case OBJECT_Sprite: {
                 assert(object_id < pSpriteObjects.size());
 
-                sample->SetPosition(pSpriteObjects[object_id].vPosition.x,
-                                    pSpriteObjects[object_id].vPosition.y,
-                                    pSpriteObjects[object_id].vPosition.z, MAX_SOUND_DIST);
-
-                result = _regularSoundPool.playUniquePid(sample, dataSource, pid, true);
+                result = _regularSoundPool.playUniquePid(createSource(*sound, uMasterVolume, pSpriteObjects[object_id].vPosition), pid);
                 break;
             }
 
             case OBJECT_Face: {
-                result = _regularSoundPool.playUniquePid(sample, dataSource, pid);
+                result = _regularSoundPool.playUniquePid(createSource(*sound, uMasterVolume), pid);
 
                 break;
             }
 
             default: {
-                result = _regularSoundPool.playNew(sample, dataSource);
+                result = _regularSoundPool.playNew(createSource(*sound, uMasterVolume));
                 MM_WARNING("Unexpected object type from Pid in playSound");
                 break;
             }
@@ -340,36 +287,40 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
     }
 }
 
-PAudioDataSource AudioPlayer::loadSoundDataSource(SoundInfo *si) {
-    if (PAudioDataSource result = valueOr(_dataSources, si->soundId, nullptr))
-        return result;
+const AudioPlayer::Sound *AudioPlayer::loadSound(const SoundInfo &info) {
+    if (auto pos = _sounds.find(info.soundId); pos != _sounds.end())
+        return &pos->second;
 
-    Blob buffer;
+    Blob data;
+    if (!info.name.empty())
+        data = LoadSound(info.name);
 
-    if (si->name == "") { // enable this for bonus sound effects
-        //logger->Info("AudioPlayer: trying to load bonus sound {}", eSoundID);
-        //buffer = LoadSound(int(eSoundID));
-    } else {
-        buffer = LoadSound(si->name);
-    }
-
-    if (!buffer) {
-        MM_WARNING("AudioPlayer: failed to load sound {} ({})", std::to_underlying(si->soundId), si->name);
+    if (!data) {
+        MM_WARNING("AudioPlayer: failed to load sound {} ({})", std::to_underlying(info.soundId), info.name);
         return nullptr;
     }
 
-    PAudioDataSource result = CreateAudioBufferDataSource(std::move(buffer));
-    if (!result) {
-        MM_WARNING("AudioPlayer: failed to create sound data source {} ({})", std::to_underlying(si->soundId), si->name);
-        return nullptr;
-    }
+    PAudioDataSource dataSource = CreateAudioBufferDataSource(std::move(data));
+    std::shared_ptr<AudioBuffer> buffer = _context->createBuffer(decodeAudio(dataSource.get()));
+    return &_sounds.emplace(info.soundId, Sound {std::move(buffer), dataSource->GetDuration()}).first->second;
+}
 
-    if (_context) {
-        result = std::make_shared<ContextAudioDataSource>(_context, result);
+std::unique_ptr<AudioSource> AudioPlayer::createSource(const Sound &sound, float volume, std::optional<Vec3f> position) {
+    if (!sound.buffer)
+        return nullptr;
+
+    std::unique_ptr<AudioSource> result = _context->createSource();
+    if (!result)
+        return nullptr;
+
+    result->enqueueBuffer(sound.buffer);
+    result->setVolume(volume);
+    if (position) {
+        result->setPosition(*position);
+        result->setAttenuation(SOUND_ATTENUATION);
     } else {
-        result = PlatformDataSourceInitialize(result);
+        result->setRelative(true);
     }
-    _dataSources.emplace(si->soundId, result);
     return result;
 }
 
@@ -380,14 +331,9 @@ void AudioPlayer::UpdateSounds() {
     float pitch = M_PI * pParty->_viewPitch / 1024.f;
     float yaw = M_PI * pParty->_viewYaw / 1024.f;
 
-    if (_context) {
-        Vec3f forward(std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), -std::sin(pitch));
-        _context->setListenerOrientation(forward, Vec3f(0, 0, 1));
-        _context->setListenerPosition(pParty->pos);
-    } else {
-        provider->SetOrientation(yaw, pitch);
-        provider->SetListenerPosition(pParty->pos.x, pParty->pos.y, pParty->pos.z);
-    }
+    Vec3f forward(std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), -std::sin(pitch));
+    _context->setListenerOrientation(forward, Vec3f(0, 0, 1));
+    _context->setListenerPosition(pParty->pos);
 
     _voiceSoundPool.update();
     _regularSoundPool.update();
@@ -395,16 +341,16 @@ void AudioPlayer::UpdateSounds() {
 
     if (current_screen_type != SCREEN_GAME)
         stopWalkingSounds();
-    if (_currentWalkingSample && _currentWalkingSample->IsStopped())
-        _currentWalkingSample = nullptr;
+    if (!isWalkingSoundPlays())
+        _walkingSource.reset();
 }
 
 void AudioPlayer::pauseAllSounds() {
     _voiceSoundPool.pause();
     _regularSoundPool.pause();
     _loopingSoundPool.pause();
-    if (_currentWalkingSample)
-        _currentWalkingSample->Pause();
+    if (_walkingSource)
+        _walkingSource->pause();
 }
 
 void AudioPlayer::pauseLooping() {
@@ -412,9 +358,7 @@ void AudioPlayer::pauseLooping() {
 }
 
 bool AudioPlayer::isWalkingSoundPlays() {
-    if (_currentWalkingSample)
-        return !_currentWalkingSample->IsStopped();
-    return false;
+    return _walkingSource && _walkingSource->state() != AUDIO_STOPPED;
 }
 
 bool AudioPlayer::isPlaying(Pid pid) {
@@ -430,22 +374,13 @@ float AudioPlayer::getSoundLength(SoundId eSoundID) {
         return 0.0f;
     }
 
-    bool firstUse = !_dataSources.contains(eSoundID);
-    PAudioDataSource dataSource = loadSoundDataSource(si);
-    if (!dataSource)
-        return 0.0f;
-
-    if (firstUse) {
-        // force the sample to load/play to save codec info
-        PAudioSample sample = createAudioSample();
-        sample->SetVolume(0);
-        _regularSoundPool.playNew(sample, dataSource);
-    }
-
-    return dataSource->GetDuration();
+    const Sound *sound = loadSound(*si);
+    return sound ? sound->length : 0.0f;
 }
 
 void AudioPlayer::Initialize(AudioContext *context) {
+    assert(context);
+
     _context = context;
     currentMusicTrack = MUSIC_INVALID;
     uMasterVolume = 127;
@@ -480,10 +415,3 @@ void AudioPlayer::playSpellSound(SpellId spell, bool is_impact, SoundPlaybackMod
     if (spell != SPELL_NONE)
         playSound(static_cast<SoundId>(SpellSoundIds[spell] + is_impact), mode, pid);
 }
-
-PAudioSample AudioPlayer::createAudioSample() {
-    if (_context)
-        return std::make_shared<ContextAudioSample>(_context);
-    return CreateAudioSample();
-}
-

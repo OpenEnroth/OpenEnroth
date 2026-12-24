@@ -1,7 +1,8 @@
 #include "AudioBaseDataSource.h"
 
-#include <utility>
 #include <memory>
+#include <optional>
+#include <utility>
 
 extern "C" {
 #include <libavcodec/avcodec.h> // NOLINT: not a C system header.
@@ -12,6 +13,18 @@ extern "C" {
 #include "Library/Logger/Logger.h"
 
 #include "Utility/ScopeGuard.h"
+
+static std::optional<PcmChannels> pcmChannels(int channelCount) {
+    switch (channelCount) {
+    case 1: return PCM_MONO;
+    case 2: return PCM_STEREO;
+    case 4: return PCM_4CH;
+    case 6: return PCM_51CH;
+    case 7: return PCM_61CH;
+    case 8: return PCM_71CH;
+    default: return std::nullopt;
+    }
+}
 
 AudioBaseDataSource::AudioBaseDataSource() {
     pFormatContext = nullptr;
@@ -60,6 +73,15 @@ bool AudioBaseDataSource::Open() {
         return false;
     }
 
+    std::optional<PcmChannels> channels = pcmChannels(pCodecContext->ch_layout.nb_channels);
+    if (!channels) {
+        MM_WARNING("Unsupported number of audio channels: {}", pCodecContext->ch_layout.nb_channels);
+        Close();
+        return false;
+    }
+    _channels = *channels;
+    _frequency = pCodecContext->sample_rate;
+
     int status = swr_alloc_set_opts2(
         &pConverter,
         &pCodecContext->ch_layout,
@@ -79,7 +101,6 @@ bool AudioBaseDataSource::Open() {
 
     bOpened = true;
     _savedDuration = static_cast<float>(pFormatContext->duration) / AV_TIME_BASE;
-    _channelCount = pCodecContext->ch_layout.nb_channels;
 
     return true;
 }
@@ -106,24 +127,13 @@ void AudioBaseDataSource::Close() {
     bOpened = false;
 }
 
-size_t AudioBaseDataSource::GetSampleRate() {
-    if (pCodecContext == nullptr)
-        return 0;
-
-    return pCodecContext->sample_rate;
-}
-
-size_t AudioBaseDataSource::GetChannelCount() {
-    return _channelCount;
-}
-
-Blob AudioBaseDataSource::GetNextBuffer() {
+PcmData AudioBaseDataSource::GetNextBuffer() {
     while (queue.empty() && decodeNextPacket()) {}
 
     if (queue.empty())
-        return Blob();
+        return {};
 
-    Blob result = std::move(queue.front());
+    PcmData result = std::move(queue.front());
     queue.pop();
     return result;
 }
@@ -150,18 +160,17 @@ bool AudioBaseDataSource::decodeNextPacket() {
         int status = avcodec_receive_frame(pCodecContext, frame);
         if (status < 0)
             break;
-        if (frame->ch_layout.nb_channels != _channelCount)
+        if (frame->ch_layout.nb_channels != std::to_underlying(_channels))
             continue; // The converter only takes the channel count it was built for, and an mp3 can switch mid-stream.
 
-        size_t bufferSize = frame->nb_samples * _channelCount * 2;
-        std::unique_ptr<void, FreeDeleter> buffer(malloc(bufferSize));
-        uint8_t *outputPlanes[8] = { static_cast<uint8_t *>(buffer.get()) };
+        PcmData buffer = PcmData::uninitialized(PCM_16BIT, _channels, _frequency, frame->nb_samples);
+        uint8_t *outputPlanes[8] = { buffer.data().data() };
         int convertedSamples = swr_convert(
             pConverter, outputPlanes, frame->nb_samples,
             (const uint8_t **)frame->extended_data, frame->nb_samples);
 
         if (convertedSamples > 0)
-            queue.push(Blob::fromMalloc(std::move(buffer), bufferSize));
+            queue.push(std::move(buffer));
     }
 
     return true;

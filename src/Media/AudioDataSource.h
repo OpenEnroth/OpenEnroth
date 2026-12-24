@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "Utility/Memory/Blob.h"
+#include "Library/Pcm/PcmData.h"
 
 class IAudioDataSource {
  public:
@@ -12,9 +12,11 @@ class IAudioDataSource {
     virtual bool Open() = 0;
     virtual void Close() = 0;
 
-    virtual size_t GetSampleRate() = 0;
-    virtual size_t GetChannelCount() = 0;
-    virtual Blob GetNextBuffer() = 0;
+    /**
+     * @return                          Next chunk of decoded audio, or an empty `PcmData` at the end. All chunks have the
+     *                                  same bitness, channels and frequency.
+     */
+    virtual PcmData GetNextBuffer() = 0;
     virtual float GetDuration() = 0;
 };
 typedef std::shared_ptr<IAudioDataSource> PAudioDataSource;

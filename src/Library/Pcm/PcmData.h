@@ -31,6 +31,12 @@ class PcmData {
      */
     static PcmData uninitialized(PcmBitness bitness, PcmChannels channels, int frequency, int samples);
 
+    /**
+     * @param chunks                    PCM data to join, all of the same bitness, channels and frequency.
+     * @return                          Contents of the chunks one after another, or an empty `PcmData` if there are none.
+     */
+    static PcmData concat(std::span<const PcmData> chunks);
+
     [[nodiscard]] PcmBitness bitness() const {
         return _bitness;
     }

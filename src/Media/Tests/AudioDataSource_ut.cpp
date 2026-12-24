@@ -8,22 +8,13 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Media/AudioBufferDataSource.h"
-#include "Media/Audio/ContextAudioDataSource.h"
-#include "Media/Audio/ContextAudioSample.h"
-#include "Media/Audio/OpenALAudioDataSource.h"
 
-#include "Library/Audio/Null/NullAudioContext.h"
 #include "Library/Binary/BinarySerialization.h"
 #include "Library/Image/Png.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
 
-static constexpr size_t decodedMonoMp3FrameSize = 1152 * 2; // 16-bit samples.
-static constexpr size_t decodedStereoMp3FrameSize = 1152 * 2 * 2;
-
-// Channel mode bits in the last byte of an mp3 frame header.
-static constexpr uint8_t mp3Stereo = 0x00;
-static constexpr uint8_t mp3Mono = 0xC0;
+#include "Mp3TestData.h"
 
 static Blob id3TagWithCoverArt() {
     // ID3v2.3 tag holding one APIC frame with a 1x1 PNG.
@@ -46,27 +37,6 @@ static Blob id3TagWithCoverArt() {
     return result;
 }
 
-static std::array<uint8_t, 417> silentMp3Frame(uint8_t channelMode) {
-    // MPEG-1 Layer III at 128 kbps and 44100 Hz, 1152 samples. The side info and main data of silence are all zeros.
-    return {0xFF, 0xFB, 0x90, channelMode};
-}
-
-static Blob silentMp3(int frames, int brokenFrame = -1) {
-    Blob result;
-    BlobOutputStream stream(&result);
-    for (int i = 0; i < frames; i++) {
-        std::array<uint8_t, 417> frame = silentMp3Frame(mp3Mono);
-        if (i == brokenFrame) {
-            // Sets the first granule's big_values to 511, the most a valid frame has is 288.
-            frame[7] = 0x03;
-            frame[8] = 0xFE;
-        }
-        serialize(frame, &stream);
-    }
-    stream.close();
-    return result;
-}
-
 static Blob silentStereoMp3(int frames, int monoFrame = -1) {
     Blob result;
     BlobOutputStream stream(&result);
@@ -76,69 +46,40 @@ static Blob silentStereoMp3(int frames, int monoFrame = -1) {
     return result;
 }
 
-static size_t decodedSize(Blob data) {
-    PAudioDataSource source = CreateAudioBufferDataSource(std::move(data));
-    if (!source->Open())
-        return 0;
-    size_t result = 0;
-    while (Blob buffer = source->GetNextBuffer())
-        result += buffer.size();
-    return result;
+static PcmData decode(Blob data) {
+    return decodeAudio(CreateAudioBufferDataSource(std::move(data)).get());
 }
 
 UNIT_TEST(AudioBufferDataSource, Mp3WithCoverArt) {
     // An mp3 with a cover picture should play like the same mp3 without one.
-    EXPECT_EQ(decodedSize(silentMp3(20)), 20 * decodedMonoMp3FrameSize);
-    EXPECT_EQ(decodedSize(Blob::concat(id3TagWithCoverArt(), silentMp3(20))), 20 * decodedMonoMp3FrameSize);
+    EXPECT_EQ(decode(silentMp3(20)).samples(), 20 * mp3FrameSamples);
+    EXPECT_EQ(decode(Blob::concat(id3TagWithCoverArt(), silentMp3(20))).samples(), 20 * mp3FrameSamples);
 }
 
 UNIT_TEST(AudioBufferDataSource, BrokenMp3Frame) {
     // A broken mp3 frame should be skipped, and the frames after it should still play.
-    EXPECT_EQ(decodedSize(silentMp3(20, 10)), 19 * decodedMonoMp3FrameSize);
+    EXPECT_EQ(decode(silentMp3(20, 10)).samples(), 19 * mp3FrameSamples);
 }
 
 UNIT_TEST(AudioBufferDataSource, ChannelCountChange) {
     // A mono frame in a stereo mp3 should be skipped, and the stereo frames around it should still play.
-    EXPECT_EQ(decodedSize(silentStereoMp3(20)), 20 * decodedStereoMp3FrameSize);
-    EXPECT_EQ(decodedSize(silentStereoMp3(20, 10)), 19 * decodedStereoMp3FrameSize);
+    for (int monoFrame : {-1, 10}) {
+        SCOPED_TRACE(monoFrame);
+        PcmData pcm = decode(silentStereoMp3(20, monoFrame));
+        EXPECT_EQ(pcm.channels(), PCM_STEREO);
+        EXPECT_EQ(pcm.frequency(), 44100);
+        EXPECT_EQ(pcm.samples(), (monoFrame == -1 ? 20 : 19) * mp3FrameSamples);
+    }
 }
 
-UNIT_TEST(OpenALAudioDataSource, Unopenable) {
-    // A sound effect FFmpeg can't open should fail to open.
-    EXPECT_FALSE(PlatformDataSourceInitialize(CreateAudioBufferDataSource(Blob::fromString("not a sound")))->Open());
+UNIT_TEST(AudioBufferDataSource, Unopenable) {
+    // A sound FFmpeg can't open should decode to nothing.
+    EXPECT_FALSE(decode(Blob::fromString("not a sound")));
 }
 
-UNIT_TEST(OpenALAudioDataSource, NoAudio) {
-    // A sound effect that decodes to no audio should fail to open.
+UNIT_TEST(AudioBufferDataSource, NoAudio) {
+    // A sound that opens but has no frame that decodes should decode to nothing.
     Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
     ASSERT_TRUE(CreateAudioBufferDataSource(Blob::share(mp3))->Open());
-    EXPECT_FALSE(PlatformDataSourceInitialize(CreateAudioBufferDataSource(std::move(mp3)))->Open());
-}
-
-UNIT_TEST(ContextAudioDataSource, Unopenable) {
-    // A sound effect FFmpeg can't open should fail to open.
-    NullAudioContext context([] { return 0; });
-    EXPECT_FALSE(ContextAudioDataSource(&context, CreateAudioBufferDataSource(Blob::fromString("not a sound"))).Open());
-}
-
-UNIT_TEST(ContextAudioDataSource, NoAudio) {
-    // A sound effect that decodes to no audio should fail to open.
-    NullAudioContext context([] { return 0; });
-    Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
-    ASSERT_TRUE(CreateAudioBufferDataSource(Blob::share(mp3))->Open());
-    EXPECT_FALSE(ContextAudioDataSource(&context, CreateAudioBufferDataSource(std::move(mp3))).Open());
-}
-
-UNIT_TEST(ContextAudioDataSource, DecodedLength) {
-    // A sound effect should play for as long as the audio that decodes, without the frame the decoder drops.
-    int64_t clockMs = 0;
-    NullAudioContext context([&] { return clockMs; });
-    ContextAudioSample sample(&context);
-    ASSERT_TRUE(sample.Open(std::make_shared<ContextAudioDataSource>(&context, CreateAudioBufferDataSource(silentMp3(20, 10)))));
-    ASSERT_TRUE(sample.Play());
-
-    clockMs = 496; // 19 frames of 1152 samples at 44100 Hz take 496.3 ms.
-    EXPECT_FALSE(sample.IsStopped());
-    clockMs = 497;
-    EXPECT_TRUE(sample.IsStopped());
+    EXPECT_FALSE(decode(std::move(mp3)));
 }

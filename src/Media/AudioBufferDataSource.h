@@ -18,3 +18,10 @@ class AudioBufferDataSource : public AudioBaseDataSource {
 };
 
 PAudioDataSource CreateAudioBufferDataSource(Blob buffer);
+
+/**
+ * @param source                        Closed audio data source.
+ * @return                              All the audio that decodes from `source`, or an empty `PcmData` if it doesn't open
+ *                                      or there is none.
+ */
+PcmData decodeAudio(IAudioDataSource *source);

@@ -1,15 +1,15 @@
 #pragma once
 
-#include <string>
 #include <memory>
+#include <optional>
+#include <string>
 #include <unordered_map>
 
 #include "Engine/Data/SoundEnums.h"
 #include "Engine/Pid.h"
 #include "Engine/Spells/SpellEnums.h"
 
-#include "Media/AudioTrack.h"
-
+#include "Library/Geometry/Vec.h"
 #include "Library/Snd/SndReader.h"
 
 #include "Utility/Memory/Blob.h"
@@ -17,16 +17,18 @@
 #include "AudioSamplePool.h"
 #include "SoundInfo.h"
 
+class AudioBuffer;
 class AudioContext;
+class AudioSource;
+class MusicStream;
 
 class AudioPlayer {
  public:
-    AudioPlayer() = default;
+    AudioPlayer();
     virtual ~AudioPlayer();
 
     /**
-     * @param context                   Audio context to play sound effects through, or `nullptr` to play all audio
-     *                                  through OpenAL. Music is silent with a context.
+     * @param context                   Context to play all sounds and music through, must outlive the player.
      */
     void Initialize(AudioContext *context);
     void UpdateVolumeFromConfig();
@@ -42,6 +44,11 @@ class AudioPlayer {
     void MusicStop();
     void MusicPause();
     void MusicResume();
+
+    /**
+     * Keeps the music going, should be called every frame on every screen.
+     */
+    void updateMusic();
 
     void UpdateSounds();
     void pauseAllSounds();
@@ -69,14 +76,6 @@ class AudioPlayer {
      * @param pid                       `Pid` of sound source.
      */
     void playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid = Pid());
-
-    /**
-     * Loads the sound's data source, or returns the one loaded before.
-     *
-     * @param si                        Sound to load.
-     * @return                          Data source of the sound, or `nullptr` on error.
-     */
-    PAudioDataSource loadSoundDataSource(SoundInfo *si);
 
     /**
      * Play sound of spell casting or spell sprite impact.
@@ -148,22 +147,43 @@ class AudioPlayer {
         playSound(id, isSpeech ? SOUND_MODE_HOUSE_SPEECH : SOUND_MODE_HOUSE_DOOR);
     }
 
- protected:
-    PAudioSample createAudioSample();
+ private:
+    struct Sound {
+        std::shared_ptr<AudioBuffer> buffer; // Null if the sound didn't decode.
+        float length = 0; // In seconds.
+    };
 
+    /**
+     * Loads and decodes a sound, or returns the one loaded before.
+     *
+     * @param info                      Sound to load.
+     * @return                          Loaded sound, or `nullptr` if there is no data for it.
+     */
+    const Sound *loadSound(const SoundInfo &info);
+
+    /**
+     * @param sound                     Sound to play.
+     * @param volume                    Volume to play it at.
+     * @param position                  Sound position in the level, or `std::nullopt` to play it at the same volume
+     *                                  wherever the party is.
+     * @return                          New stopped source with the sound queued, or `nullptr` on error.
+     */
+    std::unique_ptr<AudioSource> createSource(const Sound &sound, float volume, std::optional<Vec3f> position = std::nullopt);
+
+ private:
     AudioContext *_context = nullptr;
     bool bPlayerReady = false;
     MusicId currentMusicTrack = MUSIC_INVALID;
     float uMasterVolume = 0;
     float uMusicVolume = 0;
     float uVoiceVolume = 0;
-    PAudioTrack pCurrentMusicTrack;
+    std::unique_ptr<MusicStream> _musicStream;
 
-    std::unordered_map<SoundId, PAudioDataSource> _dataSources; // Outlives the samples below, which play its buffers.
+    std::unordered_map<SoundId, Sound> _sounds;
     AudioSamplePool _voiceSoundPool = AudioSamplePool(false);
     AudioSamplePool _regularSoundPool = AudioSamplePool(false);
     AudioSamplePool _loopingSoundPool = AudioSamplePool(true);
-    PAudioSample _currentWalkingSample;
+    std::unique_ptr<AudioSource> _walkingSource;
     SndReader _sndReader;
 };
 

@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <deque>
-#include <limits>
 #include <memory>
 
 #include "Library/Audio/Interface/AudioSource.h"
@@ -21,8 +20,8 @@ class NullAudioSource : public AudioSource {
     virtual bool isRelative() const override;
     virtual void setRelative(bool relative) override;
 
-    virtual float maxDistance() const override;
-    virtual void setMaxDistance(float maxDistance) override;
+    virtual AudioAttenuation attenuation() const override;
+    virtual void setAttenuation(const AudioAttenuation &attenuation) override;
 
     virtual bool isLooping() const override;
     virtual void setLooping(bool looping) override;
@@ -62,7 +61,7 @@ class NullAudioSource : public AudioSource {
     NullAudioSharedState *_state = nullptr;
     Vec3f _position;
     bool _relative = false;
-    float _maxDistance = std::numeric_limits<float>::max();
+    AudioAttenuation _attenuation;
     bool _looping = false;
     float _volume = 1;
     std::deque<std::shared_ptr<NullAudioBuffer>> _buffers;

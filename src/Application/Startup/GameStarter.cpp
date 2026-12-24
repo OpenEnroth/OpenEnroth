@@ -9,6 +9,7 @@
 #include "Application/GameConfig.h"
 #include "Application/Game.h"
 #include "Application/GameWindowHandler.h"
+#include "Application/GameMusicHandler.h"
 #include "Application/GameTraceHandler.h"
 
 #include "Engine/Engine.h"
@@ -158,6 +159,7 @@ void GameStarter::initialize() {
     _application->installComponent(std::make_unique<EngineRandomComponent>());
     _application->installComponent(std::make_unique<KeyboardController>());
     _application->installComponent(std::make_unique<GameWindowHandler>());
+    _application->installComponent(std::make_unique<GameMusicHandler>());
     _application->installComponent(std::make_unique<GameTraceHandler>());
     _application->component<EngineRandomComponent>()->setTracing(_options.tracingRng);
 
@@ -180,8 +182,13 @@ void GameStarter::initialize() {
     );
     ::mouse = EngineIocContainer::ResolveMouse();
 
-    // Init audio. Headless plays no sound, and its sounds take their length in platform time.
-    if (_options.headless)
+    // Init audio. The null context takes over in headless mode, and when there is no audio device to play through.
+    if (!_options.headless) {
+        _audioContext = AudioContext::createStandardContext({.disableHrtf = _config->audio.DisableHRTF.value()});
+        if (!_audioContext)
+            MM_WARNING("Couldn't open an audio device, the game will be silent.");
+    }
+    if (!_audioContext)
         _audioContext = std::make_unique<NullAudioContext>([this] { return _application->platform()->tickCount(); });
 
     // Init engine.

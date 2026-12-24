@@ -420,7 +420,7 @@ Engine::~Engine() {
     delete gameTimer;
     pCamera3D.reset();
     pAudioPlayer.reset();
-    pMediaPlayer.reset(); // Closes the OpenAL device that pAudioPlayer plays through.
+    pMediaPlayer.reset();
 }
 
 void Engine::LogEngineBuildInfo() {

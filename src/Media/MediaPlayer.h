@@ -22,8 +22,7 @@ class AudioContext;
 class MPlayer {
  public:
     /**
-     * @param audioContext              Audio context the engine plays sound effects through, or `nullptr` if it plays
-     *                                  all audio through OpenAL. Movies are silent with a context.
+     * @param audioContext              Context to play movie audio through, must outlive the player.
      */
     explicit MPlayer(AudioContext *audioContext);
     virtual ~MPlayer();
@@ -43,6 +42,7 @@ class MPlayer {
     std::unique_ptr<IMovie> loadFullScreenMovie(std::string_view pFilename);
 
  protected:
+    AudioContext *_audioContext = nullptr;
     std::unique_ptr<FFmpegLogProxy> logProxy;
     VidReader might_list;
     VidReader magic_list;

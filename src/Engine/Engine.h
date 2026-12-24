@@ -70,8 +70,7 @@ class Engine {
     /**
      * @param config                    Game config.
      * @param overlaySystem             Overlay system to draw debug overlays with.
-     * @param audioContext              Audio context to play sound effects through, or `nullptr` to play all audio
-     *                                  through OpenAL.
+     * @param audioContext              Context to play all audio through, must outlive the engine.
      */
     Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem, AudioContext *audioContext);
     virtual ~Engine();

@@ -11,8 +11,6 @@ class NullAudioSharedState;
 /**
  * Audio context that makes no sound. Its sources still go through the motions of playing, and take as long to play
  * their buffers as real audio would, in the time of the clock passed to the constructor.
- *
- * The context and all of its sources must only be used by one thread at a time.
  */
 class NullAudioContext : public AudioContext {
  public:

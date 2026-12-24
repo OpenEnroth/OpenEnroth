@@ -8,16 +8,27 @@ class AudioBuffer;
 class AudioSource;
 class PcmData;
 
+struct AudioContextOptions {
+    bool disableHrtf = false; // OpenAL turns HRTF on by itself for headphones.
+};
+
 /**
  * Audio abstraction layer. A context holds the listener, and creates buffers that hold PCM data and sources that play
  * them.
  *
- * Buffers and sources must not outlive the context that created them. A source must only be used by one thread at a
- * time.
+ * Buffers and sources must not outlive the context that created them. The context and everything it created must only
+ * be used by one thread at a time.
  */
 class AudioContext {
  public:
     virtual ~AudioContext() = default;
+
+    /**
+     * @param options                   Context options.
+     * @return                          Newly created context that plays through the default audio device, or `nullptr`
+     *                                  if there is no audio device or it didn't open.
+     */
+    static std::unique_ptr<AudioContext> createStandardContext(const AudioContextOptions &options);
 
     virtual Vec3f listenerPosition() const = 0;
     virtual void setListenerPosition(Vec3f position) = 0;
