@@ -17,8 +17,7 @@
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
-GUICredits::GUICredits() :
-    GUIWindow(WINDOW_CREDITS) {
+GUICredits::GUICredits() {
     showAsRootPage();
     takeEscape();
     _fontQuick = GUIFont::LoadFont("quick.fnt");

@@ -25,7 +25,7 @@ static constexpr int TEXT_MARGIN = 12; // Above and below the text, on top of th
  */
 class CopyrightWindow : public GUIWindow {
  public:
-    CopyrightWindow() : GUIWindow(WINDOW_COPYRIGHT) {
+    CopyrightWindow() {
         showAsRootPage();
         _painting = assets->getIcon("mm6title.pcx");
 

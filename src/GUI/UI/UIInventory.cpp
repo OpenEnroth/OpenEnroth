@@ -30,9 +30,9 @@ static void closeCastWindow() {
 }
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
-    TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo), _inventory("CastSpell_InventoryGrid") {
+    TargetedSpellUI(spellInfo), _inventory("CastSpell_InventoryGrid") {
     _inventory.grid()->clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
-    setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The window counts as the character screen's inventory page.
+    setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The window counts as the character screen's inventory page.
     current_screen_type = SCREEN_CASTING;
 
     view()->setFixedSize({460, 344});

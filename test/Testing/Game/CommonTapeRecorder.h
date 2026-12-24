@@ -73,7 +73,9 @@ class CommonTapeRecorder {
 
     TestTape<ScreenType> screen();
 
-    TestTape<WindowType> characterScreenPage(); // `WINDOW_NULL` while the character screen is closed.
+    TestTape<BookType> book(); // `BOOK_NONE` while no book is open.
+
+    TestTape<CharacterPage> characterScreenPage(); // `CHARACTER_PAGE_NONE` while the character screen is closed.
 
     TestTape<std::string> statusBar();
 

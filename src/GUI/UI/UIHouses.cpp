@@ -892,7 +892,7 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
     }
 }
 
-GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOUSE_INTERIOR), _houseId(houseId) {
+GUIWindow_House::GUIWindow_House(HouseId houseId) : _houseId(houseId) {
     gameTimer->setPaused(true);  // pause timer so not attacked
 
     current_screen_type = SCREEN_HOUSE;

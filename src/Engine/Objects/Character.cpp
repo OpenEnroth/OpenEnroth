@@ -3122,7 +3122,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         }
         pAudioPlayer->playUISound(SOUND_eat);
 
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        if (pGUIWindow_CurrentMenu)
             escapeTopWindow();
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
@@ -3363,7 +3363,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        if (pGUIWindow_CurrentMenu)
             escapeTopWindow();
         if (pParty->bTurnBasedModeOn) {
             pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
@@ -3404,7 +3404,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pushScrollSpell(scrollSpellId, targetCharacter);
         } else {
             pParty->takeHoldingItem();
-            if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
+            if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu)
                 escapeTopWindow();
             pushSpellUnlessPartyMoves(scrollSpellId, targetCharacter, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
         }
@@ -3436,7 +3436,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         playerAffected->bHaveSpell[bookSpellId] = true;
         playerAffected->playReaction(SPEECH_LEARN_SPELL);
 
-        // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
+        // if (pGUIWindow_CurrentMenu) {
         //     if (!v73) { // v73 is always 0 at this point
         //         mouse->RemoveHoldingItem();
         //         return;

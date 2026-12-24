@@ -148,7 +148,7 @@ static void closeRest() {
     onEscape();
 }
 
-GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST) {
+GUIWindow_Rest::GUIWindow_Rest() {
     prepareToLoadRestUI();
     calculateRequiredFood();
     current_screen_type = SCREEN_REST;

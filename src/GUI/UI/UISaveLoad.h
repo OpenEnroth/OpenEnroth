@@ -28,6 +28,12 @@ struct SavegameSlot {
     std::shared_ptr<GraphicsImage> thumbnail;
 };
 
+enum class SaveLoadMenuType {
+    SAVE_MENU,
+    LOAD_MENU,
+};
+using enum SaveLoadMenuType;
+
 /**
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
  * in the middle of the window. Up and down select a slot, and Enter presses the menu's Save or Load button.
@@ -35,10 +41,10 @@ struct SavegameSlot {
 class GUIWindow_SaveLoad : public GameMenuPage {
  public:
     /**
-     * @param type                      Type of the window.
+     * @param type                      Which of the two menus it is.
      * @param inGame                    Whether the menu is over the game, or the main menu's load menu.
      */
-    GUIWindow_SaveLoad(WindowType type, bool inGame);
+    GUIWindow_SaveLoad(SaveLoadMenuType type, bool inGame);
     virtual ~GUIWindow_SaveLoad() override;
 
     /**

@@ -265,7 +265,7 @@ static void openMenuPage(ScreenType screen) {
     current_screen_type = screen;
 }
 
-GameMenuPage::GameMenuPage(WindowType type, GameMenuPlace place) : GUIWindow(type) {
+GameMenuPage::GameMenuPage(GameMenuPlace place) {
     if (place == GAME_MENU_ALONE) {
         showAsRootPage();
     } else {
@@ -294,7 +294,7 @@ void GameMenuPage::leaveMenu(const std::function<void()> &action) {
     pGUIWindow_CurrentMenu = nullptr;
 }
 
-GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
+GUIWindow_GameMenu::GUIWindow_GameMenu() {
     game_ui_menu_options = assets->getIcon("options");
     view()->setBackground(game_ui_menu_options);
     _buttons.grid()->setColumnSpacing(8);
@@ -427,7 +427,7 @@ bool KeyBindingButton::keyPressEvent(const PlatformKeyEvent *event) {
     return true;
 }
 
-GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY_MAPPING_OPTIONS) {
+GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
     game_ui_options_controls[2] = assets->getIcon("resume1");
@@ -557,7 +557,7 @@ void GUIWindow_GameKeyBindings::bindKey(PlatformKey key) {
         engine->_statusBar->setEvent(LSTR_KEY_CONFLICT);
 }
 
-GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_VIDEO_OPTIONS) {
+GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
     game_ui_menu_options_video_background = assets->getIcon("optvid");
@@ -638,7 +638,7 @@ void GUIWindow_GameVideoOptions::updateGammaPreview() {
 
 OptionsMenuSkin options_menu_skin;  // 507C60
 
-GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTIONS) {
+GUIWindow_GameOptions::GUIWindow_GameOptions() {
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
     options_menu_skin.uTextureID_TurnSpeed[1] = assets->getIcon("con_32x");
@@ -795,7 +795,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
     if (current_screen_type == SCREEN_CHEST) {
         if (pParty->activeCharacterIndex() == uPlayerID) {
-            setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
+            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
             current_screen_type = SCREEN_CHEST_INVENTORY;
             return;
         }
@@ -814,7 +814,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
         if (pParty->activeCharacterIndex() == uPlayerID) {
-            setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
+            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
             current_screen_type = SCREEN_CHEST_INVENTORY;
             pParty->setActiveCharacterIndex(uPlayerID);
             return;
@@ -834,7 +834,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
     if (window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_STANDARD ||
         window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL) {
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_SHOP_INVENTORY, WINDOW_CHARACTER_INVENTORY);
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_SHOP_INVENTORY, CHARACTER_PAGE_INVENTORY);
         return;
     }
 }

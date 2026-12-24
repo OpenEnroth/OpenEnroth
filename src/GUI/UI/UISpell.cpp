@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <iterator>
+#include <vector>
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
@@ -74,8 +75,7 @@ static void pickHireling(int slot) {
     closeTargetedSpellWindow();
 }
 
-TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo) :
-    GameScreenOverlay(windowType), _spellInfo(spellInfo) {
+TargetedSpellUI::TargetedSpellUI(CastSpellInfo *spellInfo) : _spellInfo(spellInfo) {
     assert(spellInfo);
 
     gameTimer->setPaused(true);
@@ -84,16 +84,16 @@ TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo
 }
 
 void TargetedSpellUI::escape() {
-    GUIWindow *below = *std::next(std::ranges::find(lWindowList, this));
-    if (below != pPrimaryWindow.get()) {
-        below->escape();
-        return;
+    std::vector<GameScreenOverlay *> overlays = gameScreen()->overlays();
+    auto below = std::next(std::ranges::find(overlays, this));
+    if (below != overlays.end()) {
+        (*below)->escape();
+    } else {
+        closeTargetedSpellWindow();
     }
-
-    closeTargetedSpellWindow();
 }
 
-GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
+GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : TargetedSpellUI(spellInfo) {
     gameScreen()->bandSlot()->setModal(band(), true);
     _view.setId("CastSpell_View");
     world()->addChild(&_view, 0, 0);

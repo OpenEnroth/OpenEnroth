@@ -13,11 +13,11 @@ ScreenHotkeys::ScreenHotkeys(Widget *page) {
     };
 
     for (const Hotkey &hotkey : {
-        Hotkey{INPUT_ACTION_OPEN_QUESTS, [] { gameScreen()->toggleBook(WINDOW_QUEST_BOOK); }},
-        Hotkey{INPUT_ACTION_OPEN_AUTONOTES, [] { gameScreen()->toggleBook(WINDOW_AUTONOTES_BOOK); }},
-        Hotkey{INPUT_ACTION_OPEN_MAP, [] { gameScreen()->toggleBook(WINDOW_MAPS_BOOK); }},
-        Hotkey{INPUT_ACTION_OPEN_CALENDAR, [] { gameScreen()->toggleBook(WINDOW_CALENDAR_BOOK); }},
-        Hotkey{INPUT_ACTION_OPEN_HISTORY, [] { gameScreen()->toggleBook(WINDOW_JOURNAL_BOOK); }},
+        Hotkey{INPUT_ACTION_OPEN_QUESTS, [] { gameScreen()->toggleBook(BOOK_QUESTS); }},
+        Hotkey{INPUT_ACTION_OPEN_AUTONOTES, [] { gameScreen()->toggleBook(BOOK_AUTONOTES); }},
+        Hotkey{INPUT_ACTION_OPEN_MAP, [] { gameScreen()->toggleBook(BOOK_MAPS); }},
+        Hotkey{INPUT_ACTION_OPEN_CALENDAR, [] { gameScreen()->toggleBook(BOOK_CALENDAR); }},
+        Hotkey{INPUT_ACTION_OPEN_HISTORY, [] { gameScreen()->toggleBook(BOOK_JOURNAL); }},
         Hotkey{INPUT_ACTION_OPEN_SPELLBOOK, [] { gameScreen()->toggleSpellbook(); }},
         Hotkey{INPUT_ACTION_OPEN_QUICK_REFERENCE, [] { gameScreen()->toggleQuickReference(); }},
     }) {

@@ -31,7 +31,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
      * @param screen                    `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
      * @param page                      Page to open on, or none for the page the last character screen was left on.
      */
-    explicit GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page = {});
+    explicit GUIWindow_CharacterRecord(ScreenType screen, std::optional<CharacterPage> page = {});
     virtual ~GUIWindow_CharacterRecord() override;
 
     virtual void updateWidgets() override;
@@ -46,16 +46,16 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     /**
      * Opens a page with its tab shown pressed and a click, as the tab does.
      *
-     * @param page                      `WINDOW_CHARACTER_STATS`, `WINDOW_CHARACTER_SKILLS`,
-     *                                  `WINDOW_CHARACTER_INVENTORY` or `WINDOW_CHARACTER_AWARDS`.
+     * @param page                      `CHARACTER_PAGE_STATS`, `CHARACTER_PAGE_SKILLS`,
+     *                                  `CHARACTER_PAGE_INVENTORY` or `CHARACTER_PAGE_AWARDS`.
      */
-    void showPage(WindowType page);
+    void showPage(CharacterPage page);
 
     /**
-     * @return                          The open page, `WINDOW_CHARACTER_STATS`, `WINDOW_CHARACTER_SKILLS`,
-     *                                  `WINDOW_CHARACTER_INVENTORY` or `WINDOW_CHARACTER_AWARDS`.
+     * @return                          The open page, `CHARACTER_PAGE_STATS`, `CHARACTER_PAGE_SKILLS`,
+     *                                  `CHARACTER_PAGE_INVENTORY` or `CHARACTER_PAGE_AWARDS`.
      */
-    [[nodiscard]] WindowType page() const {
+    [[nodiscard]] CharacterPage page() const {
         return _page;
     }
 
@@ -100,8 +100,8 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void setUpSkillsPage();
     void setUpAwardsPage();
 
-    void setPage(WindowType page);
-    [[nodiscard]] Button *pageTab(WindowType page);
+    void setPage(CharacterPage page);
+    [[nodiscard]] Button *pageTab(CharacterPage page);
 
     void updateStatsPage(Character &character);
 
@@ -134,7 +134,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
  private:
     ScreenType _screen = SCREEN_CHARACTERS; // `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
-    WindowType _page = WINDOW_CHARACTER_STATS;
+    CharacterPage _page = CHARACTER_PAGE_STATS;
     int _awardsCharacterId = -1;
     int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.
     std::vector<AwardId> _achievedAwardsList;
@@ -185,16 +185,16 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 };
 
 /**
- * @return                              The character screen. Should only be called when it's open.
+ * @return                              The character screen, or null while it's closed.
  */
-GUIWindow_CharacterRecord *characterRecord();
+[[nodiscard]] GUIWindow_CharacterRecord *characterRecord();
 
 /**
  * Makes the next character screen open on a page, as if the last one was left on it.
  *
  * @param page                          Page to open on.
  */
-void setCharacterScreenPage(WindowType page);
+void setCharacterScreenPage(CharacterPage page);
 
 /**
  * Opens the active character's inventory. Does nothing without an active character.

@@ -134,7 +134,7 @@ bool SpellbookPage::keyPressEvent(const PlatformKeyEvent *event) {
     return true;
 }
 
-GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK) {
+GUIWindow_Spellbook::GUIWindow_Spellbook() {
     current_screen_type = SCREEN_SPELL_BOOK;
     gameTimer->setPaused(true);
     initializeTextures();

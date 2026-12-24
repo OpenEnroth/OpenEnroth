@@ -30,11 +30,18 @@ inline constexpr Recti BOOK_PARCHMENT(12, 0, 388, 345);
 class GUIWindow_Book : public GameScreenOverlay {
  public:
     /**
-     * @param type                      Type of the window.
+     * @param type                      Which book it is.
      * @param background                The pages.
      */
-    GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background);
+    GUIWindow_Book(BookType type, std::shared_ptr<GraphicsImage> background);
     virtual ~GUIWindow_Book() override;
+
+    /**
+     * @return                          Which book it is.
+     */
+    [[nodiscard]] BookType type() const {
+        return _type;
+    }
 
     virtual void close() override;
 
@@ -142,6 +149,7 @@ class GUIWindow_Book : public GameScreenOverlay {
     void initializeFonts();
 
  private:
+    BookType _type = BOOK_NONE;
     Button _exit;
     std::array<Button, 8> _buttons;
     int _buttonCount = 0;
@@ -150,3 +158,8 @@ class GUIWindow_Book : public GameScreenOverlay {
     std::vector<std::unique_ptr<Picture>> _dividers;
     ScreenHotkeys _screenHotkeys{columnPage()};
 };
+
+/**
+ * @return                              The open book, or `BOOK_NONE`.
+ */
+[[nodiscard]] BookType currentBook();

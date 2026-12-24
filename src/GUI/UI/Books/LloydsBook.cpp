@@ -41,7 +41,7 @@ IndexedArray<int, MASTERY_NONE, MASTERY_LAST> masteryToMaxBeacons = {
 };
 
 GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFlags) :
-    GUIWindow_Book(WINDOW_LLOYDS_BEACON, assets->getIcon("sbmap")), _casterPid(casterPid), _castFlags(castFlags) {
+    GUIWindow_Book(BOOK_LLOYDS_BEACON, assets->getIcon("sbmap")), _casterPid(casterPid), _castFlags(castFlags) {
     _recallingBeacon = false;
 
     if (!ui_book_lloyds_border)

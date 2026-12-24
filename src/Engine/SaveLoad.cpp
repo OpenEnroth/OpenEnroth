@@ -56,7 +56,7 @@ void loadGame(std::string_view fileName) {
 
     // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
     CastSpellInfoHelpers::cancelSpellCastInProgress();
-    setCharacterScreenPage(WINDOW_CHARACTER_STATS);
+    setCharacterScreenPage(CHARACTER_PAGE_STATS);
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
         pParty->bTurnBasedModeOn = false;

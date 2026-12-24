@@ -37,6 +37,7 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UISaveLoad.h"
@@ -68,7 +69,7 @@ static void hireGolem(NpcProfession profession) {
 
 static int lloydsBookSlotCount() {
     // Zero when the Lloyd's Beacon book isn't open.
-    if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
+    if (currentBook() != BOOK_LLOYDS_BEACON)
         return 0;
     auto shown = [](int slot) {
         const Button *button = pGUIWindow_CurrentMenu->page()->findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
@@ -1643,7 +1644,7 @@ GAME_TEST(Issues, Issue2939b) {
 GAME_TEST(Issues, Issue2941) {
     // Pressing the Quest Book key right after reading a Lloyd's Beacon scroll crashed the game. Opening the Lloyd's
     // Beacon book closed the Quest Book, and that freed the tab images both books use.
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     auto soundsTape = tapes.sounds();
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
@@ -1655,7 +1656,7 @@ GAME_TEST(Issues, Issue2941) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 
-    EXPECT_EQ(windowTape, tape(WINDOW_LLOYDS_BEACON, WINDOW_NULL));
+    EXPECT_EQ(bookTape, tape(BOOK_LLOYDS_BEACON, BOOK_NONE));
     EXPECT_EQ(soundsTape.flatten().count(SOUND_openbook), 2); // The Quest Book, and then Lloyd's book in its place.
     EXPECT_CONTAINS(texturesTape.flatten(), "tab-an-6a"); // The Lloyd's Beacon book draws its tabs.
 }
@@ -1677,7 +1678,7 @@ GAME_TEST(Issues, Issue2945) {
 GAME_TEST(Issues, Issue2950) {
     // Pressing the spellbook key right after reading a Lloyd's Beacon scroll opened the Lloyd's Beacon book with no
     // buttons, so the scroll was wasted.
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     auto beaconTape = charTapes.hasBeacon(3, 0);
     game.startNewGame();
     test.startTaping();
@@ -1688,7 +1689,7 @@ GAME_TEST(Issues, Issue2950) {
     game.pressGuiButton("LloydsBook_Slot0"); // Throws if the book came up with no buttons.
     game.tick();
 
-    EXPECT_EQ(windowTape, tape(WINDOW_LLOYDS_BEACON, WINDOW_NULL));
+    EXPECT_EQ(bookTape, tape(BOOK_LLOYDS_BEACON, BOOK_NONE));
     EXPECT_EQ(beaconTape, tape(false, true));
 }
 

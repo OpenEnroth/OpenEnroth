@@ -33,7 +33,7 @@ using enum TransitionIconFrame;
  */
 class GUIWindow_Transition : public GameScreenOverlay {
  public:
-    GUIWindow_Transition(WindowType windowType, ScreenType screenType);
+    explicit GUIWindow_Transition(ScreenType screenType);
     virtual ~GUIWindow_Transition() override;
 
     virtual void close() override;

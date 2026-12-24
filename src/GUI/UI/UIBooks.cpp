@@ -22,10 +22,10 @@ static void closeBook() {
     onEscape();
 }
 
-GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background) : GameScreenOverlay(type) {
+GUIWindow_Book::GUIWindow_Book(BookType type, std::shared_ptr<GraphicsImage> background) : _type(type) {
     initializeFonts();
     view()->setBackground(std::move(background));
-    if (type != WINDOW_TOWN_PORTAL)
+    if (type != BOOK_TOWN_PORTAL)
         viewPanel()->setFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
 
     _exit.setId("Book_Exit");
@@ -39,6 +39,11 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
 }
 
 GUIWindow_Book::~GUIWindow_Book() = default;
+
+BookType currentBook() {
+    auto *book = dynamic_cast<const GUIWindow_Book *>(pGUIWindow_CurrentMenu.get());
+    return book ? book->type() : BOOK_NONE;
+}
 
 void GUIWindow_Book::close() {
     GameScreenOverlay::close();

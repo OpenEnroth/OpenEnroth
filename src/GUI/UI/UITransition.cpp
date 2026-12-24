@@ -59,7 +59,7 @@ int getSpecialTransferMessageIndex(std::string_view locationName) {
     return 0;
 }
 
-GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType screenType) : GameScreenOverlay(windowType) {
+GUIWindow_Transition::GUIWindow_Transition(ScreenType screenType) {
     gameTimer->setPaused(true);
 
     prev_screen_type = current_screen_type;
@@ -128,7 +128,7 @@ static void stayAfterTravelQuestion() {
     onEscape();
 }
 
-GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREEN_CHANGE_LOCATION) {
+GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(SCREEN_CHANGE_LOCATION) {
     std::string hint;
 
     if (engine->_currentLoadedMapId != MAP_INVALID) {
@@ -220,7 +220,7 @@ static void stayAfterEntryQuestion() {
 //----- (00444839) --------------------------------------------------------
 GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
                                                      EvtContinuation continuation)
-    : GUIWindow_Transition(WINDOW_INDOOR_ENTRY_EXIT, SCREEN_INPUT_BLV), _destination(destination), _continuation(continuation) {
+    : GUIWindow_Transition(SCREEN_INPUT_BLV), _destination(destination), _continuation(continuation) {
     std::string hint;
 
     _transitionStringId = std::to_underlying(transitionHouse); // TODO(Nik-RE-dev): is this correct?

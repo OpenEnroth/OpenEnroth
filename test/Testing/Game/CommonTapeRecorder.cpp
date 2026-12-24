@@ -15,6 +15,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Indoor.h"
 
+#include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"
@@ -118,12 +119,12 @@ TestTape<ScreenType> CommonTapeRecorder::screen() {
     return custom([] { return current_screen_type; });
 }
 
-TestTape<WindowType> CommonTapeRecorder::characterScreenPage() {
-    return custom([] {
-        if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_CHARACTER_RECORD)
-            return WINDOW_NULL;
-        return characterRecord()->page();
-    });
+TestTape<BookType> CommonTapeRecorder::book() {
+    return custom([] { return currentBook(); });
+}
+
+TestTape<CharacterPage> CommonTapeRecorder::characterScreenPage() {
+    return custom([] { return characterRecord() ? characterRecord()->page() : CHARACTER_PAGE_NONE; });
 }
 
 TestTape<std::string> CommonTapeRecorder::statusBar() {

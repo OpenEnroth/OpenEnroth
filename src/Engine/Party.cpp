@@ -534,7 +534,7 @@ void Party::Reset() {
     for (SpellBuff &buff : this->pPartyBuffs)
         buff.Reset();
 
-    setCharacterScreenPage(WINDOW_CHARACTER_STATS);
+    setCharacterScreenPage(CHARACTER_PAGE_STATS);
     uFlags = 0;
     _autonoteBits.reset();
 

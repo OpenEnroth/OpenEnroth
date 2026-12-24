@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Library/Serialization/SerializationFwd.h"
-
 // TODO(captainurist): check against this:
 //  https://github.com/GrayFace/MMExtension/blob/4d6600f164315f38157591d7f0307a86594c22ef/Scripts/Core/ConstAndBits.lua#L875
 enum class ScreenType {
@@ -45,60 +43,20 @@ enum class ScreenType {
 };
 using enum ScreenType;
 
-enum class WindowType {
-    WINDOW_NULL = 0,
-    WINDOW_MAIN_MENU = 1,
-    WINDOW_GAME_MENU = 3,
-    WINDOW_CHARACTER_RECORD = 4,
-    WINDOW_OPTIONS = 6,
-    WINDOW_BOOK = 9,
-    WINDOW_DIALOGUE = 10,
-    WINDOW_QUICK_REFERENCE = 12,
-    WINDOW_REST = 16,
-    WINDOW_TRAVEL = 17,
-    WINDOW_SPELL_BOOK = 18,
-    WINDOW_GREETING_NPC = 19,
-    WINDOW_CHEST = 20,
-    WINDOW_SAVE = 23,
-    WINDOW_LOAD = 24,
-    WINDOW_HOUSE_INTERIOR = 25,
-    WINDOW_INDOOR_ENTRY_EXIT = 26,
-    WINDOW_CAST_SPELL = 27,
-    WINDOW_CAST_SPELL_IN_INVENTORY = 31,
-    WINDOW_GAME_OVER = 70,
-    WINDOW_PRESSED_BUTTON = 90,
-    WINDOW_CHARACTERS_PRESSED_BUTTON = 91,
-    WINDOW_PRESSED_BUTTON_TRANSPARENT = 92,
-    WINDOW_SAVE_LOAD_BUTTON = 94,
-    WINDOW_LOAD_GAME_CANCEL_BUTTON = 95,
-    WINDOW_GENERIC_CANCEL = 96,
-    WINDOW_EXIT_CHARACTER_WINDOW = 97,
-    WINDOW_BOOKS_BUTTON_OVERLAY = 99,
-    WINDOW_CHARACTER_STATS = 100,
-    WINDOW_CHARACTER_SKILLS = 101,
-    WINDOW_CHARACTER_AWARDS = 102,
-    WINDOW_CHARACTER_INVENTORY = 103,
-    WINDOW_GAME_OPTIONS = 104,
-    WINDOW_KEY_MAPPING_OPTIONS = 105,
-    WINDOW_VIDEO_OPTIONS = 106,
-    WINDOW_LLOYDS_BEACON = 177,
-    WINDOW_TOWN_PORTAL = 195,
-    WINDOW_QUEST_BOOK = 200,
-    WINDOW_AUTONOTES_BOOK = 201,
-    WINDOW_MAPS_BOOK = 202,
-    WINDOW_CALENDAR_BOOK = 203,
-    WINDOW_JOURNAL_BOOK = 224,
-    WINDOW_WINNER_CERTIFICATE,  // Vanilla MM7 uses 1.
-    WINDOW_PARTY_CREATION,      // Vanilla MM7 uses 1.
-    WINDOW_GAME_UI,             // Vanilla MM7 uses 1.
-    WINDOW_CREDITS,             // Vanilla MM7 uses 1.
-    WINDOW_ARCOMAGE,            // Vanilla MM7 has no window for Arcomage.
-    WINDOW_MOVIE,               // Vanilla MM7 has no window for movies.
-    WINDOW_COPYRIGHT,           // Vanilla MM7 has no window for the picture it starts with.
+/**
+ * The books over the 3D view, see `GUIWindow_Book`.
+ */
+enum class BookType {
+    BOOK_NONE,
+    BOOK_QUESTS,
+    BOOK_AUTONOTES,
+    BOOK_MAPS,
+    BOOK_CALENDAR,
+    BOOK_JOURNAL,
+    BOOK_TOWN_PORTAL,
+    BOOK_LLOYDS_BEACON,
 };
-using enum WindowType;
-
-MM_DECLARE_SERIALIZATION_FUNCTIONS(WindowType)
+using enum BookType;
 
 enum class ShopScreen {
     SHOP_SCREEN_INVALID = 0,
@@ -109,3 +67,15 @@ enum class ShopScreen {
     SHOP_SCREEN_SELL_FOR_CHEAP = 6, // Sell for half the price, was used in MM6 general store, not used in MM7.
 };
 using enum ShopScreen;
+
+/**
+ * Pages of the character screen, see `GUIWindow_CharacterRecord`.
+ */
+enum class CharacterPage {
+    CHARACTER_PAGE_NONE,
+    CHARACTER_PAGE_STATS,
+    CHARACTER_PAGE_SKILLS,
+    CHARACTER_PAGE_INVENTORY,
+    CHARACTER_PAGE_AWARDS,
+};
+using enum CharacterPage;

@@ -1838,8 +1838,8 @@ GAME_TEST(Prs, Pr3087be) {
         game.tick();
     }
 
-    EXPECT_EQ(pageTape, tape(WINDOW_CHARACTER_INVENTORY, WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_SKILLS, WINDOW_CHARACTER_AWARDS,
-                             WINDOW_CHARACTER_INVENTORY));
+    EXPECT_EQ(pageTape, tape(CHARACTER_PAGE_INVENTORY, CHARACTER_PAGE_STATS, CHARACTER_PAGE_SKILLS, CHARACTER_PAGE_AWARDS,
+                             CHARACTER_PAGE_INVENTORY));
     EXPECT_EQ(statsTape, tape(0, 1, 0));
     EXPECT_EQ(skillsTape, tape(0, 1, 0));
     EXPECT_EQ(awardsTape, tape(0, 1, 0));
@@ -1962,7 +1962,7 @@ GAME_TEST(Prs, Pr3087bj) {
 GAME_TEST(Prs, Pr3087bk) {
     // The keys of the game screen's buttons should do nothing while the game menu is open.
     auto screenTape = tapes.screen();
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     auto activeCharacterTape = tapes.activeCharacterIndex();
     game.startNewGame();
     test.startTaping();
@@ -1974,14 +1974,14 @@ GAME_TEST(Prs, Pr3087bk) {
     }
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU));
-    EXPECT_EQ(windowTape, tape(WINDOW_GAME_MENU));
+    EXPECT_EQ(bookTape, tape(BOOK_NONE));
     EXPECT_EQ(activeCharacterTape, tape(0));
 }
 
 GAME_TEST(Prs, Pr3087bl) {
     // The keys of the game screen's buttons should do nothing in the main menu.
     auto screenTape = tapes.screen();
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     game.startNewGame();
     game.goToMainMenu();
     test.startTaping();
@@ -1989,13 +1989,12 @@ GAME_TEST(Prs, Pr3087bl) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU));
-    EXPECT_EQ(windowTape, tape(WINDOW_NULL));
+    EXPECT_EQ(bookTape, tape(BOOK_NONE));
 }
 
 GAME_TEST(Prs, Pr3087bm) {
     // The game options button of the game screen should open the game menu, with a click.
     auto screenTape = tapes.screen();
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
     test.startTaping();
@@ -2003,7 +2002,6 @@ GAME_TEST(Prs, Pr3087bm) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU));
-    EXPECT_EQ(windowTape, tape(WINDOW_GAME_MENU));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02));
 }
 
@@ -3272,7 +3270,7 @@ GAME_TEST(Prs, Pr3087dn) {
 GAME_TEST(Prs, Pr3087do) {
     // The bookshelf's keys should work while a book is open: a tome's key should switch to its book from another
     // one, and close its own book.
-    auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
@@ -3281,7 +3279,7 @@ GAME_TEST(Prs, Pr3087do) {
         game.tick();
     }
 
-    EXPECT_EQ(bookTape, tape(WINDOW_QUEST_BOOK, WINDOW_MAPS_BOOK, WINDOW_NULL));
+    EXPECT_EQ(bookTape, tape(BOOK_QUESTS, BOOK_MAPS, BOOK_NONE));
     EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
 }
 
@@ -3358,7 +3356,7 @@ GAME_TEST(Prs, Pr3087dt) {
     for (bool clash : {false, true}) {
         SCOPED_TRACE(fmt::format("clash={}", clash));
         test.prepareForNextTest();
-        auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+        auto bookTape = tapes.book();
         auto screenTape = tapes.screen();
         game.startNewGame();
         if (clash)
@@ -3367,7 +3365,7 @@ GAME_TEST(Prs, Pr3087dt) {
         game.pressAndReleaseKey(PlatformKey::KEY_M);
         game.tick();
 
-        EXPECT_EQ(bookTape, tape(clash ? WINDOW_QUEST_BOOK : WINDOW_MAPS_BOOK));
+        EXPECT_EQ(bookTape, tape(clash ? BOOK_QUESTS : BOOK_MAPS));
         EXPECT_EQ(screenTape, tape(SCREEN_BOOKS));
     }
 }
@@ -3633,7 +3631,7 @@ GAME_TEST(Prs, Pr3087ef) {
 GAME_TEST(Prs, Pr3087eg) {
     // With the map book open, a click on the quest tome should change nothing, as the game screen under a book takes no
     // mouse.
-    auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     auto pressedTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_QuestBook")->isShowingPressed(); });
     game.startNewGame();
     test.startTaping();
@@ -3643,7 +3641,7 @@ GAME_TEST(Prs, Pr3087eg) {
     game.pressAndReleaseButton(BUTTON_LEFT, tome);
     game.tick();
 
-    EXPECT_EQ(bookTape, tape(WINDOW_MAPS_BOOK));
+    EXPECT_EQ(bookTape, tape(BOOK_MAPS));
     EXPECT_EQ(pressedTape, tape(false));
 }
 
@@ -3921,7 +3919,7 @@ GAME_TEST(Prs, Pr3087et) {
 GAME_TEST(Prs, Pr3087eu) {
     // A click on a tome while the Esc menu is open shouldn't open the book under the menu.
     auto screenTape = tapes.screen();
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
     game.startNewGame();
     Pointi tome = game.guiWidgetRect("Game_QuestBook").center();
     test.startTaping();
@@ -3933,7 +3931,7 @@ GAME_TEST(Prs, Pr3087eu) {
     game.tick(2); // The menu ends after the frame of the input is presented.
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
-    EXPECT_EQ(windowTape, tape(WINDOW_GAME_MENU, WINDOW_NULL));
+    EXPECT_EQ(bookTape, tape(BOOK_NONE));
 }
 
 GAME_TEST(Prs, Pr3087ev) {
@@ -4477,7 +4475,7 @@ GAME_TEST(Prs, Pr3087fs) {
         game.tick();
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
-        EXPECT_EQ(pageTape, tape(WINDOW_NULL, WINDOW_CHARACTER_INVENTORY, WINDOW_NULL));
+        EXPECT_EQ(pageTape, tape(CHARACTER_PAGE_NONE, CHARACTER_PAGE_INVENTORY, CHARACTER_PAGE_NONE));
     }
 }
 
@@ -4541,7 +4539,7 @@ GAME_TEST(Prs, Pr3087fv) {
     game.tick(7);
     game.releaseKey(PlatformKey::KEY_A);
 
-    EXPECT_EQ(pageTape, tape(WINDOW_NULL, WINDOW_CHARACTER_INVENTORY));
+    EXPECT_EQ(pageTape, tape(CHARACTER_PAGE_NONE, CHARACTER_PAGE_INVENTORY));
 }
 
 GAME_TEST(Prs, Pr3087fw) {
@@ -5584,7 +5582,7 @@ GAME_TEST(Prs, Pr3087hj) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu && current_screen_type == SCREEN_BOOKS ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+        auto bookTape = tapes.book();
         game.startNewGame();
         if (screen == SCREEN_CHEST) {
             pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
@@ -5609,10 +5607,10 @@ GAME_TEST(Prs, Pr3087hj) {
 
         if (screen == SCREEN_REST) {
             EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_REST));
-            EXPECT_EQ(bookTape, tape(WINDOW_NULL));
+            EXPECT_EQ(bookTape, tape(BOOK_NONE));
         } else {
             EXPECT_EQ(screenTape, tape(SCREEN_GAME, screen, SCREEN_BOOKS));
-            EXPECT_EQ(bookTape, tape(WINDOW_NULL, WINDOW_MAPS_BOOK));
+            EXPECT_EQ(bookTape, tape(BOOK_NONE, BOOK_MAPS));
         }
     }
 }

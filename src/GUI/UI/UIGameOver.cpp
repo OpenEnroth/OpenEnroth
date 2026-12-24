@@ -49,8 +49,7 @@ static void returnToHarmondale() {
         character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 }
 
-GUIWindow_GameOver::GUIWindow_GameOver() :
-    GUIWindow(WINDOW_GAME_OVER) {
+GUIWindow_GameOver::GUIWindow_GameOver() {
     showAsRootPage();
     takeEscape();
     gameTimer->setPaused(true);

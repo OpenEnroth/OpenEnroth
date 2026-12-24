@@ -167,7 +167,7 @@ static void endDialogue() {
     current_screen_type = SCREEN_GAME;
 }
 
-GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverlay(WINDOW_DIALOGUE) {
+GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_NPC_DIALOGUE;
 

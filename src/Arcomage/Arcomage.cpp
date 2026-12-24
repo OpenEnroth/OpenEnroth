@@ -1543,8 +1543,7 @@ void ArcomageGame::drawBoard(const ArtScale &art) {
     }
 }
 
-GUIWindow_Arcomage::GUIWindow_Arcomage() :
-    GUIWindow(WINDOW_ARCOMAGE) {
+GUIWindow_Arcomage::GUIWindow_Arcomage() {
     showAsRootPage(GUI_WHOLE_SCALES);
     page()->addChild(&_board, 0, 0);
     _board.setFocus();

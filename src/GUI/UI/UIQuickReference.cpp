@@ -24,7 +24,7 @@ static void closeQuickReference() {
     onEscape();
 }
 
-GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_QUICK_REFERENCE) {
+GUIWindow_QuickReference::GUIWindow_QuickReference() {
     // 004304E7 Game_EventLoop --- part
     gameTimer->setPaused(true);
     current_screen_type = SCREEN_QUICK_REFERENCE;

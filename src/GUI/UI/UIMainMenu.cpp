@@ -122,8 +122,7 @@ static Recti opaqueBounds(RgbaImageView image) {
     return x0 < x1 ? Recti(x0, y0, x1 - x0, y1 - y0) : Recti();
 }
 
-GUIWindow_MainMenu::GUIWindow_MainMenu() :
-    GUIWindow(WINDOW_MAIN_MENU) {
+GUIWindow_MainMenu::GUIWindow_MainMenu() {
     showAsRootPage();
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");

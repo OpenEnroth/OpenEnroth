@@ -179,17 +179,17 @@ static void startHirelingDialogue(int slot) {
     }
 }
 
-static std::unique_ptr<GUIWindow> makeBook(WindowType book) {
+static std::unique_ptr<GUIWindow> makeBook(BookType book) {
     switch (book) {
-      case WINDOW_QUEST_BOOK:
+      case BOOK_QUESTS:
         return std::make_unique<GUIWindow_QuestBook>();
-      case WINDOW_AUTONOTES_BOOK:
+      case BOOK_AUTONOTES:
         return std::make_unique<GUIWindow_AutonotesBook>();
-      case WINDOW_MAPS_BOOK:
+      case BOOK_MAPS:
         return std::make_unique<GUIWindow_MapBook>();
-      case WINDOW_CALENDAR_BOOK:
+      case BOOK_CALENDAR:
         return std::make_unique<GUIWindow_CalendarBook>();
-      case WINDOW_JOURNAL_BOOK:
+      case BOOK_JOURNAL:
         return std::make_unique<GUIWindow_JournalBook>();
       default:
         assert(false);
@@ -203,7 +203,6 @@ static void cycleActiveCharacter() {
 }
 
 GameScreen::GameScreen() :
-    GUIWindow(WINDOW_GAME_UI),
     _dateTime({139, 117}, dateTimeText),
     _foodHint({78, 18}, foodText),
     _goldHint({78, 18}, fundsText) {
@@ -266,16 +265,16 @@ GameScreen::GameScreen() :
         Pointi position;
         Pointi imageOffset; // Of the tome pulled out.
         const bool *flashes;
-        WindowType book;
+        BookType book;
         InputAction action;
         LstrId hint;
     };
     std::array<TomeSpec, 5> tomes = {{
-        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, WINDOW_QUEST_BOOK, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
-        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, WINDOW_AUTONOTES_BOOK, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
-        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, nullptr, WINDOW_MAPS_BOOK, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
-        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {0, 1}, nullptr, WINDOW_CALENDAR_BOOK, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
-        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, WINDOW_JOURNAL_BOOK, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
+        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, BOOK_QUESTS, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
+        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, BOOK_AUTONOTES, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
+        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, nullptr, BOOK_MAPS, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
+        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {0, 1}, nullptr, BOOK_CALENDAR, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
+        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, BOOK_JOURNAL, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
         Tome &tome = _tomes[i];
@@ -404,7 +403,7 @@ void GameScreen::updateWidgets() {
     bool flashing = _bookFlashOn && current_screen_type != SCREEN_REST;
     for (Tome &tome : _tomes) {
         tome.button.setChecked(flashing && tome.flashes && *tome.flashes);
-        tome.pulledOut.setVisible(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == tome.book);
+        tome.pulledOut.setVisible(currentBook() == tome.book);
     }
 
     bool showsMap = !pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION;
@@ -506,9 +505,9 @@ void GameScreen::prepareLayout(Sizei size) {
 
 std::vector<GameScreenOverlay *> GameScreen::overlays() const {
     std::vector<GameScreenOverlay *> result;
-    for (GUIWindow *window : lWindowList)
-        if (auto *overlay = dynamic_cast<GameScreenOverlay *>(window); overlay && overlay->page()->isVisible())
-            result.push_back(overlay);
+    for (Widget *page : _viewSlot.children() | std::views::reverse)
+        if (GUIWindow *window = GUIWindow::forPage(page))
+            result.push_back(static_cast<GameScreenOverlay *>(window)); // No other window goes into the slot.
     return result;
 }
 
@@ -562,8 +561,8 @@ void GameScreen::zoomOut() {
     setMinimapZoom(viewparams->uMinimapZoom / 2);
 }
 
-void GameScreen::toggleBook(WindowType book) {
-    if (makeWayForScreen(current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == book))
+void GameScreen::toggleBook(BookType book) {
+    if (makeWayForScreen(currentBook() == book))
         pGUIWindow_CurrentMenu = makeBook(book);
 }
 
@@ -644,7 +643,7 @@ void GameScreen::openGameMenu() {
     escape();
 }
 
-GameScreenOverlay::GameScreenOverlay(WindowType type) : GUIWindow(type) {
+GameScreenOverlay::GameScreenOverlay() {
     page()->grid()->setRow(0, {.stretch = 1});
     page()->grid()->setColumn(0, {.stretch = 1});
     page()->addChild(&_viewPanel, 0, 0);

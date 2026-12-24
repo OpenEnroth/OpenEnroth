@@ -30,7 +30,7 @@ PlatformKey Io::KeyboardActionMapping::gamepadKeyFor(InputAction action) const {
     return entry ? entry->value() : PlatformKey::KEY_NONE;
 }
 
-// TODO(captainurist): maybe we need to split InputActions to sets by WindowType so guarantee of only one InputAction per key is restored.
+// TODO(captainurist): maybe we need to split InputActions to sets by screen so guarantee of only one InputAction per key is restored.
 bool Io::KeyboardActionMapping::isBound(InputAction action, PlatformKey key) const {
     if (action == INPUT_ACTION_INVALID || key == PlatformKey::KEY_NONE)
         return false;

@@ -19,10 +19,9 @@ struct CastSpellInfo;
 class TargetedSpellUI : public GameScreenOverlay {
  public:
     /**
-     * @param windowType                Type of the window.
      * @param spellInfo                 The spell that waits for its target.
      */
-    TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo);
+    explicit TargetedSpellUI(CastSpellInfo *spellInfo);
 
     /**
      * Cancels the spell and closes the window. Over a screen on the game screen, like the character screen, it does the

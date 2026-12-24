@@ -50,7 +50,7 @@ bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
 }
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
-    : GameScreenOverlay(WINDOW_GREETING_NPC), _continuation(continuation) {
+    : _continuation(continuation) {
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 

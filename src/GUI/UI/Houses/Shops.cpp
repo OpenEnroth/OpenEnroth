@@ -315,7 +315,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
     switch (currentDialogue()) {
         case DIALOGUE_SHOP_DISPLAY_EQUIPMENT: {
-            setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The equipment view counts as the character screen's inventory page.
+            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The equipment view counts as the character screen's inventory page.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
             break;
         }

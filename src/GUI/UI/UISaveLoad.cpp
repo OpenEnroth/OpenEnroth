@@ -120,16 +120,16 @@ static std::string displayName(const SavegameSlot &slot) {
 }
 
 /**
- * @param type                          `WINDOW_SAVE` or `WINDOW_LOAD`.
+ * @param type                          Which of the two menus.
  * @return                              Prefix of the ids of the menu's widgets.
  */
-static std::string_view idPrefix(WindowType type) {
-    return type == WINDOW_SAVE ? "SaveMenu" : "LoadMenu";
+static std::string_view idPrefix(SaveLoadMenuType type) {
+    return type == SAVE_MENU ? "SaveMenu" : "LoadMenu";
 }
 
-GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
-    GameMenuPage(type, inGame ? GAME_MENU_OVER_GAME : GAME_MENU_ALONE), _slotList(idPrefix(type)) {
-    bool save = type == WINDOW_SAVE;
+GUIWindow_SaveLoad::GUIWindow_SaveLoad(SaveLoadMenuType type, bool inGame) :
+    GameMenuPage(inGame ? GAME_MENU_OVER_GAME : GAME_MENU_ALONE), _slotList(idPrefix(type)) {
+    bool save = type == SAVE_MENU;
 
     if (inGame) {
         _dialog.setBackground(assets->getIcon("loadsave"));
@@ -225,7 +225,7 @@ void GUIWindow_SaveLoad::showReading() {
     _reading.setText("");
 }
 
-GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
+GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(SAVE_MENU, true) {
     // The currently loaded save is selected, so that just clicking the save button saves over it. There might be none,
     // e.g. when playing a new game - then it's the new save slot, which is shown first.
     setSlots(saveMenuSlots());
@@ -285,7 +285,7 @@ bool GUIWindow_Save::acceptName() {
     return true;
 }
 
-GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {
+GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(LOAD_MENU, ingame) {
     current_screen_type = SCREEN_LOADGAME;
 
     showReading();

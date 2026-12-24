@@ -3,7 +3,6 @@
 #include <array>
 #include <cstdint>
 #include <functional>
-#include <list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -64,8 +63,7 @@ inline constexpr std::array<float, 7> GUI_SCALES = {1.0f, 1.25f, 1.5f, 1.75f, 2.
 inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f};
 
 /**
- * Screen of the game. It isn't a widget, it owns widgets and the screen's logic. The windows are in `lWindowList`,
- * topmost first.
+ * Screen of the game. It isn't a widget, it owns widgets and the screen's logic.
  *
  * Resetting the `WindowPtr` that owns a window closes it, see `close()`. That is safe in the window's own handlers.
  *
@@ -73,11 +71,14 @@ inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f
  */
 class GUIWindow : public SignalEndpoint {
  public:
-    /**
-     * @param windowType                Type of the window.
-     */
-    explicit GUIWindow(WindowType windowType);
+    GUIWindow();
     virtual ~GUIWindow() override;
+
+    /**
+     * @param widget                    Any widget.
+     * @return                          The window that the widget is the `page()` of, or null when it isn't one.
+     */
+    [[nodiscard]] static GUIWindow *forPage(Widget *widget);
 
     /**
      * @return                          Page that stands for the window: it takes input and is drawn with it. The
@@ -142,8 +143,6 @@ class GUIWindow : public SignalEndpoint {
     static void InitializeGUI();
     static void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
-    WindowType eWindowType = WINDOW_NULL;
-
  protected:
     /**
      * Puts `page()` over everything else, for a window that fills the interface. While the window is shown, the scale
@@ -169,6 +168,10 @@ class GUIWindow : public SignalEndpoint {
     class Page : public GridPanel, public PopupSource {
      public:
         explicit Page(GUIWindow *window) : _window(window) {}
+
+        [[nodiscard]] GUIWindow *window() const {
+            return _window;
+        }
 
         [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override {
             return _window->popupSubjectAt(point);
@@ -208,8 +211,6 @@ struct WindowDeleter {
  */
 template<class T>
 using WindowPtr = std::unique_ptr<T, WindowDeleter>;
-
-extern std::list<GUIWindow*> lWindowList;
 
 /**
  * @return                              The topmost window whose page takes input, see `Gui::isLive()`, or null.

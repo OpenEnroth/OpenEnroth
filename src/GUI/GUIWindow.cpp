@@ -6,8 +6,8 @@
 #include <string>
 #include <sstream>
 #include <utility>
-#include <list>
 #include <memory>
+#include <ranges>
 #include <span>
 #include <vector>
 
@@ -55,8 +55,6 @@
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
-#include "Library/Serialization/EnumSerialization.h"
-#include "Library/Logger/Logger.h"
 
 WindowPtr<GUIWindow> pPrimaryWindow;
 WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
@@ -68,7 +66,6 @@ WindowPtr<GUIWindow_GameOver> pGameOverWindow;
 WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
 WindowPtr<MovieWindow> pMovieWindow;
 
-std::list<GUIWindow*> lWindowList;
 
 ScreenType current_screen_type = SCREEN_VIDEO;
 ScreenType prev_screen_type;
@@ -128,9 +125,12 @@ void WindowDeleter::operator()(GUIWindow *window) const {
 }
 
 GUIWindow::~GUIWindow() {
-    assert(!std::ranges::contains(lWindowList, this));
-    // TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
-    MM_TRACE("Release window: {}", toString(eWindowType));
+    assert(!_page.parent() && "Has to be closed first");
+}
+
+GUIWindow *GUIWindow::forPage(Widget *widget) {
+    auto *page = dynamic_cast<Page *>(widget);
+    return page ? page->window() : nullptr;
 }
 
 std::string MakeDateTimeString(Duration time) {
@@ -192,9 +192,7 @@ static bool isUnderRootPage(const Widget *page) {
     return gui()->isCovered(page);
 }
 
-GUIWindow::GUIWindow(WindowType windowType) : eWindowType(windowType) {
-    MM_TRACE("New window: {}", toString(windowType));
-    lWindowList.push_front(this);
+GUIWindow::GUIWindow() {
     gui()->updating().connect(this, [this] {
         bool isOpen = _page.parent(); // A closed window is deleted later.
         if (isOpen && _page.isVisible() && !isUnderRootPage(&_page))
@@ -212,7 +210,6 @@ void GUIWindow::showAsRootPage(std::span<const float> scales) {
 
 void GUIWindow::close() {
     takeOut(&_page);
-    lWindowList.remove(this);
     gui()->deleteLater(std::unique_ptr<SignalEndpoint>(this));
 }
 
@@ -703,8 +700,7 @@ void closeAllWindows() {
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
-    // Only primary window should be left now
-    assert(lWindowList.size() == 1 && "Leaking GUIWindows");
+    assert(gameScreen()->overlays().empty() && "Leaking GUIWindows");
 
     // reset screen state after deleting all windows
     current_screen_type = SCREEN_GAME;
@@ -786,14 +782,20 @@ void UI_Create() {
 }
 
 GUIWindow *activeWindow() {
-    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) { return gui()->isLive(window->page()); });
-    return pos == lWindowList.end() ? nullptr : *pos;
+    if (gameScreen())
+        for (GameScreenOverlay *overlay : gameScreen()->overlays())
+            if (gui()->isLive(overlay->page()))
+                return overlay;
+
+    for (Widget *page : gui()->root()->children() | std::views::reverse)
+        if (GUIWindow *window = GUIWindow::forPage(page); window && gui()->isLive(page))
+            return window;
+    return nullptr;
 }
 
 GUIWindow *baseWindow() {
-    auto pos = std::ranges::find_if(lWindowList, [](const GUIWindow *window) {
-        const GridPanel *page = window->page();
-        return page->parent() == gui()->root() && page->isVisible() && gui()->root()->isOpaque(page);
-    });
-    return pos == lWindowList.end() ? nullptr : *pos;
+    for (Widget *page : gui()->root()->children() | std::views::reverse)
+        if (GUIWindow *window = GUIWindow::forPage(page); window && page->isVisible() && gui()->root()->isOpaque(page))
+            return window;
+    return nullptr;
 }

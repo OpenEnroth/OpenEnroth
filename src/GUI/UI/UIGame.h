@@ -44,10 +44,9 @@ using enum GameMenuPlace;
 class GameMenuPage : public GUIWindow {
  public:
     /**
-     * @param type                      Type of the window.
      * @param place                     Where the page shows.
      */
-    explicit GameMenuPage(WindowType type, GameMenuPlace place = GAME_MENU_OVER_GAME);
+    explicit GameMenuPage(GameMenuPlace place = GAME_MENU_OVER_GAME);
     virtual ~GameMenuPage() override;
 
     /**

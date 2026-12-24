@@ -94,7 +94,7 @@ static std::array<std::shared_ptr<GraphicsImage>, TOWN_PORTAL_DESTINATION_COUNT_
 std::shared_ptr<GraphicsImage> ui_townportal_cheat_destination_icon;
 
 GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags) :
-    GUIWindow_Book(WINDOW_TOWN_PORTAL, assets->getIcon("townport")), _casterPid(casterPid), _castFlags(castFlags) {
+    GUIWindow_Book(BOOK_TOWN_PORTAL, assets->getIcon("townport")), _casterPid(casterPid), _castFlags(castFlags) {
     ui_book_townportal_icons[0] = assets->getIcon("tpharmndy");
     ui_book_townportal_icons[1] = assets->getIcon("tpelf");
     ui_book_townportal_icons[2] = assets->getIcon("tpwarlock");

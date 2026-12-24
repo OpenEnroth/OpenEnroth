@@ -10,6 +10,7 @@
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIProgressBar.h"
@@ -692,7 +693,7 @@ GAME_TEST(Issues, Issue408_970_996) {
     // we should return to game screen
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME));
     // windowlist size should be 1
-    EXPECT_EQ(lWindowList.size(), 1);
+    EXPECT_TRUE(gameScreen()->overlays().empty());
     // should have saved a winner cert tex
     EXPECT_GT(certTape.size(), 1);
     // we should be teleported to harmondale

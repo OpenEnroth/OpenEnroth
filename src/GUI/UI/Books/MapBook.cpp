@@ -20,7 +20,7 @@
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 
 GUIWindow_MapBook::GUIWindow_MapBook() :
-    GUIWindow_Book(WINDOW_MAPS_BOOK, assets->getIcon("sbmap")) {
+    GUIWindow_Book(BOOK_MAPS, assets->getIcon("sbmap")) {
     viewparams->sViewCenterX = pParty->pos.x;
     viewparams->sViewCenterY = pParty->pos.y;
     viewparams->ClampMapViewPosition();

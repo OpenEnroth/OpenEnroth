@@ -125,9 +125,9 @@ class GameScreen : public GUIWindow {
     /**
      * Opens a book of the bookshelf in place of the screen shown, if any, or closes it when it's open.
      *
-     * @param book                      Type of the book's window.
+     * @param book                      The book.
      */
-    void toggleBook(WindowType book);
+    void toggleBook(BookType book);
 
     /**
      * Opens the spellbook in place of the screen shown, if any, with its button shown pressed and a click, or closes it
@@ -219,7 +219,7 @@ class GameScreen : public GUIWindow {
         Button button; // Shows the tome pulled out while it flashes.
         Picture pulledOut; // The tome pulled out while its book is open, over the other tomes.
         const bool *flashes = nullptr; // Whether the tome flashes, or null for one that never does.
-        WindowType book = WINDOW_NULL;
+        BookType book = BOOK_NONE;
     };
     std::array<Tome, 5> _tomes;
     Button _castSpell;
@@ -249,10 +249,7 @@ class GameScreen : public GUIWindow {
  */
 class GameScreenOverlay : public GUIWindow {
  public:
-    /**
-     * @param type                      Type of the window.
-     */
-    explicit GameScreenOverlay(WindowType type);
+    GameScreenOverlay();
     virtual ~GameScreenOverlay() override;
 
     virtual void close() override;

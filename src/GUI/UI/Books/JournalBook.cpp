@@ -18,7 +18,7 @@
 
 
 GUIWindow_JournalBook::GUIWindow_JournalBook() :
-    GUIWindow_Book(WINDOW_JOURNAL_BOOK, assets->getIcon("sbplayrnot")) {
+    GUIWindow_Book(BOOK_JOURNAL, assets->getIcon("sbplayrnot")) {
     bFlashHistoryBook = false;
 
     addPageTabs("JournalBook", assets->getIcon("tab-an-6b")->size(), LSTR_SCROLL_UP, LSTR_SCROLL_DOWN, [this] { previousPage(); },

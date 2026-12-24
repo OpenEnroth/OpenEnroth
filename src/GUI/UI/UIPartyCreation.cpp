@@ -74,8 +74,7 @@ static Pointi namePosition(int characterIndex) {
 }
 
 //----- (0049695A) --------------------------------------------------------
-GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
-    GUIWindow(WINDOW_PARTY_CREATION) {
+GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     showAsRootPage();
     takeEscape();
     current_screen_type = SCREEN_PARTY_CREATION;

@@ -35,7 +35,7 @@ bool MovieWindow::SkipArea::mousePressEvent(const PlatformMouseEvent *event) {
 }
 
 MovieWindow::MovieWindow(std::unique_ptr<IMovie> movie) :
-    GUIWindow(WINDOW_MOVIE), _movie(std::move(movie)) {
+    _movie(std::move(movie)) {
     showAsRootPage();
     page()->addChild(&_skipArea, 0, 0);
     _skipArea.setFocus();

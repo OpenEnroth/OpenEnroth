@@ -11,6 +11,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/UI/NPCTopics.h"
+#include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/Gui.h"
@@ -848,7 +849,7 @@ GAME_TEST(Issues, Issue720) {
     // Test that quest book is opening fine
     test.playTraceFromTestData("issue_720.mm7", "issue_720.json");
     EXPECT_EQ(current_screen_type, SCREEN_BOOKS);
-    EXPECT_EQ(pGUIWindow_CurrentMenu->eWindowType, WINDOW_QUEST_BOOK);
+    EXPECT_EQ(currentBook(), BOOK_QUESTS);
 }
 
 GAME_TEST(Issues, Issue724) {

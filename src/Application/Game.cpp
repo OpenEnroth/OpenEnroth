@@ -43,9 +43,8 @@ int Game::run() {
     }
     fsm->stop();
 
-    // Clean up primary window should be the only one left now
     pPrimaryWindow = nullptr;
-    assert(lWindowList.empty());
+    assert(gui()->root()->children().empty() && "Leaking GUIWindows");
 
     return 0;
 }

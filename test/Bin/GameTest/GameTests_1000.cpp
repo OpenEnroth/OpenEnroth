@@ -8,6 +8,7 @@
 #include "Testing/Game/GameTest.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIHouses.h"
@@ -1342,7 +1343,7 @@ GAME_TEST(Issues, Issue1454) {
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(1);
     EXPECT_EQ(current_screen_type, ScreenType::SCREEN_BOOKS);
-    EXPECT_EQ(pGUIWindow_CurrentMenu->eWindowType, WINDOW_MAPS_BOOK);
+    EXPECT_EQ(currentBook(), BOOK_MAPS);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(1);
     EXPECT_EQ(current_screen_type, ScreenType::SCREEN_GAME);

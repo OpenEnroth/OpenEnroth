@@ -23,7 +23,7 @@ static void closeChest() {
 }
 
 GUIWindow_Chest::GUIWindow_Chest(int chestId) :
-    GameScreenOverlay(WINDOW_CHEST), _chestId(chestId), _inventory("Chest_Inventory") {
+    _chestId(chestId), _inventory("Chest_Inventory") {
     _chestArt = assets->getIcon(chestTable[vChests[chestId].chestTypeId].textureName);
     view()->setBackground(_chestArt);
     viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
