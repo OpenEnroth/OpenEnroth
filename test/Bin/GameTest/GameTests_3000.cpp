@@ -14,7 +14,6 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
@@ -24,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -646,8 +646,8 @@ GAME_TEST(Prs, Pr3218a) {
     game.startNewGame();
     pParty->SetGold(10000);
     pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells.
@@ -659,36 +659,44 @@ GAME_TEST(Prs, Pr3218a) {
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
 
-    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN));
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN));
     EXPECT_EQ(itemsTape.delta(), 1);
-    EXPECT_EQ(goldTape.size(), 2); // Paid for one book.
+    EXPECT_EQ(goldTape.size(), 2); // Paid once.
+    EXPECT_LT(goldTape.delta(), 0);
 }
 
 GAME_TEST(Prs, Pr3218b) {
-    // An armor shop with nothing but its last two items left said to come back later.
+    // An armor shop with nothing but its last two items left said to come back later, and didn't show their prices.
     auto houseTape = tapes.house();
     auto itemsTape = tapes.totalItemCount();
     auto textTape = tapes.allGUIWindowsText();
     auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
+    auto isPrice = [](const std::string &text) { return text.starts_with("An excellent choice!"); };
+    auto itemPos = [](int index) {
+        return index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135);
+    };
     auto buyItem = [&](int index) {
-        Pointi pos = index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135);
-        game.pressAndReleaseButton(BUTTON_LEFT, pos);
+        game.pressAndReleaseButton(BUTTON_LEFT, itemPos(index));
         game.tick();
     };
     game.startNewGame();
     pParty->SetGold(100000);
-    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
     test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
     for (int i = 0; i < 6; i++)
         buyItem(i);
+    EXPECT_FALSE(textTape.flatten().contains(isPrice));
 
-    EXPECT_EQ(houseTape, tape(HOUSE_ARMOR_SHOP_ERATHIA));
+    game.moveMouse(itemPos(6));
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
     EXPECT_EQ(itemsTape.delta(), 6);
+    EXPECT_TRUE(textTape.flatten().contains(isPrice));
     EXPECT_FALSE(textTape.flatten().contains(isTryBack));
 
     buyItem(6);
@@ -700,25 +708,47 @@ GAME_TEST(Prs, Pr3218b) {
 GAME_TEST(Prs, Pr3218c) {
     // A click just below a save's name in the save menu picked the save under it. The load menu picks the right one.
     for (std::string_view button : {"GameMenu_SaveGame", "GameMenu_LoadGame"}) {
+        SCOPED_TRACE(button);
         test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
         auto selectedTape = tapes.custom([] {
             auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
-            return menu ? static_cast<int>(&menu->selectedSlot() - menu->slots().data()) : -1;
+            return menu && menu->hasSelectedSlot() ? menu->selectedSlot().header.name : "";
         });
         game.startNewGame();
-        game.runGameRoutine([] {
-            for (int i = 0; i < 7; i++)
-                saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
-        });
         test.startTaping();
+        Blob save = game.saveGame();
+        for (int i = 1; i < 8; i++)
+            ufs->write(fmt::format("saves/save{}.mm7", i), save);
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
         game.pressGuiButton(button);
         game.tick(2);
         game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // Just below the sixth row's name.
         game.tick(2);
-        EXPECT_EQ(selectedTape, tape(-1, 0, 5));
+        EXPECT_EQ(selectedTape.back(), "save5"); // The first row is a new save in one menu and the autosave in the other.
     }
+}
+
+GAME_TEST(Prs, Pr3218d) {
+    // The game crashed on a click on a guild's main page if the shelf was stocked before the game was saved and loaded,
+    // and wasn't opened since. The icons of the books are only loaded when the shelf opens.
+    auto houseTape = tapes.house();
+    auto goldTape = tapes.gold();
+    auto itemsTape = tapes.totalItemCount();
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(10000);
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    pParty->spellBooksInGuilds[HOUSE_FIRE_GUILD_EMERALD_ISLAND][1].itemId = ITEM_SPELLBOOK_FIRE_BOLT;
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(goldTape, tape(10000));
+    EXPECT_EQ(itemsTape.size(), 1);
 }
 
 GAME_TEST(Issues, Issue3219) {
