@@ -9,7 +9,7 @@ if(OE_BUILD_TESTS)
             Tests/AudioContext_ut.cpp)
 
     add_library(test_library_audio OBJECT ${TEST_LIBRARY_AUDIO_SOURCES})
-    target_link_libraries(test_library_audio PUBLIC testing_unit library_audio_null library_audio_openal)
+    target_link_libraries(test_library_audio PUBLIC testing_unit library_audio_null library_audio_openal OpenAL::OpenAL)
 
     target_check_style(test_library_audio)
 

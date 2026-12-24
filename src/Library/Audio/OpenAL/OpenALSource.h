@@ -43,7 +43,7 @@ class OpenALSource : public AudioSource {
 
  private:
     /**
-     * Unqueues the buffers that have played.
+     * Unqueues the buffers that have played, and rewinds a stopped source so that the ones left on its queue can play.
      *
      * @param unplayedBufferCount       Number of buffers at the end of the queue to keep even if OpenAL counts them as
      *                                  processed.

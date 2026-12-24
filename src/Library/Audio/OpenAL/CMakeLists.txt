@@ -20,7 +20,7 @@ set(LIBRARY_AUDIO_OPENAL_HEADERS
 
 add_library(library_audio_openal STATIC ${LIBRARY_AUDIO_OPENAL_SOURCES} ${LIBRARY_AUDIO_OPENAL_HEADERS})
 target_check_style(library_audio_openal)
-target_link_libraries(library_audio_openal PUBLIC library_audio_interface library_logger OpenAL::OpenAL)
+target_link_libraries(library_audio_openal PUBLIC library_audio_interface library_logger PRIVATE OpenAL::OpenAL)
 
 add_library(library_audio_implementation INTERFACE)
 target_link_libraries(library_audio_implementation INTERFACE library_audio_openal)
@@ -33,7 +33,7 @@ if(OE_BUILD_TESTS)
             Tests/OpenALLoopback.h)
 
     add_library(test_library_audio_openal OBJECT ${TEST_LIBRARY_AUDIO_OPENAL_SOURCES} ${TEST_LIBRARY_AUDIO_OPENAL_HEADERS})
-    target_link_libraries(test_library_audio_openal PUBLIC testing_unit library_audio_openal)
+    target_link_libraries(test_library_audio_openal PUBLIC testing_unit library_audio_openal OpenAL::OpenAL)
 
     target_check_style(test_library_audio_openal)
 

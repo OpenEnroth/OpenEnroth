@@ -37,12 +37,12 @@ std::unique_ptr<MusicStream> MusicStream::create(AudioContext *context, Blob dat
 }
 
 void MusicStream::play() {
-    _playing = true;
+    _shouldPlay = true;
     update();
 }
 
 void MusicStream::pause() {
-    _playing = false;
+    _shouldPlay = false;
     _source->pause();
 }
 
@@ -55,14 +55,14 @@ bool MusicStream::isPlaying() const {
 }
 
 void MusicStream::update() {
-    if (!_playing)
+    if (!_shouldPlay)
         return;
 
-    int queuedBufferCount = _source->queuedBufferCount(); // Once the audio device is gone, new buffers count as played too.
+    int queuedBufferCount = _source->queuedBufferCount(); // Without an audio device, new buffers don't have to raise it.
     for (int i = queuedBufferCount; i < DECODE_AHEAD_BUFFERS; i++) {
         std::shared_ptr<AudioBuffer> buffer = _context->createBuffer(decodeNext());
         if (!buffer) {
-            _playing = false;
+            _shouldPlay = false;
             break;
         }
         _source->enqueueBuffer(std::move(buffer));
@@ -71,7 +71,7 @@ void MusicStream::update() {
     _source->play();
     if (!isPlaying()) {
         MM_WARNING("Music stopped, either the audio device is gone or the track doesn't decode.");
-        _playing = false;
+        _shouldPlay = false;
     }
 }
 

@@ -16,7 +16,7 @@
 
 class LostAudioSource : public NullAudioSource {
  public:
-    // OpenAL sources behave like this once the audio device is gone.
+    // The audio device of this source is gone, so it never starts, and its buffers count as played right away.
     using NullAudioSource::NullAudioSource;
 
     virtual AudioState state() const override {

@@ -74,8 +74,6 @@ void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
     }
 }
 
-void AudioPlayer::MusicStart() {}
-
 void AudioPlayer::MusicStop() {
     _musicStream.reset();
     currentMusicTrack = MUSIC_INVALID;
@@ -286,8 +284,8 @@ const AudioPlayer::Sound *AudioPlayer::loadSound(const SoundInfo &info) {
         return &pos->second;
 
     Blob data;
-    if (!info.name.empty())
-        data = LoadSound(info.name);
+    if (_sndReader.exists(info.name))
+        data = _sndReader.read(info.name);
 
     if (!data) {
         MM_WARNING("AudioPlayer: failed to load sound {} ({})", std::to_underlying(info.soundId), info.name);
@@ -362,15 +360,6 @@ void AudioPlayer::UpdateVolumeFromConfig() {
 void PlayLevelMusic() {
     if (engine->_currentLoadedMapId != MAP_INVALID)
         pAudioPlayer->MusicPlayTrack(pMapTable->pInfos[engine->_currentLoadedMapId].musicId);
-}
-
-Blob AudioPlayer::LoadSound(std::string_view pSoundName) {
-    if (!_sndReader.exists(pSoundName)) {
-        MM_WARNING("AudioPlayer: {} can't load sound header!", pSoundName);
-        return Blob();
-    }
-
-    return _sndReader.read(pSoundName);
 }
 
 void AudioPlayer::playSpellSound(SpellId spell, bool is_impact, SoundPlaybackMode mode, Pid pid) {

@@ -13,8 +13,7 @@ set(MEDIA_HEADERS
         FFmpegLogProxy.h
         FFmpegLogSource.h
         MediaPlayer.h
-        Movie.h
-        VideoDataSource.h)
+        Movie.h)
 
 add_library(media STATIC ${MEDIA_SOURCES} ${MEDIA_HEADERS})
 target_link_libraries(media PRIVATE FFmpeg::avformat FFmpeg::avcodec FFmpeg::avutil FFmpeg::swscale FFmpeg::swresample)
@@ -27,6 +26,7 @@ add_subdirectory(Audio)
 if(OE_BUILD_TESTS)
     set(TEST_MEDIA_SOURCES
             Tests/AudioDecoder_ut.cpp
+            Tests/AudioSamplePool_ut.cpp
             Tests/MusicStream_ut.cpp)
 
     set(TEST_MEDIA_HEADERS

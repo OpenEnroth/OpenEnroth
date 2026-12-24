@@ -29,14 +29,11 @@ class AudioPlayer {
 
     void UpdateVolumeFromConfig();
 
-    Blob LoadSound(std::string_view pSoundName);
-
     void SetMasterVolume(int level);
     void SetVoiceVolume(int level);
     void SetMusicVolume(int level);
 
     void MusicPlayTrack(MusicId eTrack);
-    void MusicStart();
     void MusicStop();
     void MusicPause();
     void MusicResume();
@@ -61,9 +58,6 @@ class AudioPlayer {
      */
     bool isPlaying(Pid pid);
 
-    /**
-     * @return                          Whether music is playing, even if its volume is zero.
-     */
     bool isMusicPlaying() const;
 
     /**

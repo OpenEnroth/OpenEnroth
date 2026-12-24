@@ -22,7 +22,8 @@ class AudioDecoder {
 
     /**
      * @param data                      Contents of an audio file.
-     * @return                          New decoder, or `nullptr` if FFmpeg can't open `data` or finds no audio stream.
+     * @return                          New decoder, or `nullptr` if FFmpeg can't open `data` or there is no audio in it
+     *                                  that we can decode.
      */
     static std::unique_ptr<AudioDecoder> create(Blob data);
 

@@ -37,6 +37,7 @@ class MusicStream {
 
     /**
      * Decodes more of the track if it's playing. When the decoded part runs out, music is silent until the next call.
+     * If the source doesn't start, the stream gives up until the next `play()`.
      */
     void update();
 
@@ -47,5 +48,5 @@ class MusicStream {
     AudioContext *_context = nullptr;
     std::unique_ptr<AudioSource> _source;
     std::unique_ptr<AudioDecoder> _decoder;
-    bool _playing = false;
+    bool _shouldPlay = false;
 };

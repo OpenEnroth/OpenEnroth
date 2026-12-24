@@ -20,6 +20,8 @@ class AudioBuffer;
  * - `pause()` pauses a playing source and does nothing otherwise.
  * - `stop()` stops a playing or paused source.
  * - A source that isn't looping stops by itself after its last buffer.
+ * - Losing the audio device stops the sources that are playing. After that `play()` leaves a source stopped, and new
+ *   buffers can count as played right away.
  *
  * A buffer counts as played once playback has gone past its end, and once a source stops, every buffer queued before
  * that counts as played, and won't play again. Buffers on a looping source never count as played.
