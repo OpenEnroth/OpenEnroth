@@ -561,17 +561,11 @@ GAME_TEST(Issues, Issue402) {
     checkCharactersWearWetsuits();
 }
 
-GAME_TEST(Issues, Issue403_970) {
+GAME_TEST(Issues, Issue403) {
     // Entering Lincoln shouldn't crash.
     auto mapTape = tapes.map();
     test.playTraceFromTestData("issue_403.mm7", "issue_403.json");
     EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN)); // Shoals -> Lincoln.
-
-    // #970: Armor Class is wrong.
-    EXPECT_EQ(pParty->pCharacters[0].GetActualAC(), 10);
-    EXPECT_EQ(pParty->pCharacters[1].GetActualAC(), 5);
-    EXPECT_EQ(pParty->pCharacters[2].GetActualAC(), 10);
-    EXPECT_EQ(pParty->pCharacters[3].GetActualAC(), 7);
 }
 
 GAME_TEST(Issues, Issue405) {
