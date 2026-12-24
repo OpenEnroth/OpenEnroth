@@ -2,6 +2,7 @@
 #include <unordered_set>
 #include <string>
 #include <tuple>
+#include <string_view>
 #include <utility>
 
 #include "Testing/Game/GameTest.h"
@@ -14,6 +15,7 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Engine/Tables/ItemTable.h"
+#include "Engine/Tables/QuestTable.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/Chest.h"
@@ -858,15 +860,46 @@ GAME_TEST(Issues, Issue741) {
 }
 
 GAME_TEST(Issues, Issue742) {
-    // No starting Quests in Questbook
-    game.startNewGame();
-    // check all starting quests
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LUTE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_HAT_ACTIVE));
+    // A party made after pressing Clear in party creation started without the quests of Emerald Island.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
+    auto enduranceTape = charTapes.stats(ATTRIBUTE_ENDURANCE);
+    auto press = [&](std::string_view id) {
+        game.pressGuiButton(id);
+        game.tick();
+    };
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.tick();
+    press("PartyCreation_Clear");
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to endurance.
+        game.tick();
+    }
+    for (PlatformKey character : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DIGIT_3, PlatformKey::KEY_DIGIT_4}) {
+        game.pressAndReleaseKey(character);
+        game.tick();
+        press("PartyCreation_AvailableSkill0");
+        press("PartyCreation_AvailableSkill1");
+        for (int i = 0; i < 20; i++)
+            press("PartyCreation_Plus"); // Up to the maximum, or until there are no points left.
+    }
+    game.pressGuiButton("PartyCreation_OK");
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // To the second page.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
+    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear took back the points that the default party had spent.
+    EXPECT_EQ(enduranceTape.back(), tape(25, 25, 30, 13));
+    auto texts = textTape.flatten();
+    for (QuestBit quest : {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
+                           QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE})
+        EXPECT_CONTAINS(texts, pQuestTable[quest]);
 }
 
 GAME_TEST(Issues, Issue755) {
