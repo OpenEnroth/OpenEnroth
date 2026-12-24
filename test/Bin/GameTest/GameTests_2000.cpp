@@ -1477,12 +1477,20 @@ GAME_TEST(Issues, Issue2464b) {
 }
 
 GAME_TEST(Issues, Issue2479) {
-    // Character select hotkeys stop working
+    // Character selection hotkeys stopped working after closing an NPC's dialogue with the interact key.
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
-    auto branchLessCharIndex = tapes.custom([] { if (current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) return pParty->activeCharacterIndex(); return -1; });
-
-    test.playTraceFromTestData("issue_2479.mm7", "issue_2479.json");
+    auto branchLessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // This group greets the party.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
     EXPECT_EQ(activeChar, tape(0, 3)); // We switched characters.
     EXPECT_EQ(branchLessCharIndex, tape(-1, 0, -1)); // We didnt switch before the dialog closed.
