@@ -114,11 +114,29 @@ GAME_TEST(Issues, Issue503) {
 }
 
 GAME_TEST(Issues, Issue504) {
-    // Going to prison doesn't recharge hirelings.
+    // Going to prison didn't recharge hirelings.
     auto yearsTape = tapes.custom([] { return pParty->GetPlayingTime().toYears(); });
     auto heroismTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_HEROISM].Active(); });
     auto castsTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
-    test.playTraceFromTestData("issue_504.mm7", "issue_504.json");
+    auto houseTape = tapes.house();
+    game.startNewGame();
+    addHireling(NPC_PROFESSION_PIPER);
+    pParty->uFine = 100;
+    test.startTaping();
+    game.teleportTo(MAP_LORD_MARKHAMS_MANOR, Vec3f(0, 100, 0), 90); // In front of the door of Lord Markham's Chamber.
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option2"); // Play Tune.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // A throne room sends a party with a fine to prison.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of prison.
+    game.tick();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option2"); // Play Tune again.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_JAIL, HOUSE_INVALID));
     EXPECT_EQ(yearsTape.delta(), +1); // A year spent in prison.
     EXPECT_EQ(heroismTape, tape(false, true, false, true)); // Two casts, before & after prison.
     EXPECT_EQ(castsTape, tape(0, 1, 0, 1)); // Two casts, staying in prison recharges casts.
