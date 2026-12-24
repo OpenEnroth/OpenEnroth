@@ -267,7 +267,7 @@ GAME_TEST(Issues, Issue290) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(2); // The payment goes through, then the town hall goes back to its topics.
+    game.tick(2); // The payment goes through, and the next frame shouldn't take it again.
     EXPECT_EQ(fineTape, tape(1000, 999));
     EXPECT_EQ(goldTape, tape(2000, 1999));
 }
