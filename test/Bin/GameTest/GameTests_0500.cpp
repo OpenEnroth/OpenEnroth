@@ -336,6 +336,7 @@ GAME_TEST(Issues, Issue608) {
     auto manaTape = charTapes.mps();
     auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
     auto mapTape = tapes.map();
+    auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     addHireling(NPC_PROFESSION_GATE_MASTER);
     pParty->pCharacters[0].mana = 50; // More than Town Portal costs.
@@ -343,13 +344,18 @@ GAME_TEST(Issues, Issue608) {
     test.startTaping();
     game.pressGuiButton("Game_Hireling1");
     game.tick();
+    EXPECT_CONTAINS_ALL(textTape.back(), tape("More Information", "Dismiss Hireling", "Gate to Town"));
     game.pressGuiButton("NpcDialogue_Option2"); // Gate to Town.
     game.tick(2); // The dialogue closes, then the Town Portal book opens.
     game.pressGuiButton("TownPortalBook_Marker2"); // Erathia.
     game.skipLoadingScreen();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    EXPECT_CONTAINS_ALL(textTape.back(), tape("More Information", "Dismiss Hireling"));
+    EXPECT_MISSES(textTape.back(), "Gate to Town"); // He won't cast it again on the same day.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA));
     EXPECT_EQ(manaTape, tape({50, 0, 22, 36}));
-    EXPECT_EQ(usesTape, tape(0, 1)); // One use a day, and this was it.
+    EXPECT_EQ(usesTape, tape(0, 1));
 }
 
 GAME_TEST(Issues, Issue611) {
