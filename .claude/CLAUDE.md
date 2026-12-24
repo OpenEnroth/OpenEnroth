@@ -75,25 +75,33 @@ Production code never narrates past bugs. A test does the opposite, its first li
 
 # Interface
 
-The interface is being rewritten from hand-placed windows to a widget tree, screen by screen. #3087 holds the design. These rules are for every change to the interface:
-* Lay things out, don't place them. Rows and text get their positions from the layout, not from numbers in the code. A control that's painted into a picture is the exception, it sits where the picture has it.
-* *NEVER* post a message for the next frame. Call the function that does the work.
-* The program gets one event loop. *NEVER* add a loop that reads input or draws frames on its own.
-* There is one interface. *NEVER* add a switch between the old one and the new one, or a mode that keeps the 640x480 one. The PR that moves a screen deletes the screen's old code.
-* At 640x480 a screen looks close to the original, not identical. The game window is stricter, it matches the original art and only its click areas may differ. Don't use "looks the same as master" as a check.
-* Where the original interface is inconsistent, puts something in the wrong place or makes no sense, do it right.
-* Rewrite a trace test in code before a change to the interface breaks it, in a PR of its own that comes first. The new test presses controls by name, not by position. A trace test that the change doesn't break stays as it is.
+The interface is moving from hand-placed windows to a tree of widgets, one screen at a time. #3087 is where the new design is worked out. Where #3087 differs from these rules, the rules win.
 
-How to work on it:
-* A PR for master moves one screen or does one other thing, and changes at most 500 lines. A commit does one thing.
-* Port a screen from the current code on master, not from an old copy of it, so that fixes made since then stay.
-* Before you rewrite a mechanism for the second time, show the human the new design and wait for an answer.
-* When one of these rules looks wrong for a case, tell the human before you write the code.
-* Say in the PR description what the PR did to the leftovers of the old interface: old windows, `UIMSG_` values, loops that read input, `addMessageNextFrame()` calls and `clear()` calls on the message queue.
+For every change to the interface:
+* *NEVER* add a message for the next frame. Call the function that does the work.
+* The program will have a single event loop. *NEVER* add another loop that reads input.
+* *NEVER* add an option that chooses between the old interface and the new one. Until the last old screen is gone, old and new screens live side by side, and the game shows at 640x480 while an old window is open.
+* A bug fix to an old screen stays in the old code, and may place things by number like the code around it.
+* A trace test that desyncs because of the change isn't retraced. Rewrite it in code before the change, in a PR of its own that also deletes the trace and its save. Do the same with a trace that still passes, but whose clicks no longer hit what they used to hit. Press buttons by name with `pressGuiButton()`, and give a button a name if it has none.
+
+For a screen that moves to widgets:
+* Lay it out, don't place it. Text and rows go through the grid. A position written as a number is right only for a control that's painted into a picture.
+* At 640x480 the screen looks close to vanilla, not identical. The game screen with the 3D view, the portraits and the minimap is the exception. It matches the art almost exactly, and only its click areas may differ.
+* "Pixel-identical to master" and "no trace moved" are not checks for such a PR. Compare screenshots at 640x480 from before and after, and list what moved on purpose.
+* Where vanilla is inconsistent, puts something in the wrong place or makes no sense, do it right.
+* Take the widgets from #3087 and the behavior from the screen's current code on master, which has fixes that #3087 lacks.
+* The PR that switches the screen over deletes its old code.
+
+How the work is split:
+* A PR moves one screen or does one other thing, and a commit does one thing.
+* A PR changes at most 500 lines. Code that only moves and old code that gets deleted don't count. If a screen doesn't fit, its widgets come first in PRs of their own, and the last PR switches the screen over. #3087 is exempt.
+* Before you rewrite something that was already rewritten once, like the layout or the way input is delivered, show the human the new design and wait for an answer.
+* When a rule or a design decision looks wrong for a case, say so and wait for an answer before you write the code. Disagreement is welcome.
+* A PR that changes one of these counts gives it in one line of the description, before and after: old windows, `UIMSG_` values, loops that read input, `addMessageNextFrame()` calls, `clear()` calls on the message queue, and positions placed by hand in new code. The counts only go down.
 
 # Game tests
 
-You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. When a change to the game's logic desyncs an existing trace test, retrace it, as `HACKING.md` describes. For a change to the interface, see Interface. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save.
+You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. An existing trace test that desyncs after your change gets retraced, as `HACKING.md` describes. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save. A change to the interface has its own rule for trace tests, see Interface.
 
 A test reproduces what a player would do and checks what a player would see:
 * Reproduce the scenario from the issue, as the issue describes it. A test of something nearby that happens to break too is not a test for this issue. A second scenario is welcome as its own test, but the original one comes first.
