@@ -205,7 +205,6 @@ GAME_TEST(Issues, Issue1040) {
     game.startNewGame();
     NPCData &tolberti = pNPCStats->pNPCData[87]; // The 4th dark advisor. His topic stays hidden until the other three's quests are done.
     tolberti.house = HOUSE_PIT_HOSTEL_1; // He moves in once the party joins the Dark Guild.
-    tolberti.greetingIndex = 132;
     test.startTaping();
     game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of his door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
