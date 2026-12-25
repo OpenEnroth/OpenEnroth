@@ -139,7 +139,6 @@ void ParticleEngine::UpdateParticles() {
 
         p->timeToLive -= time;
 
-        // Line particle type appear unused
         if (p->type & ParticleType_Line) {
             p->_x = p->x;
             p->_y = p->y;
