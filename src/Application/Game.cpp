@@ -271,6 +271,24 @@ void Game::closeTargetedSpellWindow() {
 }
 
 void Game::onEscape() {
+    if (current_screen_type == SCREEN_CASTING) {
+        if (enchantingActiveCharacter != -1) {
+            pParty->setActiveCharacterIndex(enchantingActiveCharacter);
+            pParty->switchToNextActiveCharacter();
+            enchantingActiveCharacter = -1;
+            if (pParty->bTurnBasedModeOn)
+                pTurnEngine->ApplyPlayerAction();
+            AfterEnchClickEventId = UIMSG_0;
+            AfterEnchClickEventSecondParam = 0;
+            AfterEnchClickEventTimeout = 0_ticks;
+        }
+        if (ptr_50C9A4_ItemToEnchant &&
+            ptr_50C9A4_ItemToEnchant->itemId != ITEM_NULL) {
+            ptr_50C9A4_ItemToEnchant->flags &= ~ITEM_ENCHANT_ANIMATION_MASK;
+            ItemEnchantmentTimer = 0_ticks;
+            ptr_50C9A4_ItemToEnchant = nullptr;
+        }
+    }
     closeTargetedSpellWindow();
 
     pParty->switchToNextActiveCharacter(); // always check this - could leave
@@ -515,22 +533,6 @@ void Game::processQueuedMessages() {
                         if (current_screen_type < SCREEN_64) {
                             switch (current_screen_type) {
                                 case SCREEN_CASTING:
-                                    if (enchantingActiveCharacter != -1) {
-                                        pParty->setActiveCharacterIndex(enchantingActiveCharacter);
-                                        pParty->switchToNextActiveCharacter();
-                                        enchantingActiveCharacter = -1;
-                                        if (pParty->bTurnBasedModeOn)
-                                            pTurnEngine->ApplyPlayerAction();
-                                        AfterEnchClickEventId = UIMSG_0;
-                                        AfterEnchClickEventSecondParam = 0;
-                                        AfterEnchClickEventTimeout = 0_ticks;
-                                    }
-                                    if (ptr_50C9A4_ItemToEnchant &&
-                                        ptr_50C9A4_ItemToEnchant->itemId != ITEM_NULL) {
-                                        ptr_50C9A4_ItemToEnchant->flags &= ~ITEM_ENCHANT_ANIMATION_MASK;
-                                        ItemEnchantmentTimer = 0_ticks;
-                                        ptr_50C9A4_ItemToEnchant = nullptr;
-                                    }
                                     onEscape();
                                     continue;
                                 case SCREEN_BOOKS:

@@ -662,3 +662,58 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
+
+GAME_TEST(Issues, Issue3313a) {
+    // After a weapon was enchanted and the window of the spell was closed with the key of a book, the game menu opened by
+    // itself, and no item could be picked up in the inventory.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    pParty->pCharacters[1].inventory.clear();
+    pParty->pCharacters[1].inventory.add({0, 0}, Item(ITEM_LEATHER_BELT));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(25); // The window of the spell would have closed by itself in this time.
+    game.goToInventory(1);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The belt.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_BELT));
+}
+
+GAME_TEST(Issues, Issue3313b) {
+    // In turn-based mode a character could act again after enchanting a weapon, when the window of the spell was closed
+    // with the key of a book.
+    for (PlatformKey key : {PlatformKey::KEY_ESCAPE, PlatformKey::KEY_M}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+        engine->config->debug.AllMagic.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first turn starts.
+        test.startTaping();
+
+        game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+        game.tick();
+        game.pressAndReleaseKey(key);
+        game.tick();
+        EXPECT_EQ(recoveryTape, tape(false, true));
+        EXPECT_EQ(activeTape, tape(0, 1));
+    }
+}
