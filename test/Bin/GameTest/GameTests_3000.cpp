@@ -666,7 +666,8 @@ GAME_TEST(Issues, Issue3219) {
 }
 
 GAME_TEST(Issues, Issue3250) {
-    // A click just below a save's name in the save menu picked the save under it. The load menu picks the right one.
+    // Clicking the bottom of the sixth row in the save menu picked the seventh save. The click areas were closer
+    // together than the names, so the seventh one reached into the row above. The load menu had them right.
     for (const auto &[button, expectedTape] : {std::pair("GameMenu_SaveGame", tape<std::string>("", "save5")),
                                                std::pair("GameMenu_LoadGame", tape<std::string>("", "Autosave", "save5"))}) {
         SCOPED_TRACE(button);
@@ -684,7 +685,7 @@ GAME_TEST(Issues, Issue3250) {
         game.tick();
         game.pressGuiButton(button);
         game.tick(2);
-        game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // Just below the sixth row's name.
+        game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // The bottom of the sixth row.
         game.tick(2);
         EXPECT_EQ(selectedTape, expectedTape);
     }
