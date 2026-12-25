@@ -239,12 +239,13 @@ void Chest::OnChestLeftClick() {
         }
     } else {
         if (InventoryEntry entry = chest->inventory.entry(inventoryPos)) {
+            Pointi itemCell = entry.geometry().topLeft();
             Item item = chest->inventory.take(entry);
 
             if (item.isGold()) {
                 pParty->partyFindsGold(item.goldAmount, GOLD_RECEIVE_SHARE);
             } else {
-                Pointi offset = mousePos + mouse->pickedItemOffset - chestTable[chest->chestTypeId].inventoryTopLeft - (inventoryPos * 32);
+                Pointi offset = mousePos + mouse->pickedItemOffset - chestTable[chest->chestTypeId].inventoryTopLeft - (itemCell * 32);
 
                 std::shared_ptr<GraphicsImage> tex = assets->getIcon(item.GetIconName());
                 offset -= Pointi(itemOffset(tex->width()), itemOffset(tex->height()));
