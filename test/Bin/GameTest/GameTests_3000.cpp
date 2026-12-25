@@ -88,8 +88,7 @@ static void playArcomageCard(EngineController &game, std::string_view cardName) 
     game.moveMouse(57, 391); // The leftmost of six cards.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
-    // Leaving the game before the card lands costs the player the first turn of the next game.
-    game.tick(21); // The card flies to the middle of the table, takes effect and flies to its place.
+    game.tick(21); // The card takes effect and flies to its place. Leaving sooner costs the player the first turn of the next Arcomage game.
 }
 
 static void finishArcomage(EngineController &game, std::string_view cardName) {
