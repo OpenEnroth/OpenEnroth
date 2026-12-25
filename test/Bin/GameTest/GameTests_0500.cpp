@@ -1346,6 +1346,7 @@ GAME_TEST(Issues, Issue996) {
     character.inventory.equip(ITEM_SLOT_OFF_HAND, Item(ITEM_SPECIAL_VILLAINS_BLADE));
     test.startTaping();
     game.tick();
+    // TODO(captainurist): a second weapon raises the attack of both. Look into counting each weapon separately.
     EXPECT_EQ(attackTape, tape(25)); // 12 from each weapon and 1 from the sword skill.
     EXPECT_EQ(attackDamageTape, tape("32 - 61"));
     EXPECT_EQ(shootTape, tape(13)); // TODO(captainurist): should be 12, the sword skill shouldn't count for shooting.
