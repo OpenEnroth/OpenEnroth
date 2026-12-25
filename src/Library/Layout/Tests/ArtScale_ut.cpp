@@ -4,15 +4,25 @@
 
 #include "Library/Layout/ArtScale.h"
 
-static constexpr std::initializer_list<float> FACTORS = {0.8f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
+static constexpr std::initializer_list<float> FACTORS = {260 / 480.0f, 0.8f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
 
 UNIT_TEST(ArtScale, Rect) {
-    // Rectangles should start at the origin, and their edges should be rounded to pixels.
+    // Rectangles should be placed relative to the origin, and their edges should be rounded to pixels.
     ArtScale art{{100, 200}, 1.5f};
     EXPECT_EQ(art.rect({0, 0, 10, 20}), Recti(100, 200, 15, 30));
     EXPECT_EQ(art.rect({1, 1, 1, 2}), Recti(101, 201, 2, 3));
     EXPECT_EQ(art.rect({-2, 0, 2, 1}), Recti(97, 200, 3, 1));
+    EXPECT_EQ(art.rect({3, 1}, {1, 2}), Recti(104, 201, 2, 3));
     EXPECT_EQ(art.point({3, 1}), Pointi(104, 201));
+}
+
+UNIT_TEST(ArtScale, Translated) {
+    // Translated art should start on the pixel its corner goes to, and count its own edges from there. So its pictures
+    // can be a pixel off the ones that are placed without the translation.
+    ArtScale art{{100, 200}, 1.5f};
+    EXPECT_EQ(art.translated({1, 3}).point({0, 0}), art.point({1, 3}));
+    EXPECT_EQ(art.rect({2, 0, 1, 1}), Recti(103, 200, 1, 1));
+    EXPECT_EQ(art.translated({1, 0}).rect({1, 0, 1, 1}), Recti(102, 200, 2, 1));
 }
 
 UNIT_TEST(ArtScale, NeighborsTouch) {
@@ -39,13 +49,15 @@ UNIT_TEST(ArtScale, ToArt) {
 }
 
 UNIT_TEST(ArtScale, CoveringSize) {
-    // The covering size should be the smallest one that leaves no pixel of the rectangle out.
+    // The covering size should be the smallest one that takes up at least the given size on the screen.
     for (float factor : FACTORS) {
         ArtScale art{{0, 0}, factor};
         for (int size = 1; size < 200; size++) {
-            Sizei covering = art.coveringSize({size, size});
+            Sizei covering = art.coveringSize({size, 2 * size});
             EXPECT_GE(art.edge(covering.w), size);
             EXPECT_LT(art.edge(covering.w - 1), size);
+            EXPECT_GE(art.edge(covering.h), 2 * size);
+            EXPECT_LT(art.edge(covering.h - 1), 2 * size);
         }
     }
 }

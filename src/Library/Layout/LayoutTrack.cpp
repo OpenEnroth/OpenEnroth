@@ -13,7 +13,7 @@
  *
  * @param tracks                        All tracks.
  * @param length                        Length to split. Negative when the other tracks need more than there is.
- * @param sizes                         Sizes of all tracks, set in place for the ones with a stretch.
+ * @param[out] sizes                    Sizes of all tracks, set for the ones with a stretch.
  * @return                              What's left of `length`: above zero when every one of them is at its maximum,
  *                                      below zero when every one is at its minimum.
  */
@@ -77,33 +77,6 @@ static int64_t shareByStretch(std::span<const LayoutTrack> tracks, int64_t lengt
 }
 
 /**
- * Makes the tracks without a stretch larger by equal parts of a length, each up to its maximum.
- *
- * @param tracks                        All tracks.
- * @param length                        Length to share.
- * @param sizes                         Sizes of all tracks, grown in place for the ones without a stretch.
- */
-static void shareEqually(std::span<const LayoutTrack> tracks, int64_t length, std::vector<int> &sizes) {
-    while (length > 0) {
-        std::vector<size_t> open;
-        for (size_t i = 0; i < tracks.size(); i++)
-            if (tracks[i].stretch == 0 && sizes[i] < tracks[i].maxSize)
-                open.push_back(i);
-        if (open.empty())
-            return;
-
-        int64_t count = open.size();
-        int64_t part = length / count;
-        int64_t rest = length % count;
-        for (size_t i : open) {
-            int64_t given = std::min<int64_t>(part + (rest-- > 0 ? 1 : 0), tracks[i].maxSize - sizes[i]);
-            sizes[i] += static_cast<int>(given);
-            length -= given;
-        }
-    }
-}
-
-/**
  * Splits a length between tracks as `distributeLayoutLength()` does, but without regard to their steps.
  *
  * @param tracks                        See `distributeLayoutLength()`.
@@ -112,15 +85,22 @@ static void shareEqually(std::span<const LayoutTrack> tracks, int64_t length, st
  */
 static std::vector<int> distributeSmoothly(std::span<const LayoutTrack> tracks, int length) {
     std::vector<int> sizes(tracks.size());
+    std::vector<LayoutTrack> growth(tracks.size()); // What the tracks without a stretch can take above their minimums.
     int64_t rest = length;
     for (size_t i = 0; i < tracks.size(); i++) {
-        assert(tracks[i].minSize >= 0 && tracks[i].minSize <= tracks[i].maxSize && tracks[i].stretch >= 0 && tracks[i].step >= 0.0f);
         if (tracks[i].stretch == 0) {
             sizes[i] = tracks[i].minSize;
+            growth[i] = {.maxSize = tracks[i].maxSize - tracks[i].minSize, .stretch = 1};
             rest -= sizes[i];
         }
     }
-    shareEqually(tracks, shareByStretch(tracks, rest, sizes), sizes);
+    rest = shareByStretch(tracks, rest, sizes);
+    if (rest > 0) {
+        std::vector<int> grown(tracks.size());
+        shareByStretch(growth, rest, grown);
+        for (size_t i = 0; i < tracks.size(); i++)
+            sizes[i] += grown[i];
+    }
     return sizes;
 }
 
@@ -135,18 +115,22 @@ static int partOfStep(int length, float step) {
 }
 
 std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length) {
-    std::vector<LayoutTrack> open(tracks.begin(), tracks.end());
-    while (true) {
-        std::vector<int> sizes = distributeSmoothly(open, length);
-        bool fits = true;
-        for (size_t i = 0; i < open.size() && fits; i++) {
-            int extra = open[i].step > 0.0f ? partOfStep(sizes[i] - open[i].minSize, open[i].step) : 0;
-            if (extra != 0) {
-                open[i] = {.minSize = sizes[i] - extra, .maxSize = sizes[i] - extra};
-                fits = false;
-            }
-        }
-        if (fits)
-            return sizes;
-    }
+    assert(std::ranges::all_of(tracks, [](const LayoutTrack &track) {
+        return track.minSize >= 0 && track.minSize <= track.maxSize && track.maxSize <= MAX_LAYOUT_SIZE && track.stretch >= 0 && track.step >= 0.0f;
+    }));
+    auto hasStep = [](const LayoutTrack &track) { return track.step > 0.0f; };
+    assert(std::ranges::count_if(tracks, hasStep) <= 1);
+
+    std::vector<int> sizes = distributeSmoothly(tracks, length);
+    size_t i = std::ranges::find_if(tracks, hasStep) - tracks.begin();
+    if (i == tracks.size())
+        return sizes;
+
+    int size = sizes[i] - partOfStep(sizes[i] - tracks[i].minSize, tracks[i].step);
+    if (size == sizes[i])
+        return sizes;
+
+    std::vector<LayoutTrack> others(tracks.begin(), tracks.end());
+    others[i] = {.minSize = size, .maxSize = size};
+    return distributeSmoothly(others, length);
 }
