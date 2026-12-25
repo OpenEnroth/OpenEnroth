@@ -181,7 +181,7 @@ class CharacterScreen : public GameScreenOverlay {
     ScreenColumn _column;
     Paperdoll _paperdoll;
     Button _detail;
-    SharedHotkeys _sharedHotkeys{columnPage()};
+    std::optional<SharedHotkeys> _sharedHotkeys; // None over a shop, the party has to leave it first.
 };
 
 /**

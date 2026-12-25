@@ -6102,31 +6102,6 @@ GAME_TEST(Prs, Pr3087jd) {
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_LEARN_SKILLS));
 }
 
-GAME_TEST(Prs, Pr3087je) {
-    // A book opened from the character screen over a shop's wares should close the shop with its movie, and the world
-    // should show again once the book is closed.
-    auto screenTape = tapes.screen();
-    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
-    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
-    game.startNewGame();
-    engine->config->debug.NoVideo.setValue(false);
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
-    game.tick();
-    game.pressGuiButton("Game_Character1"); // The active character's portrait opens the character screen.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_M);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_BOOKS, SCREEN_GAME));
-    EXPECT_EQ(movieTape, tape(true, false));
-}
-
 GAME_TEST(Prs, Pr3087jf) {
     // Two clicks on the same ware within a frame should buy it once, in a shop and in a guild.
     for (bool isGuild : {false, true}) {
@@ -8442,4 +8417,57 @@ GAME_TEST(Prs, Pr3327c) {
     }
     EXPECT_EQ(goldTape, tape(1000, 960, 920));
     EXPECT_EQ(hpTape, tape(1)); // Heal is the topic above.
+}
+
+GAME_TEST(Issues, Issue3330a) {
+    // A book opened from the character screen in a shop closed the shop, but the shop's movie went on and hid the world.
+    // The keys of the books and of the quick reference should do nothing there, like in the shop itself.
+    for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        engine->config->debug.NoVideo.setValue(false);
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // The active character's portrait opens the character screen.
+        game.tick();
+        game.pressAndReleaseKey(key);
+        game.tick(3);
+        for (int i = 0; i < 3; i++) { // Back to the wares, to the topics and to the street.
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+        }
+
+        EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME));
+        EXPECT_EQ(movieTape, tape(true, false));
+    }
+}
+
+GAME_TEST(Issues, Issue3330b) {
+    // The map book opened over the winner's certificate. No key should open a book there.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_LIGHT_PATH); // Castle Lambent locks its throne room for everyone else.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_OSCILLATION_OVERTHRUSTER));
+    NPCData &resurectra = pNPCStats->pNPCData[80];
+    resurectra.house = HOUSE_CASTLE_LAMBENT_THRONE_ROOM;
+    resurectra.dialogue_2_evt_id = 170; // Final Task.
+    game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3456, 12650, 1121), 90); // In front of the throne room's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
+    game.tick();
+    test.startTaping();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
+    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(3);
+    EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
 }

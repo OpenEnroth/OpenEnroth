@@ -277,6 +277,9 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     placeDetailButton();
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
+    if (screen != SCREEN_SHOP_INVENTORY)
+        _sharedHotkeys.emplace(columnPage());
+
     setPage(page.value_or(reopenPage));
     fillAwardsData();
     updateWidgets();
