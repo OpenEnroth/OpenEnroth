@@ -664,7 +664,7 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
-GAME_TEST(Prs, Pr3244a) {
+GAME_TEST(Issues, Issue3255a) {
     // Resting in the water crashed the game once everyone had drowned. The rest screen should close, and the party
     // should die and respawn.
     auto screenTape = tapes.screen();
@@ -683,7 +683,7 @@ GAME_TEST(Prs, Pr3244a) {
     EXPECT_EQ(hpTape.back(), 4); // Everyone respawned at 1 HP.
 }
 
-GAME_TEST(Prs, Pr3244b) {
+GAME_TEST(Issues, Issue3255b) {
     // Pressing Escape right after the inventory key drew a button of the character screen after the screen was closed,
     // which used freed memory. The button's click sound still played.
     auto screenTape = tapes.screen();
@@ -701,7 +701,7 @@ GAME_TEST(Prs, Pr3244b) {
     EXPECT_MISSES(soundsTape.flatten(), SOUND_StartMainChoice02);
 }
 
-GAME_TEST(Prs, Pr3244c) {
+GAME_TEST(Issues, Issue3255c) {
     // Clicking a button and pressing Escape on the same frame crashed the game, or closed the screen and then opened
     // the game menu.
     for (auto [key, openMessage, screen, button, clickMessage] : {
@@ -727,7 +727,7 @@ GAME_TEST(Prs, Pr3244c) {
     }
 }
 
-GAME_TEST(Prs, Pr3244d) {
+GAME_TEST(Issues, Issue3255d) {
     // Clicking the minimap zoom and pressing the quickload key on the same frame crashed the game. The quicksave should
     // load.
     auto goldTape = tapes.gold();
@@ -748,7 +748,7 @@ GAME_TEST(Prs, Pr3244d) {
     EXPECT_EQ(screenTape, tape(SCREEN_GAME));
 }
 
-GAME_TEST(Prs, Pr3244e) {
+GAME_TEST(Issues, Issue3255e) {
     // Clicking Save in the save menu and pressing Escape on the same frame or on the next one crashed the game, and
     // Escape right after Cancel closed the game menu too. Only the save menu should close, and nothing should be saved.
     for (auto [button, delay] : {
@@ -779,7 +779,7 @@ GAME_TEST(Prs, Pr3244e) {
     }
 }
 
-GAME_TEST(Prs, Pr3244f) {
+GAME_TEST(Issues, Issue3255f) {
     // Pressing the quickload key a frame after clicking Save in the save menu crashed the game. The quicksave should
     // load.
     auto screenTape = tapes.screen();
@@ -802,7 +802,7 @@ GAME_TEST(Prs, Pr3244f) {
     EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
 }
 
-GAME_TEST(Prs, Pr3244g) {
+GAME_TEST(Issues, Issue3255g) {
     // Clicking Save in the save menu and confirming the save's name with Return on the same frame or on the next one
     // crashed the game. The game should be saved once.
     for (int delay : {0, 1}) {
