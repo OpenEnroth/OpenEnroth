@@ -2060,7 +2060,7 @@ bool subtractEvtVariable(Character &character, EvtVariable VarNum, signed int pV
             character._characterEventBits.reset(pValue);
             return true;
         case VAR_NPCs2:
-            if (getNPCType(speakingNpcId) == NPC_TYPE_QUEST && getNPCData(speakingNpcId) == &pNPCStats->pNPCData[pValue]) {
+            if (getNPCData(speakingNpcId) == &pNPCStats->pNPCData[pValue]) {
                 npcIdToDismissAfterDialogue = pValue;
             } else {
                 npcIdToDismissAfterDialogue = 0;
