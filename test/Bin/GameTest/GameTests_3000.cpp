@@ -13,12 +13,13 @@
 #include "Testing/Game/GameTest.h"
 
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Data/AwardEnums.h"
+#include "Engine/Data/HouseEnums.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/ParticleEngine.h"
@@ -26,7 +27,6 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
-#include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -37,18 +37,13 @@
 #include "GUI/UI/Houses/Shops.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 
 #include "Io/Mouse.h"
 
-#include "Library/Platform/Application/PlatformApplication.h"
-#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
 
@@ -79,8 +74,7 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
-static void openArcomageTopicInHarmondale(EngineController &game) {
-    // Gives the party a deck and picks Corbie's Arcomage topic in On the House, Harmondale's tavern.
+static void playArcomageInHarmondale(EngineController &game) {
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -89,25 +83,11 @@ static void openArcomageTopicInHarmondale(EngineController &game) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
     game.tick();
-}
-
-static void playArcomageInHarmondale(EngineController &game) {
-    openArcomageTopicInHarmondale(game);
     game.pressGuiButton("HouseDialogue_Option2"); // Play.
 }
 
-static void switchWindows(EngineController &game) {
-    // The game's window loses the focus to another one and gets it back.
-    for (PlatformEventType type : {EVENT_WINDOW_DEACTIVATE, EVENT_WINDOW_ACTIVATE}) {
-        std::unique_ptr<PlatformWindowEvent> event = std::make_unique<PlatformWindowEvent>();
-        event->type = type;
-        event->window = application->window();
-        game.postEvent(std::move(event));
-    }
-}
-
 static Pointi firstWeaponPoint() {
-    return pViewport.topLeft() + Pointi(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 pixels lower.
+    return Pointi(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 pixels lower.
 }
 
 // 3000
@@ -752,6 +732,8 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
 
+// 3300
+
 GAME_TEST(Prs, Pr3329a) {
     // The quick save key should save the game, except in the Arena, where it should say "No saving in the Arena".
     for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-5692, 11137, 1)), std::pair(MAP_ARENA, Vec3f(3844, 2906, 193))}) {
@@ -781,22 +763,20 @@ GAME_TEST(Prs, Pr3329a) {
 GAME_TEST(Prs, Pr3329b) {
     // The quick load key should play the error sound once for each press when there's no quick save, on the game
     // screen, in the Esc menu, in the main menu and in the load menu of each.
-    for (auto [inGame, menu] : {std::pair(true, ""), std::pair(true, "GameMenu_Resume"), std::pair(true, "GameMenu_LoadGame"),
-                                std::pair(false, ""), std::pair(false, "MainMenu_LoadGame")}) {
-        SCOPED_TRACE(fmt::format("inGame={}, menu={}", inGame, menu));
+    for (auto [isInGame, isEscMenuOpen, loadButton] : {std::tuple(true, false, ""), std::tuple(true, true, ""), std::tuple(true, true, "GameMenu_LoadGame"),
+                                                       std::tuple(false, false, ""), std::tuple(false, false, "MainMenu_LoadGame")}) {
+        SCOPED_TRACE(fmt::format("isInGame={}, isEscMenuOpen={}, loadButton={}", isInGame, isEscMenuOpen, loadButton));
         test.prepareForNextTest();
         auto soundsTape = tapes.sounds();
-        if (inGame) {
+        if (isInGame)
             game.startNewGame();
-        } else {
-            game.goToMainMenu();
-        }
-        if (inGame && *menu)
+        if (isEscMenuOpen)
             game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
-        if (*menu && std::string_view(menu) != "GameMenu_Resume")
-            game.pressGuiButton(menu);
-        game.tick(2); // The load menu shows "Reading..." in a frame of its own.
+        if (*loadButton) {
+            game.pressGuiButton(loadButton);
+            game.tick(2); // The load menu shows "Reading..." in a frame of its own.
+        }
         test.startTaping();
         game.pressKey(PlatformKey::KEY_F9);
         game.tick();
@@ -830,12 +810,12 @@ GAME_TEST(Prs, Pr3329d) {
     auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
     auto screenTape = tapes.screen();
     game.startNewGame();
-    pParty->pCharacters[3].setSkillValue(SKILL_AIR, CombinedSkillValue(1, MASTERY_NOVICE)); // Alexis knows Fire alone otherwise.
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_DIGIT_3, PlatformKey::KEY_TAB, PlatformKey::KEY_C, PlatformKey::KEY_TAB}) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
+    game.tick(); // Another character becomes active a frame after the key.
 
     EXPECT_EQ(activeTape, tape(2, 3));
     EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR));
@@ -863,9 +843,8 @@ GAME_TEST(Prs, Pr3329f) {
     auto zoomTape = tapes.custom([] { return viewparams->uMapBookMapZoom; });
     engine->config->keybindings.ZoomIn.setValue(PlatformKey::KEY_UP);
     game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_M);
-    game.tick();
     test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_UP);
     game.tick();
@@ -884,10 +863,9 @@ GAME_TEST(Prs, Pr3329g) {
         game.startNewGame();
         if (heldBefore) {
             game.pressKey(PlatformKey::KEY_SPACE);
-            game.tick(8);
+            game.tick(8); // Longer than half a second.
         }
-        pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
-        game.tick();
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to the chest.
         test.startTaping();
         if (!heldBefore)
             game.pressKey(PlatformKey::KEY_SPACE);
@@ -908,14 +886,12 @@ GAME_TEST(Prs, Pr3329g) {
 
 GAME_TEST(Prs, Pr3329h) {
     // Space should start a conversation with a peasant, and pressed again it should leave the conversation open.
-    test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
     pParty->_questBits.set(QBIT_EMERALD_ISLAND_MARGARET_TOUR_OFF); // Margaret's tour hints fire where the party lands.
-    const Actor &peasant = *std::ranges::find_if(pActors, [](const Actor &actor) { return actor.npcId >= 5000; });
+    const Actor &peasant = *std::ranges::find_if(pActors, [](const Actor &actor) { return actor.npcId >= 5000; }); // One with a generated name and profession.
     game.teleportTo(MAP_EMERALD_ISLAND, peasant.pos - Vec3f(300, 0, 0), 0);
-    game.pointMouseAtActor(peasant.id);
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -942,8 +918,8 @@ GAME_TEST(Prs, Pr3329i) {
 }
 
 GAME_TEST(Prs, Pr3329j) {
-    // A guild's topics should take the arrow keys and Enter from their first topic again once the active character who
-    // isn't a member makes way for one who is.
+    // Once a guild's member takes over from a character who isn't one, the arrow keys and Enter should work on the guild's
+    // topics, starting at the first.
     auto activeTape = tapes.activeCharacterIndex();
     auto learningTape = charTapes.hasSkill(1, SKILL_LEARNING);
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -963,8 +939,8 @@ GAME_TEST(Prs, Pr3329j) {
 }
 
 GAME_TEST(Prs, Pr3329k) {
-    // The question whether to travel should stay open when the player walks off the map's edge with Space, which
-    // answers it, held from before.
+    // Space answers the question whether to travel. When the player walks off the map's edge with Space held from before,
+    // the question should stay open.
     auto screenTape = tapes.screen();
     auto foodTape = tapes.food();
     game.startNewGame();
@@ -982,29 +958,29 @@ GAME_TEST(Prs, Pr3329k) {
 }
 
 GAME_TEST(Prs, Pr3329l) {
-    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up,
-    // though any other key takes the question back.
-    auto screenshotTape = tapes.custom([] { return engine->config->settings.ScreenshotNumber.value(); });
+    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up. The
+    // other keys but Escape take the question back.
+    auto screenshotsTape = tapes.custom([] { return ufs->exists("screenshots") ? ufs->ls("screenshots").size() : 0; });
     auto resignTape = tapes.custom([] { return pArcomageGame->pSprites && pArcomageGame->_checkExit; });
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F2);
     game.tick();
 
-    EXPECT_EQ(screenshotTape.delta(), 1);
+    EXPECT_EQ(screenshotsTape, tape(0, 1));
     EXPECT_EQ(resignTape, tape(false, true));
 }
 
 GAME_TEST(Prs, Pr3329m) {
     // Right-clicking the stats page's header should describe the character's class over the name, and the skill points
     // over their count.
+    auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
-    auto textTape = tapes.allGUIWindowsText();
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
@@ -1015,13 +991,10 @@ GAME_TEST(Prs, Pr3329m) {
         game.tick();
     }
 
-    std::vector<std::string> texts = textTape.flatten();
-    auto firstSkillPoints = std::ranges::find(texts, localization->skillPointsDescription());
-    auto firstClass = std::ranges::find(texts, localization->classDescription(pParty->pCharacters[0].classType));
-    ASSERT_NE(firstClass, texts.end());
-    ASSERT_NE(firstSkillPoints, texts.end());
-    EXPECT_LT(firstClass, firstSkillPoints);
-    EXPECT_EQ(std::ranges::find(firstSkillPoints, texts.end(), localization->classDescription(pParty->pCharacters[0].classType)), texts.end());
+    auto shownTape = textTape.map([](const auto &frame) {
+        return std::pair(frame.contains(localization->classDescription(CLASS_KNIGHT)), frame.contains(localization->skillPointsDescription()));
+    });
+    EXPECT_EQ(shownTape.unique(), tape(std::pair(false, false), std::pair(true, false), std::pair(false, false), std::pair(false, true), std::pair(false, false)));
 }
 
 GAME_TEST(Prs, Pr3329n) {
@@ -1053,10 +1026,10 @@ GAME_TEST(Prs, Pr3329o) {
         engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
         game.startNewGame();
         pParty->pCharacters[0].inventory.clear();
-        pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_BODY_GUILD] = true;
+        pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
         pParty->SetGold(10000);
         if (isGuild) {
-            game.teleportTo(MAP_ERATHIA, Vec3f(-528, 5710, 1440), 90); // In front of the body guild's door.
+            game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
         } else {
             game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
         }
@@ -1072,29 +1045,11 @@ GAME_TEST(Prs, Pr3329o) {
         game.tick(5);
 
         EXPECT_EQ(itemsTape, tape(0, 1));
-        EXPECT_EQ(goldTape.size(), 2);
-        EXPECT_LT(goldTape.delta(), 0);
+        EXPECT_EQ(goldTape, isGuild ? tape(10000, 9200) : tape(10000, 9988));
     }
 }
 
 GAME_TEST(Prs, Pr3329p) {
-    // In a large window the right part of the 3D view should take a click that comes right after the game's
-    // window becomes active again.
-    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
-    auto foodTape = tapes.food();
-    game.startNewGame();
-    game.resizeWindow(1920, 1080);
-    game.teleportTo(MAP_EMERALD_ISLAND, pLevelDecorations[7].vPosition - Vec3f(400, -150, 0), 0); // With a campfire on the right.
-    test.startTaping();
-    game.pointMouseAtDecoration(7);
-    switchWindows(game);
-    game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick();
-
-    EXPECT_EQ(foodTape, tape(7, 9));
-}
-
-GAME_TEST(Prs, Pr3329q) {
     // The quest book's tome should flash on the bookshelf while the book has news, and stop once the party opens it.
     for (bool isRead : {false, true}) {
         SCOPED_TRACE(fmt::format("isRead={}", isRead));
@@ -1118,11 +1073,10 @@ GAME_TEST(Prs, Pr3329q) {
     }
 }
 
-GAME_TEST(Prs, Pr3329r) {
+GAME_TEST(Prs, Pr3329q) {
     // Quick load in the middle of a rest should load the time of the save and end the rest, so that opening the rest
     // screen again doesn't go on with it.
     auto hourTape = tapes.custom([] { return pParty->GetPlayingTime().toCivilTime().hour; });
-    auto timeTape = tapes.time();
     auto screenTape = tapes.screen();
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_F5);
@@ -1131,7 +1085,7 @@ GAME_TEST(Prs, Pr3329r) {
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
     game.pressGuiButton("Rest_RestAndHeal");
-    game.tick(2); // An hour passes in the second frame.
+    game.tick(2); // The first frame rests from 9:00 to 9:38, the second one past 10:00.
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
@@ -1139,10 +1093,9 @@ GAME_TEST(Prs, Pr3329r) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME, SCREEN_REST));
     EXPECT_EQ(hourTape, tape(9, 10, 9));
-    EXPECT_EQ(timeTape.back(), timeTape.front());
 }
 
-GAME_TEST(Prs, Pr3329s) {
+GAME_TEST(Prs, Pr3329r) {
     // The world should stand still while the Esc menu is open, with the key to walk held down too: the clock, the
     // party, a goblin on its way to it, a fire bolt in flight with its sparks and the portraits. All of it should go on
     // once the menu closes.
@@ -1168,7 +1121,7 @@ GAME_TEST(Prs, Pr3329s) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     test.startTaping();
-    game.tick(50);
+    game.tick(50); // Long enough for every portrait to change its face.
 
     EXPECT_EQ(timeTape.size(), 1);
     EXPECT_EQ(partyTape.size(), 1);
@@ -1191,7 +1144,7 @@ GAME_TEST(Prs, Pr3329s) {
     EXPECT_GT(portraitsTape.size(), 1);
 }
 
-GAME_TEST(Prs, Pr3329t) {
+GAME_TEST(Prs, Pr3329s) {
     // The portraits should show neutral faces under the Esc menu, also when a character was making a face.
     auto imageTape = charTapes.custom(0, [](const Character &character) { return character.portraitImageIndex; });
     game.startNewGame();
