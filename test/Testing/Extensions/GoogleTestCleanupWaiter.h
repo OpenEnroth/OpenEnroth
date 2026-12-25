@@ -11,7 +11,8 @@
 class GoogleTestCleanupWaiter {
  public:
     /**
-     * Waits, unless `watchCurrentThread` was never called. Never returns while the thread that called it is running.
+     * Does nothing if `watchCurrentThread` was never called. Otherwise waits, and never returns while the thread that
+     * called `watchCurrentThread` is running.
      */
     ~GoogleTestCleanupWaiter();
 

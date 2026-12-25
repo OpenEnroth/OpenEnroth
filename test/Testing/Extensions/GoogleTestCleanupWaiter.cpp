@@ -9,6 +9,9 @@
 #   define WIN32_LEAN_AND_MEAN
 #   include <Windows.h>
 
+/**
+ * When destroyed, puts a handle to the current thread into `thread`. The receiver has to close the handle.
+ */
 struct CleanupThreadReporter {
     std::promise<void *> thread;
 
