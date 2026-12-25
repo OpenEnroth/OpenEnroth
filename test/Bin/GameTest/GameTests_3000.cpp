@@ -788,7 +788,7 @@ GAME_TEST(Issues, Issue3261c) {
     }
 }
 
-GAME_TEST(Prs, Pr3259a) {
+GAME_TEST(Issues, Issue3263) {
     // Discord did 7 damage to each player's wall first. It should damage the towers directly.
     auto towersTape = tapes.custom([] { return std::pair(am_Players[0].tower_height, am_Players[1].tower_height); });
     auto wallsTape = tapes.custom([] { return std::pair(am_Players[0].wall_height, am_Players[1].wall_height); });
@@ -803,7 +803,7 @@ GAME_TEST(Prs, Pr3259a) {
     EXPECT_EQ(magicTape, tape(std::pair(1, 1), std::pair(0, 0)));
 }
 
-GAME_TEST(Prs, Pr3259b) {
+GAME_TEST(Issues, Issue3264a) {
     // Parity evened out the magic levels without a sound.
     for (int enemyMagicLevel : {0, 4}) {
         SCOPED_TRACE(fmt::format("enemyMagicLevel={}", enemyMagicLevel));
@@ -822,7 +822,7 @@ GAME_TEST(Prs, Pr3259b) {
     }
 }
 
-GAME_TEST(Prs, Pr3259c) {
+GAME_TEST(Issues, Issue3264b) {
     // Copping the Tech raised the player's quarry to the enemy's level without a sound.
     auto quarryTape = tapes.custom([] { return std::pair(am_Players[0].quarry_level, am_Players[1].quarry_level); });
     auto soundsTape = tapes.sounds();
