@@ -276,8 +276,9 @@ void DialogueEnding();
 void closeTargetedSpellWindow();
 
 /**
- * Closes the house, the menu and the targeted spell window, and returns to the game screen unpaused. Makes the next
- * character active if the active one can't act, see `Party::switchToNextActiveCharacter()`.
+ * Closes the house and the menu, and returns to the game screen unpaused. Closes the targeted spell window too, except
+ * over the character screen, see `closeTargetedSpellWindow()`. Picks the active character, see
+ * `Party::switchToNextActiveCharacter()`.
  */
 void onEscape();
 
