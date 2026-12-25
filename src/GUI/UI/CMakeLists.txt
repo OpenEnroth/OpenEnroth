@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
         ItemGrid.cpp
+        MonsterHealthBar.cpp
         NPCTopics.cpp
         UISpellbook.cpp
         UIBooks.cpp
@@ -27,6 +28,7 @@ set(GUI_UI_SOURCES
 
 set(GUI_UI_HEADERS
         ItemGrid.h
+        MonsterHealthBar.h
         NPCTopics.h
         UISpellbook.h
         UIBooks.h

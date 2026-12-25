@@ -38,6 +38,7 @@
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIPopup.h"
+#include "GUI/UI/MonsterHealthBar.h"
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
@@ -718,7 +719,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         GUIWindow::DrawTitleText(assets->pFontComic.get(), 0, 12, colorTable.PaleCanary, str, 3, *pWindow);
 
         // health bar
-        Actor::DrawHealthBar(&pActors[uActorID], *pWindow);
+        DrawMonsterHealthBar(&pActors[uActorID], *pWindow);
     }
 
     /*------------------------------- Determine Detail Level -------------------------------*/
