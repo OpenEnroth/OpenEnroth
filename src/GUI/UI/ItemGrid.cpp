@@ -10,6 +10,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Party.h"
+#include "Engine/mm7_data.h"
 
 #include "Library/Color/ColorTable.h"
 
@@ -75,6 +76,12 @@ void drawInventoryItem(Pointi pos, Item *item, Ptr<GraphicsImage> texture, bool 
     } else {
         render->DrawQuad2D(texture, pos);
     }
+}
+
+void startEnchantmentAnimation(Item *item, ItemFlag aura) {
+    item->ResetEnchantAnimation();
+    item->flags |= aura;
+    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
 }
 
 void updateEnchantmentAnimation(Duration dt) {
