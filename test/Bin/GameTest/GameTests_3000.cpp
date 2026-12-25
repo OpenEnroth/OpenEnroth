@@ -64,6 +64,11 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
+static ItemEnchantment firstLongswordEnchantment() {
+    InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+    return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -668,10 +673,7 @@ GAME_TEST(Issues, Issue3313a) {
     // itself, and no item could be picked up in the inventory of another character.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto enchantmentTape = tapes.custom([] {
-        InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
-        return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
-    });
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -704,10 +706,7 @@ GAME_TEST(Issues, Issue3313b) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
-        auto enchantmentTape = tapes.custom([] {
-            InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
-            return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
-        });
+        auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
         engine->config->debug.AllMagic.setValue(true);
         game.startNewGame();
         test.startTaping();
@@ -729,29 +728,35 @@ GAME_TEST(Issues, Issue3313b) {
 }
 
 GAME_TEST(Issues, Issue3313c) {
-    // In turn-based mode the key of the spellbook should close the window of an item spell without crashing the game when
-    // a monster has the next turn.
-    auto screenTape = tapes.screen();
-    auto activeTape = tapes.activeCharacterIndex();
-    engine->config->debug.AllMagic.setValue(true);
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    engine->config->debug.NoActors.setValue(false);
-    pParty->pos = Vec3f(12552, 2000, 1);
-    game.tick();
-    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // The first turn starts.
-    for (int i = 0; i < 3; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+    // In turn-based mode the key of the spellbook should only close the window of an item spell, because that ends the
+    // turn. When a monster was next the game crashed, and at the end of a round the book opened for a character who
+    // couldn't act yet.
+    for (bool isMonsterNext : {true, false}) {
+        SCOPED_TRACE(fmt::format("isMonsterNext={}", isMonsterNext));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto activeTape = tapes.activeCharacterIndex();
+        engine->config->debug.AllMagic.setValue(true);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        engine->config->debug.NoActors.setValue(false);
+        pParty->pos = Vec3f(12552, 2000, 1);
         game.tick();
-    }
-    game.castSpell(3, SPELL_FIRE_FIRE_AURA);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
-    game.tick();
+        if (isMonsterNext)
+            game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first turn starts.
+        for (int i = 0; i < 3; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+            game.tick();
+        }
+        game.castSpell(3, SPELL_FIRE_FIRE_AURA);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
+        game.tick();
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
-    EXPECT_EQ(activeTape, tape(0, -1, 0, 1, 2, 3, -1));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
+        EXPECT_EQ(activeTape, isMonsterNext ? tape(0, -1, 0, 1, 2, 3, -1) : tape(0, -1, 0, 1, 2, 3, 0));
+    }
 }

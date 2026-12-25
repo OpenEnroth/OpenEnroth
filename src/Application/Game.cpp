@@ -1214,11 +1214,12 @@ void Game::processQueuedMessages() {
                                 continue;
                             } else {
                                 // close out current window
+                                bool isTurnOver = current_screen_type == SCREEN_CASTING && pParty->bTurnBasedModeOn; // Closing the window of an item spell ends the caster's turn.
                                 back_to_game();
                                 onEscape();
                                 engine->_statusBar->clearAll();
-                                if (!pParty->hasActiveCharacter())
-                                    continue; // Closing the window of an item spell ends the turn, and a monster can be next.
+                                if (isTurnOver || !pParty->hasActiveCharacter())
+                                    continue;
                             }
                             // open window
                             new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
