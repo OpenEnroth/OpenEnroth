@@ -663,6 +663,45 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
+GAME_TEST(Issues, Issue3249) {
+    // An armor shop with nothing but its last two items left said to come back later, and didn't show their prices.
+    auto houseTape = tapes.house();
+    auto itemsTape = tapes.totalItemCount();
+    auto textTape = tapes.allGUIWindowsText();
+    auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
+    auto isPrice = [](const std::string &text) { return text.starts_with("An excellent choice!"); };
+    auto itemPos = [](int index) {
+        return index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135);
+    };
+    auto buyItem = [&](int index) {
+        game.pressAndReleaseButton(BUTTON_LEFT, itemPos(index));
+        game.tick();
+    };
+    game.startNewGame();
+    pParty->SetGold(100000);
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    for (int i = 0; i < 6; i++)
+        buyItem(i);
+    EXPECT_FALSE(textTape.flatten().contains(isPrice));
+
+    game.moveMouse(itemPos(6));
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
+    EXPECT_EQ(itemsTape.delta(), 6);
+    EXPECT_TRUE(textTape.flatten().contains(isPrice));
+    EXPECT_FALSE(textTape.flatten().contains(isTryBack));
+
+    buyItem(6);
+    buyItem(7);
+    EXPECT_EQ(itemsTape.delta(), 8);
+    EXPECT_TRUE(textTape.flatten().contains(isTryBack));
+}
+
 GAME_TEST(Issues, Issue3256) {
     // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
     auto screenTape = tapes.screen();
