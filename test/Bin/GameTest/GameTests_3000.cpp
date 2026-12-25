@@ -708,9 +708,9 @@ GAME_TEST(Issues, Issue3276) {
 
 GAME_TEST(Issues, Issue3297) {
     // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
-    auto glowTape = tapes.custom([] {
+    auto flagsTape = tapes.custom([] {
         InventoryEntry wand = pParty->pCharacters[0].inventory.find(ITEM_WAND_OF_FIRE);
-        return wand ? wand->flags & ITEM_ENCHANT_ANIMATION_MASK : ItemFlags();
+        return wand ? wand->flags & (ITEM_ENCHANT_ANIMATION_MASK | ITEM_HARDENED) : ItemFlags();
     });
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
@@ -730,5 +730,5 @@ GAME_TEST(Issues, Issue3297) {
     }
     game.tick(20); // Two seconds, and the glow ends.
 
-    EXPECT_EQ(glowTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED, ITEM_AURA_EFFECT_GREEN, ItemFlags()));
+    EXPECT_EQ(flagsTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED | ITEM_HARDENED, ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, ItemFlags(ITEM_HARDENED)));
 }
