@@ -81,7 +81,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
 
     switch (type) {
         case OBJECT_Sprite: { // take the item
-            if (pSpriteObjects[id].IsUnpickable() || id >= pSpriteObjects.size() || !pSpriteObjects[id].uObjectDescID)
+            if (id >= pSpriteObjects.size() || pSpriteObjects[id].IsUnpickable() || !pSpriteObjects[id].uObjectDescID)
                 return;
 
             ItemInteraction(id);
