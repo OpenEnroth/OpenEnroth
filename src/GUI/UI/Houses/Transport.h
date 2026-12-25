@@ -12,7 +12,6 @@ class GUIWindow_Transport : public GUIWindow_House {
     explicit GUIWindow_Transport(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_Transport() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void updateDialogueOnEscape() override;

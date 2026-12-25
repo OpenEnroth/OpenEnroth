@@ -50,14 +50,12 @@ void GUIWindow_Training::mainDialogue() {
     drawOptions(optionsText, colorTable.Sunflower);
 }
 
-void GUIWindow_Training::trainDialogue() {
+void GUIWindow_Training::train() {
     int pPrice = PriceCalculator::trainingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     uint64_t expForNextLevel = 1000ull * pParty->activeCharacter().uLevel * (pParty->activeCharacter().uLevel + 1) / 2;
 
-    if (!checkIfPlayerCanInteract()) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
-        return;
-    }
+    if (!pParty->activeCharacter().CanAct())
+        return; // Another character became active since the last frame.
 
     if (pParty->activeCharacter().uLevel < trainingHallMaxLevels[houseId()]) {
         if (pParty->activeCharacter().experience >= expForNextLevel) {
@@ -83,21 +81,16 @@ void GUIWindow_Training::trainDialogue() {
 
                 engine->_statusBar->setEvent(LSTR_S_IS_NOW_LEVEL_LU_AND_HAS_EARNED_LU, pParty->activeCharacter().name,
                                     pParty->activeCharacter().uLevel, pParty->activeCharacter().uLevel / 10 + 5);
-
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
                 return;
             }
 
             engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
             playHouseSound(houseId(), HOUSE_SOUND_TRAINING_NOT_ENOUGH_GOLD);
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
             return;
         }
     }
 
     playHouseSound(houseId(), HOUSE_SOUND_TRAINING_CANT_TRAIN);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
-    return;
 }
 
 GUIWindow_Training::GUIWindow_Training(HouseId houseId) : GUIWindow_House(houseId) {
@@ -105,10 +98,11 @@ GUIWindow_Training::GUIWindow_Training(HouseId houseId) : GUIWindow_House(houseI
     std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
 }
 
-void GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-    if (IsSkillLearningDialogue(option))
-        learnSelectedSkill(GetLearningDialogueSkill(option));
+TopicResult GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
+    if (option != DIALOGUE_TRAINING_HALL_TRAIN)
+        return GUIWindow_House::houseDialogueOptionSelected(option);
+    train();
+    return TOPIC_ACTED;
 }
 
 void GUIWindow_Training::houseSpecificDialogue() {
@@ -120,14 +114,10 @@ void GUIWindow_Training::houseSpecificDialogue() {
       case DIALOGUE_MAIN:
         mainDialogue();
         break;
-      case DIALOGUE_TRAINING_HALL_TRAIN:
-        trainDialogue();
-        break;
       case DIALOGUE_LEARN_SKILLS:
         learnSkillsDialogue(colorTable.Sunflower);
         break;
       default:
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
         break;
     }
 }
@@ -141,16 +131,4 @@ std::vector<DialogueId> GUIWindow_Training::listDialogueOptions() {
       default:
         return {};
     }
-}
-
-void GUIWindow_Training::updateDialogueOnEscape() {
-    if (IsSkillLearningDialogue(_currentDialogue)) {
-        _currentDialogue = DIALOGUE_LEARN_SKILLS;
-        return;
-    }
-    if (_currentDialogue == DIALOGUE_MAIN) {
-        _currentDialogue = DIALOGUE_NULL;
-        return;
-    }
-    _currentDialogue = DIALOGUE_MAIN;
 }

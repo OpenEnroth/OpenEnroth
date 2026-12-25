@@ -27,7 +27,7 @@ void GUIWindow_Temple::mainDialogue() {
     drawOptions(optionsText, colorTable.PaleCanary);
 }
 
-void GUIWindow_Temple::healDialogue() {
+void GUIWindow_Temple::heal() {
     Character &character = pParty->activeCharacter();
     if (!isPlayerHealableByTemple(character))
         return;
@@ -36,7 +36,6 @@ void GUIWindow_Temple::healDialogue() {
     if (pParty->GetGold() < price) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
         return;
     }
 
@@ -54,10 +53,9 @@ void GUIWindow_Temple::healDialogue() {
     character.mana = character.GetMaxMana();
     pAudioPlayer->playExclusiveSound(SOUND_heal);
     character.playReaction(SPEECH_TEMPLE_HEAL);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
 }
 
-void GUIWindow_Temple::donateDialogue() {
+void GUIWindow_Temple::donate() {
     int price = houseTable[houseId()].fPriceMultiplier;
     if (pParty->GetGold() >= price) {
         pParty->TakeGold(price);
@@ -85,7 +83,6 @@ void GUIWindow_Temple::donateDialogue() {
     } else {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     }
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
 }
 
 GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
@@ -93,10 +90,15 @@ GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
     std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
 }
 
-void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-    if (IsSkillLearningDialogue(option))
-        learnSelectedSkill(GetLearningDialogueSkill(option));
+TopicResult GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
+    if (option == DIALOGUE_TEMPLE_HEAL) {
+        heal();
+    } else if (option == DIALOGUE_TEMPLE_DONATE) {
+        donate();
+    } else {
+        return GUIWindow_House::houseDialogueOptionSelected(option);
+    }
+    return TOPIC_ACTED;
 }
 
 void GUIWindow_Temple::houseSpecificDialogue() {
@@ -108,17 +110,10 @@ void GUIWindow_Temple::houseSpecificDialogue() {
       case DIALOGUE_MAIN:
         mainDialogue();
         break;
-      case DIALOGUE_TEMPLE_HEAL:
-        healDialogue();
-        break;
-      case DIALOGUE_TEMPLE_DONATE:
-        donateDialogue();
-        break;
       case DIALOGUE_LEARN_SKILLS:
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
         break;
     }
 }
@@ -132,18 +127,6 @@ std::vector<DialogueId> GUIWindow_Temple::listDialogueOptions() {
       default:
         return {};
     }
-}
-
-void GUIWindow_Temple::updateDialogueOnEscape() {
-    if (IsSkillLearningDialogue(_currentDialogue)) {
-        _currentDialogue = DIALOGUE_LEARN_SKILLS;
-        return;
-    }
-    if (_currentDialogue == DIALOGUE_MAIN) {
-        _currentDialogue = DIALOGUE_NULL;
-        return;
-    }
-    _currentDialogue = DIALOGUE_MAIN;
 }
 
 void GUIWindow_Temple::playHouseGoodbyeSpeech() {
