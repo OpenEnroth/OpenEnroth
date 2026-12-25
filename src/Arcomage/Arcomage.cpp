@@ -1681,11 +1681,9 @@ void DrawCards() {
     int card_spacing = (render->GetRenderDimensions().w - 96 * card_count) / (card_count + 1);
     pTargetXY.x = card_spacing;
 
-    for (int card_slot = 0; card_slot < card_count; ++card_slot) {
-        if (am_Players[current_player_num].cards_at_hand[card_slot] == -1) {
-            ++card_count; // This card left the hand, the others move up.
+    for (int card_slot = 0; card_slot < 10; ++card_slot) {
+        if (am_Players[current_player_num].cards_at_hand[card_slot] == -1)
             continue;
-        }
 
         // shift card pos
         if (Player_Cards_Shift) {
@@ -1984,7 +1982,7 @@ signed int DrawCardsRectangles(int player_num) {
         pRect.w = card_offset - pRect.x;
 
         // loop through hand of cards
-        for (int hand_index = 0; hand_index < card_count; hand_index++) {
+        for (int hand_index = 0; hand_index < 10; hand_index++) {
             // if there is a card
             if (am_Players[player_num].cards_at_hand[hand_index] != -1) {
                 // shift rectangle co ords
@@ -2016,8 +2014,6 @@ signed int DrawCardsRectangles(int player_num) {
 
                 // shift offsets along a card width
                 pRect.x += card_offset;
-            } else {
-                ++card_count;
             }
         }
     }
