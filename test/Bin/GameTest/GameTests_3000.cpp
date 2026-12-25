@@ -684,8 +684,8 @@ GAME_TEST(Issues, Issue3256) {
 }
 
 GAME_TEST(Issues, Issue3273) {
-    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken. A broken bow or
-    // blaster can't shoot, so the popup should give no recovery time.
+    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken, and showed a recovery
+    // time for a broken blaster. Neither can shoot, so the popup should give no recovery time.
     for (auto [slot, itemId, broken, recovery] : {std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, false, "100"),
                                                   std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, true, "N/A"),
                                                   std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, false, "30"),
@@ -694,12 +694,10 @@ GAME_TEST(Issues, Issue3273) {
         test.prepareForNextTest();
         auto textTape = tapes.allGUIWindowsText();
         game.startNewGame();
-        if (InventoryEntry sword = pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND))
-            pParty->pCharacters[0].inventory.take(sword);
+        test.startTaping();
         Item weapon(itemId);
         weapon.flags = broken ? ITEM_BROKEN : ItemFlags();
         pParty->pCharacters[0].inventory.equip(slot, weapon);
-        test.startTaping();
         game.pressGuiButton("Game_Character1"); // Opens the stats page.
         game.tick();
         game.pressButton(BUTTON_RIGHT, 283, 169); // The Shoot row.
