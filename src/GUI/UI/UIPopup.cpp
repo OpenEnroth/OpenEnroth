@@ -2214,6 +2214,7 @@ void Inventory_ItemPopupAndAlchemy() {
             return;
         }
         if (entry->isWeapon()) {
+            entry->UpdateTempBonus(pParty->GetPlayingTime());
             if (entry->specialEnchantment != ITEM_ENCHANTMENT_NULL || entry->standardEnchantment) {
                 // Sound error and stop right click item actions until button is released
                 pAudioPlayer->playUISound(SOUND_error);
@@ -2222,7 +2223,6 @@ void Inventory_ItemPopupAndAlchemy() {
             }
 
             Duration effectTime = Duration::fromMinutes(30 * pParty->pPickedItem.potionPower);
-            entry->UpdateTempBonus(pParty->GetPlayingTime());
             entry->specialEnchantment = potionEnchantment(pParty->pPickedItem.itemId);
             entry->enchantmentExpirationTime = pParty->GetPlayingTime() + effectTime;
             // Sound was missing previously
