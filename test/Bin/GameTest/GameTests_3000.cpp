@@ -726,7 +726,9 @@ GAME_TEST(Prs, Pr3315a) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 164, 233); // The key of the fifth action, Yell.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_F2);
+    game.pressKey(PlatformKey::KEY_F2);
+    game.pressAutoRepeatedKey(PlatformKey::KEY_F2); // A held key takes only one.
+    game.releaseKey(PlatformKey::KEY_F2);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_J);
     game.tick();
