@@ -334,7 +334,6 @@ void selectNPCDialogueOption(DialogueId option) {
     if (option == DIALOGUE_13_hiring_related) {
         if (!speakingNPC->Hired()) {
             BuildHireableNpcDialogue();
-            dialogue_show_profession_details = false;
         } else {
             for (unsigned i = 0; i < (signed int)pNPCStats->uNumNewNPCs; ++i)
                 if (pNPCStats->pNPCData[i].Hired() && speakingNPC->name == pNPCStats->pNPCData[i].name)
