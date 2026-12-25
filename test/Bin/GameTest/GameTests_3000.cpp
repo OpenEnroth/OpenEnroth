@@ -705,7 +705,7 @@ GAME_TEST(Issues, Issue3271a) {
     game.tick(3); // The load menu opens.
     game.pressButton(BUTTON_LEFT, true);
     game.releaseButton(BUTTON_LEFT);
-    game.tick(5); // Menus handle a click a frame later, and a load would start a frame after that.
+    game.tick(5); // The save shouldn't load a few frames later either.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_LOADGAME));
     EXPECT_EQ(selectedTape, tape("", "Autosave", "Quicksave")); // The second click landed on a quicksave.
@@ -713,8 +713,56 @@ GAME_TEST(Issues, Issue3271a) {
 }
 
 GAME_TEST(Issues, Issue3271b) {
+    // A double click on a save right after a click on "Load Game" should load the save.
+    auto screenTape = tapes.screen();
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3); // The load menu opens.
+    game.hoverGuiButton("LoadMenu_Slot0");
+    game.tick();
+    for (int i = 0; i < 2; i++) {
+        game.pressButton(BUTTON_LEFT, true); // Both of these quickly follow another click.
+        game.releaseButton(BUTTON_LEFT);
+        game.tick();
+    }
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME, SCREEN_GAME));
+    EXPECT_EQ(loadedTape, tape("", "autosave.mm7"));
+}
+
+GAME_TEST(Issues, Issue3271c) {
+    // Two clicks on a save loaded it although a click on an empty part of the menu came between them.
+    auto screenTape = tapes.screen();
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3); // The load menu opens.
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 320, 100);
+    game.tick();
+    game.hoverGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressButton(BUTTON_LEFT, true);
+    game.releaseButton(BUTTON_LEFT);
+    game.tick(5); // The save shouldn't load a few frames later either.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME));
+    EXPECT_EQ(loadedTape, tape(""));
+}
+
+GAME_TEST(Issues, Issue3271d) {
     // A quick click on a slot right after a click on another slot or on the scroll bar counted as a double click on
-    // the slot, and loaded or renamed its save.
+    // the slot, and loaded its save or started renaming it.
     for (auto [menuButton, menuScreen, slot, elsewhere, selected] : {
              std::tuple("GameMenu_LoadGame", SCREEN_LOADGAME, "LoadMenu_Slot1", "LoadMenu_Slot0", tape("", "a", "Autosave", "a", "Autosave")),
              std::tuple("GameMenu_LoadGame", SCREEN_LOADGAME, "LoadMenu_Slot1", "LoadMenu_Scroll", tape("", "a", "Autosave")),
@@ -752,7 +800,7 @@ GAME_TEST(Issues, Issue3271b) {
         game.tick();
         game.pressButton(BUTTON_LEFT, true);
         game.releaseButton(BUTTON_LEFT);
-        game.tick(5); // Menus handle a click a frame later, and a load would start a frame after that.
+        game.tick(5); // The save shouldn't load a few frames later either.
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, menuScreen));
         EXPECT_EQ(selectedTape, selected);

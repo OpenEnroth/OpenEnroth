@@ -1,10 +1,14 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 
 #include "Engine/Objects/ItemEnums.h"
 #include "Engine/Pid.h"
+
+#include "GUI/GUIEnums.h"
 
 #include "Library/Geometry/Point.h"
 
@@ -36,8 +40,10 @@ class Mouse {
     void DrawCursor();
     void DrawPickedItem();
 
+    /**
+     * @param isDoubleClick             Whether this click quickly follows another one, maybe on another button.
+     */
     void UI_OnMouseLeftClick(bool isDoubleClick);
-
 
     int field_8 = 0;
     bool _arrowCursor = 0;
@@ -57,6 +63,7 @@ class Mouse {
     void DoMouseLook(Pointi relChange);
     void RestoreMouseLook();
     MouseLookState _mouseLook = MouseLookState::Disabled;
+    std::optional<std::pair<UIMessageType, unsigned int>> _lastClick; // Message and parameter of the button clicked last.
 };
 } // namespace Io
 

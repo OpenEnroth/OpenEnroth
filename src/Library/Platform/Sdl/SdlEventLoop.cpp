@@ -192,12 +192,12 @@ void SdlEventLoop::dispatchMouseButtonEvent(PlatformEventHandler *eventHandler, 
         // TODO(captainurist): We're on SDL3 now and this needs to be retested.
         //
         // Number of clicks as reported by SDL starts at 1, and by clicking repeatedly you can get this number
-        // literally to 100s. We just treat every 2nd click as a double click.
+        // literally to 100s.
         assert(event->clicks > 0);
-        e.isDoubleClick = (event->clicks % 2 == 0);
+        e.isDoubleClick = event->clicks > 1;
 #else
         // On Android it seems to start with 0.
-        e.isDoubleClick = (event->clicks % 2 == 1);
+        e.isDoubleClick = event->clicks > 0;
 #endif
     }
 
