@@ -1331,6 +1331,19 @@ GAME_TEST(Issues, Issue3288c) {
     }
 }
 
+GAME_TEST(Issues, Issue3289) {
+    // Mouse look was off after a start of the game, although the config said it was on.
+    auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+    engine->config->settings.MouseLookEnabled.setValue(true);
+    mouse->Initialize(); // As the start of the game does.
+    test.startTaping();
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F10);
+    game.tick();
+
+    EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended, Io::Mouse::Enabled, Io::Mouse::Disabled));
+}
+
 GAME_TEST(Issues, Issue3297) {
     // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
     auto flagsAndChargesTape = tapes.custom([] {
