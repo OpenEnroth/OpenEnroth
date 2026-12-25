@@ -57,8 +57,9 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 };
 
 /**
- * Takes the party to the neighboring map, with the days, the food and the rest that the trip costs. A flying party, or
- * one at an edge with no map behind it, stays.
+ * Takes the party to the neighboring map, which takes days and food. The party rests and heals on the way, and gets
+ * weak if it's short of food. A flying party, or one at an edge with no map behind it, is moved back inside the map's
+ * bounds instead.
  */
 void travelByFoot();
 
@@ -75,7 +76,4 @@ void cancelTravelByFoot();
  */
 void enterOrLeave(MapDestination destination, EvtContinuation continuation);
 
-/**
- * Closes the question whether to enter or leave a place, and leaves the party where it is.
- */
 void cancelIndoorEntryExit();
