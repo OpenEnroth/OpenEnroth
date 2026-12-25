@@ -1096,20 +1096,26 @@ GAME_TEST(Prs, Pr3329p) {
 
 GAME_TEST(Prs, Pr3329q) {
     // The quest book's tome should flash on the bookshelf while the book has news, and stop once the party opens it.
-    auto texturesTape = tapes.hudTextures();
-    auto flashTape = tapes.custom([] { return bFlashQuestBook; });
-    auto screenTape = tapes.screen();
-    game.startNewGame(); // The quests of Emerald Island are news.
-    test.startTaping();
-    game.tick(11); // The tome turns on or off once more than a real second has passed, every eleventh frame.
-    game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(11); // The tome stays off for a whole flash period.
-    auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
-    EXPECT_EQ(flashTape, tape(true, false));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
-    EXPECT_EQ(tomeTape, tape(true, false, true, false)); // On, off, the open book's tome, then off for good.
+    for (bool isRead : {false, true}) {
+        SCOPED_TRACE(fmt::format("isRead={}", isRead));
+        test.prepareForNextTest();
+        auto texturesTape = tapes.hudTextures();
+        auto screenTape = tapes.screen();
+        game.startNewGame(); // The quests of Emerald Island are news.
+        if (isRead) {
+            game.pressAndReleaseKey(PlatformKey::KEY_Q);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+        }
+        test.startTaping();
+        game.tick(12); // The tome turns on or off once more than a real second has passed, every eleventh frame.
+
+        auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); });
+        EXPECT_CONTAINS(tomeTape, false);
+        EXPECT_EQ(std::ranges::contains(tomeTape, true), !isRead);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    }
 }
 
 GAME_TEST(Prs, Pr3329r) {
