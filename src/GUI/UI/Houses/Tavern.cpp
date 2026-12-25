@@ -126,13 +126,10 @@ void GUIWindow_Tavern::buyFoodDialogue() {
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
 }
 
-void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-    if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
+TopicResult GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
+    if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_PlayArcomage, 0, 0);
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
-    }
+    return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
 void GUIWindow_Tavern::houseSpecificDialogue() {
@@ -166,7 +163,6 @@ void GUIWindow_Tavern::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
         break;
     }
 }
@@ -193,10 +189,6 @@ std::vector<DialogueId> GUIWindow_Tavern::listDialogueOptions() {
 }
 
 void GUIWindow_Tavern::updateDialogueOnEscape() {
-    if (IsSkillLearningDialogue(_currentDialogue)) {
-        _currentDialogue = DIALOGUE_LEARN_SKILLS;
-        return;
-    }
     if (_currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RULES ||
         _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS ||
         _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {

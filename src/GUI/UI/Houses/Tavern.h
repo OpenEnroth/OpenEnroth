@@ -10,7 +10,7 @@ class GUIWindow_Tavern : public GUIWindow_House {
     explicit GUIWindow_Tavern(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_Tavern() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void updateDialogueOnEscape() override;

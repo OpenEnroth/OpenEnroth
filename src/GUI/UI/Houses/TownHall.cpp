@@ -107,13 +107,14 @@ void GUIWindow_TownHall::houseSpecificDialogue() {
     }
 }
 
-void GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
+TopicResult GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;
     if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
         bountyHuntingDialogueOptionClicked();
     } else if (option == DIALOGUE_TOWNHALL_PAY_FINE) {
         keyboardInputHandler->StartTextInput(TEXT_INPUT_NUMBER, 10, this);
     }
+    return TOPIC_OPENED;
 }
 
 std::vector<DialogueId> GUIWindow_TownHall::listDialogueOptions() {

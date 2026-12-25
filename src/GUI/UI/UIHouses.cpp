@@ -541,7 +541,8 @@ void selectProprietorDialogueOption(DialogueId option) {
 
     pParty->placeHeldItemInInventoryOrDrop();
 
-    window_SpeakInHouse->houseDialogueOptionSelected(option);
+    if (window_SpeakInHouse->houseDialogueOptionSelected(option) == TOPIC_ACTED)
+        PlayButtonClickSound();
     window_SpeakInHouse->reinitDialogueWindow();
     window_SpeakInHouse->initializeProprietorDialogue();
 }
@@ -1068,8 +1069,13 @@ GUIWindow_House::~GUIWindow_House() {
     }
 }
 
-void GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
+TopicResult GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
+    if (IsSkillLearningDialogue(option)) {
+        learnSelectedSkill(GetLearningDialogueSkill(option));
+        return TOPIC_ACTED;
+    }
     _currentDialogue = option;
+    return TOPIC_OPENED;
 }
 
 void GUIWindow_House::houseSpecificDialogue() {

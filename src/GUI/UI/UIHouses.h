@@ -97,6 +97,15 @@ struct HouseNpcDesc {
     NPCData *npc = nullptr;
 };
 
+/**
+ * What a topic of the proprietor's did when the player picked it, see `GUIWindow_House::houseDialogueOptionSelected()`.
+ */
+enum class TopicResult {
+    TOPIC_OPENED,   // Opened its page.
+    TOPIC_ACTED,    // Acted and left the current page open.
+};
+using enum TopicResult;
+
 class GUIWindow_House : public GUIWindow {
  public:
     explicit GUIWindow_House(HouseId houseId);
@@ -132,7 +141,14 @@ class GUIWindow_House : public GUIWindow {
     void drawOptions(std::vector<std::string> &optionsText, Color selectColor,
                      int topOptionShift = 0, bool denseSpacing = false) const;
 
-    virtual void houseDialogueOptionSelected(DialogueId option);
+    /**
+     * Opens the page of a topic of the proprietor's, or does what a topic that has no page does. Of those the base
+     * class has the skills, which the active character learns.
+     *
+     * @param option                    The topic.
+     * @return                          What the topic did.
+     */
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option);
     virtual void houseSpecificDialogue();
     virtual std::vector<DialogueId> listDialogueOptions();
     virtual void updateDialogueOnEscape();
