@@ -11,4 +11,4 @@ class Actor;
  * @param window                        Rectangle of the popup.
  * @offset 0x41AF52
  */
-void DrawMonsterHealthBar(Actor *actor, Recti window);
+void drawMonsterHealthBar(Actor *actor, Recti window);
