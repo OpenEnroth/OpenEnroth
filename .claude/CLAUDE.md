@@ -73,37 +73,9 @@ An invariant is an assert, not a comment.
 
 Production code never narrates past bugs. A test does the opposite, its first line names the bug it guards against. "Gold piles were generated with 0 gold" is the shape. When a comment does mention a past bug, say it was a bug. "We used to keep the old buffer" reads like a choice. "This used to be a heap buffer overflow" doesn't.
 
-# Interface
-
-The interface is moving from hand-placed windows to a tree of widgets, one screen at a time. The new design is worked out in #3087. No screen moves on master until the human says that the design in #3087 is final. Until then only changes that don't depend on it go to master. Where #3087 differs from these rules, the rules win.
-
-For every change to the interface:
-* *NEVER* put work off to the next frame, with a message or with a deferred call. Call the function that does the work. A call that has to wait until the running handler returns says why.
-* The program will have a single event loop. *NEVER* add another loop that reads input.
-* *NEVER* add an option that brings back the old interface or keeps the new one at 640x480. Until the last old screen is gone, old and new screens live side by side, and the interface is laid out at 640x480 and scaled while an old window is open.
-* *NEVER* keep an odd timing or an odd position because a trace or a pixel comparison depends on it.
-* A bug fix to an old screen stays in the old code, and may place things by number like the code around it.
-* A trace test that desyncs because of the change isn't retraced. Rewrite it in code before the change, in a PR of its own that also deletes the trace and its save. Do the same with a trace that still passes, but whose clicks no longer hit what they used to hit. Press buttons by name with `pressGuiButton()`, and give a button a name if it has none.
-
-For a screen that moves to widgets:
-* Lay it out, don't place it. Text and rows go through the grid of #3087's `src/Library/Layout`. A position written as a number is right only for a control that's painted into a picture.
-* At 640x480 the screen looks close to vanilla, not identical. The game screen with the 3D view, the portraits and the minimap is the exception. It matches the art almost exactly, and only its click areas may differ.
-* Such a PR doesn't have to be pixel-identical to master. Compare screenshots at 640x480 from before and after, and list what moved on purpose.
-* Where vanilla is inconsistent, puts something in the wrong place or makes no sense, do it right.
-* Take the widgets from #3087 and the behavior from the screen's current code on master, which may have fixes that #3087 lacks.
-* The PR that switches the screen over deletes its old code.
-
-How the work is split:
-* A PR moves one screen or does one other thing, and a commit does one thing.
-* A PR adds and removes at most 500 lines in total. Code that only moves, old code of a screen that moved to widgets, and deleted traces don't count. Split anything bigger, a library too. If a screen doesn't fit, its widgets come first in PRs of their own, and the last PR switches the screen over. #3087 is exempt.
-* Before you rewrite something that was already rewritten once, like the layout or the way input is delivered, show the human the new design and wait for an answer.
-* When a rule or a design decision looks wrong for a case, say so and wait for an answer before you write the code. Disagreement is welcome.
-* A PR that changes one of these counts gives it in one line of the description, before and after: `GUIWindow` subclasses that draw by hand, `UIMSG_` values, loops that read input, `addMessageNextFrame()` calls, and `clear()` and `clearAll()` calls on the message queue. The counts only go down.
-* A PR that places something by hand in a new screen names the picture that the control is painted into.
-
 # Game tests
 
-You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. An existing trace test that desyncs after your change gets retraced, as `HACKING.md` describes. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save. A change to the interface has its own rule for trace tests, see Interface.
+You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. An existing trace test that desyncs after your change gets retraced, as `HACKING.md` describes. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save.
 
 A test reproduces what a player would do and checks what a player would see:
 * Reproduce the scenario from the issue, as the issue describes it. A test of something nearby that happens to break too is not a test for this issue. A second scenario is welcome as its own test, but the original one comes first.
