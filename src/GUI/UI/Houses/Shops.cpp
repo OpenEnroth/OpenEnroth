@@ -6,7 +6,6 @@
 #include <array>
 #include <vector>
 #include <memory>
-#include <optional>
 
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
@@ -1065,7 +1064,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
             float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
             int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
-            std::optional<StealResult> stealResult;
+            StealResult stealResult = STEAL_NOTHING;
             int stealDifficulty = 0;
             int fine;
             if (engine->_currentLoadedMapId != MAP_INVALID)
@@ -1073,8 +1072,10 @@ void GUIWindow_Shop::houseScreenClick() {
             int partyReputation = pParty->GetPartyReputation();
             if (isStealingModeActive()) {
                 stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, false, &fine);
+                if (stealResult == STEAL_NOTHING)
+                    return;
                 if (stealResult == STEAL_BUSTED) {
-                    processStealingResult(*stealResult, fine);
+                    processStealingResult(stealResult, fine);
                     return;
                 }
             } else if (pParty->GetGold() < uPriceItemService) {
@@ -1086,9 +1087,9 @@ void GUIWindow_Shop::houseScreenClick() {
             if (std::optional<Pointi> gridPos = pParty->activeCharacter().inventory.findSpace(*boughtItem)) {
                 boughtItem->SetIdentified();
                 InventoryEntry entry = pParty->activeCharacter().inventory.add(*gridPos, *boughtItem);
-                if (stealResult) {
+                if (stealResult == STEAL_SUCCESS || stealResult == STEAL_SUCCESS_BUSTED) {
                     entry->SetStolen();
-                    processStealingResult(*stealResult, fine);
+                    processStealingResult(stealResult, fine);
                 } else {
                     _transactionPerformed = true;
                     pParty->TakeGold(uPriceItemService);

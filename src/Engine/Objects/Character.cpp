@@ -1223,13 +1223,10 @@ bool Character::wearsItem(ItemId itemId) const {
     return false;
 }
 
-//----- (0048D76C) --------------------------------------------------------
-StealResult Character::StealFromShop(
-    Item *itemToSteal, int extraStealDifficulty, int reputation,
-    bool extraStealFine,
-    int *fineIfFailed) {
+StealResult Character::StealFromShop(Item *itemToSteal, int extraStealDifficulty, int reputation, bool extraStealFine,
+                                     int *fineIfFailed) {
     if (!itemToSteal || !CanAct()) {
-        return STEAL_BUSTED;
+        return STEAL_NOTHING;
     } else {
         CombinedSkillValue val = this->getActualSkillValue(SKILL_STEALING);
         int itemValue = itemToSteal->GetValue();
