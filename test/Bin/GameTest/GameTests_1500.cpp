@@ -1136,12 +1136,30 @@ GAME_TEST(Issues, Issue1956) {
 
 GAME_TEST(Issues, Issue1958) {
     // Assert failing when trying to claim an already claimed bounty.
+    auto houseTape = tapes.house();
     auto textsTape = tapes.allGUIWindowsText();
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_1958.mm7", "issue_1958.json");
+    game.startNewGame();
+    HouseId house = HOUSE_TOWN_HALL_HARMONDALE;
+    pParty->monster_id_for_hunting[house] = MONSTER_WIGHT_A;
+    pParty->monster_for_hunting_killed[house] = true;
+    pParty->PartyTimes.bountyHuntNextGenTime[house] = pParty->GetPlayingTime() + Duration::fromMonths(1);
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the door of Harmondale's town hall.
+    for (int i = 0; i < 2; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Bounty Hunt.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the topic.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the town hall.
+        game.tick();
+    }
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, house, HOUSE_INVALID, house, HOUSE_INVALID));
     EXPECT_CONTAINS(textsTape.flatten(), [](std::string_view s) { return s.contains("Congratulations on defeating the"); }); // Bounty message.
     EXPECT_CONTAINS(textsTape.flatten(), [](std::string_view s) { return s.contains("Someone has already claimed the bounty"); }); // Bounty already claimed message.
-    EXPECT_EQ(goldTape.delta(), +1400); // We got the bounty.
+    EXPECT_EQ(goldTape, tape(200, 1600)); // We got the bounty.
 }
 
 GAME_TEST(Issues, Issue1959) {
