@@ -666,7 +666,7 @@ GAME_TEST(Issues, Issue3248a) {
 
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // The second book, sold now that the shelf shows.
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Buy the second book, the shelf is open now.
     game.tick();
     EXPECT_EQ(itemsTape.delta(), 2);
     EXPECT_EQ(goldTape.size(), 3);
@@ -693,7 +693,7 @@ GAME_TEST(Issues, Issue3248b) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the guild.
     game.tick();
     game.loadGame(game.saveGame());
-    shop_ui_items_in_store.fill(nullptr); // Same as after a start of the program, a load alone keeps the icons.
+    shop_ui_items_in_store.fill(nullptr); // A load keeps the icons, but a program that has just started has none.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
