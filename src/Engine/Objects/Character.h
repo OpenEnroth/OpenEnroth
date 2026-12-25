@@ -139,16 +139,16 @@ class Character {
      * Rolls the outcome of stealing an item from a shop. The higher the fine, the harder the theft. Doesn't move the
      * item, and doesn't fine the party.
      *
-     * @param itemToSteal               Item to steal.
+     * @param itemToSteal               Item to steal. Its value is part of the fine, tripled for weapons.
      * @param extraStealDifficulty      Base stealing fine of the current map, in hundreds of gold.
      * @param reputation                Party reputation, higher is worse. Adds 100 gold to the fine per point.
      * @param extraStealFine            Whether to add 500 gold to the fine.
-     * @param[out] fineIfFailed         Fine to pay if caught. Not set if the result is `STEAL_NOTHING`.
+     * @param[out] fineIfCaught         Fine to pay if caught. Not set if the result is `STEAL_NOTHING`.
      * @return                          Outcome, `STEAL_NOTHING` if there's no item or this character can't act.
      * @offset 0x48D76C
      */
     StealResult StealFromShop(Item *itemToSteal, int extraStealDifficulty, int reputation, bool extraStealFine,
-                              int *fineIfFailed);
+                              int *fineIfCaught);
     StealResult StealFromActor(int uActorID, int _steal_perm, int reputation);
     void Heal(int amount);
 

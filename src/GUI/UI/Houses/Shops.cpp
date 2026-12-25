@@ -1,5 +1,6 @@
 #include "Shops.h"
 
+#include <cassert>
 #include <cstdlib>
 #include <algorithm>
 #include <string>
@@ -1111,7 +1112,9 @@ void GUIWindow_Shop::houseScreenClick() {
     }
 }
 
-void GUIWindow_Shop::processStealingResult(StealResult stealingResult, int fineToAdd) { // not working properly??
+void GUIWindow_Shop::processStealingResult(StealResult stealingResult, int fineToAdd) {
+    assert(stealingResult != STEAL_NOTHING);
+
     int reputationDelta = 0;
 
     if (stealingResult == STEAL_BUSTED || stealingResult == STEAL_SUCCESS_BUSTED) {

@@ -1224,7 +1224,7 @@ bool Character::wearsItem(ItemId itemId) const {
 }
 
 StealResult Character::StealFromShop(Item *itemToSteal, int extraStealDifficulty, int reputation, bool extraStealFine,
-                                     int *fineIfFailed) {
+                                     int *fineIfCaught) {
     if (!itemToSteal || !CanAct()) {
         return STEAL_NOTHING;
     } else {
@@ -1235,14 +1235,14 @@ StealResult Character::StealFromShop(Item *itemToSteal, int extraStealDifficulty
             itemValue *= 3;
 
         int currMaxItemValue = StealingRandomBonuses[grng->random(5)] + val.level() * StealingMasteryBonuses[val.mastery()];
-        *fineIfFailed = 100 * (reputation + extraStealDifficulty) + itemValue;
+        *fineIfCaught = 100 * (reputation + extraStealDifficulty) + itemValue;
 
         if (extraStealFine)
-            *fineIfFailed += 500;
+            *fineIfCaught += 500;
 
         if (grng->random(100) >= 5) {
-            if (*fineIfFailed > currMaxItemValue) {
-                if (*fineIfFailed - currMaxItemValue < 500) {
+            if (*fineIfCaught > currMaxItemValue) {
+                if (*fineIfCaught - currMaxItemValue < 500) {
                     return STEAL_SUCCESS_BUSTED;
                 } else {
                     return STEAL_BUSTED;
