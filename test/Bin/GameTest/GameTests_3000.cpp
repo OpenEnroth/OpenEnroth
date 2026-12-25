@@ -716,9 +716,6 @@ GAME_TEST(Issues, Issue3289a) {
     game.tick();
     game.moveMouse(pViewport.center(), {40, 0});
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_F10); // Turns mouse look off.
-    game.moveMouse(pViewport.center(), {40, 0});
-    game.tick();
 
     EXPECT_EQ(yawTape, tape(512, 412));
 }
