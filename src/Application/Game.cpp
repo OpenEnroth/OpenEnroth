@@ -833,10 +833,12 @@ void Game::processQueuedMessages() {
                 continue;
             }
             case UIMSG_OnCastTownPortal:
+                engine->_messageQueue->clear(); // What's left was meant for the screen that the book replaces.
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_TownPortalBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
 
             case UIMSG_OnCastLloydsBeacon:
+                engine->_messageQueue->clear();
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
 
@@ -1125,9 +1127,7 @@ void Game::processQueuedMessages() {
             }
 
             case UIMSG_SpellBook_PressTab: {
-                auto *spellbook = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
-                if (!spellbook || !pParty->hasActiveCharacter())
-                    continue;
+                if (!pParty->hasActiveCharacter()) continue;
                 std::array<MagicSchool, 9> spellbookPages = {};
                 int skill_count = 0;
                 int uAction = 0;
@@ -1151,7 +1151,7 @@ void Game::processQueuedMessages() {
                         if (uAction >= skill_count)
                             uAction = 0;
                     }
-                    spellbook->openSpellbookPage(spellbookPages[uAction]);
+                    (dynamic_cast<GUIWindow_Spellbook*>(pGUIWindow_CurrentMenu.get()))->openSpellbookPage(spellbookPages[uAction]);
                 }
                 continue;
             }
@@ -1161,8 +1161,7 @@ void Game::processQueuedMessages() {
                     static_cast<MagicSchool>(uMessageParam) == pParty->activeCharacter().lastOpenedSpellbookPage) {
                     continue;
                 }
-                if (auto *spellbook = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get()))
-                    spellbook->openSpellbookPage(static_cast<MagicSchool>(uMessageParam));
+                (dynamic_cast<GUIWindow_Spellbook*>(pGUIWindow_CurrentMenu.get()))->openSpellbookPage(static_cast<MagicSchool>(uMessageParam));
                 continue;
             case UIMSG_SelectSpell: {
                 if (pTurnEngine->turn_stage == TE_MOVEMENT)
@@ -1175,6 +1174,7 @@ void Game::processQueuedMessages() {
                 if (character->bHaveSpell[selectedSpell] || engine->config->debug.AllMagic.value()) {
                     if (spellbookSelectedSpell == selectedSpell) {
                         pGUIWindow_CurrentMenu = nullptr; // spellbook close
+                        engine->_messageQueue->clear(); // What's left was meant for the spellbook.
                         gameTimer->setPaused(false);
                         current_screen_type = SCREEN_GAME;
                         // Processing must happen on next frame because need to close spell book and update

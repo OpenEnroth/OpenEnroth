@@ -709,11 +709,14 @@ GAME_TEST(Issues, Issue3276) {
 
 GAME_TEST(Issues, Issue3288a) {
     // Pressing the inventory key together with the key of another screen opened the inventory over that screen, and the
-    // next key of the other screen crashed the game. The screen of the first key should stay, and its keys should work.
-    for (auto [screenKey, screen, nextKey, state] : {
-             std::tuple(PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, +[] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); }),
-             std::tuple(PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, +[] { return static_cast<int>(viewparams->uMapBookMapZoom); }),
-             std::tuple(PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, +[] { return std::to_underlying(currentRestType); })}) {
+    // next key of the other screen crashed the game. The other screen should stay, and its keys should work.
+    for (auto [screenKey, screen, nextKey, state, states] : {
+             std::tuple(PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, +[] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); },
+                        std::pair(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR))),
+             std::tuple(PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, +[] { return static_cast<int>(viewparams->uMapBookMapZoom); },
+                        std::pair(384, 768)),
+             std::tuple(PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, +[] { return std::to_underlying(currentRestType); },
+                        std::pair(std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)))}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -726,10 +729,10 @@ GAME_TEST(Issues, Issue3288a) {
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick();
         game.pressAndReleaseKey(nextKey);
-        game.tick(2);
+        game.tick();
 
         EXPECT_EQ(screenTape, tape(screen));
-        EXPECT_GT(stateTape.size(), 1); // The page turns, the map zooms in, or the party waits.
+        EXPECT_EQ(stateTape, tape(states.first, states.second)); // The page turns, the map zooms in, or the party waits.
     }
 }
 
@@ -746,6 +749,7 @@ GAME_TEST(Issues, Issue3288b) {
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto restTape = tapes.custom([] { return currentRestType; });
         game.startNewGame();
         game.pressAndReleaseKey(screenKey);
         game.tick();
@@ -758,28 +762,61 @@ GAME_TEST(Issues, Issue3288b) {
 
         EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
         EXPECT_EQ(screenTape, tape(SCREEN_CASTING));
+        EXPECT_EQ(restTape, tape(REST_NONE));
     }
 }
 
 GAME_TEST(Issues, Issue3288c) {
-    // Choosing a spell with a second click and pressing Tab in the same frame crashed the game. The spell should be
-    // cast, and Tab should do nothing.
-    auto screenTape = tapes.screen();
-    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
-    auto manaTape = charTapes.mp(3);
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages to turn.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_C);
-    game.tick();
-    game.pressGuiButton("SpellBook_Spell0");
-    game.tick();
-    test.startTaping();
-    game.pressGuiButton("SpellBook_Spell0");
-    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
-    game.tick(2);
+    // Choosing a spell with a second click and pressing Tab in the same frame crashed the game, and with Enter the spell
+    // was cast and paid for twice. The spell should be cast once, and the key should do nothing.
+    for (PlatformKey key : {PlatformKey::KEY_TAB, PlatformKey::KEY_RETURN}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+        auto manaTape = charTapes.mp(3);
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages to turn.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_C);
+        game.tick();
+        game.pressGuiButton("SpellBook_Spell0");
+        game.tick();
+        test.startTaping();
+        game.pressGuiButton("SpellBook_Spell0");
+        game.pressAndReleaseKey(key);
+        game.tick(3);
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
-    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
-    EXPECT_LT(manaTape.delta(), 0);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+        EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
+        EXPECT_EQ(manaTape.delta(), -1); // One Torch Light.
+    }
+}
+
+GAME_TEST(Issues, Issue3288d) {
+    // Casting Town Portal or Lloyd's Beacon and opening the inventory in the same frame, then pressing the awards key,
+    // crashed the game. The spell's book should replace the character screen, and the awards key should do nothing.
+    for (SpellId spell : {SPELL_WATER_TOWN_PORTAL, SPELL_WATER_LLOYDS_BEACON}) {
+        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto tabTape = tapes.custom([] { return current_character_screen_window; });
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+        game.tick();
+        Character &sorcerer = pParty->activeCharacter();
+        sorcerer.setSkillValue(SKILL_WATER, CombinedSkillValue(10, MASTERY_GRANDMASTER));
+        sorcerer.bHaveSpell[spell] = true;
+        sorcerer.uQuickSpell = spell;
+        sorcerer.mana = 200;
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_S); // The quick spell.
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick(2); // The character screen opens, and the spell is cast.
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick(3);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS));
+        EXPECT_EQ(tabTape.back(), WINDOW_CHARACTER_INVENTORY);
+    }
 }
