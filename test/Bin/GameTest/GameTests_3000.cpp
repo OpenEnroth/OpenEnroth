@@ -7789,6 +7789,45 @@ GAME_TEST(Issues, Issue3288d) {
     }
 }
 
+GAME_TEST(Issues, Issue3289a) {
+    // Moving the mouse didn't turn the party after a start of the game, although mouse look was on in the config.
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    engine->config->settings.MouseLookEnabled.setValue(true);
+    mouse->Initialize(); // As the start of the game does.
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.moveMouse(pViewport.center(), {40, 0});
+    game.tick();
+
+    EXPECT_EQ(yawTape, tape(512, 412));
+}
+
+GAME_TEST(Issues, Issue3289b) {
+    // Closing the console in the main menu moved the mouse to the middle of the window when mouse look was on in the
+    // config. The mouse look key should do nothing there either.
+    for (auto [setting, look] : {std::pair(false, Io::Mouse::Disabled), std::pair(true, Io::Mouse::Suspended)}) {
+        SCOPED_TRACE(fmt::format("setting={}", setting));
+        test.prepareForNextTest();
+        auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+        auto positionTape = tapes.custom([] { return mouse->position(); });
+        auto settingTape = tapes.config(engine->config->settings.MouseLookEnabled);
+        engine->config->settings.MouseLookEnabled.setValue(setting);
+        mouse->Initialize();
+        game.moveMouse(100, 100);
+        test.startTaping();
+        for (int i = 0; i < 2; i++)
+            game.pressAndReleaseKey(engine->config->keybindings.Console.value()); // Both in one frame, headless tests can't draw the console.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F10);
+        game.tick();
+
+        EXPECT_EQ(lookTape, tape(look));
+        EXPECT_EQ(positionTape, tape(Pointi(100, 100)));
+        EXPECT_EQ(settingTape, tape(setting));
+    }
+}
+
 GAME_TEST(Issues, Issue3290) {
     // Moving the mouse during a movie turned the party when mouse look was on.
     auto screenTape = tapes.screen();

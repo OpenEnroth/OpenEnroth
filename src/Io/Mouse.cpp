@@ -61,7 +61,7 @@ void Io::Mouse::Initialize() {
     SetCursorImage("MICON1");
 
     if (engine->config->settings.MouseLookEnabled.value())
-        SetMouseLook(MouseLookState::Suspended);
+        _mouseLook = MouseLookState::Suspended; // The first frame of the game turns it on.
 }
 
 void Io::Mouse::updateMouseLook() {
