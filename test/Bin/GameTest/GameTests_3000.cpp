@@ -1030,7 +1030,6 @@ GAME_TEST(Issues, Issue3316) {
         pParty->SetGold(1);
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick();
         game.skipLoadingScreen();
 
         EXPECT_EQ(mapTape, tape(map));
