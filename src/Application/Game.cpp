@@ -1299,20 +1299,16 @@ void Game::processQueuedMessages() {
                 continue;
             }
             case UIMSG_ClickStatsBtn:
-                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
-                    record->ShowStatsTab();
+                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowStatsTab();
                 continue;
             case UIMSG_ClickSkillsBtn:
-                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
-                    record->ShowSkillsTab();
+                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowSkillsTab();
                 continue;
             case UIMSG_ClickInventoryBtn:
-                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
-                    record->ShowInventoryTab();
+                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
                 continue;
             case UIMSG_ClickAwardsBtn:
-                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
-                    record->ShowAwardsTab();
+                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
                 new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
@@ -1368,7 +1364,7 @@ void Game::processQueuedMessages() {
                 break;
 
             case UIMSG_OpenInventory: {
-                if (pParty->hasActiveCharacter()) {
+                if (current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter()) { // Another screen can open first.
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
                     ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
                 }
