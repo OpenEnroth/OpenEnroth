@@ -289,10 +289,10 @@ void stru262_TurnBased::AITurnBasedAction() {
         }
         NextTurn();
     } else if (turn_stage == TE_MOVEMENT) {
-        if ((uActionPointsLeft > 0) && (!(flags & TE_MOVEMENT_FINISHED))) {
+        if ((uActionPointsLeft > 0) && (!(flags & TE_END_MOVEMENT_EARLY))) {
             ActorAIChooseNewTargets();
         } else {
-            flags &= ~TE_MOVEMENT_FINISHED;
+            flags &= ~TE_END_MOVEMENT_EARLY;
             turn_stage = TE_WAIT;
             ai_turn_timer = 64_ticks;
         }
