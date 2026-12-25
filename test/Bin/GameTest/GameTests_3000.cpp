@@ -677,7 +677,7 @@ GAME_TEST(Prs, Pr3224) {
     game.tick(10); // The party walks off the edge and the travel window opens.
     game.releaseKey(PlatformKey::KEY_UP);
     game.pressGuiButton("Transition_No");
-    game.tick(3); // Three frames in which the question would come up again.
+    game.tick(5); // The question shouldn't come up again.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION, SCREEN_GAME));
     EXPECT_EQ(outsideTape, tape(false, true, false));

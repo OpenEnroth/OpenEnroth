@@ -39,8 +39,8 @@ extern Duration remainingRestTime;
 extern RestType currentRestType;
 
 /**
- * Drops the messages that wait and opens the rest screen, or says why the party can't rest here. Away from the game
- * screen it only drops the messages.
+ * Opens the rest screen, or says why the party can't rest here. Clears the message queue and closes the targeted spell
+ * window. Away from the game screen it only clears the queue.
  */
 void openRest();
 
@@ -54,8 +54,8 @@ void startRestAndHeal();
 /**
  * Starts to pass time without healing. Reports an error if the party is asleep.
  *
- * @param button                        Button of the rest screen to show pressed.
- * @param label                         Text to draw on the pressed button.
+ * @param button                        Button of the rest screen to draw pressed.
+ * @param label                         Text on that button.
  * @param duration                      How long to wait.
  */
 void startWait(GUIButton *button, LstrId label, Duration duration);

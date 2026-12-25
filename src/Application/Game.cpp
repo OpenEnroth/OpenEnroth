@@ -849,7 +849,7 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_Wait1Hour:
                 startWait(pButton_RestUI_Wait1Hour, LSTR_WAIT_1_HOUR, Duration::fromHours(1));
-                    continue;
+                continue;
             case UIMSG_RentRoom:
                 rentRoom(static_cast<HouseId>(uMessageParam));
                 continue;
