@@ -66,15 +66,15 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
-// 3000
-
 static void damageMapsInQuickSave() {
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
     std::string save(ufs->read(path).str());
-    for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // Every compressed map has this in its header.
+    for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // In the header of every compressed map, 12 bytes before the data.
         save.replace(pos + 12, 16, 16, '\0');
     ufs->write(path, Blob::fromString(save));
 }
+
+// 3000
 
 GAME_TEST(Issues, Issue3002) {
     // Human peasants with a generated name and profession had elf portraits.
