@@ -997,7 +997,7 @@ GAME_TEST(Issues, Issue1912) {
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Trade Potion for Hat.
     game.tick();
-    game.pressGuiButton("Game_Character1"); // The hat is in hand.
+    game.pressGuiButton("Game_Character1"); // The hat is in hand, pass it to the 1st character.
     game.tick();
     EXPECT_EQ(activeCharTape, tape(0)); // First char was talking.
     EXPECT_EQ(potionTape, tape({false, true, false, true}, {false, false, false, true})); // But 2nd and 4th chars had a potion each, and only one was taken.
