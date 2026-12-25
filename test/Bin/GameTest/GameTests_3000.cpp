@@ -687,13 +687,13 @@ GAME_TEST(Issues, Issue3249) {
     game.tick();
     for (int i = 0; i < 6; i++)
         buyItem(i);
-    EXPECT_FALSE(textTape.flatten().contains(isPrice));
+    EXPECT_FALSE(textTape.back().contains(isPrice)); // The mouse is on an empty place.
 
     game.moveMouse(itemPos(6));
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
     EXPECT_EQ(itemsTape.delta(), 6);
-    EXPECT_TRUE(textTape.flatten().contains(isPrice));
+    EXPECT_TRUE(textTape.back().contains(isPrice));
     EXPECT_FALSE(textTape.flatten().contains(isTryBack));
 
     buyItem(6);
