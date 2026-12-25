@@ -721,11 +721,12 @@ GAME_TEST(Issues, Issue3274) {
             game.tick();
         }
 
-        EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), !wornOff);
         if (wornOff) {
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
             EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME, ITEM_ENCHANTMENT_OF_FROST));
             EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING, ITEM_NULL));
         } else {
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
             EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME));
             EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING));
         }
