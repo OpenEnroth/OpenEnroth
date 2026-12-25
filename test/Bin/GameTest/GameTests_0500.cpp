@@ -894,7 +894,7 @@ GAME_TEST(Issues, Issue742b) {
     game.tick(2);
     test.startTaping();
     game.tick();
-    press("PartyCreation_Clear"); // Takes back the points and the picked skills, and the party can't start without them.
+    press("PartyCreation_Clear"); // Takes back the points and the picked skills. The party can't start without them.
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
     game.tick();
     for (int i = 0; i < 4; i++) {
