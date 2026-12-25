@@ -685,7 +685,7 @@ GAME_TEST(Issues, Issue3256) {
 
 GAME_TEST(Prs, Pr3227a) {
     // Leaving turn-based mode while a monster flinched made the next fight freeze or skip its first attacks.
-    for (bool attackAtOnce : {true, false}) { // Attacking a frame later skipped the attacks.
+    for (bool attackAtOnce : {true, false}) { // It froze if the party attacked at once.
         SCOPED_TRACE(fmt::format("attackAtOnce={}", attackAtOnce));
         test.prepareForNextTest();
         auto turnBasedTape = tapes.turnBasedMode();
@@ -707,12 +707,12 @@ GAME_TEST(Prs, Pr3227a) {
         game.tick();
         ASSERT_TRUE(pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS); // The turn is over, but the monster flinches.
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick();
+        game.tick(2); // Everyone but the first character recovers, which puts them ahead of the monster.
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // The second character's turn comes up.
         if (!attackAtOnce)
             game.tick();
-        for (int i = 0; i < 3; i++) { // The monster's turn comes after up to three attacks, its place is random.
+        for (int i = 0; i < 3; i++) { // The first character is still recovering.
             game.pressAndReleaseKey(PlatformKey::KEY_A);
             game.tick();
         }
@@ -746,7 +746,6 @@ GAME_TEST(Prs, Pr3227b) {
         game.pressAndReleaseKey(PlatformKey::KEY_B);
         game.tick();
     }
-    game.tick();
 
     EXPECT_EQ(pTurnEngine->turns_count, 0); // The first pass came before `StartTurn()`.
     EXPECT_EQ(turnBasedTape, tape(true, false, true));
