@@ -126,8 +126,8 @@ class Gui : public SignalEndpoint {
      *                                  it returns, like `Widget::setVisible()`. The destructor of a widget emits
      *                                  nothing, the change comes with the next call or layout then.
      */
-    [[nodiscard]] SignalView<> focusChanged() {
-        return _focusChanged.view();
+    [[nodiscard]] SignalView<> &focusChanged() {
+        return _focusChanged;
     }
 
     /**
@@ -140,8 +140,8 @@ class Gui : public SignalEndpoint {
     /**
      * @return                          Signal for each change of `hoverWidget()`, emitted like `focusChanged()`.
      */
-    [[nodiscard]] SignalView<> hoverChanged() {
-        return _hoverChanged.view();
+    [[nodiscard]] SignalView<> &hoverChanged() {
+        return _hoverChanged;
     }
 
     /**
@@ -172,8 +172,8 @@ class Gui : public SignalEndpoint {
      * @return                          Signal emitted by `update()`, once a frame, for a screen to copy the game's
      *                                  state into its widgets. A handler shouldn't change the game.
      */
-    [[nodiscard]] SignalView<> updating() {
-        return _updating.view();
+    [[nodiscard]] SignalView<> &updating() {
+        return _updating;
     }
 
     /**

@@ -30,8 +30,8 @@ class SpellbookPage : public ListPanel {
     /**
      * @return                          Signal for a press of that key.
      */
-    [[nodiscard]] SignalView<> turned() {
-        return _turned.view();
+    [[nodiscard]] SignalView<> &turned() {
+        return _turned;
     }
 
  protected:

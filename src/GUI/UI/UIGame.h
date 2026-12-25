@@ -70,8 +70,8 @@ class GameMenuPage : public Screen {
     /**
      * @return                          Signal of the quick load key. Whoever opens the page does the loading.
      */
-    [[nodiscard]] SignalView<> quickLoadRequested() {
-        return _quickLoadRequested.view();
+    [[nodiscard]] SignalView<> &quickLoadRequested() {
+        return _quickLoadRequested;
     }
 
  protected:
@@ -106,22 +106,22 @@ class GameMenuScreen : public GameMenuPage {
      * @return                          Signal for Escape and for the button that goes back to the game. Whoever opens
      *                                  the menu closes it.
      */
-    [[nodiscard]] SignalView<> resumeRequested() {
-        return _resumeRequested.view();
+    [[nodiscard]] SignalView<> &resumeRequested() {
+        return _resumeRequested;
     }
 
     /**
      * @return                          Signal for the second click on New Game, which confirms the first one.
      */
-    [[nodiscard]] SignalView<> newGameRequested() {
-        return _newGameRequested.view();
+    [[nodiscard]] SignalView<> &newGameRequested() {
+        return _newGameRequested;
     }
 
     /**
      * @return                          Signal for the second click on Quit, which confirms the first one.
      */
-    [[nodiscard]] SignalView<> quitRequested() {
-        return _quitRequested.view();
+    [[nodiscard]] SignalView<> &quitRequested() {
+        return _quitRequested;
     }
 
  private:
@@ -201,8 +201,8 @@ class KeyBindingButton : public Button {
     /**
      * @return                          Signal emitted when the key was pressed.
      */
-    [[nodiscard]] SignalView<> keyChosen() {
-        return _keyChosen.view();
+    [[nodiscard]] SignalView<> &keyChosen() {
+        return _keyChosen;
     }
 
  protected:

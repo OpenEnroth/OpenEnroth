@@ -45,8 +45,8 @@ class Paperdoll : public Widget {
      *                                  from the widget's top left corner, the slot at it, see `slotAt()`, and whether
      *                                  the ring view shows.
      */
-    [[nodiscard]] SignalView<Pointi, ItemSlot, bool> leftClicked() {
-        return _leftClicked.view();
+    [[nodiscard]] SignalView<Pointi, ItemSlot, bool> &leftClicked() {
+        return _leftClicked;
     }
 
     /**

@@ -77,8 +77,8 @@ class DialogueOptionList : public ListPanel, public PopupSource {
      * @return                          Signal of a click on an option, with its topic, emitted where the click is
      *                                  handled. A slot can replace the options.
      */
-    [[nodiscard]] SignalView<DialogueId> topicClicked() {
-        return _topicClicked.view();
+    [[nodiscard]] SignalView<DialogueId> &topicClicked() {
+        return _topicClicked;
     }
 
     [[nodiscard]] DialogueId topic(int index) const {

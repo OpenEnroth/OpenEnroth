@@ -1,3 +1,5 @@
+#include <vector>
+
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Config/Config.h"
@@ -48,4 +50,18 @@ UNIT_TEST_FIXTURE(ConfigTest, ValidValueIsLoaded) {
     MemoryInputStream stream(ini.data(), ini.size());
     EXPECT_NO_THROW(config.load(&stream));
     EXPECT_EQ(config.test.value.value(), 7);
+}
+
+UNIT_TEST_FIXTURE(ConfigTest, ChangedSignal) {
+    // An entry should report each change of its value, and stay quiet when the same value is set again.
+    TestConfig config;
+    SignalEndpoint receiver;
+    std::vector<int> values;
+    config.test.value.changed().connect(&receiver, [&] { values.push_back(config.test.value.value()); });
+    config.test.value.setValue(7);
+    config.test.value.setValue(7);
+    config.test.value.setString("8");
+    config.test.value.reset();
+    config.test.value.reset();
+    EXPECT_EQ(values, std::vector<int>({7, 8, config.test.value.defaultValue()}));
 }

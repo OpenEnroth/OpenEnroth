@@ -62,16 +62,16 @@ class SaveSlotList : public ListPanel {
      * @return                          Signal of a click on a row. Its slot is the current one by then, unless the row
      *                                  is below the last slot.
      */
-    [[nodiscard]] SignalView<> rowClicked() {
-        return _rowClicked.view();
+    [[nodiscard]] SignalView<> &rowClicked() {
+        return _rowClicked;
     }
 
     /**
      * @return                          Signal of a double click on a slot, which is the current one by then. Two clicks
      *                                  on a row are none when the list scrolled in between, as they hit two slots.
      */
-    [[nodiscard]] SignalView<> slotDoubleClicked() {
-        return _slotDoubleClicked.view();
+    [[nodiscard]] SignalView<> &slotDoubleClicked() {
+        return _slotDoubleClicked;
     }
 
     /**

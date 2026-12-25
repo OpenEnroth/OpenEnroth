@@ -5,12 +5,12 @@
 class SignalBase;
 
 /**
- * Base of what signals connect, the way `QObject` is in Qt. An endpoint disconnects every connection into it when it's
- * destroyed. Endpoints are neither copied nor moved, because signals hold their address.
+ * Base of the classes that signals call. A class that only emits doesn't need it. An endpoint disconnects every
+ * connection into it when it's destroyed. Endpoints are neither copied nor moved, because signals hold their address.
  */
 class SignalEndpoint {
  public:
-    SignalEndpoint();
+    SignalEndpoint() = default;
     virtual ~SignalEndpoint();
 
     SignalEndpoint(const SignalEndpoint &) = delete;

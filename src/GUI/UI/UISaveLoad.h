@@ -112,8 +112,8 @@ class SaveGameScreen : public SaveLoadScreen {
      *                                  Save once the save has a name. The file name of a new save is empty. Whoever
      *                                  opens the menu does the saving.
      */
-    [[nodiscard]] SignalView<std::string, std::string> saveChosen() {
-        return _saveChosen.view();
+    [[nodiscard]] SignalView<std::string, std::string> &saveChosen() {
+        return _saveChosen;
     }
 
     virtual void updateWidgets() override;
@@ -158,15 +158,15 @@ class LoadGameScreen : public SaveLoadScreen {
      *                                  selected and for `quickLoad()`. The save can be loaded, see `canLoadGame()`.
      *                                  Whoever opens the menu does the loading.
      */
-    [[nodiscard]] SignalView<std::string> loadChosen() {
-        return _loadChosen.view();
+    [[nodiscard]] SignalView<std::string> &loadChosen() {
+        return _loadChosen;
     }
 
     /**
      * @return                          Signal for Escape and for Cancel. Whoever opens the menu closes it.
      */
-    [[nodiscard]] SignalView<> closeRequested() {
-        return _closeRequested.view();
+    [[nodiscard]] SignalView<> &closeRequested() {
+        return _closeRequested;
     }
 
     /**

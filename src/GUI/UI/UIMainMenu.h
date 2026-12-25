@@ -42,8 +42,8 @@ class MainMenuScreen : public Screen {
     /**
      * @return                          Signal of the quick load key. Whoever opens the menu does the loading.
      */
-    [[nodiscard]] SignalView<> quickLoadRequested() {
-        return _quickLoadRequested.view();
+    [[nodiscard]] SignalView<> &quickLoadRequested() {
+        return _quickLoadRequested;
     }
 
  private:

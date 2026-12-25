@@ -28,8 +28,8 @@ class HouseSpeakers : public GridPanel {
     /**
      * @return                          Emitted when the player picks somebody, with the index.
      */
-    [[nodiscard]] SignalView<int> speakerClicked() {
-        return _speakerClicked.view();
+    [[nodiscard]] SignalView<int> &speakerClicked() {
+        return _speakerClicked;
     }
 
  private:

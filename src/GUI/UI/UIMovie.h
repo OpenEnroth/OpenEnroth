@@ -32,8 +32,8 @@ class MovieScreen : public Screen {
      * @return                          Signal emitted once, when the movie is over or skipped. The screen doesn't close
      *                                  itself.
      */
-    [[nodiscard]] SignalView<> finished() {
-        return _finished.view();
+    [[nodiscard]] SignalView<> &finished() {
+        return _finished;
     }
 
  private:

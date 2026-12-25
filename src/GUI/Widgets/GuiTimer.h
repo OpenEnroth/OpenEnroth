@@ -60,8 +60,8 @@ class GuiTimer : public SignalEndpoint {
         return _gui;
     }
 
-    [[nodiscard]] SignalView<> timeout() {
-        return _timeout.view();
+    [[nodiscard]] SignalView<> &timeout() {
+        return _timeout;
     }
 
  private:

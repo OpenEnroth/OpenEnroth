@@ -52,16 +52,16 @@ class LineEdit : public Label {
      * @return                          Signal emitted when the player presses Enter, or a select key that types
      *                                  nothing.
      */
-    [[nodiscard]] SignalView<> accepted() {
-        return _accepted.view();
+    [[nodiscard]] SignalView<> &accepted() {
+        return _accepted;
     }
 
     /**
      * @return                          Signal emitted when the player presses Escape, or when the focus goes to
      *                                  another widget while the field is shown.
      */
-    [[nodiscard]] SignalView<> cancelled() {
-        return _cancelled.view();
+    [[nodiscard]] SignalView<> &cancelled() {
+        return _cancelled;
     }
 
     /**

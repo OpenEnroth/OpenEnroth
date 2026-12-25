@@ -79,8 +79,8 @@ class ListPanel : public GridPanel {
     /**
      * @return                          Signal for each change of `currentIndex()`.
      */
-    [[nodiscard]] SignalView<> currentIndexChanged() {
-        return _currentIndexChanged.view();
+    [[nodiscard]] SignalView<> &currentIndexChanged() {
+        return _currentIndexChanged;
     }
 
     /**
@@ -168,8 +168,8 @@ class ListPanel : public GridPanel {
      *                                  `QAbstractItemView::activated()`. For an entry with a button, the button clicks
      *                                  instead. The mouse doesn't emit it.
      */
-    [[nodiscard]] SignalView<int> activated() {
-        return _activated.view();
+    [[nodiscard]] SignalView<int> &activated() {
+        return _activated;
     }
 
  protected:

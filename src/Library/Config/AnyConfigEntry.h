@@ -8,7 +8,7 @@
 
 #include "ConfigFwd.h"
 
-class AnyConfigEntry : public SignalEndpoint {
+class AnyConfigEntry {
  public:
     using Validator = std::function<std::any(std::any)>;
 
@@ -30,9 +30,7 @@ class AnyConfigEntry : public SignalEndpoint {
 
     void setValue(std::any value);
 
-    void reset() {
-        _value = _defaultValue;
-    }
+    void reset();
 
     std::string defaultString() const;
 
@@ -53,10 +51,10 @@ class AnyConfigEntry : public SignalEndpoint {
     }
 
     /**
-     * @return                          Signal for each change through `setValue()`. `reset()` doesn't emit it.
+     * @return                          Signal for each change of the value.
      */
-    [[nodiscard]] SignalView<> changed() {
-        return _changed.view();
+    [[nodiscard]] SignalView<> &changed() {
+        return _changed;
     }
 
  protected:

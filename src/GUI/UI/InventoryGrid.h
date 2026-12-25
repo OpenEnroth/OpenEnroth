@@ -91,8 +91,8 @@ class InventoryGrid : public Widget, public PopupSource {
     /**
      * @return                          Signal for each press of the left mouse button on the widget.
      */
-    [[nodiscard]] SignalView<> clicked() {
-        return _clicked.view();
+    [[nodiscard]] SignalView<> &clicked() {
+        return _clicked;
     }
 
     /**
