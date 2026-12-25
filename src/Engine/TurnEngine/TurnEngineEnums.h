@@ -3,10 +3,10 @@
 #include "Utility/Flags.h"
 
 enum class TurnEngineFlag {
-    TE_FLAG_1 = 1,
-    TE_HAVE_PENDING_ACTIONS = 2,
-    TE_PLAYER_TURN = 4,
-    TE_FLAG_8_finished = 8
+    TE_WAITING_FOR_ANIMATIONS = 1, // Nobody is left to act this turn, but some monster animations are still playing.
+    TE_HAVE_PENDING_ACTIONS = 2, // Nobody is left to act this turn, but some party shots or spells are still in flight.
+    TE_PLAYER_TURN = 4, // A character is first in the turn queue, not a monster.
+    TE_END_MOVEMENT_EARLY = 8 // The party is done moving, but still has action points left.
 };
 using enum TurnEngineFlag;
 MM_DECLARE_FLAGS(TurnEngineFlags, TurnEngineFlag)

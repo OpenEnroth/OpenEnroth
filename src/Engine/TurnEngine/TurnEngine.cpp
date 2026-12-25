@@ -275,7 +275,7 @@ void stru262_TurnBased::AITurnBasedAction() {
         }
         ai_turn_timer -= gameTimer->dt();
     } else if (turn_stage == TE_ATTACK) {
-        if (!(flags & TE_FLAG_1)) {
+        if (!(flags & TE_WAITING_FOR_ANIMATIONS)) {
             if (turn_initiative == 100) {
                 StartTurn();
                 SetAIRecoveryTimes();
@@ -289,10 +289,10 @@ void stru262_TurnBased::AITurnBasedAction() {
         }
         NextTurn();
     } else if (turn_stage == TE_MOVEMENT) {
-        if ((uActionPointsLeft > 0) && (!(flags & TE_FLAG_8_finished))) {
+        if ((uActionPointsLeft > 0) && (!(flags & TE_END_MOVEMENT_EARLY))) {
             ActorAIChooseNewTargets();
         } else {
-            flags &= ~TE_FLAG_8_finished;
+            flags &= ~TE_END_MOVEMENT_EARLY;
             turn_stage = TE_WAIT;
             ai_turn_timer = 64_ticks;
         }
@@ -394,11 +394,11 @@ void stru262_TurnBased::NextTurn() {
         }
     }
     if (v13 != 0) {
-        flags |= TE_FLAG_1;
+        flags |= TE_WAITING_FOR_ANIMATIONS;
         return;
     }
 
-    flags &= ~TE_FLAG_1;
+    flags &= ~TE_WAITING_FOR_ANIMATIONS;
     // set all actors to stay
     for (int i = 0; i < this->pQueue.size(); ++i) {
         if (pQueue[i].uPackedID.type() == OBJECT_Actor) {

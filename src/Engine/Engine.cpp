@@ -506,7 +506,7 @@ void Engine::onGameViewportClick() {
                 }
             } else {
                 if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-                    pTurnEngine->flags |= TE_FLAG_8_finished;
+                    pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
                 } else {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
                 }
