@@ -12,6 +12,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
+#include "Engine/Localization.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
@@ -680,6 +681,27 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
+}
+
+GAME_TEST(Issues, Issue3273) {
+    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken. A broken bow can't
+    // shoot, so the popup should give no recovery time.
+    for (bool broken : {false, true}) {
+        SCOPED_TRACE(fmt::format("broken={}", broken));
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        game.startNewGame();
+        Item bow(ITEM_CROSSBOW);
+        bow.flags = broken ? ITEM_BROKEN : ItemFlags();
+        pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, bow);
+        test.startTaping();
+        game.pressGuiButton("Game_Character1"); // Opens the stats page.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT, 283, 169); // The Shoot row.
+        game.tick();
+
+        EXPECT_CONTAINS(textTape.back(), fmt::format("{}\n\nRecovery time: {}", localization->rangedAttackDescription(), broken ? "N/A" : "100"));
+    }
 }
 
 GAME_TEST(Issues, Issue3276) {
