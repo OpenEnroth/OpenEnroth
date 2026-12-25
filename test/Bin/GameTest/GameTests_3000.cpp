@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -12,16 +13,20 @@
 #include "Testing/Game/GameTest.h"
 
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
+#include "Engine/Localization.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
+#include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -29,15 +34,21 @@
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/GUIProgressBar.h"
+#include "GUI/UI/Houses/Shops.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 
 #include "Io/Mouse.h"
 
+#include "Library/Platform/Application/PlatformApplication.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
 
@@ -83,6 +94,20 @@ static void openArcomageTopicInHarmondale(EngineController &game) {
 static void playArcomageInHarmondale(EngineController &game) {
     openArcomageTopicInHarmondale(game);
     game.pressGuiButton("HouseDialogue_Option2"); // Play.
+}
+
+static void switchWindows(EngineController &game) {
+    // The game's window loses the focus to another one and gets it back.
+    for (PlatformEventType type : {EVENT_WINDOW_DEACTIVATE, EVENT_WINDOW_ACTIVATE}) {
+        std::unique_ptr<PlatformWindowEvent> event = std::make_unique<PlatformWindowEvent>();
+        event->type = type;
+        event->window = application->window();
+        game.postEvent(std::move(event));
+    }
+}
+
+static Pointi firstWeaponPoint() {
+    return pViewport.topLeft() + Pointi(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 pixels lower.
 }
 
 // 3000
@@ -972,4 +997,203 @@ GAME_TEST(Prs, Pr3329l) {
 
     EXPECT_EQ(screenshotTape.delta(), 1);
     EXPECT_EQ(resignTape, tape(false, true));
+}
+
+GAME_TEST(Prs, Pr3329m) {
+    // Right-clicking the stats page's header should describe the character's class over the name, and the skill points
+    // over their count.
+    game.startNewGame();
+    test.startTaping();
+    auto textTape = tapes.allGUIWindowsText();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    for (Pointi point : {Pointi(60, 26), Pointi(440, 26)}) { // The name, then the skill points at the right end.
+        game.pressButton(BUTTON_RIGHT, point);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, point);
+        game.tick();
+    }
+
+    std::vector<std::string> texts = textTape.flatten();
+    auto firstSkillPoints = std::ranges::find(texts, localization->skillPointsDescription());
+    auto firstClass = std::ranges::find(texts, localization->classDescription(pParty->pCharacters[0].classType));
+    ASSERT_NE(firstClass, texts.end());
+    ASSERT_NE(firstSkillPoints, texts.end());
+    EXPECT_LT(firstClass, firstSkillPoints);
+    EXPECT_EQ(std::ranges::find(firstSkillPoints, texts.end(), localization->classDescription(pParty->pCharacters[0].classType)), texts.end());
+}
+
+GAME_TEST(Prs, Pr3329n) {
+    // Right-clicking a shop's ware should show what it is also when the active character can't act.
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    pParty->activeCharacter().SetCondition(CONDITION_UNCONSCIOUS, false);
+    std::string name = pParty->standartItemsInShops[HOUSE_WEAPON_SHOP_EMERALD_ISLAND][0].GetIdentifiedName();
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT, firstWeaponPoint());
+    game.tick();
+
+    EXPECT_CONTAINS(textTape.flatten(), name);
+}
+
+GAME_TEST(Prs, Pr3329o) {
+    // Two clicks on the same ware within a frame should buy it once, in a shop and in a guild.
+    for (bool isGuild : {false, true}) {
+        SCOPED_TRACE(fmt::format("isGuild={}", isGuild));
+        test.prepareForNextTest();
+        auto goldTape = tapes.gold();
+        auto itemsTape = tapes.custom([] { return std::ranges::distance(pParty->pCharacters[0].inventory.entries()); });
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_BODY_GUILD] = true;
+        pParty->SetGold(10000);
+        if (isGuild) {
+            game.teleportTo(MAP_ERATHIA, Vec3f(-528, 5710, 1440), 90); // In front of the body guild's door.
+        } else {
+            game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard, or Buy Spells.
+        game.tick();
+        test.startTaping();
+        game.tick();
+        Pointi firstBook(32 + shop_ui_items_in_store[0]->width() / 2, 90 + shop_ui_items_in_store[0]->height() / 2);
+        for (int i = 0; i < 2; i++)
+            game.pressAndReleaseButton(BUTTON_LEFT, isGuild ? firstBook : firstWeaponPoint());
+        game.tick(5);
+
+        EXPECT_EQ(itemsTape, tape(0, 1));
+        EXPECT_EQ(goldTape.size(), 2);
+        EXPECT_LT(goldTape.delta(), 0);
+    }
+}
+
+GAME_TEST(Prs, Pr3329p) {
+    // In a large window the right part of the 3D view should take a click that comes right after the game's
+    // window becomes active again.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    auto foodTape = tapes.food();
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.teleportTo(MAP_EMERALD_ISLAND, pLevelDecorations[7].vPosition - Vec3f(400, -150, 0), 0); // With a campfire on the right.
+    test.startTaping();
+    game.pointMouseAtDecoration(7);
+    switchWindows(game);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_EQ(foodTape, tape(7, 9));
+}
+
+GAME_TEST(Prs, Pr3329q) {
+    // The quest book's tome should flash on the bookshelf while the book has news, and stop once the party opens it.
+    auto texturesTape = tapes.hudTextures();
+    auto flashTape = tapes.custom([] { return bFlashQuestBook; });
+    auto screenTape = tapes.screen();
+    game.startNewGame(); // The quests of Emerald Island are news.
+    test.startTaping();
+    game.tick(11); // The tome turns on or off once more than a real second has passed, every eleventh frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(11); // The tome stays off for a whole flash period.
+    auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
+    EXPECT_EQ(flashTape, tape(true, false));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(tomeTape, tape(true, false, true, false)); // On, off, the open book's tome, then off for good.
+}
+
+GAME_TEST(Prs, Pr3329r) {
+    // Quick load in the middle of a rest should load the time of the save and end the rest, so that opening the rest
+    // screen again doesn't go on with it.
+    auto hourTape = tapes.custom([] { return pParty->GetPlayingTime().toCivilTime().hour; });
+    auto timeTape = tapes.time();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_RestAndHeal");
+    game.tick(2); // An hour passes in the second frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME, SCREEN_REST));
+    EXPECT_EQ(hourTape, tape(9, 10, 9));
+    EXPECT_EQ(timeTape.back(), timeTape.front());
+}
+
+GAME_TEST(Prs, Pr3329s) {
+    // The world should stand still while the Esc menu is open, with the key to walk held down too: the clock, the
+    // party, a goblin on its way to it, a fire bolt in flight with its sparks and the portraits. All of it should go on
+    // once the menu closes.
+    auto timeTape = tapes.time();
+    auto partyTape = tapes.custom([] { return pParty->pos; });
+    auto goblinTape = tapes.custom([] { return pActors.empty() ? Vec3f() : pActors.back().pos; });
+    auto boltTape = tapes.custom([] {
+        auto bolt = std::ranges::find(pSpriteObjects, SPRITE_SPELL_FIRE_FIRE_BOLT, &SpriteObject::spriteId);
+        return bolt != pSpriteObjects.end() ? bolt->vPosition : Vec3f();
+    });
+    auto sparksTape = tapes.custom([] {
+        return std::ranges::count_if(engine->particle_engine->pParticles, [](const Particle &particle) {
+            return particle.type != ParticleType_Invalid;
+        });
+    });
+    auto portraitsTape = charTapes.portraits();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 193), 90, 30); // Where a new game starts, with a view of the sky.
+    game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_GOBLIN_A);
+    game.castQuickSpell(3, SPELL_FIRE_FIRE_BOLT);
+    game.pressKey(PlatformKey::KEY_UP);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    test.startTaping();
+    game.tick(50);
+
+    EXPECT_EQ(timeTape.size(), 1);
+    EXPECT_EQ(partyTape.size(), 1);
+    EXPECT_EQ(goblinTape.size(), 1);
+    EXPECT_EQ(boltTape.size(), 1);
+    EXPECT_NE(boltTape.back(), Vec3f());
+    EXPECT_EQ(sparksTape.size(), 1);
+    EXPECT_GT(sparksTape.back(), 0);
+    EXPECT_EQ(portraitsTape.size(), 1);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(50);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_GT(timeTape.delta(), Duration());
+    EXPECT_GT(partyTape.size(), 1);
+    EXPECT_GT(goblinTape.size(), 1);
+    EXPECT_GT(boltTape.size(), 1);
+    EXPECT_GT(sparksTape.size(), 1);
+    EXPECT_GT(portraitsTape.size(), 1);
+}
+
+GAME_TEST(Prs, Pr3329t) {
+    // The portraits should show neutral faces under the Esc menu, also when a character was making a face.
+    auto imageTape = charTapes.custom(0, [](const Character &character) { return character.portraitImageIndex; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_Y); // The first character yells.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(imageTape, tape(48, 0)); // The yell's picture, then the neutral one.
 }
