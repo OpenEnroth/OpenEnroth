@@ -8,6 +8,7 @@
 
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Streams/BlobInputStream.h"
+#include "Utility/Streams/Tests/UnsizedInputStream.h"
 
 UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
     // Craft a stream with a garbage uint32_t size prefix that claims more elements than the stream contains.
@@ -23,4 +24,18 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
     BlobInputStream input(std::move(blob));
     std::vector<int> dst;
     EXPECT_THROW_MESSAGE(deserialize(input, &dst), "expected");
+}
+
+UNIT_TEST(Binary, VectorFromUnsizedStream) {
+    // A vector should deserialize from a stream that doesn't know its size.
+    std::vector<uint32_t> src = {1, 2, 3};
+    Blob blob;
+    BlobOutputStream output(&blob);
+    serialize(src, &output);
+    output.close();
+
+    UnsizedInputStream input(blob.data(), blob.size());
+    std::vector<uint32_t> dst;
+    deserialize(input, &dst);
+    EXPECT_EQ(dst, src);
 }

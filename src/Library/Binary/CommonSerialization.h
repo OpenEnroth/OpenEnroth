@@ -141,8 +141,9 @@ void deserialize(InputStream &src, Dst *dst, const Tags &... tags) {
 
     // TODO(captainurist): can we do this better?
     // Best-effort check - number of records required can't be larger than the number of bytes in the stream.
-    if (size > src.size() - src.position())
-        throwBinarySerializationNoMoreDataError(src.size() - src.position(), size, typeid(typename Dst::value_type).name());
+    int64_t bytesLeft = src.size() - src.position(); // Negative if the stream is unsized, or already past its size.
+    if (bytesLeft >= 0 && size > bytesLeft)
+        throwBinarySerializationNoMoreDataError(bytesLeft, size, typeid(typename Dst::value_type).name());
 
     dst->resize(size);
     std::span span(dst->data(), dst->size());

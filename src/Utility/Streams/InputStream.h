@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <string>
 
@@ -179,17 +180,16 @@ class InputStream {
      */
     [[nodiscard]] bool isOpen() const { return _isOpen; }
 
-    // TODO(captainurist): make position() and size() int64_t.
     /**
      * @return                          Current position in the stream, in bytes from the beginning.
      */
-    [[nodiscard]] size_t position() const { return _bufferBase + _buffer.used(); }
+    [[nodiscard]] int64_t position() const { return _bufferBase + _buffer.used(); }
 
     /**
-     * @return                          Size of the stream in bytes when it was opened, or `size_t(-1)` for unsized
-     *                                  streams. A file can change after it's opened, so this is only a hint.
+     * @return                          Size of the stream in bytes when it was opened, or -1 for unsized streams. A
+     *                                  file can change after it's opened, so this is only a hint.
      */
-    [[nodiscard]] size_t size() const { return _size; }
+    [[nodiscard]] int64_t size() const { return _size; }
 
     /**
      * @return                          Path to the file or resource being read, to be used for debugging and error
@@ -204,10 +204,10 @@ class InputStream {
      * Initializes the stream with the given buffer.
      *
      * @param buffer                    Initial buffer state.
-     * @param size                      Stream size in bytes, or `size_t(-1)` if unknown.
+     * @param size                      Stream size in bytes, or -1 if unknown.
      * @param displayPath               Display path for error reporting.
      */
-    void open(Buffer buffer, size_t size, std::string_view displayPath);
+    void open(Buffer buffer, int64_t size, std::string_view displayPath);
 
     /**
      * Fetches more data from the underlying source. Override in subclasses that perform I/O.
@@ -255,8 +255,8 @@ class InputStream {
 
  private:
     Buffer _buffer;
-    size_t _bufferBase = 0;
-    size_t _size = static_cast<size_t>(-1);
+    int64_t _bufferBase = 0;
+    int64_t _size = -1;
     bool _isOpen = false;
     std::string _displayPath;
 };

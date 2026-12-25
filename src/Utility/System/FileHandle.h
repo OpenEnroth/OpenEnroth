@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <system_error>
 
@@ -50,11 +51,10 @@ class FileHandle {
     [[nodiscard]] bool isOpen() const noexcept { return _handle != INVALID_HANDLE; }
 
     /**
-     * @return                          Size of the file in bytes, or `size_t(-1)` if it's unknown. It's unknown for
-     *                                  devices, pipes, files on procfs, sysfs and cgroup file systems, and files that
-     *                                  don't fit into `size_t` in a 32-bit build.
+     * @return                          Size of the file in bytes, or -1 if it's unknown. It's unknown for devices,
+     *                                  pipes, and files on procfs, sysfs and cgroup file systems.
      */
-    [[nodiscard]] std::expected<size_t, std::error_code> size() const noexcept;
+    [[nodiscard]] std::expected<int64_t, std::error_code> size() const noexcept;
 
     /**
      * Reads until `size` bytes are read or the file ends.
@@ -82,7 +82,7 @@ class FileHandle {
      * @param offset                    New position, in bytes from the beginning of the file.
      * @return                          Nothing on success, or the error.
      */
-    [[nodiscard]] std::expected<void, std::error_code> seek(size_t offset) noexcept;
+    [[nodiscard]] std::expected<void, std::error_code> seek(int64_t offset) noexcept;
 
  private:
 #ifdef _WINDOWS

@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <cstdint>
 #include <algorithm>
 #include <string>
 #include <string_view>
@@ -14,7 +15,7 @@
 class ThrowingInputStream : public InputStream {
     // Hands out the data it was opened with, then throws on any read past it.
  public:
-    ThrowingInputStream(std::string_view data, size_t reportedSize) {
+    ThrowingInputStream(std::string_view data, int64_t reportedSize) {
         open(Buffer(data.data(), data.data(), data.data() + data.size()), reportedSize, {});
     }
 
@@ -58,7 +59,7 @@ UNIT_TEST(InputStream, ReadAllEmpty) {
 
 UNIT_TEST(InputStream, ReadAllClearsOnThrow) {
     // readAll that throws should leave the string empty, whether it throws before or after reaching the size.
-    for (size_t reportedSize : {100, 3}) {
+    for (int64_t reportedSize : {100, 3}) {
         ThrowingInputStream input("hello", reportedSize);
         std::string result;
         EXPECT_THROW((void) input.readAll(&result), Exception);
@@ -180,12 +181,10 @@ UNIT_TEST(InputStream, SizeKnownForMemoryStream) {
     EXPECT_EQ(input.size(), 5);
 }
 
-UNIT_TEST(InputStream, SizeUnknownByDefault) {
-    InputStream::Buffer buffer;
-    // Default InputStream has size_t(-1) as size.
-    // We can only test this through MemoryInputStream which sets size.
-    MemoryInputStream input("", 0);
-    EXPECT_EQ(input.size(), 0);
+UNIT_TEST(InputStream, SizeUnknownForUnsizedStream) {
+    // An unsized stream should report a size of -1.
+    UnsizedInputStream input("hello", 5);
+    EXPECT_EQ(input.size(), -1);
 }
 
 UNIT_TEST(InputStream, PositionStartsAtZero) {
