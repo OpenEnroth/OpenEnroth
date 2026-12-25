@@ -50,10 +50,21 @@ static std::expected<int, std::error_code> openFile(PathView path, int flags) {
     return fd;
 }
 
-static bool isProcFile([[maybe_unused]] int fd) {
+static bool isPseudoFile([[maybe_unused]] int fd) {
 #ifdef __linux__
     struct statfs info = {};
-    return fstatfs(fd, &info) == 0 && info.f_type == PROC_SUPER_MAGIC;
+    if (fstatfs(fd, &info) != 0)
+        return false;
+
+    switch (info.f_type) {
+    case PROC_SUPER_MAGIC:
+    case SYSFS_MAGIC:
+    case CGROUP_SUPER_MAGIC:
+    case CGROUP2_SUPER_MAGIC:
+        return true;
+    default:
+        return false;
+    }
 #else
     return false;
 #endif
@@ -143,7 +154,7 @@ std::expected<size_t, std::error_code> FileHandle::size() const noexcept {
     struct stat info = {};
     if (fstat(_handle, &info) != 0)
         return std::unexpected(lastError());
-    if (!S_ISREG(info.st_mode) || isProcFile(_handle)) // Files in /proc are regular, but most report a size of 0 whatever they hold.
+    if (!S_ISREG(info.st_mode) || isPseudoFile(_handle)) // Files on procfs, sysfs and cgroup file systems are regular, but their sizes often don't match what they hold.
         return static_cast<size_t>(-1);
 
     uint64_t result = static_cast<uint64_t>(info.st_size);
@@ -209,5 +220,21 @@ std::expected<void, std::error_code> FileHandle::write(const void *data, size_t 
 
         bytesWritten += static_cast<size_t>(chunkWritten);
     }
+    return {};
+}
+
+std::expected<void, std::error_code> FileHandle::seek(size_t offset) noexcept {
+    assert(isOpen());
+
+#ifdef _WINDOWS
+    LARGE_INTEGER distance = {};
+    distance.QuadPart = static_cast<LONGLONG>(offset);
+    if (!SetFilePointerEx(_handle, distance, nullptr, FILE_BEGIN))
+        return std::unexpected(lastError());
+#else
+    if (lseek(_handle, static_cast<off_t>(offset), SEEK_SET) < 0)
+        return std::unexpected(lastError());
+#endif
+
     return {};
 }

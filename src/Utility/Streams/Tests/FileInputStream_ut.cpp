@@ -3,6 +3,7 @@
 #endif
 
 #include <cstdlib>
+#include <limits>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"
@@ -144,18 +145,18 @@ UNIT_TEST(FileInputStream, LargeSkip) {
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
-    // Use a small buffer, so that skip(200) is larger than it.
+    // A small buffer, so that `skip(500)` still exceeds it after the 78 bytes the first skip leaves buffered.
     FileInputStream in(tmpfile, 128);
 
     // Small skip: goes through the buffer.
     size_t skipped = in.skip(50);
     EXPECT_EQ(skipped, 50);
 
-    skipped = in.skip(200);
-    EXPECT_EQ(skipped, 200);
+    skipped = in.skip(500);
+    EXPECT_EQ(skipped, 500);
 
     std::string remaining = in.readAll();
-    EXPECT_EQ(remaining, data.substr(250));
+    EXPECT_EQ(remaining, data.substr(550));
     in.close();
 }
 
@@ -173,6 +174,19 @@ UNIT_TEST(FileInputStream, LargeSkipPastEnd) {
 
     EXPECT_EQ(in.readAll(), "");
     in.close();
+}
+
+UNIT_TEST(FileInputStream, LargeSkipOfMaxSize) {
+    // A skip so large that adding it to the position overflows should stop at the end of the file.
+    Path tmpfile = Path("tmp_largeskip_max_size_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write(alphabetTestData(100));
+
+    FileInputStream in(tmpfile, 4);
+    EXPECT_EQ(in.skip(10), 10);
+    EXPECT_EQ(in.skip(std::numeric_limits<size_t>::max()), 90);
+    EXPECT_EQ(in.position(), 100);
+    EXPECT_EQ(in.readAll(), "");
 }
 
 UNIT_TEST(FileInputStream, LargeSkipAfterFileGrows) {
@@ -201,6 +215,21 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
     FileOutputStream(tmpfile).write(data.substr(0, 10));
     EXPECT_EQ(in.skip(50), 10);
     EXPECT_EQ(in.position(), 10);
+    EXPECT_EQ(in.readAll(), "");
+}
+
+UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinksBelowPosition) {
+    // A large skip should go nowhere in a file that was truncated below the stream's position.
+    Path tmpfile = Path("tmp_largeskip_shrinks_below_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetTestData(100);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in(tmpfile, 4);
+    EXPECT_EQ(in.skip(50), 50);
+    FileOutputStream(tmpfile).write(data.substr(0, 10));
+    EXPECT_EQ(in.skip(20), 0);
+    EXPECT_EQ(in.position(), 50);
     EXPECT_EQ(in.readAll(), "");
 }
 
@@ -252,6 +281,14 @@ UNIT_TEST(FileInputStream, ProcFile) {
     FileInputStream in(Path("/proc/self/status"));
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
     EXPECT_TRUE(in.readAll().starts_with("Name:"));
+}
+
+UNIT_TEST(FileInputStream, SysFile) {
+    // The loopback interface's address in /sys should open as an unsized stream, and a large skip should stop at its
+    // 18 bytes, though it reports the size of a page.
+    FileInputStream in(Path("/sys/class/net/lo/address"), 4);
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.skip(100), 18);
 }
 #endif
 

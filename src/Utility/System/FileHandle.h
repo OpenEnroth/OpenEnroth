@@ -51,8 +51,8 @@ class FileHandle {
 
     /**
      * @return                          Size of the file in bytes, or `size_t(-1)` if it's unknown. It's unknown for
-     *                                  devices, pipes, files in /proc, and files that don't fit into `size_t` in a
-     *                                  32-bit build.
+     *                                  devices, pipes, files on procfs, sysfs and cgroup file systems, and files that
+     *                                  don't fit into `size_t` in a 32-bit build.
      */
     [[nodiscard]] std::expected<size_t, std::error_code> size() const noexcept;
 
@@ -75,6 +75,14 @@ class FileHandle {
      *                                  the file.
      */
     [[nodiscard]] std::expected<void, std::error_code> write(const void *data, size_t size) noexcept;
+
+    /**
+     * Moves the position that the next read or write starts at.
+     *
+     * @param offset                    New position, in bytes from the beginning of the file.
+     * @return                          Nothing on success, or the error.
+     */
+    [[nodiscard]] std::expected<void, std::error_code> seek(size_t offset) noexcept;
 
  private:
 #ifdef _WINDOWS
