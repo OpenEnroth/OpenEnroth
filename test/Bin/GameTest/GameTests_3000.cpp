@@ -918,7 +918,7 @@ GAME_TEST(Issues, Issue3266) {
     EXPECT_EQ(hoveredCardTape, tape(0, 1, 5));
 }
 
-GAME_TEST(Issues, Issue3267) {
+GAME_TEST(Issues, Issue3267a) {
     // The eleventh Arcomage card played in one turn flew off the table, which has room for ten cards.
     auto tableTape = tapes.custom(&arcomageTable);
     game.startNewGame();
@@ -932,6 +932,25 @@ GAME_TEST(Issues, Issue3267) {
 
     std::string nineCards = fmt::format("{}", fmt::join(std::vector<std::string>(9, "Lucky Cache"), ", "));
     EXPECT_EQ(tableTape, tape(nineCards + ", Lucky Cache", nineCards + ", Quartz")); // Covers the last card.
+}
+
+GAME_TEST(Issues, Issue3267b) {
+    // An eleventh Arcomage card that was discarded flew off the table too.
+    auto tableTape = tapes.custom(&arcomageTable);
+    game.startNewGame();
+    startArcomage(game);
+    for (int i = 0; i < 9; i++) {
+        playArcomageCard(game, "Lucky Cache"); // Lets the player play again.
+        game.tick(11); // The next card is dealt.
+    }
+    test.startTaping();
+    playArcomageCard(game, "Prism"); // The player has to discard a card, then plays again.
+    playArcomageCard(game, "Diamond");
+    game.tick(11); // The next card is dealt.
+    playArcomageCard(game, "Quartz");
+
+    std::string nineCards = fmt::format("{}", fmt::join(std::vector<std::string>(9, "Lucky Cache"), ", "));
+    EXPECT_EQ(tableTape, tape(nineCards, nineCards + ", Prism", nineCards + ", Diamond (discarded)", nineCards + ", Quartz"));
 }
 
 GAME_TEST(Issues, Issue3276) {

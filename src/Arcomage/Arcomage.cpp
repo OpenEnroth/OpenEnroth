@@ -1783,6 +1783,9 @@ void DrawCards() {
  *                                      slot, and the new card covers the one that's there.
  */
 static int nextTableSlot() {
+    if (hide_card_anim_start)
+        return 0; // The cards of the previous turn leave the table first.
+
     int result = std::ranges::find(shown_cards, -1, &AcromageCardOnTable::uCardId) - shown_cards.begin();
     return std::min<int>(result, shown_cards.size() - 1);
 }
@@ -2031,8 +2034,7 @@ bool DiscardCard(int player_num, int card_slot_index) {
         anim_card_pos_playdiscard.x = am_Players[player_num].card_shift[card_slot_index].x + (card_slot_index * (card_spacing + 96) + card_spacing);
         anim_card_pos_playdiscard.y = am_Players[player_num].card_shift[card_slot_index].y + 327;
 
-        // the cards of the previous turn leave the table first
-        int table_slot = hide_card_anim_start ? 0 : nextTableSlot();
+        int table_slot = nextTableSlot();
         anim_card_spd_playdiscard.x = ((int)shown_cards[table_slot].table_pos.x - (int)anim_card_pos_playdiscard.x) / 10;
         anim_card_spd_playdiscard.y = ((int)shown_cards[table_slot].table_pos.y - (int)anim_card_pos_playdiscard.y) / 10;
 
