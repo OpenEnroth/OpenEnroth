@@ -386,6 +386,7 @@ struct Party {
     /**
      * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are
      * up to it, and the status bar says so when they aren't. An item that needs no skill is identified by anyone.
+     * Also removes a temporary enchantment that has run out.
      *
      * @param item                      The item.
      * @return                          What the active character says to that, or `SPEECH_NONE`.
