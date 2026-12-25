@@ -868,7 +868,7 @@ GAME_TEST(Issues, Issue3265a) {
              std::tuple(std::array{"Diamond", "Sapphire", "Emerald", "Ruby", "Basic Wall", "Lodestone"}, 0, "Diamond (discarded)"), // Lodestone is even worse, but can't be discarded.
              std::tuple(std::array{"Ruby", "Emerald", "Spell Weavers", "Orc", "Husbandry", "Basic Wall"}, 2, "Basic Wall"), // The worst card, and the only one that costs 2 or less.
              std::tuple(std::array{"Diamond", "Dragon's Eye", "Mad Cow Disease", "Brick Shortage", "Dragon", "Sapphire"}, 0, "Brick Shortage (discarded)"), // Free, but has a negative score.
-             std::tuple(std::array{"Parity", "Brick Shortage", "Diamond", "Dragon's Eye", "Sapphire", "Stone Giant"}, 7, "Parity")}) { // Scores exactly 0 when the magic levels are equal and it takes the last gems.
+             std::tuple(std::array{"Parity", "Brick Shortage", "Diamond", "Dragon's Eye", "Sapphire", "Stone Giant"}, 7, "Parity")}) { // Scores exactly 0.
         SCOPED_TRACE(result);
         test.prepareForNextTest();
         auto tableTape = tapes.custom(&arcomageTable);
