@@ -68,14 +68,7 @@ class EngineController {
     void moveMouse(int x, int y);
     void moveMouse(Pointi point);
 
-    /**
-     * Presses and releases a key in the same frame.
-     *
-     * @param key                       Key to press.
-     * @param mods                      `MOD_NUM` if Num Lock is on, other modifiers aren't supported.
-     */
     void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
-
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
