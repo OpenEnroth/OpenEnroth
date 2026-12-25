@@ -1,11 +1,9 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
-#include <memory>
 #include <set>
 #include <span>
 #include <string>
-#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -863,7 +861,7 @@ GAME_TEST(Prs, Pr3329g) {
         game.startNewGame();
         if (heldBefore) {
             game.pressKey(PlatformKey::KEY_SPACE);
-            game.tick(8); // Longer than half a second.
+            game.tick(8); // The key starts to repeat.
         }
         game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to the chest.
         test.startTaping();
@@ -918,8 +916,8 @@ GAME_TEST(Prs, Pr3329i) {
 }
 
 GAME_TEST(Prs, Pr3329j) {
-    // Once a guild's member takes over from a character who isn't one, the arrow keys and Enter should work on the guild's
-    // topics, starting at the first.
+    // Once a guild's member takes over from a character who isn't one, the arrow keys and Enter should work on the
+    // guild's topics, starting at the first.
     auto activeTape = tapes.activeCharacterIndex();
     auto learningTape = charTapes.hasSkill(1, SKILL_LEARNING);
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -939,8 +937,8 @@ GAME_TEST(Prs, Pr3329j) {
 }
 
 GAME_TEST(Prs, Pr3329k) {
-    // Space answers the question whether to travel. When the player walks off the map's edge with Space held from before,
-    // the question should stay open.
+    // Space answers the question whether to travel. When the player walks off the map's edge with Space held from
+    // before, the question should stay open.
     auto screenTape = tapes.screen();
     auto foodTape = tapes.food();
     game.startNewGame();
@@ -958,8 +956,8 @@ GAME_TEST(Prs, Pr3329k) {
 }
 
 GAME_TEST(Prs, Pr3329l) {
-    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up. The
-    // other keys but Escape take the question back.
+    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up.
+    // Most other keys take the question back.
     auto screenshotsTape = tapes.custom([] { return ufs->exists("screenshots") ? ufs->ls("screenshots").size() : 0; });
     auto resignTape = tapes.custom([] { return pArcomageGame->pSprites && pArcomageGame->_checkExit; });
     game.startNewGame();
@@ -1085,7 +1083,7 @@ GAME_TEST(Prs, Pr3329q) {
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
     game.pressGuiButton("Rest_RestAndHeal");
-    game.tick(2); // The first frame rests from 9:00 to 9:38, the second one past 10:00.
+    game.tick(2); // The second frame of resting goes past 10:00.
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
@@ -1113,6 +1111,7 @@ GAME_TEST(Prs, Pr3329r) {
     });
     auto portraitsTape = charTapes.portraits();
     engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the world too.
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 193), 90, 30); // Where a new game starts, with a view of the sky.
     game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_GOBLIN_A);
@@ -1121,7 +1120,7 @@ GAME_TEST(Prs, Pr3329r) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     test.startTaping();
-    game.tick(50); // Long enough for every portrait to change its face.
+    game.tick(50);
 
     EXPECT_EQ(timeTape.size(), 1);
     EXPECT_EQ(partyTape.size(), 1);
