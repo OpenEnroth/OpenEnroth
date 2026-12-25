@@ -703,5 +703,5 @@ GAME_TEST(Issues, Issue3276) {
 
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
-    EXPECT_EQ(reputationTape.delta(), +1); // One theft.
+    EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
