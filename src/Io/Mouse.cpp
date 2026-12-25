@@ -243,11 +243,9 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                         if (control->Contains(x, y)) {
                             control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
-                            isDoubleClick = isDoubleClick && lastClick == std::pair(control->msg, control->msg_param);
-                            if (!isDoubleClick) // The next click after a double click starts over.
-                                _lastClick = {control->msg, control->msg_param};
+                            _lastClick = {control->msg, control->msg_param};
                             engine->_messageQueue->addMessageCurrentFrame(
-                                control->msg, control->msg_param, isDoubleClick);
+                                control->msg, control->msg_param, isDoubleClick && _lastClick == lastClick);
                             return;
                         }
                         continue;

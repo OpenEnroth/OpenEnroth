@@ -713,30 +713,6 @@ GAME_TEST(Issues, Issue3271a) {
 }
 
 GAME_TEST(Issues, Issue3271b) {
-    // A double click on a save right after a click on "Load Game" should load the save.
-    auto screenTape = tapes.screen();
-    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(3); // The load menu opens.
-    game.hoverGuiButton("LoadMenu_Slot0");
-    game.tick();
-    for (int i = 0; i < 2; i++) {
-        game.pressButton(BUTTON_LEFT, true); // Both of these quickly follow another click.
-        game.releaseButton(BUTTON_LEFT);
-        game.tick();
-    }
-    game.skipLoadingScreen();
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME, SCREEN_GAME));
-    EXPECT_EQ(loadedTape, tape("", "autosave.mm7"));
-}
-
-GAME_TEST(Issues, Issue3271c) {
     // Two clicks on a save loaded it although a click on an empty part of the menu came between them.
     auto screenTape = tapes.screen();
     auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
@@ -760,7 +736,7 @@ GAME_TEST(Issues, Issue3271c) {
     EXPECT_EQ(loadedTape, tape(""));
 }
 
-GAME_TEST(Issues, Issue3271d) {
+GAME_TEST(Issues, Issue3271c) {
     // A quick click on a slot right after a click on another slot or on the scroll bar counted as a double click on
     // the slot, and loaded its save or started renaming it.
     for (auto [menuButton, menuScreen, slot, elsewhere, selected] : {
@@ -800,13 +776,35 @@ GAME_TEST(Issues, Issue3271d) {
         game.tick();
         game.pressButton(BUTTON_LEFT, true);
         game.releaseButton(BUTTON_LEFT);
-        game.tick(5); // The save shouldn't load a few frames later either.
+        game.tick(5); // The slot shouldn't load or ask for a name a few frames later either.
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, menuScreen));
         EXPECT_EQ(selectedTape, selected);
         EXPECT_EQ(loadedTape, tape(""));
         EXPECT_EQ(typingTape, tape(false));
     }
+}
+
+GAME_TEST(Issues, Issue3271d) {
+    // A double click on a save should load it even when both clicks come in one slow frame.
+    auto screenTape = tapes.screen();
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3); // The load menu opens.
+    game.hoverGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.pressButton(BUTTON_LEFT, true);
+    game.releaseButton(BUTTON_LEFT);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME, SCREEN_GAME));
+    EXPECT_EQ(loadedTape, tape("", "autosave.mm7"));
 }
 
 GAME_TEST(Issues, Issue3276) {
