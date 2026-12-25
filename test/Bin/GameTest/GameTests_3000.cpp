@@ -684,7 +684,7 @@ GAME_TEST(Issues, Issue3256) {
 
 GAME_TEST(Issues, Issue3274) {
     // A Freezing Potion did nothing to a sword whose Flaming Potion had worn off, as if the sword was still a flaming
-    // one. It should do nothing only before that.
+    // one. It should do nothing only while the Flaming Potion still works.
     for (bool wornOff : {false, true}) {
         SCOPED_TRACE(fmt::format("wornOff={}", wornOff));
         test.prepareForNextTest();
@@ -693,6 +693,7 @@ GAME_TEST(Issues, Issue3274) {
             return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
         });
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
         game.startNewGame();
         pParty->pCharacters[0].inventory.clear();
         pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
@@ -702,7 +703,7 @@ GAME_TEST(Issues, Issue3274) {
                 game.pressAndReleaseKey(PlatformKey::KEY_R);
                 game.tick();
                 game.pressGuiButton("Rest_Wait1Hour");
-                game.tick(5); // The hour passes.
+                game.tick(2); // The hour passes.
                 game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
                 game.tick();
             }
@@ -720,6 +721,7 @@ GAME_TEST(Issues, Issue3274) {
             game.tick();
         }
 
+        EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), !wornOff);
         if (wornOff) {
             EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME, ITEM_ENCHANTMENT_OF_FROST));
             EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING, ITEM_NULL));
