@@ -45,14 +45,21 @@
 #include "Library/Logger/Logger.h"
 #include "Library/LodFormats/LodFormats.h"
 
+#include "Utility/Exception.h"
+
 std::unordered_map<std::string, Blob> pMapDeltas;
 
-void loadGame(std::string_view fileName) {
-    std::string path = fmt::format("saves/{}", fileName);
-    if (!ufs->exists(path)) {
+bool loadGame(std::string_view fileName) {
+    SaveGame state;
+    try {
+        // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
+        deserialize(Blob::copy(ufs->read(fmt::format("saves/{}", fileName))), &state, tags::via<SaveGame_MM7>);
+        if (!pGames_LOD->exists(state.header.locationName))
+            throw Exception("Map '{}' doesn't exist", state.header.locationName);
+    } catch (const std::exception &e) {
         pAudioPlayer->playUISound(SOUND_error);
-        MM_WARNING("loadGame: '{}' doesn't exist", fileName);
-        return;
+        MM_ERROR("Couldn't load savegame '{}': {}", fileName, e.what());
+        return false;
     }
     engine->_lastLoadedSaveFileName = fileName;
 
@@ -67,10 +74,6 @@ void loadGame(std::string_view fileName) {
         pParty->bTurnBasedModeOn = false;
     }
     mouse->pickedItemOffset = {}; // A save doesn't say where the held item is grabbed.
-
-    // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
-    SaveGame state;
-    deserialize(Blob::copy(ufs->read(path)), &state, tags::via<SaveGame_MM7>);
 
     // Move loaded state to global variables.
     *pParty = std::move(state.party);
@@ -132,9 +135,6 @@ void loadGame(std::string_view fileName) {
 
     SetUserInterface(pParty->alignment);
 
-    if (!pGames_LOD->exists(state.header.locationName))
-        MM_ERROR("Unable to find: {}!", state.header.locationName);
-
     // TODO(captainurist): the start point is a placeholder, the save carries the party's position and the loaders
     //                     skip placement when loading. MapDestination has no way to say that.
     engine->_pendingTransition = MapDestination(pMapTable->GetMapInfo(state.header.locationName), MAP_START_POINT_PARTY);
@@ -148,6 +148,7 @@ void loadGame(std::string_view fileName) {
     bFlashQuestBook = false;
     bFlashAutonotesBook = false;
     bFlashHistoryBook = false;
+    return true;
 }
 
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title) {
@@ -281,15 +282,9 @@ void quickSaveGame() {
 }
 
 void quickLoadGame() {
-    std::string fileName = getCurrentQuickSave();
-
-    if (ufs->exists(fmt::format("saves/{}", fileName))) {
-        loadGame(fileName);
+    if (loadGame(getCurrentQuickSave())) {
         uGameState = GAME_STATE_LOADING_GAME;
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    } else {
-        MM_ERROR("QuickLoadGame:: No quick save could be found!");
-        pAudioPlayer->playUISound(SOUND_error);
     }
 }
 

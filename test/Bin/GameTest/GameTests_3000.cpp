@@ -15,6 +15,7 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
@@ -24,6 +25,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
@@ -88,6 +90,17 @@ static bool isFireBoltInAir() {
 static auto phaseCharacterAndBolt() {
     int activeChar = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
     return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
+}
+
+static void breakQuickSave(bool damaged) {
+    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
+    std::string save(ufs->read(path).str());
+    if (damaged) {
+        save.resize(save.size() / 2);
+    } else {
+        save.replace(save.find("out01.odm"), 9, "mod01.odm");
+    }
+    ufs->write(path, Blob::fromString(save));
 }
 
 // 3000
@@ -900,6 +913,56 @@ GAME_TEST(Issues, Issue3285b) {
                                 std::pair(SCREEN_GAME, true), // The quick load came before the conversation could end.
                                 std::pair(SCREEN_NPC_DIALOGUE, true),
                                 std::pair(SCREEN_GAME, true))); // With the bug his dismissal carried over from the game before the quick load, and he left here.
+}
+
+GAME_TEST(Issues, Issue3286a) {
+    // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play, and
+    // the game should go on.
+    for (bool damaged : {true, false}) {
+        SCOPED_TRACE(fmt::format("damaged={}", damaged));
+        test.prepareForNextTest();
+        auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto goldTape = tapes.gold();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        breakQuickSave(damaged);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turn-based mode should stay on too.
+        pParty->SetGold(1);
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick(5);
+
+        EXPECT_EQ(loadingTape, tape(false));
+        EXPECT_EQ(turnBasedTape, tape(true));
+        EXPECT_EQ(goldTape, tape(1));
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3286b) {
+    // A quick load of a damaged save, or of a save from a mod's map, ended the program in the main menu too. The error
+    // sound should play, and the main menu should come back.
+    for (bool damaged : {true, false}) {
+        SCOPED_TRACE(fmt::format("damaged={}", damaged));
+        test.prepareForNextTest();
+        auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        breakQuickSave(damaged);
+        game.goToMainMenu();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick(5);
+
+        EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_MAIN));
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    }
 }
 
 GAME_TEST(Issues, Issue3298a) {

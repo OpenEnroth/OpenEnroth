@@ -126,10 +126,8 @@ void Menu::EventLoop() {
                 saveLoadMenu()->slotClicked(param, param2);
                 continue;
             case UIMSG_LoadGame:
-                if (saveLoadMenu()->hasSelectedSlot()) {
-                    loadGame(saveLoadMenu()->selectedSlot().fileName);
+                if (saveLoadMenu()->hasSelectedSlot() && loadGame(saveLoadMenu()->selectedSlot().fileName))
                     uGameState = GAME_STATE_LOADING_GAME;
-                }
                 continue;
             case UIMSG_SaveGame: {
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
