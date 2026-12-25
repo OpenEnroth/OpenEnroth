@@ -1229,7 +1229,7 @@ StealResult Character::StealFromShop(
     int extraStealFine,
     int *fineIfFailed) {
     if (!itemToSteal || !CanAct()) {
-        return STEAL_BUSTED; // no item or cant act - no stealing
+        return STEAL_BUSTED;
     } else {
         CombinedSkillValue val = this->getActualSkillValue(SKILL_STEALING);
         int itemValue = itemToSteal->GetValue();

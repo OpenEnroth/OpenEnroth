@@ -6,6 +6,7 @@
 #include <array>
 #include <vector>
 #include <memory>
+#include <optional>
 
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
@@ -1064,7 +1065,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
             float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
             int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
-            StealResult stealResult = STEAL_NOTHING;
+            std::optional<StealResult> stealResult;
             int stealDifficulty = 0;
             int fine;
             if (engine->_currentLoadedMapId != MAP_INVALID)
@@ -1073,7 +1074,7 @@ void GUIWindow_Shop::houseScreenClick() {
             if (isStealingModeActive()) {
                 stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, 0, &fine);
                 if (stealResult == STEAL_BUSTED) {
-                    processStealingResult(stealResult, fine);
+                    processStealingResult(*stealResult, fine);
                     return;
                 }
             } else if (pParty->GetGold() < uPriceItemService) {
@@ -1085,9 +1086,9 @@ void GUIWindow_Shop::houseScreenClick() {
             if (std::optional<Pointi> gridPos = pParty->activeCharacter().inventory.findSpace(*boughtItem)) {
                 boughtItem->SetIdentified();
                 InventoryEntry entry = pParty->activeCharacter().inventory.add(*gridPos, *boughtItem);
-                if (stealResult != STEAL_NOTHING) {
+                if (stealResult) {
                     entry->SetStolen();
-                    processStealingResult(stealResult, fine);
+                    processStealingResult(*stealResult, fine);
                 } else {
                     _transactionPerformed = true;
                     pParty->TakeGold(uPriceItemService);
