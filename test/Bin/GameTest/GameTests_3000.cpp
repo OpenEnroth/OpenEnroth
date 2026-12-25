@@ -94,7 +94,8 @@ static void playArcomageCard(EngineController &game, std::string_view cardName) 
 static void finishArcomage(EngineController &game, std::string_view cardName) {
     // Plays a card that ends the game, then returns to the tavern.
     playArcomageCard(game, cardName);
-    game.tick(); // The game is over.
+    while (!pArcomageGame->_gameOver)
+        game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT); // Closes the game.
     while (pArcomageGame->_gameInProgress)
         game.tick();
