@@ -705,3 +705,32 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3277) {
+    // With Flip on Exit turned on, a quick load inside a house turned the party around. The party should face where it
+    // did when the game was saved, and leaving the house should still turn it around.
+    for (bool loads : {false, true}) {
+        SCOPED_TRACE(fmt::format("loads={}", loads));
+        test.prepareForNextTest();
+        auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+        auto screenTape = tapes.screen();
+        engine->config->settings.FlipOnExit.setValue(true);
+        game.startNewGame();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        if (loads) {
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+            game.skipLoadingScreen();
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        }
+        game.tick();
+
+        EXPECT_EQ(yawTape, loads ? tape(1536) : tape(1536, 512));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    }
+}
