@@ -58,8 +58,8 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 
 /**
  * Takes the party to the neighboring map, which takes days and food. The party rests and heals on the way, and gets
- * weak if it's short of food. A flying party, or one at an edge with no map behind it, is moved back inside the map's
- * bounds instead.
+ * weak if it's short of food. A party that flies, except underwater, or one at an edge with no map behind it, is moved
+ * back inside the map's bounds instead.
  */
 void travelByFoot();
 
