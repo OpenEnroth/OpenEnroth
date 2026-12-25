@@ -576,10 +576,7 @@ void Engine::onGameViewportClick() {
 }
 
 void Engine::toggleOverlays() {
-    bool isEnabled = _overlaySystem.isEnabled();
-    _overlaySystem.setEnabled(!isEnabled);
-    if (!isEnabled)
-        mouse->SetMouseLook(Io::Mouse::MouseLookState::Suspended); // The next frame of the game restores it.
+    _overlaySystem.setEnabled(!_overlaySystem.isEnabled());
 }
 
 bool Engine::isOverlayOpen() const {

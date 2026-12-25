@@ -707,7 +707,7 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3289a) {
-    // Moving the mouse didn't turn the party after a start of the game, although the config said that mouse look was on.
+    // Moving the mouse didn't turn the party after a start of the game, although mouse look was on in the config.
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
     engine->config->settings.MouseLookEnabled.setValue(true);
     mouse->Initialize(); // As the start of the game does.
@@ -721,18 +721,22 @@ GAME_TEST(Issues, Issue3289a) {
 }
 
 GAME_TEST(Issues, Issue3289b) {
-    // Closing the console in the main menu turned mouse look on there, and so did its key. The mouse then stayed in the
-    // middle of the window, and no button could be reached.
-    auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
-    auto settingTape = tapes.config(engine->config->settings.MouseLookEnabled);
-    engine->config->settings.MouseLookEnabled.setValue(true);
-    mouse->Initialize();
-    test.startTaping();
-    for (PlatformKey key : {engine->config->keybindings.Console.value(), engine->config->keybindings.Console.value(), PlatformKey::KEY_F10}) {
-        game.pressAndReleaseKey(key);
-        game.tick();
-    }
+    // Closing the console in the main menu turned mouse look on there, and so did the mouse look key. The mouse then
+    // stayed in the middle of the window, and no button could be reached.
+    for (auto [setting, look] : {std::pair(false, Io::Mouse::Disabled), std::pair(true, Io::Mouse::Suspended)}) {
+        SCOPED_TRACE(fmt::format("setting={}", setting));
+        test.prepareForNextTest();
+        auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+        auto settingTape = tapes.config(engine->config->settings.MouseLookEnabled);
+        engine->config->settings.MouseLookEnabled.setValue(setting);
+        mouse->Initialize();
+        test.startTaping();
+        for (PlatformKey key : {engine->config->keybindings.Console.value(), engine->config->keybindings.Console.value(), PlatformKey::KEY_F10}) {
+            game.pressAndReleaseKey(key);
+            game.tick();
+        }
 
-    EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended));
-    EXPECT_EQ(settingTape, tape(true));
+        EXPECT_EQ(lookTape, tape(look));
+        EXPECT_EQ(settingTape, tape(setting));
+    }
 }
