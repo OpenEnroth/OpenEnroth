@@ -285,8 +285,8 @@ void Game::onEscape() {
 }
 
 bool IsWindowSwitchable() {
-    if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
-        || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
+    if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY
+        || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION || current_screen_type == SCREEN_GAMEOVER_WINDOW) {
         return false;
     }
     return true;
