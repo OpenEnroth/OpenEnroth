@@ -402,7 +402,7 @@ GAME_TEST(Issues, Issue294b) {
 // 300
 
 GAME_TEST(Prs, Pr314a) {
-    // The buttons of party creation should make the party that the player asks for.
+    // The party should start with the faces, voices, classes, skills and stats that were picked in party creation.
     auto screenTape = tapes.screen();
     auto faceTape = charTapes.faces();
     auto voiceTape = charTapes.voices();
@@ -419,21 +419,21 @@ GAME_TEST(Prs, Pr314a) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
     game.tick();
-    press("PartyCreation_FaceLeft_1"); // A new face gives back the points that the character has spent.
-    press("PartyCreation_VoiceLeft_1");
-    press("PartyCreation_FaceRight_0");
-    press("PartyCreation_VoiceRight_0");
+    press("PartyCreation_FaceLeft1"); // A new face gives back the points that the character has spent.
+    press("PartyCreation_VoiceLeft1");
+    press("PartyCreation_FaceRight0");
+    press("PartyCreation_VoiceRight0");
     for (int i = 0; i < 11; i++)
         press("PartyCreation_Plus"); // Up to the maximum.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
     for (int i = 0; i < 7; i++)
         press("PartyCreation_Plus"); // Until there are no points left.
-    Class classes[] = {CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT};
+    int classButtons[] = {7, 2, 4, 0}; // Monk, ranger, druid and knight.
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(platformKeyForDigit(i + 1));
         game.tick();
-        press(fmt::format("PartyCreation_Class{}", std::to_underlying(classes[i])));
+        press(fmt::format("PartyCreation_Class{}", classButtons[i]));
         press("PartyCreation_AvailableSkill0");
         press("PartyCreation_AvailableSkill1");
     }
@@ -449,7 +449,7 @@ GAME_TEST(Prs, Pr314a) {
     EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
     EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
     EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
-    EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // By the minus button.
+    EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // The minus button took one point.
     EXPECT_EQ(swordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
     EXPECT_EQ(daggerTape, tape(false, true));
 }

@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <array>
 #include <cassert>
 #include <unordered_set>
 #include <string>
@@ -879,6 +881,12 @@ GAME_TEST(Issues, Issue742b) {
     auto textTape = tapes.allGUIWindowsText();
     auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
     auto intellectTape = charTapes.stats(ATTRIBUTE_INTELLIGENCE);
+    std::array quests = {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE,
+                         QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE, QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE,
+                         QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE};
+    auto activeQuestsTape = tapes.custom([&] {
+        return std::ranges::count_if(quests, [](QuestBit quest) { return pParty->_questBits[quest]; });
+    });
     auto press = [&](std::string_view id) {
         game.pressGuiButton(id);
         game.tick();
@@ -889,7 +897,7 @@ GAME_TEST(Issues, Issue742b) {
     game.tick();
     press("PartyCreation_Clear");
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
-        game.tick();
+    game.tick();
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(platformKeyForDigit(i + 1));
         game.tick();
@@ -908,10 +916,10 @@ GAME_TEST(Issues, Issue742b) {
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
     EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear puts luck back to where every race starts.
     EXPECT_EQ(intellectTape.back(), tape(15, 25, 25, 26));
+    EXPECT_EQ(activeQuestsTape, tape(6));
     auto texts = textTape.flatten();
-    for (QuestBit quest : {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
-                           QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE})
-        EXPECT_CONTAINS(texts, pQuestTable[quest]);
+    for (QuestBit quest : quests)
+        EXPECT_CONTAINS(texts, pQuestTable[quest]); // The quest book shows all six.
 }
 
 GAME_TEST(Issues, Issue755) {

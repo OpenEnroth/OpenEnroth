@@ -616,13 +616,13 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486};
     static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549};
     for (int i = 0; i < 4; i++) {
-        pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft_{}", i), {faceLeftX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft{}", i), {faceLeftX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                    UIMSG_PlayerCreation_FacePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-        pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight_{}", i), {faceRightX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight{}", i), {faceRightX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                     UIMSG_PlayerCreation_FaceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-        pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft_{}", i), {faceLeftX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft{}", i), {faceLeftX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                     UIMSG_PlayerCreation_VoicePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-        pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight_{}", i), {faceRightX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight{}", i), {faceRightX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                      UIMSG_PlayerCreation_VoiceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
     }
 
@@ -659,9 +659,8 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
 
     static constexpr std::array<Class, 9> classes = {CLASS_KNIGHT, CLASS_PALADIN, CLASS_RANGER, CLASS_CLERIC, CLASS_DRUID, CLASS_SORCERER, CLASS_ARCHER, CLASS_MONK, CLASS_THIEF};
     for (int i = 0; i < 9; i++) {
-        int classId = std::to_underlying(classes[i]);
-        CreateButton(fmt::format("PartyCreation_Class{}", classId), {323 + i / 3 * 65, i % 3 * v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0,
-                     UIMSG_PlayerCreationSelectClass, classId);
+        CreateButton(fmt::format("PartyCreation_Class{}", i), {323 + i / 3 * 65, i % 3 * v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0,
+                     UIMSG_PlayerCreationSelectClass, std::to_underlying(classes[i]));
     }
 
     uControlParam = 0;
