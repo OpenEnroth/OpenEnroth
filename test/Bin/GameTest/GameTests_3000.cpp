@@ -8033,3 +8033,32 @@ GAME_TEST(Issues, Issue3311c) {
     EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in a wetsuit.
     EXPECT_EQ(heldTape, tape(ITEM_NULL));
 }
+
+GAME_TEST(Issues, Issue3313) {
+    // After a weapon was enchanted and the key of a book was pressed, the game menu opened by itself, and no item could be
+    // picked up in the inventory. The key should do nothing until the window of the spell closes.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.heldItem();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    pParty->pCharacters[1].inventory.clear();
+    pParty->pCharacters[1].inventory.add({0, 0}, Item(ITEM_LEATHER_BELT));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {16, 13})); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(25); // The window of the spell would have closed by itself in this time.
+    game.goToInventory(1);
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {16, 13})); // The belt.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_CASTING, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_BELT));
+}
+
