@@ -67,7 +67,7 @@ class EngineController {
     void releaseButton(PlatformMouseButton button, Pointi point);
     void releaseButton(PlatformMouseButton button);
     void moveMouse(int x, int y);
-    void moveMouse(Pointi point);
+    void moveMouse(Pointi point, Pointi rel = {});
 
     /**
      * @param notches                   Notches to turn the mouse wheel by, positive away from the player.

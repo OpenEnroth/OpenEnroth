@@ -6261,32 +6261,6 @@ GAME_TEST(Prs, Pr3087jj) {
     }
 }
 
-GAME_TEST(Prs, Pr3087jk) {
-    // The world should go on after the window gets the focus back, also when it had lost it in a game of Arcomage
-    // before.
-    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
-    auto screenTape = tapes.screen();
-    game.startNewGame();
-    test.startTaping();
-    playArcomageInHarmondale(game);
-    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
-    switchWindows(game);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The board closes in the second frame.
-    for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result, its topics, the talk and the tavern.
-        game.tick();
-    }
-    switchWindows(game);
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
-    EXPECT_EQ(pausedTape, tape(true, false, true, false)); // In the tavern, in the world, without the focus, with it again.
-}
-
 GAME_TEST(Prs, Pr3087jl) {
     // Quick load in the middle of a rest should load the time of the save and end the rest, so that opening the rest
     // screen again doesn't go on with it.
@@ -7295,4 +7269,225 @@ GAME_TEST(Prs, Pr3244g) {
         EXPECT_EQ(savesTape.front().size(), 1); // The autosave.
         EXPECT_EQ(savesTape.back().size(), 2);
     }
+}
+
+GAME_TEST(Issues, Issue3276) {
+    // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
+    // couldn't. The first one should steal, and the next one should do nothing.
+    auto recoveringTape = tapes.custom([] {
+        return std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return static_cast<bool>(character.timeToRecovery); });
+    });
+    auto activeTape = tapes.activeCharacterIndex();
+    auto reputationTape = tapes.reputation();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].setSkillValue(SKILL_STEALING, CombinedSkillValue(1, MASTERY_NOVICE));
+    pParty->pCharacters[1].setSkillValue(SKILL_STEALING, CombinedSkillValue::none());
+    Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    test.startTaping();
+    game.pointMouseAtActor(peasant->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
+    game.tick();
+
+    EXPECT_EQ(recoveringTape, tape(0, 1));
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3277) {
+    // With Flip on Exit turned on, a quick load inside a house turned the party around. The party should face where it
+    // did when the game was saved, and leaving the house should still turn it around.
+    for (bool loads : {false, true}) {
+        SCOPED_TRACE(fmt::format("loads={}", loads));
+        test.prepareForNextTest();
+        auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+        auto screenTape = tapes.screen();
+        engine->config->settings.FlipOnExit.setValue(true);
+        game.startNewGame();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        if (loads) {
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+            game.skipLoadingScreen();
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        }
+        game.tick();
+
+        EXPECT_EQ(yawTape, loads ? tape(1536) : tape(1536, 512));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    }
+}
+
+GAME_TEST(Issues, Issue3278) {
+    // Switching to another window during a game of Arcomage stopped the time when the player switched windows again
+    // later, outside of Arcomage.
+    auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
+    auto animTape = tapes.custom([] { return animTimer->isPaused(); });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    playArcomageInHarmondale(game);
+    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
+    switchWindows(game);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The board closes in the second frame.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result, its topics, the talk and the tavern.
+        game.tick();
+    }
+    switchWindows(game);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(arcomageTape, tape(false, true, false));
+    EXPECT_EQ(pausedTape, tape(true, false, true, false)); // In the tavern, in the world, without the focus, with it again.
+    EXPECT_EQ(animTape.back(), false);
+}
+
+GAME_TEST(Issues, Issue3288a) {
+    // Pressing the inventory key together with the key of another screen opened the inventory over that screen, and the
+    // next key of the other screen crashed the game. The other screen should stay, and its keys should work.
+    for (auto [screenKey, screen, nextKey, state, states] : {
+             std::tuple(PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, +[] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); },
+                        std::pair(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR))),
+             std::tuple(PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, +[] { return static_cast<int>(viewparams->uMapBookMapZoom); },
+                        std::pair(384, 768)),
+             std::tuple(PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, +[] { return std::to_underlying(currentRestType); },
+                        std::pair(std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)))}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto stateTape = tapes.custom(state);
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages of spells to turn.
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(screenKey);
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick();
+        game.pressAndReleaseKey(nextKey);
+        game.tick();
+
+        EXPECT_EQ(screenTape, tape(screen));
+        EXPECT_EQ(stateTape, tape(states.first, states.second)); // The page turns, the map zooms in, or the party waits.
+    }
+}
+
+GAME_TEST(Issues, Issue3288b) {
+    // Reading a scroll of Enchant Item in the same frame as pressing a key of the open screen crashed the game. The
+    // scroll should close the screen, and the key should do nothing.
+    for (auto [screenKey, key] : {std::pair(PlatformKey::KEY_I, PlatformKey::KEY_C), // The character screen and its tabs.
+                                  std::pair(PlatformKey::KEY_I, PlatformKey::KEY_S),
+                                  std::pair(PlatformKey::KEY_I, PlatformKey::KEY_I),
+                                  std::pair(PlatformKey::KEY_I, PlatformKey::KEY_A),
+                                  std::pair(PlatformKey::KEY_M, PlatformKey::KEY_RIGHT), // The map book.
+                                  std::pair(PlatformKey::KEY_R, PlatformKey::KEY_H)}) { // The rest screen and an hour's wait.
+        SCOPED_TRACE(fmt::format("screenKey={}, key={}", std::to_underlying(screenKey), std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.heldItem();
+        auto restTape = tapes.custom([] { return currentRestType; });
+        game.startNewGame();
+        game.pressAndReleaseKey(screenKey);
+        game.tick();
+        pParty->setHoldingItem(Item(ITEM_SCROLL_ENCHANT_ITEM));
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(key);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+        game.tick(3);
+
+        EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
+        EXPECT_EQ(screenTape, tape(SCREEN_CASTING));
+        EXPECT_EQ(restTape, tape(REST_NONE));
+    }
+}
+
+GAME_TEST(Issues, Issue3288c) {
+    // Choosing a spell with a second click and pressing Tab in the same frame crashed the game, and with Enter the spell
+    // was cast and paid for twice. The spell should be cast once, and the key should do nothing.
+    for (PlatformKey key : {PlatformKey::KEY_TAB, PlatformKey::KEY_RETURN}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+        auto manaTape = charTapes.mp(3);
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages to turn.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_C);
+        game.tick();
+        game.pressGuiButton("SpellBook_Spell0");
+        game.tick();
+        test.startTaping();
+        game.tick();
+        game.pressGuiButton("SpellBook_Spell0");
+        game.pressAndReleaseKey(key);
+        game.tick(3);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME));
+        EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
+        EXPECT_EQ(manaTape.delta(), -1); // One Torch Light.
+    }
+}
+
+GAME_TEST(Issues, Issue3288d) {
+    // Casting Town Portal or Lloyd's Beacon and opening the inventory in the same frame, then pressing the awards key,
+    // crashed the game. The spell's book should open and the character screen shouldn't, and the awards key should do
+    // nothing.
+    for (SpellId spell : {SPELL_WATER_TOWN_PORTAL, SPELL_WATER_LLOYDS_BEACON}) {
+        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto pageTape = tapes.characterScreenPage();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+        game.tick();
+        Character &sorcerer = pParty->activeCharacter();
+        sorcerer.setSkillValue(SKILL_WATER, CombinedSkillValue(10, MASTERY_GRANDMASTER));
+        sorcerer.bHaveSpell[spell] = true;
+        sorcerer.uQuickSpell = spell;
+        sorcerer.mana = 200;
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_S); // The quick spell.
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick(2);
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick(3);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_BOOKS));
+        EXPECT_EQ(pageTape, tape(CHARACTER_PAGE_NONE));
+    }
+}
+
+GAME_TEST(Issues, Issue3290) {
+    // Moving the mouse during a movie turned the party when mouse look was on.
+    auto screenTape = tapes.screen();
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(false);
+    game.pressAndReleaseKey(PlatformKey::KEY_F10);
+    game.tick();
+    bringJudgeToArbiter(game, NPC_JUDGE_FAIRWEATHER);
+    test.startTaping();
+    game.moveMouse(pViewport.center(), {40, 0});
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Skip the movie, the arbiter's house opens.
+    game.tick();
+    game.goToGame();
+    game.moveMouse(pViewport.center(), {40, 0}); // Mouse look is back.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_VIDEO, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(yawTape, tape(512, 412));
 }
