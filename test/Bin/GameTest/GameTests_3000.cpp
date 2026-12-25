@@ -11,6 +11,8 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Arcomage/Arcomage.h"
+
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
@@ -723,12 +725,15 @@ GAME_TEST(Issues, Issue3276) {
 GAME_TEST(Issues, Issue3278) {
     // Switching to another window during a game of Arcomage stopped the time when the player switched windows again
     // later, outside of Arcomage.
+    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
     auto gameTape = tapes.custom([] { return gameTimer->isPaused(); });
     auto animTape = tapes.custom([] { return animTimer->isPaused(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+    test.startTaping();
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("House_Npc0"); // The innkeeper.
@@ -736,18 +741,17 @@ GAME_TEST(Issues, Issue3278) {
     game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Play.
-    game.tick(65); // The cards are dealt.
+    game.tick();
     switchToAnotherWindowAndBack(game);
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(3);
+    game.tick(2); // Arcomage closes and hands back to the tavern.
     game.goToGame();
-    test.startTaping();
-    game.tick();
     switchToAnotherWindowAndBack(game);
 
-    EXPECT_EQ(gameTape, tape(false));
+    EXPECT_EQ(arcomageTape, tape(false, true, false));
+    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused in the tavern.
     EXPECT_EQ(animTape, tape(false));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
 }
