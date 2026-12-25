@@ -558,8 +558,8 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
         {E_WALL,        {{1, 3}}},
         {E_BUILDINGS,   {{1, 7}}},
         {E_QUARRY,      {{1, 5}}},
-        {E_MAGIC,       {{1, 40}}},
-        {E_ZOO,         {{1, 40}}},
+        {E_MAGIC,       {{1, 5}}},
+        {E_ZOO,         {{1, 5}}},
         {E_RES,         {{1, 2}}}
     };
 
@@ -606,7 +606,7 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
     } else {
         element_power =
             pCard->to_player_quarry_lvl + pCard->to_pl_enm_quarry_lvl +
-            pCard->to_player_quarry_lvl2 + pCard->to_pl_enm_quarry_lvl;
+            pCard->to_player_quarry_lvl2 + pCard->to_pl_enm_quarry_lvl2;
     }
 
     card_power += 40 * element_power;
@@ -815,14 +815,14 @@ bool OpponentsAITurn(int player_num) {
 
         // if we have to discard pick the least powerful to chuck
         int discard_slot = 0;
-        for (int i = ai_player_cards_count - 1; i; --i)
-            if (i >= 0 && pCards[am_Players[player_num].cards_at_hand[cards_power[i].slot_index]].can_be_discarded)
+        for (int i = 0; i < ai_player_cards_count; ++i)
+            if (pCards[am_Players[player_num].cards_at_hand[cards_power[i].slot_index]].can_be_discarded)
                 discard_slot = cards_power[i].slot_index;
 
         if (!need_to_discard_card) {
             // try and play most powerful card
-            for (int i = 0; i < ai_player_cards_count - 1; ++i)
-                if (CanCardBePlayed(player_num, cards_power[i].slot_index) && cards_power[i].card_power)
+            for (int i = 0; i < ai_player_cards_count; ++i)
+                if (CanCardBePlayed(player_num, cards_power[i].slot_index) && cards_power[i].card_power >= 0)
                     return PlayCard(player_num, cards_power[i].slot_index);
         }
 
