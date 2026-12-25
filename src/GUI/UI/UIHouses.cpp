@@ -541,8 +541,10 @@ void selectProprietorDialogueOption(DialogueId option) {
 
     pParty->placeHeldItemInInventoryOrDrop();
 
-    if (window_SpeakInHouse->houseDialogueOptionSelected(option) == TOPIC_ACTED)
+    if (window_SpeakInHouse->houseDialogueOptionSelected(option) == TOPIC_ACTED) {
         PlayButtonClickSound();
+        return;
+    }
     window_SpeakInHouse->reinitDialogueWindow();
     window_SpeakInHouse->initializeProprietorDialogue();
 }
