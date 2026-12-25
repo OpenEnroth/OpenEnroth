@@ -914,7 +914,7 @@ void Game::processQueuedMessages() {
                 continue;
             }
             case UIMSG_STEALFROMACTOR:
-                if (!pParty->hasActiveCharacter()) continue;
+                if (!pParty->hasActiveCharacter() || !pParty->activeCharacter().CanSteal()) continue;
                 if (!pParty->bTurnBasedModeOn) {
                     if (pActors[uMessageParam].aiState == AIState::Dead) {
                         pActors[uMessageParam].LootActor();
