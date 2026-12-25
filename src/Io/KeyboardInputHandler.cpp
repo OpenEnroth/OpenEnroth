@@ -189,7 +189,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         if (current_screen_type != SCREEN_GAME)
             break;
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pTurnEngine->flags |= TE_FLAG_8_finished;
+            pTurnEngine->flags |= TE_MOVEMENT_FINISHED;
             break;
         }
         if (pParty->hasActiveCharacter()) {
@@ -225,7 +225,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
             break;
 
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pTurnEngine->flags |= TE_FLAG_8_finished;
+            pTurnEngine->flags |= TE_MOVEMENT_FINISHED;
             break;
         }
 
@@ -247,7 +247,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
             break;
 
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pTurnEngine->flags |= TE_FLAG_8_finished;
+            pTurnEngine->flags |= TE_MOVEMENT_FINISHED;
         } else {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
         }

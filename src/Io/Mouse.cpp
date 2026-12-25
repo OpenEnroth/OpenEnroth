@@ -285,7 +285,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
         );
 
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT)
-            pTurnEngine->flags |= TE_FLAG_8_finished;
+            pTurnEngine->flags |= TE_MOVEMENT_FINISHED;
     }
 }
 
