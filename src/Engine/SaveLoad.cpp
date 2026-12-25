@@ -33,6 +33,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 
@@ -122,6 +123,9 @@ void loadGame(std::string_view fileName) {
         }
     }
 */
+    speakingNpcId = 0;
+    npcIdToDismissAfterDialogue = 0;
+
     SetUserInterface(pParty->alignment);
 
     if (!pGames_LOD->exists(state.header.locationName))
