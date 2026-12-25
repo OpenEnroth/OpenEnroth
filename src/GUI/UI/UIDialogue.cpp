@@ -286,7 +286,7 @@ void GUIWindow_Dialogue::Update() {
                 break;
             pButton->rect.y = v45 + v42;
             int pTextHeight = assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
-            pButton->rect.h = pTextHeight + 1;
+            pButton->rect.h = pButton->label.empty() ? 0 : pTextHeight + 1;
             v42 = pButton->rect.y + pTextHeight - 1;
             Color pTextColor = ui_game_dialogue_option_normal_color;
             if (pDialogueWindow->pCurrentPosActiveItem == i)
