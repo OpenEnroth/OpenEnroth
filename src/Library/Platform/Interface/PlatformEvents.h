@@ -36,7 +36,7 @@ class PlatformMouseEvent: public PlatformWindowEvent {
     PlatformMouseButtons buttons; // Currently pressed mouse buttons.
     Pointi pos; // Window-relative cursor position.
     Pointf rel; // Mouse motion since the last mouse event.
-    bool isDoubleClick = false;
+    bool isDoubleClick = false; // Whether this press quickly follows another one, also for the third in a row.
 };
 
 class PlatformWheelEvent: public PlatformWindowEvent {
