@@ -670,7 +670,7 @@ GAME_TEST(Issues, Issue3250) {
     for (const auto &[button, expectedTape] : {std::pair("GameMenu_SaveGame", tape<std::string>("", "save5")),
                                                std::pair("GameMenu_LoadGame", tape<std::string>("", "Autosave", "save5"))}) {
         SCOPED_TRACE(button);
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        test.prepareForNextTest();
         auto selectedTape = tapes.custom([] {
             auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
             return menu && menu->hasSelectedSlot() ? menu->selectedSlot().header.name : "";
