@@ -665,9 +665,13 @@ GAME_TEST(Issues, Issue3219) {
 
 GAME_TEST(Issues, Issue3313a) {
     // After a weapon was enchanted and the window of the spell was closed with the key of a book, the game menu opened by
-    // itself, and no item could be picked up in the inventory.
+    // itself, and no item could be picked up in the inventory of another character.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto enchantmentTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+        return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+    });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -683,11 +687,12 @@ GAME_TEST(Issues, Issue3313a) {
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(25); // The window of the spell would have closed by itself in this time.
+    game.tick(21); // The window of the spell would have closed by itself in this time.
     game.goToInventory(1);
     game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The belt.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_BELT));
 }
 
@@ -699,13 +704,17 @@ GAME_TEST(Issues, Issue3313b) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+        auto enchantmentTape = tapes.custom([] {
+            InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+            return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+        });
         engine->config->debug.AllMagic.setValue(true);
         game.startNewGame();
+        test.startTaping();
         pParty->pCharacters[0].inventory.clear();
         pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // The first turn starts.
-        test.startTaping();
 
         game.castSpell(0, SPELL_FIRE_FIRE_AURA);
         game.tick();
@@ -714,6 +723,35 @@ GAME_TEST(Issues, Issue3313b) {
         game.pressAndReleaseKey(key);
         game.tick();
         EXPECT_EQ(recoveryTape, tape(false, true));
-        EXPECT_EQ(activeTape, tape(0, 1));
+        EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+        EXPECT_EQ(activeTape, tape(-1, 0, 1));
     }
+}
+
+GAME_TEST(Issues, Issue3313c) {
+    // In turn-based mode the key of the spellbook should close the window of an item spell without crashing the game when
+    // a monster has the next turn.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pos = Vec3f(12552, 2000, 1);
+    game.tick();
+    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first turn starts.
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    game.castSpell(3, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(activeTape, tape(0, -1, 0, 1, 2, 3, -1));
 }

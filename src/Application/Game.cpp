@@ -1217,6 +1217,8 @@ void Game::processQueuedMessages() {
                                 back_to_game();
                                 onEscape();
                                 engine->_statusBar->clearAll();
+                                if (!pParty->hasActiveCharacter())
+                                    continue; // Closing the window of an item spell ends the turn, and a monster can be next.
                             }
                             // open window
                             new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
