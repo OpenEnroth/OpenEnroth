@@ -14,6 +14,7 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
@@ -23,11 +24,13 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UISaveLoad.h"
 
 #include "Io/Mouse.h"
 
@@ -704,4 +707,29 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3287) {
+    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should leave
+    // out a save that can't be loaded.
+    game.startNewGame();
+    ufs->remove("saves/autosave.mm7");
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
+    std::string save(ufs->read(path).str());
+    save.replace(save.find("out01.odm"), 9, "mod01.odm");
+    ufs->write(path, Blob::fromString(save));
+    auto selectedTape = tapes.custom([] { return saveLoadMenu()->hasSelectedSlot(); });
+    auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3);
+    test.startTaping();
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick(2);
+
+    EXPECT_EQ(slotsTape, tape(0));
+    EXPECT_EQ(selectedTape, tape(false));
 }

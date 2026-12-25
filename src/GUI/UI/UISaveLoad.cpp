@@ -15,6 +15,7 @@
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Resources/LOD.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -64,6 +65,10 @@ static std::vector<SavegameSlot> loadMenuSlots() {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
         } catch (const std::exception &e) {
             MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
+            continue;
+        }
+        if (!pGames_LOD->exists(save.header.locationName)) {
+            MM_WARNING("Couldn't load savegame '{}': map '{}' doesn't exist", entry.name, save.header.locationName);
             continue;
         }
         slot.header = save.header;
