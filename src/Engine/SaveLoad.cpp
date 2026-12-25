@@ -269,7 +269,6 @@ void requestLoad(std::string_view fileName) {
 void quickLoadGame() {
     std::optional<std::string> fileName = findQuickSave();
     if (!fileName) {
-        MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
@@ -288,8 +287,10 @@ void quickLoadGame() {
 template<class Save, class Snapshot>
 static std::optional<Save> readSave(std::string_view fileName) {
     std::string path = fmt::format("saves/{}", fileName);
-    if (!ufs->exists(path))
+    if (!ufs->exists(path)) {
+        MM_WARNING("Couldn't load savegame '{}': the file doesn't exist", fileName);
         return std::nullopt;
+    }
 
     Save result;
     try {

@@ -56,8 +56,6 @@
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
-#include "Library/Logger/Logger.h"
-
 std::shared_ptr<GraphicsImage> game_ui_statusbar;
 std::shared_ptr<GraphicsImage> game_ui_rightframe;
 std::shared_ptr<GraphicsImage> game_ui_topframe;
@@ -134,7 +132,6 @@ static void quickLoadFromGameMenu(GameMenuPage *page) {
     if (findQuickSave()) {
         page->leaveMenu(quickLoadGame);
     } else {
-        MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
     }
 }

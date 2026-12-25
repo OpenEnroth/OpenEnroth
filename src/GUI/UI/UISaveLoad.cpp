@@ -32,8 +32,8 @@
 #include "Utility/Exception.h"
 
 /**
- * @return                          Slots to show in the load menu - all saves from the saves folder, sorted by
- *                                  display name with file name as a tie-breaker.
+ * @return                              Slots to show in the load menu - the saves from the saves folder that can be
+ *                                      loaded, sorted by display name with file name as a tie-breaker.
  */
 static std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;
@@ -310,7 +310,6 @@ void LoadGameScreen::escape() {
 void LoadGameScreen::quickLoad() {
     std::optional<std::string> fileName = findQuickSave();
     if (!fileName) {
-        MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }

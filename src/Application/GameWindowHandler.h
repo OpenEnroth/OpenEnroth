@@ -61,9 +61,10 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
      * Does what the screenshot and window mode keys do, which work whatever the interface shows.
      *
      * @param key                       The key pressed.
+     * @param isAutoRepeat              Whether the press comes from a held key, which does nothing more.
      * @return                          Whether the key was one of them.
      */
-    bool handleCommandKey(PlatformKey key);
+    bool handleGlobalKey(PlatformKey key, bool isAutoRepeat);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;

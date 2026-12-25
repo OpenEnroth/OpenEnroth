@@ -355,17 +355,28 @@ static std::map<std::string, Time> savesOnDisk() {
     return result;
 }
 
+static int goldTexts(const std::vector<std::string> &texts) {
+    // How many of the texts name a price.
+    return std::ranges::count_if(texts, [](const std::string &text) { return text.ends_with(" gold."); });
+}
+
+static ItemEnchantment firstLongswordEnchantment() {
+    InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+    return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+}
+
 enum class SaveDamage {
     SAVE_UNDAMAGED,
     SAVE_CUT_OFF,
     SAVE_WITHOUT_NPCS,
+    SAVE_WITH_DAMAGED_MAPS,
     SAVE_FROM_UNKNOWN_MAP
 };
 using enum SaveDamage;
 
 static void breakQuickSave(SaveDamage damage) {
-    // Leaves the quick save alone, cuts it in half, takes its list of NPCs away, or moves it to a map from a mod that
-    // isn't there.
+    // Leaves the quick save alone, cuts it in half, takes its list of NPCs away, overwrites the start of each map in
+    // it, or moves it to a map from a mod that isn't there.
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
     std::string save(ufs->read(path).str());
     switch (damage) {
@@ -376,6 +387,10 @@ static void breakQuickSave(SaveDamage damage) {
         break;
     case SAVE_WITHOUT_NPCS:
         save.replace(save.find("npcdata.bin"), 11, "moddata.bin");
+        break;
+    case SAVE_WITH_DAMAGED_MAPS:
+        for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // Every compressed map has this in its header.
+            save.replace(pos + 12, 16, 16, '\0');
         break;
     case SAVE_FROM_UNKNOWN_MAP:
         save.replace(save.find("out01.odm"), 9, "mod01.odm");
@@ -6783,6 +6798,63 @@ GAME_TEST(Prs, Pr3087kl) {
     }
 }
 
+GAME_TEST(Prs, Pr3087km) {
+    // At an interface scale of 1.5 the game crashed when the mouse crossed the lower edge of some items in a shop.
+    // Their place on the screen is a pixel taller there than their picture.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    auto textsTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoActors.setValue(true);
+    game.resizeWindow(1280, 720);
+    game.startNewGame();
+    pParty->specialItemsInShops[HOUSE_ARMOR_SHOP_ERATHIA][0] = Item(ITEM_CROWN);
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_ARMOR_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // Opening Special would restock the shop otherwise.
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Special.
+    game.tick();
+    Pointi edge = findGuiWidget<Widget>("House_Shelves")->art().point({78, 90}); // The middle of the crown's lower edge.
+    game.moveMouse(edge.x, edge.y - 5);
+    game.tick();
+    EXPECT_EQ(goldTexts(textsTape.back()), 1); // The shopkeeper names the price.
+    for (int y = edge.y - 4; y <= edge.y; y++) {
+        game.moveMouse(edge.x, y);
+        game.tick();
+    }
+    EXPECT_EQ(goldTexts(textsTape.back()), 0);
+}
+
+GAME_TEST(Prs, Pr3087kn) {
+    // Opening the other shelves of a shop with the keyboard crashed the game when the mouse rested on an item and a
+    // smaller one took its place.
+    auto dialogueTape = tapes.dialogueType();
+    auto textsTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->standartItemsInShops[HOUSE_ARMOR_SHOP_ERATHIA][0] = Item(ITEM_FULL_HELM);
+    pParty->specialItemsInShops[HOUSE_ARMOR_SHOP_ERATHIA][0] = Item(ITEM_FANCY_HAT);
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_ARMOR_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // Opening the shelves would restock the shop otherwise.
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Standard.
+    game.tick();
+    Pointi point = findGuiWidget<Widget>("House_Shelves")->art().point({78, 82}); // On the helm, near its lower edge.
+    game.moveMouse(point.x, point.y);
+    game.tick();
+    EXPECT_EQ(goldTexts(textsTape.back()), 1); // The shopkeeper names the price.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Special.
+    game.tick();
+
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_SPECIAL));
+    EXPECT_EQ(goldTexts(textsTape.back()), 1); // For the hat.
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.
@@ -7185,8 +7257,8 @@ GAME_TEST(Prs, Pr3244g) {
 }
 
 GAME_TEST(Issues, Issue3273) {
-    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken, and showed a recovery
-    // time for a broken blaster. Neither can shoot, so the popup should give no recovery time.
+    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken, and showed a
+    // recovery time for a broken blaster. Neither can shoot, so the popup should give no recovery time.
     for (auto [slot, itemId, broken, recovery] : {std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, false, "100"),
                                                   std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, true, "N/A"),
                                                   std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, false, "30"),
@@ -7285,8 +7357,8 @@ GAME_TEST(Issues, Issue3275a) {
 }
 
 GAME_TEST(Issues, Issue3275b) {
-    // More Information did nothing on the first click after another topic had replaced its text. A cook can't cook for a
-    // party whose packs are full, so the conversation goes on.
+    // More Information did nothing on the first click after another topic had replaced its text. A cook can't cook for
+    // a party whose packs are full, so the conversation goes on.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
@@ -7661,8 +7733,8 @@ GAME_TEST(Issues, Issue3288b) {
 }
 
 GAME_TEST(Issues, Issue3288c) {
-    // Choosing a spell with a second click and pressing Tab in the same frame crashed the game, and with Enter the spell
-    // was cast and paid for twice. The spell should be cast once, and the key should do nothing.
+    // Choosing a spell with a second click and pressing Tab in the same frame crashed the game, and with Enter the
+    // spell was cast and paid for twice. The spell should be cast once, and the key should do nothing.
     for (PlatformKey key : {PlatformKey::KEY_TAB, PlatformKey::KEY_RETURN}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
@@ -8034,11 +8106,13 @@ GAME_TEST(Issues, Issue3311c) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL));
 }
 
-GAME_TEST(Issues, Issue3313) {
-    // After a weapon was enchanted and the key of a book was pressed, the game menu opened by itself, and no item could be
-    // picked up in the inventory. The key should do nothing until the window of the spell closes.
+GAME_TEST(Issues, Issue3313a) {
+    // After a weapon was enchanted and the key of a book was pressed, the game menu opened by itself, and no item could
+    // be picked up in the inventory of another character. The key should do nothing until the window of the spell is
+    // closed.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.heldItem();
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -8054,11 +8128,98 @@ GAME_TEST(Issues, Issue3313) {
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(25); // The window of the spell would have closed by itself in this time.
+    game.tick(21); // The window of the spell would have closed by itself in this time.
     game.goToInventory(1);
     game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {16, 13})); // The belt.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_CASTING, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_BELT));
+}
+
+GAME_TEST(Issues, Issue3313b) {
+    // In turn-based mode a character could act again after enchanting a weapon and pressing the key of a book. The turn
+    // should pass to the next character when the window of the spell closes.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first turn starts.
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {16, 13})); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(recoveryTape, tape(false, true));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+    EXPECT_EQ(activeTape, tape(-1, 0, 1));
+}
+
+GAME_TEST(Issues, Issue3313c) {
+    // Closing the window of an item spell in turn-based mode should end the turn, also when a monster is next and
+    // nobody is active then. The key of the spellbook should do nothing before that.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pos = Vec3f(12552, 2000, 1);
+    game.tick();
+    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first turn starts.
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    game.castSpell(3, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
+    game.tick();
+    EXPECT_EQ(screenTape.back(), SCREEN_CASTING);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+    EXPECT_EQ(activeTape, tape(0, -1, 0, 1, 2, 3, -1));
+}
+
+GAME_TEST(Issues, Issue3316) {
+    // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
+    for (MapId map : {MAP_EMERALD_ISLAND, MAP_TEMPLE_OF_THE_MOON}) {
+        SCOPED_TRACE(fmt::format("map={}", std::to_underlying(map)));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto goldTape = tapes.gold();
+        auto titansTape = tapes.custom([] { return std::ranges::count(pActors, MONSTER_TITAN_A, [](const Actor &actor) { return actor.monsterInfo.id; }); });
+        game.startNewGame();
+        if (map == MAP_TEMPLE_OF_THE_MOON)
+            game.teleportTo(map, Vec3f(-1208, -4225, 366), 90);
+        game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_TITAN_A, SPAWN_DUMMY);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        breakQuickSave(SAVE_WITH_DAMAGED_MAPS);
+        test.startTaping();
+        pParty->SetGold(1);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick();
+        game.skipLoadingScreen();
+
+        EXPECT_EQ(mapTape, tape(map));
+        EXPECT_EQ(goldTape, tape(1, 200));
+        EXPECT_EQ(titansTape, tape(1, 0));
+    }
 }
 

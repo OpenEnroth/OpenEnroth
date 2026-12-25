@@ -247,19 +247,21 @@ PlatformMouseEvent GameWindowHandler::atCursor(const PlatformMouseEvent *event) 
     return result;
 }
 
-bool GameWindowHandler::handleCommandKey(PlatformKey key) {
+bool GameWindowHandler::handleGlobalKey(PlatformKey key, bool isAutoRepeat) {
     if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
-        OnScreenshot();
+        if (!isAutoRepeat)
+            OnScreenshot();
+        return true;
     } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
-        OnToggleWindowMode();
-    } else {
-        return false;
+        if (!isAutoRepeat)
+            OnToggleWindowMode();
+        return true;
     }
-    return true;
+    return false;
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    if (!event->isAutoRepeat && handleCommandKey(event->key))
+    if (handleGlobalKey(event->key, event->isAutoRepeat))
         return true;
     if (gui()->event(event))
         return true;

@@ -6,7 +6,6 @@
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
-#include <Library/Logger/Logger.h>
 
 #include <memory>
 #include <optional>
@@ -56,7 +55,6 @@ void MainMenuState::leave(std::string_view transition) {
 void MainMenuState::quickLoad() {
     std::optional<std::string> fileName = findQuickSave();
     if (!fileName) {
-        MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
