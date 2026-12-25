@@ -69,7 +69,7 @@ static void addHireling(NpcProfession profession) {
     hireling.profession = profession;
     hireling.flags = NPC_HIRED;
     hireling.canJoin = true; // Every NPC a player can hire has it.
-    pParty->pHireling1Name = hireling.name; // A map load resets the hireling's name to this.
+    pParty->pHireling1Name = hireling.name; // A map load takes the name from here. With no name, the hireling is gone.
 }
 
 static std::string actorSpriteName(int actorId) {
