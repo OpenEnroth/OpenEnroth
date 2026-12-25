@@ -186,8 +186,8 @@ class InputStream {
     [[nodiscard]] int64_t position() const { return _bufferBase + _buffer.used(); }
 
     /**
-     * @return                          Size of the stream in bytes when it was opened, or -1 for unsized streams. A
-     *                                  file can change after it's opened, so this is only a hint.
+     * @return                          Size of the stream in bytes when it was opened, or -1 for unsized and closed
+     *                                  streams. A file can change after it's opened, so this is only a hint.
      */
     [[nodiscard]] int64_t size() const { return _size; }
 

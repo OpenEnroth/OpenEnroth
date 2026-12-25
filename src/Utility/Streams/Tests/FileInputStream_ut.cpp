@@ -299,7 +299,7 @@ UNIT_TEST(FileInputStream, FileOver4GiB) {
     Path tmpfile = Path("tmp_over_4gib_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream(tmpfile).close();
-    std::filesystem::resize_file(tmpfile.native(), 5 * gib); // Sparse, so it takes no disk space.
+    std::filesystem::resize_file(tmpfile.native(), 5 * gib); // Sparse on Linux, so it takes no disk space.
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.size(), 5 * gib);
