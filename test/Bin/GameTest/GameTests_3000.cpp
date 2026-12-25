@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
-#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -13,7 +12,6 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
@@ -33,8 +31,6 @@
 
 #include "Io/Mouse.h"
 
-#include "Library/Platform/Application/PlatformApplication.h"
-#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -714,14 +710,6 @@ GAME_TEST(Issues, Issue3290) {
     // Moving the mouse during a movie turned the party when mouse look was on.
     auto screenTape = tapes.screen();
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
-    auto moveMouse = [&] {
-        auto event = std::make_unique<PlatformMouseEvent>();
-        event->type = EVENT_MOUSE_MOVE;
-        event->window = ::application->window();
-        event->pos = pViewport.center();
-        event->rel = {40, 0};
-        game.postEvent(std::move(event));
-    };
     game.startNewGame();
     engine->config->debug.NoVideo.setValue(false);
     pNPCStats->pNPCData[77].flags |= NPC_HIRED; // Judge Fairweather, who arrives with a movie.
@@ -731,12 +719,12 @@ GAME_TEST(Issues, Issue3290) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    moveMouse();
+    game.moveMouse(pViewport.center(), {40, 0});
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Skip the movie, the arbiter's house opens.
     game.tick();
     game.goToGame();
-    moveMouse(); // Mouse look is back.
+    game.moveMouse(pViewport.center(), {40, 0}); // Mouse look is back.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_VIDEO, SCREEN_HOUSE, SCREEN_GAME));

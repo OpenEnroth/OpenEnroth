@@ -123,18 +123,19 @@ void EngineController::releaseButton(PlatformMouseButton button) {
 }
 
 void EngineController::moveMouse(int x, int y) {
+    moveMouse(Pointi(x, y));
+}
+
+void EngineController::moveMouse(Pointi point, Pointi rel) {
     std::unique_ptr<PlatformMouseEvent> event = std::make_unique<PlatformMouseEvent>();
     event->type = EVENT_MOUSE_MOVE;
     event->window = ::application->window();
     event->button = BUTTON_NONE;
     event->buttons = BUTTON_NONE;
-    event->pos = render->MapToPresent({ x, y });
+    event->pos = render->MapToPresent(point);
+    event->rel = rel;
     event->isDoubleClick = false;
     postEvent(std::move(event));
-}
-
-void EngineController::moveMouse(Pointi point) {
-    moveMouse(point.x, point.y);
 }
 
 void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mods) {
