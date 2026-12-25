@@ -5,7 +5,6 @@
 
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 
 #include "Engine/Localization.h"
 #include "Engine/PriceCalculator.h"

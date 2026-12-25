@@ -104,10 +104,9 @@ void GUIWindow_Bank::getGoldDialogue() {
 }
 
 TopicResult GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
     if (option == DIALOGUE_BANK_PUT_GOLD || option == DIALOGUE_BANK_GET_GOLD)
         keyboardInputHandler->StartTextInput(TEXT_INPUT_NUMBER, 10, this);
-    return TOPIC_OPENED;
+    return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
 void GUIWindow_Bank::houseSpecificDialogue() {

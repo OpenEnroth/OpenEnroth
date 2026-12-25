@@ -737,7 +737,7 @@ GAME_TEST(Prs, Pr3327b) {
     // Training and learning a skill should happen on the click, and the page that they're on should stay open.
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
-    auto levelTape = tapes.custom([] { return pParty->pCharacters[0].uLevel; });
+    auto levelTape = charTapes.level(0);
     auto skillTape = charTapes.hasSkill(0, SKILL_BODYBUILDING);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -757,4 +757,22 @@ GAME_TEST(Prs, Pr3327b) {
     EXPECT_EQ(levelTape, tape(1, 2));
     EXPECT_EQ(skillTape, tape(false, true));
     EXPECT_EQ(goldTape, tape(1000, 990, 490));
+}
+
+GAME_TEST(Prs, Pr3327c) {
+    // Enter pressed twice on a temple's Donate should donate twice, as the keyboard stays on the topic.
+    auto goldTape = tapes.gold();
+    auto hpTape = charTapes.hp(0);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    pParty->pCharacters[0].health = 1;
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+    EXPECT_EQ(goldTape, tape(1000, 960, 920));
+    EXPECT_EQ(hpTape, tape(1)); // Heal is the topic above.
 }
