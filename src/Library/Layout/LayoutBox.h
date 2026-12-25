@@ -9,12 +9,7 @@
 #include "Library/Geometry/Size.h"
 
 #include "ArtScale.h"
-
-/**
- * Width or height that a box reports as its maximum when it can grow without limit. No box reports a size above it.
- * It's far enough below the largest `int` that a hundred of them add up without overflowing.
- */
-inline constexpr int MAX_LAYOUT_SIZE = 1 << 24;
+#include "LayoutSize.h"
 
 /**
  * Node of a layout tree. A box reports how small and how large it can be. A parent box reads that from its children

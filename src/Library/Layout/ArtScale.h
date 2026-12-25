@@ -6,7 +6,8 @@
 
 /**
  * Where art goes on the screen. An edge in the art is rounded to a pixel edge, and a size is the difference of two
- * rounded edges, so pictures that touch in the art touch on the screen, with no gap and no overlap, at any factor.
+ * rounded edges, so pictures that touch in the art and are placed with the same scale touch on the screen, with no gap
+ * and no overlap, at any factor.
  */
 struct ArtScale {
     Pointi origin; // Screen pixel at the top left corner of the art.
@@ -18,18 +19,27 @@ struct ArtScale {
      */
     [[nodiscard]] int edge(int art) const;
 
+    /**
+     * @param art                       Point of the art.
+     * @return                          The screen pixel where it goes.
+     */
     [[nodiscard]] Pointi point(Pointi art) const {
         return origin + Pointi(edge(art.x), edge(art.y));
     }
 
     /**
      * @param art                       Point of the art.
-     * @return                          The same scale for art whose corner goes there.
+     * @return                          The same scale for art whose corner goes there. The corner is rounded, so a
+     *                                  picture placed with it can be a pixel off one placed with this scale.
      */
     [[nodiscard]] ArtScale translated(Pointi art) const {
         return {point(art), factor};
     }
 
+    /**
+     * @param art                       Rectangle in the art.
+     * @return                          The rectangle on the screen.
+     */
     [[nodiscard]] Recti rect(const Recti &art) const;
 
     /**

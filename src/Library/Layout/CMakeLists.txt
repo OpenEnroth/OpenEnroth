@@ -16,6 +16,7 @@ set(LIBRARY_LAYOUT_HEADERS
         FloatingLayout.h
         GridLayout.h
         LayoutBox.h
+        LayoutSize.h
         LayoutTrack.h
         LeafBox.h
         StackLayout.h)
