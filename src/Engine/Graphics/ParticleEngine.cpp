@@ -139,7 +139,6 @@ void ParticleEngine::UpdateParticles() {
 
         p->timeToLive -= time;
 
-        // Line particle type appear unused
         if (p->type & ParticleType_Line) {
             p->_x = p->x;
             p->_y = p->y;
@@ -221,8 +220,8 @@ void ParticleEngine::DrawParticles_BLV() {
             p->uScreenSpaceY < pBLVRenderParams->uViewportW) { */
             if (p->type & ParticleType_Bitmap || p->type & ParticleType_Sprite || p->type & ParticleType_Diffuse) {
                 render->MakeParticleBillboardAndPush(*p);
-            } else if (p->type & ParticleType_Line) { // type doesnt appear to be used
-                if (pLines.uNumLines < 100) {
+            } else if (p->type & ParticleType_Line) { // Used only in MM6, for the trails of Mind Blast and Mass Fear.
+                if (pLines.uNumLines < 100) { // TODO(captainurist): #mm6 this overflows pLineVertices, it only fits 24 lines.
                     pLines.pLineVertices[2 * pLines.uNumLines].pos.x = p->uScreenSpaceX;
                     pLines.pLineVertices[2 * pLines.uNumLines].pos.y = p->uScreenSpaceY;
                     pLines.pLineVertices[2 * pLines.uNumLines].pos.z = 1.0 - 1.0 / (p->view_space_z * 0.061758894);
