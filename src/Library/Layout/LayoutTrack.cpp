@@ -115,6 +115,7 @@ static int partOfStep(int length, float step) {
 }
 
 std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length) {
+    assert(length <= MAX_LAYOUT_SIZE);
     assert(std::ranges::all_of(tracks, [](const LayoutTrack &track) {
         return track.minSize >= 0 && track.minSize <= track.maxSize && track.maxSize <= MAX_LAYOUT_SIZE && track.stretch >= 0 && track.step >= 0.0f;
     }));
