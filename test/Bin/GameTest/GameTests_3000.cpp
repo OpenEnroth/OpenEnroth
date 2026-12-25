@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Tables/ItemTable.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -704,4 +705,56 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3303) {
+    // The sides of a wide item in a shop didn't react to the mouse. There was no price, and clicks did nothing.
+    struct WideItem {
+        ItemId itemId;
+        int price;
+        HouseId shop;
+        int slot;
+        MapId map;
+        Vec3f door;
+        int yaw;
+        Pointi side;
+    };
+
+    for (const auto &[itemId, price, shop, slot, map, door, yaw, side] : {
+        WideItem(ITEM_RANGER_BOOTS, 900, HOUSE_MAGIC_SHOP_ERATHIA, 0, MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90, Pointi(106, 144)), // The toe of the right boot.
+        WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 5, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(142, 146)), // The left shoulder.
+        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(89, 150))}) { // The string, long enough to cover this spot wherever the rack hangs the bow.
+        SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
+        test.prepareForNextTest();
+        auto houseTape = tapes.house();
+        auto dialogueTape = tapes.dialogueType();
+        auto itemTape = tapes.hasItem(itemId);
+        auto goldTape = tapes.gold();
+        auto textsTape = tapes.allGUIWindowsText();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->SetGold(10000);
+        Item item(itemId);
+        item.SetIdentified();
+        pParty->specialItemsInShops[shop][slot] = item;
+        pParty->PartyTimes.shopNextRefreshTime[shop] = pParty->GetPlayingTime() + Duration::fromDays(1); // Opening Special would restock the shop otherwise.
+        test.startTaping();
+        game.teleportTo(map, door, yaw);
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option1"); // Special.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT, side);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, side);
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, side);
+        game.tick();
+        EXPECT_EQ(houseTape, tape(HOUSE_INVALID, shop));
+        EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_SPECIAL));
+        EXPECT_GT(textsTape.flatten().filter([&](const std::string &text) { return text.ends_with(fmt::format(" {} gold.", price)); }).size(), 0); // The shopkeeper names the price.
+        EXPECT_CONTAINS(textsTape.flatten(), pItemTable->items[itemId].description); // The popup of the right click.
+        EXPECT_EQ(itemTape, tape(false, true));
+        EXPECT_EQ(goldTape.delta(), -price);
+    }
 }

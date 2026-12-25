@@ -25,12 +25,32 @@ class GUIWindow_Shop : public GUIWindow_House {
      */
     void processStealingResult(StealResult stealingResult, int fineToAdd);
 
+    /**
+     * @param point                     Point on the screen.
+     * @return                          The ware whose picture is at the point, or null when there's none.
+     */
+    [[nodiscard]] Item *wareAt(Pointi point) const;
+
+ protected:
+    /**
+     * Draws what the shopkeeper says about the ware under the mouse, if there's one.
+     *
+     * @param rect                      Rectangle of the text box on the right.
+     */
+    void drawHoveredWareText(Recti rect);
+
  private:
     void mainDialogue();
     void displayEquipmentDialogue();
     void sellDialogue();
     void identifyDialogue();
     void repairDialogue();
+
+    /**
+     * @param slot                      Slot of a ware on the shelves.
+     * @return                          Top left corner of the ware's picture on the screen.
+     */
+    [[nodiscard]] virtual Pointi warePosition(int slot) const = 0;
 
     virtual void shopWaresDialogue(bool isSpecial) = 0;
     virtual void generateShopItems(bool isSpecial) = 0;
@@ -43,6 +63,7 @@ class GUIWindow_WeaponShop : public GUIWindow_Shop {
     virtual ~GUIWindow_WeaponShop() {}
 
  private:
+    [[nodiscard]] virtual Pointi warePosition(int slot) const override;
     virtual void shopWaresDialogue(bool isSpecial) override;
     virtual void generateShopItems(bool isSpecial) override;
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
@@ -54,6 +75,7 @@ class GUIWindow_ArmorShop : public GUIWindow_Shop {
     virtual ~GUIWindow_ArmorShop() {}
 
  private:
+    [[nodiscard]] virtual Pointi warePosition(int slot) const override;
     virtual void shopWaresDialogue(bool isSpecial) override;
     virtual void generateShopItems(bool isSpecial) override;
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
@@ -65,6 +87,7 @@ class GUIWindow_MagicAlchemyShop : public GUIWindow_Shop {
     virtual ~GUIWindow_MagicAlchemyShop() {}
 
  private:
+    [[nodiscard]] virtual Pointi warePosition(int slot) const override;
     virtual void shopWaresDialogue(bool isSpecial) override;
 };
 
