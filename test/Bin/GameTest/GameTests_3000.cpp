@@ -682,11 +682,12 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(loadingTape, tape(false));
 }
 
-GAME_TEST(Issues, Issue3275) {
+GAME_TEST(Issues, Issue3275a) {
     // More Information did nothing on the first click in a hireling's conversation when it was open in the conversation
     // before.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
+    test.startTaping();
     NPCData &healer = pParty->pHirelings[0];
     healer.name = "Healer";
     healer.profession = NPC_PROFESSION_HEALER;
@@ -694,16 +695,41 @@ GAME_TEST(Issues, Issue3275) {
     healer.canJoin = true;
     for (int i = 0; i < 2; i++) {
         SCOPED_TRACE(fmt::format("conversation={}", i));
-        test.startTaping();
         game.pressGuiButton("Game_Hireling1");
         game.tick();
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
-        test.stopTaping();
+        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find.");
+
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
+    }
+}
 
-        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find.");
+GAME_TEST(Issues, Issue3275b) {
+    // More Information did nothing on the first click after another topic had replaced its text. A cook can't cook for a
+    // party whose packs are full, so the conversation goes on.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    test.startTaping();
+    pParty->SetFood(14);
+    NPCData &cook = pParty->pHirelings[0];
+    cook.name = "Cook";
+    cook.profession = NPC_PROFESSION_COOK;
+    cook.flags = NPC_HIRED;
+    cook.canJoin = true;
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    std::string explanation = "Makes one day of food per day (maximum of 14\ndays).  Cook takes 3 percent of all gold you find.";
+    for (int i = 0; i < 2; i++) {
+        SCOPED_TRACE(fmt::format("click={}", i));
+        game.pressGuiButton("NpcDialogue_Option0"); // More Information.
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), explanation);
+
+        game.pressGuiButton("NpcDialogue_Option2"); // Cook.
+        game.tick();
+        EXPECT_FALSE(std::ranges::contains(textTape.back(), explanation));
     }
 }
 
