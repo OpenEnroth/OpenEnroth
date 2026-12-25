@@ -2746,7 +2746,7 @@ void GameResultsApply() {
             }
         }
     } else if (winner == 0 && victory_type == 4) { // equal towers, both built or both destroyed
-        if (am_Players[0].wall_height != am_Players[1].wall_height) { // wall heights differ
+        if (am_Players[0].wall_height != am_Players[1].wall_height) {
             winner = (am_Players[0].wall_height <= am_Players[1].wall_height) + 1; // taller wall wins
             victory_type = 1; // won on wall height tiebreak
         } else if (pl_resource != en_resource) { // resources differ

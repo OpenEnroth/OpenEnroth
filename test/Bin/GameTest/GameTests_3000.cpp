@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <initializer_list>
 #include <iterator>
 #include <set>
@@ -60,6 +61,12 @@ static void dropSwords(EngineController &game, int count) {
     }
 }
 
+static int arcomageCardId(std::string_view cardName) {
+    auto card = std::ranges::find(pCards, cardName, &ArcomageCard::pCardName);
+    assert(card != std::end(pCards));
+    return card - pCards;
+}
+
 static void startArcomage(EngineController &game) {
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
@@ -70,7 +77,7 @@ static void startArcomage(EngineController &game) {
     game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Play.
-    game.tick(2); // The hands of the previous game are gone.
+    game.tick(2); // The table is drawn, then both hands are cleared.
     while (am_Players[0].cards_at_hand[5] == -1)
         game.tick(); // The player is dealt six cards.
     game.tick(10); // The last one flies to the hand.
@@ -78,7 +85,7 @@ static void startArcomage(EngineController &game) {
 
 static void finishArcomage(EngineController &game, std::string_view cardName) {
     // Plays a card that ends the game, then returns to the tavern.
-    am_Players[0].cards_at_hand[0] = std::ranges::find(pCards, cardName, &ArcomageCard::pCardName) - pCards;
+    am_Players[0].cards_at_hand[0] = arcomageCardId(cardName);
     game.moveMouse(57, 391); // The leftmost of six cards.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
