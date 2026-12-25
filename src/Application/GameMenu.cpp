@@ -92,7 +92,7 @@ Menu::~Menu() = default;
  * Shows an arrow of a slider in the options as pressed. Does nothing for a click on the slider itself.
  *
  * @param message                       Message that the slider sends.
- * @param param                         Parameter of the message.
+ * @param param                         4 for the left arrow, 5 for the right one, 0 for the slider itself.
  */
 static void showSliderArrowPressed(UIMessageType message, int param) {
     if (param != 4 && param != 5)

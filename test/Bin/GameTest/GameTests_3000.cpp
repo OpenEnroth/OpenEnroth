@@ -742,7 +742,7 @@ GAME_TEST(Issues, Issue3255d) {
     game.pressGuiButton("Game_ZoomIn");
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
-    game.tick(5); // Nothing from the old game should reach the loaded one.
+    game.tick(5); // No message from the old game should reach the loaded one.
 
     EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
     EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_QuickSave, UIMSG_ClickZoomInBtn, UIMSG_QuickLoad));
@@ -785,6 +785,7 @@ GAME_TEST(Issues, Issue3255f) {
     // load.
     auto screenTape = tapes.screen();
     auto goldTape = tapes.gold();
+    auto messagesTape = tapes.uiMessages();
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_F5);
@@ -798,10 +799,11 @@ GAME_TEST(Issues, Issue3255f) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
-    game.tick(5); // Nothing from the old game should reach the loaded one.
+    game.tick(5); // No message from the old game should reach the loaded one.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
     EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
+    EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_QuickSave, UIMSG_Escape));
 }
 
 GAME_TEST(Issues, Issue3255g) {

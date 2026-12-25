@@ -43,14 +43,14 @@ class GUIButton {
     bool containsOval(Pointi position) const;
 
     /**
-     * Shows this button as pressed for one frame. The texture for it is the last one in `vTextures`.
+     * Shows this button as pressed for one frame, with the last of `vTextures`. Replaces a press that isn't drawn yet.
      *
      * @param frame                     What to draw, play and send in that frame.
      */
     void showPressed(PressedFrame frame = {});
 
     /**
-     * Draws this button as pressed, plays the click sound and sends the message, once for each `showPressed()`.
+     * Draws the last press that `showPressed()` asked for, with its sound and message. Does nothing once it's drawn.
      */
     void drawPressed();
 
