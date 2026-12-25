@@ -966,6 +966,25 @@ GAME_TEST(Issues, Issue3286b) {
     }
 }
 
+GAME_TEST(Issues, Issue3286c) {
+    // A quick load in the main menu should win over the key of a button that comes right after it.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    pParty->SetGold(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE));
+    EXPECT_EQ(goldTape.back(), 1);
+}
+
 GAME_TEST(Issues, Issue3298a) {
     // Two items enchanted one after the other glowed for one second instead of two.
     auto glowTape = tapes.custom([] {
