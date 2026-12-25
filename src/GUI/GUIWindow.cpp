@@ -362,7 +362,6 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     // uWidth + 1 pixels. With standard half-open Rect semantics [x, x+w), we store w + 1 to match.
     pButton->rect = Recti(position.x + frameRect.x, position.y + frameRect.y, dimensions.w + 1, dimensions.h + 1);
     pButton->uButtonType = uButtonType;
-    pButton->field_2C_is_pushed = false;
     pButton->uData = uData;
     pButton->msg = msg;
     pButton->msg_param = msg_param;

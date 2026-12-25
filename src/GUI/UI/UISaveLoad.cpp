@@ -368,7 +368,7 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
 }
 
 void GUIWindow_Load::loadButtonPressed() {
-    pBtnLoadSlot->showPressed({.sound = SOUND_Invalid, .message = UIMSG_LoadGame});
+    pBtnLoadSlot->showPressed({.playSound = false, .message = UIMSG_LoadGame});
 }
 
 void GUIWindow_Load::downArrowPressed() {
@@ -382,7 +382,7 @@ void GUIWindow_Load::upArrowPressed() {
 }
 
 void GUIWindow_Load::cancelButtonPressed() {
-    pBtnCancel->showPressed({.sound = SOUND_Invalid, .message = UIMSG_Escape});
+    pBtnCancel->showPressed({.playSound = false, .message = UIMSG_Escape});
 }
 
 void GUIWindow_Load::quickLoad() {

@@ -348,9 +348,6 @@ void Game::processQueuedMessages() {
                 // case UIMSG_Game_OpenLoadGameDialog:
                 // Game_OpenLoadGameDialog(); continue; case UIMSG_Quit:
                 // Game_QuitGameWhilePlaying(uMessageParam); continue;
-            case UIMSG_Cancel:
-                pBtnCancel->showPressed({.message = UIMSG_Escape});
-                continue;
             case UIMSG_OpenQuestBook:
                 engine->_messageQueue->clear();
                 // toggle
@@ -481,7 +478,7 @@ void Game::processQueuedMessages() {
 
                 if (current_screen_type == SCREEN_GAME) {
                     if (!pGUIWindow_CastTargetedSpell) { // Draw Menu
-                        pBtn_GameSettings->showPressed({.sound = SOUND_Invalid});
+                        pBtn_GameSettings->showPressed({.playSound = false});
 
                         engine->_messageQueue->clear();
                         _menu->MenuLoop();
@@ -948,7 +945,7 @@ void Game::processQueuedMessages() {
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
             case UIMSG_ExitRest:
-                pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .sound = SOUND_Invalid, .message = UIMSG_Escape});
+                pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .playSound = false, .message = UIMSG_Escape});
                 continue;
             case UIMSG_Wait5Minutes:
                 if (currentRestType == REST_HEAL) {
@@ -1252,8 +1249,8 @@ void Game::processQueuedMessages() {
 
                 gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 
-                pBtn_GameSettings->showPressed();
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); // Opens the menu and shows the button as pressed.
                 continue;
             case UIMSG_ClickAwardScrollBar:
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsScroll(mouse->position().y);
@@ -1305,7 +1302,7 @@ void Game::processQueuedMessages() {
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
-                pCharacterScreen_ExitBtn->showPressed({.sound = SOUND_Invalid, .message = UIMSG_Escape});
+                pCharacterScreen_ExitBtn->showPressed({.playSound = false, .message = UIMSG_Escape});
                 continue;
             case UIMSG_ClickBooksBtn:
                 assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");

@@ -6,8 +6,6 @@
 #include <memory>
 #include <optional>
 
-#include "Engine/Data/SoundEnums.h"
-
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIWindow.h"
 
@@ -21,7 +19,7 @@ class GraphicsImage;
  */
 struct PressedFrame {
     std::string label; // Text to draw on the button.
-    SoundId sound = SOUND_StartMainChoice02; // `SOUND_Invalid` for no sound.
+    bool playSound = true;
     UIMessageType message = UIMSG_0; // Sent after drawing, so that the player sees the press before the screen changes.
     Pointi offset; // Where to draw the texture, from the top left corner of the button.
 };
@@ -45,14 +43,14 @@ class GUIButton {
     bool containsOval(Pointi position) const;
 
     /**
-     * Shows this button as pressed in the next frame that is drawn. The texture for it is the last one in `vTextures`.
+     * Shows this button as pressed for one frame. The texture for it is the last one in `vTextures`.
      *
      * @param frame                     What to draw, play and send in that frame.
      */
     void showPressed(PressedFrame frame = {});
 
     /**
-     * Draws this button as pressed if `showPressed()` has asked for it, and does nothing otherwise.
+     * Draws this button as pressed, plays the click sound and sends the message, once for each `showPressed()`.
      */
     void drawPressed();
 
@@ -65,7 +63,6 @@ class GUIButton {
     UIMessageType msg = UIMSG_0;
     unsigned int  msg_param = 0;
     int field_28 = 0;
-    bool field_2C_is_pushed = false;
     GUIWindow *pParent = nullptr;
     std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
@@ -137,8 +134,6 @@ extern GUIButton *pBtn_LoadGame;
 extern GUIButton *pBtn_SaveGame;
 extern GUIButton *pBtn_NewGame;
 
-extern GUIButton *pBtn_SliderRight;
-extern GUIButton *pBtn_SliderLeft;
 
 extern GUIButton *pBtnDownArrow;
 extern GUIButton *pBtnArrowUp;

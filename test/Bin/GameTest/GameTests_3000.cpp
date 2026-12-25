@@ -676,7 +676,7 @@ GAME_TEST(Issues, Issue3255a) {
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_D); // Wait until dawn.
-    game.tick(16); // Everyone drowns.
+    game.tick(20); // Everyone drowns and respawns.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_REST, SCREEN_GAME));
     EXPECT_EQ(deathsTape, tape(0, 1));
@@ -694,7 +694,7 @@ GAME_TEST(Issues, Issue3255b) {
     game.pressAndReleaseKey(PlatformKey::KEY_I);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // The character screen opens and closes in the same frame.
-    game.tick();
+    game.tick(5); // The click sound used to play on the first frame.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME));
     EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_OpenInventory, UIMSG_Escape));
@@ -742,6 +742,7 @@ GAME_TEST(Issues, Issue3255d) {
     game.pressGuiButton("Game_ZoomIn");
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
+    game.tick(5); // Nothing from the old game should reach the loaded one.
 
     EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
     EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_QuickSave, UIMSG_ClickZoomInBtn, UIMSG_QuickLoad));
@@ -797,6 +798,7 @@ GAME_TEST(Issues, Issue3255f) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
+    game.tick(5); // Nothing from the old game should reach the loaded one.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
     EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.

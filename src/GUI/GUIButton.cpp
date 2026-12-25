@@ -71,9 +71,6 @@ GUIButton *pBtn_LoadGame;
 GUIButton *pBtn_SaveGame;
 GUIButton *pBtn_NewGame;
 
-GUIButton *pBtn_SliderRight;
-GUIButton *pBtn_SliderLeft;
-
 GUIButton *pBtn_ZoomOut;
 GUIButton *pBtn_ZoomIn;
 
@@ -96,24 +93,6 @@ void GUIButton::DrawLabel(std::string_view text, GUIFont *font, Color color, Col
                              color, text, pParent->frameRect, 0, shadowColor);
 }
 
-void GUIButton::showPressed(PressedFrame frame) {
-    _pressedFrame = std::move(frame);
-}
-
-void GUIButton::drawPressed() {
-    if (!_pressedFrame)
-        return;
-    PressedFrame frame = *std::exchange(_pressedFrame, std::nullopt);
-
-    if (frame.sound != SOUND_Invalid)
-        pAudioPlayer->playUISound(frame.sound);
-    render->DrawQuad2D(vTextures.back(), rect.topLeft() + frame.offset);
-    if (!frame.label.empty())
-        DrawLabel(frame.label, assets->pFontCreate.get(), colorTable.White);
-    if (frame.message != UIMSG_0)
-        engine->_messageQueue->addMessageCurrentFrame(frame.message, 0, 0);
-}
-
 bool GUIButton::Contains(unsigned int x, unsigned int y) {
     return rect.contains(Pointi(x, y));
 }
@@ -134,4 +113,22 @@ bool GUIButton::containsOval(Pointi position) const {
     int semiW = rect.w / 2;
     int semiH = rect.h / 2;
     return 1.0 * dx * dx / (semiW * semiW) + 1.0 * dy * dy / (semiH * semiH) < 1.0;
+}
+
+void GUIButton::showPressed(PressedFrame frame) {
+    _pressedFrame = std::move(frame);
+}
+
+void GUIButton::drawPressed() {
+    if (!_pressedFrame)
+        return;
+    PressedFrame frame = *std::exchange(_pressedFrame, std::nullopt);
+
+    if (frame.playSound)
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    render->DrawQuad2D(vTextures.back(), rect.topLeft() + frame.offset);
+    if (!frame.label.empty())
+        DrawLabel(frame.label, assets->pFontCreate.get(), colorTable.White);
+    if (frame.message != UIMSG_0)
+        engine->_messageQueue->addMessageCurrentFrame(frame.message, 0, 0);
 }

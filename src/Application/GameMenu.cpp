@@ -88,6 +88,20 @@ Menu::Menu() {
 
 Menu::~Menu() = default;
 
+/**
+ * Shows an arrow of a slider in the options as pressed. Does nothing for a click on the slider itself.
+ *
+ * @param message                       Message that the slider sends.
+ * @param param                         Parameter of the message.
+ */
+static void showSliderArrowPressed(UIMessageType message, int param) {
+    if (param != 4 && param != 5)
+        return;
+    for (GUIButton *button : pGUIWindow_CurrentMenu->vButtons)
+        if (button->msg == message && button->msg_param == param)
+            button->showPressed({.playSound = false});
+}
+
 void Menu::EventLoop() {
     while (engine->_messageQueue->haveMessages()) {
         UIMessageType msg;
@@ -121,7 +135,7 @@ void Menu::EventLoop() {
 
             case UIMSG_SaveLoadBtn:
                 pBtnLoadSlot->showPressed({
-                    .sound = SOUND_Invalid,
+                    .playSound = false,
                     .message = current_screen_type == SCREEN_SAVEGAME ? UIMSG_SaveGame : UIMSG_LoadGame
                 });
                 continue;
@@ -225,15 +239,14 @@ void Menu::EventLoop() {
                 int gammalevel = engine->config->graphics.Gamma.value();
                 if (param == 4) {
                     gammalevel--;
-                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     gammalevel++;
-                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     gammalevel = (pt.x - 42) / 17;
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->graphics.Gamma.setValue(gammalevel);
                 pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
 
@@ -254,15 +267,14 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.MusicLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     new_level += 1;
-                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17; // for mouse
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->settings.MusicLevel.setValue(new_level);
                 pAudioPlayer->SetMusicVolume(engine->config->settings.MusicLevel.value());
                 pAudioPlayer->playSound(SOUND_hurp, SOUND_MODE_MUSIC);
@@ -273,15 +285,14 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.SoundLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     new_level += 1;
-                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->settings.SoundLevel.setValue(new_level);
 
                 pAudioPlayer->SetMasterVolume(engine->config->settings.SoundLevel.value());
@@ -304,15 +315,14 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.VoiceLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     new_level += 1;
-                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->settings.VoiceLevel.setValue(new_level);
                 pAudioPlayer->SetVoiceVolume(engine->config->settings.VoiceLevel.value());
                 if (engine->config->settings.VoiceLevel.value() > 0)

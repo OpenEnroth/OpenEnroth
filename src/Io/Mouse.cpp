@@ -237,7 +237,6 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                 for (GUIButton *control : win->vButtons) {
                     if (control->uButtonType == BUTTON_TYPE_NORMAL) {
                         if (control->Contains(x, y)) {
-                            control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
                             engine->_messageQueue->addMessageCurrentFrame(
                                 control->msg, control->msg_param, isDoubleClick);
@@ -247,7 +246,6 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                     }
                     if (control->uButtonType == BUTTON_TYPE_CHARACTER) { // adventurers portraits click
                         if (control->containsOval(mousePos)) {
-                            control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
                             engine->_messageQueue->addMessageCurrentFrame(control->msg, control->msg_param, 0);
                             return;
@@ -256,7 +254,6 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                     }
                     if (control->uButtonType == BUTTON_TYPE_SKILLS) { // clicking skills
                         if (control->Contains(x, y)) {
-                            control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
                             engine->_messageQueue->addMessageCurrentFrame(control->msg, control->msg_param, 0);
                             return;

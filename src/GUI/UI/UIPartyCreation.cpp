@@ -113,7 +113,7 @@ void CreateParty_EventLoop() {
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
             auto pButton = pCreationUI_BtnPressLeft2[param];
 
-            pButton->showPressed({.sound = SOUND_Invalid});
+            pButton->showPressed({.playSound = false});
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
@@ -127,7 +127,7 @@ void CreateParty_EventLoop() {
                     (pParty->pCharacters[param].uVoiceID + 1) % 20;
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
             auto pButton = pCreationUI_BtnPressRight2[param];
-            pButton->showPressed({.sound = SOUND_Invalid});
+            pButton->showPressed({.playSound = false});
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
@@ -151,7 +151,7 @@ void CreateParty_EventLoop() {
                 7 +
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
-            pCreationUI_BtnPressLeft[param]->showPressed({.sound = SOUND_Invalid});
+            pCreationUI_BtnPressLeft[param]->showPressed({.playSound = false});
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
@@ -172,19 +172,19 @@ void CreateParty_EventLoop() {
                 7 +
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
-            pCreationUI_BtnPressRight[param]->showPressed({.sound = SOUND_Invalid});
+            pCreationUI_BtnPressRight[param]->showPressed({.playSound = false});
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
         case UIMSG_PlayerCreationClickPlus:
-            pPlayerCreationUI_BtnPlus->showPressed({.sound = SOUND_Invalid});
+            pPlayerCreationUI_BtnPlus->showPressed({.playSound = false});
             pPlayer[uPlayerCreationUI_SelectedCharacter].IncreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
             pAudioPlayer->playUISound(SOUND_ClickMinus);
             break;
         case UIMSG_PlayerCreationClickMinus:
-            pPlayerCreationUI_BtnMinus->showPressed({.sound = SOUND_Invalid});
+            pPlayerCreationUI_BtnMinus->showPressed({.playSound = false});
             pPlayer[uPlayerCreationUI_SelectedCharacter].DecreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
             pAudioPlayer->playUISound(SOUND_ClickPlus);

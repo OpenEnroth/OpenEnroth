@@ -139,6 +139,6 @@ void GUIWindow_Rest::Update() {
         if (currentRestType != REST_NONE)
             Party::restOneFrame();
     } else {
-        pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .sound = SOUND_Invalid, .message = UIMSG_Escape});
+        pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .playSound = false, .message = UIMSG_Escape});
     }
 }
