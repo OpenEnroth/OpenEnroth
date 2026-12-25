@@ -41,7 +41,7 @@ class Mouse {
     void DrawPickedItem();
 
     /**
-     * @param isDoubleClick             Whether this click quickly follows another one, maybe on another button.
+     * @param isDoubleClick             Whether another click, on this button or elsewhere, came right before.
      */
     void UI_OnMouseLeftClick(bool isDoubleClick);
 
@@ -63,11 +63,11 @@ class Mouse {
     void DoMouseLook(Pointf relChange);
     void RestoreMouseLook();
     MouseLookState _mouseLook = MouseLookState::Disabled;
-    std::optional<std::pair<UIMessageType, unsigned int>> _lastClick; // Message and parameter of the button clicked last.
 
  private:
     float _mouseLookRemainderX = 0.0f;
     float _mouseLookRemainderY = 0.0f;
+    std::optional<std::pair<UIMessageType, unsigned int>> _lastClick; // Message and parameter, none for a miss.
 };
 } // namespace Io
 
