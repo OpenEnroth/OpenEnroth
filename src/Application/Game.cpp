@@ -1414,7 +1414,10 @@ void Game::gameLoop() {
     if (bLoading) {
         uGameState = GAME_STATE_PLAYING;
         assert(!engine->_pendingLoadFileName.empty());
-        loadGame(std::exchange(engine->_pendingLoadFileName, {}));
+        if (!loadGame(std::exchange(engine->_pendingLoadFileName, {}))) {
+            uGameState = GAME_STATE_GAME_QUITTING_TO_MAIN_MENU;
+            return;
+        }
     }
 
     extern bool use_music_folder;

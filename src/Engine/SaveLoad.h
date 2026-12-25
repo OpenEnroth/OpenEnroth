@@ -46,7 +46,15 @@ struct SaveGameLite {
 /** Runtime storage for map deltas from the currently loaded save. */
 extern std::unordered_map<std::string, Blob> pMapDeltas;
 
-void loadGame(std::string_view fileName);
+/**
+ * Loads a game. Plays the error sound and changes nothing if the save is missing, is damaged, or needs a map that
+ * doesn't exist.
+ *
+ * @param fileName                  Name of the file to load, e.g. "save000.mm7".
+ * @return                          Whether the game was loaded.
+ */
+bool loadGame(std::string_view fileName);
+
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title);
 SaveGameHeader saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::string_view title = {});
 void autoSave();
