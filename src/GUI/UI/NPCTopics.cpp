@@ -669,8 +669,7 @@ std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic) {
 
 
 void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
-    // Every other topic replaces the text that More Information shows.
-    dialogue_show_profession_details = topic == DIALOGUE_PROFESSION_DETAILS && !dialogue_show_profession_details;
+    dialogue_show_profession_details = topic == DIALOGUE_PROFESSION_DETAILS && !dialogue_show_profession_details; // Every other topic replaces the text that More Information shows.
 
     if (topic == DIALOGUE_MASTERY_TEACHER_LEARN) {
         if (membershipOrTrainingApproved) {
