@@ -714,16 +714,20 @@ GAME_TEST(Issues, Issue3303) {
         int price;
         HouseId shop;
         int slot;
+        int otherSlot;
+        ItemId otherItemId;
         MapId map;
         Vec3f door;
         int yaw;
         Pointi side;
     };
 
-    for (const auto &[itemId, price, shop, slot, map, door, yaw, side] : {
-        WideItem(ITEM_RANGER_BOOTS, 900, HOUSE_MAGIC_SHOP_ERATHIA, 0, MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90, Pointi(106, 144)), // The toe of the right boot.
-        WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 5, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(142, 146)), // The left shoulder.
-        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(89, 150))}) { // The string, tall enough for any height on the rack.
+    for (const auto &[itemId, price, shop, slot, otherSlot, otherItemId, map, door, yaw, side] : {
+        WideItem(ITEM_RANGER_BOOTS, 900, HOUSE_MAGIC_SHOP_ERATHIA, 0, 1, ITEM_NULL, MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90, Pointi(106, 144)), // The toe of the right boot.
+        WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 5, 4, ITEM_RESPLENDENT_CHAIN_MAIL, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(142, 193)), // Over the chain mail.
+        WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 4, 5, ITEM_RESPLENDENT_CHAIN_MAIL, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(145, 206)), // Through a gap in the chain mail.
+        WideItem(ITEM_RESPLENDENT_CHAIN_MAIL, 2600, HOUSE_ARMOR_SHOP_ERATHIA, 7, 4, ITEM_PLATE_ARMOR, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(462, 160)), // At the right end of the shelf.
+        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, 0, ITEM_NULL, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(89, 150))}) { // By the string, at any height on the rack.
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto houseTape = tapes.house();
@@ -737,6 +741,7 @@ GAME_TEST(Issues, Issue3303) {
         Item item(itemId);
         item.SetIdentified();
         pParty->specialItemsInShops[shop][slot] = item;
+        pParty->specialItemsInShops[shop][otherSlot] = Item(otherItemId);
         pParty->PartyTimes.shopNextRefreshTime[shop] = pParty->GetPlayingTime() + Duration::fromDays(1); // Opening Special would restock the shop otherwise.
         test.startTaping();
         game.teleportTo(map, door, yaw);
