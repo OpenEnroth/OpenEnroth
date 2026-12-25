@@ -631,20 +631,28 @@ void Game::processQueuedMessages() {
                 GameUI_DrawHiredNPCs();
                 continue;
 
-            case UIMSG_OnIndoorEntryExit:
-            case UIMSG_OnTravelByFoot:
+            case UIMSG_OnIndoorEntryExit: {
+                if (!pDialogueWindow)
+                    continue; // A No in the same frame has closed it.
+                assert(pDialogueWindow->eWindowType == WINDOW_INDOOR_ENTRY_EXIT);
                 playButtonSoundOnEscape = false;
-                if (pDialogueWindow)
-                    dynamic_cast<GUIWindow_Transition *>(pDialogueWindow.get())->confirm();
+                GUIWindow_IndoorEntryExit *window = static_cast<GUIWindow_IndoorEntryExit *>(pDialogueWindow.get());
+                enterOrLeave(window->destination(), window->continuation());
                 continue;
+            }
             case UIMSG_CancelIndoorEntryExit:
-            case UIMSG_CancelTravelByFoot:
-                if (pDialogueWindow)
-                    dynamic_cast<GUIWindow_Transition *>(pDialogueWindow.get())->cancel();
+                cancelIndoorEntryExit();
                 continue;
             case UIMSG_CycleCharacters:
                 if (pParty->hasActiveCharacter())
                     pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
+                continue;
+            case UIMSG_OnTravelByFoot:
+                playButtonSoundOnEscape = false;
+                travelByFoot();
+                continue;
+            case UIMSG_CancelTravelByFoot:
+                cancelTravelByFoot();
                 continue;
             case UIMSG_CastSpell_Telekinesis: {
                 engine->_messageQueue->clear();

@@ -126,58 +126,6 @@ void GUIWindow_Travel::Update() {
     }
 }
 
-/**
- * Closes the question whether to leave the map, and moves the party back inside the map's bounds.
- */
-static void stayOnMap() {
-    PlayButtonClickSound();
-    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
-    DialogueEnding();
-    current_screen_type = SCREEN_GAME;
-}
-
-static void travelByFoot() {
-    engine->_messageQueue->clear();
-
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    // encounter_index = (NPCData *)getTravelTime();
-    MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
-    if (!engine->IsUnderwater() && pParty->bFlying || travelDestination.map() == MAP_INVALID) {
-        stayOnMap();
-    } else {
-        DialogueEnding();
-        pAudioPlayer->stopSounds();
-        gameTimer->setPaused(true);
-        autoSave();
-        uGameState = GAME_STATE_CHANGE_LOCATION;
-        engine->_pendingTransition = travelDestination;
-        // TODO(Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
-        restAndHeal(Duration::fromDays(getTravelTime()));
-        if (pParty->GetFood() > 0) {
-            pParty->restAndHeal();
-            if (pParty->GetFood() < getTravelTime()) {
-                for (Character &character : pParty->pCharacters)
-                    character.SetCondition(CONDITION_WEAK, 0);
-                ++pParty->days_played_without_rest;
-            }
-            pParty->TakeFood(getTravelTime());
-        } else {
-            for (Character &character : pParty->pCharacters)
-                character.SetCondition(CONDITION_WEAK, 0);
-            ++pParty->days_played_without_rest;
-        }
-    }
-}
-
-void GUIWindow_Travel::confirm() {
-    travelByFoot(); // Destroys this window.
-}
-
-void GUIWindow_Travel::cancel() {
-    stayOnMap(); // Destroys this window.
-}
-
 //----- (00444839) --------------------------------------------------------
 GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
                                                      EvtContinuation continuation)
@@ -254,13 +202,52 @@ void GUIWindow_IndoorEntryExit::Update() {
     }
 }
 
-/**
- * Enters or leaves a place as the question asked, closing the question's window.
- *
- * @param destination                   Where the party goes, or no map to stay on this one.
- * @param continuation                  Event to resume if the party stays.
- */
-static void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
+void travelByFoot() {
+    engine->_messageQueue->clear();
+
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    // encounter_index = (NPCData *)getTravelTime();
+    MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
+    if (!engine->IsUnderwater() && pParty->bFlying || travelDestination.map() == MAP_INVALID) {
+        PlayButtonClickSound();
+        pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+        pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+        DialogueEnding();
+        current_screen_type = SCREEN_GAME;
+    } else {
+        DialogueEnding();
+        pAudioPlayer->stopSounds();
+        gameTimer->setPaused(true);
+        autoSave();
+        uGameState = GAME_STATE_CHANGE_LOCATION;
+        engine->_pendingTransition = travelDestination;
+        // TODO(Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
+        restAndHeal(Duration::fromDays(getTravelTime()));
+        if (pParty->GetFood() > 0) {
+            pParty->restAndHeal();
+            if (pParty->GetFood() < getTravelTime()) {
+                for (Character &character : pParty->pCharacters)
+                    character.SetCondition(CONDITION_WEAK, 0);
+                ++pParty->days_played_without_rest;
+            }
+            pParty->TakeFood(getTravelTime());
+        } else {
+            for (Character &character : pParty->pCharacters)
+                character.SetCondition(CONDITION_WEAK, 0);
+            ++pParty->days_played_without_rest;
+        }
+    }
+}
+
+void cancelTravelByFoot() {
+    PlayButtonClickSound();
+    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+    DialogueEnding();
+    current_screen_type = SCREEN_GAME;
+}
+
+void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
     engine->_messageQueue->clear();
     // PID_INVALID was used (exclusive sound)
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -295,14 +282,10 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
         runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
 }
 
-void GUIWindow_IndoorEntryExit::confirm() {
-    enterOrLeave(_destination, _continuation); // Destroys this window.
-}
-
-void GUIWindow_IndoorEntryExit::cancel() {
+void cancelIndoorEntryExit() {
     PlayButtonClickSound();
     pMediaPlayer->Unload();
-    DialogueEnding(); // Destroys this window.
+    DialogueEnding();
     back_to_game();
     onEscape();
 }
