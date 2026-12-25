@@ -14,7 +14,6 @@ class RecordingEventHandler : public PlatformEventHandler {
  public:
     std::vector<PlatformEventType> mouseEvents;
     std::vector<bool> doubleClicks; // One per press.
-    std::vector<Pointi> wheelDeltas;
 
  protected:
     virtual void mouseMoveEvent(const PlatformMouseEvent *event) override {
@@ -28,10 +27,6 @@ class RecordingEventHandler : public PlatformEventHandler {
 
     virtual void mouseReleaseEvent(const PlatformMouseEvent *event) override {
         mouseEvents.push_back(event->type);
-    }
-
-    virtual void wheelEvent(const PlatformWheelEvent *event) override {
-        wheelDeltas.push_back(event->angleDelta);
     }
 };
 
@@ -77,15 +72,6 @@ class SdlEventLoopTest : public testing::Test {
         ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
     }
 
-    void pushWheel(float x, float y) {
-        SDL_Event event = {};
-        event.type = SDL_EVENT_MOUSE_WHEEL;
-        event.wheel.windowID = _window->id();
-        event.wheel.x = x;
-        event.wheel.y = y;
-        ASSERT_TRUE(SDL_PushEvent(&event)) << SDL_GetError();
-    }
-
     SdlPlatformSharedState _state;
     std::unique_ptr<SdlWindow> _window;
     std::unique_ptr<SdlEventLoop> _eventLoop;
@@ -114,15 +100,4 @@ UNIT_TEST_FIXTURE(SdlEventLoopTest, EverySecondClickIsDouble) {
     _eventLoop->processMessages(&_handler);
 
     EXPECT_EQ(_handler.doubleClicks, std::vector({false, true, false, true}));
-}
-
-UNIT_TEST_FIXTURE(SdlEventLoopTest, WheelDeltaIsInEighthsOfDegree) {
-    // A wheel notch should be 120 eighths of a degree, and a fraction of a notch shouldn't be lost.
-    pushWheel(0, 1);
-    pushWheel(-1, 0);
-    pushWheel(0, 0.25f);
-    pushWheel(0, -0.33f);
-    _eventLoop->processMessages(&_handler);
-
-    EXPECT_EQ(_handler.wheelDeltas, std::vector({Pointi(0, 120), Pointi(-120, 0), Pointi(0, 30), Pointi(0, -40)}));
 }

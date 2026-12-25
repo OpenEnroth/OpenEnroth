@@ -39,11 +39,6 @@ class PlatformMouseEvent: public PlatformWindowEvent {
     bool isDoubleClick = false;
 };
 
-/**
- * A notch of a mouse wheel in the units of `PlatformWheelEvent::angleDelta`, 15 degrees.
- */
-inline constexpr int WHEEL_NOTCH = 120;
-
 class PlatformWheelEvent: public PlatformWindowEvent {
  public:
     Pointi angleDelta; // 1 unit = 1/8 degree.

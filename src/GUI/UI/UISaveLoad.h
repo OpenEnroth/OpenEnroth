@@ -47,12 +47,11 @@ class GUIWindow_SaveLoad : public GUIWindow {
     }
 
     /**
-     * Handles a click on one of the visible slot rows. A single click selects the slot, and a double click with
-     * both clicks on the slot acts on it - loading it in the load menu, renaming it in the save menu.
+     * Handles a click on one of the visible slot rows. A single click selects the slot, and a double click on
+     * the selected slot acts on it - loading it in the load menu, renaming it in the save menu.
      *
      * @param slotIndex             Index of the clicked row in the visible part of the list, in [0, 7).
-     * @param isDoubleClick         Whether this click is the second click of a double click. The first one can be
-     *                              anywhere.
+     * @param isDoubleClick         Whether this click is the second click of a double click.
      */
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
@@ -68,7 +67,6 @@ class GUIWindow_SaveLoad : public GUIWindow {
     std::vector<SavegameSlot> _slots;
     int _selectedSlot = 0;
     int _scrollPosition = 0;
-    int _clickedSlot = -1; // Slot clicked last, -1 if none was since the menu opened or scrolled.
 };
 
 class GUIWindow_Save : public GUIWindow_SaveLoad {
