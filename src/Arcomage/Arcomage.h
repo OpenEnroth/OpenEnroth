@@ -194,6 +194,7 @@ struct ArcomageGame {
 
 extern ArcomageGame *pArcomageGame;
 extern std::array<ArcomagePlayer, 2> am_Players;
+extern std::array<AcromageCardOnTable, 10> shown_cards;
 extern ArcomageCard pCards[87];
 
 struct spark_point_struct {

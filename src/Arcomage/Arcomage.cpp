@@ -550,7 +550,7 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
 
     // mastery coeffs
     // base mastery focus on growing walls + tower
-    // second level high priority on resource gen
+    // second level focus on damaging the enemy
     static constexpr IndexedArray<std::array<int, 2>, P_TOWER_M10, E_RES> mastery_coeff = {
         {P_TOWER_M10,   {{10, 5}}},
         {P_WALL_M10,    {{2, 1}}},

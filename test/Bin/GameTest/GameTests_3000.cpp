@@ -107,8 +107,8 @@ static void finishArcomage(EngineController &game, std::string_view cardName) {
     game.tick(); // The tavern shows the result.
 }
 
-static void startOpponentsArcomageTurn(EngineController &game, std::initializer_list<std::string_view> cardNames, int resources) {
-    // Starts a game against the smartest opponent and lets it draw, then swaps its hand for the given one.
+static void startOpponentsArcomageTurn(EngineController &game, const std::array<const char *, 6> &cardNames, int resources) {
+    // Starts a game against one of the smartest opponents and lets it draw, then swaps its hand and resources.
     game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-8128, -9466, 1280), 90); // In front of the Emerald Inn.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -120,16 +120,12 @@ static void startOpponentsArcomageTurn(EngineController &game, std::initializer_
     am_Players[1].resource_bricks = am_Players[1].resource_gems = am_Players[1].resource_beasts = resources;
 }
 
-static std::string opponentsArcomageHand() {
-    std::vector<std::string_view> cardNames;
-    for (int cardId : am_Players[1].cards_at_hand)
-        if (cardId != -1)
-            cardNames.push_back(pCards[cardId].pCardName);
-    return fmt::format("{}", fmt::join(cardNames, ", "));
-}
-
-static std::array<int, 3> opponentsArcomageResources() {
-    return {am_Players[1].resource_bricks, am_Players[1].resource_gems, am_Players[1].resource_beasts};
+static std::string arcomageTable() {
+    std::vector<std::string> result;
+    for (const AcromageCardOnTable &card : shown_cards)
+        if (card.uCardId != -1)
+            result.push_back(fmt::format("{}{}", pCards[card.uCardId].pCardName, card.discarded ? " (discarded)" : ""));
+    return fmt::format("{}", fmt::join(result, ", "));
 }
 
 static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterIndices) {
@@ -865,83 +861,44 @@ GAME_TEST(Issues, Issue3264b) {
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // Vanilla plays "quarry down" for a level that goes up.
 }
 
-GAME_TEST(Prs, Pr3262a) {
-    // An Arcomage opponent that couldn't play a card discarded its second best one. It should discard the worst.
-    auto handTape = tapes.custom(&opponentsArcomageHand);
-    auto resourcesTape = tapes.custom(&opponentsArcomageResources);
-    game.startNewGame();
-    startOpponentsArcomageTurn(game, {"Diamond", "Sapphire", "Emerald", "Ruby", "Basic Wall", "Lodestone"}, 0);
-    test.startTaping();
-    game.tick(33); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
+GAME_TEST(Issues, Issue3265a) {
+    // Arcomage opponents picked the wrong card from their hand. They should play the best card they can pay for, or
+    // discard the worst one when every card they can pay for has a negative score.
+    for (auto [cardNames, resources, result] : {
+             std::tuple(std::array{"Diamond", "Sapphire", "Emerald", "Ruby", "Basic Wall", "Lodestone"}, 0, "Diamond (discarded)"), // Lodestone is even worse, but can't be discarded.
+             std::tuple(std::array{"Ruby", "Emerald", "Spell Weavers", "Orc", "Husbandry", "Basic Wall"}, 2, "Basic Wall"), // The worst card, and the only one that costs 2 or less.
+             std::tuple(std::array{"Diamond", "Dragon's Eye", "Mad Cow Disease", "Brick Shortage", "Dragon", "Sapphire"}, 0, "Brick Shortage (discarded)"), // Free, but has a negative score.
+             std::tuple(std::array{"Parity", "Brick Shortage", "Diamond", "Dragon's Eye", "Sapphire", "Stone Giant"}, 7, "Parity")}) { // Scores exactly 0 when the magic levels are equal and it takes the last gems.
+        SCOPED_TRACE(result);
+        test.prepareForNextTest();
+        auto tableTape = tapes.custom(&arcomageTable);
+        game.startNewGame();
+        startOpponentsArcomageTurn(game, cardNames, resources);
+        test.startTaping();
+        game.tick(30); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
 
-    EXPECT_EQ(handTape, tape("Diamond, Sapphire, Emerald, Ruby, Basic Wall, Lodestone", "Sapphire, Emerald, Ruby, Basic Wall, Lodestone")); // The Lodestone is even worse, but can't be discarded.
-    EXPECT_EQ(resourcesTape, tape(std::array{0, 0, 0}));
+        EXPECT_EQ(tableTape, tape("Basic Wall", "", result));
+    }
 }
 
-GAME_TEST(Prs, Pr3262b) {
-    // An Arcomage opponent never played its worst card, even when it was the only one it could pay for.
-    auto handTape = tapes.custom(&opponentsArcomageHand);
-    auto resourcesTape = tapes.custom(&opponentsArcomageResources);
-    game.startNewGame();
-    startOpponentsArcomageTurn(game, {"Ruby", "Emerald", "Spell Weavers", "Orc", "Husbandry", "Basic Wall"}, 2);
-    test.startTaping();
-    game.tick(33); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
+GAME_TEST(Issues, Issue3265b) {
+    // The smartest Arcomage opponents overrated Vampire and Innovations, and saw no use in Parity however much more magic
+    // the player had.
+    for (auto [cardNames, result] : {
+             std::tuple(std::array{"Vampire", "Stone Giant", "Emerald", "Ruby", "Amethyst", "Diamond"}, "Stone Giant"),
+             std::tuple(std::array{"Innovations", "Harmonic Vibe", "Emerald", "Ruby", "Amethyst", "Husbandry"}, "Harmonic Vibe"),
+             std::tuple(std::array{"Parity", "Harmonic Vibe", "Emerald", "Ruby", "Amethyst", "Diamond"}, "Parity")}) {
+        SCOPED_TRACE(result);
+        test.prepareForNextTest();
+        auto tableTape = tapes.custom(&arcomageTable);
+        game.startNewGame();
+        startOpponentsArcomageTurn(game, cardNames, 20);
+        am_Players[0].magic_level = 4;
+        test.startTaping();
+        game.tick(30); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
 
-    EXPECT_EQ(handTape, tape("Ruby, Emerald, Spell Weavers, Orc, Husbandry, Basic Wall", "Ruby, Emerald, Spell Weavers, Orc, Husbandry"));
-    EXPECT_EQ(resourcesTape, tape(std::array{2, 2, 2}, std::array{0, 2, 2}));
-}
-
-GAME_TEST(Prs, Pr3262c) {
-    // An Arcomage opponent played cards that only hurt itself. It should discard a card instead.
-    auto handTape = tapes.custom(&opponentsArcomageHand);
-    auto resourcesTape = tapes.custom(&opponentsArcomageResources);
-    game.startNewGame();
-    startOpponentsArcomageTurn(game, {"Diamond", "Dragon's Eye", "Mad Cow Disease", "Brick Shortage", "Dragon", "Sapphire"}, 0);
-    test.startTaping();
-    game.tick(33); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
-
-    EXPECT_EQ(handTape, tape("Diamond, Dragon's Eye, Mad Cow Disease, Brick Shortage, Dragon, Sapphire", "Diamond, Dragon's Eye, Mad Cow Disease, Dragon, Sapphire"));
-    EXPECT_EQ(resourcesTape, tape(std::array{0, 0, 0}));
-}
-
-GAME_TEST(Prs, Pr3262d) {
-    // The smartest Arcomage opponent overrated cards that lower the player's beast production, like Vampire.
-    auto handTape = tapes.custom(&opponentsArcomageHand);
-    auto resourcesTape = tapes.custom(&opponentsArcomageResources);
-    game.startNewGame();
-    startOpponentsArcomageTurn(game, {"Vampire", "Stone Giant", "Emerald", "Ruby", "Amethyst", "Diamond"}, 20);
-    test.startTaping();
-    game.tick(33); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
-
-    EXPECT_EQ(handTape, tape("Vampire, Stone Giant, Emerald, Ruby, Amethyst, Diamond", "Vampire, Emerald, Ruby, Amethyst, Diamond"));
-    EXPECT_EQ(resourcesTape, tape(std::array{20, 20, 20}, std::array{20, 20, 5}));
-}
-
-GAME_TEST(Prs, Pr3262e) {
-    // The smartest Arcomage opponent saw no use in Parity, however much more magic the player had.
-    auto handTape = tapes.custom(&opponentsArcomageHand);
-    auto resourcesTape = tapes.custom(&opponentsArcomageResources);
-    game.startNewGame();
-    startOpponentsArcomageTurn(game, {"Parity", "Harmonic Vibe", "Emerald", "Ruby", "Amethyst", "Diamond"}, 20);
-    am_Players[0].magic_level = 4;
-    test.startTaping();
-    game.tick(33); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
-
-    EXPECT_EQ(handTape, tape("Parity, Harmonic Vibe, Emerald, Ruby, Amethyst, Diamond", "Harmonic Vibe, Emerald, Ruby, Amethyst, Diamond"));
-    EXPECT_EQ(resourcesTape, tape(std::array{20, 20, 20}, std::array{20, 13, 20}));
-}
-
-GAME_TEST(Prs, Pr3262f) {
-    // An Arcomage opponent counted a change to both quarries twice, so it overrated Innovations.
-    auto handTape = tapes.custom(&opponentsArcomageHand);
-    auto resourcesTape = tapes.custom(&opponentsArcomageResources);
-    game.startNewGame();
-    startOpponentsArcomageTurn(game, {"Innovations", "Harmonic Vibe", "Emerald", "Ruby", "Amethyst", "Husbandry"}, 20);
-    test.startTaping();
-    game.tick(33); // The drawn card flies to the opponent's hand, then the opponent's move plays out.
-
-    EXPECT_EQ(handTape, tape("Innovations, Harmonic Vibe, Emerald, Ruby, Amethyst, Husbandry", "Innovations, Emerald, Ruby, Amethyst, Husbandry"));
-    EXPECT_EQ(resourcesTape, tape(std::array{20, 20, 20}, std::array{20, 13, 20}));
+        EXPECT_EQ(tableTape, tape("Basic Wall", "", result));
+    }
 }
 
 GAME_TEST(Issues, Issue3276) {
