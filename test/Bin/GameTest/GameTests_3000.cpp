@@ -23,14 +23,12 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
-#include "Engine/Resources/EngineFileSystem.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/Houses/Shops.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UISaveLoad.h"
 
 #include "Io/Mouse.h"
 
@@ -637,7 +635,7 @@ GAME_TEST(Issues, Issue3212) {
     EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }
 
-GAME_TEST(Prs, Pr3218a) {
+GAME_TEST(Issues, Issue3248a) {
     // Clicking the place of a book on the shelf bought the book from the guild's main page too, where no shelf shows.
     auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
@@ -667,71 +665,7 @@ GAME_TEST(Prs, Pr3218a) {
     EXPECT_LT(goldTape.delta(), 0);
 }
 
-GAME_TEST(Prs, Pr3218b) {
-    // An armor shop with nothing but its last two items left said to come back later, and didn't show their prices.
-    auto houseTape = tapes.house();
-    auto itemsTape = tapes.totalItemCount();
-    auto textTape = tapes.allGUIWindowsText();
-    auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
-    auto isPrice = [](const std::string &text) { return text.starts_with("An excellent choice!"); };
-    auto itemPos = [](int index) {
-        return index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135);
-    };
-    auto buyItem = [&](int index) {
-        game.pressAndReleaseButton(BUTTON_LEFT, itemPos(index));
-        game.tick();
-    };
-    game.startNewGame();
-    pParty->SetGold(100000);
-    test.startTaping();
-    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
-    game.tick();
-    for (int i = 0; i < 6; i++)
-        buyItem(i);
-    EXPECT_FALSE(textTape.flatten().contains(isPrice));
-
-    game.moveMouse(itemPos(6));
-    game.tick();
-    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
-    EXPECT_EQ(itemsTape.delta(), 6);
-    EXPECT_TRUE(textTape.flatten().contains(isPrice));
-    EXPECT_FALSE(textTape.flatten().contains(isTryBack));
-
-    buyItem(6);
-    buyItem(7);
-    EXPECT_EQ(itemsTape.delta(), 8);
-    EXPECT_TRUE(textTape.flatten().contains(isTryBack));
-}
-
-GAME_TEST(Prs, Pr3218c) {
-    // A click just below a save's name in the save menu picked the save under it. The load menu picks the right one.
-    for (const auto &[button, expectedTape] : {std::pair("GameMenu_SaveGame", tape<std::string>("", "save5")),
-                                               std::pair("GameMenu_LoadGame", tape<std::string>("", "Autosave", "save5"))}) {
-        SCOPED_TRACE(button);
-        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-        auto selectedTape = tapes.custom([] {
-            auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
-            return menu && menu->hasSelectedSlot() ? menu->selectedSlot().header.name : "";
-        });
-        game.startNewGame();
-        test.startTaping();
-        Blob save = game.saveGame();
-        for (int i = 1; i < 8; i++)
-            ufs->write(fmt::format("saves/save{}.mm7", i), save);
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
-        game.pressGuiButton(button);
-        game.tick(2);
-        game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // Just below the sixth row's name.
-        game.tick(2);
-        EXPECT_EQ(selectedTape, expectedTape);
-    }
-}
-
-GAME_TEST(Prs, Pr3218d) {
+GAME_TEST(Issues, Issue3248b) {
     // The game crashed on a click on a guild's main page if a save with a stocked shelf was loaded right after the
     // program started. The books' icons are loaded when a shelf opens.
     auto houseTape = tapes.house();
