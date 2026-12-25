@@ -58,11 +58,11 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     [[nodiscard]] PlatformMouseEvent atCursor(const PlatformMouseEvent *event) const;
 
     /**
-     * Does what the screenshot and window mode keys do, which work whatever the interface shows.
+     * Handles the keys for a screenshot and for the window mode.
      *
-     * @param key                       The key pressed.
-     * @param isAutoRepeat              Whether the press comes from a held key, which does nothing more.
-     * @return                          Whether the key was one of them.
+     * @param key                       Key that was pressed.
+     * @param isAutoRepeat              Whether the press comes from a held key.
+     * @return                          Whether it was one of these keys.
      */
     bool handleGlobalKey(PlatformKey key, bool isAutoRepeat);
 

@@ -389,7 +389,7 @@ static void breakQuickSave(SaveDamage damage) {
         save.replace(save.find("npcdata.bin"), 11, "moddata.bin");
         break;
     case SAVE_WITH_DAMAGED_MAPS:
-        for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // Every compressed map has this in its header.
+        for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // In the header of every compressed map, 12 bytes before the data.
             save.replace(pos + 12, 16, 16, '\0');
         break;
     case SAVE_FROM_UNKNOWN_MAP:
@@ -6799,8 +6799,8 @@ GAME_TEST(Prs, Pr3087kl) {
 }
 
 GAME_TEST(Prs, Pr3087km) {
-    // At an interface scale of 1.5 the game crashed when the mouse crossed the lower edge of some items in a shop.
-    // Their place on the screen is a pixel taller there than their picture.
+    // At an interface scale of 1.5 an item in a shop can be a pixel taller on the screen than its picture. The mouse on
+    // that pixel should still be on the item.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto textsTape = tapes.allGUIWindowsText();
     engine->config->debug.NoActors.setValue(true);
@@ -6815,19 +6815,17 @@ GAME_TEST(Prs, Pr3087km) {
     game.pressGuiButton("HouseDialogue_Option1"); // Special.
     game.tick();
     Pointi edge = findGuiWidget<Widget>("House_Shelves")->art().point({78, 90}); // The middle of the crown's lower edge.
-    game.moveMouse(edge.x, edge.y - 5);
+    game.moveMouse(edge.x, edge.y - 1);
     game.tick();
     EXPECT_EQ(goldTexts(textsTape.back()), 1); // The shopkeeper names the price.
-    for (int y = edge.y - 4; y <= edge.y; y++) {
-        game.moveMouse(edge.x, y);
-        game.tick();
-    }
+    game.moveMouse(edge.x, edge.y);
+    game.tick();
     EXPECT_EQ(goldTexts(textsTape.back()), 0);
 }
 
 GAME_TEST(Prs, Pr3087kn) {
-    // Opening the other shelves of a shop with the keyboard crashed the game when the mouse rested on an item and a
-    // smaller one took its place.
+    // Opening the other shelves of a shop with the keyboard should work while the mouse rests on an item, also when a
+    // smaller one takes its place.
     auto dialogueTape = tapes.dialogueType();
     auto textsTape = tapes.allGUIWindowsText();
     engine->config->debug.NoActors.setValue(true);
@@ -8174,7 +8172,7 @@ GAME_TEST(Issues, Issue3313c) {
     game.startNewGame();
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    pParty->pos = Vec3f(12552, 2000, 1);
+    pParty->pos = Vec3f(12552, 2000, 1); // In front of the bridge.
     game.tick();
     game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
@@ -8214,7 +8212,6 @@ GAME_TEST(Issues, Issue3316) {
         pParty->SetGold(1);
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick();
         game.skipLoadingScreen();
 
         EXPECT_EQ(mapTape, tape(map));

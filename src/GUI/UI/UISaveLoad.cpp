@@ -32,8 +32,9 @@
 #include "Utility/Exception.h"
 
 /**
- * @return                              Slots to show in the load menu - the saves from the saves folder that can be
- *                                      loaded, sorted by display name with file name as a tie-breaker.
+ * @return                              Slots to show in the load menu - the saves from the saves folder that
+ *                                      `readSaveGameLite()` can read, sorted by display name with file name as a
+ *                                      tie-breaker.
  */
 static std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;
@@ -86,9 +87,9 @@ static std::vector<SavegameSlot> loadMenuSlots() {
 }
 
 /**
- * @return                          Slots to show in the save menu - a new save slot first, then the saves. Autosave
- *                                  & quicksaves are loadable, but shouldn't be manually saved over, so they are
- *                                  not shown.
+ * @return                              Slots to show in the save menu - a new save slot first, then the saves.
+ *                                      Autosave & quicksaves are loadable, but shouldn't be manually saved over, so
+ *                                      they are not shown.
  */
 static std::vector<SavegameSlot> saveMenuSlots() {
     std::vector<SavegameSlot> result = loadMenuSlots();

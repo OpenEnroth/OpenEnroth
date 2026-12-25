@@ -33,7 +33,7 @@ int ShopShelves::itemAt(Pointi point) const {
             continue;
         const RgbaImage &image = _items[i].image()->rgba();
         Pointi pixel = _items[i].art().toArt(point);
-        if (Recti(Pointi(), image.size()).contains(pixel) && image[pixel].a) // Rounding can make the rectangle a pixel larger than the picture, and a new picture gets its own only at the next layout.
+        if (image.geometry().contains(pixel) && image[pixel].a) // Rounding can make the rectangle a pixel larger than the picture, and a new picture gets its own only at the next layout.
             return i;
         if (result < 0)
             result = i; // Thin items are hard to hit, so their whole picture reacts.
