@@ -2709,16 +2709,8 @@ void GameResultsApply() {
                    0) { // both are destroyed
         if (am_Players[0].tower_height ==
             am_Players[1].tower_height) { // equal tower height
-            if (am_Players[0].wall_height ==
-                am_Players[1].wall_height) { // equal wall height
-                winner = 0;
-                victory_type = 4;
-            } else { // wall heights differ
-                winner =
-                    (am_Players[0].wall_height <= am_Players[1].wall_height) +
-                    1; // taller wall wins
-                victory_type = 1; // won on wall height tiebreak
-            }
+            winner = 0;
+            victory_type = 4;
         } else { // tower heights differ
             winner =
                 (am_Players[0].tower_height <= am_Players[1].tower_height) +
@@ -2727,32 +2719,15 @@ void GameResultsApply() {
         }
     }
 
-    // Check if the resource goal was reached.
-    // Find player 1's (our) most plentiful resource.
-    pl_resource =
-        am_Players[0].resource_bricks; // bricks are the most plentiful
-    if (am_Players[0].resource_gems > am_Players[0].resource_bricks &&
-        am_Players[0].resource_gems >
-            am_Players[0].resource_beasts) { // gems are the most plentiful
-        pl_resource = am_Players[0].resource_gems;
-    } else if (am_Players[0].resource_beasts > am_Players[0].resource_gems &&
-               am_Players[0].resource_beasts >
-                   am_Players[0].resource_bricks) { // beasts are the most plentiful
-        pl_resource = am_Players[0].resource_beasts;
+    // Equal towers, both built or both destroyed.
+    if (winner == 0 && victory_type == 4 && am_Players[0].wall_height != am_Players[1].wall_height) {
+        winner = (am_Players[0].wall_height <= am_Players[1].wall_height) + 1; // taller wall wins
+        victory_type = 1; // won on wall height tiebreak
     }
 
-    // Find player 2's (the enemy's) most plentiful resource.
-    en_resource =
-        am_Players[1].resource_bricks; // bricks are the most plentiful
-    if (am_Players[1].resource_gems > am_Players[1].resource_bricks &&
-        am_Players[1].resource_gems >
-            am_Players[1].resource_beasts) { // gems are the most plentiful
-        en_resource = am_Players[1].resource_gems;
-    } else if (am_Players[1].resource_beasts > am_Players[1].resource_gems &&
-               am_Players[1].resource_beasts >
-                   am_Players[1].resource_bricks) { // beasts are the most plentiful
-        en_resource = am_Players[1].resource_beasts;
-    }
+    // Check if the resource goal was reached.
+    pl_resource = std::max({am_Players[0].resource_bricks, am_Players[0].resource_gems, am_Players[0].resource_beasts});
+    en_resource = std::max({am_Players[1].resource_bricks, am_Players[1].resource_gems, am_Players[1].resource_beasts});
 
     // Compare the players' resources.
     if (winner == -1 && victory_type == -1) { // no winner on towers
