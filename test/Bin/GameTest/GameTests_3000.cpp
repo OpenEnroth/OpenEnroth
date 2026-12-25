@@ -666,8 +666,8 @@ GAME_TEST(Issues, Issue3219) {
 }
 
 GAME_TEST(Issues, Issue3250) {
-    // Clicking the bottom of the sixth row in the save menu picked the seventh save. The click areas were closer
-    // together than the names, so the seventh one reached into the row above. The load menu had them right.
+    // Clicking the bottom of the sixth row in the save menu picked the save in the seventh row. The click areas were
+    // closer together than the names, so the seventh area reached into the sixth row. The load menu's areas were right.
     for (const auto &[button, expectedTape] : {std::pair("GameMenu_SaveGame", tape<std::string>("", "save5")),
                                                std::pair("GameMenu_LoadGame", tape<std::string>("", "Autosave", "save5"))}) {
         SCOPED_TRACE(button);
