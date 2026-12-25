@@ -1,10 +1,13 @@
 #include "ItemGrid.h"
 
+#include <algorithm>
 #include <cassert>
 #include <memory>
 #include "Engine/Objects/Item.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h" // Add this include at the top of the file
+#include "Engine/mm7_data.h"
+#include "Engine/Party.h"
 
 static int roundIntDown(int a, int b) {
     return a - a % b;
@@ -42,4 +45,20 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item* heldIt
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft) {
     return gridPos * 32 + inventoryTopLeft;
+}
+
+void updateEnchantmentAnimation(Duration dt) {
+    if (ItemEnchantmentTimer) {
+        ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - dt);
+        return;
+    }
+
+    for (Character &character : pParty->pCharacters) {
+        for (InventoryEntry entry : character.inventory.entries()) {
+            if (!entry->ItemEnchanted())
+                continue;
+            entry->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong in Item.
+            ptr_50C9A4_ItemToEnchant = nullptr;
+        }
+    }
 }
