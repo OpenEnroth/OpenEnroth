@@ -68,7 +68,7 @@ class EngineController {
     void moveMouse(int x, int y);
     void moveMouse(Pointi point);
 
-    void pressAndReleaseKey(PlatformKey key);
+    void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
@@ -238,6 +238,7 @@ class EngineController {
     void goToGameOrMainMenu();
     void activateCharacter(int characterIndex);
 
+    void pressOrReleaseKey(PlatformEventType type, PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
     void pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y, bool isDoubleClick);
 
     GUIButton *existingButton(std::string_view buttonId);

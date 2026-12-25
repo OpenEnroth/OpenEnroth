@@ -1,3 +1,4 @@
+#include <cassert>
 #include <unordered_set>
 #include <string>
 #include <tuple>
@@ -60,6 +61,17 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
     return result;
 }
 
+static void addHireling(NpcProfession profession) {
+    assert(pParty->pHirelings[0].name.empty());
+
+    NPCData &hireling = pParty->pHirelings[0];
+    hireling.name = "Hireling";
+    hireling.profession = profession;
+    hireling.flags = NPC_HIRED;
+    hireling.canJoin = true; // Every NPC a player can hire has it.
+    pParty->pHireling1Name = hireling.name; // A map load takes the name from here. With no name, the hireling is gone.
+}
+
 static std::string actorSpriteName(int actorId) {
     // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
     for (int i = 0; i < uNumBillboardsToDraw; i++)
@@ -105,14 +117,32 @@ GAME_TEST(Issues, Issue503) {
 }
 
 GAME_TEST(Issues, Issue504) {
-    // Going to prison doesn't recharge hirelings.
+    // Going to prison didn't recharge hirelings.
     auto yearsTape = tapes.custom([] { return pParty->GetPlayingTime().toYears(); });
     auto heroismTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_HEROISM].Active(); });
-    auto castsTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
-    test.playTraceFromTestData("issue_504.mm7", "issue_504.json");
+    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+    auto houseTape = tapes.house();
+    game.startNewGame();
+    addHireling(NPC_PROFESSION_PIPER);
+    pParty->uFine = 100;
+    test.startTaping();
+    game.teleportTo(MAP_LORD_MARKHAMS_MANOR, Vec3f(0, 100, 0), 90); // In front of the door of Lord Markham's Chamber.
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option2"); // Play Tune.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // A throne room sends a party with a fine to prison.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of prison.
+    game.tick();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option2"); // Play Tune again.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_JAIL, HOUSE_INVALID));
     EXPECT_EQ(yearsTape.delta(), +1); // A year spent in prison.
     EXPECT_EQ(heroismTape, tape(false, true, false, true)); // Two casts, before & after prison.
-    EXPECT_EQ(castsTape, tape(0, 1, 0, 1)); // Two casts, staying in prison recharges casts.
+    EXPECT_EQ(usesTape, tape(0, 1, 0, 1)); // Two casts, staying in prison recharges casts.
 }
 
 GAME_TEST(Issues, Issue506) {
@@ -285,11 +315,7 @@ GAME_TEST(Issues, Issue601) {
     auto conditionsTape = charTapes.conditions();
     auto hpTape = charTapes.hps();
     game.startNewGame();
-    NPCData &healer = pParty->pHirelings[0];
-    healer.name = "Healer";
-    healer.profession = NPC_PROFESSION_MASTER_HEALER;
-    healer.flags = NPC_HIRED;
-    healer.canJoin = true; // Every NPC a player can hire has it.
+    addHireling(NPC_PROFESSION_MASTER_HEALER);
     std::array<Condition, 4> conditions = {CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD};
     for (int i = 0; i < 4; i++) {
         pParty->pCharacters[i].health = 10;
@@ -306,10 +332,30 @@ GAME_TEST(Issues, Issue601) {
 }
 
 GAME_TEST(Issues, Issue608) {
-    // Check that using Gate Master ability does not deplete mana of character
-    auto manaTape = charTapes.mp(0);
-    test.playTraceFromTestData("issue_608.mm7", "issue_608.json");
-    EXPECT_EQ(manaTape.delta(), 0);
+    // A hired Gate Master's Town Portal cost the first character mana, and he could cast it again on the same day.
+    auto manaTape = charTapes.mps();
+    auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+    auto mapTape = tapes.map();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    addHireling(NPC_PROFESSION_GATE_MASTER);
+    pParty->pCharacters[0].mana = 50; // More than Town Portal costs.
+    pParty->_questBits[QBIT_TOWN_PORTAL_TO_ERATHIA] = true;
+    test.startTaping();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    EXPECT_CONTAINS_ALL(textTape.back(), tape("More Information", "Dismiss Hireling", "Gate to Town"));
+    game.pressGuiButton("NpcDialogue_Option2"); // Gate to Town.
+    game.tick(2); // The dialogue closes, then the Town Portal book opens.
+    game.pressGuiButton("TownPortalBook_Marker2"); // Erathia.
+    game.skipLoadingScreen();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    EXPECT_CONTAINS_ALL(textTape.back(), tape("More Information", "Dismiss Hireling"));
+    EXPECT_MISSES(textTape.back(), "Gate to Town"); // He won't cast it again on the same day.
+    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA));
+    EXPECT_EQ(manaTape, tape({50, 0, 22, 36}));
+    EXPECT_EQ(usesTape, tape(0, 1));
 }
 
 GAME_TEST(Issues, Issue611) {
@@ -322,18 +368,24 @@ GAME_TEST(Issues, Issue611) {
     EXPECT_EQ(pParty->pCharacters[3].conditions.has(CONDITION_ZOMBIE), true);
 }
 
-GAME_TEST(Issues, Issue613a) {
-    // Check that maximum food cooked by NPC is 14. "Prepare feast" option.
-    auto foodTape = tapes.food();
-    test.playTraceFromTestData("issue_613a.mm7", "issue_613a.json");
-    EXPECT_EQ(foodTape, tape(13, 14));
-}
-
-GAME_TEST(Issues, Issue613b) {
-    // Check that maximum food cooked by NPC is 14. "Prepare meal" option.
-    auto foodTape = tapes.food();
-    test.playTraceFromTestData("issue_613b.mm7", "issue_613b.json");
-    EXPECT_EQ(foodTape, tape(13, 14));
+GAME_TEST(Issues, Issue613) {
+    // A hired Chef or Cook refused to cook when the party had 13 food. They should cook up to 14.
+    for (NpcProfession profession : {NPC_PROFESSION_CHEF, NPC_PROFESSION_COOK}) {
+        SCOPED_TRACE(fmt::format("profession={}", std::to_underlying(profession)));
+        test.prepareForNextTest();
+        auto foodTape = tapes.food();
+        auto usesTape = tapes.custom([] { return pParty->pHirelings[0].hasUsedAbility; });
+        game.startNewGame();
+        addHireling(profession);
+        pParty->SetFood(13);
+        test.startTaping();
+        game.pressGuiButton("Game_Hireling1");
+        game.tick();
+        game.pressGuiButton("NpcDialogue_Option2"); // Prepare Feast for the Chef, Prepare Meal for the Cook.
+        game.tick();
+        EXPECT_EQ(foodTape, tape(13, 14));
+        EXPECT_EQ(usesTape, tape(0, 1));
+    }
 }
 
 GAME_TEST(Issues, Issue615a) {
@@ -1188,10 +1240,24 @@ GAME_TEST(Issues, Issue872) {
 }
 
 GAME_TEST(Issues, Issue878) {
-    // Test that numpad number keys are working
+    // The amount to deposit in a bank couldn't be typed on the numpad.
+    auto houseTape = tapes.house();
     auto bankTape = tapes.custom([] { return pParty->uNumGoldInBank; });
-    test.playTraceFromTestData("issue_878.mm7", "issue_878.json");
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9578, 10528, 256), 0); // In front of the door of the Bank of Erathia.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_NUMPAD_1, PlatformKey::KEY_NUMPAD_2, PlatformKey::KEY_NUMPAD_3})
+        game.pressAndReleaseKey(key, MOD_NUM);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BANK_ERATHIA));
     EXPECT_EQ(bankTape, tape(0, 123));
+    EXPECT_EQ(goldTape, tape(200, 77));
 }
 
 GAME_TEST(Issues, Issue880) {

@@ -87,33 +87,15 @@ void EngineController::postEvent(std::unique_ptr<PlatformEvent> event) {
 }
 
 void EngineController::pressKey(PlatformKey key) {
-    std::unique_ptr<PlatformKeyEvent> event = std::make_unique<PlatformKeyEvent>();
-    event->type = EVENT_KEY_PRESS;
-    event->window = ::application->window();
-    event->key = key;
-    event->mods = 0;
-    event->isAutoRepeat = false;
-    postEvent(std::move(event));
+    pressOrReleaseKey(EVENT_KEY_PRESS, key, {}, false);
 }
 
 void EngineController::pressAutoRepeatedKey(PlatformKey key) {
-    std::unique_ptr<PlatformKeyEvent> event = std::make_unique<PlatformKeyEvent>();
-    event->type = EVENT_KEY_PRESS;
-    event->window = ::application->window();
-    event->key = key;
-    event->mods = 0;
-    event->isAutoRepeat = true;
-    postEvent(std::move(event));
+    pressOrReleaseKey(EVENT_KEY_PRESS, key, {}, true);
 }
 
 void EngineController::releaseKey(PlatformKey key) {
-    std::unique_ptr<PlatformKeyEvent> event = std::make_unique<PlatformKeyEvent>();
-    event->type = EVENT_KEY_RELEASE;
-    event->window = ::application->window();
-    event->key = key;
-    event->mods = 0;
-    event->isAutoRepeat = false;
-    postEvent(std::move(event));
+    pressOrReleaseKey(EVENT_KEY_RELEASE, key, {}, false);
 }
 
 void EngineController::pressButton(PlatformMouseButton button, int x, int y, bool isDoubleClick) {
@@ -155,9 +137,11 @@ void EngineController::moveMouse(Pointi point) {
     moveMouse(point.x, point.y);
 }
 
-void EngineController::pressAndReleaseKey(PlatformKey key) {
-    pressKey(key);
-    releaseKey(key);
+void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mods) {
+    assert(!(mods & ~MOD_NUM));
+
+    pressOrReleaseKey(EVENT_KEY_PRESS, key, mods, false);
+    pressOrReleaseKey(EVENT_KEY_RELEASE, key, mods, false);
 }
 
 void EngineController::pressAndReleaseButton(PlatformMouseButton button, int x, int y) {
@@ -485,6 +469,19 @@ void EngineController::goToGameOrMainMenu() {
     // If game is starting up - wait for main menu to appear.
     while (GetCurrentMenuID() == MENU_MAIN && lWindowList.empty())
         ticker.tick();
+}
+
+void EngineController::pressOrReleaseKey(PlatformEventType type, PlatformKey key, PlatformModifiers mods,
+                                         bool isAutoRepeat) {
+    assert(type == EVENT_KEY_PRESS || type == EVENT_KEY_RELEASE);
+
+    std::unique_ptr<PlatformKeyEvent> event = std::make_unique<PlatformKeyEvent>();
+    event->type = type;
+    event->window = ::application->window();
+    event->key = key;
+    event->mods = mods;
+    event->isAutoRepeat = isAutoRepeat;
+    postEvent(std::move(event));
 }
 
 void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y,
