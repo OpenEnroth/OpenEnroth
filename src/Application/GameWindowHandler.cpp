@@ -286,13 +286,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
     if (!keyboardInputHandler || !keyboardActionMapping)
         return;
 
-    if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
-        OnScreenshot();
-        return;
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
-        OnToggleWindowMode();
-        return;
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
+    if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
         if (current_screen_type == SCREEN_GAME)
             mouse->ToggleMouseLook();
         return;
@@ -302,19 +296,13 @@ void GameWindowHandler::OnKey(PlatformKey key) {
         // we're setting a key binding in options
         keyboardInputHandler->ProcessTextInput(key, -1);
     } else if (pArcomageGame->_gameInProgress) {
-        if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
-            OnToggleWindowMode();
-        } else {
-            pArcomageGame->onKeyPress(key);
-        }
+        pArcomageGame->onKeyPress(key);
     } else {
         pMediaPlayer->StopMovie();
         if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
             UI_OnKeyDown(key);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, window_SpeakInHouse != 0, 0);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
-            OnToggleWindowMode();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
             engine->toggleOverlays();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key) && current_screen_type == SCREEN_GAME) {
@@ -428,7 +416,26 @@ void GameWindowHandler::OnToggleWindowMode() {
     render->Reinitialize();
 }
 
-void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
+bool GameWindowHandler::handleGlobalKey(PlatformKey key, bool isAutoRepeat) {
+    if (!keyboardActionMapping)
+        return false;
+
+    if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
+        if (!isAutoRepeat)
+            OnScreenshot();
+        return true;
+    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
+        if (!isAutoRepeat)
+            OnToggleWindowMode();
+        return true;
+    }
+    return false;
+}
+
+bool GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
+    if (handleGlobalKey(key, isAutoRepeat))
+        return true;
+
     bool hotkeyHandled = OnChar(key, -1);
 
     if (!isAutoRepeat) // Do not use autorepeat for game actions, only for text input.
@@ -440,6 +447,7 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     // GUI_HandleHotkey and the button message would be posted twice.
     if (c != 0 && !hotkeyHandled)
         OnChar(key, c);
+    return false;
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
@@ -447,8 +455,7 @@ void GameWindowHandler::handleKeyRelease(PlatformKey key) {
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
-    return false;
+    return handleKeyPress(event->key, event->mods, event->isAutoRepeat);
 }
 
 bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
@@ -553,8 +560,7 @@ bool GameWindowHandler::gamepadConnectionEvent(const PlatformGamepadEvent *event
 }
 
 bool GameWindowHandler::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyPress(event->key, 0, false);
-    return false;
+    return handleKeyPress(event->key, 0, false);
 }
 
 bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) {
@@ -583,10 +589,9 @@ bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) 
 
     // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
     if (value >= 0.5) {
-        handleKeyPress(key, 0, false);
+        return handleKeyPress(key, 0, false);
     } else {
         handleKeyRelease(key);
+        return false;
     }
-
-    return false;
 }

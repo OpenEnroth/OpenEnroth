@@ -47,7 +47,16 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnDeactivated();
     void OnToggleWindowMode();
 
-    void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
+    /**
+     * Handles the keys that work everywhere, also in movies and while a text is typed.
+     *
+     * @param key                       Key that was pressed.
+     * @param isAutoRepeat              Whether the press comes from a held key.
+     * @return                          Whether the key is one of them.
+     */
+    bool handleGlobalKey(PlatformKey key, bool isAutoRepeat);
+
+    bool handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
     void handleKeyRelease(PlatformKey key);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;

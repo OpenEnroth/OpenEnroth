@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -11,10 +12,12 @@
 #include "Testing/Game/GameTest.h"
 
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Components/Trace/EngineTraceSimpleRecorder.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -31,6 +34,7 @@
 
 #include "Io/Mouse.h"
 
+#include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -704,4 +708,48 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Prs, Pr3315a) {
+    // The screenshot key should only take a screenshot, also while the controls menu waits for the new key of an action.
+    auto screenTape = tapes.screen();
+    auto screenshotTape = tapes.config(engine->config->settings.ScreenshotNumber);
+    auto yellKeyTape = tapes.config(engine->config->keybindings.Yell);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Controls.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Configure keyboard.
+    game.tick(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, 164, 233); // The key of the fifth action, Yell.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_F2);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_J);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU));
+    EXPECT_EQ(screenshotTape.delta(), 1);
+    EXPECT_EQ(yellKeyTape, tape(PlatformKey::KEY_Y, PlatformKey::KEY_J));
+}
+
+GAME_TEST(Prs, Pr3315b) {
+    // A recorded trace should have every key press, also of the keys that no other part of the game sees.
+    game.startNewGame();
+    EngineTraceSimpleRecorder *recorder = ::application->component<EngineTraceSimpleRecorder>();
+    recorder->startRecording();
+    game.pressAndReleaseKey(PlatformKey::KEY_F2);
+    game.pressAndReleaseKey(PlatformKey::KEY_F11);
+    game.pressAndReleaseKey(PlatformKey::KEY_J);
+    game.tick();
+
+    std::vector<PlatformKey> pressedKeys;
+    for (const std::unique_ptr<PlatformEvent> &event : recorder->finishRecording())
+        if (event->type == EVENT_KEY_PRESS)
+            pressedKeys.push_back(static_cast<const PlatformKeyEvent *>(event.get())->key);
+    EXPECT_EQ(pressedKeys, std::vector({PlatformKey::KEY_F2, PlatformKey::KEY_F11, PlatformKey::KEY_J}));
 }
