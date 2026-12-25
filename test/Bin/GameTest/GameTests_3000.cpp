@@ -66,6 +66,11 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
+static ItemEnchantment firstLongswordEnchantment() {
+    InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+    return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -708,6 +713,61 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
 
+GAME_TEST(Issues, Issue3313a) {
+    // The key of a book closed the window of an item spell and left the spell unfinished. The game menu opened by itself
+    // later, and no item could be picked up in the inventory of another character. The key should do nothing there.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    pParty->pCharacters[1].inventory.clear();
+    pParty->pCharacters[1].inventory.add({0, 0}, Item(ITEM_LEATHER_BELT));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick(21); // The window of the spell closes by itself.
+    game.goToInventory(1);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The belt.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_BELT));
+}
+
+GAME_TEST(Issues, Issue3313b) {
+    // In turn-based mode a character could act again after enchanting a weapon, when the player pressed the key of a book
+    // while the window of the spell was still open.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first turn starts.
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(21); // The window of the spell closes by itself.
+    EXPECT_EQ(recoveryTape, tape(false, true));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+    EXPECT_EQ(activeTape, tape(-1, 0, 1));
+}
+
 GAME_TEST(Issues, Issue3330a) {
     // A book opened from the character screen in a shop closed the shop, but the shop's movie went on and hid the world.
     // The keys of the books and of the quick reference should do nothing there, like in the shop itself.
@@ -759,4 +819,30 @@ GAME_TEST(Issues, Issue3330b) {
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(3);
     EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
+}
+
+GAME_TEST(Issues, Issue3333) {
+    // During a rest the key of the spellbook crashed the game, and the other keys of the books cut the rest short and
+    // left characters asleep on the game screen. The rest should go on.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_Q, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto hourTape = tapes.custom([] { return pParty->GetPlayingTime().toCivilTime().hour; });
+        auto sleepersTape = tapes.custom([] {
+            return std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return character.conditions.has(CONDITION_SLEEP); });
+        });
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_R);
+        game.tick();
+        game.pressGuiButton("Rest_RestAndHeal");
+        game.tick(3);
+        game.pressAndReleaseKey(key);
+        game.tick(11); // Eight hours take 14 frames.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME));
+        EXPECT_EQ(hourTape, tape(9, 10, 11, 12, 13, 14, 15, 16, 17));
+        EXPECT_EQ(sleepersTape, tape(0, 4, 0));
+    }
 }
