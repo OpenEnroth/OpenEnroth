@@ -1411,14 +1411,6 @@ void Game::gameLoop() {
 
     bLoading = sCurrentMenuID == MENU_LoadingProcInMainMenu;
     SetCurrentMenuID(MENU_NONE);
-    if (bLoading) {
-        uGameState = GAME_STATE_PLAYING;
-        assert(!engine->_pendingLoadFileName.empty());
-        if (!loadGame(std::exchange(engine->_pendingLoadFileName, {}))) {
-            uGameState = GAME_STATE_GAME_QUITTING_TO_MAIN_MENU;
-            return;
-        }
-    }
 
     extern bool use_music_folder;
     GameUI_LoadPlayerPortraitsAndVoices();
