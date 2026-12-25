@@ -705,3 +705,31 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3285) {
+    // Finishing the Crusader quest by talking to Sir Charles Quixote through his portrait crashed the game. He should
+    // stay until the conversation ends, and then leave the party.
+    auto questTape = tapes.custom([] { return std::pair<bool, bool>(pParty->_questBits[QBIT_WROMTHRAX_ACTIVE], pParty->_questBits[QBIT_WROMTHRAX_KILLED]); });
+    auto awardTape = tapes.custom([] -> bool { return pParty->pCharacters[0]._achievedAwardsBits[AWARD_PROMOTION_CRUSADER_HONORARY]; });
+    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); });
+    game.startNewGame();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9850, 8640, 480), 0); // In front of Sir Charles Quixote's house.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Take the quest, he joins the party.
+    game.tick();
+    game.goToGame();
+    pParty->_questBits.set(QBIT_WROMTHRAX_KILLED);
+    test.startTaping();
+
+    game.pressGuiButton("Game_Hireling2"); // Margaret the Docent has the first portrait.
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // "Crusader".
+    game.tick(2);
+    game.pressGuiButton("NpcDialogue_Exit");
+    game.tick(2);
+
+    EXPECT_EQ(questTape, tape(std::pair(true, true), std::pair(false, true)));
+    EXPECT_EQ(awardTape, tape(false, true));
+    EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true), std::pair(SCREEN_GAME, false)));
+}
