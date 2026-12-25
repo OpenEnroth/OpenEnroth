@@ -635,6 +635,35 @@ GAME_TEST(Issues, Issue3212) {
     EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }
 
+GAME_TEST(Issues, Issue3219) {
+    // An item picked up from a chest by any cell but its top left one jumped down and to the right.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto armorCellTape = tapes.custom([] {
+        InventoryEntry armor = vChests[6].inventory.find(ITEM_LEATHER_ARMOR);
+        return armor ? armor.geometry().topLeft() : Pointi(-1, -1);
+    });
+    auto heldDrawPosTape = tapes.custom([] {
+        return pParty->pPickedItem.itemId == ITEM_NULL ? Pointi(-1, -1) : mouse->position() + mouse->pickedItemOffset;
+    });
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    test.startTaping();
+    vChests[6].inventory.clear();
+    vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR)); // Takes 3x4 cells, its image is 85x110 pixels.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The middle of the grid's cell (3, 4), the armor's bottom right one. The grid starts at (42, 34) on the screen, a cell is 32x32 pixels.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // Put it back without moving the mouse.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
+    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
+    EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
 GAME_TEST(Issues, Issue3248a) {
     // Clicking the place of a book on the shelf bought the book from the guild's main page too, where no shelf shows.
     auto houseTape = tapes.house();
@@ -703,35 +732,6 @@ GAME_TEST(Issues, Issue3248b) {
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
     EXPECT_EQ(goldTape, tape(10000));
     EXPECT_EQ(itemsTape.size(), 1);
-}
-
-GAME_TEST(Issues, Issue3219) {
-    // An item picked up from a chest by any cell but its top left one jumped down and to the right.
-    auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto armorCellTape = tapes.custom([] {
-        InventoryEntry armor = vChests[6].inventory.find(ITEM_LEATHER_ARMOR);
-        return armor ? armor.geometry().topLeft() : Pointi(-1, -1);
-    });
-    auto heldDrawPosTape = tapes.custom([] {
-        return pParty->pPickedItem.itemId == ITEM_NULL ? Pointi(-1, -1) : mouse->position() + mouse->pickedItemOffset;
-    });
-    game.startNewGame();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
-    test.startTaping();
-    vChests[6].inventory.clear();
-    vChests[6].inventory.add(Pointi(1, 1), Item(ITEM_LEATHER_ARMOR)); // Takes 3x4 cells, its image is 85x110 pixels.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // The middle of the grid's cell (3, 4), the armor's bottom right one. The grid starts at (42, 34) on the screen, a cell is 32x32 pixels.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 154, 178); // Put it back without moving the mouse.
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
-    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
-    EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
 GAME_TEST(Issues, Issue3256) {
