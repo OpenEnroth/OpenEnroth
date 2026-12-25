@@ -355,17 +355,15 @@ void GameWindowHandler::OnActivated() {
 
         engineFlags &= ~ENGINE_APP_INACTIVE;
 
-        if (!pArcomageGame->_gameInProgress) {
-            if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
-                engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
-            } else {
-                gameTimer->setPaused(false);
-            }
-            if (engineFlags & ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE) {
-                engineFlags &= ~ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE;
-            } else {
-                animTimer->setPaused(false);
-            }
+        if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
+            engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
+        } else {
+            gameTimer->setPaused(false);
+        }
+        if (engineFlags & ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE) {
+            engineFlags &= ~ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE;
+        } else {
+            animTimer->setPaused(false);
         }
 
         pAudioPlayer->resumeSounds();
