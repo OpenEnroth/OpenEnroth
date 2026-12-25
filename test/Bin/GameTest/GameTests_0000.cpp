@@ -408,8 +408,9 @@ GAME_TEST(Prs, Pr314a) {
     auto voiceTape = charTapes.voices();
     auto classTape = charTapes.classes();
     auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
-    auto swordTape = charTapes.hasSkill(0, SKILL_SWORD);
-    auto daggerTape = charTapes.hasSkill(0, SKILL_DAGGER);
+    auto swordTape = charTapes.haveSkills(SKILL_SWORD);
+    auto daggerTape = charTapes.haveSkills(SKILL_DAGGER);
+    auto monkSwordTape = charTapes.hasSkill(0, SKILL_SWORD);
     auto press = [&](std::string_view id) {
         game.pressGuiButton(id);
         game.tick();
@@ -417,7 +418,7 @@ GAME_TEST(Prs, Pr314a) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Up from the first character's might wraps around to the last character's luck.
     game.tick();
     press("PartyCreation_FaceLeft1"); // A new face gives back the points that the character has spent.
     press("PartyCreation_VoiceLeft1");
@@ -450,12 +451,13 @@ GAME_TEST(Prs, Pr314a) {
     EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
     EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
     EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // The minus button took one point.
-    EXPECT_EQ(swordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
-    EXPECT_EQ(daggerTape, tape(false, true));
+    EXPECT_EQ(monkSwordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
+    EXPECT_EQ(swordTape.back(), tape(false, true, false, true));
+    EXPECT_EQ(daggerTape.back(), tape(true, true, true, false));
 }
 
 GAME_TEST(Prs, Pr314b) {
-    // A right click on a button of party creation should explain the button.
+    // A right click on a class, a skill or the plus button in party creation should open a popup that describes it.
     auto textTape = tapes.allGUIWindowsText();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
@@ -470,6 +472,7 @@ GAME_TEST(Prs, Pr314b) {
         EXPECT_CONTAINS(textTape.back(), text);
         game.releaseButton(BUTTON_RIGHT);
         game.tick();
+        EXPECT_MISSES(textTape.back(), text);
     }
 }
 

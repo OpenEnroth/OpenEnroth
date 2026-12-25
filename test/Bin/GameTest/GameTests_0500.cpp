@@ -864,9 +864,8 @@ GAME_TEST(Issues, Issue741) {
 }
 
 GAME_TEST(Issues, Issue742a) {
-    // No starting Quests in Questbook
+    // A new party should start with the six quests of Emerald Island.
     game.startNewGame();
-    // check all starting quests
     EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE));
     EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE));
     EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE));
@@ -895,7 +894,7 @@ GAME_TEST(Issues, Issue742b) {
     game.tick(2);
     test.startTaping();
     game.tick();
-    press("PartyCreation_Clear");
+    press("PartyCreation_Clear"); // Takes back all points and skills, and the party can't start without them.
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
     game.tick();
     for (int i = 0; i < 4; i++) {
@@ -914,7 +913,7 @@ GAME_TEST(Issues, Issue742b) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
-    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear puts luck back to where every race starts.
+    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear took back the default party's points.
     EXPECT_EQ(intellectTape.back(), tape(15, 25, 25, 26));
     EXPECT_EQ(activeQuestsTape, tape(6));
     auto texts = textTape.flatten();

@@ -613,16 +613,16 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
         uX += 158;
     }
 
-    static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486};
-    static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549};
+    static constexpr std::array<int, 4> leftArrowX = {10, 169, 327, 486};
+    static constexpr std::array<int, 4> rightArrowX = {74, 233, 391, 549};
     for (int i = 0; i < 4; i++) {
-        pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft{}", i), {faceLeftX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft{}", i), {leftArrowX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                    UIMSG_PlayerCreation_FacePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-        pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight{}", i), {faceRightX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight{}", i), {rightArrowX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                     UIMSG_PlayerCreation_FaceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-        pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft{}", i), {faceLeftX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft{}", i), {leftArrowX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                     UIMSG_PlayerCreation_VoicePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-        pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight{}", i), {faceRightX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
+        pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight{}", i), {rightArrowX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                      UIMSG_PlayerCreation_VoiceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
     }
 
@@ -724,7 +724,7 @@ bool PartyCreationUI_LoopInternal() {
         }
         if (uGameState ==
             GAME_STATE_STARTING_NEW_GAME) { // if click OK in PlayerCreation
-                                             // Window
+                                            // Window
             uGameState = GAME_STATE_PLAYING;
             SetCurrentMenuID(MENU_NEWGAME);
             continue;
