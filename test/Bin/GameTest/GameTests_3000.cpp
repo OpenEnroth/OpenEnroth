@@ -25,6 +25,7 @@
 #include "Engine/Objects/SpriteObject.h"
 
 #include "GUI/GUIProgressBar.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -704,4 +705,39 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3311) {
+    // A click on a worn wetsuit while a spell was waiting for an item drew the character without the suit, though it was
+    // still on.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto wornTape = tapes.custom([] { return pParty->pCharacters[0].hasUnderwaterSuitEquipped(); });
+    auto drawnTape = tapes.custom([] { return paperdoll_dbods[0] ? paperdoll_dbods[0]->name() : std::string(); }); // Loaded with the character screen. In the suit it's "pc23v1bod".
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // Without a spell the click takes the suit off, and another puts it back on.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_QUEST_WETSUIT, ITEM_NULL));
+    EXPECT_EQ(wornTape, tape(true, false, true));
+    EXPECT_EQ(drawnTape, tape<std::string>("", "pc23v1bod", "pc18bod", "pc23v1bod"));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // The spell waits for an item.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // The spell has failed, and its window is still open.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_QUEST_WETSUIT, ITEM_NULL));
+    EXPECT_EQ(wornTape, tape(true, false, true));
+    EXPECT_EQ(drawnTape, tape<std::string>("", "pc23v1bod", "pc18bod", "pc23v1bod"));
 }
