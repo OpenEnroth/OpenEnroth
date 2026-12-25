@@ -418,7 +418,7 @@ GAME_TEST(Prs, Pr314a) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Up from the first character's might wraps around to the last character's luck.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Wraps around to the last character's luck.
     game.tick();
     press("PartyCreation_FaceLeft1"); // A new face gives back the points that the character has spent.
     press("PartyCreation_VoiceLeft1");
