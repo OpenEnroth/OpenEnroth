@@ -13,6 +13,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/Graphics/ActorSprites.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Collisions.h"
 #include "Engine/Graphics/DecalBuilder.h"
@@ -151,7 +152,7 @@ void PrepareDrawLists_BLV() {
     pBspRenderer->Render();
 
     pOutdoor->DrawSpriteObjects();
-    pOutdoor->PrepareActorsDrawList();
+    PrepareActorsDrawList();
 
      for (unsigned i = 0; i < pBspRenderer->uNumVisibleNotEmptySectors; ++i) {
          int sectorId = pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[i];

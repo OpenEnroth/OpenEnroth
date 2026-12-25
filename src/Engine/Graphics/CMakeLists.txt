@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 add_subdirectory(Renderer)
 
 set(ENGINE_GRAPHICS_SOURCES
-        
+        ActorSprites.cpp
         BspRenderer.cpp
         Camera.cpp
         ClippingFunctions.cpp
@@ -27,6 +27,7 @@ set(ENGINE_GRAPHICS_SOURCES
         Weather.cpp)
 
 set(ENGINE_GRAPHICS_HEADERS
+        ActorSprites.h
         AtlasLayout.h
         BSPModel.h
         BspRenderer.h
