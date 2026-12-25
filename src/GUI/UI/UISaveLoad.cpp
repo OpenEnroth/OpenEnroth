@@ -137,15 +137,18 @@ void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
 }
 
 void GUIWindow_SaveLoad::scrollUp() {
+    _clickedSlot = -1;
     _scrollPosition = std::max(0, _scrollPosition - 1);
 }
 
 void GUIWindow_SaveLoad::scrollDown() {
+    _clickedSlot = -1;
     if (_scrollPosition + 7 < std::ssize(_slots))
         ++_scrollPosition;
 }
 
 void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
+    _clickedSlot = -1;
     int slotCount = std::ssize(_slots);
     if (slotCount < 7)
         return; // Too few saves to scroll yet.
@@ -281,10 +284,11 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
         keyboardInputHandler->EndTextInput();
     int slot = _scrollPosition + slotIndex;
+    bool isSameSlot = std::exchange(_clickedSlot, slot) == slot;
     if (slot >= std::ssize(_slots))
         return; // Clicked below the last slot.
     _selectedSlot = slot;
-    if (isDoubleClick) {
+    if (isDoubleClick && isSameSlot) {
         keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         if (!selectedSlot().fileName.empty())
             keyboardInputHandler->SetTextInput(selectedSlot().header.name);
@@ -360,10 +364,11 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
         keyboardInputHandler->EndTextInput();
     int slot = _scrollPosition + slotIndex;
+    bool isSameSlot = std::exchange(_clickedSlot, slot) == slot;
     if (slot >= std::ssize(_slots))
         return; // Clicked below the last save.
     _selectedSlot = slot;
-    if (isDoubleClick)
+    if (isDoubleClick && isSameSlot)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
 }
 
