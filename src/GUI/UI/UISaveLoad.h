@@ -155,7 +155,8 @@ class LoadGameScreen : public SaveLoadScreen {
 
     /**
      * @return                          Signal with the file name of the save to load, for a click on Load with a save
-     *                                  selected and for `quickLoad()`. Whoever opens the menu does the loading.
+     *                                  selected and for `quickLoad()`. The save can be loaded, see `canLoadGame()`.
+     *                                  Whoever opens the menu does the loading.
      */
     [[nodiscard]] SignalView<std::string> loadChosen() {
         return _loadChosen.view();
@@ -169,7 +170,7 @@ class LoadGameScreen : public SaveLoadScreen {
     }
 
     /**
-     * Emits `loadChosen()` with the current quick save, or plays the error sound when there's none that can be read.
+     * Emits `loadChosen()` with the current quick save, or plays the error sound when there's none that can be loaded.
      */
     void quickLoad();
 

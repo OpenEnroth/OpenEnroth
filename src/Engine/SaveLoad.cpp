@@ -47,12 +47,6 @@
 std::unordered_map<std::string, Blob> pMapDeltas;
 
 void loadGame(std::string_view fileName) {
-    std::string path = fmt::format("saves/{}", fileName);
-    if (!ufs->exists(path)) {
-        pAudioPlayer->playUISound(SOUND_error);
-        MM_WARNING("loadGame: '{}' doesn't exist", fileName);
-        return;
-    }
     engine->_lastLoadedSaveFileName = fileName;
 
     // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
@@ -67,7 +61,7 @@ void loadGame(std::string_view fileName) {
 
     // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
     SaveGame state;
-    deserialize(Blob::copy(ufs->read(path)), &state, tags::via<SaveGame_MM7>);
+    deserialize(Blob::copy(ufs->read(fmt::format("saves/{}", fileName))), &state, tags::via<SaveGame_MM7>);
 
     // Move loaded state to global variables.
     *pParty = std::move(state.party);
@@ -127,9 +121,6 @@ void loadGame(std::string_view fileName) {
     npcIdToDismissAfterDialogue = 0;
 
     SetUserInterface(pParty->alignment);
-
-    if (!pGames_LOD->exists(state.header.locationName))
-        MM_ERROR("Unable to find: {}!", state.header.locationName);
 
     // TODO(captainurist): the start point is a placeholder, the save carries the party's position and the loaders
     //                     skip placement when loading. MapDestination has no way to say that.
@@ -287,14 +278,22 @@ void quickLoadGame() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName) {
+/**
+ * @tparam Save                         `SaveGame` or `SaveGameLite`.
+ * @tparam Snapshot                     The snapshot to read it through.
+ * @param fileName                      Name of a save file, e.g. "save000.mm7".
+ * @return                              The save, or none for a file that is missing or damaged, or whose map isn't in
+ *                                      the game.
+ */
+template<class Save, class Snapshot>
+static std::optional<Save> readSave(std::string_view fileName) {
     std::string path = fmt::format("saves/{}", fileName);
     if (!ufs->exists(path))
         return std::nullopt;
 
-    SaveGameLite result;
+    Save result;
     try {
-        deserialize(ufs->read(path), &result, tags::via<SaveGameLite_MM7>);
+        deserialize(ufs->read(path), &result, tags::via<Snapshot>);
     } catch (const std::exception &e) {
         MM_WARNING("Couldn't load savegame '{}': {}", fileName, e.what());
         return std::nullopt;
@@ -306,9 +305,17 @@ std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName) {
     return result;
 }
 
+std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName) {
+    return readSave<SaveGameLite, SaveGameLite_MM7>(fileName);
+}
+
+bool canLoadGame(std::string_view fileName) {
+    return readSave<SaveGame, SaveGame_MM7>(fileName).has_value();
+}
+
 std::optional<std::string> findQuickSave() {
     std::string fileName = getCurrentQuickSave();
-    if (!readSaveGameLite(fileName))
+    if (!canLoadGame(fileName))
         return std::nullopt;
     return fileName;
 }

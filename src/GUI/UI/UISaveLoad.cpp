@@ -285,8 +285,14 @@ LoadGameScreen::LoadGameScreen(bool ingame) : SaveLoadScreen(SCREEN_LOADGAME, in
 
     _slotList.slotDoubleClicked().connect(this, [this] { _saveLoad.click(); });
     _saveLoad.clicked().connect(this, [this] {
-        if (hasSelectedSlot())
-            _loadChosen.emit(selectedSlot().fileName);
+        if (!hasSelectedSlot())
+            return;
+        std::string fileName = selectedSlot().fileName;
+        if (canLoadGame(fileName)) {
+            _loadChosen.emit(fileName);
+        } else {
+            pAudioPlayer->playUISound(SOUND_error);
+        }
     });
     updateWidgets();
 }

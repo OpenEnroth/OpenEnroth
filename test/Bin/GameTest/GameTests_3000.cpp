@@ -355,6 +355,35 @@ static std::map<std::string, Time> savesOnDisk() {
     return result;
 }
 
+enum class SaveDamage {
+    SAVE_UNDAMAGED,
+    SAVE_CUT_OFF,
+    SAVE_WITHOUT_NPCS,
+    SAVE_FROM_UNKNOWN_MAP
+};
+using enum SaveDamage;
+
+static void breakQuickSave(SaveDamage damage) {
+    // Leaves the quick save alone, cuts it in half, takes its list of NPCs away, or moves it to a map from a mod that
+    // isn't there.
+    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
+    std::string save(ufs->read(path).str());
+    switch (damage) {
+    case SAVE_UNDAMAGED:
+        return;
+    case SAVE_CUT_OFF:
+        save.resize(save.size() / 2);
+        break;
+    case SAVE_WITHOUT_NPCS:
+        save.replace(save.find("npcdata.bin"), 11, "moddata.bin");
+        break;
+    case SAVE_FROM_UNKNOWN_MAP:
+        save.replace(save.find("out01.odm"), 9, "mod01.odm");
+        break;
+    }
+    ufs->write(path, Blob::fromString(save));
+}
+
 static void writeSaves(EngineController &game, int count) {
     // Writes saves named "Save 0", "Save 1" and so on.
     game.runGameRoutine([&] {
@@ -6776,50 +6805,6 @@ GAME_TEST(Prs, Pr3087ki) {
     EXPECT_EQ(topicTape, tape("HouseDialogue_Option0"));
 }
 
-GAME_TEST(Prs, Pr3087kj) {
-    // Quick load should play the error sound when the quick save is damaged, and load it otherwise: from the game, from
-    // the menus, and in the same frame as the click that opens the Esc menu's load menu.
-    enum Place { GAME, ESC_MENU, LOAD_MENU, MAIN_MENU, MAIN_LOAD_MENU };
-    for (auto [place, screen] : {std::pair(GAME, SCREEN_GAME), std::pair(ESC_MENU, SCREEN_MENU), std::pair(LOAD_MENU, SCREEN_LOADGAME),
-                                 std::pair(MAIN_MENU, SCREEN_MAIN_MENU), std::pair(MAIN_LOAD_MENU, SCREEN_LOADGAME)}) {
-        for (bool damaged : {false, true}) {
-            SCOPED_TRACE(fmt::format("place={}, damaged={}", std::to_underlying(place), damaged));
-            test.prepareForNextTest();
-            auto screenTape = tapes.screen();
-            auto healthTape = tapes.totalHp();
-            auto soundsTape = tapes.sounds();
-            game.startNewGame();
-            game.pressAndReleaseKey(PlatformKey::KEY_F5);
-            game.tick();
-            pParty->pCharacters[0].health = 1; // The save has more.
-            if (damaged)
-                ufs->write(fmt::format("saves/{}", getCurrentQuickSave()), Blob::fromString("cut off"));
-            if (place == MAIN_MENU || place == MAIN_LOAD_MENU) {
-                game.goToMainMenu();
-            } else if (place != GAME) {
-                game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-                game.tick();
-            }
-            test.startTaping();
-            game.tick();
-            if (place == LOAD_MENU) {
-                game.pressGuiButton("GameMenu_LoadGame");
-            } else if (place == MAIN_LOAD_MENU) {
-                game.pressGuiButton("MainMenu_LoadGame");
-                game.tick();
-            }
-            game.pressAndReleaseKey(PlatformKey::KEY_F9);
-            if (!damaged)
-                game.skipLoadingScreen();
-            game.tick();
-
-            EXPECT_EQ(screenTape.back(), damaged ? screen : SCREEN_GAME);
-            EXPECT_EQ(healthTape.size(), damaged ? 1 : 2);
-            EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), damaged);
-        }
-    }
-}
-
 GAME_TEST(Prs, Pr3087kk) {
     // Two quick clicks on a row of the load menu should load a save when both hit the same one. When the wheel scrolls
     // the list in between, the second click should only select the save that is on the row then.
@@ -7540,6 +7525,152 @@ GAME_TEST(Issues, Issue3285b) {
 
     EXPECT_EQ(awardTape, tape(false, true, false));
     EXPECT_EQ(hiredTape, tape(true));
+}
+
+GAME_TEST(Issues, Issue3286a) {
+    // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
+    // and the game should go on.
+    for (SaveDamage damage : {SAVE_CUT_OFF, SAVE_WITHOUT_NPCS, SAVE_FROM_UNKNOWN_MAP}) {
+        SCOPED_TRACE(fmt::format("damage={}", std::to_underlying(damage)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto goldTape = tapes.gold();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        breakQuickSave(damage);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turn-based mode should stay on too.
+        pParty->SetGold(1);
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick(5);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+        EXPECT_EQ(turnBasedTape, tape(true));
+        EXPECT_EQ(goldTape, tape(1));
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3286b) {
+    // A quick load of a damaged save, or of a save from a mod's map, ended the program in the menus too. It should play
+    // the error sound and leave the menu open, also in the same frame as the click that opens the Esc menu's load menu.
+    // A save without damage should load.
+    enum Place { ESC_MENU, LOAD_MENU, MAIN_MENU, MAIN_LOAD_MENU };
+    for (auto [place, screen] : {std::pair(ESC_MENU, SCREEN_MENU), std::pair(LOAD_MENU, SCREEN_LOADGAME),
+                                 std::pair(MAIN_MENU, SCREEN_MAIN_MENU), std::pair(MAIN_LOAD_MENU, SCREEN_LOADGAME)}) {
+        for (SaveDamage damage : {SAVE_UNDAMAGED, SAVE_WITHOUT_NPCS, SAVE_FROM_UNKNOWN_MAP}) {
+            SCOPED_TRACE(fmt::format("place={}, damage={}", std::to_underlying(place), std::to_underlying(damage)));
+            test.prepareForNextTest();
+            auto screenTape = tapes.screen();
+            auto healthTape = tapes.totalHp();
+            auto soundsTape = tapes.sounds();
+            game.startNewGame();
+            game.pressAndReleaseKey(PlatformKey::KEY_F5);
+            game.tick();
+            pParty->pCharacters[0].health = 1; // The save has more.
+            breakQuickSave(damage);
+            if (place == MAIN_MENU || place == MAIN_LOAD_MENU) {
+                game.goToMainMenu();
+            } else {
+                game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+                game.tick();
+            }
+            test.startTaping();
+            game.tick();
+            if (place == LOAD_MENU) {
+                game.pressGuiButton("GameMenu_LoadGame");
+            } else if (place == MAIN_LOAD_MENU) {
+                game.pressGuiButton("MainMenu_LoadGame");
+                game.tick();
+            }
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+            if (damage == SAVE_UNDAMAGED)
+                game.skipLoadingScreen();
+            game.tick(5);
+
+            EXPECT_EQ(screenTape.back(), damage == SAVE_UNDAMAGED ? SCREEN_GAME : screen);
+            EXPECT_EQ(healthTape.size(), damage == SAVE_UNDAMAGED ? 2 : 1);
+            EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), damage != SAVE_UNDAMAGED);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3286c) {
+    // A quick load in the main menu should win over the key of a button that comes right after it.
+    auto screenTape = tapes.screen();
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    pParty->SetGold(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_EQ(goldTape.back(), 1);
+}
+
+GAME_TEST(Issues, Issue3286d) {
+    // A click on Load ended the program when the save was damaged behind its name and picture. The error sound should
+    // play, and the menu should stay.
+    for (bool isInGame : {true, false}) {
+        SCOPED_TRACE(fmt::format("isInGame={}", isInGame));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        breakQuickSave(SAVE_WITHOUT_NPCS);
+        if (isInGame) {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressGuiButton("GameMenu_LoadGame");
+        } else {
+            game.goToMainMenu();
+            game.pressGuiButton("MainMenu_LoadGame");
+        }
+        game.tick(3); // The menu reads the saves.
+        test.startTaping();
+        game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("LoadMenu_Slot0").center() + Pointi(0, 21)); // Under the autosave.
+        game.tick();
+        game.pressGuiButton("LoadMenu_Load");
+        game.tick(5);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME));
+        EXPECT_EQ(selectedTape.back(), getCurrentQuickSave());
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3287) {
+    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should
+    // leave out a save that can't be loaded.
+    auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
+    auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    breakQuickSave(SAVE_FROM_UNKNOWN_MAP);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3);
+    test.startTaping();
+    game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("LoadMenu_Slot0").center() + Pointi(0, 21)); // Under the autosave, where the quick save was.
+    game.tick(2);
+
+    EXPECT_EQ(slotsTape, tape(1));
+    EXPECT_EQ(selectedTape, tape("autosave.mm7"));
 }
 
 GAME_TEST(Issues, Issue3288a) {

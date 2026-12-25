@@ -47,12 +47,15 @@ struct SaveGameLite {
 /** Runtime storage for map deltas from the currently loaded save. */
 extern std::unordered_map<std::string, Blob> pMapDeltas;
 
+/**
+ * @param fileName                      Name of a save file that can be loaded, see `canLoadGame()`.
+ */
 void loadGame(std::string_view fileName);
 
 /**
  * Has the game go to a save once the frame's input is handled and the open screens are closed.
  *
- * @param fileName                      Name of the save file, e.g. "save000.mm7".
+ * @param fileName                      Name of a save file that can be loaded, see `canLoadGame()`.
  */
 void requestLoad(std::string_view fileName);
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title);
@@ -80,8 +83,16 @@ void quickLoadGame();
 std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName);
 
 /**
+ * Reads the whole save, so it also finds the damage that `readSaveGameLite()` doesn't see.
+ *
+ * @param fileName                      Name of a save file, e.g. "save000.mm7".
+ * @return                              Whether `loadGame()` can load it.
+ */
+bool canLoadGame(std::string_view fileName);
+
+/**
  * @return                              File name of the save that the quick load key loads, or none when it can't be
- *                                      read, see `readSaveGameLite()`.
+ *                                      loaded, see `canLoadGame()`.
  */
 std::optional<std::string> findQuickSave();
 std::string getCurrentQuickSave();
