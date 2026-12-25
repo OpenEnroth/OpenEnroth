@@ -2719,18 +2719,10 @@ void GameResultsApply() {
         }
     }
 
-    // Equal towers, both built or both destroyed.
-    if (winner == 0 && victory_type == 4 && am_Players[0].wall_height != am_Players[1].wall_height) {
-        winner = (am_Players[0].wall_height <= am_Players[1].wall_height) + 1; // taller wall wins
-        victory_type = 1; // won on wall height tiebreak
-    }
-
-    // Check if the resource goal was reached.
     pl_resource = std::max({am_Players[0].resource_bricks, am_Players[0].resource_gems, am_Players[0].resource_beasts});
     en_resource = std::max({am_Players[1].resource_bricks, am_Players[1].resource_gems, am_Players[1].resource_beasts});
 
-    // Compare the players' resources.
-    if (winner == -1 && victory_type == -1) { // no winner on towers
+    if (winner == -1 && victory_type == -1) { // no winner on towers, check the resource goal
         if (pl_resource < max_resources_amount &&
             en_resource >=
                 max_resources_amount) { // the enemy reached the goal
@@ -2753,8 +2745,11 @@ void GameResultsApply() {
                 victory_type = 3; // won by resource goal
             }
         }
-    } else if (winner == 0 && victory_type == 4) { // draw so far
-        if (pl_resource != en_resource) { // resources differ
+    } else if (winner == 0 && victory_type == 4) { // equal towers, both built or both destroyed
+        if (am_Players[0].wall_height != am_Players[1].wall_height) { // wall heights differ
+            winner = (am_Players[0].wall_height <= am_Players[1].wall_height) + 1; // taller wall wins
+            victory_type = 1; // won on wall height tiebreak
+        } else if (pl_resource != en_resource) { // resources differ
             winner =
                 (pl_resource <= en_resource) + 1; // whoever has more wins
             victory_type =
