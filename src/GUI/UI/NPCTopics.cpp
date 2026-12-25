@@ -676,6 +676,8 @@ std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic) {
 
 
 bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData) {
+    dialogue_show_profession_details = topic == DIALOGUE_PROFESSION_DETAILS && !dialogue_show_profession_details; // Every other topic replaces the text that More Information shows.
+
     if (topic == DIALOGUE_MASTERY_TEACHER_LEARN) {
         if (TopicOffer offer = masteryTeacherOffer(); offer.isApproved) {
             Character *character = askingCharacter();
@@ -726,8 +728,6 @@ bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData) {
             askingCharacter()->playReaction(SPEECH_JOINED_GUILD);
             return true;
         }
-    } else if (topic == DIALOGUE_PROFESSION_DETAILS) {
-        dialogue_show_profession_details = ~dialogue_show_profession_details;
     } else if (topic == DIALOGUE_USE_HIRED_NPC_ABILITY) {
         int hirelingId;
         for (hirelingId = 0; hirelingId < pParty->pHirelings.size(); hirelingId++)
@@ -763,7 +763,6 @@ bool selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData) {
                 // burglars have no hiring price
                 if (pParty->GetGold() < pNPCStats->pProfessions[npcData->profession].uHirePrice) {
                     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
-                    dialogue_show_profession_details = false;
                     //uDialogueType = DIALOGUE_13_hiring_related;
                     if (pParty->hasActiveCharacter())
                         pParty->activeCharacter().playReaction(SPEECH_NOT_ENOUGH_GOLD);

@@ -130,7 +130,6 @@ static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId option)
     if (option == DIALOGUE_13_hiring_related) {
         if (!speakingNPC->Hired()) {
             BuildHireableNpcDialogue();
-            dialogue_show_profession_details = false;
         } else {
             for (unsigned i = 0; i < (signed int)pNPCStats->uNumNewNPCs; ++i)
                 if (pNPCStats->pNPCData[i].Hired() && speakingNPC->name == pNPCStats->pNPCData[i].name)
@@ -174,6 +173,7 @@ static void endDialogue() {
 
 DialogueScreen::DialogueScreen(DialogWindowType type) {
     setScreenType(SCREEN_NPC_DIALOGUE);
+    dialogue_show_profession_details = false;
 
     setColumn(&_column);
     _column.showTablet()->addChild(&_conversation);
