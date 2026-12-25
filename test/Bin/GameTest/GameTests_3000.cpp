@@ -667,6 +667,7 @@ GAME_TEST(Issues, Issue3256) {
     // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
     auto screenTape = tapes.screen();
     auto mapTape = tapes.map();
+    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
     game.startNewGame();
     game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
     test.startTaping();
@@ -674,8 +675,9 @@ GAME_TEST(Issues, Issue3256) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_N);
     game.pressAndReleaseKey(PlatformKey::KEY_Y);
-    game.tick();
+    game.tick(5); // The No closes the question, and the party should stay in the dungeon.
 
     EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
+    EXPECT_EQ(loadingTape, tape(false));
 }
