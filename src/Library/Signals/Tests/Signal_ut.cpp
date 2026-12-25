@@ -5,10 +5,10 @@
 
 #include "Library/Signals/Signal.h"
 
-class SignalTestEmitter : public SignalEndpoint {
+class SignalTestEmitter {
  public:
-    [[nodiscard]] SignalView<int> valueChanged() {
-        return _valueChanged.view();
+    [[nodiscard]] SignalView<int> &valueChanged() {
+        return _valueChanged;
     }
 
     void setValue(int value) {
@@ -59,7 +59,7 @@ UNIT_TEST(Signal, ReceiverDestroyed) {
 }
 
 UNIT_TEST(Signal, EmitterDestroyed) {
-    // A receiver should outlive the emitters connected to it, and the connections should end with the emitter.
+    // A receiver should survive the emitter it's connected to, and forget the connection.
     SignalEndpoint receiver;
     int calls = 0;
     {
@@ -92,6 +92,15 @@ UNIT_TEST(Signal, SlotDestroysEmitter) {
     emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(2); });
     emitter->setValue(0);
     EXPECT_EQ(calls, std::vector<int>({1}));
+}
+
+UNIT_TEST(Signal, EmitResult) {
+    // An emission should tell its caller whether the signal still exists.
+    auto signal = std::make_unique<Signal<>>();
+    SignalEndpoint receiver;
+    EXPECT_TRUE(signal->emit());
+    signal->connect(&receiver, [&] { signal.reset(); });
+    EXPECT_FALSE(signal->emit());
 }
 
 UNIT_TEST(Signal, SlotConnects) {
@@ -172,4 +181,45 @@ UNIT_TEST(Signal, Disconnect) {
     emitter.setValue(5);
     EXPECT_EQ(receiver.calls, std::vector<int>({4, 4}));
     EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
+}
+
+UNIT_TEST(Signal, SlotOwnsReceiver) {
+    // A slot should be able to own another receiver of the signal, which goes away with it.
+    for (bool ownerFirst : {false, true}) {
+        SignalTestEmitter emitter;
+        SignalTestReceiver other;
+        auto owner = std::make_unique<SignalEndpoint>();
+        auto owned = std::make_shared<SignalEndpoint>();
+        int calls = 0;
+        if (ownerFirst)
+            emitter.valueChanged().connect(owner.get(), [owned] {});
+        emitter.valueChanged().connect(owned.get(), [&] { calls++; });
+        if (!ownerFirst)
+            emitter.valueChanged().connect(owner.get(), [owned] {});
+        emitter.valueChanged().connect(&other, &SignalTestReceiver::add);
+        owned.reset();
+        emitter.setValue(4);
+        owner.reset();
+        emitter.setValue(5);
+        EXPECT_EQ(calls, 1);
+        EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
+    }
+}
+
+UNIT_TEST(Signal, SlotOwnsEmitter) {
+    // A slot should be able to own the emitter, which goes away with the connection, also in the middle of an emission.
+    for (bool duringEmission : {false, true}) {
+        auto signal = std::make_shared<Signal<>>();
+        std::weak_ptr<Signal<>> weakSignal = signal;
+        Signal<> *emitter = signal.get();
+        auto receiver = std::make_unique<SignalEndpoint>();
+        signal->connect(receiver.get(), [signal, &receiver, duringEmission] {
+            if (duringEmission)
+                receiver.reset();
+        });
+        signal.reset();
+        EXPECT_EQ(emitter->emit(), !duringEmission);
+        receiver.reset();
+        EXPECT_TRUE(weakSignal.expired());
+    }
 }
