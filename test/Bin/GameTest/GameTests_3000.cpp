@@ -715,7 +715,8 @@ GAME_TEST(Issues, Issue3276) {
 // 3300
 
 GAME_TEST(Issues, Issue3324) {
-    // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them.
+    // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
+    // keys should do nothing there.
     auto screenTape = tapes.screen();
     auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
     game.startNewGame();
