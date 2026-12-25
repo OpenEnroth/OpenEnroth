@@ -67,6 +67,5 @@ extern std::shared_ptr<GraphicsImage> ui_character_inventory_background_strip;
 extern std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
 
 extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
-extern std::shared_ptr<GraphicsImage> paperdoll_dbods[5]; // Bodies by character index, in a wetsuit when one is worn.
 
 extern HitMap<int> equipmentHitMap;
