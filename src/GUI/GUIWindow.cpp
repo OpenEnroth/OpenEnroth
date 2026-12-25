@@ -968,7 +968,8 @@ void WindowManager::DeleteAllVisibleWindows() {
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
-    for (GUIWindow *window : std::list(lWindowList)) // Deleting a window takes it off the list.
+    // A button that was clicked right before a load can still have a window that draws it as pressed.
+    for (GUIWindow *window : std::list(lWindowList)) // A copy, because deleting a window takes it off the list.
         if (window->pressedButton())
             delete window;
 

@@ -145,7 +145,7 @@ void Menu::EventLoop() {
                     continue;
                 }
                 doSavegame(menu->selectedSlot().fileName, menu->selectedSlot().header.name);
-                engine->_messageQueue->clear(); // Save and Return each post this message.
+                engine->_messageQueue->clear(); // What's left was meant for the save menu, which is closed now.
                 continue;
             }
             case UIMSG_Game_OpenSaveGameDialog: {
@@ -329,7 +329,7 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_Escape:
-                engine->_messageQueue->clear(); // Save, Load and Cancel act when they are drawn as pressed, so their message can be behind the Escape.
+                engine->_messageQueue->clear(); // What's left was meant for the screen that this Escape closes.
                 confirmationState = CONFIRM_NONE;
 
                 if (current_screen_type == SCREEN_MENU) {

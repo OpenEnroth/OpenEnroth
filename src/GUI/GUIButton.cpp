@@ -78,7 +78,8 @@ GUIButton *pBtnCancel;
 GUIButton *pBtnLoadSlot;
 
 void GUIButton::Release() {
-    for (GUIWindow *window : std::list(lWindowList)) // Deleting a window takes it off the list.
+    // The windows that draw this button as pressed keep a pointer to it, so they have to go first.
+    for (GUIWindow *window : std::list(lWindowList)) // A copy, because deleting a window takes it off the list.
         if (window->pressedButton() == this)
             delete window;
 

@@ -693,7 +693,7 @@ GAME_TEST(Issues, Issue3255b) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_I);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Lands on the frame that opens the character screen.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // The character screen opens and closes in the same frame.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME));
@@ -716,7 +716,7 @@ GAME_TEST(Issues, Issue3255c) {
         test.startTaping();
         game.pressAndReleaseKey(key);
         game.tick();
-        auto soundsTape = tapes.sounds(); // Opening the rest screen plays the click sound too.
+        auto soundsTape = tapes.sounds(); // Starts late, because opening the rest screen plays the click sound too.
         game.pressGuiButton(button);
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick(2); // The game menu used to open on the second frame.
@@ -775,7 +775,7 @@ GAME_TEST(Issues, Issue3255e) {
         game.tick(3); // Save used to crash the game here, and Cancel used to close the game menu too.
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_MENU));
-        EXPECT_EQ(savesTape, tape(1)); // The autosave.
+        EXPECT_EQ(savesTape, tape(1)); // Only the autosave, no new save.
     }
 }
 
