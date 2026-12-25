@@ -1779,8 +1779,8 @@ void DrawCards() {
 }
 
 /**
- * @return                              Index of the table slot for the next card. Once the table is full, that's the last
- *                                      slot, and the new card covers the one that's there.
+ * @return                              Index of the table slot for the next card. Once the cards of this turn fill the
+ *                                      table, that's the last slot, and the new card covers the one that's there.
  */
 static int nextTableSlot() {
     if (hide_card_anim_start)
