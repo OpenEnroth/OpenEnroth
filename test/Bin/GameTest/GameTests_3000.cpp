@@ -1450,6 +1450,7 @@ GAME_TEST(Issues, Issue3318) {
             test.prepareForNextTest();
             auto mapTape = tapes.map();
             auto houseTape = tapes.house();
+            auto dialogueTape = tapes.dialogueType();
             auto textsTape = tapes.allGUIWindowsText();
             auto goldTape = tapes.gold();
             engine->config->debug.NoActors.setValue(true);
@@ -1472,8 +1473,10 @@ GAME_TEST(Issues, Issue3318) {
             if (isKeyboard) {
                 game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first trip to the last one, Evenmorn Island.
                 game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-            } else {
+            } else if (hasMap) {
                 game.pressGuiButton("HouseDialogue_Option3"); // Evenmorn Island.
+            } else {
+                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Where the trip would be.
             }
             game.tick(60); // The captain has his say, and the ship leaves.
 
@@ -1484,6 +1487,8 @@ GAME_TEST(Issues, Issue3318) {
                 EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT));
                 EXPECT_EQ(goldTape, tape(1000));
                 EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
+                if (!isKeyboard)
+                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
             }
         }
     }
