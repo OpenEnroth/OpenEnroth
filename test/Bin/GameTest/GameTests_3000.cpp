@@ -83,14 +83,18 @@ static void startArcomage(EngineController &game) {
     game.tick(10); // The last one flies to the hand.
 }
 
-static void finishArcomage(EngineController &game, std::string_view cardName) {
-    // Plays a card that ends the game, then returns to the tavern.
+static void playArcomageCard(EngineController &game, std::string_view cardName) {
     am_Players[0].cards_at_hand[0] = arcomageCardId(cardName);
     game.moveMouse(57, 391); // The leftmost of six cards.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
-    while (!pArcomageGame->_gameOver)
-        game.tick(); // The card flies to the table.
+    game.tick(21); // The card flies to the middle of the table, takes effect and flies to its place.
+}
+
+static void finishArcomage(EngineController &game, std::string_view cardName) {
+    // Plays a card that ends the game, then returns to the tavern.
+    playArcomageCard(game, cardName);
+    game.tick(); // The game is over.
     game.pressAndReleaseButton(BUTTON_LEFT); // Closes the game.
     while (pArcomageGame->_gameInProgress)
         game.tick();
@@ -780,6 +784,54 @@ GAME_TEST(Issues, Issue3261c) {
         EXPECT_CONTAINS(textTape.flatten(), win ? "You won!" : "You lost!");
         EXPECT_EQ(recordTape, tape(std::pair(0, 0), win ? std::pair(1, 0) : std::pair(0, 1)));
     }
+}
+
+GAME_TEST(Prs, Pr3259a) {
+    // Discord did 7 damage to each player's wall first. It should damage the towers directly.
+    auto towersTape = tapes.custom([] { return std::pair(am_Players[0].tower_height, am_Players[1].tower_height); });
+    auto wallsTape = tapes.custom([] { return std::pair(am_Players[0].wall_height, am_Players[1].wall_height); });
+    auto magicTape = tapes.custom([] { return std::pair(am_Players[0].magic_level, am_Players[1].magic_level); });
+    game.startNewGame();
+    startArcomage(game);
+    test.startTaping();
+    playArcomageCard(game, "Discord");
+
+    EXPECT_EQ(towersTape, tape(std::pair(15, 15), std::pair(8, 8)));
+    EXPECT_EQ(wallsTape, tape(std::pair(5, 5)));
+    EXPECT_EQ(magicTape, tape(std::pair(1, 1), std::pair(0, 0)));
+}
+
+GAME_TEST(Prs, Pr3259b) {
+    // Parity evened out the magic levels without a sound.
+    for (int magicLevel : {0, 4}) {
+        SCOPED_TRACE(fmt::format("magicLevel={}", magicLevel));
+        test.prepareForNextTest();
+        auto magicTape = tapes.custom([] { return std::pair(am_Players[0].magic_level, am_Players[1].magic_level); });
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        startArcomage(game);
+        test.startTaping();
+        am_Players[0].magic_level = 2;
+        am_Players[1].magic_level = magicLevel;
+        playArcomageCard(game, "Parity"); // Raises the lower magic level to the higher one.
+
+        EXPECT_EQ(magicTape, tape(std::pair(2, magicLevel), std::pair(std::max(2, magicLevel), std::max(2, magicLevel))));
+        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // The card is played, then a level goes up.
+    }
+}
+
+GAME_TEST(Prs, Pr3259c) {
+    // Copping the Tech raised the player's quarry to the enemy's level without a sound.
+    auto quarryTape = tapes.custom([] { return std::pair(am_Players[0].quarry_level, am_Players[1].quarry_level); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    startArcomage(game);
+    test.startTaping();
+    am_Players[1].quarry_level = 4;
+    playArcomageCard(game, "Copping the Tech");
+
+    EXPECT_EQ(quarryTape, tape(std::pair(1, 4), std::pair(4, 4)));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // The card is played, then a level goes up.
 }
 
 GAME_TEST(Issues, Issue3276) {
