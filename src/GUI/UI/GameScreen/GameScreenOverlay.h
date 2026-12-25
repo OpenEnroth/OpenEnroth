@@ -41,7 +41,7 @@ class GameScreenOverlay : public Screen {
     /**
      * @return                          Panel that fills the 3D view under `view()`, see `ViewPanel::around()`.
      */
-    [[nodiscard]] GridPanel *world() {
+    [[nodiscard]] GridPanel *aroundView() {
         return _viewPanel.around();
     }
 

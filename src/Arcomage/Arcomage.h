@@ -218,7 +218,7 @@ struct ArcomageGame {
     static void drawBoard(const ArtScale &art);
 
     [[nodiscard]] bool isInProgress() const {
-        return _window != nullptr;
+        return _screen != nullptr;
     }
 
     ArcomagePhase _phase = ARCOMAGE_FINISHED;
@@ -231,7 +231,7 @@ struct ArcomageGame {
     std::shared_ptr<GraphicsImage> pGameBackground;
     std::shared_ptr<GraphicsImage> pSprites;
 
-    ScreenPtr<ArcomageScreen> _window; // While a game is in progress.
+    ScreenPtr<ArcomageScreen> _screen; // While a game is in progress.
 
     int _gameWinner = 0; // 0 = none, 1 = player, 2 = enemy
     int _victoryType = 0;

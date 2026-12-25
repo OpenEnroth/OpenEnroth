@@ -570,7 +570,7 @@ void HouseScreen::pickSpeaker(int speaker) {
     openPage(isTransitionPicked() ? DIALOGUE_NULL : DIALOGUE_MAIN);
 }
 
-HousePage *HouseScreen::openPage(DialogueId dialogue) {
+void HouseScreen::openPage(DialogueId dialogue, const std::vector<DialogueId> &npcTopics) {
     HousePage *page = _pages.emplace_back(std::make_unique<HousePage>(dialogue)).get();
     _pageStack->addChild(page);
     _pageStack->setModal(page, true);
@@ -581,7 +581,7 @@ HousePage *HouseScreen::openPage(DialogueId dialogue) {
     if (currentHouseNpc == -1) {
         buildPage(page);
         pageChanged();
-        return page;
+        return;
     }
 
     const HouseNpcDesc &speaker = houseNpcs[currentHouseNpc];
@@ -593,7 +593,7 @@ HousePage *HouseScreen::openPage(DialogueId dialogue) {
         break;
       case HOUSE_NPC:
         page->name()->setText(NameAndTitle(speaker.npc));
-        addTopics(page, dialogue == DIALOGUE_MAIN ? prepareScriptedNPCDialogueTopics(speaker.npc) : std::vector<DialogueId>(), colorTable.Sunflower);
+        addTopics(page, dialogue == DIALOGUE_MAIN ? prepareScriptedNPCDialogueTopics(speaker.npc) : npcTopics, colorTable.Sunflower);
         break;
       case HOUSE_TRANSITION:
         page->title()->setText(speaker.name);
@@ -606,7 +606,6 @@ HousePage *HouseScreen::openPage(DialogueId dialogue) {
         break;
     }
     pageChanged();
-    return page;
 }
 
 void HouseScreen::closePage() {
@@ -630,8 +629,7 @@ void HouseScreen::pageChanged() {
 void HouseScreen::openNpcTopics(const std::vector<DialogueId> &topics) {
     if (currentDialogue() == DIALOGUE_OTHER)
         closePage();
-    openPage(DIALOGUE_OTHER)->topics()->setOptions(NPC_TOPIC_ID_PREFIX, topics);
-    updateWidgets();
+    openPage(DIALOGUE_OTHER, topics);
 }
 
 void HouseScreen::openHiringTopics() {
@@ -951,7 +949,7 @@ void HouseScreen::updateWidgets() {
             topics->setTexts(texts);
         }
     }
-    _panel.setText(spokenText());
+    _panel.setText(spokenText(), VIEW_OPENING_SIZE);
 }
 
 void HouseScreen::escape() {

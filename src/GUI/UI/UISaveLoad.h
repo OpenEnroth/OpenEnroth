@@ -169,7 +169,7 @@ class LoadGameScreen : public SaveLoadScreen {
     }
 
     /**
-     * Emits `loadChosen()` with the current quick save, or plays the error sound when it isn't in the list.
+     * Emits `loadChosen()` with the current quick save, or plays the error sound when there's none that can be read.
      */
     void quickLoad();
 
@@ -184,6 +184,6 @@ class LoadGameScreen : public SaveLoadScreen {
 };
 
 /**
- * @return                      Currently open save/load menu. Should only be called when one is open.
+ * @return                              Currently open save/load menu. Should only be called when one is open.
  */
 SaveLoadScreen *saveLoadMenu();

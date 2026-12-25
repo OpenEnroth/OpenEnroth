@@ -18,9 +18,6 @@ class QuickReferenceScreen : public GameScreenOverlay {
 
     virtual void updateWidgets() override;
 
-    /**
-     * Closes the quick reference.
-     */
     virtual void escape() override;
 
  private:

@@ -53,9 +53,6 @@ class BookScreen : public GameScreenOverlay {
 
     virtual void close() override;
 
-    /**
-     * Closes the book.
-     */
     virtual void escape() override;
 
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;

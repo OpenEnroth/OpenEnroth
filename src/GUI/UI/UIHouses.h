@@ -106,9 +106,6 @@ class HouseScreen : public GameScreenOverlay {
 
     virtual void updateWidgets() override;
 
-    /**
-     * Goes back, see `goBack()`.
-     */
     virtual void escape() override;
 
     /**
@@ -213,9 +210,9 @@ class HouseScreen : public GameScreenOverlay {
      * Opens a page over the others.
      *
      * @param dialogue                  Topic of the page.
-     * @return                          The page.
+     * @param npcTopics                 Topics of an NPC's page that isn't their main one.
      */
-    HousePage *openPage(DialogueId dialogue);
+    void openPage(DialogueId dialogue, const std::vector<DialogueId> &npcTopics = {});
 
     /**
      * @param page                      Page to add topics to.

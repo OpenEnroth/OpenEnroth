@@ -38,9 +38,9 @@ static RgbaImage composeFrame(Sizei size, bool tablet) {
 }
 
 ScreenColumn::ScreenColumn() {
-    for (Panel *panel : std::initializer_list<Panel *>{&_window, &_top, &_pages, &_bottom})
+    for (Panel *panel : std::initializer_list<Panel *>{&_opening, &_top, &_pages, &_bottom})
         panel->setBackgroundTransparentForMouseEvents(true);
-    for (CanvasPanel *panel : {&_window, &_top}) {
+    for (CanvasPanel *panel : {&_opening, &_top}) {
         panel->setMinSize({172, 352});
         panel->setMaxSize({172, MAX_LAYOUT_SIZE});
     }
@@ -63,7 +63,7 @@ ScreenColumn::ScreenColumn() {
     _bottom.addChild(&_counters, {0, 29});
 
     addChild(&_tablet, 0, 0);
-    addChild(&_window, 0, 0);
+    addChild(&_opening, 0, 0);
     addChild(&_frame, 0, 0);
     addChild(&_bottomFrame, 1, 0);
     addChild(&_minimapIcons, 0, 0);

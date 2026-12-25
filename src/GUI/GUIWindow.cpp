@@ -1,4 +1,3 @@
-
 #include <algorithm>
 #include <cassert>
 #include <cstdlib>
@@ -623,7 +622,7 @@ void closeAllScreens() {
     pGUIWindow_CastTargetedSpell = nullptr;
     pGameOverWindow = nullptr;
     pGUIWindow_BranchlessDialogue = nullptr;
-    pArcomageGame->_window = nullptr;
+    pArcomageGame->_screen = nullptr;
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;

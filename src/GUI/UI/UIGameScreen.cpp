@@ -485,7 +485,7 @@ void GameScreen::updateOverlays() {
 void GameScreen::escape() {
     _gameSettings.showPressed();
     gameTimer->setPaused(true);
-    animTimer->setPaused(true); // Drawing the world adds no particles then.
+    animTimer->setPaused(true); // Or drawing the world behind the menu would add particles.
     pParty->resetCharacterEmotions();
     showGameMenu();
 }
@@ -572,7 +572,7 @@ void GameScreen::toggleSpellbook() {
     }
     if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery || !makeWayForScreen(currentScreenType() == SCREEN_SPELL_BOOK))
         return;
-    if (!pParty->hasActiveCharacter()) // The one who was active can't act anymore.
+    if (!pParty->hasActiveCharacter()) // The turn can pass on when a screen closes, and nobody else may be ready.
         return;
     _castSpell.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);

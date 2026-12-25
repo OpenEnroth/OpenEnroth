@@ -42,7 +42,8 @@ class DialogueScreen : public GameScreenOverlay {
     virtual void close() override;
 
     /**
-     * Ends the conversation, and dismisses the hireling it was dismissing.
+     * Ends the conversation. Somebody who was told to leave the party in it leaves now, see
+     * `npcIdToDismissAfterDialogue`.
      */
     virtual void escape() override;
 

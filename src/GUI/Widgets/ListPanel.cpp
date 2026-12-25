@@ -5,7 +5,7 @@
 #include <optional>
 
 #include "Gui.h"
-#include "ListItemButton.h"
+#include "ListEntryButton.h"
 
 ListPanel::ListPanel() {
     setBackgroundTransparentForMouseEvents(true);
@@ -22,7 +22,7 @@ void ListPanel::setCount(int count) {
         _currentIndexChanged.emit();
 }
 
-void ListPanel::setItemEnabled(int index, bool enabled) {
+void ListPanel::setEntryEnabled(int index, bool enabled) {
     int oldIndex = currentIndex();
     _enabled[index] = enabled;
     if (currentIndex() != oldIndex)
@@ -37,7 +37,7 @@ void ListPanel::setCurrentIndex(int index) {
         _currentIndexChanged.emit();
 }
 
-void ListPanel::setItemButton(int index, ListItemButton *button) {
+void ListPanel::setEntryButton(int index, ListEntryButton *button) {
     assert(index >= 0 && index < count() && button->isInside(this));
     _buttons[index] = button;
 }
@@ -76,7 +76,7 @@ bool ListPanel::keyPressEvent(const PlatformKeyEvent *event) {
     return true;
 }
 
-void ListPanel::itemPressed(const ListItemButton *button) {
+void ListPanel::entryPressed(const ListEntryButton *button) {
     if (int index = indexOf(button); index >= 0 && _enabled[index] && _followMode == LIST_FOLLOWS_PRESS)
         setCurrentIndex(index);
 }
@@ -121,8 +121,8 @@ int ListPanel::nextIndex(NavigationAction arrow) const {
                 return index;
     } else if (isVertical) {
         int step = arrow == NAVIGATION_DOWN ? 1 : -1;
-        int itemsToEnd = arrow == NAVIGATION_DOWN ? count() - 1 - _current : _current;
-        for (int i = 1; i <= (_wrapAround ? count() - 1 : itemsToEnd); i++)
+        int entriesToEnd = arrow == NAVIGATION_DOWN ? count() - 1 - _current : _current;
+        for (int i = 1; i <= (_wrapAround ? count() - 1 : entriesToEnd); i++)
             if (int next = (_current + i * step + count()) % count(); _enabled[next])
                 return next;
     } else if (_columnRows > 0) {

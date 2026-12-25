@@ -45,17 +45,13 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         if (entry.type != FILE_REGULAR || !entry.name.ends_with(".mm7"))
             continue;
 
+        std::optional<SaveGameLite> save = readSaveGameLite(entry.name);
+        if (!save)
+            continue;
+
         SavegameSlot slot;
         slot.fileName = entry.name;
-
-        SaveGameLite save;
-        try {
-            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
-        } catch (const std::exception &e) {
-            MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
-            continue;
-        }
-        slot.header = save.header;
+        slot.header = save->header;
 
         // Show autosave & quicksave titles in the current language - the stored titles are in whatever language
         // was active when the save was made.
@@ -69,7 +65,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
             slot.header.name = slot.fileName.substr(0, slot.fileName.size() - 4);
 
         try {
-            slot.thumbnail = GraphicsImage::Create(pcx::decode(save.thumbnail)); // TODO(captainurist): lazy-load.
+            slot.thumbnail = GraphicsImage::Create(pcx::decode(save->thumbnail)); // TODO(captainurist): lazy-load.
 
             if (slot.thumbnail->width() == 0)
                 slot.thumbnail = nullptr;
@@ -306,14 +302,12 @@ void LoadGameScreen::escape() {
 }
 
 void LoadGameScreen::quickLoad() {
-    if (_readTimer.isActive())
-        readSlots();
-    std::string fileName = getCurrentQuickSave();
-    if (!std::ranges::contains(slots(), fileName, &SavegameSlot::fileName)) { // A save that can't be read isn't listed either.
+    std::optional<std::string> fileName = findQuickSave();
+    if (!fileName) {
         MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    _loadChosen.emit(fileName);
+    _loadChosen.emit(*fileName);
 }

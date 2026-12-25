@@ -63,7 +63,7 @@ class RestScreen : public GameScreenOverlay {
     void showSky();
 
  private:
-    Duration _openTime; // Of `animTimer`.
+    Duration _openTime; // When the screen opened, in `animTimer`'s time.
     GuiTimer _frameTimer{page()};
     Picture _sky;
     Picture _hourglass;

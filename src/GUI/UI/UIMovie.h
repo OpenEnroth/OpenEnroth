@@ -28,10 +28,6 @@ class MovieScreen : public Screen {
 
     virtual void paint(Renderer *renderer) override;
 
-    [[nodiscard]] virtual bool showsCursor() const override {
-        return false;
-    }
-
     /**
      * @return                          Signal emitted once, when the movie is over or skipped. The screen doesn't close
      *                                  itself.

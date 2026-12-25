@@ -3093,7 +3093,7 @@ void pushSpellOrRangedAttack(SpellId spell,
     //       Need assert?
     if (result != -1 && pGUIWindow_CastTargetedSpell == nullptr && (flags & ON_CAST_CastingInProgress)) {
         if (flags & ON_CAST_TargetedEnchantment) {
-            pGUIWindow_CastTargetedSpell = pCastSpellInfo[result].GetCastSpellInInventoryWindow();
+            pGUIWindow_CastTargetedSpell = pCastSpellInfo[result].makeTargetScreen();
             IsEnchantingInProgress = true;
             enchantingActiveCharacter = pParty->activeCharacterIndex();
         } else {

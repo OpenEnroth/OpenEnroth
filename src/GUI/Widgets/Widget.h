@@ -166,9 +166,8 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] Sizei artSize() const;
 
     /**
-     * @return                          Whether the widget is where the player sees it: it's shown, and the last layout
-     *                                  placed it. That one places what is drawn after it, so not a widget that was
-     *                                  added or shown since, or that was under an opaque page.
+     * @return                          Whether the widget is shown and the last layout gave it a place. False for a
+     *                                  widget added or shown after that layout, and for one under an opaque page.
      */
     [[nodiscard]] bool isPlaced() const;
 
@@ -177,9 +176,6 @@ class Widget : public SignalEndpoint {
      */
     [[nodiscard]] bool isVisible() const;
 
-    /**
-     * @param visible                   Whether the widget is shown.
-     */
     void setVisible(bool visible);
 
     /**
@@ -256,8 +252,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * Called after every layout if the widget is shown, for a widget that keeps something outside the layout in step
-     * with its rectangle, or whose children look different in another size. When it changes the layout, another one
-     * follows.
+     * with its rectangle. When it changes the layout, another one follows.
      */
     virtual void placed() {}
 

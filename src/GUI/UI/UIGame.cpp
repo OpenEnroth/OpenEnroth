@@ -267,7 +267,7 @@ GameMenuScreen::GameMenuScreen() {
     view()->addChild(&_buttons, {11, 147}); // On the menu's six stone tiles.
 
     struct Spec {
-        ListItemButton *button;
+        ListEntryButton *button;
         std::string_view id;
         InputAction action;
         LstrId hint;
@@ -290,7 +290,7 @@ GameMenuScreen::GameMenuScreen() {
         spec.button->setHint(std::string(localization->str(spec.hint)));
         spec.button->setFixedSize({214, 40});
         _buttons.addChild(spec.button, i % 3, i / 3);
-        _buttons.setItemButton(i, spec.button);
+        _buttons.setEntryButton(i, spec.button);
     }
     _newGame.clicked().connect(this, [this] { confirm(CONFIRM_NEW_GAME, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW, &_newGameRequested); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
@@ -770,7 +770,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
     if (currentScreenType() == SCREEN_CHEST) {
         if (isActive) {
-            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
+            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY);
             pGUIWindow_CurrentChest->showInventory();
             return;
         }

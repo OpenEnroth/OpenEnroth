@@ -320,12 +320,12 @@ static Pointi arcomageBoardPoint(Pointi point) {
     return ArtScale{{320, 60}, 2.0f}.point(point);
 }
 
-static std::string currentItemId() {
-    // Id of the button of the current item in the list that has the focus, like the highlighted topic of a
+static std::string currentEntryId() {
+    // Id of the button of the current entry in the list that has the focus, like the highlighted topic of a
     // conversation. Empty when no list has the focus, and for the list of saves, whose rows show different saves as it
     // scrolls.
     auto *list = dynamic_cast<ListPanel *>(gui()->focusWidget());
-    const Button *button = list && list->currentIndex() >= 0 ? list->itemButton(list->currentIndex()) : nullptr;
+    const Button *button = list && list->currentIndex() >= 0 ? list->entryButton(list->currentIndex()) : nullptr;
     return button ? button->id() : std::string();
 }
 
@@ -1220,7 +1220,7 @@ GAME_TEST(Prs, Pr3087z) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // The active character's inventory.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, exit);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(screenTape, tape(SCREEN_SHOP_INVENTORY));
 }
@@ -1515,7 +1515,7 @@ GAME_TEST(Prs, Pr3087an) {
 }
 
 GAME_TEST(Prs, Pr3087ao) {
-    // A click on the lowest rows of a skill's text in party creation took off the skill under it.
+    // A click on the lowest rows of a chosen skill in party creation removed the next skill down instead.
     auto skillsTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].GetSkillIdxByOrder(2), pParty->pCharacters[0].GetSkillIdxByOrder(3)); });
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
@@ -1659,8 +1659,7 @@ GAME_TEST(Prs, Pr3087au) {
 }
 
 GAME_TEST(Prs, Pr3087av) {
-    // Of a click on Load and an Esc in the same frame of the main menu's Load screen, the click should be taken and
-    // the save loaded.
+    // Escape in the same frame after a click on Load in the main menu's load screen shouldn't cancel the load.
     auto screenTape = tapes.screen();
     auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
     game.startNewGame(); // Its autosave gives the Load screen a save to load.
@@ -1981,7 +1980,7 @@ GAME_TEST(Prs, Pr3087bk) {
     game.tick();
     for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z, PlatformKey::KEY_C, PlatformKey::KEY_DIGIT_2}) { // Map, quick reference, spellbook, second character.
         game.pressAndReleaseKey(key);
-        game.tick();
+        game.tick(5);
     }
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU));
@@ -1997,7 +1996,7 @@ GAME_TEST(Prs, Pr3087bl) {
     game.goToMainMenu();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU));
     EXPECT_EQ(bookTape, tape(BOOK_NONE));
@@ -2093,7 +2092,7 @@ GAME_TEST(Prs, Pr3087bq) {
     game.tick();
     pParty->setHoldingItem(Item(ITEM_BROADSWORD));
     game.pressAndReleaseButton(BUTTON_LEFT, grid.x - 5, grid.center().y); // On the frame's strip left of the page.
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
@@ -2116,9 +2115,9 @@ GAME_TEST(Prs, Pr3087br) {
     game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
-    game.pressGuiButton("PartyCreation_FaceRight_1");
+    game.pressGuiButton("PartyCreation_FaceRight1");
     game.tick();
-    game.pressGuiButton("PartyCreation_FaceLeft_1");
+    game.pressGuiButton("PartyCreation_FaceLeft1");
     game.tick();
 
     EXPECT_EQ(faceTape, tape(3, 4, 3));
@@ -2145,9 +2144,9 @@ GAME_TEST(Prs, Pr3087bs) {
     game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
-    game.pressGuiButton("PartyCreation_VoiceRight_1");
+    game.pressGuiButton("PartyCreation_VoiceRight1");
     game.tick();
-    game.pressGuiButton("PartyCreation_VoiceLeft_1");
+    game.pressGuiButton("PartyCreation_VoiceLeft1");
     game.tick();
 
     EXPECT_EQ(faceTape, tape(3));
@@ -2172,7 +2171,7 @@ GAME_TEST(Prs, Pr3087bt) {
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick(2); // A frame without a click in between, since the tape merges equal frames.
-    game.pressGuiButton(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER)));
+    game.pressGuiButton("PartyCreation_Class5"); // Sorcerer.
     game.tick();
 
     EXPECT_EQ(selectedTape, tape(0, 1));
@@ -2237,7 +2236,7 @@ GAME_TEST(Prs, Pr3087bw) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick();
     test.startTaping();
-    game.pressGuiButton("PartyCreation_Name_1");
+    game.pressGuiButton("PartyCreation_NameButton1");
     game.tick();
     for (PlatformKey key : {PlatformKey::KEY_B, PlatformKey::KEY_O, PlatformKey::KEY_B}) {
         game.pressAndReleaseKey(key);
@@ -2259,11 +2258,11 @@ GAME_TEST(Prs, Pr3087bx) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick();
     test.startTaping();
-    Pointi column = findGuiWidget<Button>("PartyCreation_Character_0")->rect().topLeft(); // The column's button is under the stats.
+    Pointi column = findGuiWidget<Button>("PartyCreation_Character0")->rect().topLeft(); // The column's button is under the stats.
     for (auto [point, title, text] : {
              std::tuple(column + Pointi(78, 158), localization->attributeName(ATTRIBUTE_MIGHT), localization->attributeDescription(ATTRIBUTE_MIGHT)), // On Might.
              std::tuple(column + Pointi(35, 39), localization->str(LSTR_NAME_ZOLTAN), localization->classDescription(CLASS_KNIGHT)), // On Zoltan's portrait.
-             std::tuple(game.guiWidgetRect(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER))).center(),
+             std::tuple(game.guiWidgetRect("PartyCreation_Class5").center(), // Sorcerer.
                         localization->className(CLASS_SORCERER), localization->classDescription(CLASS_SORCERER)),
              std::tuple(game.guiWidgetRect("PartyCreation_AvailableSkill0").center(), localization->skillName(SKILL_AXE), localization->skillDescription(SKILL_AXE)),
              std::tuple(game.guiWidgetRect("PartyCreation_OK").center(), localization->str(LSTR_OK_BUTTON), localization->str(LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND)),
@@ -2318,7 +2317,7 @@ GAME_TEST(Prs, Pr3087by) {
     game.pressGuiButton("NpcDialogue_Option0"); // Hand over the tapestry, and his script takes his topics away.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, topic); // Where the topic was.
-    game.tick();
+    game.tick(5);
 
     auto greetingTape = textTape.map([](const auto &frame) {
         return frame.contains([](const std::string &text) { return text.starts_with("Greetings, my friends."); });
@@ -2342,7 +2341,7 @@ GAME_TEST(Prs, Pr3087bz) {
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressAndReleaseKey(PlatformKey::KEY_RIGHT);
-    game.pressGuiButton(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER)));
+    game.pressGuiButton("PartyCreation_Class5"); // Sorcerer.
     game.tick();
 
     EXPECT_EQ(selectedTape, tape(0, 1));
@@ -2393,8 +2392,8 @@ GAME_TEST(Prs, Pr3087cb) {
 }
 
 GAME_TEST(Prs, Pr3087cc) {
-    // Quick load pressed in the frame that Escape leaves the credits or the main menu's load screen in should load
-    // nothing, as the key goes to the screen that the Escape closes.
+    // Quick load right after Escape, in the same frame, should load nothing in the credits and in the main menu's load
+    // screen.
     for (auto [button, frames] : {std::pair("MainMenu_Credits", 1), std::pair("MainMenu_LoadGame", 2)}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
@@ -2409,7 +2408,7 @@ GAME_TEST(Prs, Pr3087cc) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick();
+        game.tick(11);
 
         EXPECT_EQ(screenTape, tape(SCREEN_MAIN_MENU));
         EXPECT_EQ(loadedTape, tape(std::string()));
@@ -2506,6 +2505,8 @@ GAME_TEST(Prs, Pr3087ch) {
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     auto goldTape = tapes.gold();
     auto levelTape = charTapes.level(0);
+    auto pointsTape = tapes.custom([] { return pParty->pCharacters[0].uSkillPoints; });
+    auto timeTape = tapes.custom([] { return pParty->GetPlayingTime(); });
     auto statusTape = tapes.statusBar();
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
@@ -2519,6 +2520,8 @@ GAME_TEST(Prs, Pr3087ch) {
 
     EXPECT_EQ(goldTape, tape(200, 190));
     EXPECT_EQ(levelTape, tape(1, 2));
+    EXPECT_EQ(pointsTape, tape(0, 5));
+    EXPECT_GE(timeTape.delta(), Duration::fromDays(7)); // Training takes a week.
     EXPECT_CONTAINS(statusTape, "Zoltan is now Level 2 and has earned 5 Skill Points!");
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
 }
@@ -2549,16 +2552,16 @@ GAME_TEST(Prs, Pr3087cj) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_C); // Credits.
     game.pressAndReleaseKey(PlatformKey::KEY_L); // Load Game.
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(screenTape, tape(SCREEN_CREATORS));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02));
 }
 
 GAME_TEST(Prs, Pr3087ck) {
-    // Enter in a temple should donate for a character the temple can't heal, right after the party enters. Heal, the
-    // topic before Donate, isn't shown for such a character.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    // Enter right after entering a temple should donate when the active character is healthy, as there's no Heal topic
+    // then.
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto hpsTape = charTapes.hps();
@@ -3113,7 +3116,7 @@ GAME_TEST(Prs, Pr3087dh) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, card);
     game.pressAndReleaseButton(BUTTON_LEFT, card);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(handTape, tape({69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44})); // Friendly Terrain left the hand.
     EXPECT_EQ(bricksTape, tape(12, 11)); // It costs a brick.
@@ -3154,7 +3157,7 @@ GAME_TEST(Prs, Pr3087di) {
 
 GAME_TEST(Prs, Pr3087dj) {
     // The arrow keys should move the current topic of a conversation, around the ends, and Enter should pick it.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     test.startTaping();
@@ -3171,7 +3174,7 @@ GAME_TEST(Prs, Pr3087dj) {
 GAME_TEST(Prs, Pr3087dk) {
     // The arrow keys did nothing in a conversation while the mouse rested on a topic, which took the highlight back in
     // every frame.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     test.startTaping();
@@ -3190,7 +3193,7 @@ GAME_TEST(Prs, Pr3087dk) {
 GAME_TEST(Prs, Pr3087dl) {
     // The arrow keys should go through the Esc menu's buttons, around the ends, and Enter should click the one that
     // they came to.
-    auto itemTape = tapes.custom([] { return currentItemId(); });
+    auto entryTape = tapes.custom([] { return currentEntryId(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     game.moveMouse(240, 60); // Over the 3D view, above the menu's buttons.
@@ -3204,14 +3207,14 @@ GAME_TEST(Prs, Pr3087dl) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_Resume", "GameMenu_Quit", "GameMenu_Resume", "GameMenu_NewGame", "GameMenu_SaveGame", ""));
+    EXPECT_EQ(entryTape, tape("GameMenu_NewGame", "GameMenu_Resume", "GameMenu_Quit", "GameMenu_Resume", "GameMenu_NewGame", "GameMenu_SaveGame", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME));
 }
 
 GAME_TEST(Prs, Pr3087dm) {
     // The arrow keys did nothing in the Esc menu while the mouse rested on a button, which took the focus back in every
     // frame.
-    auto itemTape = tapes.custom([] { return currentItemId(); });
+    auto entryTape = tapes.custom([] { return currentEntryId(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     game.moveMouse(240, 60); // Over the 3D view, above the menu's buttons.
@@ -3225,7 +3228,7 @@ GAME_TEST(Prs, Pr3087dm) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_LoadGame", "GameMenu_Controls", ""));
+    EXPECT_EQ(entryTape, tape("GameMenu_NewGame", "GameMenu_LoadGame", "GameMenu_Controls", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS));
 }
 
@@ -3484,7 +3487,7 @@ GAME_TEST(Prs, Pr3087dy) {
 GAME_TEST(Prs, Pr3087dz) {
     // A shop's list of skills to learn should start on the first one shown, so that Enter learns it. The Knight's Blade
     // teaches Sword and Bow first, which aren't shown for Zoltan, a knight who has both.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto axeTape = charTapes.hasSkill(0, SKILL_AXE);
     auto goldTape = tapes.gold();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -3511,7 +3514,7 @@ GAME_TEST(Prs, Pr3087ea) {
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(pressedTape, tape(false));
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
@@ -3543,12 +3546,12 @@ GAME_TEST(Prs, Pr3087ed) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick();
     test.startTaping();
-    game.pressGuiButton("PartyCreation_Name_0");
+    game.pressGuiButton("PartyCreation_NameButton0");
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_A);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
     EXPECT_EQ(nameTape, tape("Zoltan", "a"));
@@ -3557,7 +3560,7 @@ GAME_TEST(Prs, Pr3087ed) {
 GAME_TEST(Prs, Pr3087ee) {
     // The gamepad's A in the Esc menu pressed New Game, whose key it is too, whatever button the arrows had come to. A
     // on Resume should resume the game.
-    auto itemTape = tapes.custom([] { return currentItemId(); });
+    auto entryTape = tapes.custom([] { return currentEntryId(); });
     auto screenTape = tapes.screen();
     auto statusTape = tapes.statusBar();
     game.startNewGame();
@@ -3571,7 +3574,7 @@ GAME_TEST(Prs, Pr3087ee) {
     game.pressAndReleaseGamepadKey(PlatformKey::KEY_GAMEPAD_A);
     game.tick();
 
-    EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
+    EXPECT_EQ(entryTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
     EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW));
 }
@@ -3579,7 +3582,7 @@ GAME_TEST(Prs, Pr3087ee) {
 GAME_TEST(Prs, Pr3087ef) {
     // The gamepad's arrows in the spellbook took the game screen's shortcuts, down closed the spellbook and up opened
     // the autonotes. They should go through the spells and select each one that they come to.
-    auto itemTape = tapes.custom([] { return currentItemId(); });
+    auto entryTape = tapes.custom([] { return currentEntryId(); });
     auto selectedTape = tapes.custom([] { return selectedSpell(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
@@ -3594,7 +3597,7 @@ GAME_TEST(Prs, Pr3087ef) {
         game.tick();
     }
 
-    EXPECT_EQ(itemTape, tape("", "SpellBook_Spell0", "SpellBook_Spell1", "SpellBook_Spell0"));
+    EXPECT_EQ(entryTape, tape("", "SpellBook_Spell0", "SpellBook_Spell1", "SpellBook_Spell0"));
     EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT, SPELL_FIRE_FIRE_BOLT, SPELL_FIRE_TORCH_LIGHT));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
 }
@@ -3610,7 +3613,7 @@ GAME_TEST(Prs, Pr3087eg) {
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, tome);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(bookTape, tape(BOOK_MAPS));
     EXPECT_EQ(pressedTape, tape(false));
@@ -3771,14 +3774,14 @@ GAME_TEST(Prs, Pr3087eo) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_NPC_DIALOGUE));
 }
 
 GAME_TEST(Prs, Pr3087ep) {
     // A topic that comes up under a mouse that rests should become the current one, as one the mouse comes over does.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
@@ -3799,7 +3802,7 @@ GAME_TEST(Prs, Pr3087eq) {
     // A guild's topics should follow the active character. The first character isn't a member and gets none, and the
     // arrow keys and Enter should do nothing. The fourth one has the Learning skill, so that topic should stop being
     // the current one, with Enter doing nothing, and be the current one again when the second character is back.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto activeTape = tapes.activeCharacterIndex();
     auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
@@ -3937,7 +3940,7 @@ GAME_TEST(Prs, Pr3087ew) {
     // A topic that a resize of the window brings under a mouse that rests should become the current one, as one the
     // mouse comes over does.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     game.resizeWindow(1600, 900);
@@ -4043,7 +4046,7 @@ GAME_TEST(Prs, Pr3087fa) {
 }
 
 GAME_TEST(Prs, Pr3087fc) {
-    // Tab and then Enter opened a guild's spells to a character who isn't a member, when the one before was.
+    // Tab from a guild's member to a character who isn't one, and then Enter, still opened the guild's spells.
     for (bool member : {true, false}) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
@@ -4313,8 +4316,8 @@ GAME_TEST(Prs, Pr3087fn) {
 }
 
 GAME_TEST(Prs, Pr3087fo) {
-    // The temple should go on serving a character who drinks a potion while the others can't act, though the character
-    // has to recover from it, also when a topic is clicked right after the potion.
+    // Drinking a potion takes a character time to recover from. The temple should serve them all the same, also when
+    // the others can't act and a topic is clicked right after the potion.
     auto activeTape = tapes.activeCharacterIndex();
     auto heldTape = tapes.heldItem();
     auto goldTape = tapes.gold();
@@ -4415,7 +4418,7 @@ GAME_TEST(Prs, Pr3087fr) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick();
-    game.pressGuiButton("PartyCreation_Name_0");
+    game.pressGuiButton("PartyCreation_NameButton0");
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
     game.skipLoadingScreen();
@@ -5162,8 +5165,8 @@ GAME_TEST(Prs, Pr3087gs) {
 }
 
 GAME_TEST(Prs, Pr3087gt) {
-    // A peasant with nothing to discuss should say their line over the view, and closing it should take the line away.
-    // The status bar should be empty meanwhile, also over a portrait.
+    // A peasant with nothing to discuss should say their line over the view, with an empty status bar even over a
+    // portrait. Closing it should take the line away.
     test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
     auto screenTape = tapes.screen();
     auto textTape = tapes.allGUIWindowsText();
@@ -5182,8 +5185,8 @@ GAME_TEST(Prs, Pr3087gt) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
-    EXPECT_EQ(textTape.map([](const auto &frame) { return frame.count("Good luck in the contest!"); }).unique(), tape(0, 1, 0));
-    EXPECT_EQ(textTape.map([](const auto &frame) { return frame.count("Zoltan the Knight: Good"); }).unique(), tape(0, 1)); // Once the line is gone.
+    auto shownTape = textTape.map([](const auto &frame) { return std::pair(frame.contains("Good luck in the contest!"), frame.contains("Zoltan the Knight: Good")); });
+    EXPECT_EQ(shownTape.unique(), tape(std::pair(false, false), std::pair(true, false), std::pair(false, true))); // The portrait's hint comes once the line is gone.
 }
 
 GAME_TEST(Prs, Pr3087gu) {
@@ -5285,7 +5288,7 @@ GAME_TEST(Prs, Pr3087gx) {
     // The keys in a hireling's conversation stopped on an invisible topic after his ability. Up from the first topic
     // should go to the ability, the mouse over the empty place below shouldn't take the highlight away, and Enter
     // should use the ability.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto usedTape = tapes.custom([] { return static_cast<bool>(pParty->pHirelings[0].hasUsedAbility); });
     auto hpTape = charTapes.hp(0);
     game.startNewGame();
@@ -5784,7 +5787,7 @@ GAME_TEST(Prs, Pr3087hr) {
 GAME_TEST(Prs, Pr3087hs) {
     // Escape from a page of a shop should go back to the topic that opened it.
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of The Knight's Blade.
@@ -5813,7 +5816,7 @@ GAME_TEST(Prs, Pr3087ht) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SUBTRACT);
     game.tick();
-    game.pressGuiButton("PartyCreation_Name_0");
+    game.pressGuiButton("PartyCreation_NameButton0");
     game.tick();
     for (PlatformKey key : {PlatformKey::KEY_A, PlatformKey::KEY_SUBTRACT, PlatformKey::KEY_ADD, PlatformKey::KEY_RETURN, PlatformKey::KEY_ADD}) {
         game.pressAndReleaseKey(key); // The last one comes after the name.
@@ -5943,7 +5946,7 @@ GAME_TEST(Prs, Pr3087hx) {
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_F5, PlatformKey::KEY_F9}) {
         game.pressAndReleaseKey(key);
-        game.tick();
+        game.tick(5);
     }
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
@@ -6152,7 +6155,7 @@ GAME_TEST(Prs, Pr3087jf) {
         Pointi firstBook(32 + shop_ui_items_in_store[0]->width() / 2, 90 + shop_ui_items_in_store[0]->height() / 2);
         for (int i = 0; i < 2; i++)
             game.pressAndReleaseButton(BUTTON_LEFT, isGuild ? firstBook : firstWeaponPoint());
-        game.tick();
+        game.tick(5);
 
         EXPECT_EQ(itemsTape, tape(0, 1));
         EXPECT_EQ(goldTape.size(), 2);
@@ -6215,7 +6218,8 @@ GAME_TEST(Prs, Pr3087jh) {
 
 GAME_TEST(Prs, Pr3087ji) {
     // The middle mouse button should do nothing in Arcomage.
-    auto handSizeTape = tapes.custom([] { return arcomageHand().size(); });
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    auto bricksTape = tapes.custom([] { return arcomageBricks(); });
     game.startNewGame();
     playArcomageInHarmondale(game);
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
@@ -6223,9 +6227,10 @@ GAME_TEST(Prs, Pr3087ji) {
     game.tick();
     test.startTaping();
     game.pressAndReleaseButton(BUTTON_MIDDLE);
-    game.tick(); // A played card leaves the hand at once.
+    game.tick(5); // A played card leaves the hand at once.
 
-    EXPECT_EQ(handSizeTape, tape(6));
+    EXPECT_EQ(handTape, tape({69, 2, 66, 6, 27, 44}));
+    EXPECT_EQ(bricksTape, tape(12));
 }
 
 GAME_TEST(Prs, Pr3087jj) {
@@ -6307,8 +6312,7 @@ GAME_TEST(Prs, Pr3087jl) {
 }
 
 GAME_TEST(Prs, Pr3087jm) {
-    // An item's popup should close when the mouse moves with the right button up, also when the button's release never
-    // came.
+    // An item's popup should close with the next mouse move when the window missed the release of the right button.
     auto popupTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
@@ -6329,6 +6333,7 @@ GAME_TEST(Prs, Pr3087jn) {
     // skill.
     auto activeTape = tapes.activeCharacterIndex();
     auto pointsTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].uSkillPoints, pParty->pCharacters[1].uSkillPoints); });
+    auto bowTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].getSkillValue(SKILL_BOW).level(), pParty->pCharacters[1].getSkillValue(SKILL_BOW).level()); });
     game.startNewGame();
     for (Character &character : pParty->pCharacters)
         character.uSkillPoints = 10;
@@ -6342,10 +6347,11 @@ GAME_TEST(Prs, Pr3087jn) {
     Pointi bow = game.guiWidgetRect(fmt::format("CharacterScreen_Skill{}", std::to_underlying(SKILL_BOW))).center();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.pressAndReleaseButton(BUTTON_LEFT, bow);
-    game.tick();
+    game.tick(5);
 
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(pointsTape, tape(std::pair(10, 10)));
+    EXPECT_EQ(bowTape, tape(std::pair(1, 0)));
 }
 
 GAME_TEST(Prs, Pr3087jo) {
@@ -6500,8 +6506,8 @@ GAME_TEST(Prs, Pr3087jt) {
 }
 
 GAME_TEST(Prs, Pr3087ju) {
-    // A held Space that opens an event's message should not close it, and neither should a yell that is still held when
-    // a click opens the message.
+    // An event's message should stay open while the key held since before it opened repeats: Space, which opened it, or
+    // the yell's key when a click did.
     for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_Y}) {
         SCOPED_TRACE(toString(key));
         test.prepareForNextTest();
@@ -6545,8 +6551,8 @@ GAME_TEST(Prs, Pr3087jv) {
 }
 
 GAME_TEST(Prs, Pr3087jw) {
-    // The character screen should ignore clicks when the shot that the last ready character fired as it opened left
-    // nobody ready.
+    // Clicks on the character screen should do nothing when nobody is ready, because the last ready character shot just
+    // as it opened.
     auto activeTape = tapes.custom([] { return pParty->hasActiveCharacter(); });
     auto screenTape = tapes.screen();
     auto heldTape = tapes.heldItem();
@@ -6744,21 +6750,14 @@ GAME_TEST(Prs, Pr3087kf) {
 
 GAME_TEST(Prs, Pr3087kg) {
     // A long speech in a house should fit into the room's picture in a window of any size, with a smaller font if it
-    // takes that. The rules of Arcomage are the longest one.
+    // takes that. The rules of Arcomage are one of the longest.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     for (Sizei window : {Sizei(640, 480), Sizei(1280, 720), Sizei(1920, 1080)}) {
         SCOPED_TRACE(fmt::format("window={}x{}", window.w, window.h));
         test.prepareForNextTest();
         game.resizeWindow(window.w, window.h);
         game.startNewGame();
-        pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
-        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-        game.tick();
-        game.pressGuiButton("House_Npc0"); // The innkeeper.
-        game.tick();
-        game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
-        game.tick();
+        openArcomageTopicInHarmondale(game);
         game.pressGuiButton("HouseDialogue_Option0"); // Rules.
         game.tick();
 
@@ -6769,8 +6768,8 @@ GAME_TEST(Prs, Pr3087kg) {
 }
 
 GAME_TEST(Prs, Pr3087kh) {
-    // The system's cursor should point at what the next click hits while the party holds an item, unless the game always
-    // draws its own cursor.
+    // The system's cursor should point at what the next click hits while the party holds an item, unless the game
+    // always draws its own cursor.
     for (bool ownCursor : {false, true}) {
         SCOPED_TRACE(fmt::format("ownCursor={}", ownCursor));
         test.prepareForNextTest();
@@ -6778,7 +6777,6 @@ GAME_TEST(Prs, Pr3087kh) {
         auto cursorTape = tapes.custom([] { return platform->isCursorShown(); });
         engine->config->graphics.AlwaysCustomCursor.setValue(ownCursor);
         game.startNewGame();
-        mouse->SetCursorImage("MICON1");
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick();
@@ -6792,7 +6790,7 @@ GAME_TEST(Prs, Pr3087kh) {
 
 GAME_TEST(Prs, Pr3087ki) {
     // A shop should open on its first topic also when the mouse rests over the space between two topics.
-    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto topicTape = tapes.custom([] { return currentEntryId(); });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
@@ -6805,32 +6803,46 @@ GAME_TEST(Prs, Pr3087ki) {
 }
 
 GAME_TEST(Prs, Pr3087kj) {
-    // Quick load in the load menu should play the error sound when the quick save is damaged, and load it otherwise,
-    // also in the frame that opens the menu.
-    for (bool damaged : {false, true}) {
-        SCOPED_TRACE(fmt::format("damaged={}", damaged));
-        test.prepareForNextTest();
-        auto screenTape = tapes.screen();
-        auto healthTape = tapes.totalHp();
-        auto soundsTape = tapes.sounds();
-        game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_F5);
-        game.tick();
-        pParty->pCharacters[0].health = 1; // The save has more.
-        if (damaged)
-            ufs->write(fmt::format("saves/{}", getCurrentQuickSave()), Blob::fromString("cut off"));
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
-        game.pressGuiButton("GameMenu_LoadGame");
-        game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        if (!damaged)
-            game.skipLoadingScreen();
-        game.tick();
+    // Quick load should play the error sound when the quick save is damaged, and load it otherwise: from the game, from
+    // the menus, and in the same frame as the click that opens the Esc menu's load menu.
+    enum Place { GAME, ESC_MENU, LOAD_MENU, MAIN_MENU, MAIN_LOAD_MENU };
+    for (auto [place, screen] : {std::pair(GAME, SCREEN_GAME), std::pair(ESC_MENU, SCREEN_MENU), std::pair(LOAD_MENU, SCREEN_LOADGAME),
+                                 std::pair(MAIN_MENU, SCREEN_MAIN_MENU), std::pair(MAIN_LOAD_MENU, SCREEN_LOADGAME)}) {
+        for (bool damaged : {false, true}) {
+            SCOPED_TRACE(fmt::format("place={}, damaged={}", std::to_underlying(place), damaged));
+            test.prepareForNextTest();
+            auto screenTape = tapes.screen();
+            auto healthTape = tapes.totalHp();
+            auto soundsTape = tapes.sounds();
+            game.startNewGame();
+            game.pressAndReleaseKey(PlatformKey::KEY_F5);
+            game.tick();
+            pParty->pCharacters[0].health = 1; // The save has more.
+            if (damaged)
+                ufs->write(fmt::format("saves/{}", getCurrentQuickSave()), Blob::fromString("cut off"));
+            if (place == MAIN_MENU || place == MAIN_LOAD_MENU) {
+                game.goToMainMenu();
+            } else if (place != GAME) {
+                game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+                game.tick();
+            }
+            test.startTaping();
+            game.tick();
+            if (place == LOAD_MENU) {
+                game.pressGuiButton("GameMenu_LoadGame");
+            } else if (place == MAIN_LOAD_MENU) {
+                game.pressGuiButton("MainMenu_LoadGame");
+                game.tick();
+            }
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+            if (!damaged)
+                game.skipLoadingScreen();
+            game.tick();
 
-        EXPECT_EQ(screenTape, tape(SCREEN_MENU, damaged ? SCREEN_LOADGAME : SCREEN_GAME));
-        EXPECT_EQ(healthTape.size(), damaged ? 1 : 2);
-        EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), damaged);
+            EXPECT_EQ(screenTape.back(), damaged ? screen : SCREEN_GAME);
+            EXPECT_EQ(healthTape.size(), damaged ? 1 : 2);
+            EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), damaged);
+        }
     }
 }
 
@@ -6850,7 +6862,7 @@ GAME_TEST(Prs, Pr3087kk) {
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
         game.pressGuiButton("GameMenu_LoadGame");
-        game.tick(2); // The menu opens with "Please wait", then lists the saves.
+        game.tick(2); // The menu opens with "Reading...", then lists the saves.
         test.startTaping();
         game.hoverGuiButton("LoadMenu_Slot2");
         game.pressAndReleaseButton(BUTTON_LEFT);
@@ -6861,6 +6873,26 @@ GAME_TEST(Prs, Pr3087kk) {
         game.tick();
 
         EXPECT_EQ(screenTape, tape(isScrolled ? SCREEN_LOADGAME : SCREEN_GAME));
+    }
+}
+
+GAME_TEST(Prs, Pr3087kl) {
+    // What somebody says at a door outdoors should fit into the 3D view, with a smaller font if it takes that.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    for (Sizei window : {Sizei(640, 480), Sizei(1280, 720)}) {
+        SCOPED_TRACE(fmt::format("window={}x{}", window.w, window.h));
+        test.prepareForNextTest();
+        game.resizeWindow(window.w, window.h);
+        game.startNewGame();
+        pParty->_questBits.set(QBIT_ARCHIBALD_MOVED_TO_CLANKERS_LAB); // Archibald has left Clanker's Laboratory to the party.
+        pNPCStats->pNPCData[88].greetingIndex = 135; // What he says then, his longest greeting.
+        game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(14650, 12832, 192), 0); // In front of the door.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+
+        const Label *speech = findGuiWidget<Label>("Dialogue_Text");
+        EXPECT_GT(speech->text().size(), 700);
+        EXPECT_EQ(speech->rect() & gameScreen()->viewSlot()->rect(), speech->rect());
     }
 }
 
@@ -7243,7 +7275,7 @@ GAME_TEST(Prs, Pr3244g) {
         SCOPED_TRACE(fmt::format("delay={}", delay));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
+        auto savesTape = tapes.custom([] { return savesOnDisk(); });
         game.startNewGame();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -7256,9 +7288,11 @@ GAME_TEST(Prs, Pr3244g) {
         game.pressGuiButton("SaveMenu_Save");
         game.tick(delay);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick();
+        game.tick(5);
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
-        EXPECT_EQ(savesTape, tape(1, 2)); // The autosave, then the new save.
+        EXPECT_EQ(savesTape.size(), 2);
+        EXPECT_EQ(savesTape.front().size(), 1); // The autosave.
+        EXPECT_EQ(savesTape.back().size(), 2);
     }
 }

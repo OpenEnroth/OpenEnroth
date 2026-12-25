@@ -8,7 +8,7 @@
 #include "Media/Audio/AudioPlayer.h"
 
 HirelingsRow::HirelingsRow() {
-    setFixedSize({172, 75}); // The portraits take the mouse a row below them, as buttons do.
+    setFixedSize({172, 74});
     addChild(&_portraits[0], {23, 0});
     addChild(&_portraits[1], {93, 0});
     addChild(&_left, {1, 29});
@@ -18,7 +18,7 @@ HirelingsRow::HirelingsRow() {
     _left.clicked().connect(this, &HirelingsRow::scrollLeft);
     _right.clicked().connect(this, &HirelingsRow::scrollRight);
     for (Button *arrow : {&_left, &_right})
-        arrow->setShowsPress(false); // The wheel shows them pressed too.
+        arrow->setShowsPress(false); // `scrollLeft()` and `scrollRight()` show the press, for the wheel too.
 }
 
 HirelingsRow::~HirelingsRow() = default;

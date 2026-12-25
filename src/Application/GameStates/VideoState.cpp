@@ -13,10 +13,10 @@ FsmAction VideoState::enter() {
         (engine->config->debug.NoLogo.value() && _type == Type::VIDEO_LOGO))
         return FsmAction::transition("videoEnd");
 
-    _window = openMovie(_videoFileName);
-    if (!_window)
+    _screen = openMovie(_videoFileName);
+    if (!_screen)
         return FsmAction::transition("videoEnd");
-    _window->finished().connect(this, [this] { requestTransition("videoEnd"); });
+    _screen->finished().connect(this, [this] { requestTransition("videoEnd"); });
     return FsmAction::none();
 }
 
@@ -25,5 +25,5 @@ FsmAction VideoState::update() {
 }
 
 void VideoState::exit() {
-    _window.reset();
+    _screen.reset();
 }

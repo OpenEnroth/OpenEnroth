@@ -13,7 +13,7 @@
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/ListItemButton.h"
+#include "GUI/Widgets/ListEntryButton.h"
 #include "GUI/Widgets/ListPanel.h"
 
 #include "Library/Signals/Signal.h"
@@ -55,9 +55,6 @@ class SpellbookScreen : public GameScreenOverlay {
 
     virtual void close() override;
 
-    /**
-     * Closes the spellbook.
-     */
     virtual void escape() override;
 
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
@@ -125,7 +122,7 @@ class SpellbookScreen : public GameScreenOverlay {
     SpellbookPage _page; // With an item for each of `_spells`.
     CanvasPanel _lower;
     CanvasPanel _icons; // In `_page`, with the buttons at the places on the page's painting.
-    std::vector<std::pair<SpellId, std::unique_ptr<ListItemButton>>> _spells; // Of the open page, on `_icons`.
+    std::vector<std::pair<SpellId, std::unique_ptr<ListEntryButton>>> _spells; // Of the open page, on `_icons`.
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;
     Button _close;

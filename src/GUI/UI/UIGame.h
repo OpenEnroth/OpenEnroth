@@ -14,7 +14,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/ListItemButton.h"
+#include "GUI/Widgets/ListEntryButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/Shortcut.h"
@@ -147,12 +147,12 @@ class GameMenuScreen : public GameMenuPage {
  private:
     Confirmation _confirmation = CONFIRM_NONE;
     ListPanel _buttons;
-    ListItemButton _newGame;
-    ListItemButton _saveGame;
-    ListItemButton _loadGame;
-    ListItemButton _controls;
-    ListItemButton _quit;
-    ListItemButton _resume;
+    ListEntryButton _newGame;
+    ListEntryButton _saveGame;
+    ListEntryButton _loadGame;
+    ListEntryButton _controls;
+    ListEntryButton _quit;
+    ListEntryButton _resume;
     Signal<> _resumeRequested;
     Signal<> _newGameRequested;
     Signal<> _quitRequested;

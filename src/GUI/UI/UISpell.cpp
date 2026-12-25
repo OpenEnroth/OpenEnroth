@@ -100,7 +100,7 @@ WorldTargetScreen::WorldTargetScreen(CastSpellInfo *spellInfo) : SpellTargetScre
     gameScreen()->bandSlot()->addChild(&_band);
     gameScreen()->bandSlot()->setModal(&_band, true);
     _view.setId("CastSpell_View");
-    world()->addChild(&_view, 0, 0);
+    aroundView()->addChild(&_view, 0, 0);
 
     SpellCastFlags flags = spellInfo->flags;
     if (flags & (ON_CAST_TargetedActor | ON_CAST_TargetedActorOrCharacter))

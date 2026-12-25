@@ -39,7 +39,7 @@
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
-static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486}; // Of the arrows to the previous face and voice.
+static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486}; // Left edges of the arrows to the previous face and voice.
 static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549}; // Of the arrows to the next ones.
 static constexpr std::array<int, 4> selectX = {5, 163, 321, 479}; // Of the button that selects the character.
 static constexpr std::array<int, 4> frameX = {12, 171, 329, 488}; // Of the frame around the selected portrait.
@@ -140,7 +140,7 @@ PartyCreationScreen::PartyCreationScreen() {
                                                                  INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
     for (int i = 0; i < 4; ++i) {
         Button &select = _columns[i].select;
-        select.setId(fmt::format("PartyCreation_Character_{}", i));
+        select.setId(fmt::format("PartyCreation_Character{}", i));
         select.clicked().connect(this, [this, i] { selectCharacter(i); });
         select.setActions({selectActions[i]});
         select.setFixedSize({153, 365});
@@ -195,7 +195,7 @@ PartyCreationScreen::PartyCreationScreen() {
     _bonusHeader.setText(std::string(localization->str(LSTR_BONUS_1)));
     label(&_bonus, colorTable.White, 70, LABEL_ALIGN_CENTER, {543, 410});
 
-    // The buttons that vanilla checks first are on top.
+    // Where two buttons overlap, the one added later takes the click.
     _stats.grid()->setColumnSpacing(158 - 120);
     _stats.setCount(4 * 7);
     _stats.setColumnRows(7);
@@ -204,12 +204,12 @@ PartyCreationScreen::PartyCreationScreen() {
     _stats.setFocus();
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
-            ListItemButton &button = _columns[i].stats[k];
+            ListEntryButton &button = _columns[i].stats[k];
             button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
             button.clicked().connect(this, [this, i] { selectCharacter(i); });
             button.setFixedWidth(120);
             _stats.addChild(&button, k, i);
-            _stats.setItemButton(7 * i + k, &button);
+            _stats.setEntryButton(7 * i + k, &button);
             cell(&_stats, &_columns[i].statNames[k], colorTable.White, LABEL_ALIGN_LEFT, k, i);
             _columns[i].statNames[k].layoutBox()->setMargins({9, 0, 0, 0});
             _columns[i].statNames[k].setText(std::string(localization->attributeName(statsInRows[k])));
@@ -221,7 +221,7 @@ PartyCreationScreen::PartyCreationScreen() {
     std::shared_ptr<GraphicsImage> right = assets->getIcon("presrigh");
     for (int i = 0; i < 4; ++i) {
         Column &column = _columns[i];
-        column.nameButton.setId(fmt::format("PartyCreation_Name_{}", i));
+        column.nameButton.setId(fmt::format("PartyCreation_NameButton{}", i));
         column.nameButton.clicked().connect(this, [this, i] { editName(i); });
         column.nameButton.setFixedSize({145, 25});
         _canvas.addChild(&column.nameButton, {8 + 158 * i, 120});
@@ -229,7 +229,7 @@ PartyCreationScreen::PartyCreationScreen() {
                                                std::tuple(&column.faceRight, "FaceRight", right, faceRightX[i], 32),
                                                std::tuple(&column.voiceLeft, "VoiceLeft", left, faceLeftX[i], 103),
                                                std::tuple(&column.voiceRight, "VoiceRight", right, faceRightX[i], 103)}) {
-            button->setId(fmt::format("PartyCreation_{}_{}", id, i));
+            button->setId(fmt::format("PartyCreation_{}{}", id, i));
             button->setFixedSize({11, 13});
             button->setPressedImage(image);
             _canvas.addChild(button, {x, y});
@@ -248,7 +248,7 @@ PartyCreationScreen::PartyCreationScreen() {
         }
     }
     for (int k = 0; k < 9; ++k) {
-        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", std::to_underlying(classesByButton[k])));
+        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", k));
         _classButtons[k].clicked().connect(this, [this, classType = classesByButton[k]] { changeClass(classType); });
         _classTable.addChild(&_classButtons[k], k % 3 + 1, k / 3);
     }
@@ -298,7 +298,7 @@ PartyCreationScreen::PartyCreationScreen() {
 }
 
 PartyCreationScreen::~PartyCreationScreen() {
-    _background.setImage(nullptr); // The assets manager keeps an image someone else holds.
+    _background.setImage(nullptr); // `evict()` only frees an image that nobody else holds.
     assets->evict(std::move(_backgroundImage));
 }
 

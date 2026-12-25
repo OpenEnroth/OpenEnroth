@@ -187,7 +187,7 @@ class CharacterScreen : public GameScreenOverlay {
 /**
  * @return                              The character screen, or null while it's closed.
  */
-[[nodiscard]] CharacterScreen *characterRecord();
+[[nodiscard]] CharacterScreen *characterScreen();
 
 /**
  * Makes the next character screen open on a page, as if the last one was left on it.

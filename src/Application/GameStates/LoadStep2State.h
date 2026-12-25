@@ -14,6 +14,6 @@ class LoadStep2State : public FsmState {
     virtual void exit() override;
 
  private:
-    ScreenPtr<Screen> _window;
+    ScreenPtr<Screen> _screen;
     bool _isFirstPass = false;
 };

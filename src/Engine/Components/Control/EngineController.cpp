@@ -226,7 +226,7 @@ void EngineController::goToInventory(int characterIndex) {
     pressAndReleaseKey(PlatformKey::KEY_I);
     tick(1);
 
-    if (!characterRecord() || characterRecord()->page() != CHARACTER_PAGE_INVENTORY)
+    if (!characterScreen() || characterScreen()->page() != CHARACTER_PAGE_INVENTORY)
         throw Exception("Couldn't to go to inventory");
 }
 

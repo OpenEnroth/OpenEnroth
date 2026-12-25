@@ -219,7 +219,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
 
-    world()->addChild(&_around, 0, 0);
+    aroundView()->addChild(&_around, 0, 0);
 
     view()->setFixedSize({460, 344});
 
@@ -262,7 +262,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     }
     _exit.clicked().connect(this, &CharacterScreen::escape);
     auto inventoryClicked = [this] {
-        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The stats page takes the clicks around it too, and does nothing with them.
+        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The stats page takes clicks beside it too.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
     };
     gameScreen()->viewBorder()->clicked().connect(this, inventoryClicked);
@@ -270,7 +270,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     _inventory.clicked().connect(this, inventoryClicked);
 
     setColumn(&_column);
-    _paperdoll.addTo(_column.window(), _column.top(), "CharacterScreen_Paperdoll");
+    _paperdoll.addTo(_column.opening(), _column.top(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
     _detail.clicked().connect(this, &CharacterScreen::toggleRingView);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
@@ -284,7 +284,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
 
 CharacterScreen::~CharacterScreen() = default;
 
-CharacterScreen *characterRecord() {
+CharacterScreen *characterScreen() {
     return dynamic_cast<CharacterScreen *>(pGUIWindow_CurrentMenu.get());
 }
 
@@ -295,7 +295,7 @@ void setCharacterScreenPage(CharacterPage page) {
 void openInventory() {
     if (pParty->hasActiveCharacter()) {
         pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_CHARACTERS);
-        characterRecord()->showPage(CHARACTER_PAGE_INVENTORY);
+        characterScreen()->showPage(CHARACTER_PAGE_INVENTORY);
     }
 }
 
@@ -487,7 +487,6 @@ void CharacterScreen::setPage(CharacterPage page) {
     _page = page;
     reopenPage = page;
 
-    // The stats and inventory pages take the clicks around the page.
     _around.setEnabled(page == CHARACTER_PAGE_STATS || page == CHARACTER_PAGE_INVENTORY);
     _inventory.setVisible(page == CHARACTER_PAGE_INVENTORY);
     _statsPage.setVisible(page == CHARACTER_PAGE_STATS);
@@ -571,7 +570,7 @@ void CharacterScreen::toggleRingView() {
     placeDetailButton();
 }
 
-std::unique_ptr<SpellTargetScreen> CastSpellInfo::GetCastSpellInInventoryWindow() {
+std::unique_ptr<SpellTargetScreen> CastSpellInfo::makeTargetScreen() {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
     return std::make_unique<ItemTargetScreen>(this);

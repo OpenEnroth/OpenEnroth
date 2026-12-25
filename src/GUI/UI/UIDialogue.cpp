@@ -192,7 +192,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
     _column.bottom()->addChild(&_exit, {3, 93});
 
-    world()->addChild(&_panel, 0, 0);
+    aroundView()->addChild(&_panel, 0, 0);
 
     _arenaTimer.timeout().connect(this, [this] {
         prepareArenaFight(_arenaLevel);
@@ -256,7 +256,7 @@ void DialogueScreen::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _conversation.name()->setText(NameAndTitle(pNPC));
     _panel.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
-                                          : spokenText(pNPC));
+                                          : spokenText(pNPC), gameScreen()->viewSlot()->artSize());
 
     bool arenaWon = false;
     if (pParty->arenaState == ARENA_STATE_FIGHTING) {

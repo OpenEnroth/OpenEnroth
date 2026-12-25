@@ -129,7 +129,7 @@ TestTape<BookType> CommonTapeRecorder::book() {
 }
 
 TestTape<CharacterPage> CommonTapeRecorder::characterScreenPage() {
-    return custom([] { return characterRecord() ? characterRecord()->page() : CHARACTER_PAGE_NONE; });
+    return custom([] { return characterScreen() ? characterScreen()->page() : CHARACTER_PAGE_NONE; });
 }
 
 TestTape<std::string> CommonTapeRecorder::statusBar() {

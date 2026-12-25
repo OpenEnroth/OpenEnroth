@@ -1296,7 +1296,7 @@ static void finishGame() {
         am_effects_array[i].explosion_eff->Free();
     }
 
-    pArcomageGame->_window.reset();
+    pArcomageGame->_screen.reset();
 
     if (pMovie_Track) BackToHouseMenu();
 }

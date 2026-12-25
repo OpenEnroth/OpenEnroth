@@ -318,7 +318,7 @@ void ShopHouseScreen::houseScreenClick() {
 
     switch (currentDialogue()) {
         case DIALOGUE_SHOP_DISPLAY_EQUIPMENT: {
-            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The equipment view counts as the character screen's inventory page.
+            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY);
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
             break;
         }
@@ -590,7 +590,7 @@ void ShopHouseScreen::updateWidgets() {
         }
     }
 
-    bool showsInventory = pParty->hasActiveCharacter() && // Nobody is after the last one has drunk a potion.
+    bool showsInventory = pParty->hasActiveCharacter() && // The last one ready can drink a potion in the shop.
                           (dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || dialogue == DIALOGUE_SHOP_SELL ||
                            dialogue == DIALOGUE_SHOP_IDENTIFY || dialogue == DIALOGUE_SHOP_REPAIR);
     _inventory.setVisible(showsInventory);

@@ -74,8 +74,8 @@ class Screen : public SignalEndpoint {
     /**
      * @return                          Whether the mouse cursor shows while the screen fills the interface.
      */
-    [[nodiscard]] virtual bool showsCursor() const {
-        return true;
+    [[nodiscard]] bool showsCursor() const {
+        return _showsCursor;
     }
 
     /**
@@ -140,6 +140,10 @@ class Screen : public SignalEndpoint {
         _screenType = type;
     }
 
+    void setShowsCursor(bool shows) {
+        _showsCursor = shows;
+    }
+
     /**
      * Calls `escape()` when Escape is pressed and no widget with the focus uses it, while `page()` is live.
      */
@@ -179,6 +183,7 @@ class Screen : public SignalEndpoint {
     };
 
     std::optional<ScreenType> _screenType;
+    bool _showsCursor = true;
     Page _page{this};
     Shortcut _escape{&_page};
 };

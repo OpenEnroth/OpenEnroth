@@ -55,13 +55,13 @@ class CopyrightScreen : public Screen {
 };
 
 FsmAction LoadStep2State::enter() {
-    _window = std::make_unique<CopyrightScreen>();
+    _screen = std::make_unique<CopyrightScreen>();
     _isFirstPass = true;
     return FsmAction::none();
 }
 
 FsmAction LoadStep2State::update() {
-    // Loading takes a while, so the loading screen is painted once before it.
+    // Loading takes a while, so the copyright screen is painted once before it.
     if (_isFirstPass) {
         _isFirstPass = false;
     } else {
@@ -75,6 +75,6 @@ FsmAction LoadStep2State::update() {
 }
 
 void LoadStep2State::exit() {
-    _window.reset();
+    _screen.reset();
     _isFirstPass = false;
 }

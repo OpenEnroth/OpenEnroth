@@ -10,7 +10,7 @@
 #include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/ListItemButton.h"
+#include "GUI/Widgets/ListEntryButton.h"
 #include "GUI/Widgets/ListPanel.h"
 
 #include "Library/Color/Color.h"
@@ -95,7 +95,7 @@ class DialogueOptionList : public ListPanel, public PopupSource {
 
  private:
     struct Option {
-        ListItemButton button;
+        ListEntryButton button;
         Label label;
         DialogueId topic = DIALOGUE_NULL;
         bool shown = true;

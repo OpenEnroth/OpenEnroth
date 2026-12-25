@@ -38,9 +38,6 @@ class Button : public Widget {
     Button();
     virtual ~Button() override;
 
-    /**
-     * @return                          Signal for each click.
-     */
     [[nodiscard]] SignalView<> clicked() {
         return _clicked.view();
     }

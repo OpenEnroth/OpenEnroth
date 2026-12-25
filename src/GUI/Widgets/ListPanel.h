@@ -8,29 +8,29 @@
 #include "GridPanel.h"
 #include "KeyLookup.h"
 
-class ListItemButton;
+class ListEntryButton;
 
 /**
- * What makes an item of a `ListPanel` the current one, besides the arrow keys.
+ * What makes an entry of a `ListPanel` the current one, besides the arrow keys.
  */
 enum class ListFollowMode {
     LIST_FOLLOWS_NOTHING,       // Whoever handles the clicks calls `setCurrentIndex()`.
-    LIST_FOLLOWS_PRESS,         // A press of the left mouse button on the item's button.
-    LIST_FOLLOWS_MOUSE,         // The mouse coming over the item's button.
+    LIST_FOLLOWS_PRESS,         // A press of the left mouse button on the entry's button.
+    LIST_FOLLOWS_MOUSE,         // The mouse coming over the entry's button.
 };
 using enum ListFollowMode;
 
 /**
- * Panel with a list of items that keeps a current item, as `QListView` keeps its `currentIndex()`. The arrow keys move
- * the current item, and the select key activates it, see `NavigationAction`. A held key does nothing again, unless
- * `setArrowsRepeat()` says otherwise.
+ * Panel with a list of entries that keeps a current entry, as `QListView` keeps its `currentIndex()`. The arrow keys
+ * move the current entry, and the select key activates it, see `NavigationAction`. A held key does nothing again,
+ * unless `setArrowsRepeat()` says otherwise.
  *
- * The list knows its items only as indices from 0 to `count()`, which of them are enabled, and the button of each if
- * it has one. What an item is, the widgets that show it and how the current one looks are up to whoever uses the list,
- * and so is the grid that they are in. A list with a button for each item names the buttons with `setItemButton()`. The
- * mouse then makes an item the current one through its button, and a key that activates the item clicks it. A list that
- * shows a part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked, and brings
- * the current item into view on `currentIndexChanged()`.
+ * The list knows its entries only as indices from 0 to `count()`, which of them are enabled, and the button of each if
+ * it has one. What an entry is, the widgets that show it and how the current one looks are up to whoever uses the list,
+ * and so is the grid that they are in. A list with a button for each entry names the buttons with `setEntryButton()`.
+ * The mouse then makes an entry the current one through its button, and a key that activates the entry clicks it. A
+ * list that shows a part of its entries at a time, in rows that scroll, calls `setCurrentIndex()` when a row is
+ * clicked, and brings the current entry into view on `currentIndexChanged()`.
  *
  * The keys reach a list that has the focus, so a screen gives it to its list with `setFocus()` when it opens. The mouse
  * goes through the list where it has no children.
@@ -45,25 +45,25 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * Replaces the items. All of them are enabled, none has a button, and the first one is the current one.
+     * Replaces the entries. All of them are enabled, none has a button, and the first one is the current one.
      *
-     * @param count                     How many items the list has.
+     * @param count                     How many entries the list has.
      */
     void setCount(int count);
 
-    [[nodiscard]] bool isItemEnabled(int index) const {
+    [[nodiscard]] bool isEntryEnabled(int index) const {
         return _enabled[index];
     }
 
     /**
-     * @param index                     Index of the item.
-     * @param enabled                   Whether the item can be the current one. An item that's hidden, or shown but not
-     *                                  offered, can't.
+     * @param index                     Index of the entry.
+     * @param enabled                   Whether the entry can be the current one. An entry that's hidden, or shown but
+     *                                  not offered, can't.
      */
-    void setItemEnabled(int index, bool enabled);
+    void setEntryEnabled(int index, bool enabled);
 
     /**
-     * @return                          Index of the current item, or -1 when the list has none. A current item that
+     * @return                          Index of the current entry, or -1 when the list has none. A current entry that
      *                                  gets disabled is the current one again once it's enabled, unless another one
      *                                  became the current one, and the arrow keys start from it.
      */
@@ -72,7 +72,7 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param index                     Index of the item to make the current one, or -1 for none.
+     * @param index                     Index of the entry to make the current one, or -1 for none.
      */
     void setCurrentIndex(int index);
 
@@ -84,29 +84,29 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param index                     Index of the item.
-     * @return                          Button that shows the item, or null when it has none.
+     * @param index                     Index of the entry.
+     * @return                          Button that shows the entry, or null when it has none.
      */
-    [[nodiscard]] ListItemButton *itemButton(int index) const {
+    [[nodiscard]] ListEntryButton *entryButton(int index) const {
         return _buttons[index];
     }
 
     /**
-     * @param index                     Index of the item.
-     * @param button                    Button that shows the item, inside the list. It has to stay until
-     *                                  `setCount()` replaces the item.
+     * @param index                     Index of the entry.
+     * @param button                    Button that shows the entry, inside the list. It has to stay until
+     *                                  `setCount()` replaces the entry.
      */
-    void setItemButton(int index, ListItemButton *button);
+    void setEntryButton(int index, ListEntryButton *button);
 
     /**
      * @param point                     Point in window pixels.
-     * @return                          Index of the item whose button takes the mouse at the point, or -1, as
+     * @return                          Index of the entry whose button takes the mouse at the point, or -1, as
      *                                  `QAbstractItemView::indexAt()`.
      */
     [[nodiscard]] int indexAt(Pointi point);
 
     /**
-     * @param mode                      What makes an enabled item the current one, a press by default. A list that
+     * @param mode                      What makes an enabled entry the current one, a press by default. A list that
      *                                  follows the mouse has to be in the tree of a `Gui`.
      */
     void setFollowMode(ListFollowMode mode);
@@ -116,7 +116,7 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param activates                 Whether the select key activates the current item. It does by default.
+     * @param activates                 Whether the select key activates the current entry. It does by default.
      */
     void setEnterActivates(bool activates) {
         _enterActivates = activates;
@@ -127,7 +127,7 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param repeat                    Whether an arrow key moves the current item again while it's held, as in
+     * @param repeat                    Whether an arrow key moves the current entry again while it's held, as in
      *                                  `QListView`. It doesn't by default.
      */
     void setArrowsRepeat(bool repeat) {
@@ -139,9 +139,9 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param wraps                     Whether up on the first item goes to the last one, and down on the last one to
+     * @param wraps                     Whether up on the first entry goes to the last one, and down on the last one to
      *                                  the first, as with `QCompleter::setWrapAround()`. They do by default. Otherwise
-     *                                  the current item stays there, as in `QListView`.
+     *                                  the current entry stays there, as in `QListView`.
      */
     void setWrapAround(bool wraps) {
         _wrapAround = wraps;
@@ -152,8 +152,8 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @param rows                      How many items a column has, for items that are in columns side by side, or 0
-     *                                  for items that left and right don't move between, as by default.
+     * @param rows                      How many entries a column has, for entries that are in columns side by side, or
+     *                                  0 for entries that left and right don't move between, as by default.
      */
     void setColumnRows(int rows) {
         _columnRows = rows;
@@ -164,8 +164,8 @@ class ListPanel : public GridPanel {
     }
 
     /**
-     * @return                          Signal of a key that activated the current item, with the item's index, as
-     *                                  `QAbstractItemView::activated()`. For an item with a button, the button clicks
+     * @return                          Signal of a key that activated the current entry, with the entry's index, as
+     *                                  `QAbstractItemView::activated()`. For an entry with a button, the button clicks
      *                                  instead. The mouse doesn't emit it.
      */
     [[nodiscard]] SignalView<int> activated() {
@@ -174,13 +174,13 @@ class ListPanel : public GridPanel {
 
  protected:
     /**
-     * Moves the current item with the arrow keys, past the disabled ones. Up and down go to the previous and the next
-     * item, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
-     * `setColumnRows()`, and don't go past the first and the last column. The select key activates the current item.
+     * Moves the current entry with the arrow keys, past the disabled ones. Up and down go to the previous and the next
+     * entry, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
+     * `setColumnRows()`, and don't go past the first and the last column. The select key activates the current entry.
      *
-     * Without a current item, up and left go to the last one, and down and right to the first.
+     * Without a current entry, up and left go to the last one, and down and right to the first.
      *
-     * A list without items uses no keys. Left and right are the list's only where there's an item to go to, and the
+     * A list without entries uses no keys. Left and right are the list's only where there's an entry to go to, and the
      * select key only if it activates.
      *
      * @param event                     The press.
@@ -189,18 +189,18 @@ class ListPanel : public GridPanel {
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
  private:
-    friend class ListItemButton;
+    friend class ListEntryButton;
 
-    void itemPressed(const ListItemButton *button);
+    void entryPressed(const ListEntryButton *button);
 
     /**
-     * Makes the item under the mouse the current one, if it's enabled.
+     * Makes the entry under the mouse the current one, if it's enabled.
      */
     void followHover();
 
     /**
      * @param widget                    Widget to look for, or null.
-     * @return                          Index of the item that has the widget as its button, or -1.
+     * @return                          Index of the entry that has the widget as its button, or -1.
      */
     [[nodiscard]] int indexOf(const Widget *widget) const;
 
@@ -214,13 +214,13 @@ class ListPanel : public GridPanel {
 
     /**
      * @param arrow                     Arrow key.
-     * @return                          Index of the item that the key goes to, or -1 when it goes nowhere.
+     * @return                          Index of the entry that the key goes to, or -1 when it goes nowhere.
      */
     [[nodiscard]] int nextIndex(NavigationAction arrow) const;
 
  private:
-    std::vector<bool> _enabled; // For each item.
-    std::vector<ListItemButton *> _buttons; // For each item, null where there's none.
+    std::vector<bool> _enabled; // For each entry.
+    std::vector<ListEntryButton *> _buttons; // For each entry, null where there's none.
     int _current = -1; // Can be disabled, see `currentIndex()`.
     ListFollowMode _followMode = LIST_FOLLOWS_PRESS;
     bool _enterActivates = true;

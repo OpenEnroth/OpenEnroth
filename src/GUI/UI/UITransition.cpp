@@ -97,7 +97,7 @@ void TransitionScreen::createButtons(std::shared_ptr<GraphicsImage> icon, Transi
         view()->addChild(&_movie, {0, 0});
         view()->addChild(&_viewButton, {0, 0});
     } else {
-        world()->addChild(&_viewButton, 0, 0);
+        aroundView()->addChild(&_viewButton, 0, 0);
     }
 
     for (Button *button : {_answers.yes(), _question.portraitButton(), &_viewButton}) {

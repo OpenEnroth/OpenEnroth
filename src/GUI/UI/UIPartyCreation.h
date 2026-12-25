@@ -19,7 +19,7 @@
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
-#include "GUI/Widgets/ListItemButton.h"
+#include "GUI/Widgets/ListEntryButton.h"
 #include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 
@@ -133,7 +133,7 @@ class PartyCreationScreen : public Screen {
         Button voiceRight;
         std::array<Button, 4> skillButtons;
         Button select;
-        std::array<ListItemButton, 7> stats;
+        std::array<ListEntryButton, 7> stats;
     };
 
     Signal<> _accepted;

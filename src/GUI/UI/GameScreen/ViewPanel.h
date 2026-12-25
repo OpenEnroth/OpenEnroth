@@ -82,8 +82,8 @@ class ViewPanel : public StackPanel {
     }
 
     /**
-     * @param dims                      Whether the world around `center()` gets dimmed and blurred. Not when a panel
-     *                                  under this one did that. A backdrop always is.
+     * @param dims                      Whether to dim and blur the world around `center()`. False when a panel under
+     *                                  this one already does. A backdrop is dimmed and blurred either way.
      */
     void setDimsWorld(bool dims) {
         _dimsWorld = dims;

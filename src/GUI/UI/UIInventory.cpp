@@ -33,7 +33,7 @@ static void closeCastScreen() {
 ItemTargetScreen::ItemTargetScreen(CastSpellInfo *spellInfo) :
     SpellTargetScreen(spellInfo), _inventory("CastSpell_InventoryGrid") {
     _inventory.grid()->clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
-    setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The screen counts as the character screen's inventory page.
+    setCharacterScreenPage(CHARACTER_PAGE_INVENTORY);
     setScreenType(SCREEN_CASTING);
 
     view()->setFixedSize({460, 344});
@@ -45,7 +45,7 @@ ItemTargetScreen::ItemTargetScreen(CastSpellInfo *spellInfo) :
     view()->addChild(&_cancel, {384, 310});
 
     setColumn(&_column);
-    _paperdoll.addTo(_column.window(), _column.top(), "CastSpell_Paperdoll");
+    _paperdoll.addTo(_column.opening(), _column.top(), "CastSpell_Paperdoll");
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
     _escapeTimer.timeout().connect(this, &ItemTargetScreen::escape);

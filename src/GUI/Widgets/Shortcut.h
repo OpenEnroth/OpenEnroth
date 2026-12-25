@@ -23,9 +23,6 @@ class Shortcut : public SignalEndpoint {
     explicit Shortcut(Widget *parent);
     virtual ~Shortcut() override;
 
-    /**
-     * @return                          Widget the shortcut belongs to.
-     */
     [[nodiscard]] const Widget *parent() const {
         return _parent;
     }
@@ -73,9 +70,6 @@ class Shortcut : public SignalEndpoint {
         return _activated.view();
     }
 
-    /**
-     * Emits `activated()`.
-     */
     void activate() {
         _activated.emit();
     }

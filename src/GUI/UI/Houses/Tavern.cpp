@@ -144,7 +144,7 @@ void TavernScreen::buyFood() {
 static void playArcomage() {
     BackToHouseMenu();
     ArcomageGame::startGame();
-    pArcomageGame->_window = std::make_unique<ArcomageScreen>();
+    pArcomageGame->_screen = std::make_unique<ArcomageScreen>();
 }
 
 TopicResult TavernScreen::houseDialogueOptionSelected(DialogueId option) {

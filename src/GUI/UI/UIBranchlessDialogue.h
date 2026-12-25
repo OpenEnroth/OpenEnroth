@@ -32,6 +32,8 @@ class BranchlessDialogueScreen : public GameScreenOverlay {
 
     virtual void close() override;
 
+    virtual void updateWidgets() override;
+
     /**
      * Closes the dialogue, see `releaseBranchlessDialogue()`.
      */

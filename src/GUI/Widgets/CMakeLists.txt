@@ -13,7 +13,7 @@ set(GUI_WIDGETS_SOURCES
         HintArea.cpp
         Label.cpp
         LineEdit.cpp
-        ListItemButton.cpp
+        ListEntryButton.cpp
         ListPanel.cpp
         OvalButton.cpp
         Panel.cpp
@@ -40,7 +40,7 @@ set(GUI_WIDGETS_HEADERS
         KeyLookup.h
         Label.h
         LineEdit.h
-        ListItemButton.h
+        ListEntryButton.h
         ListPanel.h
         OvalButton.h
         Panel.h

@@ -33,18 +33,16 @@ DialoguePanel::DialoguePanel() {
 
 DialoguePanel::~DialoguePanel() = default;
 
-void DialoguePanel::setText(std::string text) {
+void DialoguePanel::setText(std::string text, Sizei room) {
+    if (text == _text.text() && room == _room)
+        return;
+
+    _room = room;
     _text.setVisible(!text.empty());
     _text.setText(std::move(text));
-}
-
-void DialoguePanel::placed() {
-    Label inArrus;
-    inArrus.setFont(assets->pFontArrus.get());
-    inArrus.setWordWrap(true);
-    inArrus.setText(_text.text());
-    bool fits = inArrus.textHeight(artSize().w - TEXT_MARGINS.left - TEXT_MARGINS.right) <= artSize().h;
-    _text.setFont(fits ? assets->pFontArrus.get() : assets->pFontCreate.get());
+    _text.setFont(assets->pFontArrus.get());
+    if (_text.textHeight(room.w - TEXT_MARGINS.left - TEXT_MARGINS.right) > room.h)
+        _text.setFont(assets->pFontCreate.get());
 }
 
 void DialoguePanel::paintBackground(Renderer *renderer) {

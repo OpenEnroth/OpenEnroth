@@ -66,7 +66,7 @@ static const CombinedSkillValue SCROLL_OR_NPC_SPELL_SKILL_VALUE(5, MASTERY_MASTE
 static const CombinedSkillValue WANDS_SKILL_VALUE(8, MASTERY_NOVICE);
 
 struct CastSpellInfo {
-    std::unique_ptr<SpellTargetScreen> GetCastSpellInInventoryWindow();
+    std::unique_ptr<SpellTargetScreen> makeTargetScreen();
 
     SpellId uSpellID = SPELL_NONE; // Spell being cast.
     int casterCharacterIndex = -1; // 0-based index of the character who cast the spell.

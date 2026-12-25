@@ -6,25 +6,31 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/GridPanel.h"
 
+#include "Library/Geometry/Size.h"
+
 class GraphicsImage;
 
 /**
  * What an NPC says, on a strip of leather along the bottom of the panel, as wide as the panel and as tall as the text.
- * A text too tall for the panel in the Arrus font is set in the smaller Create font. An empty text shows nothing.
  */
 class DialoguePanel : public GridPanel {
  public:
     DialoguePanel();
     virtual ~DialoguePanel() override;
 
-    void setText(std::string text);
+    /**
+     * @param text                      The text, or an empty one to show nothing.
+     * @param room                      Size in art pixels that the text has to fit into. It's set in the Arrus font, or
+     *                                  in the smaller Create font when it's too tall in that one.
+     */
+    void setText(std::string text, Sizei room);
 
  protected:
-    virtual void placed() override;
     virtual void paintBackground(Renderer *renderer) override;
 
  private:
     Label _text;
+    Sizei _room;
     std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather at the panel's width.
     std::unique_ptr<GraphicsImage> _endcap; // Vanilla's endcap above the leather at the panel's width.
 };

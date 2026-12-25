@@ -33,7 +33,7 @@ void GuiTimer::startOnce(Duration delay) {
 
 void GuiTimer::startAfterPaint() {
     startOnce(Duration());
-    _startPaintCount = _gui->paintCount();
+    _startPaintCount = _gui->_paintCount;
 }
 
 void GuiTimer::stop() {
@@ -43,7 +43,7 @@ void GuiTimer::stop() {
 }
 
 void GuiTimer::run(Duration now) {
-    if (now < _deadline || _startPaintCount == _gui->paintCount())
+    if (now < _deadline || _startPaintCount == _gui->_paintCount)
         return;
     if (_singleShot) {
         stop();

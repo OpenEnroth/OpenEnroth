@@ -20,7 +20,7 @@ void drawPopupBorder(const ArtScale &art, Sizei size, PopupBorderEdges edges) {
         render->DrawQuad2D(image, art.rect(position, image->size()));
     };
 
-    int right = size.w - 1 - messagebox_border_right->width(); // The neutral skin's right edge has a pixel less of stone, it ends a pixel in to look as thick.
+    int right = size.w - 1 - messagebox_border_right->width(); // A pixel in, as the neutral skin's right edge is a pixel thinner than its left one.
     if (edges == POPUP_BORDER_SIDES) {
         render->SetUIClipRect(art.rect(Pointi(), size));
         for (int y = 0; y < size.h; y += messagebox_border_left->height()) {
@@ -36,7 +36,7 @@ void drawPopupBorder(const ArtScale &art, Sizei size, PopupBorderEdges edges) {
     draw(messagebox_corner_x, {0, 0});
     draw(messagebox_corner_y, {0, size.h - messagebox_corner_y->height()});
     draw(messagebox_corner_z, {size.w - cornerWidth, 0});
-    draw(messagebox_corner_w, {size.w - cornerWidth, size.h - messagebox_corner_y->height()}); // A pixel narrower, so a pixel in.
+    draw(messagebox_corner_w, {size.w - cornerWidth, size.h - messagebox_corner_y->height()}); // This corner's picture is a pixel narrower than the others.
 
     render->SetUIClipRect(art.rect(Recti(messagebox_corner_x->width(), 0, size.w - messagebox_corner_x->width() - cornerWidth, size.h)));
     for (int x = messagebox_corner_x->width(); x < size.w - cornerWidth; x += messagebox_border_top->width()) {

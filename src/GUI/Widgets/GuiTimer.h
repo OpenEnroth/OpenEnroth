@@ -60,9 +60,6 @@ class GuiTimer : public SignalEndpoint {
         return _gui;
     }
 
-    /**
-     * @return                          Signal emitted for each timeout.
-     */
     [[nodiscard]] SignalView<> timeout() {
         return _timeout.view();
     }
@@ -84,6 +81,6 @@ class GuiTimer : public SignalEndpoint {
     Duration _interval;
     Duration _deadline; // Of the next timeout.
     bool _singleShot = false;
-    std::optional<int> _startPaintCount; // `Gui::paintCount()` at the call of `startAfterPaint()`.
+    std::optional<int> _startPaintCount; // `Gui::_paintCount` at the call of `startAfterPaint()`.
     Signal<> _timeout;
 };

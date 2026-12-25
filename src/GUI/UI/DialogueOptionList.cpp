@@ -44,7 +44,7 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
         option.label.setAlignment(LABEL_ALIGN_CENTER);
         option.label.layoutBox()->setMargins({0, TEXT_MARGIN, 0, TEXT_MARGIN});
         addChild(&option.button, 2 * i + 1, 0);
-        setItemButton(i, &option.button);
+        setEntryButton(i, &option.button);
         addChild(&option.label, 2 * i + 1, 0);
     }
     updateRows();
@@ -60,7 +60,7 @@ void DialogueOptionList::setTexts(const std::vector<std::string> &texts) {
         option.button.setHint(_textAsHint ? option.label.text() : std::string());
         option.button.setVisible(option.shown);
         option.label.setVisible(option.shown);
-        setItemEnabled(i, option.shown);
+        setEntryEnabled(i, option.shown);
     }
     if (auto first = std::ranges::find(_options, true, [](const auto &option) { return option->shown; }); _needsCurrent && first != _options.end()) {
         if (currentIndex() < 0)
@@ -107,7 +107,7 @@ void DialogueOptionList::updateRows() {
     }
     grid()->setRow(2 * count(), outside);
     for (int row = 2 * count() + 1; row < grid()->rowCount(); row++)
-        grid()->setRow(row, {}); // Of the options before `setOptions()`.
+        grid()->setRow(row, {}); // Rows left over from a longer list.
 }
 
 void DialogueOptionList::updateColors() {

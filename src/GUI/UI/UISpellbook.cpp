@@ -135,7 +135,7 @@ bool SpellbookPage::keyPressEvent(const PlatformKeyEvent *event) {
             _turned.emit();
         return true;
     }
-    return ListPanel::keyPressEvent(event) || // Left on the first spell and right on the last are no shortcuts either.
+    return ListPanel::keyPressEvent(event) || // Left on the first spell and right on the last do nothing either.
            gui()->keyLookup()->isNavigationKey(NAVIGATION_LEFT, event->key) || gui()->keyLookup()->isNavigationKey(NAVIGATION_RIGHT, event->key);
 }
 
@@ -285,7 +285,7 @@ void SpellbookScreen::openSpellbook() {
 
         int index = spellIndexInMagicSchool(spell);
         SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
-        ListItemButton *button = _spells.emplace_back(spell, std::make_unique<ListItemButton>()).second.get();
+        ListEntryButton *button = _spells.emplace_back(spell, std::make_unique<ListEntryButton>()).second.get();
         button->setId(fmt::format("SpellBook_Spell{}", index));
         button->clicked().connect(this, [this, i = std::ssize(_spells) - 1] { clickSpell(i); });
         button->setHintFunction([this, spell] {
@@ -299,7 +299,7 @@ void SpellbookScreen::openSpellbook() {
     }
     _page.setCount(std::ssize(_spells));
     for (int i = 0; i < _page.count(); i++)
-        _page.setItemButton(i, _spells[i].second.get());
+        _page.setEntryButton(i, _spells[i].second.get());
 
     auto quickSpell = std::ranges::find(_spells, player.uQuickSpell, &decltype(_spells)::value_type::first);
     _page.setCurrentIndex(quickSpell != _spells.end() ? quickSpell - _spells.begin() : -1);

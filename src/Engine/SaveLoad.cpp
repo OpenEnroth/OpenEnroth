@@ -283,9 +283,28 @@ void quickLoadGame() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
+std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName) {
+    std::string path = fmt::format("saves/{}", fileName);
+    if (!ufs->exists(path))
+        return std::nullopt;
+
+    SaveGameLite result;
+    try {
+        deserialize(ufs->read(path), &result, tags::via<SaveGameLite_MM7>);
+    } catch (const std::exception &e) {
+        MM_WARNING("Couldn't load savegame '{}': {}", fileName, e.what());
+        return std::nullopt;
+    }
+    if (!pGames_LOD->exists(result.header.locationName)) {
+        MM_WARNING("Couldn't load savegame '{}': map '{}' doesn't exist", fileName, result.header.locationName);
+        return std::nullopt;
+    }
+    return result;
+}
+
 std::optional<std::string> findQuickSave() {
     std::string fileName = getCurrentQuickSave();
-    if (!ufs->exists(fmt::format("saves/{}", fileName)))
+    if (!readSaveGameLite(fileName))
         return std::nullopt;
     return fileName;
 }

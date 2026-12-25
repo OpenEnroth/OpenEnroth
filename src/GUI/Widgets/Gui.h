@@ -49,9 +49,6 @@ class Gui : public SignalEndpoint {
         return _keys;
     }
 
-    /**
-     * @return                          Time of the clock.
-     */
     [[nodiscard]] Duration time() const {
         return _clock->time();
     }
@@ -199,13 +196,6 @@ class Gui : public SignalEndpoint {
      */
     void paint(Renderer *renderer);
 
-    /**
-     * @return                          How many times `paint()` was called.
-     */
-    [[nodiscard]] int paintCount() const {
-        return _paintCount;
-    }
-
  private:
     friend class GuiTimer;
     friend class Panel;
@@ -341,11 +331,11 @@ class Gui : public SignalEndpoint {
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
-    const Widget *_pressed = nullptr; // The widget that took the last press. Both clicks of a double click go to one widget.
+    const Widget *_pressed = nullptr; // Took the last press, or null after a double click, so that a third click starts over.
     Widget *_hovered = nullptr;
     bool _isHoverForgotten = false; // As `_isFocusForgotten`.
     int _layoutNumber = 0; // Of the last layout, counted from 1.
-    int _paintCount = 0;
+    int _paintCount = 0; // How many times `paint()` was called.
     Sizei _window; // Size of the window in pixels.
     std::vector<ScaleChoice> _scaleChoices; // The calls of `setScale()`, the last one at the end.
     bool _isScaleChosen = false; // Whether the scale is the one for the window, `_scaledFor` and `_scaledSize`.

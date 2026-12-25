@@ -93,7 +93,8 @@ class EntryExitScreen : public TransitionScreen {
     virtual ~EntryExitScreen() override = default;
 
     /**
-     * Stays where the party is, and dismisses the hireling a conversation was dismissing. Closes the screen.
+     * Closes the screen, and the party stays where it is. Somebody who was told to leave the party in the conversation
+     * before leaves now, see `npcIdToDismissAfterDialogue`.
      */
     virtual void escape() override;
 

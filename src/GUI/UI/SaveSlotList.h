@@ -67,8 +67,8 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
-     * @return                          Signal of a double click on a slot, which is the current one by then. The list
-     *                                  can scroll between two clicks on a row, and then they're on two slots.
+     * @return                          Signal of a double click on a slot, which is the current one by then. Two clicks
+     *                                  on a row are none when the list scrolled in between, as they hit two slots.
      */
     [[nodiscard]] SignalView<> slotDoubleClicked() {
         return _slotDoubleClicked.view();
@@ -107,7 +107,7 @@ class SaveSlotList : public ListPanel {
     void clickRow(int row);
 
  private:
-    std::vector<std::string> _names; // Of each slot.
+    std::vector<std::string> _names;
     std::array<Row, 7> _rows;
     ScrollBar _scrollBar;
     bool _currentNameVisible = true;

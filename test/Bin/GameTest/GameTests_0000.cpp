@@ -457,21 +457,21 @@ GAME_TEST(Prs, Pr314a) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
     game.tick();
-    press("PartyCreation_FaceLeft_1"); // A new face gives back the points that the character has spent.
-    press("PartyCreation_VoiceLeft_1");
-    press("PartyCreation_FaceRight_0");
-    press("PartyCreation_VoiceRight_0");
+    press("PartyCreation_FaceLeft1"); // A new face gives back the points that the character has spent.
+    press("PartyCreation_VoiceLeft1");
+    press("PartyCreation_FaceRight0");
+    press("PartyCreation_VoiceRight0");
     for (int i = 0; i < 11; i++)
         press("PartyCreation_Plus"); // Up to the maximum.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
     for (int i = 0; i < 7; i++)
         press("PartyCreation_Plus"); // Until there are no points left.
-    Class classes[] = {CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT};
+    int classButtons[] = {7, 2, 4, 0}; // Monk, ranger, druid and knight.
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(platformKeyForDigit(i + 1));
         game.tick();
-        press(fmt::format("PartyCreation_Class{}", std::to_underlying(classes[i])));
+        press(fmt::format("PartyCreation_Class{}", classButtons[i]));
         press("PartyCreation_AvailableSkill0");
         press("PartyCreation_AvailableSkill1");
     }
@@ -720,7 +720,7 @@ GAME_TEST(Issues, Issue408) {
     EXPECT_EQ(overthrusterTape, tape(true, false)); // Resurectra took it.
     EXPECT_CONTAINS(movieTape.flatten(), "Endgame 1 Good");
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME)); // Back in the game.
-    EXPECT_TRUE(gameScreen()->overlays().empty()); // Only the game's own window is left.
+    EXPECT_TRUE(gameScreen()->overlays().empty()); // Only the game screen is left.
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
     EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.

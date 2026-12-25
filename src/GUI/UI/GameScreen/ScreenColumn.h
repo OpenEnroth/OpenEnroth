@@ -22,12 +22,12 @@ class ScreenColumn : public GridPanel {
      * @return                          Panel under the frame from the column's top to its bottom panel, for what shows
      *                                  through the frame's window, like the paperdoll.
      */
-    [[nodiscard]] CanvasPanel *window() {
-        return &_window;
+    [[nodiscard]] CanvasPanel *opening() {
+        return &_opening;
     }
 
     /**
-     * @return                          Panel like `window()`, but over the frame.
+     * @return                          Panel like `opening()`, but over the frame.
      */
     [[nodiscard]] CanvasPanel *top() {
         return &_top;
@@ -49,7 +49,7 @@ class ScreenColumn : public GridPanel {
     [[nodiscard]] StackPanel *showTablet();
 
  private:
-    CanvasPanel _window;
+    CanvasPanel _opening;
     ComposedPicture _tablet;
     ComposedPicture _frame;
     ComposedPicture _bottomFrame;

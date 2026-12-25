@@ -168,7 +168,7 @@ RestScreen::RestScreen() {
         std::shared_ptr<GraphicsImage> pressed;
         std::string_view text;
     };
-    for (const ButtonSpec &spec : { // The waits go bottom up, each wins the row it shares with the one under it.
+    for (const ButtonSpec &spec : { // The waits overlap by a row of pixels, where the one added last takes the click.
              ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, INPUT_ACTION_INVALID, rest_ui_btn_exit,
                         localization->str(LSTR_EXIT_REST)},
              ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, INPUT_ACTION_REST_HEAL, nullptr, {}},
@@ -190,7 +190,7 @@ RestScreen::RestScreen() {
     _exit.clicked().connect(this, &RestScreen::escape);
     _restAndHeal.clicked().connect(this, [this] { startRestAndHeal(this); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
-        wait->setShowsPress(false); // Refused while the party rests and heals.
+        wait->setShowsPress(false); // `startWait()` shows the press, as it can refuse the wait.
     _waitUntilDawn.clicked().connect(this, [this] { startWait(&_waitUntilDawn, timeUntilDawn()); });
     _wait1Hour.clicked().connect(this, [this] { startWait(&_wait1Hour, Duration::fromHours(1)); });
     _wait5Minutes.clicked().connect(this, [this] { startWait(&_wait5Minutes, Duration::fromMinutes(5)); });

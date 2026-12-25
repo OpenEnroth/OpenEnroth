@@ -73,7 +73,15 @@ void quickSaveGame();
 void quickLoadGame();
 
 /**
- * @return                          File name of the save that the quick load key loads, or null when there's none.
+ * @param fileName                      Name of a save file, e.g. "save000.mm7".
+ * @return                              The save's header and picture, or none for a file that is missing or damaged, or
+ *                                      whose map isn't in the game.
+ */
+std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName);
+
+/**
+ * @return                              File name of the save that the quick load key loads, or none when it can't be
+ *                                      read, see `readSaveGameLite()`.
  */
 std::optional<std::string> findQuickSave();
 std::string getCurrentQuickSave();

@@ -383,7 +383,7 @@ static void CharacterUI_DrawPaperdoll(Character *player, const ArtScale &art, bo
     int uPlayerID = pParty->getCharacterIdInParty(player);
 
     render->ResetUIClipRect();
-    // Without its first column, which is left of the screen's column, over the page.
+    // The picture's first column would cover the page to its left.
     Sizei backgroundSize = ui_character_inventory_paperdoll_background->size();
     render->DrawQuad2D(ui_character_inventory_paperdoll_background, Recti(1, 0, backgroundSize.w - 1, backgroundSize.h), art.rect(Recti(1, 0, backgroundSize.w - 1, backgroundSize.h)));
 
