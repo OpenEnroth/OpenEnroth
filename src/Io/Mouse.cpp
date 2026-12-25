@@ -328,7 +328,7 @@ void Io::Mouse::RestoreMouseLook() {
 }
 
 static bool isShown(const GUIButton *button) {
-    return button->rect.h > 0; // The hidden topics of a house have no height.
+    return button->rect.h > 0; // The hidden topics of a conversation have no height.
 }
 
 /**
