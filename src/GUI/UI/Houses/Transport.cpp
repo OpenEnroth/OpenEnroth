@@ -98,6 +98,13 @@ static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_L
     {HOUSE_73,                      { 255, 255, 255, 255 }}
 };
 
+static bool isRouteOpen(int routeId) {
+    if (routeId == 255)
+        return false; // No route.
+    const TransportInfo &route = transportSchedule[routeId];
+    return route.pSchedule[pParty->uCurrentDayOfMonth % 7] && (route.uQuestBit == QBIT_INVALID || pParty->_questBits[route.uQuestBit]);
+}
+
 void GUIWindow_Transport::mainDialogue() {
     Recti travel_window = this->frameRect;
     travel_window.x = SIDE_TEXT_BOX_POS_X;
@@ -116,16 +123,10 @@ void GUIWindow_Transport::mainDialogue() {
     bool hasActiveRoute = false;
 
     for (int schedule_id : transportRoutes[houseId()]) {
-        bool routeActive = false;
-
-        if (schedule_id != 255 && (lastsched != schedule_id)) {
-            assert(schedule_id < transportSchedule.size());
-            routeActive = transportSchedule[schedule_id].pSchedule[pParty->uCurrentDayOfMonth % 7];
-        }
-
+        bool isRepeated = schedule_id == lastsched;
         lastsched = schedule_id;
 
-        if (routeActive && (transportSchedule[schedule_id].uQuestBit == QBIT_INVALID || pParty->_questBits[transportSchedule[schedule_id].uQuestBit])) {
+        if (!isRepeated && isRouteOpen(schedule_id)) {
             int travel_time = getTravelTimeTransportDays(schedule_id);
             optionsText.push_back(localization->format(LSTR_D_DAYS_TO_S, travel_time, pMapTable->pInfos[transportSchedule[schedule_id].uMapInfoID].name));
             hasActiveRoute = true;
@@ -136,12 +137,12 @@ void GUIWindow_Transport::mainDialogue() {
 
     if (hasActiveRoute) {
         DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.White, travelCost, 3, travel_window);
-        drawOptions(optionsText, colorTable.PaleCanary, startingOffset, true);
     } else {
         int textHeight = assets->pFontArrus->CalcTextHeight(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), travel_window.w, 0);
         int vertMargin = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - textHeight) / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET;
         DrawTitleText(assets->pFontArrus.get(), 0, vertMargin, colorTable.White, localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), 3, travel_window);
     }
+    drawOptions(optionsText, colorTable.PaleCanary, startingOffset, true); // The buttons of the closed routes get no place on the screen here.
 }
 
 void GUIWindow_Transport::transportDialogue() {
@@ -167,7 +168,7 @@ void GUIWindow_Transport::transportDialogue() {
     int routeId = transportRoutes[houseId()][choice_id];
     const TransportInfo *pTravel = &transportSchedule[routeId];
 
-    if (pTravel->pSchedule[pParty->uCurrentDayOfMonth % 7]) {
+    if (isRouteOpen(routeId)) {
         if (engine->_currentLoadedMapId != pTravel->uMapInfoID)
             autoSave();
 
@@ -268,8 +269,7 @@ int GUIWindow_Transport::getTravelTimeTransportDays(int schedule_id) {
 
 bool isTravelAvailable(HouseId houseId) {
     for (int schedule : transportRoutes[houseId])
-        if (transportSchedule[schedule].pSchedule[pParty->uCurrentDayOfMonth % 7] &&
-            (transportSchedule[schedule].uQuestBit == QBIT_INVALID || pParty->_questBits[transportSchedule[schedule].uQuestBit]))
+        if (isRouteOpen(schedule))
             return true;
     return false;
 }

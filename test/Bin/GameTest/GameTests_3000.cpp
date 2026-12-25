@@ -705,3 +705,46 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3318) {
+    // On a day when no ship leaves, a click on the empty page of the dock still took the party to Evenmorn Island, even
+    // without the map of the island. The Up and Enter keys did the same.
+    for (bool isKeyboard : {false, true}) {
+        SCOPED_TRACE(fmt::format("isKeyboard={}", isKeyboard));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto houseTape = tapes.house();
+        auto textsTape = tapes.allGUIWindowsText();
+        auto goldTape = tapes.gold();
+        auto questTape = tapes.questBit(QBIT_EVENMORN_MAP_GIVEN);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->SetGold(1000);
+        game.teleportTo(MAP_BRACADA_DESERT, Vec3f(20396, -21248, 192), 180); // In front of Enchantress, the ship.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_R);
+        game.tick();
+        game.pressGuiButton("Rest_WaitTillDawn");
+        game.tick(32); // The next day begins at 5am.
+        game.pressGuiButton("Rest_Wait1Hour");
+        game.tick(2); // The dock opens.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        EXPECT_CONTAINS(textsTape.back(), "Sorry, come back another day");
+        if (isKeyboard) {
+            game.pressAndReleaseKey(PlatformKey::KEY_UP);
+            game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        } else {
+            game.pressAndReleaseButton(BUTTON_LEFT, 550, 250);
+        }
+        game.tick(60); // The trip would have started by now.
+
+        EXPECT_EQ(questTape, tape(false));
+        EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT));
+        EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT));
+        EXPECT_EQ(goldTape, tape(1000));
+        EXPECT_CONTAINS(textsTape.back(), "Sorry, come back another day");
+    }
+}
