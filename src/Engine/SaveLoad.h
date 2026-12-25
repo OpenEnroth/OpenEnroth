@@ -50,8 +50,8 @@ extern std::unordered_map<std::string, Blob> pMapDeltas;
  * Loads a game. Plays the error sound and changes nothing if the save is missing, is damaged, or needs a map that
  * doesn't exist.
  *
- * @param fileName                  Name of the file to load, e.g. "save000.mm7".
- * @return                          Whether the game was loaded.
+ * @param fileName                      Name of the file to load, e.g. "save000.mm7".
+ * @return                              Whether the game was loaded.
  */
 bool loadGame(std::string_view fileName);
 

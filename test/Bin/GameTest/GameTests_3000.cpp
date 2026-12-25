@@ -93,6 +93,7 @@ static auto phaseCharacterAndBolt() {
 }
 
 static void breakQuickSave(bool damaged) {
+    // Cuts the quick save in half, or moves it to a map from a mod that isn't there.
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
     std::string save(ufs->read(path).str());
     if (damaged) {
@@ -916,8 +917,8 @@ GAME_TEST(Issues, Issue3285b) {
 }
 
 GAME_TEST(Issues, Issue3286a) {
-    // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play, and
-    // the game should go on.
+    // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
+    // and the game should go on.
     for (bool damaged : {true, false}) {
         SCOPED_TRACE(fmt::format("damaged={}", damaged));
         test.prepareForNextTest();
