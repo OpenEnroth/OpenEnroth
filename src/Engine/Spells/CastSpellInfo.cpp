@@ -93,7 +93,7 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
  */
 static void enchantingFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
     spellFailed(pCastSpell, error_str_id);
-    enchantingWindow()->escapeAfter(Duration::fromRealtimeSeconds(1)); // Vanilla closes it before the text can be read.
+    enchantingScreen()->escapeAfter(Duration::fromRealtimeSeconds(1)); // Vanilla closes it before the text can be read.
 }
 
 /**
@@ -3096,7 +3096,7 @@ void pushSpellOrRangedAttack(SpellId spell,
             IsEnchantingInProgress = true;
             enchantingActiveCharacter = pParty->activeCharacterIndex();
         } else {
-            pGUIWindow_CastTargetedSpell = std::make_unique<SpellTargetScreen>(&pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<WorldTargetScreen>(&pCastSpellInfo[result]);
         }
         pParty->placeHeldItemInInventoryOrDrop();
     }

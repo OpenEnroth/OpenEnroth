@@ -571,10 +571,10 @@ void CharacterScreen::toggleRingView() {
     placeDetailButton();
 }
 
-std::unique_ptr<TargetedSpellUI> CastSpellInfo::GetCastSpellInInventoryWindow() {
+std::unique_ptr<SpellTargetScreen> CastSpellInfo::GetCastSpellInInventoryWindow() {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
-    return std::make_unique<InventoryTargetScreen>(this);
+    return std::make_unique<ItemTargetScreen>(this);
 }
 
 std::string CharacterScreen::getAchievedAwardsString(int idx) {
@@ -1157,7 +1157,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
 
         // enchant / recharge item
         if (IsEnchantingInProgress) {
-            enchantingWindow()->pickItem(entry);
+            enchantingScreen()->pickItem(entry);
         } else if (!ptr_50C9A4_ItemToEnchant) {
             pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }
@@ -1195,7 +1195,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
             }
 
             if (IsEnchantingInProgress) {
-                enchantingWindow()->pickItem(entry);
+                enchantingScreen()->pickItem(entry);
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }

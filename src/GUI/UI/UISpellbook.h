@@ -9,7 +9,7 @@
 
 #include "Engine/Spells/SpellEnums.h"
 
-#include "GUI/UI/GameScreen/ScreenHotkeys.h"
+#include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
@@ -126,5 +126,5 @@ class SpellbookScreen : public GameScreenOverlay {
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;
     Button _close;
-    ScreenHotkeys _screenHotkeys{columnPage()};
+    SharedHotkeys _sharedHotkeys{columnPage()};
 };

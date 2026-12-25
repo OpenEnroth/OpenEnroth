@@ -14,10 +14,10 @@ struct CastSpellInfo;
  * Screen that waits for the item a spell is cast on: the active character's inventory in the middle of the 3D view
  * and the paperdoll in the right column. It shows the item for a while after the spell is cast on it.
  */
-class InventoryTargetScreen : public TargetedSpellUI {
+class ItemTargetScreen : public SpellTargetScreen {
  public:
-    explicit InventoryTargetScreen(CastSpellInfo *spellInfo);
-    virtual ~InventoryTargetScreen() override;
+    explicit ItemTargetScreen(CastSpellInfo *spellInfo);
+    virtual ~ItemTargetScreen() override;
 
     virtual void close() override;
 
@@ -53,4 +53,4 @@ class InventoryTargetScreen : public TargetedSpellUI {
 /**
  * @return                              The open screen of a spell cast on an item, or null.
  */
-[[nodiscard]] InventoryTargetScreen *enchantingWindow();
+[[nodiscard]] ItemTargetScreen *enchantingScreen();

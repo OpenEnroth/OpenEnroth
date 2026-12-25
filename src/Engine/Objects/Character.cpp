@@ -4085,7 +4085,7 @@ void Character::OnInventoryLeftClick(Pointi gridPoint) {
     if (inventory.gridRect().contains(inventoryPos)) {
         if (IsEnchantingInProgress) {
             if (InventoryEntry entry = inventory.entry(inventoryPos))
-                enchantingWindow()->pickItem(entry);
+                enchantingScreen()->pickItem(entry);
             return;
         }
 

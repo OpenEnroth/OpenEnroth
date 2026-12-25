@@ -123,7 +123,7 @@ static void switchWindows(EngineController &game) {
     }
 }
 
-static Pointi firstWeaponOnShelf() {
+static Pointi firstWeaponPoint() {
     return pViewport.topLeft() + Pointi(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 pixels lower.
 }
 
@@ -6142,7 +6142,7 @@ GAME_TEST(Prs, Pr3087jf) {
         game.tick();
         Pointi firstBook(32 + shop_ui_items_in_store[0]->width() / 2, 90 + shop_ui_items_in_store[0]->height() / 2);
         for (int i = 0; i < 2; i++)
-            game.pressAndReleaseButton(BUTTON_LEFT, isGuild ? firstBook : firstWeaponOnShelf());
+            game.pressAndReleaseButton(BUTTON_LEFT, isGuild ? firstBook : firstWeaponPoint());
         game.tick();
 
         EXPECT_EQ(itemsTape, tape(0, 1));
@@ -6431,7 +6431,7 @@ GAME_TEST(Prs, Pr3087jr) {
     pParty->activeCharacter().SetCondition(CONDITION_UNCONSCIOUS, false);
     std::string name = pParty->standartItemsInShops[HOUSE_WEAPON_SHOP_EMERALD_ISLAND][0].GetIdentifiedName();
     test.startTaping();
-    game.pressButton(BUTTON_RIGHT, firstWeaponOnShelf());
+    game.pressButton(BUTTON_RIGHT, firstWeaponPoint());
     game.tick();
 
     EXPECT_CONTAINS(textTape.flatten(), name);

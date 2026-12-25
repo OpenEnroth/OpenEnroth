@@ -14,7 +14,7 @@ set(GUI_UI_GAMESCREEN_SOURCES
         MinimapView.cpp
         PartyBuffIcons.cpp
         ScreenColumn.cpp
-        ScreenHotkeys.cpp
+        SharedHotkeys.cpp
         ViewFrame.cpp
         ViewPanel.cpp
         ViewportIcons.cpp
@@ -35,7 +35,7 @@ set(GUI_UI_GAMESCREEN_HEADERS
         MinimapView.h
         PartyBuffIcons.h
         ScreenColumn.h
-        ScreenHotkeys.h
+        SharedHotkeys.h
         ViewFrame.h
         ViewPanel.h
         ViewportIcons.h

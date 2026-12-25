@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "GUI/UI/GameScreen/ScreenHotkeys.h"
+#include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/InventoryView.h"
@@ -43,5 +43,5 @@ class ChestScreen : public GameScreenOverlay {
     CanvasPanel _lower;
     Button _exit;
     Shortcut _take{&_items};
-    ScreenHotkeys _screenHotkeys{columnPage()};
+    SharedHotkeys _sharedHotkeys{columnPage()};
 };

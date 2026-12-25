@@ -76,7 +76,7 @@ static void pickHireling(int slot) {
     closeTargetedSpellWindow();
 }
 
-TargetedSpellUI::TargetedSpellUI(CastSpellInfo *spellInfo) : _spellInfo(spellInfo) {
+SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : _spellInfo(spellInfo) {
     assert(spellInfo);
 
     gameTimer->setPaused(true);
@@ -84,7 +84,7 @@ TargetedSpellUI::TargetedSpellUI(CastSpellInfo *spellInfo) : _spellInfo(spellInf
     engine->_statusBar->setEvent(LSTR_SELECT_TARGET);
 }
 
-void TargetedSpellUI::escape() {
+void SpellTargetScreen::escape() {
     std::vector<GameScreenOverlay *> overlays = gameScreen()->overlays();
     auto below = std::next(std::ranges::find(overlays, this));
     if (below != overlays.end()) {
@@ -94,7 +94,7 @@ void TargetedSpellUI::escape() {
     }
 }
 
-SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : TargetedSpellUI(spellInfo) {
+WorldTargetScreen::WorldTargetScreen(CastSpellInfo *spellInfo) : SpellTargetScreen(spellInfo) {
     _band.setBackgroundTransparentForMouseEvents(true);
     gameScreen()->bandSlot()->addChild(&_band);
     gameScreen()->bandSlot()->setModal(&_band, true);
@@ -112,25 +112,25 @@ SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : TargetedSpellUI
         targetHirelings();
 }
 
-SpellTargetScreen::~SpellTargetScreen() = default;
+WorldTargetScreen::~WorldTargetScreen() = default;
 
-void SpellTargetScreen::close() {
-    TargetedSpellUI::close();
+void WorldTargetScreen::close() {
+    SpellTargetScreen::close();
     takeOut(&_band);
 }
 
-void SpellTargetScreen::targetView(void (*pickTarget)()) {
+void WorldTargetScreen::targetView(void (*pickTarget)()) {
     _view.clicked().connect(this, pickTarget);
 }
 
-void SpellTargetScreen::targetCharacters() {
+void WorldTargetScreen::targetCharacters() {
     for (int i = 0; i < _characters.size(); i++) {
         _characters[i].clicked().connect(this, [i] { pickCharacter(i); });
         _band.addChild(&_characters[i], CHARACTER_SLOT_POSITIONS[i] + CHARACTER_PORTRAIT_OFFSET);
     }
 }
 
-void SpellTargetScreen::targetHirelings() {
+void WorldTargetScreen::targetHirelings() {
     _hirelings.applySkin();
     for (int i = 0; i < 2; i++)
         _hirelings.portrait(i)->clicked().connect(this, [i] { pickHireling(i); });

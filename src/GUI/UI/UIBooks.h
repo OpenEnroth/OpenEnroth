@@ -9,7 +9,7 @@
 
 #include "Engine/LocalizationEnums.h"
 
-#include "GUI/UI/GameScreen/ScreenHotkeys.h"
+#include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
@@ -153,7 +153,7 @@ class BookScreen : public GameScreenOverlay {
     Label _title;
     std::vector<std::unique_ptr<Label>> _entries;
     std::vector<std::unique_ptr<Picture>> _dividers;
-    ScreenHotkeys _screenHotkeys{columnPage()};
+    SharedHotkeys _sharedHotkeys{columnPage()};
 };
 
 /**

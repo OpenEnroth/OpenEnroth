@@ -41,7 +41,7 @@ class MovieScreen;
 class Character;
 struct NPCData;
 class GraphicsImage;
-class TargetedSpellUI;
+class SpellTargetScreen;
 struct Item;
 
 /**
@@ -108,7 +108,7 @@ extern ScreenPtr<Screen> pGUIWindow_CurrentMenu;
 extern ScreenPtr<ChestScreen> pGUIWindow_CurrentChest;
 extern ScreenPtr<HouseScreen> window_SpeakInHouse;
 extern ScreenPtr<Screen> pDialogueWindow;
-extern ScreenPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
+extern ScreenPtr<SpellTargetScreen> pGUIWindow_CastTargetedSpell;
 extern ScreenPtr<GameOverScreen> pGameOverWindow;
 extern ScreenPtr<BranchlessDialogueScreen> pGUIWindow_BranchlessDialogue;
 extern ScreenPtr<MovieScreen> pMovieWindow; // Movie over the running game, see `playMovie()`.

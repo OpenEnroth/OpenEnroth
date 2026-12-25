@@ -11,7 +11,7 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/GameScreen/ScreenHotkeys.h"
+#include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/UI/GameScreen/ScreenColumn.h"
 #include "GUI/Widgets/Button.h"
@@ -179,7 +179,7 @@ class CharacterScreen : public GameScreenOverlay {
     ScreenColumn _column;
     Paperdoll _paperdoll;
     Button _detail;
-    ScreenHotkeys _screenHotkeys{columnPage()};
+    SharedHotkeys _sharedHotkeys{columnPage()};
 };
 
 /**

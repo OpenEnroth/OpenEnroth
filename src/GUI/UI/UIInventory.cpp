@@ -12,7 +12,7 @@
 
 #include "Io/Mouse.h"
 
-static void closeCastWindow() {
+static void closeCastScreen() {
     if (enchantingActiveCharacter != -1) {
         pParty->setActiveCharacterIndex(enchantingActiveCharacter);
         pParty->switchToNextActiveCharacter();
@@ -29,8 +29,8 @@ static void closeCastWindow() {
     onEscape();
 }
 
-InventoryTargetScreen::InventoryTargetScreen(CastSpellInfo *spellInfo) :
-    TargetedSpellUI(spellInfo), _inventory("CastSpell_InventoryGrid") {
+ItemTargetScreen::ItemTargetScreen(CastSpellInfo *spellInfo) :
+    SpellTargetScreen(spellInfo), _inventory("CastSpell_InventoryGrid") {
     _inventory.grid()->clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
     setCharacterScreenPage(CHARACTER_PAGE_INVENTORY); // The screen counts as the character screen's inventory page.
     setScreenType(SCREEN_CASTING);
@@ -38,7 +38,7 @@ InventoryTargetScreen::InventoryTargetScreen(CastSpellInfo *spellInfo) :
     view()->setFixedSize({460, 344});
     view()->addChild(&_inventory, {0, 0});
     _cancel.setId("CastSpell_Cancel");
-    _cancel.clicked().connect(this, &InventoryTargetScreen::escape);
+    _cancel.clicked().connect(this, &ItemTargetScreen::escape);
     _cancel.setHint(std::string(localization->str(LSTR_CANCEL)));
     _cancel.setImage(dialogue_ui_x_x_u);
     view()->addChild(&_cancel, {384, 310});
@@ -47,33 +47,33 @@ InventoryTargetScreen::InventoryTargetScreen(CastSpellInfo *spellInfo) :
     _paperdoll.addTo(_column.window(), _column.top(), "CastSpell_Paperdoll");
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
-    _escapeTimer.timeout().connect(this, &InventoryTargetScreen::escape);
+    _escapeTimer.timeout().connect(this, &ItemTargetScreen::escape);
     updateWidgets();
 }
 
-InventoryTargetScreen::~InventoryTargetScreen() = default;
+ItemTargetScreen::~ItemTargetScreen() = default;
 
-void InventoryTargetScreen::close() {
-    TargetedSpellUI::close();
+void ItemTargetScreen::close() {
+    SpellTargetScreen::close();
     enchantingActiveCharacter = -1;
     ptr_50C9A4_ItemToEnchant = nullptr;
 }
 
-void InventoryTargetScreen::updateWidgets() {
+void ItemTargetScreen::updateWidgets() {
     _inventory.setInventory(&pParty->activeCharacter().inventory);
     _paperdoll.setCharacter(&pParty->activeCharacter());
 }
 
-void InventoryTargetScreen::escape() {
+void ItemTargetScreen::escape() {
     bool isPicked = !(spellInfo()->flags & ON_CAST_TargetedEnchantment);
     if (isPicked && spellInfo()->uSpellID != SPELL_NONE) {
         escapeAfter(Duration()); // The spell is cast later in the frame, and the screen has to be there for it.
         return;
     }
-    closeCastWindow();
+    closeCastScreen();
 }
 
-void InventoryTargetScreen::pickItem(InventoryEntry item) {
+void ItemTargetScreen::pickItem(InventoryEntry item) {
     spellInfo()->flags &= ~ON_CAST_TargetedEnchantment;
     spellInfo()->targetCharacterIndex = pParty->activeCharacterIndex();
     spellInfo()->targetInventoryIndex = item.index();
@@ -83,10 +83,10 @@ void InventoryTargetScreen::pickItem(InventoryEntry item) {
     escapeAfter(Duration::fromRealtimeSeconds(2));
 }
 
-void InventoryTargetScreen::escapeAfter(Duration delay) {
+void ItemTargetScreen::escapeAfter(Duration delay) {
     _escapeTimer.startOnce(delay);
 }
 
-InventoryTargetScreen *enchantingWindow() {
-    return dynamic_cast<InventoryTargetScreen *>(pGUIWindow_CastTargetedSpell.get());
+ItemTargetScreen *enchantingScreen() {
+    return dynamic_cast<ItemTargetScreen *>(pGUIWindow_CastTargetedSpell.get());
 }

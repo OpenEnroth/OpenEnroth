@@ -15,13 +15,13 @@ class Widget;
  * screen shown closes it. A key that the screen uses itself is the screen's, like C, which opens the spellbook, and the
  * stats on the character screen.
  */
-class ScreenHotkeys : public SignalEndpoint {
+class SharedHotkeys : public SignalEndpoint {
  public:
     /**
      * @param page                      Page of the screen, has to outlive the hotkeys.
      */
-    explicit ScreenHotkeys(Widget *page);
-    virtual ~ScreenHotkeys() override;
+    explicit SharedHotkeys(Widget *page);
+    virtual ~SharedHotkeys() override;
 
  private:
     std::vector<std::unique_ptr<Shortcut>> _hotkeys;

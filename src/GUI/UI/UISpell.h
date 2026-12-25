@@ -16,12 +16,12 @@ struct CastSpellInfo;
 /**
  * Screen that waits for the target of a spell, over the game screen or a screen on it.
  */
-class TargetedSpellUI : public GameScreenOverlay {
+class SpellTargetScreen : public GameScreenOverlay {
  public:
     /**
      * @param spellInfo                 The spell that waits for its target.
      */
-    explicit TargetedSpellUI(CastSpellInfo *spellInfo);
+    explicit SpellTargetScreen(CastSpellInfo *spellInfo);
 
     /**
      * Closes this without casting the spell. Over a screen on the game screen, like the character screen, it does
@@ -41,13 +41,13 @@ class TargetedSpellUI : public GameScreenOverlay {
  * Screen that waits for a target in the game screen itself: something in the 3D view, a character or a hireling. It's
  * see-through, with buttons over what can be the target, and nothing else takes input under it.
  */
-class SpellTargetScreen : public TargetedSpellUI {
+class WorldTargetScreen : public SpellTargetScreen {
  public:
     /**
      * @param spellInfo                 The spell that waits for its target. Its flags say what can be the target.
      */
-    explicit SpellTargetScreen(CastSpellInfo *spellInfo);
-    virtual ~SpellTargetScreen() override;
+    explicit WorldTargetScreen(CastSpellInfo *spellInfo);
+    virtual ~WorldTargetScreen() override;
 
     virtual void close() override;
 

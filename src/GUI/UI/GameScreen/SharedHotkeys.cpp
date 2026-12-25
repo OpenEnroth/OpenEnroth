@@ -1,4 +1,4 @@
-#include "ScreenHotkeys.h"
+#include "SharedHotkeys.h"
 
 #include <memory>
 
@@ -6,7 +6,7 @@
 
 #include "Io/InputEnums.h"
 
-ScreenHotkeys::ScreenHotkeys(Widget *page) {
+SharedHotkeys::SharedHotkeys(Widget *page) {
     struct Hotkey {
         InputAction action;
         void (*act)();
@@ -28,4 +28,4 @@ ScreenHotkeys::ScreenHotkeys(Widget *page) {
     }
 }
 
-ScreenHotkeys::~ScreenHotkeys() = default;
+SharedHotkeys::~SharedHotkeys() = default;

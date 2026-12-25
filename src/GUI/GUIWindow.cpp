@@ -63,7 +63,7 @@ ScreenPtr<Screen> pGUIWindow_CurrentMenu;
 ScreenPtr<ChestScreen> pGUIWindow_CurrentChest;
 ScreenPtr<HouseScreen> window_SpeakInHouse;
 ScreenPtr<Screen> pDialogueWindow;
-ScreenPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
+ScreenPtr<SpellTargetScreen> pGUIWindow_CastTargetedSpell;
 ScreenPtr<GameOverScreen> pGameOverWindow;
 ScreenPtr<BranchlessDialogueScreen> pGUIWindow_BranchlessDialogue;
 ScreenPtr<MovieScreen> pMovieWindow;

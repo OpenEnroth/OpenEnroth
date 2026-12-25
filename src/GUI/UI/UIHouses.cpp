@@ -297,7 +297,7 @@ static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_M
     {HOUSE_TYPE_MIRRORED_PATH_GUILD,   "MAGSHELF"}
 }};
 
-static void showGameOverWindow() {
+static void showGameOverScreen() {
     pGameOverWindow = std::make_unique<GameOverScreen>();
 }
 
@@ -305,7 +305,7 @@ bool enterHouse(HouseId uHouseID) {
     engine->_statusBar->clearAll();
 
     if (uHouseID == HOUSE_THRONEROOM_WIN_GOOD || uHouseID == HOUSE_THRONEROOM_WIN_EVIL) {
-        showGameOverWindow();
+        showGameOverScreen();
         return false;
     }
 

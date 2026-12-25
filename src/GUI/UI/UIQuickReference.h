@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "GUI/UI/GameScreen/ScreenHotkeys.h"
+#include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GridPanel.h"
@@ -33,5 +33,5 @@ class QuickReferenceScreen : public GameScreenOverlay {
     Label _reputation;
     Label _fame;
     Button _exit;
-    ScreenHotkeys _screenHotkeys{columnPage()};
+    SharedHotkeys _sharedHotkeys{columnPage()};
 };
