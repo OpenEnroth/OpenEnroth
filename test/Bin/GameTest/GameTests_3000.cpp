@@ -10,6 +10,8 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Arcomage/Arcomage.h"
+
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
@@ -55,6 +57,38 @@ static void dropSwords(EngineController &game, int count) {
         game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Nothing in reach under the cursor, so the click drops the held item.
         game.tick();
     }
+}
+
+static void startArcomage(EngineController &game) {
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick(3); // The game starts with empty hands.
+    while (am_Players[0].cards_at_hand[5] == -1)
+        game.tick(); // The player is dealt six cards.
+    game.tick(10); // The last one flies to the hand.
+}
+
+static void finishArcomage(EngineController &game, int cardId) {
+    // Plays a card that ends the game, then returns to the tavern.
+    am_Players[0].cards_at_hand[0] = cardId;
+    game.moveMouse(57, 391); // The leftmost of six cards.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 57, 391);
+    while (!pArcomageGame->_gameOver)
+        game.tick(); // The card flies to the table.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 57, 391); // Closes the game.
+    while (pArcomageGame->_gameInProgress)
+        game.tick();
+    game.tick(); // The tavern shows the result.
 }
 
 static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterIndices) {
@@ -680,6 +714,64 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
+}
+
+GAME_TEST(Prs, Pr3257a) {
+    // Reaching the resource goal in Arcomage with as many gems as beasts was a loss.
+    auto textTape = tapes.allGUIWindowsText();
+    auto goldTape = tapes.gold();
+    auto recordTape = tapes.custom([] { return std::pair(pParty->uNumArcomageWins, pParty->uNumArcomageLoses); });
+    startArcomage(game);
+    test.startTaping();
+    am_Players[0].resource_gems = 100; // The goal in Harmondale is 100.
+    am_Players[0].resource_beasts = 100;
+    finishArcomage(game, 8); // Basic Wall, only costs bricks.
+
+    EXPECT_CONTAINS(textTape.flatten(), "You won!");
+    EXPECT_EQ(goldTape.delta(), 600);
+    EXPECT_EQ(recordTape, tape(std::pair(0, 0), std::pair(1, 0)));
+}
+
+GAME_TEST(Prs, Pr3257b) {
+    // When both Arcomage towers were finished by one card, the walls weren't compared, only the resources.
+    for (bool win : {true, false}) {
+        SCOPED_TRACE(fmt::format("win={}", win));
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        auto recordTape = tapes.custom([] { return std::pair(pParty->uNumArcomageWins, pParty->uNumArcomageLoses); });
+        startArcomage(game);
+        test.startTaping();
+        am_Players[0].tower_height = 27; // Towers are finished at 30.
+        am_Players[1].tower_height = 29;
+        am_Players[win ? 0 : 1].wall_height = 10;
+        am_Players[win ? 1 : 0].resource_bricks = 50;
+        finishArcomage(game, 35); // Crystal Matrix, +3 to own tower and +1 to the enemy's.
+
+        EXPECT_CONTAINS(textTape.flatten(), win ? "You won!" : "You lost!");
+        EXPECT_EQ(recordTape, tape(std::pair(0, 0), win ? std::pair(1, 0) : std::pair(0, 1)));
+    }
+}
+
+GAME_TEST(Prs, Pr3257c) {
+    // With equal towers and walls the most plentiful resource decides an Arcomage game, but it was ignored when a player
+    // had two of them.
+    for (bool win : {true, false}) {
+        SCOPED_TRACE(fmt::format("win={}", win));
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        auto recordTape = tapes.custom([] { return std::pair(pParty->uNumArcomageWins, pParty->uNumArcomageLoses); });
+        startArcomage(game);
+        test.startTaping();
+        am_Players[0].tower_height = 27; // Towers are finished at 30.
+        am_Players[1].tower_height = 29;
+        am_Players[win ? 0 : 1].resource_gems = win ? 56 : 50; // The player's card costs 6 gems.
+        am_Players[win ? 0 : 1].resource_beasts = 50;
+        am_Players[win ? 1 : 0].resource_bricks = 40;
+        finishArcomage(game, 35); // Crystal Matrix, +3 to own tower and +1 to the enemy's.
+
+        EXPECT_CONTAINS(textTape.flatten(), win ? "You won!" : "You lost!");
+        EXPECT_EQ(recordTape, tape(std::pair(0, 0), win ? std::pair(1, 0) : std::pair(0, 1)));
+    }
 }
 
 GAME_TEST(Issues, Issue3276) {
