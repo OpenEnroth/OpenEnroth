@@ -11,7 +11,6 @@
 
 #include "Engine/Data/SoundEnums.h"
 
-#include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Vec.h"
 
 #include "Utility/IndexedArray.h"
@@ -47,8 +46,6 @@ struct ActorJob {
     uint8_t uDay = 0;
     uint8_t uMonth = 0;
 };
-
-class GUIWindow;
 
 class Actor {
  public:

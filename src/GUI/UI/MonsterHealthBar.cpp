@@ -7,7 +7,7 @@
 
 #include "GUI/UI/UIGame.h"
 
-void DrawMonsterHealthBar(Actor *actor, Recti window) {
+void drawMonsterHealthBar(Actor *actor, Recti window) {
     // bar length
     unsigned int bar_length;
     if (actor->monsterInfo.hp <= 25) {
