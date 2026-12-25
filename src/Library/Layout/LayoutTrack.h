@@ -28,8 +28,8 @@ struct LayoutTrack {
  *
  * @param tracks                        Tracks to size, `0 <= minSize <= maxSize <= MAX_LAYOUT_SIZE` for each. At most
  *                                      one has a step.
- * @param length                        Length to split. When it's below the sum of the minimums, every track gets its
- *                                      minimum and the sum is longer than `length`.
+ * @param length                        Length to split, at most `MAX_LAYOUT_SIZE`. When it's below the sum of the
+ *                                      minimums, every track gets its minimum and the sum is longer than `length`.
  * @return                              Size of each track.
  */
 [[nodiscard]] std::vector<int> distributeLayoutLength(std::span<const LayoutTrack> tracks, int length);

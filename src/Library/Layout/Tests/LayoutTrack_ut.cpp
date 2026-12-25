@@ -66,6 +66,9 @@ UNIT_TEST(LayoutTrack, StepsRest) {
     std::vector<LayoutTrack> tracks = {{.stretch = 1, .step = 55}, {.stretch = 1}, {}};
     EXPECT_EQ(distributeLayoutLength(tracks, 200), std::vector<int>({55, 145, 0}));
 
+    tracks = {{.stretch = 1, .step = 55}, {.maxSize = 50, .stretch = 1}, {}};
+    EXPECT_EQ(distributeLayoutLength(tracks, 200), std::vector<int>({110, 50, 40}));
+
     tracks = {{.step = 55}, {}};
     EXPECT_EQ(distributeLayoutLength(tracks, 200), std::vector<int>({55, 145}));
 }
@@ -79,7 +82,8 @@ UNIT_TEST(LayoutTrack, FractionalSteps) {
 }
 
 UNIT_TEST(LayoutTrack, Rounding) {
-    // What doesn't split evenly should go to the first tracks, one each, so that the sizes add up to the length.
+    // What doesn't split evenly should go to the first tracks that have room, one each, so that the sizes add up to the
+    // length.
     std::vector<LayoutTrack> tracks = {{.stretch = 1}, {.stretch = 1}, {.stretch = 1}};
     EXPECT_EQ(distributeLayoutLength(tracks, 11), std::vector<int>({4, 4, 3}));
 
