@@ -7,7 +7,7 @@ class PopupFilter;
 
 /**
  * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out over the window,
- * draws the world if the 3D view shows any of it, and paints the windows over it, see `paintWindows()`. The main loop
+ * draws the world if the 3D view shows any of it, and paints the screens over it, see `paintScreens()`. The main loop
  * calls it once a frame.
  */
 void presentFrame();
@@ -16,7 +16,7 @@ void presentFrame();
  * Draws a frame like `presentFrame()`, but over what the last one has drawn instead of the world, and without a cursor.
  * It's for the frames shown while something loads.
  *
- * @param drawOver                      Draws over the windows.
+ * @param drawOver                      Draws over the screens.
  */
 void presentOverLastFrame(const std::function<void()> &drawOver = {});
 

@@ -245,7 +245,7 @@ GameStarter::~GameStarter() {
 
 void GameStarter::releaseGui() {
     if (pPrimaryWindow) { // `Game::run()` was never called, or it threw.
-        closeAllWindows();
+        closeAllScreens();
         pPrimaryWindow.reset();
     }
     _popupFilter.reset();

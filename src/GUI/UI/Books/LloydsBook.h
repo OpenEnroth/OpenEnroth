@@ -11,10 +11,10 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 
-class GUIWindow_LloydsBook : public GUIWindow_Book {
+class LloydsBookScreen : public BookScreen {
  public:
-    GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFlags);
-    virtual ~GUIWindow_LloydsBook() {}
+    LloydsBookScreen(Pid casterPid, SpellCastFlags castFlags);
+    virtual ~LloydsBookScreen() {}
 
  private:
     /**

@@ -51,8 +51,8 @@ static std::string getDayPart(int hour) {
     }
 }
 
-GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
-    GUIWindow_Book(BOOK_CALENDAR, assets->getIcon("sbdate-time")) {
+CalendarBookScreen::CalendarBookScreen() :
+    BookScreen(BOOK_CALENDAR, assets->getIcon("sbdate-time")) {
     ui_book_calendar_moon_new = assets->getIcon("moon_new");
     ui_book_calendar_moon_4 = assets->getIcon("moon_4");
     ui_book_calendar_moon_2 = assets->getIcon("moon_2");

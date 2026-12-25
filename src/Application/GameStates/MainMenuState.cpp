@@ -22,14 +22,14 @@ FsmAction MainMenuState::enter() {
 
     pGUIWindow_BranchlessDialogue = nullptr;
 
-    _mainMenuUI = std::make_unique<GUIWindow_MainMenu>();
+    _mainMenuUI = std::make_unique<MainMenuScreen>();
     auto connectChoice = [this](Button *button, std::string_view transition) {
         button->clicked().connect(this, [this, transition] {
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
             leave(transition);
         });
     };
-    GUIWindow_MainMenu &mainMenu = *_mainMenuUI;
+    MainMenuScreen &mainMenu = *_mainMenuUI;
     connectChoice(mainMenu.newGameButton(), "newGame");
     connectChoice(mainMenu.loadGameButton(), "loadGame");
     connectChoice(mainMenu.creditsButton(), "credits");

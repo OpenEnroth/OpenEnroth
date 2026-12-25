@@ -7,10 +7,10 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
-class GUIWindow_Bank : public GUIWindow_House {
+class BankScreen : public HouseScreen {
  public:
-    explicit GUIWindow_Bank(HouseId houseId) : GUIWindow_House(houseId) {}
-    virtual ~GUIWindow_Bank() {}
+    explicit BankScreen(HouseId houseId) : HouseScreen(houseId) {}
+    virtual ~BankScreen() {}
 
  protected:
     virtual void buildPage(HousePage *page) override;

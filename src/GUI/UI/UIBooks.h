@@ -28,14 +28,14 @@ inline constexpr Recti BOOK_PARCHMENT(12, 0, 388, 345);
  * A book over the 3D view: the pages in the middle of the view and the exit button over the four buttons of the right
  * column.
  */
-class GUIWindow_Book : public GameScreenOverlay {
+class BookScreen : public GameScreenOverlay {
  public:
     /**
      * @param type                      Which book it is.
      * @param background                The pages.
      */
-    GUIWindow_Book(BookType type, std::shared_ptr<GraphicsImage> background);
-    virtual ~GUIWindow_Book() override;
+    BookScreen(BookType type, std::shared_ptr<GraphicsImage> background);
+    virtual ~BookScreen() override;
 
     /**
      * @return                          Which book it is.

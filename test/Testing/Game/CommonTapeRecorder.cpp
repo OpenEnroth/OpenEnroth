@@ -137,9 +137,9 @@ TestTape<std::string> CommonTapeRecorder::statusBar() {
 
 TestTape<DialogueId> CommonTapeRecorder::dialogueType() {
     return custom([] {
-        if (GUIWindow_Dialogue *dlg = dynamic_cast<GUIWindow_Dialogue*>(pDialogueWindow.get())) {
+        if (DialogueScreen *dlg = dynamic_cast<DialogueScreen*>(pDialogueWindow.get())) {
             return dlg->displayedDialogueType();
-        } else if (GUIWindow_House *dlg = dynamic_cast<GUIWindow_House*>(window_SpeakInHouse.get())) {
+        } else if (HouseScreen *dlg = dynamic_cast<HouseScreen*>(window_SpeakInHouse.get())) {
             return dlg->currentDialogue();
         } else {
             return DIALOGUE_NULL;

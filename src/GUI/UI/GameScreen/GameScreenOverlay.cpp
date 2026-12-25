@@ -19,7 +19,7 @@ GameScreenOverlay::GameScreenOverlay() {
 GameScreenOverlay::~GameScreenOverlay() = default;
 
 void GameScreenOverlay::close() {
-    GUIWindow::close();
+    Screen::close();
     takeOut(&_columnPage);
 }
 

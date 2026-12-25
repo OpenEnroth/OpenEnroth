@@ -85,7 +85,7 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
     if (speakingNpcId < 0) v9 = 4;
 #endif
 
-    pDialogueWindow = std::make_unique<GUIWindow_Dialogue>(DIALOG_WINDOW_FULL);
+    pDialogueWindow = std::make_unique<DialogueScreen>(DIALOG_WINDOW_FULL);
 
     if (bPlayerSaysHello && pParty->hasActiveCharacter() && !pNPCInfo->Hired()) {
         if (pParty->uCurrentHour < 5 || pParty->uCurrentHour > 21) {
@@ -103,10 +103,10 @@ void startActorDialogue(int actorId) {
 }
 
 void BuildHireableNpcDialogue() {
-    pDialogueWindow = std::make_unique<GUIWindow_Dialogue>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
+    pDialogueWindow = std::make_unique<DialogueScreen>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
 }
 
-static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId option) {
+static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId option) {
     NPCData *speakingNPC = getNPCData(speakingNpcId);
     option = selectableNPCTopic(option, speakingNPC);
 
@@ -172,7 +172,7 @@ static void endDialogue() {
     DialogueEnding();
 }
 
-GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
+DialogueScreen::DialogueScreen(DialogWindowType type) {
     setScreenType(SCREEN_NPC_DIALOGUE);
 
     setColumn(&_column);
@@ -187,7 +187,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
 
     _exit.setId("NpcDialogue_Exit");
-    _exit.clicked().connect(this, &GUIWindow_Dialogue::escape);
+    _exit.clicked().connect(this, &DialogueScreen::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
     _column.bottom()->addChild(&_exit, {3, 93});
@@ -227,9 +227,9 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) {
     setTopics(optionList);
 }
 
-GUIWindow_Dialogue::~GUIWindow_Dialogue() = default;
+DialogueScreen::~DialogueScreen() = default;
 
-void GUIWindow_Dialogue::close() {
+void DialogueScreen::close() {
     GameScreenOverlay::close();
     houseNpcs.clear();
 
@@ -237,22 +237,22 @@ void GUIWindow_Dialogue::close() {
     pParty->switchToNextActiveCharacter();
 }
 
-void GUIWindow_Dialogue::escape() {
+void DialogueScreen::escape() {
     endDialogue();
 }
 
-void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
+void DialogueScreen::setTopics(const std::vector<DialogueId> &topics) {
     _options.setOptions("NpcDialogue_Option", topics);
     _options.setFocus();
     updateWidgets();
 }
 
-void GUIWindow_Dialogue::startArenaFight(ArenaLevel level) {
+void DialogueScreen::startArenaFight(ArenaLevel level) {
     _arenaLevel = level;
     _arenaTimer.startOnce(2_ticks); // After the next frame is drawn, summoning the monsters takes a while.
 }
 
-void GUIWindow_Dialogue::updateWidgets() {
+void DialogueScreen::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _conversation.name()->setText(NameAndTitle(pNPC));
     _panel.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
@@ -283,7 +283,7 @@ void GUIWindow_Dialogue::updateWidgets() {
     _options.setTexts(texts);
 }
 
-std::string GUIWindow_Dialogue::spokenText(NPCData *pNPC) const {
+std::string DialogueScreen::spokenText(NPCData *pNPC) const {
     NpcType npcType = getNPCType(speakingNpcId);
     switch (_displayedDialogue) {
     case DIALOGUE_13_hiring_related:

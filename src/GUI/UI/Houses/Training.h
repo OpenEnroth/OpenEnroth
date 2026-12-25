@@ -9,10 +9,10 @@
 
 #include "Utility/IndexedArray.h"
 
-class GUIWindow_Training : public GUIWindow_House {
+class TrainingScreen : public HouseScreen {
  public:
-    explicit GUIWindow_Training(HouseId houseId);
-    virtual ~GUIWindow_Training() {}
+    explicit TrainingScreen(HouseId houseId);
+    virtual ~TrainingScreen() {}
 
  protected:
     virtual void buildPage(HousePage *page) override;

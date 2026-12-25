@@ -35,10 +35,10 @@ bool PlayerCreation_Choose4Skills();
  * their stats and skills, the classes and the skills to pick from where vanilla has them. The selected character and
  * row of stats are the ones of the current item in the list of the stats, which has a column for each character.
  */
-class GUIWindow_PartyCreation : public GUIWindow {
+class PartyCreationScreen : public Screen {
  public:
-    GUIWindow_PartyCreation();
-    virtual ~GUIWindow_PartyCreation() override;
+    PartyCreationScreen();
+    virtual ~PartyCreationScreen() override;
 
     virtual void updateWidgets() override;
 

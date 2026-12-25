@@ -58,15 +58,15 @@
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
-WindowPtr<GUIWindow> pPrimaryWindow;
-WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
-WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
-WindowPtr<GUIWindow_House> window_SpeakInHouse;
-WindowPtr<GUIWindow> pDialogueWindow;
-WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
-WindowPtr<GUIWindow_GameOver> pGameOverWindow;
-WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
-WindowPtr<MovieWindow> pMovieWindow;
+ScreenPtr<Screen> pPrimaryWindow;
+ScreenPtr<Screen> pGUIWindow_CurrentMenu;
+ScreenPtr<ChestScreen> pGUIWindow_CurrentChest;
+ScreenPtr<HouseScreen> window_SpeakInHouse;
+ScreenPtr<Screen> pDialogueWindow;
+ScreenPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
+ScreenPtr<GameOverScreen> pGameOverWindow;
+ScreenPtr<BranchlessDialogueScreen> pGUIWindow_BranchlessDialogue;
+ScreenPtr<MovieScreen> pMovieWindow;
 
 std::shared_ptr<GraphicsImage> ui_exit_cancel_button_background;
 std::shared_ptr<GraphicsImage> game_ui_right_panel_frame;
@@ -110,24 +110,6 @@ constinit const IndexedArray<Color, CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST> u
     {CHARACTER_BUFF_WATER_WALK,         colorTable.AzureRadiance},
 };
 
-void escapeTopWindow() {
-    if (GUIWindow *window = activeWindow())
-        window->escape();
-}
-
-void WindowDeleter::operator()(GUIWindow *window) const {
-    window->close();
-}
-
-GUIWindow::~GUIWindow() {
-    assert(!_page.parent() && "Has to be closed first");
-}
-
-GUIWindow *GUIWindow::forPage(Widget *widget) {
-    auto *page = dynamic_cast<Page *>(widget);
-    return page ? page->window() : nullptr;
-}
-
 std::string MakeDateTimeString(Duration time) {
     CivilDuration d = time.toCivilDuration();
 
@@ -167,61 +149,14 @@ std::string MakeDateTimeString(Duration time) {
 }
 
 //----- (0044CE08) --------------------------------------------------------
-void GUIWindow::DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
+void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
     GUIFont::notifyTextDrawn(text);
     font->DrawText(art, frameRect, position, color, text, maxY, shadowColor);
 }
 
-void GUIWindow::InitializeGUI() {
+void InitializeGUI() {
     SetUserInterface(PartyAlignment::PartyAlignment_Neutral);
     MainMenuUI_LoadFontsAndSomeStuff();
-}
-
-/**
- * @param page                          Widget in the tree of `gui()`.
- * @return                              Whether a window that fills the interface covers the widget.
- */
-static bool isUnderRootPage(const Widget *page) {
-    while (page->parent() != gui()->root())
-        page = page->parent();
-    return gui()->isCovered(page);
-}
-
-GUIWindow::GUIWindow() {
-    gui()->updating().connect(this, [this] {
-        bool isOpen = _page.parent(); // A closed window is deleted later.
-        if (isOpen && _page.isVisible() && !isUnderRootPage(&_page))
-            updateWidgets();
-    });
-}
-
-void GUIWindow::showAsRootPage(std::span<const float> scales) {
-    _page.setMinSize(LEGACY_SCREEN_SIZE);
-    gui()->root()->addChild(&_page);
-    gui()->setScale(scales, &_page);
-    gui()->root()->setModal(&_page, true);
-    gui()->root()->setOpaque(&_page, true);
-}
-
-void GUIWindow::close() {
-    takeOut(&_page);
-    gui()->deleteLater(std::unique_ptr<SignalEndpoint>(this));
-}
-
-void GUIWindow::takeOut(Widget *widget) {
-    if (widget->parent())
-        widget->parent()->removeChild(widget);
-}
-
-void GUIWindow::takeEscape() {
-    _escape.setActions({INPUT_ACTION_ESCAPE});
-    _escape.activated().connect(this, &GUIWindow::escape);
-}
-
-void GUIWindow::Page::paint(Renderer *renderer) {
-    renderer->flush2D(); // The text of the windows under this one, which would go over its pictures.
-    GridPanel::paint(renderer);
-    renderer->flush2D();
 }
 
 void DialogueEnding() {
@@ -258,10 +193,10 @@ void onEscape() {
     gameTimer->setPaused(false);
 }
 
-void paintWindows() {
-    if (baseWindow())
+void paintScreens() {
+    if (baseScreen())
         gui()->paint(render);
-    if (baseWindow() == gameScreen())
+    if (baseScreen() == gameScreen())
         engine->drawDebugText();
 }
 
@@ -684,7 +619,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
     return result;
 }
 
-void closeAllWindows() {
+void closeAllScreens() {
     // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
     //                     So we hack. Find a better way.
     bool wasPaused = gameTimer->isPaused();
@@ -771,38 +706,4 @@ void UI_Create() {
     } else {
         gameScreen()->applySkin();
     }
-}
-
-/**
- * @param predicate                     Predicate on a `const GUIWindow *`.
- * @return                              The topmost open window that satisfies the predicate, or null.
- */
-template<class Predicate>
-static GUIWindow *findWindow(Predicate predicate) {
-    for (Widget *page : gui()->root()->children() | std::views::reverse) {
-        GUIWindow *window = GUIWindow::forPage(page);
-        if (window && window == gameScreen())
-            for (GameScreenOverlay *overlay : gameScreen()->overlays())
-                if (predicate(overlay))
-                    return overlay;
-        if (window && predicate(window))
-            return window;
-    }
-    return nullptr;
-}
-
-GUIWindow *activeWindow() {
-    return findWindow([](const GUIWindow *window) { return gui()->isLive(window->page()); });
-}
-
-GUIWindow *baseWindow() {
-    return findWindow([](const GUIWindow *window) {
-        const GridPanel *page = window->page();
-        return page->parent() == gui()->root() && page->isVisible() && gui()->root()->isOpaque(page);
-    });
-}
-
-ScreenType currentScreenType() {
-    const GUIWindow *window = findWindow([](const GUIWindow *window) { return window->page()->isVisible() && window->screenType(); });
-    return window ? *window->screenType() : SCREEN_VIDEO;
 }

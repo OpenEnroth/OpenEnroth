@@ -809,7 +809,7 @@ void Party::restOneFrame() {
     }
 
     if (!remainingRestTime && currentRestType == REST_WAIT)
-        currentRestType = REST_NONE; // A heal keeps its type until the rest screen closes, see `GUIWindow_Rest`.
+        currentRestType = REST_NONE; // A heal keeps its type until the rest screen closes, see `RestScreen`.
 }
 
 bool TestPartyQuestBit(QuestBit bit) {

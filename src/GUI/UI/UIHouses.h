@@ -72,7 +72,7 @@ struct HouseNpcDesc {
 };
 
 /**
- * What a topic of the proprietor's did when the player picked it, see `GUIWindow_House::houseDialogueOptionSelected()`.
+ * What a topic of the proprietor's did when the player picked it, see `HouseScreen::houseDialogueOptionSelected()`.
  */
 enum class TopicResult {
     TOPIC_OPENED,   // Opened its page, or a screen in place of the house, as renting a room does.
@@ -86,15 +86,15 @@ using enum TopicResult;
  * and a topic can open a page of its own. Escape and the exit button close the page on top, and on the first page they
  * leave the house. In a house with one person their topics are the page to leave from.
  */
-class GUIWindow_House : public GameScreenOverlay {
+class HouseScreen : public GameScreenOverlay {
  public:
     /**
-     * Creates the window without pages, see `openFirstPage()`.
+     * Creates the screen without pages, see `openFirstPage()`.
      *
      * @param houseId                   The house, whose people are in `houseNpcs`.
      */
-    explicit GUIWindow_House(HouseId houseId);
-    virtual ~GUIWindow_House() override;
+    explicit HouseScreen(HouseId houseId);
+    virtual ~HouseScreen() override;
 
     virtual void close() override;
 
@@ -390,5 +390,5 @@ extern std::array<const HouseAnimDescr, 196> pAnimatedRooms;
 extern const IndexedArray<int, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_DARK_GUILD> itemAmountInShop;
 
 extern std::vector<HouseNpcDesc> houseNpcs;
-// TODO(captainurist): move into GUIWindow_House. Which NPC the party talks to is the house window's state.
+// TODO(captainurist): move into HouseScreen. Which NPC the party talks to is the house's state.
 extern int currentHouseNpc;

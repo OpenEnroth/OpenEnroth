@@ -138,12 +138,12 @@ bool SpellbookPage::keyPressEvent(const PlatformKeyEvent *event) {
            gui()->keyLookup()->isNavigationKey(NAVIGATION_LEFT, event->key) || gui()->keyLookup()->isNavigationKey(NAVIGATION_RIGHT, event->key);
 }
 
-GUIWindow_Spellbook::GUIWindow_Spellbook() {
+SpellbookScreen::SpellbookScreen() {
     setScreenType(SCREEN_SPELL_BOOK);
     gameTimer->setPaused(true);
     initializeTextures();
 
-    _page.turned().connect(this, &GUIWindow_Spellbook::cyclePage);
+    _page.turned().connect(this, &SpellbookScreen::cyclePage);
     viewPanel()->setFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();
@@ -162,19 +162,19 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() {
     }
     _page.setColumnRows(1); // Left and right go to the previous and the next spell too.
     _page.setFollowMode(LIST_FOLLOWS_NOTHING);
-    _page.currentIndexChanged().connect(this, &GUIWindow_Spellbook::updateSpellImages);
+    _page.currentIndexChanged().connect(this, &SpellbookScreen::updateSpellImages);
     _icons.setBackgroundTransparentForMouseEvents(true);
     _page.addChild(&_icons, 0, 0);
     view()->addChild(&_page, {0, 0});
     _page.setFocus();
 
     _quickSpell.setId("SpellBook_QuickSpell");
-    _quickSpell.clicked().connect(this, &GUIWindow_Spellbook::installOrRemoveQuickSpell);
+    _quickSpell.clicked().connect(this, &SpellbookScreen::installOrRemoveQuickSpell);
     _quickSpell.setHintFunction([this] { return quickSpellHint(); });
     _quickSpell.setImage(ui_spellbook_btn_quckspell);
     _quickSpell.setPressedImage(ui_spellbook_btn_quckspell_click);
     _lower.addChild(&_quickSpell, {8, 136});
-    _close.clicked().connect(this, &GUIWindow_Spellbook::escape);
+    _close.clicked().connect(this, &SpellbookScreen::escape);
     _close.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _close.setImage(ui_spellbook_btn_close);
     _close.setPressedImage(ui_spellbook_btn_close_click);
@@ -186,20 +186,20 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() {
     pAudioPlayer->playUISound(SOUND_48);
 }
 
-void GUIWindow_Spellbook::openSpellbookPage(MagicSchool page) {
+void SpellbookScreen::openSpellbookPage(MagicSchool page) {
     onCloseSpellBookPage();
     pParty->activeCharacter().lastOpenedSpellbookPage = page;
     openSpellbook();
     playPageTurnSound();
 }
 
-void GUIWindow_Spellbook::openSchool(MagicSchool school) {
+void SpellbookScreen::openSchool(MagicSchool school) {
     if (pTurnEngine->turn_stage == TE_MOVEMENT || !pParty->hasActiveCharacter() || school == pParty->activeCharacter().lastOpenedSpellbookPage)
         return;
     openSpellbookPage(school);
 }
 
-void GUIWindow_Spellbook::cyclePage() {
+void SpellbookScreen::cyclePage() {
     if (!pParty->hasActiveCharacter()) return;
     std::array<MagicSchool, 9> spellbookPages = {};
     int skill_count = 0;
@@ -227,12 +227,12 @@ void GUIWindow_Spellbook::cyclePage() {
     }
 }
 
-SpellId GUIWindow_Spellbook::selectedSpell() const {
+SpellId SpellbookScreen::selectedSpell() const {
     int index = _page.currentIndex();
     return index >= 0 ? _spells[index].first : SPELL_NONE;
 }
 
-void GUIWindow_Spellbook::clickSpell(int index) {
+void SpellbookScreen::clickSpell(int index) {
     if (pTurnEngine->turn_stage == TE_MOVEMENT)
         return;
     if (!pParty->hasActiveCharacter())
@@ -245,7 +245,7 @@ void GUIWindow_Spellbook::clickSpell(int index) {
     }
 }
 
-void GUIWindow_Spellbook::installOrRemoveQuickSpell() {
+void SpellbookScreen::installOrRemoveQuickSpell() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     if (!pParty->hasActiveCharacter())
         return;
@@ -260,14 +260,14 @@ void GUIWindow_Spellbook::installOrRemoveQuickSpell() {
     character->playReaction(SPEECH_SET_QUICK_SPELL);
 }
 
-void GUIWindow_Spellbook::updateSpellImages() {
+void SpellbookScreen::updateSpellImages() {
     for (const auto &[spell, button] : _spells) {
         int index = spellIndexInMagicSchool(spell);
         button->setImage(spell == selectedSpell() ? SBPageCSpellsTextureList[index + 1] : SBPageSSpellsTextureList[index + 1]);
     }
 }
 
-void GUIWindow_Spellbook::openSpellbook() {
+void SpellbookScreen::openSpellbook() {
     const Character &player = pParty->activeCharacter();
     loadSpellbook();
 
@@ -305,12 +305,12 @@ void GUIWindow_Spellbook::openSpellbook() {
     updateSpellImages();
 }
 
-SpellId GUIWindow_Spellbook::spellAt(Pointi point) {
+SpellId SpellbookScreen::spellAt(Pointi point) {
     int index = _page.indexAt(point);
     return index >= 0 ? _spells[index].first : SPELL_NONE;
 }
 
-std::optional<PopupSubject> GUIWindow_Spellbook::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> SpellbookScreen::popupSubjectAt(Pointi point) {
     SpellId spell = spellAt(point);
     if (spell == SPELL_NONE || !pParty->hasActiveCharacter())
         return std::nullopt;
@@ -323,7 +323,7 @@ std::optional<PopupSubject> GUIWindow_Spellbook::popupSubjectAt(Pointi point) {
     return spellSubject(spell, mastery);
 }
 
-std::string GUIWindow_Spellbook::quickSpellHint() const {
+std::string SpellbookScreen::quickSpellHint() const {
     if (!pParty->hasActiveCharacter())
         return {};
     if (selectedSpell() != SPELL_NONE && selectedSpell() != pParty->activeCharacter().uQuickSpell)
@@ -333,19 +333,19 @@ std::string GUIWindow_Spellbook::quickSpellHint() const {
     return localization->str(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
 }
 
-GUIWindow_Spellbook::~GUIWindow_Spellbook() = default;
+SpellbookScreen::~SpellbookScreen() = default;
 
-void GUIWindow_Spellbook::close() {
+void SpellbookScreen::close() {
     GameScreenOverlay::close();
     onCloseSpellBookPage();
     onCloseSpellBook();
 }
 
-void GUIWindow_Spellbook::escape() {
+void SpellbookScreen::escape() {
     closeSpellbook();
 }
 
-void GUIWindow_Spellbook::loadSpellbook() {
+void SpellbookScreen::loadSpellbook() {
     MagicSchool page = pParty->activeCharacter().lastOpenedSpellbookPage;
     for (SpellId spell : spellsForMagicSchool(page)) {
         if (pParty->activeCharacter().bHaveSpell[spell] || engine->config->debug.AllMagic.value()) {
@@ -362,7 +362,7 @@ void GUIWindow_Spellbook::loadSpellbook() {
 }
 
 
-void GUIWindow_Spellbook::initializeTextures() {
+void SpellbookScreen::initializeTextures() {
     pAudioPlayer->playUISound(SOUND_openbook);
 
     ui_spellbook_btn_close = assets->getIcon("ib-m5-u");
@@ -377,11 +377,11 @@ void GUIWindow_Spellbook::initializeTextures() {
     }
 }
 
-void GUIWindow_Spellbook::onCloseSpellBook() {
+void SpellbookScreen::onCloseSpellBook() {
     pAudioPlayer->playUISound(SOUND_closebook);
 }
 
-void GUIWindow_Spellbook::onCloseSpellBookPage() {
+void SpellbookScreen::onCloseSpellBookPage() {
     SBPageCSpellsTextureList.fill(nullptr);
     SBPageSSpellsTextureList.fill(nullptr);
     _page.setCount(0);

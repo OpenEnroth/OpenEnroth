@@ -41,7 +41,7 @@ using enum GameMenuPlace;
  * The Esc menu or one of its pages, or the main menu's load menu. It's modal over the whole game screen, so nothing of
  * that acts under it, and the world waits while it's open, see `PlayingState::update()`.
  */
-class GameMenuPage : public GUIWindow {
+class GameMenuPage : public Screen {
  public:
     /**
      * @param place                     Where the page shows.
@@ -87,10 +87,10 @@ class GameMenuPage : public GUIWindow {
 /**
  * The menu that Esc opens over the game.
  */
-class GUIWindow_GameMenu : public GameMenuPage {
+class GameMenuScreen : public GameMenuPage {
  public:
-    GUIWindow_GameMenu();
-    virtual ~GUIWindow_GameMenu() override;
+    GameMenuScreen();
+    virtual ~GameMenuScreen() override;
 
     /**
      * Emits `resumeRequested()`.
@@ -156,10 +156,10 @@ class GUIWindow_GameMenu : public GameMenuPage {
 /**
  * The game's sound, turning and walking options.
  */
-class GUIWindow_GameOptions : public GameMenuPage {
+class OptionsScreen : public GameMenuPage {
  public:
-    GUIWindow_GameOptions();
-    virtual ~GUIWindow_GameOptions() override;
+    OptionsScreen();
+    virtual ~OptionsScreen() override;
 
     virtual void updateWidgets() override;
 
@@ -212,10 +212,10 @@ class KeyBindingButton : public Button {
 /**
  * The key bindings, on two pages.
  */
-class GUIWindow_GameKeyBindings : public GameMenuPage {
+class KeyBindingsScreen : public GameMenuPage {
  public:
-    GUIWindow_GameKeyBindings();
-    virtual ~GUIWindow_GameKeyBindings() override;
+    KeyBindingsScreen();
+    virtual ~KeyBindingsScreen() override;
 
     virtual void updateWidgets() override;
 
@@ -271,10 +271,10 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
 /**
  * Gamma and the 3D view's effects.
  */
-class GUIWindow_GameVideoOptions : public GameMenuPage {
+class VideoOptionsScreen : public GameMenuPage {
  public:
-    GUIWindow_GameVideoOptions();
-    virtual ~GUIWindow_GameVideoOptions() override;
+    VideoOptionsScreen();
+    virtual ~VideoOptionsScreen() override;
 
     virtual void updateWidgets() override;
 

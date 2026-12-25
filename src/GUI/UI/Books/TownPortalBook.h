@@ -9,10 +9,10 @@
 
 #include "GUI/UI/UIBooks.h"
 
-class GUIWindow_TownPortalBook : public GUIWindow_Book {
+class TownPortalBookScreen : public BookScreen {
  public:
-    explicit GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags);
-    virtual ~GUIWindow_TownPortalBook() {}
+    explicit TownPortalBookScreen(Pid casterPid, SpellCastFlags castFlags);
+    virtual ~TownPortalBookScreen() {}
 
  private:
     /**

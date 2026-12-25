@@ -5,9 +5,9 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/GridPanel.h"
 
-struct GUIWindow_CalendarBook : public GUIWindow_Book {
-    GUIWindow_CalendarBook();
-    virtual ~GUIWindow_CalendarBook() {}
+struct CalendarBookScreen : public BookScreen {
+    CalendarBookScreen();
+    virtual ~CalendarBookScreen() {}
 
  private:
     GridPanel _rows;

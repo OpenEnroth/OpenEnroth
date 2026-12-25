@@ -21,11 +21,11 @@ static constexpr int BOX_WIDTH = 624;
 static constexpr int TEXT_MARGIN = 12; // Above and below the text, on top of the box's own.
 
 /**
- * Window with the main menu's painting and the copyright over it.
+ * Screen with the main menu's painting and the copyright over it.
  */
-class CopyrightWindow : public GUIWindow {
+class CopyrightScreen : public Screen {
  public:
-    CopyrightWindow() {
+    CopyrightScreen() {
         showAsRootPage();
         _painting = assets->getIcon("mm6title.pcx");
 
@@ -40,7 +40,7 @@ class CopyrightWindow : public GUIWindow {
         page()->addChild(&_overArt, 0, 0);
     }
 
-    virtual ~CopyrightWindow() {
+    virtual ~CopyrightScreen() {
         assets->evict(std::move(_painting));
     }
 
@@ -55,7 +55,7 @@ class CopyrightWindow : public GUIWindow {
 };
 
 FsmAction LoadStep2State::enter() {
-    _window = std::make_unique<CopyrightWindow>();
+    _window = std::make_unique<CopyrightScreen>();
     _isFirstPass = true;
     return FsmAction::none();
 }

@@ -46,8 +46,8 @@ void presentFrame() {
         render->ClearTarget();
     }
     render->BeginScene2D();
-    paintWindows();
-    if (!baseWindow() || baseWindow()->showsCursor()) {
+    paintScreens();
+    if (!baseScreen() || baseScreen()->showsCursor()) {
         mouse->DrawCursor();
     } else {
         platform->setCursorShown(false);
@@ -59,7 +59,7 @@ void presentFrame() {
 void presentOverLastFrame(const std::function<void()> &drawOver) {
     layOutGui();
     render->BeginScene2D();
-    paintWindows();
+    paintScreens();
     if (drawOver)
         drawOver();
     render->Present();

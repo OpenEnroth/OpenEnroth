@@ -59,19 +59,19 @@ int getSpecialTransferMessageIndex(std::string_view locationName) {
     return 0;
 }
 
-GUIWindow_Transition::GUIWindow_Transition(ScreenType screenType) {
+TransitionScreen::TransitionScreen(ScreenType screenType) {
     gameTimer->setPaused(true);
 
     setScreenType(screenType);
 }
 
-GUIWindow_Transition::~GUIWindow_Transition() = default;
+TransitionScreen::~TransitionScreen() = default;
 
-void GUIWindow_Transition::updateWidgets() {
+void TransitionScreen::updateWidgets() {
     viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
 }
 
-void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
+void TransitionScreen::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint) {
     setColumn(&_column);
     _column.showTablet()->addChild(&_question);
@@ -101,17 +101,17 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
 
     for (Button *button : {_answers.yes(), _question.portraitButton(), &_viewButton}) {
         button->setHint(okHint);
-        button->clicked().connect(this, &GUIWindow_Transition::confirm);
+        button->clicked().connect(this, &TransitionScreen::confirm);
     }
-    _answers.no()->clicked().connect(this, &GUIWindow_Transition::escape);
+    _answers.no()->clicked().connect(this, &TransitionScreen::escape);
 }
 
-void GUIWindow_Transition::setTexts(std::string_view title, std::string_view text) {
+void TransitionScreen::setTexts(std::string_view title, std::string_view text) {
     _question.title()->setText(std::string(title));
     _text.setText(std::string(text));
 }
 
-void GUIWindow_Travel::escape() {
+void TravelScreen::escape() {
     PlayButtonClickSound();
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
@@ -120,7 +120,7 @@ void GUIWindow_Travel::escape() {
     onEscape();
 }
 
-GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(SCREEN_CHANGE_LOCATION) {
+TravelScreen::TravelScreen() : TransitionScreen(SCREEN_CHANGE_LOCATION) {
     std::string hint;
 
     if (engine->_currentLoadedMapId != MAP_INVALID) {
@@ -177,11 +177,11 @@ static void travelByFoot() {
     }
 }
 
-void GUIWindow_Travel::confirm() {
+void TravelScreen::confirm() {
     travelByFoot();
 }
 
-void GUIWindow_IndoorEntryExit::escape() {
+void EntryExitScreen::escape() {
     PlayButtonClickSound();
     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
         playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
@@ -197,9 +197,9 @@ void GUIWindow_IndoorEntryExit::escape() {
 }
 
 //----- (00444839) --------------------------------------------------------
-GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
+EntryExitScreen::EntryExitScreen(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
                                                      EvtContinuation continuation)
-    : GUIWindow_Transition(SCREEN_INPUT_BLV), _destination(destination), _continuation(continuation) {
+    : TransitionScreen(SCREEN_INPUT_BLV), _destination(destination), _continuation(continuation) {
     std::string hint;
 
     _transitionStringId = std::to_underlying(transitionHouse); // TODO(Nik-RE-dev): is this correct?
@@ -254,7 +254,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
 }
 
 /**
- * Enters or leaves a place as the question asked, closing the question's window.
+ * Enters or leaves a place as the question asked, closing the question's screen.
  *
  * @param destination                   Where the party goes, or no map to stay.
  * @param continuation                  Event to resume when the party stays.
@@ -285,7 +285,7 @@ static void enterOrLeave(MapDestination destination, EvtContinuation continuatio
         runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
 }
 
-void GUIWindow_IndoorEntryExit::confirm() {
+void EntryExitScreen::confirm() {
     assert(pDialogueWindow.get() == this);
     enterOrLeave(_destination, _continuation);
 }

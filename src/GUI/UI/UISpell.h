@@ -24,7 +24,7 @@ class TargetedSpellUI : public GameScreenOverlay {
     explicit TargetedSpellUI(CastSpellInfo *spellInfo);
 
     /**
-     * Closes the window without casting the spell. Over a screen on the game screen, like the character screen, it does
+     * Closes this without casting the spell. Over a screen on the game screen, like the character screen, it does
      * the `escape()` of that screen instead, and the spell waits on.
      */
     virtual void escape() override;
@@ -41,13 +41,13 @@ class TargetedSpellUI : public GameScreenOverlay {
  * Screen that waits for a target in the game screen itself: something in the 3D view, a character or a hireling. It's
  * see-through, with buttons over what can be the target, and nothing else takes input under it.
  */
-class GUIWindow_SpellTarget : public TargetedSpellUI {
+class SpellTargetScreen : public TargetedSpellUI {
  public:
     /**
      * @param spellInfo                 The spell that waits for its target. Its flags say what can be the target.
      */
-    explicit GUIWindow_SpellTarget(CastSpellInfo *spellInfo);
-    virtual ~GUIWindow_SpellTarget() override;
+    explicit SpellTargetScreen(CastSpellInfo *spellInfo);
+    virtual ~SpellTargetScreen() override;
 
     virtual void close() override;
 

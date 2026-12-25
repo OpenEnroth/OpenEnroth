@@ -4,9 +4,9 @@
 
 #include "GUI/UI/UIBooks.h"
 
-struct GUIWindow_QuestBook : public GUIWindow_Book {
-    GUIWindow_QuestBook();
-    virtual ~GUIWindow_QuestBook() {}
+struct QuestBookScreen : public BookScreen {
+    QuestBookScreen();
+    virtual ~QuestBookScreen() {}
 
  private:
     void nextPage();

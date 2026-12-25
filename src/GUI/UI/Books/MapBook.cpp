@@ -19,8 +19,8 @@
 
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 
-GUIWindow_MapBook::GUIWindow_MapBook() :
-    GUIWindow_Book(BOOK_MAPS, assets->getIcon("sbmap")) {
+MapBookScreen::MapBookScreen() :
+    BookScreen(BOOK_MAPS, assets->getIcon("sbmap")) {
     viewparams->sViewCenterX = pParty->pos.x;
     viewparams->sViewCenterY = pParty->pos.y;
     viewparams->ClampMapViewPosition();
@@ -76,12 +76,12 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
         setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, ui_book_map_title_color, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));
 }
 
-bool GUIWindow_MapBook::wheelEvent(const PlatformWheelEvent *event) {
+bool MapBookScreen::wheelEvent(const PlatformWheelEvent *event) {
     _wheelNotches.turn(event, [this] { _zoomIn->press(); }, [this] { _zoomOut->press(); });
     return true;
 }
 
-std::optional<PopupSubject> GUIWindow_MapBook::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> MapBookScreen::popupSubjectAt(Pointi point) {
     std::string hint = view()->rect().contains(point) ? _map.hintAt(point) : std::string();
     if (hint.empty())
         return std::nullopt;
@@ -89,7 +89,7 @@ std::optional<PopupSubject> GUIWindow_MapBook::popupSubjectAt(Pointi point) {
     return hintSubject(std::move(hint), width, POPUP_AT_MOUSE);
 }
 
-void GUIWindow_MapBook::zoomIn() {
+void MapBookScreen::zoomIn() {
     if (viewparams->uMapBookMapZoom / 128 >= 12)
         return;
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -97,7 +97,7 @@ void GUIWindow_MapBook::zoomIn() {
     updateTabs();
 }
 
-void GUIWindow_MapBook::zoomOut() {
+void MapBookScreen::zoomOut() {
     if (viewparams->uMapBookMapZoom / 128 <= 3)
         return;
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -105,7 +105,7 @@ void GUIWindow_MapBook::zoomOut() {
     updateTabs();
 }
 
-void GUIWindow_MapBook::scrollUp() {
+void MapBookScreen::scrollUp() {
     auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
     if (viewparams->sViewCenterY >= maxY)
         return;
@@ -114,7 +114,7 @@ void GUIWindow_MapBook::scrollUp() {
     updateTabs();
 }
 
-void GUIWindow_MapBook::scrollDown() {
+void MapBookScreen::scrollDown() {
     auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
     if (viewparams->sViewCenterY <= minY)
         return;
@@ -123,7 +123,7 @@ void GUIWindow_MapBook::scrollDown() {
     updateTabs();
 }
 
-void GUIWindow_MapBook::scrollRight() {
+void MapBookScreen::scrollRight() {
     auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
     if (viewparams->sViewCenterX >= maxX)
         return;
@@ -132,7 +132,7 @@ void GUIWindow_MapBook::scrollRight() {
     updateTabs();
 }
 
-void GUIWindow_MapBook::scrollLeft() {
+void MapBookScreen::scrollLeft() {
     auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
     if (viewparams->sViewCenterX <= minX)
         return;
@@ -141,7 +141,7 @@ void GUIWindow_MapBook::scrollLeft() {
     updateTabs();
 }
 
-void GUIWindow_MapBook::updateTabs() {
+void MapBookScreen::updateTabs() {
     auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
     auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
     _zoomIn->setChecked(viewparams->uMapBookMapZoom / 128 >= 12);

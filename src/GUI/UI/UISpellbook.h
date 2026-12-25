@@ -45,10 +45,10 @@ class SpellbookPage : public ListPanel {
  * The arrow keys go through the spells of the open page and select them. The select key casts the selected spell, and
  * so does a click on it. A click on another spell selects that one.
  */
-class GUIWindow_Spellbook : public GameScreenOverlay {
+class SpellbookScreen : public GameScreenOverlay {
  public:
-    GUIWindow_Spellbook();
-    virtual ~GUIWindow_Spellbook() override;
+    SpellbookScreen();
+    virtual ~SpellbookScreen() override;
 
     virtual void close() override;
 

@@ -11,10 +11,10 @@
 #include "GUI/UI/UIHouseEnums.h"
 #include "GUI/Widgets/GuiTimer.h"
 
-class GUIWindow_Shop : public GUIWindow_House {
+class ShopHouseScreen : public HouseScreen {
  public:
-    explicit GUIWindow_Shop(HouseId houseId);
-    virtual ~GUIWindow_Shop() override;
+    explicit ShopHouseScreen(HouseId houseId);
+    virtual ~ShopHouseScreen() override;
 
     virtual void updateWidgets() override;
     [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
@@ -79,10 +79,10 @@ class GUIWindow_Shop : public GUIWindow_House {
     GuiTimer _throwOutTimer{page()}; // Started when the shopkeeper bans the party.
 };
 
-class GUIWindow_WeaponShop : public GUIWindow_Shop {
+class WeaponShopScreen : public ShopHouseScreen {
  public:
-    explicit GUIWindow_WeaponShop(HouseId houseId) : GUIWindow_Shop(houseId) {}
-    virtual ~GUIWindow_WeaponShop() {}
+    explicit WeaponShopScreen(HouseId houseId) : ShopHouseScreen(houseId) {}
+    virtual ~WeaponShopScreen() {}
 
  private:
     [[nodiscard]] virtual Pointi shelfPosition(int slot) const override;
@@ -90,10 +90,10 @@ class GUIWindow_WeaponShop : public GUIWindow_Shop {
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
 };
 
-class GUIWindow_ArmorShop : public GUIWindow_Shop {
+class ArmorShopScreen : public ShopHouseScreen {
  public:
-    explicit GUIWindow_ArmorShop(HouseId houseId) : GUIWindow_Shop(houseId) {}
-    virtual ~GUIWindow_ArmorShop() {}
+    explicit ArmorShopScreen(HouseId houseId) : ShopHouseScreen(houseId) {}
+    virtual ~ArmorShopScreen() {}
 
  private:
     [[nodiscard]] virtual Pointi shelfPosition(int slot) const override;
@@ -101,29 +101,29 @@ class GUIWindow_ArmorShop : public GUIWindow_Shop {
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
 };
 
-class GUIWindow_MagicAlchemyShop : public GUIWindow_Shop {
+class MagicAlchemyShopScreen : public ShopHouseScreen {
  public:
-    explicit GUIWindow_MagicAlchemyShop(HouseId houseId) : GUIWindow_Shop(houseId) {}
-    virtual ~GUIWindow_MagicAlchemyShop() {}
+    explicit MagicAlchemyShopScreen(HouseId houseId) : ShopHouseScreen(houseId) {}
+    virtual ~MagicAlchemyShopScreen() {}
 
  private:
     [[nodiscard]] virtual Pointi shelfPosition(int slot) const override;
 };
 
-class GUIWindow_MagicShop : public GUIWindow_MagicAlchemyShop {
+class MagicShopScreen : public MagicAlchemyShopScreen {
  public:
-    explicit GUIWindow_MagicShop(HouseId houseId) : GUIWindow_MagicAlchemyShop(houseId) {}
-    virtual ~GUIWindow_MagicShop() {}
+    explicit MagicShopScreen(HouseId houseId) : MagicAlchemyShopScreen(houseId) {}
+    virtual ~MagicShopScreen() {}
 
  private:
     virtual void generateShopItems(bool isSpecial) override;
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
 };
 
-class GUIWindow_AlchemyShop : public GUIWindow_MagicAlchemyShop {
+class AlchemyShopScreen : public MagicAlchemyShopScreen {
  public:
-    explicit GUIWindow_AlchemyShop(HouseId houseId) : GUIWindow_MagicAlchemyShop(houseId) {}
-    virtual ~GUIWindow_AlchemyShop() {}
+    explicit AlchemyShopScreen(HouseId houseId) : MagicAlchemyShopScreen(houseId) {}
+    virtual ~AlchemyShopScreen() {}
 
  protected:
     virtual void playHouseGoodbyeSpeech() override;

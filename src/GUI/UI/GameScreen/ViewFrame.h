@@ -8,7 +8,7 @@
 #include "Library/Geometry/Size.h"
 
 /**
- * Border around a window's panel in the middle of the 3D view, see `ViewPanel::setFrameStyle()`.
+ * Border around a screen's panel in the middle of the 3D view, see `ViewPanel::setFrameStyle()`.
  */
 enum class ViewFrameStyle {
     VIEW_FRAME_NONE,
@@ -21,7 +21,7 @@ class GraphicsImage;
 
 /**
  * @param style                         Border around the panel.
- * @param panelSize                     Size of a window's panel in the middle of the 3D view, in art pixels.
+ * @param panelSize                     Size of a screen's panel in the middle of the 3D view, in art pixels.
  * @param view                          Widget with the size of the 3D view.
  * @return                              Whether the 3D view is wide enough for the border around the panel, false for
  *                                      no border. A view too low for it gets the border's sides, see `ViewFrame`.

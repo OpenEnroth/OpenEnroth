@@ -7,10 +7,10 @@
 #include "GUI/UI/Houses/ShopShelves.h"
 #include "GUI/UI/UIHouses.h"
 
-class GUIWindow_MagicGuild : public GUIWindow_House {
+class MagicGuildScreen : public HouseScreen {
  public:
-    explicit GUIWindow_MagicGuild(HouseId houseId);
-    virtual ~GUIWindow_MagicGuild() override;
+    explicit MagicGuildScreen(HouseId houseId);
+    virtual ~MagicGuildScreen() override;
 
     virtual void updateWidgets() override;
     [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;

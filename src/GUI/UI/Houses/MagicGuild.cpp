@@ -97,14 +97,14 @@ static constexpr IndexedArray<Mastery, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC
     {HOUSE_DARK_GUILD_PIT,              MASTERY_GRANDMASTER}
 };
 
-GUIWindow_MagicGuild::GUIWindow_MagicGuild(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground) {
+MagicGuildScreen::MagicGuildScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBackground) {
     _shelves.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
 }
 
-GUIWindow_MagicGuild::~GUIWindow_MagicGuild() = default;
+MagicGuildScreen::~MagicGuildScreen() = default;
 
-TopicResult GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
+TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_GUILD_BUY_BOOKS) {
         if (pParty->PartyTimes.guildNextRefreshTime[houseId()] >= pParty->GetPlayingTime()) {
             for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
@@ -116,12 +116,12 @@ TopicResult GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option)
             pParty->PartyTimes.guildNextRefreshTime[houseId()] = nextGenTime;
         }
     }
-    return GUIWindow_House::houseDialogueOptionSelected(option);
+    return HouseScreen::houseDialogueOptionSelected(option);
 }
 
-void GUIWindow_MagicGuild::buildPage(HousePage *page) {
+void MagicGuildScreen::buildPage(HousePage *page) {
     if (page->dialogue() != DIALOGUE_MAIN) {
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
         return;
     }
 
@@ -138,7 +138,7 @@ void GUIWindow_MagicGuild::buildPage(HousePage *page) {
     addTopics(page, topics, colorTable.PaleCanary);
 }
 
-void GUIWindow_MagicGuild::houseScreenClick() {
+void MagicGuildScreen::houseScreenClick() {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -176,28 +176,28 @@ void GUIWindow_MagicGuild::houseScreenClick() {
     engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
 }
 
-std::optional<PopupSubject> GUIWindow_MagicGuild::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> MagicGuildScreen::popupSubjectAt(Pointi point) {
     int slot = _shelves.itemAt(point);
     if (slot < 0 || pParty->spellBooksInGuilds[houseId()][slot].itemId == ITEM_NULL)
         return std::nullopt;
     return spellSubject(spellForSpellbook(pParty->spellBooksInGuilds[houseId()][slot].itemId), MASTERY_NOVICE);
 }
 
-std::optional<HouseNotice> GUIWindow_MagicGuild::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> MagicGuildScreen::proprietorNotice(const HousePage &page) const {
     if (page.dialogue() == DIALOGUE_MAIN && pParty->hasActiveCharacter() && !isMember())
         return HouseNotice(pNPCTopics[121].pText, colorTable.PaleCanary); // You must be a member.
-    if (std::optional<HouseNotice> result = GUIWindow_House::proprietorNotice(page))
+    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
         return result;
     return page.dialogue() == DIALOGUE_GUILD_BUY_BOOKS ? booksNotice() : std::nullopt;
 }
 
-std::optional<std::string> GUIWindow_MagicGuild::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> MagicGuildScreen::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_GUILD_BUY_BOOKS)
         return localization->str(LSTR_BUY_SPELLS);
-    return GUIWindow_House::proprietorTopicText(topic);
+    return HouseScreen::proprietorTopicText(topic);
 }
 
-void GUIWindow_MagicGuild::generateSpellBooksForGuild() {
+void MagicGuildScreen::generateSpellBooksForGuild() {
     HouseType guildType = buildingType();
 
     // Combined guilds exist only in MM6/MM8 and need to be processed separately
@@ -222,7 +222,7 @@ void GUIWindow_MagicGuild::generateSpellBooksForGuild() {
     }
 }
 
-void GUIWindow_MagicGuild::updateWidgets() {
+void MagicGuildScreen::updateWidgets() {
     _shelves.setVisible(currentDialogue() == DIALOGUE_GUILD_BUY_BOOKS);
     if (_shelves.isVisible()) {
         for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++) { // Two rows of six books.
@@ -230,16 +230,16 @@ void GUIWindow_MagicGuild::updateWidgets() {
             _shelves.setItem(slot, isSold ? nullptr : shop_ui_items_in_store[slot], {32 + 70 * (slot % 6), slot < 6 ? 90 : 250});
         }
     }
-    GUIWindow_House::updateWidgets();
+    HouseScreen::updateWidgets();
 }
 
-std::optional<std::string> GUIWindow_MagicGuild::statusPrompt() const {
+std::optional<std::string> MagicGuildScreen::statusPrompt() const {
     if (currentDialogue() != DIALOGUE_GUILD_BUY_BOOKS || !canCharacterAct())
         return std::nullopt;
     return std::string(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY));
 }
 
-std::optional<HouseNotice> GUIWindow_MagicGuild::booksNotice() const {
+std::optional<HouseNotice> MagicGuildScreen::booksNotice() const {
     const auto &books = pParty->spellBooksInGuilds[houseId()];
     if (std::ranges::all_of(books, [](const Item &book) { return book.itemId == ITEM_NULL; })) {
         Duration untilRestock = pParty->PartyTimes.guildNextRefreshTime[houseId()] - pParty->GetPlayingTime();
@@ -256,6 +256,6 @@ std::optional<HouseNotice> GUIWindow_MagicGuild::booksNotice() const {
                        colorTable.White);
 }
 
-bool GUIWindow_MagicGuild::isMember() const {
+bool MagicGuildScreen::isMember() const {
     return pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())];
 }

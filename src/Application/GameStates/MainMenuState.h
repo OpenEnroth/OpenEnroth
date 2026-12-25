@@ -27,5 +27,5 @@ class MainMenuState : public FsmState {
     void quickLoad();
 
  private:
-    WindowPtr<GUIWindow_MainMenu> _mainMenuUI;
+    ScreenPtr<MainMenuScreen> _mainMenuUI;
 };

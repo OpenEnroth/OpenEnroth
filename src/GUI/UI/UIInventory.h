@@ -11,32 +11,32 @@ class InventoryEntry;
 struct CastSpellInfo;
 
 /**
- * Window that waits for the item a spell is cast on: the active character's inventory in the middle of the 3D view
+ * Screen that waits for the item a spell is cast on: the active character's inventory in the middle of the 3D view
  * and the paperdoll in the right column. It shows the item for a while after the spell is cast on it.
  */
-class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
+class InventoryTargetScreen : public TargetedSpellUI {
  public:
-    explicit GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo);
-    virtual ~GUIWindow_Inventory_CastSpell() override;
+    explicit InventoryTargetScreen(CastSpellInfo *spellInfo);
+    virtual ~InventoryTargetScreen() override;
 
     virtual void close() override;
 
     virtual void updateWidgets() override;
 
     /**
-     * Closes the window. Once the item is picked, it also ends the item's enchantment animation.
+     * Closes the screen. Once the item is picked, it also ends the item's enchantment animation.
      */
     virtual void escape() override;
 
     /**
-     * Casts the spell on an item, and closes the window in two seconds.
+     * Casts the spell on an item, and closes the screen in two seconds.
      *
      * @param item                      Item of the active character.
      */
     void pickItem(InventoryEntry item);
 
     /**
-     * Calls `escape()` after a while, unless the window is closed before.
+     * Calls `escape()` after a while, unless the screen is closed before.
      *
      * @param delay                     Time until the call. A second call of this function starts the time over.
      */
@@ -51,6 +51,6 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
 };
 
 /**
- * @return                              The open window of a spell cast on an item, or null.
+ * @return                              The open screen of a spell cast on an item, or null.
  */
-[[nodiscard]] GUIWindow_Inventory_CastSpell *enchantingWindow();
+[[nodiscard]] InventoryTargetScreen *enchantingWindow();

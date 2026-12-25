@@ -3127,7 +3127,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         pAudioPlayer->playUISound(SOUND_eat);
 
         if (pGUIWindow_CurrentMenu)
-            escapeTopWindow();
+            escapeTopScreen();
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
                 pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
@@ -3368,7 +3368,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
         if (pGUIWindow_CurrentMenu)
-            escapeTopWindow();
+            escapeTopScreen();
         if (pParty->bTurnBasedModeOn) {
             pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
             this->SetRecoveryTime(100_ticks);
@@ -3408,7 +3408,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         } else {
             pParty->takeHoldingItem();
             if (currentScreenType() != SCREEN_GAME && pGUIWindow_CurrentMenu)
-                escapeTopWindow();
+                escapeTopScreen();
             pushSpellUnlessPartyMoves(scrollSpellId, targetCharacter, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
         }
         return;
@@ -3444,7 +3444,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         //         mouse->RemoveHoldingItem();
         //         return;
         //     }
-        //     escapeTopWindow();
+        //     escapeTopScreen();
         // }
         //       if ( v73 ) // v73 is always 0 at this point
         //       {

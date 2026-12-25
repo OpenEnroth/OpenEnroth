@@ -40,8 +40,8 @@ IndexedArray<int, MASTERY_NONE, MASTERY_LAST> masteryToMaxBeacons = {
         {MASTERY_GRANDMASTER, 5}
 };
 
-GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFlags) :
-    GUIWindow_Book(BOOK_LLOYDS_BEACON, assets->getIcon("sbmap")), _casterPid(casterPid), _castFlags(castFlags) {
+LloydsBookScreen::LloydsBookScreen(Pid casterPid, SpellCastFlags castFlags) :
+    BookScreen(BOOK_LLOYDS_BEACON, assets->getIcon("sbmap")), _casterPid(casterPid), _castFlags(castFlags) {
     _recallingBeacon = false;
 
     if (!ui_book_lloyds_border)
@@ -51,14 +51,14 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     ui_book_button1_off = assets->getIcon("tab-an-6a");
 
     _setBeacon.setId("LloydsBook_SetBeacon");
-    _setBeacon.clicked().connect(this, &GUIWindow_LloydsBook::showSetPage);
+    _setBeacon.clicked().connect(this, &LloydsBookScreen::showSetPage);
     _setBeacon.setHint(localization->str(LSTR_SET_BEACON));
     _setBeacon.setFixedSize({39, 36});
     _setBeacon.setImage(ui_book_button1_on);
     _setBeacon.setCheckedImage(ui_book_button1_off);
     view()->addChild(&_setBeacon, {407, 5});
     _recallBeacon.setId("LloydsBook_RecallBeacon");
-    _recallBeacon.clicked().connect(this, &GUIWindow_LloydsBook::showRecallPage);
+    _recallBeacon.clicked().connect(this, &LloydsBookScreen::showRecallPage);
     _recallBeacon.setHint(localization->str(LSTR_RECALL_BEACON));
     _recallBeacon.setFixedSize({39, 36});
     _recallBeacon.setImage(ui_book_button1_on);
@@ -110,7 +110,7 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     showBeacons();
 }
 
-void GUIWindow_LloydsBook::showBeacons() {
+void LloydsBookScreen::showBeacons() {
     Character *pPlayer = &pParty->pCharacters[_casterPid.id()];
 
     setTitle(std::string(localization->str(_recallingBeacon ? LSTR_RECALL_BEACON : LSTR_SET_BEACON)), colorTable.White,
@@ -150,13 +150,13 @@ void GUIWindow_LloydsBook::showBeacons() {
     }
 }
 
-void GUIWindow_LloydsBook::showSetPage() {
+void LloydsBookScreen::showSetPage() {
     _recallingBeacon = false;
     showBeacons();
     pAudioPlayer->playUISound(SOUND_TurnPage1);
 }
 
-void GUIWindow_LloydsBook::showRecallPage() {
+void LloydsBookScreen::showRecallPage() {
     _recallingBeacon = true;
     showBeacons();
     pAudioPlayer->playUISound(SOUND_TurnPage2);
@@ -183,7 +183,7 @@ static void recallBeacon(LloydBeacon beacon) {
     }
 }
 
-void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
+void LloydsBookScreen::installOrRecallBeacon(int beaconId) {
     Character &character = pParty->pCharacters[_casterPid.id()];
     if (_recallingBeacon && !character.vBeacons[beaconId])
         return;
@@ -210,7 +210,7 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     }
 }
 
-std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {
+std::string LloydsBookScreen::beaconSlotHint(int beaconId) const {
     Character &character = pParty->pCharacters[_casterPid.id()];
     if (!character.vBeacons[beaconId])
         return {};
@@ -231,5 +231,5 @@ std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {
 }
 
 void openLloydsBook(Pid casterPid, SpellCastFlags castFlags) {
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(casterPid, castFlags);
+    pGUIWindow_CurrentMenu = std::make_unique<LloydsBookScreen>(casterPid, castFlags);
 }

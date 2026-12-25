@@ -3096,7 +3096,7 @@ void pushSpellOrRangedAttack(SpellId spell,
             IsEnchantingInProgress = true;
             enchantingActiveCharacter = pParty->activeCharacterIndex();
         } else {
-            pGUIWindow_CastTargetedSpell = std::make_unique<GUIWindow_SpellTarget>(&pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<SpellTargetScreen>(&pCastSpellInfo[result]);
         }
         pParty->placeHeldItemInInventoryOrDrop();
     }

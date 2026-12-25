@@ -96,11 +96,11 @@ static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_L
     {HOUSE_73,                      { 255, 255, 255, 255 }}
 };
 
-GUIWindow_Transport::GUIWindow_Transport(HouseId houseId) : GUIWindow_House(houseId) {
-    _departure.timeout().connect(this, &GUIWindow_Transport::depart);
+TransportScreen::TransportScreen(HouseId houseId) : HouseScreen(houseId) {
+    _departure.timeout().connect(this, &TransportScreen::depart);
 }
 
-std::optional<std::string> GUIWindow_Transport::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> TransportScreen::proprietorTopicText(DialogueId topic) const {
     const std::array<int, 4> &routes = transportRoutes[houseId()];
     int slot = std::to_underlying(topic) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
     if (routes[slot] == 255 || (slot > 0 && routes[slot] == routes[slot - 1]))
@@ -113,17 +113,17 @@ std::optional<std::string> GUIWindow_Transport::proprietorTopicText(DialogueId t
     return localization->format(LSTR_D_DAYS_TO_S, getTravelTimeTransportDays(routes[slot]), pMapTable->pInfos[route.uMapInfoID].name);
 }
 
-std::optional<HouseNotice> GUIWindow_Transport::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> TransportScreen::proprietorNotice(const HousePage &page) const {
     if (page.dialogue() != DIALOGUE_MAIN)
         return std::nullopt;
-    if (std::optional<HouseNotice> result = GUIWindow_House::proprietorNotice(page))
+    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
         return result;
     if (!offersTopics(page))
         return HouseNotice(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White);
     return std::nullopt;
 }
 
-TopicResult GUIWindow_Transport::payForTrip(DialogueId topic) {
+TopicResult TransportScreen::payForTrip(DialogueId topic) {
     int pPrice = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (pParty->GetGold() < pPrice) {
@@ -161,7 +161,7 @@ TopicResult GUIWindow_Transport::payForTrip(DialogueId topic) {
     return TOPIC_ACTED;
 }
 
-void GUIWindow_Transport::depart() {
+void TransportScreen::depart() {
     restAndHeal(Duration::fromDays(getTravelTimeTransportDays(*_paidRouteId)));
     const TransportInfo &route = transportSchedule[*_paidRouteId];
     _paidRouteId.reset();
@@ -181,7 +181,7 @@ void GUIWindow_Transport::depart() {
     goBack();
 }
 
-void GUIWindow_Transport::buildPage(HousePage *page) {
+void TransportScreen::buildPage(HousePage *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         page->addText([this] {
             return localization->format(LSTR_TRAVEL_COST_D_GOLD, PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
@@ -189,15 +189,15 @@ void GUIWindow_Transport::buildPage(HousePage *page) {
         addTopics(page, {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4},
                   colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
     } else {
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
     }
 }
 
-TopicResult GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
+TopicResult TransportScreen::houseDialogueOptionSelected(DialogueId option) {
     return payForTrip(option);
 }
 
-int GUIWindow_Transport::getTravelTimeTransportDays(int schedule_id) const {
+int TransportScreen::getTravelTimeTransportDays(int schedule_id) const {
     int travel_time = transportSchedule[schedule_id].uTravelTime;
     if (isBoat(houseId())) {
         if (CheckHiredNPCSpeciality(NPC_PROFESSION_SAILOR))

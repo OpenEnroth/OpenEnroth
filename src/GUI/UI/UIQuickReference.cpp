@@ -24,7 +24,7 @@ static void closeQuickReference() {
     onEscape();
 }
 
-GUIWindow_QuickReference::GUIWindow_QuickReference() {
+QuickReferenceScreen::QuickReferenceScreen() {
     // 004304E7 Game_EventLoop --- part
     gameTimer->setPaused(true);
     setScreenType(SCREEN_QUICK_REFERENCE);
@@ -71,16 +71,16 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() {
     view()->addChild(&_totals, {15, 315}); // In the dark box of the art, 4 pixels from its ends.
 
     _exit.setId("QuickReference_Exit");
-    _exit.clicked().connect(this, &GUIWindow_QuickReference::escape);
+    _exit.clicked().connect(this, &QuickReferenceScreen::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setFixedSize({75, 33});
     view()->addChild(&_exit, {383, 308});
     updateWidgets();
 }
 
-GUIWindow_QuickReference::~GUIWindow_QuickReference() = default;
+QuickReferenceScreen::~QuickReferenceScreen() = default;
 
-void GUIWindow_QuickReference::updateWidgets() {
+void QuickReferenceScreen::updateWidgets() {
     for (int i = 0; i < _cells.size(); i++) {
         Character &character = pParty->pCharacters[i];
         std::array<Label, ROW_COUNT> &cells = _cells[i];
@@ -117,6 +117,6 @@ void GUIWindow_QuickReference::updateWidgets() {
     _fame.setText(fmt::format("{}: {}", localization->str(LSTR_FAME), pParty->fame()));
 }
 
-void GUIWindow_QuickReference::escape() {
+void QuickReferenceScreen::escape() {
     closeQuickReference();
 }

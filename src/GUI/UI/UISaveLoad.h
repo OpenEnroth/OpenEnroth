@@ -33,14 +33,14 @@ struct SavegameSlot {
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
  * in the middle of the window. Up and down select a slot, and Enter presses the menu's Save or Load button.
  */
-class GUIWindow_SaveLoad : public GameMenuPage {
+class SaveLoadScreen : public GameMenuPage {
  public:
     /**
      * @param type                      `SCREEN_SAVEGAME` or `SCREEN_LOADGAME`.
      * @param inGame                    Whether the menu is over the game, or the main menu's load menu.
      */
-    GUIWindow_SaveLoad(ScreenType type, bool inGame);
-    virtual ~GUIWindow_SaveLoad() override;
+    SaveLoadScreen(ScreenType type, bool inGame);
+    virtual ~SaveLoadScreen() override;
 
     /**
      * @return                      Slots shown in this menu, in display order.
@@ -103,9 +103,9 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     CanvasPanel _mainMenuFrame; // In the main menu.
 };
 
-class GUIWindow_Save : public GUIWindow_SaveLoad {
+class SaveGameScreen : public SaveLoadScreen {
  public:
-    GUIWindow_Save();
+    SaveGameScreen();
 
     /**
      * @return                          Signal with the file name and the title of the save to write, for each click on
@@ -144,9 +144,9 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
     Signal<std::string, std::string> _saveChosen;
 };
 
-class GUIWindow_Load : public GUIWindow_SaveLoad {
+class LoadGameScreen : public SaveLoadScreen {
  public:
-    explicit GUIWindow_Load(bool ingame);
+    explicit LoadGameScreen(bool ingame);
 
     /**
      * Emits `closeRequested()`.
@@ -186,4 +186,4 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
 /**
  * @return                      Currently open save/load menu. Should only be called when one is open.
  */
-GUIWindow_SaveLoad *saveLoadMenu();
+SaveLoadScreen *saveLoadMenu();

@@ -4,9 +4,9 @@
 
 #include "GUI/UI/UIBooks.h"
 
-struct GUIWindow_JournalBook : public GUIWindow_Book {
-    GUIWindow_JournalBook();
-    virtual ~GUIWindow_JournalBook() {}
+struct JournalBookScreen : public BookScreen {
+    JournalBookScreen();
+    virtual ~JournalBookScreen() {}
 
  private:
     struct Page {

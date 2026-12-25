@@ -24,10 +24,10 @@ class AnyKeyButton : public Button {
  * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by the keys of `AnyKeyButton`.
  * The status bar is empty while it's shown.
  */
-class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
+class BranchlessDialogueScreen : public GameScreenOverlay {
  public:
-    GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
-    virtual ~GUIWindow_BranchlessDialogue() override;
+    BranchlessDialogueScreen(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
+    virtual ~BranchlessDialogueScreen() override;
 
     virtual void close() override;
 

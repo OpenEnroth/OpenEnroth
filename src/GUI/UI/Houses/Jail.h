@@ -3,10 +3,10 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
-class GUIWindow_Jail : public GUIWindow_House {
+class JailScreen : public HouseScreen {
  public:
-    explicit GUIWindow_Jail(HouseId houseId) : GUIWindow_House(houseId) {}
-    virtual ~GUIWindow_Jail() {}
+    explicit JailScreen(HouseId houseId) : HouseScreen(houseId) {}
+    virtual ~JailScreen() {}
 
  protected:
     virtual void buildPage(HousePage *page) override;

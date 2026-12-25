@@ -8,10 +8,10 @@
 #include "GUI/UI/UIHouseEnums.h"
 #include "Engine/Objects/Character.h"
 
-class GUIWindow_Temple : public GUIWindow_House {
+class TempleScreen : public HouseScreen {
  public:
-    explicit GUIWindow_Temple(HouseId houseId);
-    virtual ~GUIWindow_Temple() {}
+    explicit TempleScreen(HouseId houseId);
+    virtual ~TempleScreen() {}
 
  protected:
     virtual void buildPage(HousePage *page) override;

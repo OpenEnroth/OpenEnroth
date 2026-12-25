@@ -226,7 +226,7 @@ GAME_TEST(Issues, Issue2551a) {
     game.tick(2);
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
-    GUIWindow_SaveLoad *saveMenu = saveLoadMenu();
+    SaveLoadScreen *saveMenu = saveLoadMenu();
     ASSERT_EQ(saveMenu->slots().size(), 51); // All 50 saves are listed, plus the new save slot...
     ASSERT_TRUE(saveMenu->selectedSlot().fileName.empty()); // ...which is selected, as this game wasn't loaded from a save.
 
@@ -247,7 +247,7 @@ GAME_TEST(Issues, Issue2551a) {
     game.tick(2);
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
-    GUIWindow_SaveLoad *loadMenu = saveLoadMenu();
+    SaveLoadScreen *loadMenu = saveLoadMenu();
     EXPECT_EQ(loadMenu->slots().size(), 51);
     EXPECT_EQ(loadMenu->slots()[0].fileName, "save050.mm7");
     EXPECT_EQ(loadMenu->slots()[0].header.name, "a");
@@ -265,7 +265,7 @@ GAME_TEST(Issues, Issue2551b) {
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Try to quickload, there is no quicksave so this should fail.
     game.tick(3);
     ASSERT_EQ(ufs->ls("saves").size(), 1); // Just the autosave...
-    GUIWindow_SaveLoad *saveMenu = saveLoadMenu();
+    SaveLoadScreen *saveMenu = saveLoadMenu();
     ASSERT_EQ(saveMenu->slots().size(), 1); // ...which is not shown in the save menu, so it's just the new save slot.
 
     // And the menu is still fully functional.
@@ -285,7 +285,7 @@ GAME_TEST(Issues, Issue2551b) {
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
     ASSERT_EQ(ufs->ls("saves").size(), 3); // Autosave, quicksave & our save...
-    GUIWindow_SaveLoad *saveMenu2 = saveLoadMenu();
+    SaveLoadScreen *saveMenu2 = saveLoadMenu();
     ASSERT_EQ(saveMenu2->slots().size(), 2); // ...but only the new save slot & our save are shown.
 }
 

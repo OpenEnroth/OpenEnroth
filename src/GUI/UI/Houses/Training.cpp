@@ -26,9 +26,9 @@ static constexpr IndexedArray<int, HOUSE_FIRST_TRAINING_HALL, HOUSE_LAST_TRAININ
     {HOUSE_TRAINING_HALL_STONE_CITY, 100},
 };
 
-std::optional<std::string> GUIWindow_Training::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> TrainingScreen::proprietorTopicText(DialogueId topic) const {
     if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
-        return GUIWindow_House::proprietorTopicText(topic);
+        return HouseScreen::proprietorTopicText(topic);
 
     const Character &character = pParty->activeCharacter();
     int pPrice = PriceCalculator::trainingCostForPlayer(&character, houseTable[houseId()]);
@@ -40,7 +40,7 @@ std::optional<std::string> GUIWindow_Training::proprietorTopicText(DialogueId to
     return localization->format(LSTR_TRAIN_TO_LEVEL_D_FOR_D_GOLD, character.uLevel + 1, pPrice);
 }
 
-void GUIWindow_Training::train() {
+void TrainingScreen::train() {
     int pPrice = PriceCalculator::trainingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     uint64_t expForNextLevel = 1000ull * pParty->activeCharacter().uLevel * (pParty->activeCharacter().uLevel + 1) / 2;
 
@@ -80,24 +80,24 @@ void GUIWindow_Training::train() {
     playHouseSound(houseId(), HOUSE_SOUND_TRAINING_CANT_TRAIN);
 }
 
-GUIWindow_Training::GUIWindow_Training(HouseId houseId) : GUIWindow_House(houseId) {
+TrainingScreen::TrainingScreen(HouseId houseId) : HouseScreen(houseId) {
     _charactersTrainedLevels.resize(pParty->pCharacters.size());
     std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
 }
 
-TopicResult GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
+TopicResult TrainingScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option != DIALOGUE_TRAINING_HALL_TRAIN)
-        return GUIWindow_House::houseDialogueOptionSelected(option);
+        return HouseScreen::houseDialogueOptionSelected(option);
     train();
     return TOPIC_ACTED;
 }
 
-void GUIWindow_Training::buildPage(HousePage *page) {
+void TrainingScreen::buildPage(HousePage *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TRAINING_HALL_TRAIN, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
     } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
         addSkills(page, {DIALOGUE_LEARN_ARMSMASTER, DIALOGUE_LEARN_BODYBUILDING}, colorTable.Sunflower);
     } else {
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
     }
 }

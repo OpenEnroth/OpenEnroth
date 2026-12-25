@@ -12,10 +12,10 @@
  * The winner's certificate: its art filling the interface's area like a painting, and the text and the message box at
  * the interface scale over the parts of it where vanilla has them.
  */
-class GUIWindow_GameOver : public GUIWindow {
+class GameOverScreen : public Screen {
  public:
-    GUIWindow_GameOver();
-    virtual ~GUIWindow_GameOver() override;
+    GameOverScreen();
+    virtual ~GameOverScreen() override;
 
     virtual void close() override;
 

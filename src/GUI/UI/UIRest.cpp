@@ -68,7 +68,7 @@ static void calculateRequiredFood() {
         foodRequiredToRest = 0;
 }
 
-static void startRestAndHeal(GUIWindow_Rest *rest) {
+static void startRestAndHeal(RestScreen *rest) {
     if (currentRestType != REST_NONE) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
@@ -140,7 +140,7 @@ static void closeRest() {
     onEscape();
 }
 
-GUIWindow_Rest::GUIWindow_Rest() {
+RestScreen::RestScreen() {
     prepareToLoadRestUI();
     calculateRequiredFood();
     setScreenType(SCREEN_REST);
@@ -187,7 +187,7 @@ GUIWindow_Rest::GUIWindow_Rest() {
         spec.button->setTextColors({.text = colorTable.Diesel, .shadow = colorTable.StarkWhite, .pressedText = colorTable.White, .pressedShadow = colorTable.Black});
         view()->addChild(spec.button, spec.position);
     }
-    _exit.clicked().connect(this, &GUIWindow_Rest::escape);
+    _exit.clicked().connect(this, &RestScreen::escape);
     _restAndHeal.clicked().connect(this, [this] { startRestAndHeal(this); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
         wait->setShowsPress(false); // Refused while the party rests and heals.
@@ -237,29 +237,29 @@ GUIWindow_Rest::GUIWindow_Rest() {
     _monthLabel.setText(std::string(localization->str(LSTR_MONTH)));
     _yearLabel.setText(std::string(localization->str(LSTR_YEAR)));
 
-    _frameTimer.timeout().connect(this, &GUIWindow_Rest::passFrame);
+    _frameTimer.timeout().connect(this, &RestScreen::passFrame);
     _frameTimer.start(Duration(), Duration());
     updateWidgets();
 }
 
-GUIWindow_Rest::~GUIWindow_Rest() {
+RestScreen::~RestScreen() {
     std::shared_ptr<GraphicsImage> sky = _sky.image();
     _sky.setImage(nullptr);
     assets->evict(std::move(sky));
 }
 
-void GUIWindow_Rest::close() {
+void RestScreen::close() {
     remainingRestTime = Duration();
     currentRestType = REST_NONE;
     GameScreenOverlay::close();
 }
 
-void GUIWindow_Rest::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
+void RestScreen::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
     viewPanel()->setHidesWorld(true);
     viewPanel()->setBackdrop(std::move(backdrop));
 }
 
-void GUIWindow_Rest::updateWidgets() {
+void RestScreen::updateWidgets() {
     Duration hourglassTime = (animTimer->time() - _openTime) % Duration::fromRealtimeSeconds(4);
     int hourglassFrame = static_cast<int>(std::lround(hourglassTime.ticks() / 512.0 * 120.0)) + 1;
     if (hourglassFrame >= 120)
@@ -274,11 +274,11 @@ void GUIWindow_Rest::updateWidgets() {
     _yearValue.setText(std::to_string(time.year));
 }
 
-void GUIWindow_Rest::escape() {
+void RestScreen::escape() {
     closeRest();
 }
 
-void GUIWindow_Rest::startWait(Button *button, Duration duration) {
+void RestScreen::startWait(Button *button, Duration duration) {
     if (currentRestType == REST_HEAL) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
@@ -290,7 +290,7 @@ void GUIWindow_Rest::startWait(Button *button, Duration duration) {
     remainingRestTime = duration;
 }
 
-void GUIWindow_Rest::passFrame() {
+void RestScreen::passFrame() {
     if (!isAnyoneAlive()) {
         escape();
         return;
@@ -304,7 +304,7 @@ void GUIWindow_Rest::passFrame() {
         escape();
 }
 
-void GUIWindow_Rest::showSky() {
+void RestScreen::showSky() {
     std::shared_ptr<GraphicsImage> previous = _sky.image();
     _sky.setImage(assets->getIcon(fmt::format("TERRA{:03}", pParty->uCurrentMinute / 6 + 10 * pParty->uCurrentHour)));
     assets->evict(std::move(previous)); // The sky has 240 images, one for every 6 minutes.

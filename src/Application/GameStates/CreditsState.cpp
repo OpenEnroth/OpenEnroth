@@ -15,7 +15,7 @@ FsmAction CreditsState::enter() {
 
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
-    _uiCredits = std::make_unique<GUICredits>();
+    _uiCredits = std::make_unique<CreditsScreen>();
     auto goBack = [this] {
         _uiCredits->page()->setEnabled(false);
         requestTransition("back");

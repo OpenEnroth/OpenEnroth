@@ -66,7 +66,7 @@ void Io::Mouse::Initialize() {
 
 void Io::Mouse::updateMouseLook() {
     bool isReadingScroll = popupFilter()->popup() && !popupFilter()->isHeld();
-    if (activeWindow() == pPrimaryWindow.get() && !isReadingScroll && !engine->isOverlayOpen()) {
+    if (activeScreen() == pPrimaryWindow.get() && !isReadingScroll && !engine->isOverlayOpen()) {
         RestoreMouseLook();
     } else {
         SetMouseLook(Suspended);

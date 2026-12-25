@@ -31,11 +31,11 @@ class Paperdoll : public Widget {
     virtual ~Paperdoll() override;
 
     /**
-     * Puts the paperdoll under the frame of a window's right column, and its click area over the frame. Call after
+     * Puts the paperdoll under the frame of a screen's right column, and its click area over the frame. Call after
      * `CharacterUI_LoadPaperdollTextures()`.
      *
-     * @param columnWindow              The window's panel under the column's frame.
-     * @param columnTop                 The window's panel at the top of the column.
+     * @param columnWindow              The screen's panel under the column's frame.
+     * @param columnTop                 The screen's panel at the top of the column.
      * @param clickId                   Id of the click area, for tests.
      */
     void addTo(CanvasPanel *columnWindow, CanvasPanel *columnTop, std::string_view clickId);

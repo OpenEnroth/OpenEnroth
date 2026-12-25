@@ -128,7 +128,7 @@ class CommonTapeRecorder {
     TestMultiTape<Recti> popupBoxes();
 
     /**
-     * Return a tape object of strings listing all the text drawn by GUIWindow::DrawText.
+     * Return a tape object of strings listing all the text drawn by DrawText.
      * TODO(pskelton): Tape will be spammy as it is recording everything.
      * 
      * @return                          Tape object.

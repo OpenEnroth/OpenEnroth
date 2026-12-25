@@ -125,6 +125,6 @@ MapId MapTable::GetMapInfo(std::string_view fileName) {
         if (pInfos[i].fileName == mapName)
             return i;
 
-    assert(false); // TODO(captainurist): GUIWindow_IndoorEntryExit checks the result against MAP_INVALID, so this assert or that check is wrong.
+    assert(false); // TODO(captainurist): EntryExitScreen checks the result against MAP_INVALID, so this assert or that check is wrong.
     return MAP_INVALID;
 }

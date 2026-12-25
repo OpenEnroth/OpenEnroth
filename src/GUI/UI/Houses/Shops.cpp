@@ -250,18 +250,18 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
     }
 }
 
-GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
-    _inventory.grid()->clicked().connect(this, &GUIWindow_Shop::houseScreenClick);
+ShopHouseScreen::ShopHouseScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
+    _inventory.grid()->clicked().connect(this, &ShopHouseScreen::houseScreenClick);
     _shelves.setVisible(false);
     _inventory.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
     scene()->addChild(&_inventory, {0, 0});
-    _throwOutTimer.timeout().connect(this, &GUIWindow_Shop::goBack);
+    _throwOutTimer.timeout().connect(this, &ShopHouseScreen::goBack);
 }
 
-GUIWindow_Shop::~GUIWindow_Shop() = default;
+ShopHouseScreen::~ShopHouseScreen() = default;
 
-TopicResult GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
+TopicResult ShopHouseScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_SHOP_BUY_STANDARD || option == DIALOGUE_SHOP_BUY_SPECIAL) {
         if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
             generateShopItems(false);
@@ -284,10 +284,10 @@ TopicResult GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
     } else if (option == DIALOGUE_SHOP_SELL || option == DIALOGUE_SHOP_IDENTIFY || option == DIALOGUE_SHOP_REPAIR) {
         pParty->placeHeldItemInInventoryOrDrop();
     }
-    return GUIWindow_House::houseDialogueOptionSelected(option);
+    return HouseScreen::houseDialogueOptionSelected(option);
 }
 
-void GUIWindow_Shop::buildPage(HousePage *page) {
+void ShopHouseScreen::buildPage(HousePage *page) {
     switch (page->dialogue()) {
       case DIALOGUE_MAIN:
         if (listShopLearnableSkills().empty()) { // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
@@ -303,12 +303,12 @@ void GUIWindow_Shop::buildPage(HousePage *page) {
         addSkills(page, listShopLearnableSkills(), colorTable.Sunflower);
         break;
       default:
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
         break;
     }
 }
 
-void GUIWindow_Shop::houseScreenClick() {
+void ShopHouseScreen::houseScreenClick() {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -463,7 +463,7 @@ void GUIWindow_Shop::houseScreenClick() {
     }
 }
 
-void GUIWindow_Shop::playHouseGoodbyeSpeech() {
+void ShopHouseScreen::playHouseGoodbyeSpeech() {
     bool rudeReaction = true;
 
     if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
@@ -485,12 +485,12 @@ void GUIWindow_Shop::playHouseGoodbyeSpeech() {
     }
 }
 
-std::optional<PopupSubject> GUIWindow_Shop::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> ShopHouseScreen::popupSubjectAt(Pointi point) {
     int slot = _shelves.itemAt(point);
     return slot >= 0 ? itemSubject(shopItem(slot)) : std::nullopt;
 }
 
-void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
+void ShopHouseScreen::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
     int reputationDelta = 0;
 
     if (stealingResult == 0 || stealingResult == 1) {  // got caught
@@ -520,10 +520,10 @@ void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { 
         loc.reputation = 10000;
 }
 
-std::optional<HouseNotice> GUIWindow_Shop::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> ShopHouseScreen::proprietorNotice(const HousePage &page) const {
     if (page.dialogue() == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
         return std::nullopt;
-    if (std::optional<HouseNotice> result = GUIWindow_House::proprietorNotice(page))
+    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
         return result;
 
     switch (page.dialogue()) {
@@ -539,7 +539,7 @@ std::optional<HouseNotice> GUIWindow_Shop::proprietorNotice(const HousePage &pag
     }
 }
 
-std::optional<std::string> GUIWindow_Shop::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> ShopHouseScreen::proprietorTopicText(DialogueId topic) const {
     switch (topic) {
       case DIALOGUE_SHOP_BUY_STANDARD:
         return localization->str(LSTR_STANDARD);
@@ -554,7 +554,7 @@ std::optional<std::string> GUIWindow_Shop::proprietorTopicText(DialogueId topic)
       case DIALOGUE_SHOP_REPAIR:
         return localization->str(LSTR_REPAIR);
       default:
-        return GUIWindow_House::proprietorTopicText(topic);
+        return HouseScreen::proprietorTopicText(topic);
     }
 }
 
@@ -578,7 +578,7 @@ static std::optional<LstrId> promptForTopic(DialogueId topic) {
     }
 }
 
-void GUIWindow_Shop::updateWidgets() {
+void ShopHouseScreen::updateWidgets() {
     DialogueId dialogue = gui()->isLive(page()) ? currentDialogue() : DIALOGUE_NULL; // The character screen can be over the wares.
     _shelves.setVisible(dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL);
     if (_shelves.isVisible()) {
@@ -597,26 +597,26 @@ void GUIWindow_Shop::updateWidgets() {
         _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, gameScreen()->viewSlot()));
     }
     setCoveringScene(showsInventory ? std::optional(_inventory.artSize()) : std::nullopt);
-    GUIWindow_House::updateWidgets();
+    HouseScreen::updateWidgets();
 }
 
-std::optional<std::string> GUIWindow_Shop::statusPrompt() const {
+std::optional<std::string> ShopHouseScreen::statusPrompt() const {
     std::optional<LstrId> prompt = canCharacterAct() ? promptForTopic(currentDialogue()) : std::nullopt;
     return prompt ? std::optional<std::string>(localization->str(*prompt)) : std::nullopt;
 }
 
-Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {
+Pointi WeaponShopScreen::shelfPosition(int slot) const {
     return {60 - shop_ui_items_in_store[slot]->width() / 2 + 70 * slot, weaponYPos[slot] + 30};
 }
 
-Pointi GUIWindow_ArmorShop::shelfPosition(int slot) const {
+Pointi ArmorShopScreen::shelfPosition(int slot) const {
     GraphicsImage &image = *shop_ui_items_in_store[slot];
     if (slot >= 4)
         return {90 - image.width() / 2 + 105 * slot - 420, 126};
     return {86 - image.width() / 2 + 105 * slot, 98 - image.height()};
 }
 
-Pointi GUIWindow_MagicAlchemyShop::shelfPosition(int slot) const {
+Pointi MagicAlchemyShopScreen::shelfPosition(int slot) const {
     GraphicsImage &image = *shop_ui_items_in_store[slot];
     Pointi result;
     if (slot >= 6) {
@@ -631,7 +631,7 @@ Pointi GUIWindow_MagicAlchemyShop::shelfPosition(int slot) const {
     return result;
 }
 
-void GUIWindow_WeaponShop::generateShopItems(bool isSpecial) {
+void WeaponShopScreen::generateShopItems(bool isSpecial) {
     std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
     const ITEM_VARIATION variation = isSpecial ? weaponShopVariationSpecial[houseId()] : weaponShopVariationStandard[houseId()];
 
@@ -644,7 +644,7 @@ void GUIWindow_WeaponShop::generateShopItems(bool isSpecial) {
     pParty->InTheShopFlags[houseId()] = 0;
 }
 
-void GUIWindow_ArmorShop::generateShopItems(bool isSpecial) {
+void ArmorShopScreen::generateShopItems(bool isSpecial) {
     std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
     const ITEM_VARIATION variationTop = isSpecial ? armorShopTopRowVariationSpecial[houseId()] : armorShopTopRowVariationStandard[houseId()];
     const ITEM_VARIATION variationBottom = isSpecial ? armorShopBottomRowVariationSpecial[houseId()] : armorShopBottomRowVariationStandard[houseId()];
@@ -667,7 +667,7 @@ void GUIWindow_ArmorShop::generateShopItems(bool isSpecial) {
     pParty->InTheShopFlags[houseId()] = 0;
 }
 
-void GUIWindow_MagicShop::generateShopItems(bool isSpecial) {
+void MagicShopScreen::generateShopItems(bool isSpecial) {
     std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
     ItemTreasureLevel treasureLvl = isSpecial ? magicShopVariationSpecial[houseId()] : magicShopVariationStandard[houseId()];
 
@@ -679,7 +679,7 @@ void GUIWindow_MagicShop::generateShopItems(bool isSpecial) {
     pParty->InTheShopFlags[houseId()] = 0;
 }
 
-void GUIWindow_AlchemyShop::generateShopItems(bool isSpecial) {
+void AlchemyShopScreen::generateShopItems(bool isSpecial) {
     std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
     ItemTreasureLevel treasureLvl = isSpecial ? alchemyShopVariationSpecial[houseId()] : alchemyShopVariationStandard[houseId()];
     RandomItemType bottomRowItemClass = isSpecial ? RANDOM_ITEM_POTION : RANDOM_ITEM_REAGENT;
@@ -701,7 +701,7 @@ void GUIWindow_AlchemyShop::generateShopItems(bool isSpecial) {
     pParty->InTheShopFlags[houseId()] = 0;
 }
 
-std::vector<DialogueId> GUIWindow_WeaponShop::listShopLearnableSkills() {
+std::vector<DialogueId> WeaponShopScreen::listShopLearnableSkills() {
     std::vector<RandomItemType> itemClasses;
     std::vector<DialogueId> skillsOptions;
 
@@ -717,7 +717,7 @@ std::vector<DialogueId> GUIWindow_WeaponShop::listShopLearnableSkills() {
     return skillsOptions;
 }
 
-std::vector<DialogueId> GUIWindow_ArmorShop::listShopLearnableSkills() {
+std::vector<DialogueId> ArmorShopScreen::listShopLearnableSkills() {
     std::vector<RandomItemType> itemClasses;
     std::vector<DialogueId> skillsOptions;
 
@@ -735,15 +735,15 @@ std::vector<DialogueId> GUIWindow_ArmorShop::listShopLearnableSkills() {
     return skillsOptions;
 }
 
-std::vector<DialogueId> GUIWindow_MagicShop::listShopLearnableSkills() {
+std::vector<DialogueId> MagicShopScreen::listShopLearnableSkills() {
     return {DIALOGUE_LEARN_ITEM_ID, DIALOGUE_LEARN_REPAIR};
 }
 
-std::vector<DialogueId> GUIWindow_AlchemyShop::listShopLearnableSkills() {
+std::vector<DialogueId> AlchemyShopScreen::listShopLearnableSkills() {
     return {DIALOGUE_LEARN_ALCHEMY, DIALOGUE_LEARN_MONSTER_ID};
 }
 
-std::optional<HouseNotice> GUIWindow_Shop::serviceNotice() const {
+std::optional<HouseNotice> ShopHouseScreen::serviceNotice() const {
     InventoryEntry entry = inventoryEntryUnderMouse();
     if (!entry)
         return std::nullopt;
@@ -767,7 +767,7 @@ std::optional<HouseNotice> GUIWindow_Shop::serviceNotice() const {
     }
 }
 
-std::optional<HouseNotice> GUIWindow_Shop::waresNotice() const {
+std::optional<HouseNotice> ShopHouseScreen::waresNotice() const {
     bool isSoldOut = true;
     for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++)
         isSoldOut = isSoldOut && shopItem(slot)->itemId == ITEM_NULL;
@@ -789,7 +789,7 @@ std::optional<HouseNotice> GUIWindow_Shop::waresNotice() const {
 
 // Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
 // polite and enthusiastic ones.
-void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
+void AlchemyShopScreen::playHouseGoodbyeSpeech() {
     if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
         playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_BOUGHT : HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_REGULAR);
     } else if (!pParty->_delayedReactionTimer) {
@@ -800,10 +800,10 @@ void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
     }
 }
 
-InventoryEntry GUIWindow_Shop::inventoryEntryUnderMouse() const {
+InventoryEntry ShopHouseScreen::inventoryEntryUnderMouse() const {
     return pParty->activeCharacter().inventory.entry(mapToInventoryGrid(_inventory.mousePoint(), Pointi(0, 0))); // Another character can be active since the last frame.
 }
 
-Item *GUIWindow_Shop::shopItem(int slot) const {
+Item *ShopHouseScreen::shopItem(int slot) const {
     return currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL ? &pParty->specialItemsInShops[houseId()][slot] : &pParty->standartItemsInShops[houseId()][slot];
 }

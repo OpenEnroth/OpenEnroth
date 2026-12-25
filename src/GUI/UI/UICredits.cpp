@@ -16,7 +16,7 @@
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
-GUICredits::GUICredits() {
+CreditsScreen::CreditsScreen() {
     setScreenType(SCREEN_CREATORS);
     showAsRootPage();
     takeEscape();
@@ -36,14 +36,14 @@ GUICredits::GUICredits() {
     _scrollTimer.start(Duration(), Duration());
 }
 
-GUICredits::~GUICredits() {
+CreditsScreen::~CreditsScreen() {
     assets->evict(std::move(_mm6TitleTexture));
 }
 
-void GUICredits::paint(Renderer *renderer) {
+void CreditsScreen::paint(Renderer *renderer) {
     renderer->DrawPainting(_mm6TitleTexture, placePainting(page()->rect(), _mm6TitleTexture->size()).rect);
 }
 
-void GUICredits::escape() {
+void CreditsScreen::escape() {
     _closeRequested.emit();
 }

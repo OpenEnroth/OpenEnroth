@@ -12,7 +12,7 @@ class ScreenColumn;
  * page into the column slot, see `GameScreen`. Both are modal, so that the world, the buttons of the default column and
  * their keys don't act under the screen. The portraits and their keys do.
  */
-class GameScreenOverlay : public GUIWindow {
+class GameScreenOverlay : public Screen {
  public:
     GameScreenOverlay();
     virtual ~GameScreenOverlay() override;

@@ -11,10 +11,10 @@
 /**
  * Table of the characters' main values over the 3D view.
  */
-class GUIWindow_QuickReference : public GameScreenOverlay {
+class QuickReferenceScreen : public GameScreenOverlay {
  public:
-    GUIWindow_QuickReference();
-    virtual ~GUIWindow_QuickReference() override;
+    QuickReferenceScreen();
+    virtual ~QuickReferenceScreen() override;
 
     virtual void updateWidgets() override;
 

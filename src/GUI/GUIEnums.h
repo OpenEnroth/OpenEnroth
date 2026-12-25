@@ -44,7 +44,7 @@ enum class ScreenType {
 using enum ScreenType;
 
 /**
- * The books over the 3D view, see `GUIWindow_Book`.
+ * The books over the 3D view, see `BookScreen`.
  */
 enum class BookType {
     BOOK_NONE,
@@ -69,7 +69,7 @@ enum class ShopScreen {
 using enum ShopScreen;
 
 /**
- * Pages of the character screen, see `GUIWindow_CharacterRecord`.
+ * Pages of the character screen, see `CharacterScreen`.
  */
 enum class CharacterPage {
     CHARACTER_PAGE_NONE,

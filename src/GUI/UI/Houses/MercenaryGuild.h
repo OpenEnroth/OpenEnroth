@@ -3,10 +3,10 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
-class GUIWindow_MercenaryGuild : public GUIWindow_House {
+class MercenaryGuildScreen : public HouseScreen {
  public:
-    explicit GUIWindow_MercenaryGuild(HouseId houseId) : GUIWindow_House(houseId) {}
-    virtual ~GUIWindow_MercenaryGuild() {}
+    explicit MercenaryGuildScreen(HouseId houseId) : HouseScreen(houseId) {}
+    virtual ~MercenaryGuildScreen() {}
 
  protected:
     virtual void buildPage(HousePage *page) override;

@@ -17,12 +17,9 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIDialogues.h"
+#include "GUI/Screen.h"
 
 #include "Io/InputEnums.h"
-
-#include "GUI/UI/Popups/PopupSource.h"
-#include "GUI/Widgets/GridPanel.h"
-#include "GUI/Widgets/Shortcut.h"
 
 #include "Core/Time/Time.h"
 
@@ -36,11 +33,11 @@
 #include "Utility/IndexedArray.h"
 
 class GUIFont;
-class GUIWindow_House;
-class GUIWindow_Chest;
-class GUIWindow_BranchlessDialogue;
-class GUIWindow_GameOver;
-class MovieWindow;
+class HouseScreen;
+class ChestScreen;
+class BranchlessDialogueScreen;
+class GameOverScreen;
+class MovieScreen;
 class Character;
 struct NPCData;
 class GraphicsImage;
@@ -48,217 +45,16 @@ class TargetedSpellUI;
 struct Item;
 
 /**
- * Size of vanilla's screen in art pixels, the smallest window that a screen has to fit at a scale of 1.
+ * Closes every screen over the game screen and goes back to it. Also closes the popup and unloads the movie.
  */
-inline constexpr Sizei LEGACY_SCREEN_SIZE = {640, 480};
-
-/**
- * The scales of the interface, see `Gui::setScale()`.
- */
-inline constexpr std::array<float, 7> GUI_SCALES = {1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};
-
-/**
- * Those of them that show the art in whole pixels, for a screen that draws in vanilla's coordinates.
- */
-inline constexpr std::array<float, 4> GUI_WHOLE_SCALES = {1.0f, 2.0f, 3.0f, 4.0f};
-
-/**
- * Screen of the game. It isn't a widget, it owns widgets and the screen's logic.
- *
- * Resetting the `WindowPtr` that owns a window closes it, see `close()`. That is safe in the window's own handlers.
- *
- * A window puts its `page()` into the tree of `gui()`, and more pages when its widgets go to more than one place.
- */
-class GUIWindow : public SignalEndpoint {
- public:
-    GUIWindow();
-    virtual ~GUIWindow() override;
-
-    /**
-     * @param widget                    Any widget.
-     * @return                          The window that the widget is the `page()` of, or null when it isn't one.
-     */
-    [[nodiscard]] static GUIWindow *forPage(Widget *widget);
-
-    /**
-     * @return                          Page that stands for the window: it takes input and is drawn with it. The
-     *                                  window's hotkeys belong to it.
-     */
-    [[nodiscard]] GridPanel *page() {
-        return &_page;
-    }
-
-    [[nodiscard]] const GridPanel *page() const {
-        return &_page;
-    }
-
-    /**
-     * @return                          What `currentScreenType()` says while the window is on top, or none for a window
-     *                                  that counts as the screen under it.
-     */
-    [[nodiscard]] std::optional<ScreenType> screenType() const {
-        return _screenType;
-    }
-
-    /**
-     * @return                          Whether the mouse cursor shows while the window fills the interface.
-     */
-    [[nodiscard]] virtual bool showsCursor() const {
-        return true;
-    }
-
-    /**
-     * Brings the window's widgets up to date with the game, see `Gui::updating()`. What can't change while the
-     * window is open belongs in the constructor. A window that's hidden, or under one that fills the interface, isn't
-     * updated.
-     */
-    virtual void updateWidgets() {}
-
-    /**
-     * @return                          What the status bar tells the player to do while the window is on top, in place
-     *                                  of the status, or nothing.
-     */
-    [[nodiscard]] virtual std::optional<std::string> statusPrompt() const {
-        return std::nullopt;
-    }
-
-    /**
-     * Paints what's under the widgets of `page()`.
-     *
-     * @param renderer                  Renderer to draw with.
-     */
-    virtual void paint(Renderer *renderer) {}
-
-    /**
-     * @param event                     Turn of the mouse wheel over `page()` that no widget took.
-     * @return                          Whether the window takes it.
-     */
-    virtual bool wheelEvent(const PlatformWheelEvent *event) {
-        return false;
-    }
-
-    /**
-     * @param point                     Point in window pixels, over `page()`, where no widget of it has a popup.
-     * @return                          What the popup for a right press there is about, see `PopupSource`.
-     */
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) {
-        return std::nullopt;
-    }
-
-    /**
-     * Does what Escape does in the window, like closing it. The window's exit button calls it too.
-     */
-    virtual void escape() {}
-
-    /**
-     * Takes the window's pages out of the interface, and gives the window to `Gui::deleteLater()`. Only its owner calls
-     * it, see `WindowPtr`. A window that has more to do when it closes overrides it, and calls this one too.
-     */
-    virtual void close();
-
-    static void InitializeGUI();
-    static void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
-
- protected:
-    /**
-     * Puts `page()` over everything else, for a window that fills the interface. While the window is shown, the scale
-     * is chosen for it.
-     *
-     * @param scales                    Scales that the window can have, see `Gui::setScale()`.
-     */
-    void showAsRootPage(std::span<const float> scales = GUI_SCALES);
-
-    void setScreenType(ScreenType type) {
-        _screenType = type;
-    }
-
-    /**
-     * Calls `escape()` when Escape is pressed and no widget with the focus uses it, while `page()` is live.
-     */
-    void takeEscape();
-
-    /**
-     * Takes one of the window's widgets out of the panel it's in, if any, for `close()`.
-     *
-     * @param widget                    Widget to take out.
-     */
-    static void takeOut(Widget *widget);
-
- private:
-    class Page : public GridPanel, public PopupSource {
-     public:
-        explicit Page(GUIWindow *window) : _window(window) {}
-
-        [[nodiscard]] GUIWindow *window() const {
-            return _window;
-        }
-
-        [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override {
-            return _window->popupSubjectAt(point);
-        }
-
-     protected:
-        virtual void paint(Renderer *renderer) override;
-        virtual void paintBackground(Renderer *renderer) override {
-            _window->paint(renderer);
-        }
-        virtual bool wheelEvent(const PlatformWheelEvent *event) override {
-            return _window->wheelEvent(event);
-        }
-
-     private:
-        GUIWindow *_window;
-    };
-
-    std::optional<ScreenType> _screenType;
-    Page _page{this};
-    Shortcut _escape{&_page};
-};
-
-/**
- * Deleter of the windows' owners, which closes the window, see `GUIWindow::close()`.
- */
-struct WindowDeleter {
-    WindowDeleter() = default;
-
-    template<class T>
-    WindowDeleter(std::default_delete<T>) {} // NOLINT: intentionally implicit, a window made with `std::make_unique()` goes to an owner.
-
-    void operator()(GUIWindow *window) const;
-};
-
-/**
- * Owner of a window, see `WindowDeleter`.
- */
-template<class T>
-using WindowPtr = std::unique_ptr<T, WindowDeleter>;
-
-/**
- * @return                              The topmost window whose page takes input, see `Gui::isLive()`, or null.
- */
-[[nodiscard]] GUIWindow *activeWindow();
-
-/**
- * @return                              The window that fills the interface now, see `GUIWindow::showAsRootPage()`, or
- *                                      null.
- */
-[[nodiscard]] GUIWindow *baseWindow();
-
-/**
- * @return                              Type of the topmost window that shows and has one, see
- *                                      `GUIWindow::screenType()`, or `SCREEN_VIDEO` when there is none, like at
- *                                      startup.
- */
-[[nodiscard]] ScreenType currentScreenType();
-
-/**
- * Closes every window over the game screen and goes back to it. Also closes the popup and unloads the movie.
- */
-void closeAllWindows();
+void closeAllScreens();
 
 // main menu ui
+void InitializeGUI();
 void MainMenuUI_LoadFontsAndSomeStuff();
 void UI_Create();
+
+void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
 // game ui
 
@@ -279,15 +75,11 @@ Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_ma
 /**
  * Paints the interface, see `Gui::paint()`, and the debug text over the game screen.
  */
-void paintWindows();
+void paintScreens();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
 
-/**
- * Calls `escape()` of the active window, see `activeWindow()`, for game code that closes whatever window is on top.
- */
-void escapeTopWindow();
 void SetUserInterface(PartyAlignment alignment);
 void DialogueEnding();
 
@@ -311,15 +103,15 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                                 Item *item = nullptr, HouseId houseId = HOUSE_INVALID, ShopScreen shop_screen = SHOP_SCREEN_INVALID,
                                 Time *a6 = nullptr);
 
-extern WindowPtr<GUIWindow> pPrimaryWindow;
-extern WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
-extern WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
-extern WindowPtr<GUIWindow_House> window_SpeakInHouse;
-extern WindowPtr<GUIWindow> pDialogueWindow;
-extern WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
-extern WindowPtr<GUIWindow_GameOver> pGameOverWindow;
-extern WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
-extern WindowPtr<MovieWindow> pMovieWindow; // Movie over the running game, see `playMovie()`.
+extern ScreenPtr<Screen> pPrimaryWindow;
+extern ScreenPtr<Screen> pGUIWindow_CurrentMenu;
+extern ScreenPtr<ChestScreen> pGUIWindow_CurrentChest;
+extern ScreenPtr<HouseScreen> window_SpeakInHouse;
+extern ScreenPtr<Screen> pDialogueWindow;
+extern ScreenPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
+extern ScreenPtr<GameOverScreen> pGameOverWindow;
+extern ScreenPtr<BranchlessDialogueScreen> pGUIWindow_BranchlessDialogue;
+extern ScreenPtr<MovieScreen> pMovieWindow; // Movie over the running game, see `playMovie()`.
 
 extern Color ui_mainmenu_copyright_color;
 extern Color ui_character_default_text_color;

@@ -33,10 +33,10 @@ using enum DialogWindowType;
  * Conversation with an NPC outside a house: the NPC's portrait and topics in the right column, and what the NPC says
  * at the bottom of the 3D view, over the world.
  */
-class GUIWindow_Dialogue : public GameScreenOverlay {
+class DialogueScreen : public GameScreenOverlay {
  public:
-    explicit GUIWindow_Dialogue(DialogWindowType type);
-    virtual ~GUIWindow_Dialogue() override;
+    explicit DialogueScreen(DialogWindowType type);
+    virtual ~DialogueScreen() override;
 
     virtual void close() override;
 

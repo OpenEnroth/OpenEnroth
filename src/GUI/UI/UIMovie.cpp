@@ -22,18 +22,18 @@
 #include "Media/MediaPlayer.h"
 #include "Media/Movie.h"
 
-bool MovieWindow::SkipArea::keyPressEvent(const PlatformKeyEvent *event) {
+bool MovieScreen::SkipArea::keyPressEvent(const PlatformKeyEvent *event) {
     if (!event->isAutoRepeat)
         _window->finish();
     return true;
 }
 
-bool MovieWindow::SkipArea::mousePressEvent(const PlatformMouseEvent *event) {
+bool MovieScreen::SkipArea::mousePressEvent(const PlatformMouseEvent *event) {
     _window->finish();
     return true;
 }
 
-MovieWindow::MovieWindow(std::unique_ptr<IMovie> movie) :
+MovieScreen::MovieScreen(std::unique_ptr<IMovie> movie) :
     _movie(std::move(movie)) {
     showAsRootPage();
     page()->addChild(&_skipArea, 0, 0);
@@ -53,31 +53,31 @@ MovieWindow::MovieWindow(std::unique_ptr<IMovie> movie) :
     _frameTimer.start(0_ticks, 0_ticks); // Every frame.
 }
 
-MovieWindow::~MovieWindow() = default;
+MovieScreen::~MovieScreen() = default;
 
-void MovieWindow::close() {
-    GUIWindow::close();
+void MovieScreen::close() {
+    Screen::close();
     gameTimer->setPaused(_wasGamePaused);
 }
 
-void MovieWindow::paint(Renderer *renderer) {
+void MovieScreen::paint(Renderer *renderer) {
     if (GraphicsImage *frame = _movie->frame())
         renderer->DrawPainting(frame, placePainting(page()->rect(), frame->size()).rect);
 }
 
-void MovieWindow::finish() {
+void MovieScreen::finish() {
     page()->setEnabled(false);
     _frameTimer.stop();
     _finished.emit();
 }
 
-WindowPtr<MovieWindow> openMovie(std::string_view name) {
+ScreenPtr<MovieScreen> openMovie(std::string_view name) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_PLAY_MOVIE, std::string(name));
     if (engine->config->debug.NoVideo.value())
         return nullptr;
     std::unique_ptr<IMovie> movie = pMediaPlayer->loadFullScreenMovie(name);
-    return movie ? std::make_unique<MovieWindow>(std::move(movie)) : nullptr;
+    return movie ? std::make_unique<MovieScreen>(std::move(movie)) : nullptr;
 }
 
 bool playMovie(std::string_view name, std::function<void()> whenOver) {

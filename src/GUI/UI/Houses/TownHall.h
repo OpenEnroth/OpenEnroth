@@ -9,10 +9,10 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
-class GUIWindow_TownHall : public GUIWindow_House {
+class TownHallScreen : public HouseScreen {
  public:
-    explicit GUIWindow_TownHall(HouseId houseId) : GUIWindow_House(houseId) {}
-    virtual ~GUIWindow_TownHall() {}
+    explicit TownHallScreen(HouseId houseId) : HouseScreen(houseId) {}
+    virtual ~TownHallScreen() {}
 
     /**
      * @return   Text to show after the player has clicked on the "Bounty Hunt" dialogue option.

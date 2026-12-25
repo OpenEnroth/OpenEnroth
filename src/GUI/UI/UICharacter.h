@@ -27,14 +27,14 @@
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
  * view, and the paperdoll in the right column. It also shows the inventory over shops.
  */
-class GUIWindow_CharacterRecord : public GameScreenOverlay {
+class CharacterScreen : public GameScreenOverlay {
  public:
     /**
      * @param screen                    `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
      * @param page                      Page to open on, or none for the page the last character screen was left on.
      */
-    explicit GUIWindow_CharacterRecord(ScreenType screen, std::optional<CharacterPage> page = {});
-    virtual ~GUIWindow_CharacterRecord() override;
+    explicit CharacterScreen(ScreenType screen, std::optional<CharacterPage> page = {});
+    virtual ~CharacterScreen() override;
 
     virtual void updateWidgets() override;
 
@@ -185,7 +185,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 /**
  * @return                              The character screen, or null while it's closed.
  */
-[[nodiscard]] GUIWindow_CharacterRecord *characterRecord();
+[[nodiscard]] CharacterScreen *characterRecord();
 
 /**
  * Makes the next character screen open on a page, as if the last one was left on it.

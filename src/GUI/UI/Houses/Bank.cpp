@@ -8,11 +8,11 @@
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 
-std::optional<std::string> GUIWindow_Bank::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> BankScreen::proprietorTopicText(DialogueId topic) const {
     return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
 }
 
-void GUIWindow_Bank::buildPage(HousePage *page) {
+void BankScreen::buildPage(HousePage *page) {
     DialogueId dialogue = page->dialogue();
     if (dialogue == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
@@ -20,13 +20,13 @@ void GUIWindow_Bank::buildPage(HousePage *page) {
         page->addText([this, dialogue] { return fmt::format("{}\n{}", *proprietorTopicText(dialogue), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
         addAmount(page);
     } else {
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
         return;
     }
     page->addText([] { return fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank); }, colorTable.PaleCanary);
 }
 
-void GUIWindow_Bank::deposit(int amount) {
+void BankScreen::deposit(int amount) {
     int partyGold = pParty->GetGold();
     if (amount > partyGold) {
         playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
@@ -42,7 +42,7 @@ void GUIWindow_Bank::deposit(int amount) {
         pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
 }
 
-void GUIWindow_Bank::withdraw(int amount) {
+void BankScreen::withdraw(int amount) {
     int bankGold = pParty->GetBankGold();
     if (amount > bankGold) {
         playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
@@ -56,12 +56,12 @@ void GUIWindow_Bank::withdraw(int amount) {
     _transactionPerformed = true;
 }
 
-void GUIWindow_Bank::playHouseGoodbyeSpeech() {
+void BankScreen::playHouseGoodbyeSpeech() {
     if (_transactionPerformed)
         playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
 }
 
-void GUIWindow_Bank::amountEntered(int amount) {
+void BankScreen::amountEntered(int amount) {
     if (currentDialogue() == DIALOGUE_BANK_PUT_GOLD) {
         deposit(amount);
     } else {

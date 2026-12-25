@@ -93,8 +93,8 @@ static std::array<std::shared_ptr<GraphicsImage>, TOWN_PORTAL_DESTINATION_COUNT_
 
 std::shared_ptr<GraphicsImage> ui_townportal_cheat_destination_icon;
 
-GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags) :
-    GUIWindow_Book(BOOK_TOWN_PORTAL, assets->getIcon("townport")), _casterPid(casterPid), _castFlags(castFlags) {
+TownPortalBookScreen::TownPortalBookScreen(Pid casterPid, SpellCastFlags castFlags) :
+    BookScreen(BOOK_TOWN_PORTAL, assets->getIcon("townport")), _casterPid(casterPid), _castFlags(castFlags) {
     ui_book_townportal_icons[0] = assets->getIcon("tpharmndy");
     ui_book_townportal_icons[1] = assets->getIcon("tpelf");
     ui_book_townportal_icons[2] = assets->getIcon("tpwarlock");
@@ -148,7 +148,7 @@ static void goToTown(const TownPortalData &town) {
     }
 }
 
-void GUIWindow_TownPortalBook::portalTo(int townId) {
+void TownPortalBookScreen::portalTo(int townId) {
     // check if tp location is unlocked
     if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit])
         return;
@@ -190,12 +190,12 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
     goToTown(townPortalList[townId]);
 }
 
-std::string GUIWindow_TownPortalBook::townHint(int townId) const {
+std::string TownPortalBookScreen::townHint(int townId) const {
     if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit])
         return {};
     return localization->format(LSTR_TOWN_PORTAL_TO_S, pMapTable->pInfos[townPortalList[townId].mapInfoID].name);
 }
 
 void openTownPortalBook(Pid casterPid, SpellCastFlags castFlags) {
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_TownPortalBook>(casterPid, castFlags);
+    pGUIWindow_CurrentMenu = std::make_unique<TownPortalBookScreen>(casterPid, castFlags);
 }

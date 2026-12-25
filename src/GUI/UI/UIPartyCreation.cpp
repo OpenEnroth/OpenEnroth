@@ -64,7 +64,7 @@ static Pointi namePosition(int characterIndex) {
 }
 
 //----- (0049695A) --------------------------------------------------------
-GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
+PartyCreationScreen::PartyCreationScreen() {
     showAsRootPage();
     takeEscape();
     setScreenType(SCREEN_PARTY_CREATION);
@@ -272,10 +272,10 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     }
     for (Button *button : {&_minus, &_plus})
         button->setRepeat(true);
-    _ok.clicked().connect(this, &GUIWindow_PartyCreation::tryAcceptParty);
-    _clear.clicked().connect(this, &GUIWindow_PartyCreation::resetParty);
-    _minus.clicked().connect(this, &GUIWindow_PartyCreation::decreaseAttribute);
-    _plus.clicked().connect(this, &GUIWindow_PartyCreation::increaseAttribute);
+    _ok.clicked().connect(this, &PartyCreationScreen::tryAcceptParty);
+    _clear.clicked().connect(this, &PartyCreationScreen::resetParty);
+    _minus.clicked().connect(this, &PartyCreationScreen::decreaseAttribute);
+    _plus.clicked().connect(this, &PartyCreationScreen::increaseAttribute);
 
     _nameEdit.setId("PartyCreation_Name");
     _nameEdit.setFont(font);
@@ -283,7 +283,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     _nameEdit.setTruncated(true);
     _nameEdit.setMaxLength(15);
     _nameEdit.setVisible(false);
-    _nameEdit.accepted().connect(this, &GUIWindow_PartyCreation::acceptName);
+    _nameEdit.accepted().connect(this, &PartyCreationScreen::acceptName);
     _nameEdit.cancelled().connect(this, [this] { _nameEdit.setVisible(false); });
     _screen.addChild(&_nameEdit, {0, 0});
 
@@ -292,21 +292,21 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() {
     updateWidgets();
 }
 
-GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
+PartyCreationScreen::~PartyCreationScreen() {
     _background.setImage(nullptr); // The assets manager keeps an image someone else holds.
     assets->evict(std::move(_backgroundImage));
 }
 
-void GUIWindow_PartyCreation::setSelectedCharacter(int characterIndex) {
+void PartyCreationScreen::setSelectedCharacter(int characterIndex) {
     _stats.setCurrentIndex(7 * characterIndex + selectedRow());
 }
 
-Attribute GUIWindow_PartyCreation::selectedAttribute() const {
+Attribute PartyCreationScreen::selectedAttribute() const {
     return statsInRows[selectedRow()];
 }
 
 //----- (00495B39) --------------------------------------------------------
-void GUIWindow_PartyCreation::updateWidgets() {
+void PartyCreationScreen::updateWidgets() {
     Character &selected = pParty->pCharacters[selectedCharacter()];
 
     _screen.moveChild(&_frame, {frameX[selectedCharacter()], 29});
@@ -343,17 +343,17 @@ void GUIWindow_PartyCreation::updateWidgets() {
     }
 }
 
-void GUIWindow_PartyCreation::escape() {
+void PartyCreationScreen::escape() {
     _cancelled.emit();
 }
 
-void GUIWindow_PartyCreation::acceptName() {
+void PartyCreationScreen::acceptName() {
     if (_nameEdit.text().find_first_not_of(' ') != std::string::npos)
         pParty->pCharacters[_nameEditCharacter].name = _nameEdit.text();
     _nameEdit.setVisible(false);
 }
 
-std::optional<PopupSubject> GUIWindow_PartyCreation::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> PartyCreationScreen::popupSubjectAt(Pointi point) {
     auto isAt = [&](const Button &button) { return button.isVisible() && button.rect().contains(point); };
 
     for (int i = 0; i < 4; ++i) {
@@ -390,7 +390,7 @@ std::optional<PopupSubject> GUIWindow_PartyCreation::popupSubjectAt(Pointi point
     return std::nullopt;
 }
 
-void GUIWindow_PartyCreation::updateColumn(int i) {
+void PartyCreationScreen::updateColumn(int i) {
     Column &column = _columns[i];
     Character &character = pParty->pCharacters[i];
     column.portrait.setImage(_portraits[character.uCurrentFace]);
@@ -418,7 +418,7 @@ void GUIWindow_PartyCreation::updateColumn(int i) {
     }
 }
 
-bool GUIWindow_PartyCreation::StatList::keyPressEvent(const PlatformKeyEvent *event) {
+bool PartyCreationScreen::StatList::keyPressEvent(const PlatformKeyEvent *event) {
     int column = currentIndex() / columnRows();
     if (!ListPanel::keyPressEvent(event))
         return false;
@@ -427,12 +427,12 @@ bool GUIWindow_PartyCreation::StatList::keyPressEvent(const PlatformKeyEvent *ev
     return true;
 }
 
-void GUIWindow_PartyCreation::selectCharacter(int characterIndex) {
+void PartyCreationScreen::selectCharacter(int characterIndex) {
     setSelectedCharacter(characterIndex);
     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
 }
 
-void GUIWindow_PartyCreation::stepFace(int characterIndex, int step) {
+void PartyCreationScreen::stepFace(int characterIndex, int step) {
     Character &character = pParty->pCharacters[characterIndex];
     character.uCurrentFace = (character.uCurrentFace + 20 + step) % 20;
     character.uVoiceID = character.uCurrentFace;
@@ -444,7 +444,7 @@ void GUIWindow_PartyCreation::stepFace(int characterIndex, int step) {
     character.playReaction(SPEECH_PICK_ME);
 }
 
-void GUIWindow_PartyCreation::stepVoice(int characterIndex, int step) {
+void PartyCreationScreen::stepVoice(int characterIndex, int step) {
     Character &character = pParty->pCharacters[characterIndex];
     Sex sex = character.GetSexByVoice();
     do {
@@ -455,29 +455,29 @@ void GUIWindow_PartyCreation::stepVoice(int characterIndex, int step) {
     character.playReaction(SPEECH_PICK_ME);
 }
 
-void GUIWindow_PartyCreation::increaseAttribute() {
+void PartyCreationScreen::increaseAttribute() {
     pParty->pCharacters[selectedCharacter()].IncreaseAttribute(selectedAttribute());
     pAudioPlayer->playUISound(SOUND_ClickPlus);
 }
 
-void GUIWindow_PartyCreation::decreaseAttribute() {
+void PartyCreationScreen::decreaseAttribute() {
     pParty->pCharacters[selectedCharacter()].DecreaseAttribute(selectedAttribute());
     pAudioPlayer->playUISound(SOUND_ClickMinus);
 }
 
-void GUIWindow_PartyCreation::chooseAvailableSkill(int index) {
+void PartyCreationScreen::chooseAvailableSkill(int index) {
     Character &character = pParty->pCharacters[selectedCharacter()];
     if (character.GetSkillIdxByOrder(3) == SKILL_INVALID) // The character has a skill left to choose.
         character.pActiveSkills[character.GetSkillIdxByOrder(index + 4)] = CombinedSkillValue::novice();
     pAudioPlayer->playUISound(SOUND_ClickSkill);
 }
 
-void GUIWindow_PartyCreation::changeClass(Class classType) {
+void PartyCreationScreen::changeClass(Class classType) {
     pParty->pCharacters[selectedCharacter()].ChangeClass(classType);
     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
 }
 
-void GUIWindow_PartyCreation::tryAcceptParty() {
+void PartyCreationScreen::tryAcceptParty() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
         _errorExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4);
@@ -486,12 +486,12 @@ void GUIWindow_PartyCreation::tryAcceptParty() {
     }
 }
 
-void GUIWindow_PartyCreation::resetParty() {
+void PartyCreationScreen::resetParty() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     pParty->Reset();
 }
 
-void GUIWindow_PartyCreation::removeSkill(int characterIndex, int order) {
+void PartyCreationScreen::removeSkill(int characterIndex, int order) {
     assert(order == 2 || order == 3);
     setSelectedCharacter(characterIndex);
     Character &character = pParty->pCharacters[characterIndex];
@@ -499,7 +499,7 @@ void GUIWindow_PartyCreation::removeSkill(int characterIndex, int order) {
         character.pActiveSkills[character.GetSkillIdxByOrder(order)] = CombinedSkillValue::none();
 }
 
-void GUIWindow_PartyCreation::editName(int characterIndex) {
+void PartyCreationScreen::editName(int characterIndex) {
     pAudioPlayer->playUISound(SOUND_ClickSkill);
     _nameEditCharacter = characterIndex;
     _screen.moveChild(&_nameEdit, namePosition(characterIndex));

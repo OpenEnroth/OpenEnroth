@@ -17,8 +17,8 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-GUIWindow_QuestBook::GUIWindow_QuestBook() :
-    GUIWindow_Book(BOOK_QUESTS, assets->getIcon("sbquiknot")) {
+QuestBookScreen::QuestBookScreen() :
+    BookScreen(BOOK_QUESTS, assets->getIcon("sbquiknot")) {
     bFlashQuestBook = false;
 
     ui_book_quest_div_bar = assets->getIcon("divbar");
@@ -34,7 +34,7 @@ GUIWindow_QuestBook::GUIWindow_QuestBook() :
     showPage();
 }
 
-void GUIWindow_QuestBook::nextPage() {
+void QuestBookScreen::nextPage() {
     if (_startingQuestIdx + _currentPageQuests >= _activeQuestsIdx.size())
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -44,7 +44,7 @@ void GUIWindow_QuestBook::nextPage() {
     showPage();
 }
 
-void GUIWindow_QuestBook::previousPage() {
+void QuestBookScreen::previousPage() {
     if (!_startingQuestIdx)
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -53,7 +53,7 @@ void GUIWindow_QuestBook::previousPage() {
     showPage();
 }
 
-void GUIWindow_QuestBook::showPage() {
+void QuestBookScreen::showPage() {
     std::vector<std::string> quests;
     for (int i = _startingQuestIdx; i < _activeQuestsIdx.size(); i++)
         quests.push_back(pQuestTable[_activeQuestsIdx[i]]);

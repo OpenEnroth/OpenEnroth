@@ -105,9 +105,9 @@ static std::vector<SavegameSlot> saveMenuSlots() {
 
 static constexpr Pointi SLOT_LIST_POSITION = {13, 190}; // In the dialog.
 
-GUIWindow_SaveLoad *saveLoadMenu() {
+SaveLoadScreen *saveLoadMenu() {
     assert(currentScreenType() == SCREEN_SAVEGAME || currentScreenType() == SCREEN_LOADGAME);
-    return static_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+    return static_cast<SaveLoadScreen *>(pGUIWindow_CurrentMenu.get());
 }
 
 /**
@@ -126,7 +126,7 @@ static std::string_view idPrefix(ScreenType type) {
     return type == SCREEN_SAVEGAME ? "SaveMenu" : "LoadMenu";
 }
 
-GUIWindow_SaveLoad::GUIWindow_SaveLoad(ScreenType type, bool inGame) :
+SaveLoadScreen::SaveLoadScreen(ScreenType type, bool inGame) :
     GameMenuPage(inGame ? GAME_MENU_OVER_GAME : GAME_MENU_ALONE), _slotList(idPrefix(type)) {
     setScreenType(type);
     bool save = type == SCREEN_SAVEGAME;
@@ -174,16 +174,16 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(ScreenType type, bool inGame) :
     _dialog.addChild(&_time, {232, 253});
 }
 
-GUIWindow_SaveLoad::~GUIWindow_SaveLoad() = default;
+SaveLoadScreen::~SaveLoadScreen() = default;
 
-void GUIWindow_SaveLoad::setSelectedSlotName(std::string_view name) {
+void SaveLoadScreen::setSelectedSlotName(std::string_view name) {
     assert(hasSelectedSlot());
     SavegameSlot &slot = _slots[_slotList.currentIndex()];
     slot.header.name = name;
     _slotList.setName(_slotList.currentIndex(), displayName(slot));
 }
 
-void GUIWindow_SaveLoad::updateWidgets() {
+void SaveLoadScreen::updateWidgets() {
     bool showSlot = hasSelectedSlot() && !selectedSlot().fileName.empty();
     _thumbnail.setImage(showSlot ? selectedSlot().thumbnail : nullptr);
     if (showSlot) {
@@ -200,13 +200,13 @@ void GUIWindow_SaveLoad::updateWidgets() {
     _slotList.updateRows();
 }
 
-bool GUIWindow_SaveLoad::wheelEvent(const PlatformWheelEvent *event) {
+bool SaveLoadScreen::wheelEvent(const PlatformWheelEvent *event) {
     _wheelNotches.turn(event, [this] { _slotList.scrollBar()->triggerAction(SLIDER_SINGLE_STEP_SUB); },
                        [this] { _slotList.scrollBar()->triggerAction(SLIDER_SINGLE_STEP_ADD); });
     return true;
 }
 
-void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
+void SaveLoadScreen::setSlots(std::vector<SavegameSlot> slots) {
     _slots = std::move(slots);
     std::vector<std::string> names;
     std::ranges::transform(_slots, std::back_inserter(names), &displayName);
@@ -217,7 +217,7 @@ void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
     }
 }
 
-GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(SCREEN_SAVEGAME, true) {
+SaveGameScreen::SaveGameScreen() : SaveLoadScreen(SCREEN_SAVEGAME, true) {
     // The currently loaded save is selected, so that just clicking the save button saves over it. There might be none,
     // e.g. when playing a new game. Then it's the new save slot, which is shown first.
     setSlots(saveMenuSlots());
@@ -233,16 +233,16 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(SCREEN_SAVEGAME, true) {
         if (acceptName())
             _saveLoad.click();
     });
-    _nameEdit.cancelled().connect(this, &GUIWindow_Save::escape);
+    _nameEdit.cancelled().connect(this, &SaveGameScreen::escape);
 
     _slotList.rowClicked().connect(this, [this] { _isEditingName = false; });
     _slotList.currentIndexChanged().connect(this, [this] { _isEditingName = false; });
     _slotList.slotDoubleClicked().connect(this, [this] { editName(selectedSlot().fileName.empty() ? std::string() : selectedSlot().header.name); });
-    _saveLoad.clicked().connect(this, &GUIWindow_Save::save);
+    _saveLoad.clicked().connect(this, &SaveGameScreen::save);
     updateWidgets();
 }
 
-void GUIWindow_Save::save() {
+void SaveGameScreen::save() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     if (_isEditingName) {
         if (!acceptName())
@@ -255,23 +255,23 @@ void GUIWindow_Save::save() {
     _saveChosen.emit(selectedSlot().fileName, selectedSlot().header.name);
 }
 
-void GUIWindow_Save::updateWidgets() {
+void SaveGameScreen::updateWidgets() {
     std::optional<Pointi> namePosition = _slotList.currentNamePosition();
     if (namePosition)
         _dialog.moveChild(&_nameEdit, SLOT_LIST_POSITION + *namePosition);
     _nameEdit.setVisible(_isEditingName && namePosition);
     _slotList.setCurrentNameVisible(!_nameEdit.isVisible());
-    GUIWindow_SaveLoad::updateWidgets();
+    SaveLoadScreen::updateWidgets();
 }
 
-void GUIWindow_Save::editName(std::string name) {
+void SaveGameScreen::editName(std::string name) {
     _isEditingName = true;
     _slotList.showCurrent();
     _nameEdit.startEdit(std::move(name));
     updateWidgets(); // Puts the field over the slot's name.
 }
 
-bool GUIWindow_Save::acceptName() {
+bool SaveGameScreen::acceptName() {
     if (_nameEdit.text().empty())
         return false;
     setSelectedSlotName(_nameEdit.text());
@@ -279,11 +279,11 @@ bool GUIWindow_Save::acceptName() {
     return true;
 }
 
-GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(SCREEN_LOADGAME, ingame) {
+LoadGameScreen::LoadGameScreen(bool ingame) : SaveLoadScreen(SCREEN_LOADGAME, ingame) {
     _reading.setFont(assets->pFontSmallnum.get());
     _reading.setText(localization->str(LSTR_READING));
     _dialog.addChild(&_reading, {17, 191});
-    _readTimer.timeout().connect(this, &GUIWindow_Load::readSlots);
+    _readTimer.timeout().connect(this, &LoadGameScreen::readSlots);
     _readTimer.startOnce(2_ticks); // After the next frame is drawn, reading many saves takes a while.
 
     _slotList.slotDoubleClicked().connect(this, [this] { _saveLoad.click(); });
@@ -294,17 +294,17 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(SCREEN_LOADGAME
     updateWidgets();
 }
 
-void GUIWindow_Load::readSlots() {
+void LoadGameScreen::readSlots() {
     _readTimer.stop();
     _reading.setVisible(false);
     setSlots(loadMenuSlots());
 }
 
-void GUIWindow_Load::escape() {
+void LoadGameScreen::escape() {
     _closeRequested.emit();
 }
 
-void GUIWindow_Load::quickLoad() {
+void LoadGameScreen::quickLoad() {
     std::optional<std::string> fileName = findQuickSave();
     if (!fileName) {
         MM_ERROR("No quick save could be found!");

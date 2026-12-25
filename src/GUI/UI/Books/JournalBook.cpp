@@ -22,8 +22,8 @@
 
 static constexpr Sizei PAGE_SIZE(360, 264);
 
-GUIWindow_JournalBook::GUIWindow_JournalBook() :
-    GUIWindow_Book(BOOK_JOURNAL, assets->getIcon("sbplayrnot")) {
+JournalBookScreen::JournalBookScreen() :
+    BookScreen(BOOK_JOURNAL, assets->getIcon("sbplayrnot")) {
     bFlashHistoryBook = false;
 
     addPageTabs("JournalBook", assets->getIcon("tab-an-6b")->size(), LSTR_SCROLL_UP, LSTR_SCROLL_DOWN, [this] { previousPage(); },
@@ -61,7 +61,7 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
     showPage();
 }
 
-void GUIWindow_JournalBook::nextPage() {
+void JournalBookScreen::nextPage() {
     if (_currentIdx + 1 >= _pages.size())
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -69,7 +69,7 @@ void GUIWindow_JournalBook::nextPage() {
     showPage();
 }
 
-void GUIWindow_JournalBook::previousPage() {
+void JournalBookScreen::previousPage() {
     if (!_currentIdx)
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -77,7 +77,7 @@ void GUIWindow_JournalBook::previousPage() {
     showPage();
 }
 
-void GUIWindow_JournalBook::showPage() {
+void JournalBookScreen::showPage() {
     _previousPageTab->setChecked(_currentIdx == 0);
     _nextPageTab->setChecked(_currentIdx + 1 >= _pages.size());
 

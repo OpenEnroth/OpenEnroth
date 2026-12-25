@@ -8,9 +8,9 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 
-struct GUIWindow_MapBook : public GUIWindow_Book {
-    GUIWindow_MapBook();
-    virtual ~GUIWindow_MapBook() {}
+struct MapBookScreen : public BookScreen {
+    MapBookScreen();
+    virtual ~MapBookScreen() {}
 
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
 

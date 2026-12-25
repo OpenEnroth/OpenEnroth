@@ -175,7 +175,7 @@ int UseNPCSkill(NpcProfession profession, int id) {
 
         case NPC_PROFESSION_GATE_MASTER: {
             Pid caster(OBJECT_Character, pParty->pCharacters.size() + id);
-            escapeTopWindow(); // The conversation.
+            escapeTopScreen(); // The conversation.
             openTownPortalBook(caster, {});
         } break;
 

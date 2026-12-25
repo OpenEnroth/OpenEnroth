@@ -4,7 +4,7 @@
 
 #include <memory>
 
-class GUIWindow_Load;
+class LoadGameScreen;
 
 class LoadSlotState : public FsmState {
  public:
@@ -23,5 +23,5 @@ class LoadSlotState : public FsmState {
     void leave(std::string_view transition);
 
  private:
-    GUIWindow_Load* _uiLoadSaveSlot = nullptr;
+    LoadGameScreen* _uiLoadSaveSlot = nullptr;
 };

@@ -37,7 +37,7 @@ class GameScreenOverlay;
 class GraphicsImage;
 
 /**
- * Game screen, the primary window. It's shown while a game runs, see `setShown()`.
+ * The game screen, with the 3D view. It's shown while a game runs, see `setShown()`.
  *
  * It has three slots, each a stack: the 3D view, the right column and the portraits' panel on the band under the view.
  * A screen over it puts pages into them, see `GameScreenOverlay`. What such a page covers takes no input when the page
@@ -47,7 +47,7 @@ class GraphicsImage;
  * minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits stay centered
  * on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the art has them.
  */
-class GameScreen : public GUIWindow {
+class GameScreen : public Screen {
  public:
     GameScreen();
     virtual ~GameScreen() override;
@@ -67,7 +67,7 @@ class GameScreen : public GUIWindow {
     virtual void escape() override;
 
     /**
-     * Takes the art and the colors of the current skin, see `SetUserInterface()`. The windows over the screen take
+     * Takes the art and the colors of the current skin, see `SetUserInterface()`. The screens over it take
      * theirs when they open.
      */
     void applySkin();
@@ -78,7 +78,7 @@ class GameScreen : public GUIWindow {
     [[nodiscard]] bool isWorldShown() const;
 
     /**
-     * @return                          The windows over the screen, topmost first.
+     * @return                          The screens over this one, topmost first.
      */
     [[nodiscard]] std::vector<GameScreenOverlay *> overlays() const;
 

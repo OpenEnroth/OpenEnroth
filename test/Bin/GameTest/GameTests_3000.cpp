@@ -280,7 +280,7 @@ static std::string creationPortraits(const AccessibleVector<std::string> &textur
 
 static int selectedCreationCharacter() {
     // The character party creation has selected, whose column shows the frame, or -1 outside party creation.
-    auto *creation = dynamic_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
+    auto *creation = dynamic_cast<PartyCreationScreen *>(pGUIWindow_CurrentMenu.get());
     return creation ? creation->selectedCharacter() : -1;
 }
 
@@ -330,14 +330,14 @@ static std::string currentItemId() {
 
 static SpellId selectedSpell() {
     // The spell selected in the open spellbook, or none.
-    auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+    auto *book = dynamic_cast<SpellbookScreen *>(pGUIWindow_CurrentMenu.get());
     return book ? book->selectedSpell() : SPELL_NONE;
 }
 
 static std::pair<int, int> saveListPosition() {
     // Index of the selected save and of the one in the top row of the open save or load menu's list, or -1 and -1 while
     // no menu lists the saves.
-    auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+    auto *menu = dynamic_cast<SaveLoadScreen *>(pGUIWindow_CurrentMenu.get());
     if (!menu || !menu->hasSelectedSlot())
         return {-1, -1};
     return {&menu->selectedSlot() - menu->slots().data(), menu->scrollPosition()};
@@ -5110,7 +5110,7 @@ GAME_TEST(Prs, Pr3087gr) {
         test.prepareForNextTest();
         auto namesTape = tapes.custom([] {
             std::vector<std::string> result;
-            if (auto *menu = dynamic_cast<GUIWindow_Load *>(pGUIWindow_CurrentMenu.get()))
+            if (auto *menu = dynamic_cast<LoadGameScreen *>(pGUIWindow_CurrentMenu.get()))
                 std::ranges::transform(menu->slots(), std::back_inserter(result), [](const SavegameSlot &slot) { return slot.header.name; });
             return result;
         });
@@ -5250,7 +5250,7 @@ GAME_TEST(Prs, Pr3087gw) {
     // In a large window the rest screen of a rented room should show the tavern around it, and black without a
     // movie to show. The rest screen of a camp outdoors should show the world.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
-    auto restScreen = [] { return dynamic_cast<GUIWindow_Rest *>(pGUIWindow_CurrentMenu.get()); };
+    auto restScreen = [] { return dynamic_cast<RestScreen *>(pGUIWindow_CurrentMenu.get()); };
     for (auto [rentsRoom, video] : {std::pair(true, true), std::pair(true, false), std::pair(false, false)}) {
         SCOPED_TRACE(fmt::format("rentsRoom={}, video={}", rentsRoom, video));
         test.prepareForNextTest();

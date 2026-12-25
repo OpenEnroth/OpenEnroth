@@ -18,30 +18,30 @@
 #include "Engine/Random/Random.h"
 
 
-void GUIWindow_TownHall::buildPage(HousePage *page) {
+void TownHallScreen::buildPage(HousePage *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
     } else if (page->dialogue() == DIALOGUE_TOWNHALL_PAY_FINE) {
         page->addText([] { return fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
         addAmount(page);
     } else if (page->dialogue() != DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
         return;
     }
     page->addText([] { return fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine); }, colorTable.PaleCanary);
 }
 
-std::optional<std::string> GUIWindow_TownHall::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> TownHallScreen::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         return localization->str(LSTR_BOUNTY_HUNT);
     return pParty->uFine ? std::optional<std::string>(localization->str(LSTR_PAY_FINE)) : std::nullopt;
 }
 
-std::string GUIWindow_TownHall::spokenText() const {
-    return currentDialogue() == DIALOGUE_TOWNHALL_BOUNTY_HUNT ? bountyHuntingText() : GUIWindow_House::spokenText();
+std::string TownHallScreen::spokenText() const {
+    return currentDialogue() == DIALOGUE_TOWNHALL_BOUNTY_HUNT ? bountyHuntingText() : HouseScreen::spokenText();
 }
 
-void GUIWindow_TownHall::payFine(int amount) {
+void TownHallScreen::payFine(int amount) {
     int partyGold = pParty->GetGold();
     if (amount > partyGold) {
         // TODO(Nik-RE-dev): game resources does not contain such sounds for town halls
@@ -58,17 +58,17 @@ void GUIWindow_TownHall::payFine(int amount) {
         pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
 }
 
-TopicResult GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
+TopicResult TownHallScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         bountyHuntingDialogueOptionClicked();
-    return GUIWindow_House::houseDialogueOptionSelected(option);
+    return HouseScreen::houseDialogueOptionSelected(option);
 }
 
-void GUIWindow_TownHall::amountEntered(int amount) {
+void TownHallScreen::amountEntered(int amount) {
     payFine(amount);
 }
 
-MonsterId GUIWindow_TownHall::randomMonsterForHunting(HouseId townhall) {
+MonsterId TownHallScreen::randomMonsterForHunting(HouseId townhall) {
     while (true) {
         MonsterId result = grng->randomSample(allMonsters());
         if (isBountyHuntable(monsterTypeForMonsterId(result), townhall))
@@ -76,7 +76,7 @@ MonsterId GUIWindow_TownHall::randomMonsterForHunting(HouseId townhall) {
     }
 }
 
-void GUIWindow_TownHall::bountyHuntingDialogueOptionClicked() {
+void TownHallScreen::bountyHuntingDialogueOptionClicked() {
     HouseId house = houseId();
 
     // Generate new bounty
@@ -111,7 +111,7 @@ void GUIWindow_TownHall::bountyHuntingDialogueOptionClicked() {
     }
 }
 
-std::string GUIWindow_TownHall::bountyHuntingText() const {
+std::string TownHallScreen::bountyHuntingText() const {
     assert(!_bountyHuntText.empty());
 
     // This happens when you claim a bounty and revisit the town hall the same month.

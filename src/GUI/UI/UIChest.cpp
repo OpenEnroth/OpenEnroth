@@ -22,7 +22,7 @@ static void closeChest() {
     gameTimer->setPaused(false);
 }
 
-GUIWindow_Chest::GUIWindow_Chest(int chestId) :
+ChestScreen::ChestScreen(int chestId) :
     _chestId(chestId), _inventory("Chest_Inventory") {
     _chestArt = assets->getIcon(chestTable[vChests[chestId].chestTypeId].textureName);
     view()->setBackground(_chestArt);
@@ -38,7 +38,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     view()->addChild(&_inventory, {0, 0});
 
     _exit.setId("Chest_Exit");
-    _exit.clicked().connect(this, &GUIWindow_Chest::escape);
+    _exit.clicked().connect(this, &ChestScreen::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     _lower.addChild(&_exit, {3, 131});
@@ -58,13 +58,13 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     updateWidgets();
 }
 
-GUIWindow_Chest::~GUIWindow_Chest() = default;
+ChestScreen::~ChestScreen() = default;
 
-void GUIWindow_Chest::showInventory() {
+void ChestScreen::showInventory() {
     setScreenType(SCREEN_CHEST_INVENTORY);
 }
 
-void GUIWindow_Chest::escape() {
+void ChestScreen::escape() {
     PlayButtonClickSound();
     if (screenType() == SCREEN_CHEST_INVENTORY) {
         setScreenType(SCREEN_CHEST);
@@ -73,7 +73,7 @@ void GUIWindow_Chest::escape() {
     }
 }
 
-void GUIWindow_Chest::updateWidgets() {
+void ChestScreen::updateWidgets() {
     bool inventory = screenType() == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
     _items.setVisible(!inventory);
     _inventory.setVisible(inventory);

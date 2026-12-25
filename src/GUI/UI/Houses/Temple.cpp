@@ -18,13 +18,13 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-std::optional<HouseNotice> GUIWindow_Temple::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> TempleScreen::proprietorNotice(const HousePage &page) const {
     if (page.dialogue() == DIALOGUE_MAIN)
         return std::nullopt; // The temple also heals those who can't act.
-    return GUIWindow_House::proprietorNotice(page);
+    return HouseScreen::proprietorNotice(page);
 }
 
-std::optional<std::string> GUIWindow_Temple::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> TempleScreen::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_TEMPLE_HEAL) {
         if (!pParty->hasActiveCharacter() || !isPlayerHealableByTemple(pParty->activeCharacter()))
             return std::nullopt;
@@ -33,10 +33,10 @@ std::optional<std::string> GUIWindow_Temple::proprietorTopicText(DialogueId topi
     }
     if (topic == DIALOGUE_TEMPLE_DONATE)
         return localization->str(LSTR_DONATE);
-    return GUIWindow_House::proprietorTopicText(topic);
+    return HouseScreen::proprietorTopicText(topic);
 }
 
-void GUIWindow_Temple::heal() {
+void TempleScreen::heal() {
     Character &character = pParty->activeCharacter();
     assert(isPlayerHealableByTemple(character));
     int price = PriceCalculator::templeHealingCostForPlayer(&character, houseTable[houseId()].fPriceMultiplier);
@@ -62,7 +62,7 @@ void GUIWindow_Temple::heal() {
     character.playReaction(SPEECH_TEMPLE_HEAL);
 }
 
-void GUIWindow_Temple::donate() {
+void TempleScreen::donate() {
     int price = houseTable[houseId()].fPriceMultiplier;
     if (pParty->GetGold() >= price) {
         pParty->TakeGold(price);
@@ -92,37 +92,37 @@ void GUIWindow_Temple::donate() {
     }
 }
 
-GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
+TempleScreen::TempleScreen(HouseId houseId) : HouseScreen(houseId) {
     _templeSpellCounter.resize(pParty->pCharacters.size());
     std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
 }
 
-TopicResult GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
+TopicResult TempleScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_TEMPLE_HEAL) {
         heal();
     } else if (option == DIALOGUE_TEMPLE_DONATE) {
         donate();
     } else {
-        return GUIWindow_House::houseDialogueOptionSelected(option);
+        return HouseScreen::houseDialogueOptionSelected(option);
     }
     return TOPIC_ACTED;
 }
 
-void GUIWindow_Temple::buildPage(HousePage *page) {
+void TempleScreen::buildPage(HousePage *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TEMPLE_HEAL, DIALOGUE_TEMPLE_DONATE, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
     } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
         addSkills(page, {DIALOGUE_LEARN_UNARMED, DIALOGUE_LEARN_DODGE, DIALOGUE_LEARN_MERCHANT}, colorTable.PaleCanary);
     } else {
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
     }
 }
 
-void GUIWindow_Temple::playHouseGoodbyeSpeech() {
+void TempleScreen::playHouseGoodbyeSpeech() {
     playHouseSound(houseId(), HOUSE_SOUND_TEMPLE_GOODBYE);
 }
 
-bool GUIWindow_Temple::isPlayerHealableByTemple(const Character &player) const {
+bool TempleScreen::isPlayerHealableByTemple(const Character &player) const {
     if (player.health >= player.GetMaxHealth() && player.mana >= player.GetMaxMana() && player.GetMajorConditionIdx() == CONDITION_GOOD) {
         // fully healthy
         return false;
@@ -134,6 +134,6 @@ bool GUIWindow_Temple::isPlayerHealableByTemple(const Character &player) const {
     return true;
 }
 
-bool GUIWindow_Temple::isEvilTemple() const {
+bool TempleScreen::isEvilTemple() const {
     return houseId() == HOUSE_TEMPLE_DEYJA || houseId() == HOUSE_TEMPLE_PIT || houseId() == HOUSE_TEMPLE_MOUNT_NIGHON;
 }

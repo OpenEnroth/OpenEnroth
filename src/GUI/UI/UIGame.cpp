@@ -158,7 +158,7 @@ static void leaveForMainMenu() {
 /**
  * Shows a page of the Esc menu in place of the one that's open.
  *
- * @tparam Page                         Window of the page.
+ * @tparam Page                         Screen of the page.
  * @return                              The page.
  */
 template<class Page>
@@ -171,7 +171,7 @@ static Page *showMenuPage() {
 }
 
 void showGameMenu() {
-    auto *menu = showMenuPage<GUIWindow_GameMenu>();
+    auto *menu = showMenuPage<GameMenuScreen>();
     menu->resumeRequested().connect(menu, [menu] { menu->leaveMenu(resumeGame); });
     menu->newGameRequested().connect(menu, [menu] { menu->leaveMenu(leaveForNewGame); });
     menu->quitRequested().connect(menu, [menu] { menu->leaveMenu(leaveForMainMenu); });
@@ -184,7 +184,7 @@ static void openSaveMenu() {
         return;
     }
     engine->_statusBar->clearEvent();
-    auto *menu = showMenuPage<GUIWindow_Save>();
+    auto *menu = showMenuPage<SaveGameScreen>();
     menu->saveChosen().connect(menu, [menu](const std::string &fileName, const std::string &title) {
         menu->leaveMenu([fileName, title] {
             doSavegame(fileName, title);
@@ -195,7 +195,7 @@ static void openSaveMenu() {
 
 static void openLoadMenu() {
     engine->_statusBar->clearEvent();
-    auto menu = std::make_unique<GUIWindow_Load>(true);
+    auto menu = std::make_unique<LoadGameScreen>(true);
     menu->loadChosen().connect(menu.get(), [menu = menu.get()](const std::string &fileName) {
         menu->leaveMenu([fileName] { requestLoad(fileName); });
     });
@@ -207,27 +207,27 @@ static void openLoadMenu() {
 /**
  * Keeps a button checked while a config option is on, and makes its clicks toggle the option.
  *
- * @param window                        Window of the button, the receiver of the connections.
+ * @param screen                        Screen of the button, the receiver of the connections.
  * @param button                        Button to bind.
  * @param option                        Option to bind it to.
  */
-static void bindToggle(GUIWindow *window, Button *button, ConfigEntry<bool> &option) {
+static void bindToggle(Screen *screen, Button *button, ConfigEntry<bool> &option) {
     button->setChecked(option.value());
-    option.changed().connect(window, [button, &option] { button->setChecked(option.value()); });
-    button->clicked().connect(window, [&option] { option.toggle(); });
+    option.changed().connect(screen, [button, &option] { button->setChecked(option.value()); });
+    button->clicked().connect(screen, [&option] { option.toggle(); });
 }
 
 /**
  * Keeps a slider at the value of a config option, and the option at the value the player sets.
  *
- * @param window                        Window of the slider, the receiver of the connections.
+ * @param screen                        Screen of the slider, the receiver of the connections.
  * @param slider                        Slider to bind.
  * @param option                        Option to bind it to.
  */
-static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &option) {
+static void bindSlider(Screen *screen, Slider *slider, ConfigEntry<int> &option) {
     slider->setValue(option.value());
-    option.changed().connect(window, [slider, &option] { slider->setValue(option.value()); });
-    slider->valueEdited().connect(window, [slider, &option] { option.setValue(slider->value()); });
+    option.changed().connect(screen, [slider, &option] { slider->setValue(option.value()); });
+    slider->valueEdited().connect(screen, [slider, &option] { option.setValue(slider->value()); });
 }
 
 GameMenuPage::GameMenuPage(GameMenuPlace place) {
@@ -258,7 +258,7 @@ void GameMenuPage::leaveMenu(const std::function<void()> &action) {
     pGUIWindow_CurrentMenu = nullptr;
 }
 
-GUIWindow_GameMenu::GUIWindow_GameMenu() {
+GameMenuScreen::GameMenuScreen() {
     setScreenType(SCREEN_MENU);
     game_ui_menu_options = assets->getIcon("options");
     view()->setBackground(game_ui_menu_options);
@@ -295,20 +295,20 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() {
     _newGame.clicked().connect(this, [this] { confirm(CONFIRM_NEW_GAME, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW, &_newGameRequested); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });
-    _controls.clicked().connect(this, [] { showMenuPage<GUIWindow_GameOptions>(); });
+    _controls.clicked().connect(this, [] { showMenuPage<OptionsScreen>(); });
     _quit.clicked().connect(this, [this] { confirm(CONFIRM_QUIT, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT, &_quitRequested); });
-    _resume.clicked().connect(this, &GUIWindow_GameMenu::escape);
+    _resume.clicked().connect(this, &GameMenuScreen::escape);
 
     _buttons.setFocus();
 }
 
-GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
+GameMenuScreen::~GameMenuScreen() = default;
 
-void GUIWindow_GameMenu::escape() {
+void GameMenuScreen::escape() {
     _resumeRequested.emit();
 }
 
-void GUIWindow_GameMenu::confirm(Confirmation confirmation, LstrId question, Signal<> *confirmed) {
+void GameMenuScreen::confirm(Confirmation confirmation, LstrId question, Signal<> *confirmed) {
     if (_confirmation == confirmation) {
         confirmed->emit();
         return;
@@ -354,7 +354,7 @@ void GameUI_ReloadPlayerPortraits(int player_id, int face_id) {  // the transiti
 }
 
 //----- (00414D24) --------------------------------------------------------
-Color GUIWindow_GameKeyBindings::keyColor(InputAction action) const {
+Color KeyBindingsScreen::keyColor(InputAction action) const {
     if (_waitingAction == action) {
         // TODO(pskelton): #time check tickcount usage here
         if (platform->tickCount() % 1000 < 500) {
@@ -394,7 +394,7 @@ bool KeyBindingButton::keyPressEvent(const PlatformKeyEvent *event) {
     return true;
 }
 
-GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
+KeyBindingsScreen::KeyBindingsScreen() {
     setScreenType(SCREEN_KEYBOARD_OPTIONS);
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
@@ -404,7 +404,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
     view()->setBackground(game_ui_options_controls[0]);
 
     _return.setId("KeyBinding_Return");
-    _return.clicked().connect(this, &GUIWindow_GameKeyBindings::escape);
+    _return.clicked().connect(this, &KeyBindingsScreen::escape);
     _return.setFixedSize({214, 40});
     view()->addChild(&_return, {233, 294});
     _page2.setFixedSize({108, 20});
@@ -421,7 +421,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
-    _options.clicked().connect(this, [] { showMenuPage<GUIWindow_GameOptions>(); });
+    _options.clicked().connect(this, [] { showMenuPage<OptionsScreen>(); });
     _default.clicked().connect(this, [this] {
         _keyMap = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
         keyboardActionMapping->applyKeybindings(_keyMap);
@@ -460,20 +460,20 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() {
     updateWidgets();
 }
 
-bool GUIWindow_GameKeyBindings::wheelEvent(const PlatformWheelEvent *event) {
+bool KeyBindingsScreen::wheelEvent(const PlatformWheelEvent *event) {
     _wheelNotches.turn(event, [this] { showPage(0); }, [this] { showPage(1); });
     return true;
 }
 
-GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() = default;
+KeyBindingsScreen::~KeyBindingsScreen() = default;
 
-void GUIWindow_GameKeyBindings::showPage(int page) {
+void KeyBindingsScreen::showPage(int page) {
     _page = page;
     _page1.setChecked(page == 0);
     _page2.setChecked(page == 1);
 }
 
-void GUIWindow_GameKeyBindings::changeKey(int index) {
+void KeyBindingsScreen::changeKey(int index) {
     if (_waitingAction != INPUT_ACTION_INVALID) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -483,7 +483,7 @@ void GUIWindow_GameKeyBindings::changeKey(int index) {
 }
 
 //----- (004142D3) --------------------------------------------------------
-void GUIWindow_GameKeyBindings::updateWidgets() {
+void KeyBindingsScreen::updateWidgets() {
     int firstAction = _page * 2 * ROWS;
     for (int i = 0; i < 2 * ROWS; i++) {
         InputAction action = static_cast<InputAction>(firstAction + i);
@@ -494,7 +494,7 @@ void GUIWindow_GameKeyBindings::updateWidgets() {
     }
 }
 
-void GUIWindow_GameKeyBindings::escape() {
+void KeyBindingsScreen::escape() {
     bool hasConflicts = !_conflicts.empty();
 
     if (hasConflicts) {
@@ -507,7 +507,7 @@ void GUIWindow_GameKeyBindings::escape() {
     showGameMenu();
 }
 
-void GUIWindow_GameKeyBindings::bindKey(PlatformKey key) {
+void KeyBindingsScreen::bindKey(PlatformKey key) {
     _keyMap[_waitingAction] = key;
     _waitingAction = INPUT_ACTION_INVALID;
 
@@ -526,7 +526,7 @@ void GUIWindow_GameKeyBindings::bindKey(PlatformKey key) {
         engine->_statusBar->setEvent(LSTR_KEY_CONFLICT);
 }
 
-GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
+VideoOptionsScreen::VideoOptionsScreen() {
     setScreenType(SCREEN_VIDEO_OPTIONS);
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
@@ -548,7 +548,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
     view()->setBackground(game_ui_menu_options_video_background);
 
     _return.setId("VideoOptions_Return");
-    _return.clicked().connect(this, &GUIWindow_GameVideoOptions::escape);
+    _return.clicked().connect(this, &VideoOptionsScreen::escape);
     _return.setFixedSize({214, 40});
     view()->addChild(&_return, {233, 294});
 
@@ -596,20 +596,20 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() {
     updateWidgets();
 }
 
-GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
+VideoOptionsScreen::~VideoOptionsScreen() = default;
 
 //----- (00414D9A) --------------------------------------------------------
-void GUIWindow_GameVideoOptions::updateWidgets() {
+void VideoOptionsScreen::updateWidgets() {
     _gamma.setThumb(game_ui_menu_options_video_gamma_positions[_gamma.value()], {0, 2});
 }
 
-void GUIWindow_GameVideoOptions::updateGammaPreview() {
+void VideoOptionsScreen::updateGammaPreview() {
     _gammaPreview.setImage(GraphicsImage::Create(render->MakeViewportScreenshot(155, 117)));
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
 
-GUIWindow_GameOptions::GUIWindow_GameOptions() {
+OptionsScreen::OptionsScreen() {
     setScreenType(SCREEN_OPTIONS);
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
@@ -710,7 +710,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
 
     _return.setId("GameOptions_Return");
     _return.setHint(std::string(localization->str(LSTR_RETURN_TO_GAME)));
-    _return.clicked().connect(this, &GUIWindow_GameOptions::escape);
+    _return.clicked().connect(this, &OptionsScreen::escape);
     _return.setFixedSize({214, 40});
     view()->addChild(&_return, {233, 294});
     _keyBindings.setId("GameOptions_KeyBindings");
@@ -721,14 +721,14 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() {
     _video.setActions({INPUT_ACTION_OPEN_OPTIONS});
     _video.setFixedSize({214, 40});
     view()->addChild(&_video, {11, 186});
-    _keyBindings.clicked().connect(this, [] { showMenuPage<GUIWindow_GameKeyBindings>(); });
-    _video.clicked().connect(this, [] { showMenuPage<GUIWindow_GameVideoOptions>(); });
+    _keyBindings.clicked().connect(this, [] { showMenuPage<KeyBindingsScreen>(); });
+    _video.clicked().connect(this, [] { showMenuPage<VideoOptionsScreen>(); });
     updateWidgets();
 }
 
-GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
+OptionsScreen::~OptionsScreen() = default;
 
-void GUIWindow_GameOptions::updateWidgets() {
+void OptionsScreen::updateWidgets() {
     for (Slider *slider : {&_sound, &_music, &_voice})
         slider->setThumb(options_menu_skin.uTextureID_SoundLevels[slider->value()], {2, 0});
 }
@@ -759,7 +759,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
                 pParty->setActiveCharacterIndex(uPlayerID);
                 return;
             }
-            pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
+            pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_CHARACTERS);
             return;
         }
         return;
@@ -793,13 +793,13 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
     if (window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_STANDARD ||
         window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL) {
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_SHOP_INVENTORY, CHARACTER_PAGE_INVENTORY);
+        pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_SHOP_INVENTORY, CHARACTER_PAGE_INVENTORY);
         return;
     }
 }
 
 void GameUI_WritePointedObjectStatusString() {
-    // GUIWindow *pWindow;                // edi@7
+    // Screen *pWindow;                // edi@7
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
     Vis_PIDAndDepth pickedObject;        // eax@55

@@ -227,18 +227,18 @@ static void startHirelingDialogue(int slot) {
     }
 }
 
-static std::unique_ptr<GUIWindow> makeBook(BookType book) {
+static std::unique_ptr<Screen> makeBook(BookType book) {
     switch (book) {
       case BOOK_QUESTS:
-        return std::make_unique<GUIWindow_QuestBook>();
+        return std::make_unique<QuestBookScreen>();
       case BOOK_AUTONOTES:
-        return std::make_unique<GUIWindow_AutonotesBook>();
+        return std::make_unique<AutonotesBookScreen>();
       case BOOK_MAPS:
-        return std::make_unique<GUIWindow_MapBook>();
+        return std::make_unique<MapBookScreen>();
       case BOOK_CALENDAR:
-        return std::make_unique<GUIWindow_CalendarBook>();
+        return std::make_unique<CalendarBookScreen>();
       case BOOK_JOURNAL:
-        return std::make_unique<GUIWindow_JournalBook>();
+        return std::make_unique<JournalBookScreen>();
       default:
         assert(false);
         return nullptr;
@@ -443,7 +443,7 @@ void GameScreen::setShown(bool shown) {
 void GameScreen::updateWidgets() {
     _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
     _counters.setFont(assets->pFontSmallnum.get());
-    if (std::optional<std::string> prompt = activeWindow()->statusPrompt()) {
+    if (std::optional<std::string> prompt = activeScreen()->statusPrompt()) {
         _status.setText(*prompt);
         _status.setColor(colorTable.White);
     } else {
@@ -538,8 +538,8 @@ bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
 std::vector<GameScreenOverlay *> GameScreen::overlays() const {
     std::vector<GameScreenOverlay *> result;
     for (Widget *page : _viewSlot.children() | std::views::reverse)
-        if (GUIWindow *window = GUIWindow::forPage(page))
-            result.push_back(static_cast<GameScreenOverlay *>(window)); // No other window goes into the slot.
+        if (Screen *window = Screen::forPage(page))
+            result.push_back(static_cast<GameScreenOverlay *>(window)); // No other screen goes into the slot.
     return result;
 }
 
@@ -576,7 +576,7 @@ void GameScreen::toggleSpellbook() {
         return;
     _castSpell.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Spellbook>();
+    pGUIWindow_CurrentMenu = std::make_unique<SpellbookScreen>();
 }
 
 void GameScreen::openRest() {
@@ -603,7 +603,7 @@ void GameScreen::openRest() {
     }
 
     if (!(pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER))) {
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
+        pGUIWindow_CurrentMenu = std::make_unique<RestScreen>();
         return;
     }
 
@@ -628,7 +628,7 @@ void GameScreen::toggleQuickReference() {
         return;
     _quickReference.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_QuickReference>();
+    pGUIWindow_CurrentMenu = std::make_unique<QuickReferenceScreen>();
 }
 
 void GameScreen::openGameMenu() {

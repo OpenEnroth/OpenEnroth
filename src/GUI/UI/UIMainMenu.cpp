@@ -121,7 +121,7 @@ static Recti opaqueBounds(RgbaImageView image) {
     return x0 < x1 ? Recti(x0, y0, x1 - x0, y1 - y0) : Recti();
 }
 
-GUIWindow_MainMenu::GUIWindow_MainMenu() {
+MainMenuScreen::MainMenuScreen() {
     setScreenType(SCREEN_MAIN_MENU);
     showAsRootPage();
     _title = assets->getIcon("title.pcx");
@@ -159,9 +159,9 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() {
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
-GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
+MainMenuScreen::~MainMenuScreen() = default;
 
-void GUIWindow_MainMenu::paint(Renderer *renderer) {
+void MainMenuScreen::paint(Renderer *renderer) {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
     PaintingPlacement placement = placePainting(page()->rect(), _painting->size());
     if (placement.factor == 1.0f) {

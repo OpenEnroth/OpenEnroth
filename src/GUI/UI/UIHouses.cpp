@@ -298,7 +298,7 @@ static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_M
 }};
 
 static void showGameOverWindow() {
-    pGameOverWindow = std::make_unique<GUIWindow_GameOver>();
+    pGameOverWindow = std::make_unique<GameOverScreen>();
 }
 
 bool enterHouse(HouseId uHouseID) {
@@ -467,47 +467,47 @@ void createHouseUI(HouseId houseId) {
       case HOUSE_TYPE_ELEMENTAL_GUILD:
       case HOUSE_TYPE_SELF_GUILD:
       case HOUSE_TYPE_MIRRORED_PATH_GUILD:
-        window_SpeakInHouse = std::make_unique<GUIWindow_MagicGuild>(houseId);
+        window_SpeakInHouse = std::make_unique<MagicGuildScreen>(houseId);
         break;
       case HOUSE_TYPE_BANK:
-        window_SpeakInHouse = std::make_unique<GUIWindow_Bank>(houseId);
+        window_SpeakInHouse = std::make_unique<BankScreen>(houseId);
         break;
       case HOUSE_TYPE_TEMPLE:
-        window_SpeakInHouse = std::make_unique<GUIWindow_Temple>(houseId);
+        window_SpeakInHouse = std::make_unique<TempleScreen>(houseId);
         break;
       case HOUSE_TYPE_TAVERN:
-        window_SpeakInHouse = std::make_unique<GUIWindow_Tavern>(houseId);
+        window_SpeakInHouse = std::make_unique<TavernScreen>(houseId);
         break;
       case HOUSE_TYPE_TRAINING_GROUND:
-        window_SpeakInHouse = std::make_unique<GUIWindow_Training>(houseId);
+        window_SpeakInHouse = std::make_unique<TrainingScreen>(houseId);
         break;
       case HOUSE_TYPE_STABLE:
       case HOUSE_TYPE_BOAT:
-        window_SpeakInHouse = std::make_unique<GUIWindow_Transport>(houseId);
+        window_SpeakInHouse = std::make_unique<TransportScreen>(houseId);
         break;
       case HOUSE_TYPE_TOWN_HALL:
-        window_SpeakInHouse = std::make_unique<GUIWindow_TownHall>(houseId);
+        window_SpeakInHouse = std::make_unique<TownHallScreen>(houseId);
         break;
       case HOUSE_TYPE_JAIL:
-        window_SpeakInHouse = std::make_unique<GUIWindow_Jail>(houseId);
+        window_SpeakInHouse = std::make_unique<JailScreen>(houseId);
         break;
       case HOUSE_TYPE_MERCENARY_GUILD:
-        window_SpeakInHouse = std::make_unique<GUIWindow_MercenaryGuild>(houseId);
+        window_SpeakInHouse = std::make_unique<MercenaryGuildScreen>(houseId);
         break;
       case HOUSE_TYPE_WEAPON_SHOP:
-        window_SpeakInHouse = std::make_unique<GUIWindow_WeaponShop>(houseId);
+        window_SpeakInHouse = std::make_unique<WeaponShopScreen>(houseId);
         break;
       case HOUSE_TYPE_ARMOR_SHOP:
-        window_SpeakInHouse = std::make_unique<GUIWindow_ArmorShop>(houseId);
+        window_SpeakInHouse = std::make_unique<ArmorShopScreen>(houseId);
         break;
       case HOUSE_TYPE_MAGIC_SHOP:
-        window_SpeakInHouse = std::make_unique<GUIWindow_MagicShop>(houseId);
+        window_SpeakInHouse = std::make_unique<MagicShopScreen>(houseId);
         break;
       case HOUSE_TYPE_ALCHEMY_SHOP:
-        window_SpeakInHouse = std::make_unique<GUIWindow_AlchemyShop>(houseId);
+        window_SpeakInHouse = std::make_unique<AlchemyShopScreen>(houseId);
         break;
       default:
-        window_SpeakInHouse = std::make_unique<GUIWindow_House>(houseId);
+        window_SpeakInHouse = std::make_unique<HouseScreen>(houseId);
         break;
     }
 
@@ -516,7 +516,7 @@ void createHouseUI(HouseId houseId) {
 
 void BackToHouseMenu() {
     // Dead since #840, the crash this block caused in MM7 - id 165 is MM6's High Council but MM7's Master
-    // Guild of Body in Erathia. It rebuilt house 165's window on a return to the menu with no movie playing.
+    // Guild of Body in Erathia. It rebuilt house 165's screen on a return to the menu with no movie playing.
     // Four things in it no longer compile, so MM6 will need more than flipping the #if.
 #if 0
     if (window_SpeakInHouse && window_SpeakInHouse->houseId() == 165 &&
@@ -552,25 +552,25 @@ int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type) {
     return static_cast<int64_t>(std::ceil(pAudioPlayer->getSoundLength(houseSoundId(roomSoundId, type)) * 1000));
 }
 
-void GUIWindow_House::openFirstPage() {
+void HouseScreen::openFirstPage() {
     assert(_pages.empty());
     currentHouseNpc = -1;
     openPage(DIALOGUE_NULL);
     if (houseNpcs.size() == 1)
         pickSpeaker(0);
     if (picksActiveCharacter()) {
-        _frameTimer.timeout().connect(this, &GUIWindow_House::pickActiveCharacter);
+        _frameTimer.timeout().connect(this, &HouseScreen::pickActiveCharacter);
         _frameTimer.start(0_ticks, 0_ticks); // Every frame, a potion can take the active character's turn.
     }
 }
 
-void GUIWindow_House::pickSpeaker(int speaker) {
+void HouseScreen::pickSpeaker(int speaker) {
     currentHouseNpc = speaker;
     pickActiveCharacter();
     openPage(isTransitionPicked() ? DIALOGUE_NULL : DIALOGUE_MAIN);
 }
 
-HousePage *GUIWindow_House::openPage(DialogueId dialogue) {
+HousePage *HouseScreen::openPage(DialogueId dialogue) {
     HousePage *page = _pages.emplace_back(std::make_unique<HousePage>(dialogue)).get();
     _pageStack->addChild(page);
     _pageStack->setModal(page, true);
@@ -599,7 +599,7 @@ HousePage *GUIWindow_House::openPage(DialogueId dialogue) {
         page->title()->setText(speaker.name);
         page->portraitButton()->setEnabled(true);
         page->portraitButton()->setHint(speaker.label);
-        page->portraitButton()->clicked().connect(this, &GUIWindow_House::confirmTransition);
+        page->portraitButton()->clicked().connect(this, &HouseScreen::confirmTransition);
         // TODO(captainurist): this is a weird access into pTransitionStrings, investigate & add docs
         std::string question = pTransitionStrings[std::to_underlying(speaker.targetMapID)];
         page->addText([question = question.empty() ? speaker.label : question] { return question; }, colorTable.White, assets->pFontCreate.get());
@@ -609,14 +609,14 @@ HousePage *GUIWindow_House::openPage(DialogueId dialogue) {
     return page;
 }
 
-void GUIWindow_House::closePage() {
+void HouseScreen::closePage() {
     std::unique_ptr<HousePage> page = std::move(_pages.back());
     _pages.pop_back();
     takeOut(page.get());
     gui()->deleteLater(std::move(page));
 }
 
-void GUIWindow_House::pageChanged() {
+void HouseScreen::pageChanged() {
     bool transition = isTransitionPicked();
     _exit.setVisible(!transition);
     _answers.setVisible(transition);
@@ -626,13 +626,13 @@ void GUIWindow_House::pageChanged() {
         button->setHint(transition ? houseNpcs[currentHouseNpc].label : std::string());
 }
 
-void GUIWindow_House::openNpcTopics(const std::vector<DialogueId> &topics) {
+void HouseScreen::openNpcTopics(const std::vector<DialogueId> &topics) {
     if (currentDialogue() == DIALOGUE_OTHER)
         closePage();
     openPage(DIALOGUE_OTHER)->topics()->setOptions(NPC_TOPIC_ID_PREFIX, topics);
 }
 
-void GUIWindow_House::openHiringTopics() {
+void HouseScreen::openHiringTopics() {
     std::vector<DialogueId> topics;
     if (!pNPCStats->pProfessions[houseNpcs[currentHouseNpc].npc->profession].pBenefits.empty())
         topics.push_back(DIALOGUE_PROFESSION_DETAILS);
@@ -640,7 +640,7 @@ void GUIWindow_House::openHiringTopics() {
     openNpcTopics(topics);
 }
 
-bool GUIWindow_House::selectNpcTopic(DialogueId topic) {
+bool HouseScreen::selectNpcTopic(DialogueId topic) {
     NPCData *pCurrentNPCInfo = houseNpcs[currentHouseNpc].npc;
     topic = selectableNPCTopic(topic, pCurrentNPCInfo);
 
@@ -692,14 +692,14 @@ bool GUIWindow_House::selectNpcTopic(DialogueId topic) {
     return houseNpcs.empty();
 }
 
-void GUIWindow_House::selectProprietorTopic(DialogueId topic) {
+void HouseScreen::selectProprietorTopic(DialogueId topic) {
     pParty->placeHeldItemInInventoryOrDrop();
 
     if (houseDialogueOptionSelected(topic) == TOPIC_ACTED)
         PlayButtonClickSound();
 }
 
-void GUIWindow_House::selectTopic(DialogueId topic) {
+void HouseScreen::selectTopic(DialogueId topic) {
     assert(currentHouseNpc != -1);
     pickActiveCharacter();
     if (notice() || !topicText(topic))
@@ -711,12 +711,12 @@ void GUIWindow_House::selectTopic(DialogueId topic) {
     }
 }
 
-void GUIWindow_House::pickActiveCharacter() {
+void HouseScreen::pickActiveCharacter() {
     if (isProprietorPicked() && picksActiveCharacter() && !pParty->hasActiveCharacter())
         pParty->setActiveToFirstCanAct();
 }
 
-bool GUIWindow_House::goBackOnePage() {
+bool HouseScreen::goBackOnePage() {
     current_npc_text.clear();
     pParty->placeHeldItemInInventoryOrDrop();
     if (!canGoBack())
@@ -736,7 +736,7 @@ bool GUIWindow_House::goBackOnePage() {
     return true;
 }
 
-void GUIWindow_House::goBackToFirstPage() {
+void HouseScreen::goBackToFirstPage() {
     current_npc_text.clear();
     pParty->placeHeldItemInInventoryOrDrop();
     while (_pages.size() > 1)
@@ -745,7 +745,7 @@ void GUIWindow_House::goBackToFirstPage() {
     pageChanged();
 }
 
-void GUIWindow_House::confirmTransition() {
+void HouseScreen::confirmTransition() {
     const HouseNpcDesc &transition = houseNpcs[currentHouseNpc];
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     autoSave();
@@ -764,18 +764,18 @@ void GUIWindow_House::confirmTransition() {
     escape(); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
 }
 
-bool GUIWindow_House::canCharacterAct() {
+bool HouseScreen::canCharacterAct() {
     return pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct();
 }
 
-void GUIWindow_House::buildPage(HousePage *page) {
+void HouseScreen::buildPage(HousePage *page) {
     if (page->dialogue() == DIALOGUE_NULL) {
         _speakers.setSpeakers(houseNpcs);
         page->addStretchingPart(&_speakers);
     }
 }
 
-std::string GUIWindow_House::spokenText() const {
+std::string HouseScreen::spokenText() const {
     if (isProprietorPicked() || isTransitionPicked())
         return {};
     if (!current_npc_text.empty() || currentDialogue() != DIALOGUE_MAIN || houseNpcs[0].type == HOUSE_PROPRIETOR)
@@ -788,7 +788,7 @@ std::string GUIWindow_House::spokenText() const {
     return npc.flags & NPC_GREETED_SECOND ? greeting.pGreeting2 : greeting.pGreeting1;
 }
 
-std::optional<HouseNotice> GUIWindow_House::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> HouseScreen::proprietorNotice(const HousePage &page) const {
     if (!pParty->hasActiveCharacter())
         return HouseNotice();
     const Character &character = pParty->activeCharacter();
@@ -799,21 +799,21 @@ std::optional<HouseNotice> GUIWindow_House::proprietorNotice(const HousePage &pa
     return std::nullopt;
 }
 
-std::optional<HouseNotice> GUIWindow_House::notice() const {
+std::optional<HouseNotice> HouseScreen::notice() const {
     return isProprietorPicked() ? proprietorNotice(*_pages.back()) : std::nullopt;
 }
 
-HouseNotice GUIWindow_House::nothingToLearnNotice() const {
+HouseNotice HouseScreen::nothingToLearnNotice() const {
     const Character &character = pParty->activeCharacter();
     return {localization->format(LSTR_SEEK_KNOWLEDGE_ELSEWHERE_S_THE_S, character.name, localization->className(character.classType)) + "\n \n" +
             localization->str(LSTR_I_CAN_OFFER_YOU_NOTHING_FURTHER), colorTable.PaleCanary};
 }
 
-std::string GUIWindow_House::skillCostText() const {
+std::string HouseScreen::skillCostText() const {
     return localization->format(LSTR_SKILL_COST_LU, PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
 }
 
-bool GUIWindow_House::offersTopics(const HousePage &page) const {
+bool HouseScreen::offersTopics(const HousePage &page) const {
     const DialogueOptionList *topics = page.topics();
     for (int i = 0; i < topics->count(); i++)
         if (proprietorTopicText(topics->topic(i)))
@@ -821,29 +821,29 @@ bool GUIWindow_House::offersTopics(const HousePage &page) const {
     return false;
 }
 
-void GUIWindow_House::addTopics(HousePage *page, const std::vector<DialogueId> &topics, Color currentColor, DialogueOptionSpacing spacing) {
+void HouseScreen::addTopics(HousePage *page, const std::vector<DialogueId> &topics, Color currentColor, DialogueOptionSpacing spacing) {
     DialogueOptionList *list = page->addTopics(isProprietorPicked() ? "HouseDialogue_Option" : NPC_TOPIC_ID_PREFIX, topics, spacing);
     list->setColors(colorTable.White, currentColor);
     list->setTextAsHint(!isProprietorPicked());
-    list->topicClicked().connect(this, &GUIWindow_House::selectTopic);
+    list->topicClicked().connect(this, &HouseScreen::selectTopic);
 }
 
-void GUIWindow_House::addSkills(HousePage *page, const std::vector<DialogueId> &skills, Color currentColor) {
+void HouseScreen::addSkills(HousePage *page, const std::vector<DialogueId> &skills, Color currentColor) {
     page->addText([this] { return skillCostText(); }, colorTable.White);
     addTopics(page, skills, currentColor);
 }
 
-void GUIWindow_House::addAmount(HousePage *page) {
+void HouseScreen::addAmount(HousePage *page) {
     LineEdit *amount = page->addAmount();
     amount->accepted().connect(this, [this, amount] {
         amountEntered(std::strtol(amount->text().c_str(), nullptr, 10));
         goBack();
     });
-    amount->cancelled().connect(this, &GUIWindow_House::goBack);
+    amount->cancelled().connect(this, &HouseScreen::goBack);
     amount->startEdit("");
 }
 
-std::optional<std::string> GUIWindow_House::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> HouseScreen::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_LEARN_SKILLS)
         return localization->str(LSTR_LEARN_SKILLS);
 
@@ -855,7 +855,7 @@ std::optional<std::string> GUIWindow_House::proprietorTopicText(DialogueId topic
     return localization->skillName(skill);
 }
 
-void GUIWindow_House::setCoveringScene(std::optional<Sizei> size) {
+void HouseScreen::setCoveringScene(std::optional<Sizei> size) {
     view()->setFixedSize(size.value_or(VIEW_OPENING_SIZE));
     _scene.setFixedSize(size.value_or(VIEW_OPENING_SIZE));
     _movie.setVisible(!size);
@@ -863,7 +863,7 @@ void GUIWindow_House::setCoveringScene(std::optional<Sizei> size) {
     _panel.setVisible(!size);
 }
 
-std::optional<std::string> GUIWindow_House::topicText(DialogueId topic) const {
+std::optional<std::string> HouseScreen::topicText(DialogueId topic) const {
     if (isProprietorPicked())
         return proprietorTopicText(topic);
 
@@ -871,7 +871,7 @@ std::optional<std::string> GUIWindow_House::topicText(DialogueId topic) const {
     return result.empty() ? std::nullopt : std::optional(result);
 }
 
-void GUIWindow_House::learnSelectedSkill(Skill skill) {
+void HouseScreen::learnSelectedSkill(Skill skill) {
     int pPrice = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE) {
         if (!pParty->activeCharacter().pActiveSkills[skill]) {
@@ -894,7 +894,7 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
     }
 }
 
-GUIWindow_House::GUIWindow_House(HouseId houseId) : _houseId(houseId) {
+HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
     gameTimer->setPaused(true);  // pause timer so not attacked
 
     setScreenType(SCREEN_HOUSE);
@@ -920,20 +920,20 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : _houseId(houseId) {
 
     setColumn(&_column);
     _pageStack = _column.showTablet();
-    _speakers.speakerClicked().connect(this, &GUIWindow_House::pickSpeaker);
+    _speakers.speakerClicked().connect(this, &HouseScreen::pickSpeaker);
 
     _exit.setId("House_Exit");
-    _exit.clicked().connect(this, &GUIWindow_House::escape);
+    _exit.clicked().connect(this, &HouseScreen::escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
     _column.bottom()->addChild(&_exit, {3, 93});
-    _answers.yes()->clicked().connect(this, &GUIWindow_House::confirmTransition);
-    _answers.no()->clicked().connect(this, &GUIWindow_House::escape);
+    _answers.yes()->clicked().connect(this, &HouseScreen::confirmTransition);
+    _answers.no()->clicked().connect(this, &HouseScreen::escape);
     _answers.no()->setHint(std::string(localization->str(LSTR_CANCEL)));
     _column.bottom()->addChild(&_answers, {8, 93});
 }
 
-void GUIWindow_House::updateWidgets() {
+void HouseScreen::updateWidgets() {
     viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
 
     HousePage *page = _pages.back().get();
@@ -951,11 +951,11 @@ void GUIWindow_House::updateWidgets() {
     _panel.setText(spokenText());
 }
 
-void GUIWindow_House::escape() {
+void HouseScreen::escape() {
     goBack();
 }
 
-void GUIWindow_House::goBack() {
+void HouseScreen::goBack() {
     PlayButtonClickSound();
     if (uGameState == GAME_STATE_CHANGE_LOCATION) {
         goBackToFirstPage();
@@ -968,9 +968,9 @@ void GUIWindow_House::goBack() {
     onEscape();
 }
 
-GUIWindow_House::~GUIWindow_House() = default;
+HouseScreen::~HouseScreen() = default;
 
-void GUIWindow_House::close() {
+void HouseScreen::close() {
     GameScreenOverlay::close();
     pMediaPlayer->Unload();
 
@@ -982,7 +982,7 @@ void GUIWindow_House::close() {
     }
 }
 
-TopicResult GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
+TopicResult HouseScreen::houseDialogueOptionSelected(DialogueId option) {
     if (IsSkillLearningDialogue(option)) {
         learnSelectedSkill(GetLearningDialogueSkill(option));
         return TOPIC_ACTED;

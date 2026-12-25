@@ -22,14 +22,14 @@ static void closeBook() {
     onEscape();
 }
 
-GUIWindow_Book::GUIWindow_Book(BookType type, std::shared_ptr<GraphicsImage> background) : _type(type) {
+BookScreen::BookScreen(BookType type, std::shared_ptr<GraphicsImage> background) : _type(type) {
     initializeFonts();
     view()->setBackground(std::move(background));
     if (type != BOOK_TOWN_PORTAL)
         viewPanel()->setFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
 
     _exit.setId("Book_Exit");
-    _exit.clicked().connect(this, &GUIWindow_Book::escape);
+    _exit.clicked().connect(this, &BookScreen::escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     _lower.addChild(&_exit, {3, 131});
@@ -39,23 +39,23 @@ GUIWindow_Book::GUIWindow_Book(BookType type, std::shared_ptr<GraphicsImage> bac
     gameTimer->setPaused(true);
 }
 
-GUIWindow_Book::~GUIWindow_Book() = default;
+BookScreen::~BookScreen() = default;
 
 BookType currentBook() {
-    auto *book = dynamic_cast<const GUIWindow_Book *>(pGUIWindow_CurrentMenu.get());
+    auto *book = dynamic_cast<const BookScreen *>(pGUIWindow_CurrentMenu.get());
     return book ? book->type() : BOOK_NONE;
 }
 
-void GUIWindow_Book::close() {
+void BookScreen::close() {
     GameScreenOverlay::close();
     pAudioPlayer->playUISound(SOUND_closebook);
 }
 
-void GUIWindow_Book::escape() {
+void BookScreen::escape() {
     closeBook();
 }
 
-void GUIWindow_Book::initializeFonts() {
+void BookScreen::initializeFonts() {
     pAudioPlayer->playUISound(SOUND_openbook);
 
     ui_book_map_frame = assets->getIcon("mapbordr");
@@ -70,14 +70,14 @@ void GUIWindow_Book::initializeFonts() {
         assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }
 
-bool GUIWindow_Book::wheelEvent(const PlatformWheelEvent *event) {
+bool BookScreen::wheelEvent(const PlatformWheelEvent *event) {
     if (!_previousPageTab)
         return false;
     _wheelNotches.turn(event, [this] { _previousPageTab->press(); }, [this] { _nextPageTab->press(); });
     return true;
 }
 
-Button *GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint) {
+Button *BookScreen::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint) {
     assert(_buttonCount < _buttons.size());
     Button *button = &_buttons[_buttonCount++];
     button->clicked().connect(this, std::move(onClick));
@@ -88,7 +88,7 @@ Button *GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<voi
     return button;
 }
 
-Button *GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
+Button *BookScreen::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
                                std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down,
                                Pointi downPosition) {
     Button *button = addButton(position, size, std::move(onClick), action, hint);
@@ -98,7 +98,7 @@ Button *GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()
     return button;
 }
 
-void GUIWindow_Book::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint,
+void BookScreen::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint,
                                  std::function<void()> previousPage, std::function<void()> nextPage) {
     _previousPageTab = addTab({398, 1}, size, std::move(previousPage), INPUT_ACTION_DIALOG_LEFT, localization->str(previousHint),
                               assets->getIcon("tab-an-6b"), {398, 1}, assets->getIcon("tab-an-6a"), {407, 2});
@@ -110,7 +110,7 @@ void GUIWindow_Book::addPageTabs(std::string_view idPrefix, Sizei size, LstrId p
         tab->setRepeat(true);
 }
 
-void GUIWindow_Book::setTitle(std::string text, Color color, const Recti &area) {
+void BookScreen::setTitle(std::string text, Color color, const Recti &area) {
     if (!_title.parent()) {
         _title.setFont(assets->pFontBookTitle.get());
         _title.setAlignment(LABEL_ALIGN_CENTER);
@@ -123,7 +123,7 @@ void GUIWindow_Book::setTitle(std::string text, Color color, const Recti &area) 
     _title.setText(std::move(text));
 }
 
-int GUIWindow_Book::showEntries(const std::vector<std::string> &entries, Color color) {
+int BookScreen::showEntries(const std::vector<std::string> &entries, Color color) {
     for (std::unique_ptr<Label> &label : _entries)
         view()->removeChild(label.get());
     for (std::unique_ptr<Picture> &divider : _dividers)

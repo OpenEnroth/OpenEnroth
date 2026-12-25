@@ -13,5 +13,5 @@ class CreditsState : public FsmState {
     virtual void exit() override;
 
  private:
-    WindowPtr<GUICredits> _uiCredits;
+    ScreenPtr<CreditsScreen> _uiCredits;
 };

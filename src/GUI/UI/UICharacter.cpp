@@ -211,7 +211,7 @@ static void setUpLabel(Label *label, GUIFont *font, LabelAlignment alignment, Si
     label->setFixedSize(size);
 }
 
-GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<CharacterPage> page) {
+CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage> page) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
     setScreenType(screen);
@@ -260,7 +260,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
         }
         view()->addChild(tab.button, {tab.x, 308});
     }
-    _exit.clicked().connect(this, &GUIWindow_CharacterRecord::escape);
+    _exit.clicked().connect(this, &CharacterScreen::escape);
     auto inventoryClicked = [this] {
         if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The stats page takes the clicks around it too, and does nothing with them.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
@@ -272,7 +272,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     setColumn(&_column);
     _paperdoll.addTo(_column.window(), _column.top(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
-    _detail.clicked().connect(this, &GUIWindow_CharacterRecord::toggleRingView);
+    _detail.clicked().connect(this, &CharacterScreen::toggleRingView);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
@@ -282,10 +282,10 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     updateWidgets();
 }
 
-GUIWindow_CharacterRecord::~GUIWindow_CharacterRecord() = default;
+CharacterScreen::~CharacterScreen() = default;
 
-GUIWindow_CharacterRecord *characterRecord() {
-    return dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get());
+CharacterScreen *characterRecord() {
+    return dynamic_cast<CharacterScreen *>(pGUIWindow_CurrentMenu.get());
 }
 
 void setCharacterScreenPage(CharacterPage page) {
@@ -294,12 +294,12 @@ void setCharacterScreenPage(CharacterPage page) {
 
 void openInventory() {
     if (pParty->hasActiveCharacter()) {
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
+        pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_CHARACTERS);
         characterRecord()->showPage(CHARACTER_PAGE_INVENTORY);
     }
 }
 
-void GUIWindow_CharacterRecord::setUpStatsPage() {
+void CharacterScreen::setUpStatsPage() {
     _statsPage.setFixedSize({460, 344});
     view()->addChild(&_statsPage, {0, 0});
     GUIFont *font = assets->pFontArrus.get();
@@ -399,7 +399,7 @@ static void raiseSkill(Skill skill) {
     }
 }
 
-void GUIWindow_CharacterRecord::setUpSkillsPage() {
+void CharacterScreen::setUpSkillsPage() {
     _skillsPage.setFixedSize({460, 344});
     view()->addChild(&_skillsPage, {0, 0});
     GUIFont *font = assets->pFontArrus.get();
@@ -455,7 +455,7 @@ void GUIWindow_CharacterRecord::setUpSkillsPage() {
     }
 }
 
-void GUIWindow_CharacterRecord::setUpAwardsPage() {
+void CharacterScreen::setUpAwardsPage() {
     _awardsPage.setFixedSize({460, 344});
     view()->addChild(&_awardsPage, {0, 0});
     setUpLabel(&_awardsTitle, assets->pFontArrus.get(), LABEL_ALIGN_LEFT, {PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h});
@@ -469,7 +469,7 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
 }
 
-void GUIWindow_CharacterRecord::placeDetailButton() {
+void CharacterScreen::placeDetailButton() {
     if (_detail.parent())
         _detail.parent()->removeChild(&_detail);
     if (_paperdoll.isRingViewShown()) {
@@ -483,7 +483,7 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
     }
 }
 
-void GUIWindow_CharacterRecord::setPage(CharacterPage page) {
+void CharacterScreen::setPage(CharacterPage page) {
     _page = page;
     reopenPage = page;
 
@@ -499,7 +499,7 @@ void GUIWindow_CharacterRecord::setPage(CharacterPage page) {
     _awardsTab.setChecked(page == CHARACTER_PAGE_AWARDS);
 }
 
-bool GUIWindow_CharacterRecord::wheelEvent(const PlatformWheelEvent *event) {
+bool CharacterScreen::wheelEvent(const PlatformWheelEvent *event) {
     if (!_awardsPage.isVisible())
         return false;
     _wheelNotches.turn(event, [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
@@ -507,7 +507,7 @@ bool GUIWindow_CharacterRecord::wheelEvent(const PlatformWheelEvent *event) {
     return true;
 }
 
-Button *GUIWindow_CharacterRecord::pageTab(CharacterPage page) {
+Button *CharacterScreen::pageTab(CharacterPage page) {
     switch (page) {
     case CHARACTER_PAGE_STATS:
         return &_statsTab;
@@ -521,7 +521,7 @@ Button *GUIWindow_CharacterRecord::pageTab(CharacterPage page) {
     }
 }
 
-void GUIWindow_CharacterRecord::updateWidgets() {
+void CharacterScreen::updateWidgets() {
     if (!pParty->hasActiveCharacter())
         return;
     Character *player = &pParty->activeCharacter();
@@ -550,7 +550,7 @@ void GUIWindow_CharacterRecord::updateWidgets() {
     _paperdoll.setCharacter(player);
 }
 
-void GUIWindow_CharacterRecord::escape() {
+void CharacterScreen::escape() {
     if (screenType() == SCREEN_SHOP_INVENTORY) {
         leaveShopInventory();
     } else {
@@ -558,7 +558,7 @@ void GUIWindow_CharacterRecord::escape() {
     }
 }
 
-void GUIWindow_CharacterRecord::showPage(CharacterPage page) {
+void CharacterScreen::showPage(CharacterPage page) {
     setPage(page);
     pageTab(page)->showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -566,7 +566,7 @@ void GUIWindow_CharacterRecord::showPage(CharacterPage page) {
         fillAwardsData();
 }
 
-void GUIWindow_CharacterRecord::toggleRingView() {
+void CharacterScreen::toggleRingView() {
     _paperdoll.setRingViewShown(!_paperdoll.isRingViewShown());
     placeDetailButton();
 }
@@ -574,10 +574,10 @@ void GUIWindow_CharacterRecord::toggleRingView() {
 std::unique_ptr<TargetedSpellUI> CastSpellInfo::GetCastSpellInInventoryWindow() {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
-    return std::make_unique<GUIWindow_Inventory_CastSpell>(this);
+    return std::make_unique<InventoryTargetScreen>(this);
 }
 
-std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
+std::string CharacterScreen::getAchievedAwardsString(int idx) {
     std::string str;
 
     // TODO(captainurist): fmt can throw
@@ -622,7 +622,7 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
     return str;
 }
 
-std::unique_ptr<Label> GUIWindow_CharacterRecord::makeAwardLabel(int index) {
+std::unique_ptr<Label> CharacterScreen::makeAwardLabel(int index) {
     std::unique_ptr<Label> result = std::make_unique<Label>();
     result->setFont(assets->pFontArrus.get());
     result->setWordWrap(true);
@@ -639,7 +639,7 @@ int GetSizeInInventorySlots(int uNumPixels) {
     return ((uNumPixels - 14) >> 5) + 1;
 }
 
-void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
+void CharacterScreen::updateSkillsPage(const Character &character) {
     _skillsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_SKILLS_FOR), ui_character_header_text_color.tag(), character.name));
     _skillsSkillPoints.setText(fmt::format("{}: {::}{}", localization->str(LSTR_SKILL_POINTS),
                                            (character.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color).tag(),
@@ -683,7 +683,7 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         _noSkills[i].setVisible(!hasSkills[i]);
 }
 
-std::optional<PopupSubject> GUIWindow_CharacterRecord::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> CharacterScreen::popupSubjectAt(Pointi point) {
     if (!view()->rect().contains(point) || !pParty->hasActiveCharacter())
         return std::nullopt;
 
@@ -697,14 +697,14 @@ std::optional<PopupSubject> GUIWindow_CharacterRecord::popupSubjectAt(Pointi poi
     return skill != SKILL_INVALID ? std::optional(skillSubject(pParty->activeCharacterIndex(), skill)) : std::nullopt;
 }
 
-Skill GUIWindow_CharacterRecord::skillAt(Pointi point) const {
+Skill CharacterScreen::skillAt(Pointi point) const {
     for (const SkillRow &row : _skillRows)
         if (row.button.isVisible() && row.button.rect().contains(point))
             return row.skill;
     return SKILL_INVALID;
 }
 
-int GUIWindow_CharacterRecord::statAt(Pointi point) const {
+int CharacterScreen::statAt(Pointi point) const {
     auto rowContains = [&](const GridPanel &grid, const Label &name) {
         return Recti(grid.rect().x, name.rect().y, grid.rect().w, name.rect().h).contains(point);
     };
@@ -734,7 +734,7 @@ int GUIWindow_CharacterRecord::statAt(Pointi point) const {
     return -1;
 }
 
-void GUIWindow_CharacterRecord::updateStatsPage(Character &character) {
+void CharacterScreen::updateStatsPage(Character &character) {
     _statsTitle.setColor(ui_character_header_text_color);
     _statsTitle.setText(NameAndTitle(character.name, character.classType));
     _statsSkillPoints.setText(fmt::format("{}: {::}{}", localization->str(LSTR_SKILL_POINTS),
@@ -811,7 +811,7 @@ void GUIWindow_CharacterRecord::updateStatsPage(Character &character) {
     }
 }
 
-void GUIWindow_CharacterRecord::updateAwardsPage() {
+void CharacterScreen::updateAwardsPage() {
     if (_awardsCharacterId != pParty->activeCharacterIndex())
         fillAwardsData();
     const Character &character = pParty->activeCharacter();
@@ -840,7 +840,7 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
     }
 }
 
-void GUIWindow_CharacterRecord::fillAwardsData() {
+void CharacterScreen::fillAwardsData() {
     if (!pParty->hasActiveCharacter())
         return;
     const Character &character = pParty->activeCharacter();

@@ -222,7 +222,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 if (engine->_indoor->filename == "d20.blv" && _context.eventId == 501)
                     ir.data.move_map_descr.z = 3088;
 
-                pDialogueWindow = std::make_unique<GUIWindow_IndoorEntryExit>(ir.data.move_map_descr.house_id, ir.data.move_map_descr.exit_pic_id,
+                pDialogueWindow = std::make_unique<EntryExitScreen>(ir.data.move_map_descr.house_id, ir.data.move_map_descr.exit_pic_id,
                                                                              moveToMapDestination(ir), ir.str, continuation(ir.step + 1));
                 return {EVT_FLOW_YIELD};
             }
@@ -494,7 +494,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     window_SpeakInHouse->Release();
                     if (enterHouse(HOUSE_BODY_GUILD_MASTER_ERATHIA)) {
                         pAudioPlayer->playUISound(SOUND_Invalid);
-                        window_SpeakInHouse = new GUIWindow_House({0, 0}, render->GetRenderDimensions(), HOUSE_BODY_GUILD_MASTER_ERATHIA, "");
+                        window_SpeakInHouse = new HouseScreen({0, 0}, render->GetRenderDimensions(), HOUSE_BODY_GUILD_MASTER_ERATHIA, "");
                         window_SpeakInHouse->DeleteButtons();
                     }
                 }

@@ -191,24 +191,24 @@ void Engine::drawDebugText() {
         ArtScale art = gui()->root()->art();
         Recti screen(Pointi(0, 0), gui()->root()->artSize());
         if (render_framerate)
-            GUIWindow::DrawText(assets->pFontArrus.get(), art, {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), screen);
+            DrawText(assets->pFontArrus.get(), art, {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), screen);
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), art, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
+        DrawText(assets->pFontArrus.get(), art, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
         render->drawcalls = 0;
 
 
         int debug_info_offset = 16;
-        GUIWindow::DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
+        DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
                                  fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z), screen);
         debug_info_offset += 16;
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
+        DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
                                  fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch), screen);
         debug_info_offset += 16;
 
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
             int sector_id = pBLVRenderParams->uPartySectorID;
-            GUIWindow::DrawText(assets->pFontArrus.get(), art, { 16, debug_info_offset }, colorTable.White,
+            DrawText(assets->pFontArrus.get(), art, { 16, debug_info_offset }, colorTable.White,
                                      fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID), screen);
             debug_info_offset += 16;
         }
@@ -237,7 +237,7 @@ void Engine::drawDebugText() {
             );
         }
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White, floor_level_str, screen);
+        DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White, floor_level_str, screen);
     }
 }
 
@@ -926,7 +926,7 @@ void Engine::Initialize() {
 
     gameTimer->setPaused(true);
 
-    GUIWindow::InitializeGUI();
+    InitializeGUI();
 }
 
 //----- (00466082) --------------------------------------------------------
@@ -959,7 +959,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     uCurrentlyLoadedLevelType = LEVEL_NULL;
     pParty->armageddon_timer = 0_ticks;
 
-    closeAllWindows();
+    closeAllScreens();
 }
 
 //----- (00461103) --------------------------------------------------------

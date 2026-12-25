@@ -14,13 +14,13 @@
 /**
  * The rest screen over the 3D view, with the sky, the hourglass and the time.
  */
-class GUIWindow_Rest : public GameScreenOverlay {
+class RestScreen : public GameScreenOverlay {
  public:
     /**
      * @offset 0x41F6C1
      */
-    GUIWindow_Rest();
-    virtual ~GUIWindow_Rest() override;
+    RestScreen();
+    virtual ~RestScreen() override;
 
     /**
      * Hides the world around the rest screen, for a rest in a room.

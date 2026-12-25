@@ -60,7 +60,7 @@ static void explode(InventoryEntry entry, int level) {
         character.playReaction(SPEECH_POTION_EXPLODE);
     engine->_statusBar->setEvent(LSTR_OOOPS);
     pParty->takeHoldingItem();
-    escapeTopWindow();
+    escapeTopScreen();
 }
 
 /**

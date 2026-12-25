@@ -49,7 +49,7 @@ static void returnToHarmondale() {
         character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 }
 
-GUIWindow_GameOver::GUIWindow_GameOver() {
+GameOverScreen::GameOverScreen() {
     showAsRootPage();
     takeEscape();
     gameTimer->setPaused(true);
@@ -70,31 +70,31 @@ GUIWindow_GameOver::GUIWindow_GameOver() {
     };
     _overArt.addChild(&_text, placeAt(TEXT_POSITION));
     _overArt.addChild(&_box, placeAt(BOX_POSITION));
-    _advanceButton.clicked().connect(this, &GUIWindow_GameOver::advance);
+    _advanceButton.clicked().connect(this, &GameOverScreen::advance);
 
     page()->addChild(&_overArt, 0, 0);
     page()->addChild(&_advanceButton, 0, 0);
 }
 
-GUIWindow_GameOver::~GUIWindow_GameOver() {
+GameOverScreen::~GameOverScreen() {
     assets->evict(std::move(_art));
 }
 
-void GUIWindow_GameOver::close() {
-    GUIWindow::close();
+void GameOverScreen::close() {
+    Screen::close();
     GameOverNoSound = false;
     gameTimer->setPaused(false);
 }
 
-void GUIWindow_GameOver::paint(Renderer *renderer) {
+void GameOverScreen::paint(Renderer *renderer) {
     renderer->DrawPainting(_art.get(), placePainting(page()->rect(), _art->size()).rect);
 }
 
-void GUIWindow_GameOver::escape() {
+void GameOverScreen::escape() {
     advance();
 }
 
-void GUIWindow_GameOver::advance() {
+void GameOverScreen::advance() {
     if (!_showPopUp) {
         _showPopUp = true;
         _box.setVisible(true);
@@ -104,7 +104,7 @@ void GUIWindow_GameOver::advance() {
     returnToHarmondale();
 }
 
-void GUIWindow_GameOver::saveCertificate() {
+void GameOverScreen::saveCertificate() {
     Sizei window = render->GetPresentDimensions();
     ArtScale art; // MM7_Win.Pcx has the art as it is, so it's drawn that way, or smaller in a window too small for that.
     art.factor = std::min({1.0f, static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h});

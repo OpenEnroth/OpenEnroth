@@ -365,7 +365,7 @@ int runBountyHuntCodeGen(const CodeGenOptions &options, ResourceManager *resourc
     for (const HouseId townHall : allTownhallHouses()) {
         grng->seed(0);
         while(true) {
-            MonsterId monsterId = GUIWindow_TownHall::randomMonsterForHunting(townHall);
+            MonsterId monsterId = TownHallScreen::randomMonsterForHunting(townHall);
             if (!monstersByTownHall[townHall].insert(monsterId).second)
                 break;
         }

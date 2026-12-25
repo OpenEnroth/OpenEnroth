@@ -8,10 +8,10 @@
 #include "GUI/UI/UIHouseEnums.h"
 #include "GUI/Widgets/GuiTimer.h"
 
-class GUIWindow_Transport : public GUIWindow_House {
+class TransportScreen : public HouseScreen {
  public:
-    explicit GUIWindow_Transport(HouseId houseId);
-    virtual ~GUIWindow_Transport() {}
+    explicit TransportScreen(HouseId houseId);
+    virtual ~TransportScreen() {}
 
  protected:
     virtual void buildPage(HousePage *page) override;

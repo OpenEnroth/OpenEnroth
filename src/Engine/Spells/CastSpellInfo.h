@@ -33,7 +33,7 @@ void cancelSpellCastInProgress();
 void clearSpellQueue();
 };  // namespace CastSpellInfoHelpers
 
-class GUIWindow;
+class Screen;
 
 // flags
 enum class SpellCastFlag : uint16_t {

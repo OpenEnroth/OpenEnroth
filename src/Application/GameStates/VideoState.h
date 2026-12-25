@@ -26,5 +26,5 @@ class VideoState : public FsmState {
  private:
     Type _type;
     std::string _videoFileName;
-    WindowPtr<MovieWindow> _window;
+    ScreenPtr<MovieScreen> _window;
 };

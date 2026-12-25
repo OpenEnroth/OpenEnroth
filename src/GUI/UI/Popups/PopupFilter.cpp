@@ -26,7 +26,7 @@ static constexpr int TOP_DISTANCE = 32; // From the top of the view to a popup b
  *                                      interface when something else than the game screen fills it.
  */
 static Recti viewArea(const Widget *root) {
-    const Widget *view = gameScreen() && baseWindow() == gameScreen() ? gameScreen()->viewCenter() : root;
+    const Widget *view = gameScreen() && baseScreen() == gameScreen() ? gameScreen()->viewCenter() : root;
     return Recti(root->art().toArt(view->rect().topLeft()), view->artSize());
 }
 

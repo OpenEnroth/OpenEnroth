@@ -32,16 +32,16 @@ using enum TransitionIconFrame;
  * Question whether to leave for another place: the place's picture and the question in the right column, Yes and No
  * over the four buttons, and the place's movie or the world in the 3D view, where a click says yes too.
  */
-class GUIWindow_Transition : public GameScreenOverlay {
+class TransitionScreen : public GameScreenOverlay {
  public:
-    explicit GUIWindow_Transition(ScreenType screenType);
-    virtual ~GUIWindow_Transition() override;
+    explicit TransitionScreen(ScreenType screenType);
+    virtual ~TransitionScreen() override;
 
     virtual void updateWidgets() override;
 
  protected:
     /**
-     * Builds the window's widgets. The controls that say yes call `confirm()`, and No calls `escape()`.
+     * Builds the screen's widgets. The controls that say yes call `confirm()`, and No calls `escape()`.
      *
      * @param icon                      Picture of the place.
      * @param frame                     Whether the picture is in a portrait frame.
@@ -58,7 +58,7 @@ class GUIWindow_Transition : public GameScreenOverlay {
 
  private:
     /**
-     * Takes the party to the place if it can go there. Closes the window.
+     * Takes the party to the place if it can go there. Closes the screen.
      */
     virtual void confirm() = 0;
 
@@ -71,13 +71,13 @@ class GUIWindow_Transition : public GameScreenOverlay {
     HouseMovieView _movie;
 };
 
-class GUIWindow_Travel : public GUIWindow_Transition {
+class TravelScreen : public TransitionScreen {
  public:
-    GUIWindow_Travel();
-    virtual ~GUIWindow_Travel() override = default;
+    TravelScreen();
+    virtual ~TravelScreen() override = default;
 
     /**
-     * Stays where the party is, inside the map's bounds. Closes the window.
+     * Stays where the party is, inside the map's bounds. Closes the screen.
      */
     virtual void escape() override;
 
@@ -85,14 +85,14 @@ class GUIWindow_Travel : public GUIWindow_Transition {
     virtual void confirm() override;
 };
 
-class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
+class EntryExitScreen : public TransitionScreen {
  public:
-    GUIWindow_IndoorEntryExit(HouseId transitionHouse, uint32_t exit_pic_id, const MapDestination &destination, std::string_view locationName,
+    EntryExitScreen(HouseId transitionHouse, uint32_t exit_pic_id, const MapDestination &destination, std::string_view locationName,
                               EvtContinuation continuation);
-    virtual ~GUIWindow_IndoorEntryExit() override = default;
+    virtual ~EntryExitScreen() override = default;
 
     /**
-     * Stays where the party is, and dismisses the hireling a conversation was dismissing. Closes the window.
+     * Stays where the party is, and dismisses the hireling a conversation was dismissing. Closes the screen.
      */
     virtual void escape() override;
 

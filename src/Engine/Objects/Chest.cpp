@@ -134,7 +134,7 @@ bool Chest::open(int uChestID, Pid objectPid) {
         pParty->activeCharacter().playReaction(SPEECH_TRAP_DISARMED);
     OpenedTelekinesis = false;
 
-    pGUIWindow_CurrentChest = std::make_unique<GUIWindow_Chest>(uChestID);
+    pGUIWindow_CurrentChest = std::make_unique<ChestScreen>(uChestID);
 
     return true;
 }

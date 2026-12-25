@@ -1539,7 +1539,7 @@ void ArcomageGame::drawBoard(const ArtScale &art) {
     }
 }
 
-GUIWindow_Arcomage::GUIWindow_Arcomage() {
+ArcomageScreen::ArcomageScreen() {
     showAsRootPage(GUI_WHOLE_SCALES);
     page()->addChild(&_board, 0, 0);
     _board.setFocus();
@@ -1547,12 +1547,12 @@ GUIWindow_Arcomage::GUIWindow_Arcomage() {
     _stepTimer.start(0_ticks, 4_ticks); // 32 times a second.
 }
 
-GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;
+ArcomageScreen::~ArcomageScreen() = default;
 
-void GUIWindow_Arcomage::close() {
+void ArcomageScreen::close() {
     assets->evict(std::move(pArcomageGame->pGameBackground));
     assets->evict(std::move(pArcomageGame->pSprites));
-    GUIWindow::close();
+    Screen::close();
 }
 
 void DrawRectanglesForText(const ArtScale &art) {
@@ -2843,5 +2843,5 @@ void SetStartConditions() {
 }
 
 void am_DrawText(const ArtScale &art, std::string_view str, Pointi *pXY) {
-    GUIWindow::DrawText(assets->pFontComic.get(), art, {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, Recti(Pointi(0, 0), LEGACY_SCREEN_SIZE));
+    DrawText(assets->pFontComic.get(), art, {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, Recti(Pointi(0, 0), LEGACY_SCREEN_SIZE));
 }

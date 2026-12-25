@@ -25,7 +25,7 @@
 
 #include "Media/MediaPlayer.h"
 
-std::optional<std::string> GUIWindow_Tavern::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> TavernScreen::proprietorTopicText(DialogueId topic) const {
     const HouseData &house = houseTable[houseId()];
     switch (topic) {
       case DIALOGUE_TAVERN_REST:
@@ -42,29 +42,29 @@ std::optional<std::string> GUIWindow_Tavern::proprietorTopicText(DialogueId topi
       case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
         return pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK) ? std::optional<std::string>(localization->str(LSTR_PLAY)) : std::nullopt;
       default:
-        return GUIWindow_House::proprietorTopicText(topic);
+        return HouseScreen::proprietorTopicText(topic);
     }
 }
 
-std::optional<HouseNotice> GUIWindow_Tavern::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> TavernScreen::proprietorNotice(const HousePage &page) const {
     switch (page.dialogue()) {
       case DIALOGUE_TAVERN_ARCOMAGE_RULES:
       case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
       case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
         return std::nullopt;
       default:
-        return GUIWindow_House::proprietorNotice(page);
+        return HouseScreen::proprietorNotice(page);
     }
 }
 
-std::string GUIWindow_Tavern::spokenText() const {
+std::string TavernScreen::spokenText() const {
     switch (currentDialogue()) {
       case DIALOGUE_TAVERN_ARCOMAGE_RULES:
         return pNPCTopics[354].pText;
       case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
         return pNPCTopics[arcomageTopicForTavern(houseId())].pText;
       default:
-        return GUIWindow_House::spokenText();
+        return HouseScreen::spokenText();
     }
 }
 
@@ -86,7 +86,7 @@ static void rentRoom(HouseId tavern, std::shared_ptr<GraphicsImage> still) {
     assert(isTavern(tavern));
 
     window_SpeakInHouse.reset();
-    auto rest = std::make_unique<GUIWindow_Rest>();
+    auto rest = std::make_unique<RestScreen>();
     rest->setBackdrop(std::move(still));
     pGUIWindow_CurrentMenu = std::move(rest);
 
@@ -100,7 +100,7 @@ static void rentRoom(HouseId tavern, std::shared_ptr<GraphicsImage> still) {
         character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
 }
 
-TopicResult GUIWindow_Tavern::payForRoom() {
+TopicResult TavernScreen::payForRoom() {
     int pPriceRoom = PriceCalculator::tavernRoomCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (pParty->GetGold() >= pPriceRoom) {
@@ -119,7 +119,7 @@ TopicResult GUIWindow_Tavern::payForRoom() {
     return TOPIC_ACTED;
 }
 
-void GUIWindow_Tavern::buyFood() {
+void TavernScreen::buyFood() {
     int pPriceFood = PriceCalculator::tavernFoodCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if ((double)pParty->GetFood() >= houseTable[houseId()].fPriceMultiplier) {
@@ -141,10 +141,10 @@ void GUIWindow_Tavern::buyFood() {
 static void playArcomage() {
     BackToHouseMenu();
     ArcomageGame::startGame();
-    pArcomageGame->_window = std::make_unique<GUIWindow_Arcomage>();
+    pArcomageGame->_window = std::make_unique<ArcomageScreen>();
 }
 
-TopicResult GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
+TopicResult TavernScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_TAVERN_REST)
         return payForRoom();
     if (option == DIALOGUE_TAVERN_BUY_FOOD) {
@@ -152,13 +152,13 @@ TopicResult GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
         return TOPIC_ACTED;
     }
 
-    TopicResult result = GUIWindow_House::houseDialogueOptionSelected(option);
+    TopicResult result = HouseScreen::houseDialogueOptionSelected(option);
     if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
         playArcomage();
     return result;
 }
 
-void GUIWindow_Tavern::buildPage(HousePage *page) {
+void TavernScreen::buildPage(HousePage *page) {
     switch (page->dialogue()) {
       case DIALOGUE_MAIN:
         if (houseId() == HOUSE_TAVERN_EMERALD_ISLAND) {
@@ -177,7 +177,7 @@ void GUIWindow_Tavern::buildPage(HousePage *page) {
         page->addText(&arcomageResultText, colorTable.PaleCanary);
         break;
       default:
-        GUIWindow_House::buildPage(page);
+        HouseScreen::buildPage(page);
         break;
     }
 }

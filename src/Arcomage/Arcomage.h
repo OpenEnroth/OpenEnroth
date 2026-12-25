@@ -145,20 +145,20 @@ enum class ArcomagePhase {
     ARCOMAGE_OPPONENT_TURN, // The opponent plays or discards, and its cards move.
     ARCOMAGE_MOVE_OVER,     // The last card of a move has landed or the game was resigned, the next step goes on from it.
     ARCOMAGE_GAME_OVER,     // The loser's buildings fall and fireworks go off until a click or a key.
-    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, the next step closes its window.
+    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, the next step closes its screen.
 };
 using enum ArcomagePhase;
 
 class GUIFont;
 
 /**
- * Window of a game of Arcomage, the board over the tavern, from the tavern's Play to the end of the game. It plays the
+ * Screen of a game of Arcomage, the board over the tavern, from the tavern's Play to the end of the game. It plays the
  * game a step at a time, 32 a second, see `ArcomageGame::step()`.
  */
-class GUIWindow_Arcomage : public GUIWindow {
+class ArcomageScreen : public Screen {
  public:
-    GUIWindow_Arcomage();
-    virtual ~GUIWindow_Arcomage() override;
+    ArcomageScreen();
+    virtual ~ArcomageScreen() override;
 
     virtual void close() override;
 
@@ -208,7 +208,7 @@ struct ArcomageGame {
     static void startGame();
 
     /**
-     * Plays a step of the game: moves the cards, lets the opponent play, and closes the window when the game is over.
+     * Plays a step of the game: moves the cards, lets the opponent play, and closes the screen when the game is over.
      */
     static void step();
 
@@ -231,7 +231,7 @@ struct ArcomageGame {
     std::shared_ptr<GraphicsImage> pGameBackground;
     std::shared_ptr<GraphicsImage> pSprites;
 
-    WindowPtr<GUIWindow_Arcomage> _window; // While a game is in progress.
+    ScreenPtr<ArcomageScreen> _window; // While a game is in progress.
 
     int _gameWinner = 0; // 0 = none, 1 = player, 2 = enemy
     int _victoryType = 0;

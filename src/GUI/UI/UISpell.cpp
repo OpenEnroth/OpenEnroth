@@ -94,7 +94,7 @@ void TargetedSpellUI::escape() {
     }
 }
 
-GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : TargetedSpellUI(spellInfo) {
+SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : TargetedSpellUI(spellInfo) {
     _band.setBackgroundTransparentForMouseEvents(true);
     gameScreen()->bandSlot()->addChild(&_band);
     gameScreen()->bandSlot()->setModal(&_band, true);
@@ -112,25 +112,25 @@ GUIWindow_SpellTarget::GUIWindow_SpellTarget(CastSpellInfo *spellInfo) : Targete
         targetHirelings();
 }
 
-GUIWindow_SpellTarget::~GUIWindow_SpellTarget() = default;
+SpellTargetScreen::~SpellTargetScreen() = default;
 
-void GUIWindow_SpellTarget::close() {
+void SpellTargetScreen::close() {
     TargetedSpellUI::close();
     takeOut(&_band);
 }
 
-void GUIWindow_SpellTarget::targetView(void (*pickTarget)()) {
+void SpellTargetScreen::targetView(void (*pickTarget)()) {
     _view.clicked().connect(this, pickTarget);
 }
 
-void GUIWindow_SpellTarget::targetCharacters() {
+void SpellTargetScreen::targetCharacters() {
     for (int i = 0; i < _characters.size(); i++) {
         _characters[i].clicked().connect(this, [i] { pickCharacter(i); });
         _band.addChild(&_characters[i], CHARACTER_SLOT_POSITIONS[i] + CHARACTER_PORTRAIT_OFFSET);
     }
 }
 
-void GUIWindow_SpellTarget::targetHirelings() {
+void SpellTargetScreen::targetHirelings() {
     _hirelings.applySkin();
     for (int i = 0; i < 2; i++)
         _hirelings.portrait(i)->clicked().connect(this, [i] { pickHireling(i); });

@@ -48,7 +48,7 @@ bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
     return true;
 }
 
-GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
+BranchlessDialogueScreen::BranchlessDialogueScreen(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
     : _continuation(continuation) {
     setScreenType(SCREEN_BRANCHLESS_NPC_DIALOG);
 
@@ -56,7 +56,7 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
         branchless_dialogue_str = current_npc_text;
     _panel.setText(branchless_dialogue_str);
     world()->addChild(&_panel, 0, 0);
-    _closeButton.clicked().connect(this, &GUIWindow_BranchlessDialogue::escape);
+    _closeButton.clicked().connect(this, &BranchlessDialogueScreen::escape);
     if (opcode == EVENT_PressAnyKey) {
         gui()->root()->addChild(&_closeButton);
     } else {
@@ -69,18 +69,18 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     //                   the question, which passes the answer on to the event before the dialogue closes.
 }
 
-GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() = default;
+BranchlessDialogueScreen::~BranchlessDialogueScreen() = default;
 
-void GUIWindow_BranchlessDialogue::close() {
+void BranchlessDialogueScreen::close() {
     GameScreenOverlay::close();
     takeOut(&_closeButton);
 }
 
-void GUIWindow_BranchlessDialogue::escape() {
+void BranchlessDialogueScreen::escape() {
     escapeBranchlessDialogue();
 }
 
-std::optional<std::string> GUIWindow_BranchlessDialogue::statusPrompt() const {
+std::optional<std::string> BranchlessDialogueScreen::statusPrompt() const {
     return std::string();
 }
 
@@ -88,7 +88,7 @@ void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> co
     if (!pGUIWindow_BranchlessDialogue) {
         animTimer->setPaused(true);
         gameTimer->setPaused(true);
-        pGUIWindow_BranchlessDialogue = std::make_unique<GUIWindow_BranchlessDialogue>(opcode, continuation);
+        pGUIWindow_BranchlessDialogue = std::make_unique<BranchlessDialogueScreen>(opcode, continuation);
     }
 }
 

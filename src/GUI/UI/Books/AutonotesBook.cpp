@@ -20,7 +20,7 @@
 
 AutonoteType autonoteBookDisplayType;
 
-void GUIWindow_AutonotesBook::recalculateCurrentNotesTypePages() {
+void AutonotesBookScreen::recalculateCurrentNotesTypePages() {
     _startingNotesIdx = 0;
     _currentPage = 0;
     _currentPageNotes = 0;
@@ -33,8 +33,8 @@ void GUIWindow_AutonotesBook::recalculateCurrentNotesTypePages() {
     showPage();
 }
 
-GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
-    GUIWindow_Book(BOOK_AUTONOTES, assets->getIcon("sbautnot")) {
+AutonotesBookScreen::AutonotesBookScreen() :
+    BookScreen(BOOK_AUTONOTES, assets->getIcon("sbautnot")) {
     bFlashAutonotesBook = false;
 
     ui_book_quest_div_bar = assets->getIcon("divbar");
@@ -80,7 +80,7 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
     recalculateCurrentNotesTypePages();
 }
 
-void GUIWindow_AutonotesBook::showNotes(AutonoteType type) {
+void AutonotesBookScreen::showNotes(AutonoteType type) {
     if (autonoteBookDisplayType == type)
         return;
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -88,7 +88,7 @@ void GUIWindow_AutonotesBook::showNotes(AutonoteType type) {
     recalculateCurrentNotesTypePages();
 }
 
-void GUIWindow_AutonotesBook::nextPage() {
+void AutonotesBookScreen::nextPage() {
     if (_startingNotesIdx + _currentPageNotes >= _activeNotesIdx.size())
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -98,7 +98,7 @@ void GUIWindow_AutonotesBook::nextPage() {
     showPage();
 }
 
-void GUIWindow_AutonotesBook::previousPage() {
+void AutonotesBookScreen::previousPage() {
     if (!_startingNotesIdx)
         return;
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -107,7 +107,7 @@ void GUIWindow_AutonotesBook::previousPage() {
     showPage();
 }
 
-void GUIWindow_AutonotesBook::showPage() {
+void AutonotesBookScreen::showPage() {
     std::vector<std::string> notes;
     for (int i = _startingNotesIdx; i < _activeNotesIdx.size(); i++)
         notes.push_back(pAutonoteTxt[_activeNotesIdx[i]].pText);
