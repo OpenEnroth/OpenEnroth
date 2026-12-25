@@ -707,29 +707,35 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3289a) {
-    // Mouse look was off after a start of the game, although the config said it was on.
-    auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+    // Moving the mouse didn't turn the party after a start of the game, although the config said that mouse look was on.
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
     engine->config->settings.MouseLookEnabled.setValue(true);
     mouse->Initialize(); // As the start of the game does.
-    test.startTaping();
     game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_F10);
+    test.startTaping();
+    game.tick();
+    game.moveMouse(pViewport.center(), {40, 0});
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F10); // Turns mouse look off.
+    game.moveMouse(pViewport.center(), {40, 0});
     game.tick();
 
-    EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended, Io::Mouse::Enabled, Io::Mouse::Disabled));
+    EXPECT_EQ(yawTape, tape(512, 412));
 }
 
 GAME_TEST(Issues, Issue3289b) {
-    // Opening and closing the console in the main menu turned mouse look on there, and the mouse stayed in the middle of
-    // the window.
+    // Closing the console in the main menu turned mouse look on there, and so did its key. The mouse then stayed in the
+    // middle of the window, and no button could be reached.
     auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+    auto settingTape = tapes.config(engine->config->settings.MouseLookEnabled);
     engine->config->settings.MouseLookEnabled.setValue(true);
     mouse->Initialize();
     test.startTaping();
-    game.pressAndReleaseKey(engine->config->keybindings.Console.value());
-    game.tick();
-    game.pressAndReleaseKey(engine->config->keybindings.Console.value());
-    game.tick();
+    for (PlatformKey key : {engine->config->keybindings.Console.value(), engine->config->keybindings.Console.value(), PlatformKey::KEY_F10}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
 
     EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended));
+    EXPECT_EQ(settingTape, tape(true));
 }
