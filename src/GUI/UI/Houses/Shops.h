@@ -27,7 +27,8 @@ class GUIWindow_Shop : public GUIWindow_House {
 
     /**
      * @param point                     Point on the screen.
-     * @return                          The ware whose picture is at the point, or null when there's none.
+     * @return                          The ware that shows at the point, else the topmost one whose picture covers it
+     *                                  with a transparent pixel, or null when there's none.
      */
     [[nodiscard]] Item *wareAt(Pointi point) const;
 

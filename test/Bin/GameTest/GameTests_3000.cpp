@@ -708,7 +708,8 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3303) {
-    // The sides of a wide item in a shop didn't react to the mouse. There was no price, and clicks did nothing.
+    // The sides of a wide item in a shop didn't react to the mouse. There was no price, and clicks did nothing or bought the
+    // item next to it.
     struct WideItem {
         ItemId itemId;
         int price;
@@ -727,8 +728,8 @@ GAME_TEST(Issues, Issue3303) {
         WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 5, 4, ITEM_RESPLENDENT_CHAIN_MAIL, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(142, 193)), // Over the chain mail.
         WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 4, 5, ITEM_RESPLENDENT_CHAIN_MAIL, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(145, 206)), // Through a gap in the chain mail.
         WideItem(ITEM_RESPLENDENT_CHAIN_MAIL, 2600, HOUSE_ARMOR_SHOP_ERATHIA, 7, 4, ITEM_PLATE_ARMOR, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(462, 160)), // At the right end of the shelf.
-        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, 0, ITEM_NULL, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(89, 150))}) { // By the string, at any height on the rack.
-        SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
+        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, 0, ITEM_NULL, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(96, 150))}) { // Beside the string, at any height on the rack.
+        SCOPED_TRACE(fmt::format("itemId={}, slot={}", std::to_underlying(itemId), slot));
         test.prepareForNextTest();
         auto houseTape = tapes.house();
         auto dialogueTape = tapes.dialogueType();

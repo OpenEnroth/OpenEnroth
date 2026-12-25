@@ -366,13 +366,16 @@ void GUIWindow_Shop::repairDialogue() {
 Item *GUIWindow_Shop::wareAt(Pointi point) const {
     assert(_currentDialogue == DIALOGUE_SHOP_BUY_STANDARD || _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL);
     std::array<Item, 12> &wares = _currentDialogue == DIALOGUE_SHOP_BUY_STANDARD ? pParty->standartItemsInShops[houseId()] : pParty->specialItemsInShops[houseId()];
+    Item *result = nullptr;
     for (int i = itemAmountInShop[buildingType()] - 1; i >= 0; --i) { // Wide items overlap, the last one is on top.
         if (wares[i].itemId == ITEM_NULL || !Recti(warePosition(i), shop_ui_items_in_store[i]->size()).contains(point))
             continue;
-        if (buildingType() != HOUSE_TYPE_ARMOR_SHOP || shop_ui_items_in_store[i]->rgba()[point - warePosition(i)].a) // Armors show through the gaps of the ones above them.
+        if (shop_ui_items_in_store[i]->rgba()[point - warePosition(i)].a)
             return &wares[i];
+        if (!result)
+            result = &wares[i]; // Thin items are hard to hit, so their whole picture reacts.
     }
-    return nullptr;
+    return result;
 }
 
 void GUIWindow_Shop::drawHoveredWareText(Recti rect) {
