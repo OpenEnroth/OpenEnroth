@@ -578,13 +578,8 @@ void Engine::onGameViewportClick() {
 void Engine::toggleOverlays() {
     bool isEnabled = _overlaySystem.isEnabled();
     _overlaySystem.setEnabled(!isEnabled);
-    if (!isEnabled) {
-        // Opening overlay: suspend mouselook. No-op if it was already Disabled.
-        mouse->SetMouseLook(Io::Mouse::MouseLookState::Suspended);
-    } else {
-        // Closing overlay: restore mouselook if it was suspended before we opened.
-        mouse->RestoreMouseLook();
-    }
+    if (!isEnabled)
+        mouse->SetMouseLook(Io::Mouse::MouseLookState::Suspended); // The next frame of the game restores it.
 }
 
 bool Engine::isOverlayOpen() const {

@@ -706,7 +706,7 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
 
-GAME_TEST(Issues, Issue3289) {
+GAME_TEST(Issues, Issue3289a) {
     // Mouse look was off after a start of the game, although the config said it was on.
     auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
     engine->config->settings.MouseLookEnabled.setValue(true);
@@ -717,4 +717,19 @@ GAME_TEST(Issues, Issue3289) {
     game.tick();
 
     EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended, Io::Mouse::Enabled, Io::Mouse::Disabled));
+}
+
+GAME_TEST(Issues, Issue3289b) {
+    // Opening and closing the console in the main menu turned mouse look on there, and the mouse stayed in the middle of
+    // the window.
+    auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+    engine->config->settings.MouseLookEnabled.setValue(true);
+    mouse->Initialize();
+    test.startTaping();
+    game.pressAndReleaseKey(engine->config->keybindings.Console.value());
+    game.tick();
+    game.pressAndReleaseKey(engine->config->keybindings.Console.value());
+    game.tick();
+
+    EXPECT_EQ(lookTape, tape(Io::Mouse::Suspended));
 }
