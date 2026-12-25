@@ -689,12 +689,12 @@ GAME_TEST(Issues, Issue3276) {
         return std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return static_cast<bool>(character.timeToRecovery); });
     });
     auto activeTape = tapes.activeCharacterIndex();
+    auto reputationTape = tapes.reputation();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pParty->pCharacters[0].setSkillValue(SKILL_STEALING, CombinedSkillValue(1, MASTERY_NOVICE));
     pParty->pCharacters[1].setSkillValue(SKILL_STEALING, CombinedSkillValue::none());
     Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    game.tick();
     test.startTaping();
     game.pointMouseAtActor(peasant->id);
     game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
@@ -703,4 +703,5 @@ GAME_TEST(Issues, Issue3276) {
 
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(reputationTape.delta(), +1); // One theft.
 }
