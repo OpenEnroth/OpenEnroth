@@ -705,3 +705,24 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3320) {
+    // After a click on the exit button of the page that asks for an amount in a bank, the number keys didn't select a
+    // character. They still went into the amount.
+    auto dialogueTape = tapes.dialogueType();
+    auto activeTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of Nature's Stockpile.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 555, 462); // End Conversation.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN));
+    EXPECT_EQ(activeTape, tape(0, 1));
+}

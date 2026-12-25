@@ -548,6 +548,7 @@ void selectProprietorDialogueOption(DialogueId option) {
 
 bool houseDialogueGoBack() {
     engine->_messageQueue->clear();
+    keyboardInputHandler->EndTextInput(window_SpeakInHouse.get());
     current_npc_text.clear();
     pParty->placeHeldItemInInventoryOrDrop();
 
