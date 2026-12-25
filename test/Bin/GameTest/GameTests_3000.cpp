@@ -750,7 +750,9 @@ GAME_TEST(Issues, Issue3298b) {
     game.releaseButton(BUTTON_RIGHT, Pointi(30, 30));
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(22); // Two seconds, and the glow ends.
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2);
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(glowTape, tape(false, true, false));
 }
