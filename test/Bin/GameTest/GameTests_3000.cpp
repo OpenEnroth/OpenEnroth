@@ -6765,17 +6765,21 @@ GAME_TEST(Prs, Pr3087kl) {
     for (Sizei window : {Sizei(640, 480), Sizei(1280, 720)}) {
         SCOPED_TRACE(fmt::format("window={}x{}", window.w, window.h));
         test.prepareForNextTest();
+        auto viewTape = tapes.custom([] { return gameScreen()->viewSlot()->rect(); });
         game.resizeWindow(window.w, window.h);
         game.startNewGame();
         pParty->_questBits.set(QBIT_ARCHIBALD_MOVED_TO_CLANKERS_LAB); // Archibald has left Clanker's Laboratory to the party.
         pNPCStats->pNPCData[88].greetingIndex = 135; // What he says then, his longest greeting.
         game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(14650, 12832, 192), 0); // In front of the door.
+        test.startTaping();
+        game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
 
         const Label *speech = findGuiWidget<Label>("Dialogue_Text");
         EXPECT_GT(speech->text().size(), 700);
-        EXPECT_EQ(speech->rect() & gameScreen()->viewSlot()->rect(), speech->rect());
+        EXPECT_EQ(speech->rect() & viewTape.front(), speech->rect());
+        EXPECT_EQ(viewTape.size(), 1); // The view doesn't grow with the speech either.
     }
 }
 
