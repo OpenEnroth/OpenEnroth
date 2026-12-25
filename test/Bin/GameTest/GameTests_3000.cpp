@@ -682,6 +682,31 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(loadingTape, tape(false));
 }
 
+GAME_TEST(Issues, Issue3275) {
+    // More Information did nothing on the first click in a hireling's conversation when it was open in the conversation
+    // before.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    NPCData &healer = pParty->pHirelings[0];
+    healer.name = "Healer";
+    healer.profession = NPC_PROFESSION_HEALER;
+    healer.flags = NPC_HIRED;
+    healer.canJoin = true;
+    for (int i = 0; i < 2; i++) {
+        SCOPED_TRACE(fmt::format("conversation={}", i));
+        test.startTaping();
+        game.pressGuiButton("Game_Hireling1");
+        game.tick();
+        game.pressGuiButton("NpcDialogue_Option0"); // More Information.
+        game.tick();
+        test.stopTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+
+        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find.");
+    }
+}
+
 GAME_TEST(Issues, Issue3276) {
     // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
     // couldn't. The first one should steal, and the next one should do nothing.
