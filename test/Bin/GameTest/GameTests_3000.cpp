@@ -706,7 +706,7 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
 
-GAME_TEST(Issues, Issue3298) {
+GAME_TEST(Issues, Issue3298a) {
     // Two items enchanted one after the other glowed for one second instead of two.
     auto glowTape = tapes.custom([] {
         return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return entry->ItemEnchanted(); });
@@ -729,4 +729,28 @@ GAME_TEST(Issues, Issue3298) {
     EXPECT_EQ(glowTape, tape(0, 1, 2));
     game.tick();
     EXPECT_EQ(glowTape, tape(0, 1, 2, 0));
+}
+
+GAME_TEST(Issues, Issue3298b) {
+    // An item that glowed when its inventory was closed was still glowing when the inventory was opened much later.
+    auto screenTape = tapes.screen();
+    auto glowTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+        return sword && sword->ItemEnchanted();
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
+    game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // The sword.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, Pointi(30, 30));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(22); // Two seconds, and the glow ends.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+    EXPECT_EQ(glowTape, tape(false, true, false));
 }
