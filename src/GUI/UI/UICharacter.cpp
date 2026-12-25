@@ -27,7 +27,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/Widgets/PaperdollWidget.h"
@@ -1183,7 +1182,7 @@ void OnPaperdollLeftClick() {
 
         // enchant / recharge item
         if (IsEnchantingInProgress) {
-            static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->pickItem(entry);
+            enchantingWindow()->pickItem(entry);
         } else if (!ptr_50C9A4_ItemToEnchant) {
             pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }
@@ -1219,7 +1218,7 @@ void OnPaperdollLeftClick() {
             }
 
             if (IsEnchantingInProgress) {
-                static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->pickItem(entry);
+                enchantingWindow()->pickItem(entry);
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }
