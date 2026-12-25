@@ -1184,21 +1184,19 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
             entry = pParty->activeCharacter().inventory.entry(pos);
 
         if (entry) {
-            pEquipType = entry->type();
-            if (entry->itemId == ITEM_QUEST_WETSUIT) {
-                if (engine->IsUnderwater()) {
-                    pAudioPlayer->playUISound(SOUND_error);
-                    return;
-                }
-                WetsuitOff(pParty->activeCharacterIndex());
-            }
-
             if (IsEnchantingInProgress) {
                 enchantingScreen()->pickItem(entry);
             } else if (!ptr_50C9A4_ItemToEnchant) {
+                if (entry->itemId == ITEM_QUEST_WETSUIT) {
+                    if (engine->IsUnderwater()) {
+                        pAudioPlayer->playUISound(SOUND_error);
+                        return;
+                    }
+                    WetsuitOff(pParty->activeCharacterIndex());
+                }
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }
-        } else {
+        } else if (!IsEnchantingInProgress && !ptr_50C9A4_ItemToEnchant) {
             if (InventoryEntry entry = pParty->activeCharacter().inventory.entry(ITEM_SLOT_BOW))
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }

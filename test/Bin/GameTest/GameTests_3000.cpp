@@ -7909,3 +7909,123 @@ GAME_TEST(Issues, Issue3303) {
         EXPECT_EQ(goldTape.delta(), -price);
     }
 }
+
+GAME_TEST(Issues, Issue3305) {
+    // A click next to the figure on the paperdoll took the character's bow while a spell was waiting for an item.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.heldItem();
+    auto enchantmentTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND);
+        return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+    });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CROSSBOW));
+    game.tick();
+
+    game.goToInventory(0);
+    Pointi besideFigure = pointOnWidget(game, "CharacterScreen_Paperdoll", {9, 20});
+    game.pressAndReleaseButton(BUTTON_LEFT, besideFigure); // Without a spell the click takes the bow, and another puts it back.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, besideFigure);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CROSSBOW, ITEM_NULL));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, besideFigure); // The spell waits for an item.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_Paperdoll", {45, 95})); // The sword.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, besideFigure); // The spell is cast, and the sword glows.
+    game.tick(5); // The bow shouldn't end up in the hand a few frames later either.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_CASTING));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CROSSBOW, ITEM_NULL));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}
+
+GAME_TEST(Issues, Issue3311a) {
+    // A click on a character's wetsuit while a spell waited for an item drew the figure as if the suit was off. It
+    // should only be drawn so when the click takes the suit into the hand.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.heldItem();
+    auto texturesTape = tapes.hudTextures();
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+    test.startTaping();
+    game.tick();
+    game.goToInventory(0);
+    Pointi suit = pointOnWidget(game, "CharacterScreen_Paperdoll", {80, 150}); // On the figure's belly.
+    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in a wetsuit.
+    game.pressAndReleaseButton(BUTTON_LEFT, suit);
+    game.tick();
+    EXPECT_MISSES(texturesTape.back(), "pc23v1bod");
+    game.pressAndReleaseButton(BUTTON_LEFT, suit); // Puts it on again.
+    game.tick();
+    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod");
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, suit);
+    game.tick();
+    EXPECT_CONTAINS(statusTape, "Spell failed"); // The aura is for weapons.
+    EXPECT_EQ(screenTape.back(), SCREEN_CASTING);
+    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod");
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_QUEST_WETSUIT, ITEM_NULL));
+}
+
+GAME_TEST(Issues, Issue3311b) {
+    // A click on a character's wetsuit while an enchanted item glowed drew the figure as if the suit was off.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.heldItem();
+    auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(Pointi(0, 0))->specialEnchantment; });
+    auto texturesTape = tapes.hudTextures();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_BROADSWORD));
+    test.startTaping();
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {22, 25})); // The sword.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_Paperdoll", {80, 150})); // The suit on the figure's belly.
+    game.tick();
+
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+    EXPECT_EQ(screenTape.back(), SCREEN_CASTING);
+    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in a wetsuit.
+    EXPECT_EQ(heldTape, tape(ITEM_NULL));
+}
+
+GAME_TEST(Issues, Issue3311c) {
+    // A click on a character's wetsuit underwater should play the error sound and leave the suit on.
+    auto heldTape = tapes.heldItem();
+    auto texturesTape = tapes.hudTextures();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters) {
+        character.inventory.clear();
+        character.inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+    }
+    game.teleportTo(MAP_SHOALS, Vec3f(-6974, 5435, 225), 90);
+    test.startTaping();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_Paperdoll", {80, 150})); // On the figure's belly.
+    game.tick();
+
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in a wetsuit.
+    EXPECT_EQ(heldTape, tape(ITEM_NULL));
+}
