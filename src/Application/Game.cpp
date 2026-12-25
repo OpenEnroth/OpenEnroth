@@ -47,7 +47,7 @@ int Game::run() {
     fsm->stop();
 
     pPrimaryWindow = nullptr;
-    assert(gui()->root()->children().empty() && "Leaking GUIWindows");
+    assert(gui()->root()->children().empty() && "Leaking screens");
 
     return 0;
 }

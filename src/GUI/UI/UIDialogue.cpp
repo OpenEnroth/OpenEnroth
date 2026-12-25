@@ -249,7 +249,7 @@ void DialogueScreen::setTopics(const std::vector<DialogueId> &topics) {
 
 void DialogueScreen::startArenaFight(ArenaLevel level) {
     _arenaLevel = level;
-    _arenaTimer.startOnce(2_ticks); // After the next frame is drawn, summoning the monsters takes a while.
+    _arenaTimer.startAfterPaint(); // Summoning the monsters takes a while.
 }
 
 void DialogueScreen::updateWidgets() {

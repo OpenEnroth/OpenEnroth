@@ -99,7 +99,7 @@ UNIT_TEST(Gui, ShortcutAfterFocus) {
 
 UNIT_TEST(Gui, ShortcutsOfPages) {
     // A shortcut should act while its widget is live, so not under a modal page and not on a hidden or a disabled one.
-    // Of two for the same key the first one should act, unless it's a fallback.
+    // Of two for the same key the first one should act.
     TestGui gui;
     CanvasPanel game, book, menu;
     gui.root()->addChild(&game);
@@ -166,8 +166,8 @@ UNIT_TEST(Gui, SharedKey) {
 }
 
 UNIT_TEST(Gui, FallbackShortcut) {
-    // A fallback should leave a key that another live shortcut has to that one, wherever they are in the tree, and that
-    // shouldn't count as a clash. Two fallbacks still clash.
+    // A fallback that comes first in the tree should leave its key to a shortcut that isn't one, without a logged clash.
+    // Two fallbacks should still clash.
     RecordingSink sink;
     Logger logger(LOG_WARNING, &sink);
     TestGui gui;
@@ -378,7 +378,7 @@ UNIT_TEST(Gui, GrabWhileNotLive) {
 
 UNIT_TEST(Gui, DoubleClick) {
     // The second press of a double click should count as one only on the widget of the first press, and not on its
-    // neighbor, on a page that the first one opened, or after a turn of the wheel.
+    // neighbor or on a page that the first one opened. The third press in a row should start over.
     TestGui gui;
     CanvasPanel menu, list;
     Button load, slot, otherSlot;
@@ -395,21 +395,19 @@ UNIT_TEST(Gui, DoubleClick) {
     load.clicked().connect(&gui, [&] { list.setVisible(true); });
     gui.layoutIfDirty();
 
-    for (int press = 0; press < 5; press++) {
-        if (press == 4)
-            turnWheel(&gui, 1);
+    for (int press = 0; press < 6; press++) {
         PlatformMouseEvent event;
         event.type = EVENT_MOUSE_BUTTON_PRESS;
         event.button = BUTTON_LEFT;
         event.buttons = BUTTON_LEFT;
-        event.pos = Pointi(press >= 3 ? 30 : 10, 10);
+        event.pos = Pointi(press >= 4 ? 30 : 10, 10);
         event.isDoubleClick = press > 0;
         gui.event(&event);
         sendMouse(&gui, EVENT_MOUSE_BUTTON_RELEASE, BUTTON_LEFT, event.pos);
         gui.layoutIfDirty();
     }
 
-    EXPECT_EQ(clicks, "mss2oo");
+    EXPECT_EQ(clicks, "mss2soo2");
 }
 
 UNIT_TEST(Gui, MouseOfPages) {

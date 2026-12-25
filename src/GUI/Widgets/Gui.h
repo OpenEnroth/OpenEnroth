@@ -71,10 +71,10 @@ class Gui : public SignalEndpoint {
      *   then to the panels above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
      *   release of a button whose press was taken is taken too.
      * - A key press goes to the focus widget, then to the panels above it until one takes it, and then to the first
-     *   live shortcut for the key in the order of the tree. More than one is a clash, which is logged, unless the others
-     *   are fallbacks, see `Shortcut::setFallback()`. The release of a key whose press was taken is taken too. The
-     *   presses that the player's system repeats do nothing, because the `Gui` repeats the held keys itself, see
-     *   `runTimers()`.
+     *   live shortcut for the key in the order of the tree. Fallbacks count only when there's no other, see
+     *   `Shortcut::setFallback()`. More than one that counts is a clash, which is logged. The release of a key whose
+     *   press was taken is taken too. The presses that the player's system repeats do nothing, because the `Gui` repeats
+     *   the held keys itself, see `runTimers()`.
      * - A new size of the window and the window losing the focus are never taken. The keys held then are up, and a
      *   mouse grab ends.
      *
@@ -199,6 +199,13 @@ class Gui : public SignalEndpoint {
      */
     void paint(Renderer *renderer);
 
+    /**
+     * @return                          How many times `paint()` was called.
+     */
+    [[nodiscard]] int paintCount() const {
+        return _paintCount;
+    }
+
  private:
     friend class GuiTimer;
     friend class Panel;
@@ -273,7 +280,7 @@ class Gui : public SignalEndpoint {
     bool deliverKey(const PlatformKeyEvent *event);
 
     /**
-     * Activates the first live shortcut a key is bound to.
+     * Activates the live shortcut that gets a key, see `event()`.
      *
      * @param event                     The press.
      * @return                          Whether the key is bound to a live shortcut, also when a repeated press didn't
@@ -338,6 +345,7 @@ class Gui : public SignalEndpoint {
     Widget *_hovered = nullptr;
     bool _isHoverForgotten = false; // As `_isFocusForgotten`.
     int _layoutNumber = 0; // Of the last layout, counted from 1.
+    int _paintCount = 0;
     Sizei _window; // Size of the window in pixels.
     std::vector<ScaleChoice> _scaleChoices; // The calls of `setScale()`, the last one at the end.
     bool _isScaleChosen = false; // Whether the scale is the one for the window, `_scaledFor` and `_scaledSize`.

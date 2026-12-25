@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <memory>
 
@@ -121,8 +122,7 @@ class EngineController {
     void hoverGuiButton(std::string_view widgetId);
 
     /**
-     * @param widgetId                  Id of a widget of one of the open windows, see `Widget::findWidget()`.
-     *                                  The windows are searched from the top down.
+     * @param widgetId                  Id of a widget of one of the open screens, see `Widget::findWidget()`.
      * @return                          Rectangle of the widget in window pixels.
      * @throws Exception                If there's no such widget, if it's hidden, or if something else would get a
      *                                  press at its center.

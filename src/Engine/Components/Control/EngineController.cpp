@@ -567,7 +567,7 @@ void EngineController::pointMouseAt(Pid target) {
     Pointi screenPos = pCamera3D->Project(viewPos).toInt();
 
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
-    // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
+    // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A screen that
     // waits for a spell's target takes the clicks on the 3D view with a button of its own.
     Widget *spellView = gui()->root()->findWidget<Widget>("CastSpell_View");
     Recti viewport = guiWidgetRect(spellView && spellView->isVisible() ? "CastSpell_View" : "Game_Viewport");

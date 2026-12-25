@@ -8,6 +8,8 @@
 
 #include "ViewFrame.h"
 
+#include "Library/Geometry/Size.h"
+
 class GraphicsImage;
 
 /**
@@ -92,7 +94,7 @@ class ViewPanel : public StackPanel {
     }
 
     /**
-     * @param viewSize                  Size of the 3D view in screen pixels.
+     * @param viewSize                  Size of the 3D view in window pixels.
      * @return                          Whether nothing of the world shows in it, because it's hidden or `center()`
      *                                  fills the view.
      */

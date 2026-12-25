@@ -79,7 +79,7 @@ void Io::Mouse::DrawCursor() {
         render->EndTextNew(); // The held item goes over the text drawn so far.
         DrawPickedItem();
         // TODO(pskelton): consider this in future - hide cursor when holding item
-        platform->setCursorShown(!cursor_img && _mouseLook != MouseLookState::Enabled);
+        platform->setCursorShown(!engine->config->graphics.AlwaysCustomCursor.value() && _mouseLook != MouseLookState::Enabled);
     } else {
         // for other cursor img ie target mouse
         if (this->cursor_img) {

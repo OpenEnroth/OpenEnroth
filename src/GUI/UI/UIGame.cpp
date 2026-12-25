@@ -158,7 +158,7 @@ static void leaveForMainMenu() {
 /**
  * Shows a page of the Esc menu in place of the one that's open.
  *
- * @tparam Page                         Screen of the page.
+ * @tparam Page                         Class of the page, a `GameMenuPage`.
  * @return                              The page.
  */
 template<class Page>
@@ -799,7 +799,6 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 }
 
 void GameUI_WritePointedObjectStatusString() {
-    // Screen *pWindow;                // edi@7
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
     Vis_PIDAndDepth pickedObject;        // eax@55

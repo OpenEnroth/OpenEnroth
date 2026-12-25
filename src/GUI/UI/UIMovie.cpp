@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIPainting.h"
 #include "GUI/Widgets/Gui.h"
@@ -24,12 +25,12 @@
 
 bool MovieScreen::SkipArea::keyPressEvent(const PlatformKeyEvent *event) {
     if (!event->isAutoRepeat)
-        _window->finish();
+        _screen->finish();
     return true;
 }
 
 bool MovieScreen::SkipArea::mousePressEvent(const PlatformMouseEvent *event) {
-    _window->finish();
+    _screen->finish();
     return true;
 }
 

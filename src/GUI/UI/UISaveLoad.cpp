@@ -20,6 +20,7 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
 
@@ -284,7 +285,7 @@ LoadGameScreen::LoadGameScreen(bool ingame) : SaveLoadScreen(SCREEN_LOADGAME, in
     _reading.setText(localization->str(LSTR_READING));
     _dialog.addChild(&_reading, {17, 191});
     _readTimer.timeout().connect(this, &LoadGameScreen::readSlots);
-    _readTimer.startOnce(2_ticks); // After the next frame is drawn, reading many saves takes a while.
+    _readTimer.startAfterPaint(); // Reading many saves takes a while.
 
     _slotList.slotDoubleClicked().connect(this, [this] { _saveLoad.click(); });
     _saveLoad.clicked().connect(this, [this] {
@@ -305,12 +306,14 @@ void LoadGameScreen::escape() {
 }
 
 void LoadGameScreen::quickLoad() {
-    std::optional<std::string> fileName = findQuickSave();
-    if (!fileName) {
+    if (_readTimer.isActive())
+        readSlots();
+    std::string fileName = getCurrentQuickSave();
+    if (!std::ranges::contains(slots(), fileName, &SavegameSlot::fileName)) { // A save that can't be read isn't listed either.
         MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    _loadChosen.emit(*fileName);
+    _loadChosen.emit(fileName);
 }

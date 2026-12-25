@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/GameScreen/CharacterSlot.h"
 #include "GUI/UI/GameScreen/FoodAndGoldCounters.h"
 #include "GUI/UI/GameScreen/GameViewport.h"
@@ -31,7 +31,10 @@
 #include "GUI/Widgets/StackPanel.h"
 #include "GUI/Widgets/WheelNotches.h"
 
+#include "Core/Time/Time.h"
+
 #include "Library/Layout/LayoutTrack.h"
+#include "Library/Geometry/Point.h"
 
 class GameScreenOverlay;
 class GraphicsImage;
@@ -239,13 +242,14 @@ class GameScreen : public Screen {
  */
 inline constexpr Marginsi VIEW_MARGINS = {8, 8, 172, 128};
 
+inline constexpr LayoutTrack MINIMAP_ROW = {.minSize = 130, .maxSize = 130 + 4 * 55, .stretch = 1, .step = 55}; // With more courses it would dwarf the column.
+inline constexpr LayoutTrack INFO_ROW = {.minSize = 184, .maxSize = 184};
+inline constexpr LayoutTrack SHELF_ROW = {.minSize = 166, .maxSize = 166};
+
 /**
  * Rows of the default right column: the minimap, which grows by courses of the stones around it, the panel with the
  * party's spells and the hirelings, flagstones for what's left, and the panel with the bookshelf.
  */
-inline constexpr LayoutTrack MINIMAP_ROW = {.minSize = 130, .maxSize = 130 + 4 * 55, .stretch = 1, .step = 55}; // With more courses it would dwarf the column.
-inline constexpr LayoutTrack INFO_ROW = {.minSize = 184, .maxSize = 184};
-inline constexpr LayoutTrack SHELF_ROW = {.minSize = 166, .maxSize = 166};
 inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{MINIMAP_ROW, INFO_ROW, {}, SHELF_ROW}};
 
 /**

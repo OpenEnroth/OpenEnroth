@@ -29,7 +29,13 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Io/InputEnums.h"
+
 #include "Library/Logger/Logger.h"
+#include "Library/Color/ColorTable.h"
+#include "Library/Geometry/Size.h"
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
@@ -85,22 +91,21 @@ PartyCreationScreen::PartyCreationScreen() {
     GUIFont *font = assets->pFontCreate.get();
     int row = font->GetHeight() - 2;
 
-    // The screen in the middle of the window.
     page()->grid()->centerMiddleCell();
     _background.setImage(_backgroundImage);
-    _screen.setFixedSize(LEGACY_SCREEN_SIZE);
+    _canvas.setFixedSize(LEGACY_SCREEN_SIZE);
     page()->addChild(&_background, 1, 1);
     page()->addChild(&_sky, 1, 1);
-    page()->addChild(&_screen, 1, 1);
+    page()->addChild(&_canvas, 1, 1);
 
     _top.setImage(assets->getIcon("MAKETOP"));
-    _screen.addChild(&_top, {0, 0});
+    _canvas.addChild(&_top, {0, 0});
     _title.setFont(_titleFont.get());
     _title.setColor(colorTable.White);
     _title.setFixedWidth(640);
     _title.setAlignment(LABEL_ALIGN_CENTER);
     _title.setText(std::string(localization->str(LSTR_C_R_E_A_T_E_P_A_R_T_Y)));
-    _screen.addChild(&_title, {0, 0});
+    _canvas.addChild(&_title, {0, 0});
 
     auto label = [&](Label *label, Color color, int width, LabelAlignment alignment, Pointi position) {
         label->setFont(font);
@@ -108,22 +113,22 @@ PartyCreationScreen::PartyCreationScreen() {
         if (width > 0)
             label->setFixedWidth(width);
         label->setAlignment(alignment);
-        _screen.addChild(label, position);
+        _canvas.addChild(label, position);
     };
 
     for (int i = 0; i < 4; ++i)
-        _screen.addChild(&_columns[i].portrait, {17 + 159 * i, 35});
+        _canvas.addChild(&_columns[i].portrait, {17 + 159 * i, 35});
     _frame.setImage(assets->getIcon("aframe1"));
-    _screen.addChild(&_frame, {frameX[0], 29});
-    _screen.addChild(&_arrowLeft, {0, 0});
-    _screen.addChild(&_arrowRight, {0, 0});
+    _canvas.addChild(&_frame, {frameX[0], 29});
+    _canvas.addChild(&_arrowLeft, {0, 0});
+    _canvas.addChild(&_arrowRight, {0, 0});
 
     std::string skillsHeader(localization->str(LSTR_SKILLS));
     for (char &c : skillsHeader)
         c = toupper(c); // TODO(captainurist): #unicode this won't work with a Russian localization.
     for (int i = 0; i < 4; ++i) {
         Column &column = _columns[i];
-        _screen.addChild(&column.classIcon, {95 + 159 * i, 50});
+        _canvas.addChild(&column.classIcon, {95 + 159 * i, 50});
         label(&column.className, colorTable.White, 67, LABEL_ALIGN_CENTER, {89 + 159 * i, 100}); // In the stone box beside the portrait.
         label(&column.race, colorTable.White, 67, LABEL_ALIGN_CENTER, {89 + 159 * i, row + 12});
         label(&column.name, colorTable.White, 130, LABEL_ALIGN_LEFT, namePosition(i));
@@ -139,7 +144,7 @@ PartyCreationScreen::PartyCreationScreen() {
         select.clicked().connect(this, [this, i] { selectCharacter(i); });
         select.setActions({selectActions[i]});
         select.setFixedSize({153, 365});
-        _screen.addChild(&select, {selectX[i], 21});
+        _canvas.addChild(&select, {selectX[i], 21});
     }
 
     auto cell = [&](GridPanel *panel, Label *label, Color color, LabelAlignment alignment, int row, int column, int columnSpan = 1) {
@@ -157,7 +162,7 @@ PartyCreationScreen::PartyCreationScreen() {
         panel->grid()->setRow(0, {.minSize = headerHeight});
         for (int column = 0; column < columns; ++column)
             panel->grid()->setColumn(column, {.stretch = 1});
-        _screen.addChild(panel, rect.topLeft());
+        _canvas.addChild(panel, rect.topLeft());
     };
     table(&_skillsTable, {8, 291, 4 * 150 + 3 * 8, 0}, 4, 20);
     _skillsTable.grid()->setColumnSpacing(8);
@@ -195,7 +200,7 @@ PartyCreationScreen::PartyCreationScreen() {
     _stats.setCount(4 * 7);
     _stats.setColumnRows(7);
     _stats.setEnterActivates(false); // It's the key of the OK button.
-    _screen.addChild(&_stats, {23, 169});
+    _canvas.addChild(&_stats, {23, 169});
     _stats.setFocus();
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
@@ -219,7 +224,7 @@ PartyCreationScreen::PartyCreationScreen() {
         column.nameButton.setId(fmt::format("PartyCreation_Name_{}", i));
         column.nameButton.clicked().connect(this, [this, i] { editName(i); });
         column.nameButton.setFixedSize({145, 25});
-        _screen.addChild(&column.nameButton, {8 + 158 * i, 120});
+        _canvas.addChild(&column.nameButton, {8 + 158 * i, 120});
         for (auto [button, id, image, x, y] : {std::tuple(&column.faceLeft, "FaceLeft", left, faceLeftX[i], 32),
                                                std::tuple(&column.faceRight, "FaceRight", right, faceRightX[i], 32),
                                                std::tuple(&column.voiceLeft, "VoiceLeft", left, faceLeftX[i], 103),
@@ -227,7 +232,7 @@ PartyCreationScreen::PartyCreationScreen() {
             button->setId(fmt::format("PartyCreation_{}_{}", id, i));
             button->setFixedSize({11, 13});
             button->setPressedImage(image);
-            _screen.addChild(button, {x, y});
+            _canvas.addChild(button, {x, y});
         }
         column.faceLeft.clicked().connect(this, [this, i] { stepFace(i, -1); });
         column.faceRight.clicked().connect(this, [this, i] { stepFace(i, 1); });
@@ -268,7 +273,7 @@ PartyCreationScreen::PartyCreationScreen() {
         spec.button->setActions({spec.action});
         spec.button->setFixedSize(spec.size);
         spec.button->setPressedImage(assets->getIcon(spec.image));
-        _screen.addChild(spec.button, spec.position);
+        _canvas.addChild(spec.button, spec.position);
     }
     for (Button *button : {&_minus, &_plus})
         button->setRepeat(true);
@@ -285,10 +290,10 @@ PartyCreationScreen::PartyCreationScreen() {
     _nameEdit.setVisible(false);
     _nameEdit.accepted().connect(this, &PartyCreationScreen::acceptName);
     _nameEdit.cancelled().connect(this, [this] { _nameEdit.setVisible(false); });
-    _screen.addChild(&_nameEdit, {0, 0});
+    _canvas.addChild(&_nameEdit, {0, 0});
 
     _error.setTransparentForMouseEvents(true);
-    _screen.addChild(&_error, {170, 140});
+    _canvas.addChild(&_error, {170, 140});
     updateWidgets();
 }
 
@@ -309,14 +314,14 @@ Attribute PartyCreationScreen::selectedAttribute() const {
 void PartyCreationScreen::updateWidgets() {
     Character &selected = pParty->pCharacters[selectedCharacter()];
 
-    _screen.moveChild(&_frame, {frameX[selectedCharacter()], 29});
+    _canvas.moveChild(&_frame, {frameX[selectedCharacter()], 29});
     Pointi statPosition = {23 + 158 * selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * selectedRow()};
     // Cycle the arrows backwards.
     int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
     _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.
     _arrowRight.setImage(_arrowlFrames[frame]);
-    _screen.moveChild(&_arrowLeft, statPosition - Pointi(12, 0));
-    _screen.moveChild(&_arrowRight, statPosition + Pointi(120 - 4, 0));
+    _canvas.moveChild(&_arrowLeft, statPosition - Pointi(12, 0));
+    _canvas.moveChild(&_arrowRight, statPosition + Pointi(120 - 4, 0));
 
     for (int i = 0; i < 4; ++i)
         updateColumn(i);
@@ -502,6 +507,6 @@ void PartyCreationScreen::removeSkill(int characterIndex, int order) {
 void PartyCreationScreen::editName(int characterIndex) {
     pAudioPlayer->playUISound(SOUND_ClickSkill);
     _nameEditCharacter = characterIndex;
-    _screen.moveChild(&_nameEdit, namePosition(characterIndex));
+    _canvas.moveChild(&_nameEdit, namePosition(characterIndex));
     _nameEdit.startEdit("");
 }

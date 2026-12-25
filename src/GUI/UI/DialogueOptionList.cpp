@@ -33,7 +33,7 @@ void DialogueOptionList::setColors(Color color, Color currentColor) {
 void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
     setCount(std::ssize(topics));
     _options.clear();
-    _isNew = true;
+    _needsCurrent = true;
     for (int i = 0; i < count(); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
@@ -62,10 +62,10 @@ void DialogueOptionList::setTexts(const std::vector<std::string> &texts) {
         option.label.setVisible(option.shown);
         setItemEnabled(i, option.shown);
     }
-    if (auto first = std::ranges::find(_options, true, [](const auto &option) { return option->shown; }); _isNew && first != _options.end()) {
+    if (auto first = std::ranges::find(_options, true, [](const auto &option) { return option->shown; }); _needsCurrent && first != _options.end()) {
         if (currentIndex() < 0)
             setCurrentIndex(first - _options.begin());
-        _isNew = false;
+        _needsCurrent = false;
     }
     updateRows();
 }

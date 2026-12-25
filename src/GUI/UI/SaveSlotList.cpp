@@ -29,8 +29,8 @@ SaveSlotList::SaveSlotList(std::string_view idPrefix) {
         button.setId(fmt::format("{}_Slot{}", idPrefix, i));
         button.setFixedSize({191, 18});
         button.clicked().connect(this, [this, i] { clickRow(i); });
-        button.doubleClicked().connect(this, [this, i] {
-            if (scrollPosition() + i < count())
+        button.doubleClicked().connect(this, [this] {
+            if (_isSameSlotClicked)
                 _slotDoubleClicked.emit();
         });
         addChild(&button, i, 0, 1, 2);
@@ -87,7 +87,9 @@ void SaveSlotList::updateRows() {
 }
 
 void SaveSlotList::clickRow(int row) {
-    if (int index = scrollPosition() + row; index < count())
+    int index = scrollPosition() + row;
+    _isSameSlotClicked = index == std::exchange(_clickedSlot, index) && index < count();
+    if (index < count())
         setCurrentIndex(index);
     _rowClicked.emit();
 }

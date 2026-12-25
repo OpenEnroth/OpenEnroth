@@ -30,7 +30,7 @@ void ComposedPicture::paint(Renderer *renderer) {
     Sizei size = artSize();
     if (!_image || _imageSize != size) {
         RgbaImage image = _composer(size);
-        float pixel = std::max(1.0f, 1.0f / art().factor); // Of the art or of the screen, the larger one.
+        float pixel = std::max(1.0f, 1.0f / art().factor); // Of the art or of the window, the larger one.
         assert(std::abs(image.width() - size.w) <= pixel && std::abs(image.height() - size.h) <= pixel); // Art of a fixed size can be a pixel off at a fractional scale.
         _image = GraphicsImage::Create(std::move(image));
         _imageSize = size;

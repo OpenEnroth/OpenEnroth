@@ -15,6 +15,7 @@
 
 #include "Library/Color/Color.h"
 #include "Library/Signals/Signal.h"
+#include "Library/Geometry/Point.h"
 
 /**
  * How the options of a dialogue are stacked.
@@ -112,7 +113,7 @@ class DialogueOptionList : public ListPanel, public PopupSource {
     Color _color;
     Color _currentColor;
     bool _textAsHint = false;
-    bool _isNew = false; // Whether no option was shown since `setOptions()`.
+    bool _needsCurrent = false; // Whether the next `setTexts()` that shows an option makes the first shown one current.
     std::vector<std::unique_ptr<Option>> _options;
     Signal<DialogueId> _topicClicked;
 };

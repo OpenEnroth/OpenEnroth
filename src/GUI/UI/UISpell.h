@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/GameScreen/CharacterPortrait.h"
 #include "GUI/UI/GameScreen/HirelingsRow.h"
 #include "GUI/UI/GameScreen/WorldButton.h"
@@ -24,8 +24,8 @@ class SpellTargetScreen : public GameScreenOverlay {
     explicit SpellTargetScreen(CastSpellInfo *spellInfo);
 
     /**
-     * Closes this without casting the spell. Over a screen on the game screen, like the character screen, it does
-     * the `escape()` of that screen instead, and the spell waits on.
+     * Closes the screen without casting the spell. Over another screen, like the character screen, it calls the
+     * `escape()` of that one instead, and the spell keeps waiting.
      */
     virtual void escape() override;
 

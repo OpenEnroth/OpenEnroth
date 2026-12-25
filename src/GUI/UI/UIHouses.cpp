@@ -624,12 +624,14 @@ void HouseScreen::pageChanged() {
     _viewButton.setEnabled(currentHouseNpc != -1);
     for (Button *button : {&_viewButton, _answers.yes()})
         button->setHint(transition ? houseNpcs[currentHouseNpc].label : std::string());
+    updateWidgets(); // The first layout needs the texts, because the mouse can rest over a topic.
 }
 
 void HouseScreen::openNpcTopics(const std::vector<DialogueId> &topics) {
     if (currentDialogue() == DIALOGUE_OTHER)
         closePage();
     openPage(DIALOGUE_OTHER)->topics()->setOptions(NPC_TOPIC_ID_PREFIX, topics);
+    updateWidgets();
 }
 
 void HouseScreen::openHiringTopics() {
@@ -732,6 +734,7 @@ bool HouseScreen::goBackOnePage() {
     }
     if (houseNpcs[currentHouseNpc].type == HOUSE_NPC) // What the party has done there can change what the NPC talks about.
         _pages.back()->topics()->setOptions(NPC_TOPIC_ID_PREFIX, prepareScriptedNPCDialogueTopics(houseNpcs[currentHouseNpc].npc));
+    updateWidgets();
     BackToHouseMenu();
     return true;
 }

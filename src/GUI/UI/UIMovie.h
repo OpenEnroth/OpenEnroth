@@ -4,7 +4,7 @@
 #include <memory>
 #include <string_view>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -46,14 +46,14 @@ class MovieScreen : public Screen {
      */
     class SkipArea : public Widget {
      public:
-        explicit SkipArea(MovieScreen *window) : _window(window) {}
+        explicit SkipArea(MovieScreen *screen) : _screen(screen) {}
 
      protected:
         virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
         virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
 
      private:
-        MovieScreen *_window;
+        MovieScreen *_screen;
     };
 
     void finish();

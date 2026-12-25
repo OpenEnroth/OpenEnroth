@@ -53,7 +53,7 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @return                          Smallest size of the widget in screen pixels.
+     * @return                          Smallest size of the widget in window pixels.
      */
     [[nodiscard]] Sizei minSize() const {
         return _layoutBox->minSize();
@@ -68,7 +68,7 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @return                          Largest size of the widget in screen pixels.
+     * @return                          Largest size of the widget in window pixels.
      */
     [[nodiscard]] Sizei maxSize() const {
         return _layoutBox->maxSize();
@@ -256,7 +256,8 @@ class Widget : public SignalEndpoint {
 
     /**
      * Called after every layout if the widget is shown, for a widget that keeps something outside the layout in step
-     * with its rectangle.
+     * with its rectangle, or whose children look different in another size. When it changes the layout, another one
+     * follows.
      */
     virtual void placed() {}
 

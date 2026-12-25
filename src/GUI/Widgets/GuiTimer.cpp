@@ -23,11 +23,17 @@ void GuiTimer::start(Duration delay, Duration interval) {
     _interval = interval;
     _deadline = _gui->time() + delay;
     _singleShot = false;
+    _startPaintCount.reset();
 }
 
 void GuiTimer::startOnce(Duration delay) {
     start(delay, Duration());
     _singleShot = true;
+}
+
+void GuiTimer::startAfterPaint() {
+    startOnce(Duration());
+    _startPaintCount = _gui->paintCount();
 }
 
 void GuiTimer::stop() {
@@ -37,7 +43,7 @@ void GuiTimer::stop() {
 }
 
 void GuiTimer::run(Duration now) {
-    if (now < _deadline)
+    if (now < _deadline || _startPaintCount == _gui->paintCount())
         return;
     if (_singleShot) {
         stop();

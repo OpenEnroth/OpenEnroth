@@ -11,7 +11,6 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/Widgets/FrameArt.h"
 
@@ -21,6 +20,8 @@ static constexpr int STRIP_ABOVE_TEXT = 1; // The strip starts this far above th
 
 DialoguePanel::DialoguePanel() {
     setBackgroundTransparentForMouseEvents(true);
+    _text.setId("Dialogue_Text");
+    _text.setFont(assets->pFontArrus.get());
     _text.setWordWrap(true);
     _text.setColor(colorTable.White);
     _text.setVisible(false);
@@ -33,16 +34,17 @@ DialoguePanel::DialoguePanel() {
 DialoguePanel::~DialoguePanel() = default;
 
 void DialoguePanel::setText(std::string text) {
-    Sizei view = gameScreen()->viewSlot()->artSize();
-    if (text == _text.text() && view == _view)
-        return;
-
-    _view = view;
     _text.setVisible(!text.empty());
     _text.setText(std::move(text));
-    _text.setFont(assets->pFontArrus.get());
-    if (_text.textHeight(view.w - TEXT_MARGINS.left - TEXT_MARGINS.right) > view.h)
-        _text.setFont(assets->pFontCreate.get());
+}
+
+void DialoguePanel::placed() {
+    Label inArrus;
+    inArrus.setFont(assets->pFontArrus.get());
+    inArrus.setWordWrap(true);
+    inArrus.setText(_text.text());
+    bool fits = inArrus.textHeight(artSize().w - TEXT_MARGINS.left - TEXT_MARGINS.right) <= artSize().h;
+    _text.setFont(fits ? assets->pFontArrus.get() : assets->pFontCreate.get());
 }
 
 void DialoguePanel::paintBackground(Renderer *renderer) {

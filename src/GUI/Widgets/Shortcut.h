@@ -54,8 +54,8 @@ class Shortcut : public SignalEndpoint {
     }
 
     /**
-     * @param fallback                  Whether the shortcut leaves a key to the other live shortcuts that have it. That
-     *                                  isn't a clash then, see `Gui::event()`. It doesn't by default.
+     * @param fallback                  Whether the shortcut leaves a key to the live shortcuts that have it too and
+     *                                  aren't fallbacks. It doesn't by default.
      */
     void setFallback(bool fallback) {
         _fallback = fallback;

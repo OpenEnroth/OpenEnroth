@@ -32,6 +32,7 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/Books/LloydsBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/ItemGrid.h"
@@ -86,7 +87,7 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
 }
 
 /**
- * Notifies that a spell failed on the item picked for it, and closes its window a second later.
+ * Notifies that a spell failed on the item picked for it, and closes its screen a second later.
  *
  * @param pCastSpell                    Spell that failed.
  * @param error_str_id                  Status bar text that says why.

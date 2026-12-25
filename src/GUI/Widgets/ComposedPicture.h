@@ -23,9 +23,9 @@ class ComposedPicture : public Widget {
     virtual ~ComposedPicture() override;
 
     /**
-     * @param composer                  Function that makes the image for a size, see `artSize()`. An image of another
-     *                                  size is stretched. Art that doesn't grow can ignore the size, which at a
-     *                                  fractional scale can be a pixel off.
+     * @param composer                  Function that makes the image for a size, see `artSize()`. Its result must have
+     *                                  that size, give or take a pixel, and is stretched to it. Art that doesn't grow
+     *                                  can ignore the size, which at a fractional scale can be a pixel off.
      */
     void setComposer(Composer composer);
 

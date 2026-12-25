@@ -11,7 +11,7 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/Popups/ParchmentBox.h"
 #include "GUI/UI/ScrollingSky.h"
 #include "GUI/Widgets/Button.h"
@@ -24,6 +24,7 @@
 #include "GUI/Widgets/Picture.h"
 
 #include "Library/Signals/Signal.h"
+#include "Library/Geometry/Point.h"
 
 class GraphicsImage;
 class GUIFont;
@@ -150,7 +151,7 @@ class PartyCreationScreen : public Screen {
 
     Picture _background;
     ScrollingSky _sky;
-    CanvasPanel _screen;
+    CanvasPanel _canvas;
     Picture _top;
     Label _title;
     StatList _stats; // Seven of each character.

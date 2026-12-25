@@ -61,7 +61,7 @@ FsmAction LoadStep2State::enter() {
 }
 
 FsmAction LoadStep2State::update() {
-    // Loading takes a while, so the window is painted once before it.
+    // Loading takes a while, so the loading screen is painted once before it.
     if (_isFirstPass) {
         _isFirstPass = false;
     } else {

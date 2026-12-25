@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "Core/Time/Duration.h"
 
 #include "Library/Signals/Signal.h"
@@ -43,6 +45,12 @@ class GuiTimer : public SignalEndpoint {
      */
     void startOnce(Duration delay);
 
+    /**
+     * Starts the timer, or starts it over, for a single timeout after the next frame is painted, so that the player
+     * sees a "Please wait" before the work that takes a while.
+     */
+    void startAfterPaint();
+
     void stop();
 
     /**
@@ -63,7 +71,8 @@ class GuiTimer : public SignalEndpoint {
     friend class Gui;
 
     /**
-     * Emits the timeout if it's due, once the time of the next one is set.
+     * Emits the timeout if it's due, once the time of the next one is set. One started by `startAfterPaint()` is due
+     * when the `Gui` was painted since.
      *
      * @param now                       Time of the `Gui`'s clock.
      */
@@ -75,5 +84,6 @@ class GuiTimer : public SignalEndpoint {
     Duration _interval;
     Duration _deadline; // Of the next timeout.
     bool _singleShot = false;
+    std::optional<int> _startPaintCount; // `Gui::paintCount()` at the call of `startAfterPaint()`.
     Signal<> _timeout;
 };

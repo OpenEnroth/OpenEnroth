@@ -141,7 +141,7 @@ bool Gui::pressWidget(const PlatformMouseEvent *event) {
         press.isDoubleClick = event->isDoubleClick && widget == lastPressed;
         _grabber = widget; // First, because the handler can destroy the widget, see `forget()`.
         _grabButtons = event->button;
-        _pressed = widget;
+        _pressed = press.isDoubleClick ? nullptr : widget; // The third of three clicks starts over.
         if (widget->event(&press))
             return true;
         _pressed = nullptr;
@@ -174,7 +174,6 @@ bool Gui::mouseMove(const PlatformMouseEvent *event) {
 }
 
 bool Gui::wheel(const PlatformWheelEvent *event) {
-    _pressed = nullptr; // A row of a list can show something else after it.
     updateHover();
     return deliver(_hovered, event);
 }
@@ -287,6 +286,7 @@ void Gui::updateScale() {
 void Gui::paint(Renderer *renderer) {
     assert(!_root.layoutBox()->isDirty());
     _root.paint(renderer);
+    _paintCount++;
 }
 
 /**

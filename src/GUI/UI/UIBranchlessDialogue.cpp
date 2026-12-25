@@ -43,7 +43,7 @@ static bool closesDialogue(const PlatformKeyEvent *event) {
 bool AnyKeyButton::keyPressEvent(const PlatformKeyEvent *event) {
     if (!closesDialogue(event))
         return false;
-    if (!event->isAutoRepeat || !keyboardActionMapping->isBound(INPUT_ACTION_INTERACT, event->key)) // Held, it opened this dialogue.
+    if (!event->isAutoRepeat || keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, event->key))
         click();
     return true;
 }

@@ -77,7 +77,7 @@ static int floorDiv(int a, int b) {
  */
 static RgbaImage composeMinimapRow(RgbaImageView image, Sizei size) {
     int courseHeight = static_cast<int>(MINIMAP_ROW.step);
-    int courses = (size.h - MINIMAP_ROW.minSize + courseHeight / 2) / courseHeight; // The size can be a row off a whole course.
+    int courses = (size.h - MINIMAP_ROW.minSize + courseHeight / 2) / courseHeight; // The size can be a pixel off a whole course.
     RgbaImage result = RgbaImage::solid(Color(), COLUMN_WIDTH, MINIMAP_AREA_HEIGHT + courseHeight * courses);
     struct Part {
         int x0;
@@ -193,8 +193,8 @@ static void setMinimapZoom(int zoom) {
 }
 
 /**
- * Makes way for the screen of a button that opens a screen, or closes it when it's open. Otherwise it closes the screen
- * shown, if any, and clears the status bar.
+ * Closes the screen of a pressed button when it's open. When it isn't, makes way for it: closes the screen shown, if
+ * any, and clears the status bar.
  *
  * @param open                          Whether the button's screen is open, as the current menu.
  * @return                              Whether the button opens its screen now.
@@ -538,8 +538,8 @@ bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
 std::vector<GameScreenOverlay *> GameScreen::overlays() const {
     std::vector<GameScreenOverlay *> result;
     for (Widget *page : _viewSlot.children() | std::views::reverse)
-        if (Screen *window = Screen::forPage(page))
-            result.push_back(static_cast<GameScreenOverlay *>(window)); // No other screen goes into the slot.
+        if (Screen *screen = Screen::forPage(page))
+            result.push_back(static_cast<GameScreenOverlay *>(screen)); // No other screen goes into the slot.
     return result;
 }
 

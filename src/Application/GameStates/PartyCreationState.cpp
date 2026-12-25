@@ -171,13 +171,13 @@ FsmAction PartyCreationState::enter() {
     pNPCStats->pGroups = pNPCStats->pOriginalGroups;
     pNPCStats->pNPCData[3].flags |= NPC_HIRED; // Lady Margaret.
 
-    auto window = std::make_unique<PartyCreationScreen>();
-    window->accepted().connect(this, [this] {
+    auto screen = std::make_unique<PartyCreationScreen>();
+    screen->accepted().connect(this, [this] {
         startGame();
         leave("accepted");
     });
-    window->cancelled().connect(this, [this] { leave("cancelled"); });
-    pGUIWindow_CurrentMenu = std::move(window);
+    screen->cancelled().connect(this, [this] { leave("cancelled"); });
+    pGUIWindow_CurrentMenu = std::move(screen);
     return FsmAction::none();
 }
 

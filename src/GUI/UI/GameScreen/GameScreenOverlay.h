@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/GameScreen/ViewPanel.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
@@ -61,8 +61,8 @@ class GameScreenOverlay : public Screen {
     void setColumn(ScreenColumn *column);
 
     /**
-     * Shows a panel of the screen's over the one with food, gold, the bookshelf and the four buttons, at its size.
-     * Vanilla has that one at (468, 314).
+     * Shows a panel over the one with food, gold, the bookshelf and the four buttons, and gives it that one's size.
+     * Vanilla has it at (468, 314).
      *
      * @param panel                     Panel to show.
      */

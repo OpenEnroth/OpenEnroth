@@ -43,15 +43,15 @@ class SaveLoadScreen : public GameMenuPage {
     virtual ~SaveLoadScreen() override;
 
     /**
-     * @return                      Slots shown in this menu, in display order.
+     * @return                          Slots shown in this menu, in display order.
      */
     [[nodiscard]] const std::vector<SavegameSlot> &slots() const {
         return _slots;
     }
 
     /**
-     * @return                      Whether a slot is selected. False only for a load menu that shows no saves, or is
-     *                              still reading them.
+     * @return                          Whether a slot is selected. False only for a load menu that shows no saves, or
+     *                                  is still reading them.
      */
     [[nodiscard]] bool hasSelectedSlot() const {
         return _slotList.currentIndex() >= 0;
@@ -154,8 +154,8 @@ class LoadGameScreen : public SaveLoadScreen {
     virtual void escape() override;
 
     /**
-     * @return                          Signal with the file name of the save to load, for each click on Load with a
-     *                                  save selected. Whoever opens the menu does the loading.
+     * @return                          Signal with the file name of the save to load, for a click on Load with a save
+     *                                  selected and for `quickLoad()`. Whoever opens the menu does the loading.
      */
     [[nodiscard]] SignalView<std::string> loadChosen() {
         return _loadChosen.view();
@@ -169,7 +169,7 @@ class LoadGameScreen : public SaveLoadScreen {
     }
 
     /**
-     * Selects the quick save and clicks Load, or plays the error sound when it isn't in the list.
+     * Emits `loadChosen()` with the current quick save, or plays the error sound when it isn't in the list.
      */
     void quickLoad();
 

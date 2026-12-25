@@ -42,3 +42,21 @@ UNIT_TEST(GuiTimer, Timeouts) {
     second->startOnce(Duration());
     EXPECT_EQ(logAfter(10), "1");
 }
+
+UNIT_TEST(GuiTimer, StartAfterPaint) {
+    // The timeout should come after the frame that is painted next, however long the handler that started the timer
+    // took.
+    TestGui gui;
+    int timeouts = 0;
+    GuiTimer timer(gui.root());
+    timer.timeout().connect(&gui, [&] { timeouts++; });
+
+    timer.startAfterPaint();
+    gui.wait(1000);
+    EXPECT_EQ(timeouts, 0);
+    gui.layoutIfDirty();
+    gui.paint(nullptr);
+    gui.wait(1);
+    EXPECT_EQ(timeouts, 1);
+    EXPECT_FALSE(timer.isActive());
+}

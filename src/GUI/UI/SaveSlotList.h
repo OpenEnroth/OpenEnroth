@@ -12,6 +12,7 @@
 #include "GUI/Widgets/ScrollBar.h"
 
 #include "Library/Signals/Signal.h"
+#include "Library/Geometry/Point.h"
 
 /**
  * The slots in the save or the load menu, an item for each. Seven rows show the names of the slots from the scroll
@@ -66,7 +67,8 @@ class SaveSlotList : public ListPanel {
     }
 
     /**
-     * @return                          Signal of a double click on a row with a slot, which is the current one by then.
+     * @return                          Signal of a double click on a slot, which is the current one by then. The list
+     *                                  can scroll between two clicks on a row, and then they're on two slots.
      */
     [[nodiscard]] SignalView<> slotDoubleClicked() {
         return _slotDoubleClicked.view();
@@ -110,5 +112,7 @@ class SaveSlotList : public ListPanel {
     ScrollBar _scrollBar;
     bool _currentNameVisible = true;
     Signal<> _rowClicked;
+    int _clickedSlot = -1; // The slot of the row that was clicked last.
+    bool _isSameSlotClicked = false; // Whether the click before that was on the same slot.
     Signal<> _slotDoubleClicked;
 };
