@@ -719,7 +719,7 @@ GAME_TEST(Issues, Issue3255c) {
         auto soundsTape = tapes.sounds(); // Starts late, because opening the rest screen plays the click sound too.
         game.pressGuiButton(button);
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick(2); // The game menu used to open on the second frame.
+        game.tick(5); // The game menu used to open on the second frame.
 
         EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME));
         EXPECT_EQ(messagesTape.flatten(), tape(openMessage, clickMessage, UIMSG_Escape));
@@ -772,7 +772,7 @@ GAME_TEST(Issues, Issue3255e) {
         game.pressGuiButton(button);
         game.tick(delay);
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick(3); // Save used to crash the game here, and Cancel used to close the game menu too.
+        game.tick(5); // Save used to crash the game here, and Cancel used to close the game menu too.
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_MENU));
         EXPECT_EQ(savesTape, tape(1)); // Only the autosave, no new save.
@@ -822,7 +822,7 @@ GAME_TEST(Issues, Issue3255g) {
         game.pressGuiButton("SaveMenu_Save");
         game.tick(delay);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick(2);
+        game.tick(5); // The game is saved, and the frames after it shouldn't save it again.
 
         EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
         EXPECT_EQ(savesTape, tape(1, 2)); // The autosave, then the new save.

@@ -1,12 +1,17 @@
 #include "GUI/GUIButton.h"
 
 #include <cassert>
-#include <list>
+#include <utility>
 #include <vector>
 
+#include "Engine/AssetsManager.h"
+#include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 
 GUIButton *pBtn_CloseBook;
@@ -78,11 +83,6 @@ GUIButton *pBtnCancel;
 GUIButton *pBtnLoadSlot;
 
 void GUIButton::Release() {
-    // The windows that draw this button as pressed keep a pointer to it, so they have to go first.
-    for (GUIWindow *window : std::list(lWindowList)) // A copy, because deleting a window takes it off the list.
-        if (window->pressedButton() == this)
-            delete window;
-
     std::vector<GUIButton *>::iterator it =
         std::find(pParent->vButtons.begin(), pParent->vButtons.end(), this);
     if (it != pParent->vButtons.end())
@@ -94,6 +94,24 @@ void GUIButton::DrawLabel(std::string_view text, GUIFont *font, Color color, Col
     return GUIWindow::DrawText(font,
                              {rect.x + (rect.w - font->GetLineWidth(text)) / 2, rect.y + (rect.h - font->GetHeight()) / 2},
                              color, text, pParent->frameRect, 0, shadowColor);
+}
+
+void GUIButton::showPressed(PressedFrame frame) {
+    _pressedFrame = std::move(frame);
+}
+
+void GUIButton::drawPressed() {
+    if (!_pressedFrame)
+        return;
+    PressedFrame frame = *std::exchange(_pressedFrame, std::nullopt);
+
+    if (frame.sound != SOUND_Invalid)
+        pAudioPlayer->playUISound(frame.sound);
+    render->DrawQuad2D(vTextures.back(), rect.topLeft() + frame.offset);
+    if (!frame.label.empty())
+        DrawLabel(frame.label, assets->pFontCreate.get(), colorTable.White);
+    if (frame.message != UIMSG_0)
+        engine->_messageQueue->addMessageCurrentFrame(frame.message, 0, 0);
 }
 
 bool GUIButton::Contains(unsigned int x, unsigned int y) {

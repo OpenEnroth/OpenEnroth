@@ -349,7 +349,7 @@ void Game::processQueuedMessages() {
                 // Game_OpenLoadGameDialog(); continue; case UIMSG_Quit:
                 // Game_QuitGameWhilePlaying(uMessageParam); continue;
             case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
+                pBtnCancel->showPressed({.message = UIMSG_Escape});
                 continue;
             case UIMSG_OpenQuestBook:
                 engine->_messageQueue->clear();
@@ -481,7 +481,7 @@ void Game::processQueuedMessages() {
 
                 if (current_screen_type == SCREEN_GAME) {
                     if (!pGUIWindow_CastTargetedSpell) { // Draw Menu
-                        new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings, std::string(), false);
+                        pBtn_GameSettings->showPressed({.sound = SOUND_Invalid});
 
                         engine->_messageQueue->clear();
                         _menu->MenuLoop();
@@ -647,14 +647,14 @@ void Game::processQueuedMessages() {
 
             case UIMSG_ScrollNPCPanel: // Right and Left button for NPCPanel
                 if (uMessageParam) {
-                    new OnButtonClick({626, 179 + 2 * (pParty->alignment == PartyAlignment::PartyAlignment_Evil) }, {0, 0}, pBtn_NPCRight);
+                    pBtn_NPCRight->showPressed({.offset = {0, pParty->alignment == PartyAlignment::PartyAlignment_Evil ? 3 : 1}});
                     int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
                                             (!pParty->pHirelings[1].name.empty()) +
                                             (uint8_t)pParty->cNonHireFollowers - 2;
                     if (pParty->hirelingScrollPosition < maxScrollPosition)
                         ++pParty->hirelingScrollPosition;
                 } else {
-                    new OnButtonClick({469, 179}, {0, 0}, pBtn_NPCLeft);
+                    pBtn_NPCLeft->showPressed({.offset = {0, 1}});
                     if (pParty->hirelingScrollPosition > 0)
                         --pParty->hirelingScrollPosition;
                 }
@@ -948,7 +948,7 @@ void Game::processQueuedMessages() {
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
             case UIMSG_ExitRest:
-                new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
+                pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .sound = SOUND_Invalid, .message = UIMSG_Escape});
                 continue;
             case UIMSG_Wait5Minutes:
                 if (currentRestType == REST_HEAL) {
@@ -956,8 +956,7 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                new OnButtonClick(pButton_RestUI_Wait5Minutes->rect.topLeft(), {0, 0}, pButton_RestUI_Wait5Minutes,
-                    localization->str(LSTR_WAIT_5_MINUTES));
+                pButton_RestUI_Wait5Minutes->showPressed({.label = localization->str(LSTR_WAIT_5_MINUTES)});
                 currentRestType = REST_WAIT;
                 remainingRestTime = Duration::fromMinutes(5);
                 continue;
@@ -967,8 +966,7 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                new OnButtonClick(pButton_RestUI_Wait1Hour->rect.topLeft(), {0, 0}, pButton_RestUI_Wait1Hour,
-                    localization->str(LSTR_WAIT_1_HOUR));
+                pButton_RestUI_Wait1Hour->showPressed({.label = localization->str(LSTR_WAIT_1_HOUR)});
                 currentRestType = REST_WAIT;
                 remainingRestTime = Duration::fromHours(1);
                 continue;
@@ -1101,14 +1099,13 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                new OnButtonClick(pButton_RestUI_WaitUntilDawn->rect.topLeft(), {0, 0}, pButton_RestUI_WaitUntilDawn,
-                                   localization->str(LSTR_WAIT_UNTIL_DAWN));
+                pButton_RestUI_WaitUntilDawn->showPressed({.label = localization->str(LSTR_WAIT_UNTIL_DAWN)});
                 currentRestType = REST_WAIT;
                 remainingRestTime = timeUntilDawn();
                 continue;
 
             case UIMSG_ClickInstallRemoveQuickSpellBtn: {
-                new OnButtonClick(pBtn_InstallRemoveSpell->rect.topLeft(), {0, 0}, pBtn_InstallRemoveSpell);
+                pBtn_InstallRemoveSpell->showPressed();
                 if (!pParty->hasActiveCharacter())
                     continue;
                 Character *character = &pParty->activeCharacter();
@@ -1219,7 +1216,7 @@ void Game::processQueuedMessages() {
                                 engine->_statusBar->clearAll();
                             }
                             // open window
-                            new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
+                            pBtn_CastSpell->showPressed();
                             pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Spellbook>();
                             continue;
                         }
@@ -1243,7 +1240,7 @@ void Game::processQueuedMessages() {
                     engine->_statusBar->clearAll();
                 }
                 // open window
-                new OnButtonClick({560, 450}, {0, 0}, pBtn_QuickReference);
+                pBtn_QuickReference->showPressed();
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_QuickReference>();
                 continue;
             case UIMSG_GameMenuButton:
@@ -1255,7 +1252,7 @@ void Game::processQueuedMessages() {
 
                 gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 
-                new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings);
+                pBtn_GameSettings->showPressed();
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_ClickAwardScrollBar:
@@ -1263,11 +1260,11 @@ void Game::processQueuedMessages() {
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 continue;
             case UIMSG_ClickAwardsUpBtn:
-                new OnButtonClick3(WINDOW_CHARACTER_AWARDS, pBtn_Up->rect.topLeft(), {0, 0}, pBtn_Up);
+                pBtn_Up->showPressed();
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsUp();
                 continue;
             case UIMSG_ClickAwardsDownBtn:
-                new OnButtonClick3(WINDOW_CHARACTER_AWARDS, pBtn_Down->rect.topLeft(), {0, 0}, pBtn_Down);
+                pBtn_Down->showPressed();
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsDown();
                 continue;
             case UIMSG_ChangeDetaliz:
@@ -1308,7 +1305,7 @@ void Game::processQueuedMessages() {
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
-                new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
+                pCharacterScreen_ExitBtn->showPressed({.sound = SOUND_Invalid, .message = UIMSG_Escape});
                 continue;
             case UIMSG_ClickBooksBtn:
                 assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");
@@ -1347,14 +1344,14 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_ClickZoomInBtn:
                 if (!(current_screen_type == SCREEN_GAME)) continue;
-                new OnButtonClick({519, 136}, {0, 0}, pBtn_ZoomIn);
+                pBtn_ZoomIn->showPressed();
 
                 setMinimapZoom(viewparams->uMinimapZoom * 2);
 
                 break;
             case UIMSG_ClickZoomOutBtn:
                 if (!(current_screen_type == SCREEN_GAME)) continue;
-                new OnButtonClick({574, 136}, {0, 0}, pBtn_ZoomOut);
+                pBtn_ZoomOut->showPressed();
 
                 setMinimapZoom(viewparams->uMinimapZoom / 2);
 

@@ -35,7 +35,7 @@ static void prepareToLoadRestUI() {
     }
     gameTimer->setPaused(true);
     if (currentRestType != REST_HEAL)
-        new OnButtonClick({518, 450}, {0, 0}, pBtn_Rest);
+        pBtn_Rest->showPressed();
     remainingRestTime = Duration();
     currentRestType = REST_NONE;
 }
@@ -139,6 +139,6 @@ void GUIWindow_Rest::Update() {
         if (currentRestType != REST_NONE)
             Party::restOneFrame();
     } else {
-        new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
+        pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .sound = SOUND_Invalid, .message = UIMSG_Escape});
     }
 }

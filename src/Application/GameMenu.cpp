@@ -107,20 +107,23 @@ void Menu::EventLoop() {
 
             case UIMSG_ArrowUp:
                 saveLoadMenu()->scrollUp();
-                new OnButtonClick({215, 199}, {17, 17}, pBtnArrowUp);
+                pBtnArrowUp->showPressed();
                 continue;
 
             case UIMSG_DownArrow:
                 saveLoadMenu()->scrollDown();
-                new OnButtonClick({215, 323}, {17, 17}, pBtnDownArrow);
+                pBtnDownArrow->showPressed();
                 continue;
 
             case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
+                pBtnCancel->showPressed({.message = UIMSG_Escape});
                 continue;
 
             case UIMSG_SaveLoadBtn:
-                new OnSaveLoad({241, 302}, {106, 42}, pBtnLoadSlot);
+                pBtnLoadSlot->showPressed({
+                    .sound = SOUND_Invalid,
+                    .message = current_screen_type == SCREEN_SAVEGAME ? UIMSG_SaveGame : UIMSG_LoadGame
+                });
                 continue;
             case UIMSG_SelectLoadSlot:
                 saveLoadMenu()->slotClicked(param, param2);
@@ -222,10 +225,10 @@ void Menu::EventLoop() {
                 int gammalevel = engine->config->graphics.Gamma.value();
                 if (param == 4) {
                     gammalevel--;
-                    new OnButtonClick({21, 161}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     gammalevel++;
-                    new OnButtonClick({213, 161}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     gammalevel = (pt.x - 42) / 17;
@@ -251,10 +254,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.MusicLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 216}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 216}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17; // for mouse
@@ -270,10 +273,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.SoundLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 162}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 162}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
@@ -301,10 +304,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.VoiceLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 270}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    pBtn_SliderLeft->showPressed({.sound = SOUND_Invalid});
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 270}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    pBtn_SliderRight->showPressed({.sound = SOUND_Invalid});
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;

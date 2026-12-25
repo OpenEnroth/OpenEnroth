@@ -4,12 +4,27 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <optional>
 
-#include "Library/Geometry/Rect.h"
+#include "Engine/Data/SoundEnums.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIWindow.h"
 
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
+
 class GraphicsImage;
+
+/**
+ * What a button does in the one frame that shows it as pressed, see `GUIButton::showPressed()`.
+ */
+struct PressedFrame {
+    std::string label; // Text to draw on the button.
+    SoundId sound = SOUND_StartMainChoice02; // `SOUND_Invalid` for no sound.
+    UIMessageType message = UIMSG_0; // Sent after drawing, so that the player sees the press before the screen changes.
+    Pointi offset; // Where to draw the texture, from the top left corner of the button.
+};
 
 class GUIButton {
  public:
@@ -30,8 +45,17 @@ class GUIButton {
     bool containsOval(Pointi position) const;
 
     /**
-     * Deletes this button, and the windows that draw it as pressed, see `GUIWindow::pressedButton()`.
+     * Shows this button as pressed in the next frame that is drawn. The texture for it is the last one in `vTextures`.
+     *
+     * @param frame                     What to draw, play and send in that frame.
      */
+    void showPressed(PressedFrame frame = {});
+
+    /**
+     * Draws this button as pressed if `showPressed()` has asked for it, and does nothing otherwise.
+     */
+    void drawPressed();
+
     void Release();
 
     std::string id = {}; // Button id, so that buttons can be referenced from tests.
@@ -47,6 +71,9 @@ class GUIButton {
     InputAction action = INPUT_ACTION_INVALID;
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string field_75 = "";
+
+ private:
+    std::optional<PressedFrame> _pressedFrame;
 };
 
 extern GUIButton *pBtn_CloseBook;

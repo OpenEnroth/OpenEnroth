@@ -101,14 +101,6 @@ class GUIWindow {
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
 
     virtual void Update() {}
-
-    /**
-     * @return                          Button of another window that this window draws as pressed for one frame,
-     *                                  `nullptr` if there is none. `GUIButton::Release()` deletes this window together
-     *                                  with the button, so nothing else may own it.
-     */
-    virtual GUIButton *pressedButton() const { return nullptr; }
-
     void DeleteButtons();
 
 
@@ -126,92 +118,6 @@ class GUIWindow {
     std::vector<GUIButton*> vButtons;
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
-};
-
-class OnButtonClick : public GUIWindow {
- public:
-    OnButtonClick(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}, bool playSound = true) :
-        GUIWindow(WINDOW_PRESSED_BUTTON, position, dimensions, hint),
-        _playSound(playSound),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-    virtual GUIButton *pressedButton() const override { return _button; }
-
- private:
-    bool _playSound = false;
-    GUIButton *_button = nullptr;
-};
-
-class OnButtonClick3 : public GUIWindow {
- public:
-    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(windowType, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-    virtual GUIButton *pressedButton() const override { return _button; }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnSaveLoad : public GUIWindow {
- public:
-    OnSaveLoad(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_SAVE_LOAD_BUTTON, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-    virtual GUIButton *pressedButton() const override { return _button; }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel : public GUIWindow {
- public:
-    OnCancel(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_GENERIC_CANCEL, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-    virtual GUIButton *pressedButton() const override { return _button; }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel2 : public GUIWindow {
- public:
-    OnCancel2(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_EXIT_CHARACTER_WINDOW, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-    virtual GUIButton *pressedButton() const override { return _button; }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel3 : public GUIWindow {
- public:
-    OnCancel3(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_LOAD_GAME_CANCEL_BUTTON, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-    virtual GUIButton *pressedButton() const override { return _button; }
-
- private:
-    GUIButton *_button = nullptr;
 };
 
 extern WindowType current_character_screen_window;

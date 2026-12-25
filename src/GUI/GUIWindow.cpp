@@ -433,79 +433,6 @@ void DialogueEnding() {
     gameTimer->setPaused(false);
 }
 
-void OnButtonClick::Update() {
-    if (_playSound)
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnButtonClick3::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnSaveLoad::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    if (current_screen_type == SCREEN_SAVEGAME) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
-    } else {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-    }
-
-    delete this;
-}
-
-void OnCancel::Update() {
-    if (sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel2::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel3::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
 void GUI_UpdateWindows() {
     if (GetCurrentMenuID() != MENU_CREATEPARTY) {
         extern bool UI_OnKeyDown(PlatformKey key);
@@ -517,8 +444,11 @@ void GUI_UpdateWindows() {
 
     std::list<GUIWindow *> tmpWindowList(lWindowList);
     tmpWindowList.reverse(); // new windows are push front - but front should be drawn last?? testing
-    for (GUIWindow *pWindow : tmpWindowList)
+    for (GUIWindow *pWindow : tmpWindowList) {
         pWindow->Update();
+        for (GUIButton *button : pWindow->vButtons)
+            button->drawPressed();
+    }
 
     if (GetCurrentMenuID() == MENU_NONE)
         GameUI_DrawFoodAndGold();
@@ -967,11 +897,6 @@ void WindowManager::DeleteAllVisibleWindows() {
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
-
-    // A button that was clicked right before a load can still have a window that draws it as pressed.
-    for (GUIWindow *window : std::list(lWindowList)) // A copy, because deleting a window takes it off the list.
-        if (window->pressedButton())
-            delete window;
 
     // Only primary window should be left now
     assert(lWindowList.size() == 1 && "Leaking GUIWindows");

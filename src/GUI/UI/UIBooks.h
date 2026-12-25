@@ -71,12 +71,6 @@ class GUIWindow_Book : public GUIWindow {
 };
 
 
-/**
- * Draws a book's button on the game screen as pressed, for as long as the book is open.
- *
- * The book owns this window, so it must not override `pressedButton()`. `GUIButton::Release()` would delete it, and then
- * the book would delete it again.
- */
 class GUIWindow_BooksButtonOverlay : public GUIWindow {
  public:
     GUIWindow_BooksButtonOverlay(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {});

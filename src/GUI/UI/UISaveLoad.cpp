@@ -368,21 +368,21 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
 }
 
 void GUIWindow_Load::loadButtonPressed() {
-    new OnSaveLoad({ frameRect.x + 241, frameRect.y + 302 }, { 61, 28 }, pBtnLoadSlot);
+    pBtnLoadSlot->showPressed({.sound = SOUND_Invalid, .message = UIMSG_LoadGame});
 }
 
 void GUIWindow_Load::downArrowPressed() {
     scrollDown();
-    new OnButtonClick({ frameRect.x + 215, frameRect.y + 323 }, { 0, 0 }, pBtnDownArrow);
+    pBtnDownArrow->showPressed();
 }
 
 void GUIWindow_Load::upArrowPressed() {
     scrollUp();
-    new OnButtonClick({ frameRect.x + 215, frameRect.y + 197 }, { 0, 0 }, pBtnArrowUp);
+    pBtnArrowUp->showPressed({.offset = {0, -2}});
 }
 
 void GUIWindow_Load::cancelButtonPressed() {
-    new OnCancel3({ frameRect.x + 350, frameRect.y + 302 }, { 61, 28 }, pBtnCancel);
+    pBtnCancel->showPressed({.sound = SOUND_Invalid, .message = UIMSG_Escape});
 }
 
 void GUIWindow_Load::quickLoad() {
