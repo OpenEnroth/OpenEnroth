@@ -722,7 +722,7 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(loadingTape, tape(false));
 }
 
-GAME_TEST(Prs, Pr3257a) {
+GAME_TEST(Issues, Issue3261a) {
     // Reaching the resource goal in Arcomage with as many gems as beasts was a loss.
     auto textTape = tapes.allGUIWindowsText();
     auto goldTape = tapes.gold();
@@ -739,7 +739,7 @@ GAME_TEST(Prs, Pr3257a) {
     EXPECT_EQ(recordTape, tape(std::pair(0, 0), std::pair(1, 0)));
 }
 
-GAME_TEST(Prs, Pr3257b) {
+GAME_TEST(Issues, Issue3261b) {
     // When one card finished both Arcomage towers at the same height, the taller wall was ignored.
     for (bool win : {true, false}) {
         SCOPED_TRACE(fmt::format("win={}", win));
@@ -760,7 +760,7 @@ GAME_TEST(Prs, Pr3257b) {
     }
 }
 
-GAME_TEST(Prs, Pr3257c) {
+GAME_TEST(Issues, Issue3261c) {
     // After a tie on towers and walls in Arcomage, a player with as many gems as beasts was judged by their bricks.
     for (bool win : {true, false}) {
         SCOPED_TRACE(fmt::format("win={}", win));
