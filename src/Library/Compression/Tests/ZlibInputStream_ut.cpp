@@ -104,6 +104,14 @@ UNIT_TEST(ZlibInputStream, Empty) {
     EXPECT_EQ(in.readAll(), "");
 }
 
+UNIT_TEST(ZlibInputStream, Size) {
+    // The stream should report a size of -1, as nothing says how much the data decompresses to.
+    Blob compressed = zlib::compress(Blob::fromString("hello"));
+    BlobInputStream source(compressed);
+    ZlibInputStream in(&source);
+    EXPECT_EQ(in.size(), -1);
+}
+
 UNIT_TEST(ZlibInputStream, TrailingData) {
     // Data after the end of the zlib stream should stay unread in the source.
     std::string compressed(zlib::compress(Blob::fromString("hello")).str());

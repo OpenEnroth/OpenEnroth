@@ -227,6 +227,7 @@ std::expected<void, std::error_code> FileHandle::seek(int64_t offset) noexcept {
     if (!SetFilePointerEx(_handle, distance, nullptr, FILE_BEGIN))
         return std::unexpected(lastError());
 #else
+    static_assert(sizeof(off_t) == sizeof(offset)); // 32-bit Linux and Android need `_FILE_OFFSET_BITS=64` for this.
     if (lseek(_handle, offset, SEEK_SET) < 0)
         return std::unexpected(lastError());
 #endif

@@ -10,8 +10,8 @@
 /**
  * Input stream that reads from a file.
  *
- * A directory fails to open. Devices, pipes, files on procfs, sysfs and cgroup file systems, and files that don't
- * fit into `size_t` in a 32-bit build open as unsized streams.
+ * A directory fails to open. Devices, pipes, and files on procfs, sysfs and cgroup file systems open as unsized
+ * streams.
  */
 class FileInputStream : public InputStream {
     using base_type = InputStream;

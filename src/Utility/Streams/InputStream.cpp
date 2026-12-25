@@ -18,8 +18,9 @@ size_t InputStream::readAll(std::string *dst) {
 
     try {
         // The size is only a hint, so read one byte past it to see whether the stream goes on.
-        uint64_t bytesLeft = std::max<int64_t>(_size - position(), 0); // The difference is negative if the stream is unsized, or already past its size.
-        size_t sizeHint = std::min<uint64_t>(bytesLeft, dst->max_size() - 1); // In a 32-bit build a file can be larger than any string.
+        int64_t bytesLeft = _size - position(); // Negative if the stream is unsized, or already past its size.
+        size_t maxHint = dst->max_size() - 1; // Leaves room for that byte. Can be over `INT64_MAX` in libc++.
+        size_t sizeHint = bytesLeft > 0 ? std::min<uint64_t>(bytesLeft, maxHint) : 0; // In a 32-bit build a file can be larger than any string.
         dst->resize_and_overwrite(sizeHint + 1, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
         dst->resize(read(dst->data(), sizeHint + 1));                                // the callback is also UB, so...
         if (dst->size() <= sizeHint)

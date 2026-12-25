@@ -181,9 +181,13 @@ UNIT_TEST(InputStream, SizeKnownForMemoryStream) {
     EXPECT_EQ(input.size(), 5);
 }
 
-UNIT_TEST(InputStream, SizeUnknownForUnsizedStream) {
-    // An unsized stream should report a size of -1.
-    UnsizedInputStream input("hello", 5);
+UNIT_TEST(InputStream, SizeUnknownWhenClosed) {
+    // A stream should report a size of -1 before it's opened, and again after it's closed.
+    MemoryInputStream input;
+    EXPECT_EQ(input.size(), -1);
+
+    input.open("hello", 5);
+    input.close();
     EXPECT_EQ(input.size(), -1);
 }
 

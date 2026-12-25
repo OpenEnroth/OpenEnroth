@@ -295,17 +295,17 @@ UNIT_TEST(FileInputStream, SysFile) {
 
 UNIT_TEST(FileInputStream, FileOver4GiB) {
     // Sizes and positions past 4 GiB should be reported in full, in a 32-bit build too.
-    constexpr int64_t GiB = 1024 * 1024 * 1024;
+    constexpr int64_t gib = 1024 * 1024 * 1024;
     Path tmpfile = Path("tmp_over_4gib_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream(tmpfile).write("");
-    std::filesystem::resize_file(tmpfile.native(), 5 * GiB); // Sparse on Linux, so it takes no disk space.
+    FileOutputStream(tmpfile).close();
+    std::filesystem::resize_file(tmpfile.native(), 5 * gib); // Sparse, so it takes no disk space.
 
     FileInputStream in(tmpfile);
-    EXPECT_EQ(in.size(), 5 * GiB);
-    EXPECT_EQ(in.skip(3 * GiB), 3 * GiB);
-    EXPECT_EQ(in.skip(3 * GiB), 2 * GiB);
-    EXPECT_EQ(in.position(), 5 * GiB);
+    EXPECT_EQ(in.size(), 5 * gib);
+    EXPECT_EQ(in.skip(3 * gib), 3 * gib); // Two skips, as a 32-bit `size_t` can't hold 5 GiB.
+    EXPECT_EQ(in.skip(3 * gib), 2 * gib); // Stops at the end of the file.
+    EXPECT_EQ(in.position(), 5 * gib);
 }
 #endif
 
