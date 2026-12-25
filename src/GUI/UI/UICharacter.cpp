@@ -884,7 +884,6 @@ void OnPaperdollLeftClick() {
     Skill pSkillType = SKILL_INVALID;
 
     ItemType pEquipType = ITEM_TYPE_INVALID;
-    CastSpellInfo *pSpellInfo;
 
     InventoryEntry twohandedequip;
     Item _this;
@@ -1184,18 +1183,7 @@ void OnPaperdollLeftClick() {
 
         // enchant / recharge item
         if (IsEnchantingInProgress) {
-            pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-            pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-            pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-            pSpellInfo->targetInventoryIndex = entry.index();
-
-            ptr_50C9A4_ItemToEnchant = entry.get();
-            IsEnchantingInProgress = false;
-            engine->_messageQueue->clear();
-            mouse->SetCursorImage("MICON1");
-            AfterEnchClickEventId = UIMSG_Escape;
-            AfterEnchClickEventSecondParam = 0;
-            AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
+            static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->pickItem(entry);
         } else if (!ptr_50C9A4_ItemToEnchant) {
             pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }
@@ -1231,18 +1219,7 @@ void OnPaperdollLeftClick() {
             }
 
             if (IsEnchantingInProgress) {
-                pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-                pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-                pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-                pSpellInfo->targetInventoryIndex = entry.index();
-
-                ptr_50C9A4_ItemToEnchant = entry.get();
-                IsEnchantingInProgress = false;
-                engine->_messageQueue->clear();
-                mouse->SetCursorImage("MICON1");
-                AfterEnchClickEventId = UIMSG_Escape;
-                AfterEnchClickEventSecondParam = 0;
-                AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
+                static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->pickItem(entry);
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }
