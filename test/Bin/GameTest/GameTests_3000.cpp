@@ -684,23 +684,28 @@ GAME_TEST(Issues, Issue3256) {
 }
 
 GAME_TEST(Issues, Issue3273) {
-    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken. A broken bow can't
-    // shoot, so the popup should give no recovery time.
-    for (bool broken : {false, true}) {
-        SCOPED_TRACE(fmt::format("broken={}", broken));
+    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken. A broken bow or
+    // blaster can't shoot, so the popup should give no recovery time.
+    for (auto [slot, itemId, broken, recovery] : {std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, false, "100"),
+                                                  std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, true, "N/A"),
+                                                  std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, false, "30"),
+                                                  std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, true, "N/A")}) {
+        SCOPED_TRACE(fmt::format("itemId={} broken={}", std::to_underlying(itemId), broken));
         test.prepareForNextTest();
         auto textTape = tapes.allGUIWindowsText();
         game.startNewGame();
-        Item bow(ITEM_CROSSBOW);
-        bow.flags = broken ? ITEM_BROKEN : ItemFlags();
-        pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, bow);
+        if (InventoryEntry sword = pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND))
+            pParty->pCharacters[0].inventory.take(sword);
+        Item weapon(itemId);
+        weapon.flags = broken ? ITEM_BROKEN : ItemFlags();
+        pParty->pCharacters[0].inventory.equip(slot, weapon);
         test.startTaping();
         game.pressGuiButton("Game_Character1"); // Opens the stats page.
         game.tick();
         game.pressButton(BUTTON_RIGHT, 283, 169); // The Shoot row.
         game.tick();
 
-        EXPECT_CONTAINS(textTape.back(), fmt::format("{}\n\nRecovery time: {}", localization->rangedAttackDescription(), broken ? "N/A" : "100"));
+        EXPECT_CONTAINS(textTape.back(), fmt::format("{}\n\nRecovery time: {}", localization->rangedAttackDescription(), recovery));
     }
 }
 
