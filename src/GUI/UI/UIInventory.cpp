@@ -41,3 +41,7 @@ void GUIWindow_Inventory_CastSpell::pickItem(InventoryEntry item) {
     AfterEnchClickEventSecondParam = 0;
     AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
 }
+
+GUIWindow_Inventory_CastSpell *enchantingWindow() {
+    return dynamic_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get());
+}

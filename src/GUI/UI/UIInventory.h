@@ -15,9 +15,14 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
     virtual void Update() override;
 
     /**
-     * Casts the spell on an item, and closes the window in two seconds.
+     * Casts the spell on an item. The window closes by itself a moment later.
      *
      * @param item                      Item of the active character.
      */
     void pickItem(InventoryEntry item);
 };
+
+/**
+ * @return                              The open window of a spell cast on an item, or null.
+ */
+[[nodiscard]] GUIWindow_Inventory_CastSpell *enchantingWindow();

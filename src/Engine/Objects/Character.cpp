@@ -50,7 +50,6 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIInventory.h"
-#include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/Books/AutonotesBook.h"
 #include "GUI/UI/ItemGrid.h"
@@ -4093,7 +4092,7 @@ void Character::OnInventoryLeftClick() {
             InventoryEntry enchantedItemPos = inventory.entry(inventoryPos);
 
             if (enchantedItemPos)
-                static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->pickItem(enchantedItemPos);
+                enchantingWindow()->pickItem(enchantedItemPos);
 
             return;
         }
