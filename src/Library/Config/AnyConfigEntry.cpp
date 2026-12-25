@@ -38,11 +38,7 @@ void AnyConfigEntry::setValue(std::any value) {
 }
 
 void AnyConfigEntry::reset() {
-    if (_handler->equals(_value, _defaultValue))
-        return;
-
-    _value = _defaultValue;
-    _changed.emit();
+    setValue(_defaultValue);
 }
 
 std::string AnyConfigEntry::defaultString() const {

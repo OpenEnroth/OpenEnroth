@@ -81,8 +81,8 @@ struct HouseNpcDesc {
  * What a topic of the proprietor's did when the player picked it, see `HouseScreen::houseDialogueOptionSelected()`.
  */
 enum class TopicResult {
-    TOPIC_OPENED,   // Opened its page, or a screen in place of the house, as renting a room does.
-    TOPIC_ACTED,    // Acted and left the current page open.
+    TOPIC_OPENED, // Opened its page, or a screen in place of the house, as renting a room does.
+    TOPIC_ACTED,  // Acted and left the current page open.
 };
 using enum TopicResult;
 
@@ -169,8 +169,8 @@ class HouseScreen : public GameScreenOverlay {
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const;
 
     /**
-     * Opens the page of a topic of the proprietor's, or does what a topic that has no page does. Of those the base
-     * class has the skills, which the active character learns.
+     * Opens the page of a proprietor's topic, or acts right away if the topic has no page. The base class does the
+     * latter for a skill, which the active character learns.
      *
      * @param option                    The topic.
      * @return                          What the topic did.

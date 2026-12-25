@@ -1484,20 +1484,26 @@ GAME_TEST(Prs, Pr3087ak) {
 
 GAME_TEST(Prs, Pr3087al) {
     // The quest book's tome should flash on the bookshelf while the book has news, and stop once the party opens it.
-    auto texturesTape = tapes.hudTextures();
-    auto flashTape = tapes.custom([] { return bFlashQuestBook; });
-    auto screenTape = tapes.screen();
-    game.startNewGame(); // The quests of Emerald Island are news.
-    test.startTaping();
-    game.tick(11); // The tome turns on or off once more than a real second has passed, every eleventh frame.
-    game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(11); // The tome stays off for a whole flash period.
-    auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
-    EXPECT_EQ(flashTape, tape(true, false));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
-    EXPECT_EQ(tomeTape, tape(true, false, true, false)); // On, off, the open book's tome, then off for good.
+    for (bool isRead : {false, true}) {
+        SCOPED_TRACE(fmt::format("isRead={}", isRead));
+        test.prepareForNextTest();
+        auto texturesTape = tapes.hudTextures();
+        auto screenTape = tapes.screen();
+        game.startNewGame(); // The quests of Emerald Island are news.
+        if (isRead) {
+            game.pressAndReleaseKey(PlatformKey::KEY_Q);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+        }
+        test.startTaping();
+        game.tick(12); // The tome turns on or off once more than a real second has passed, every eleventh frame.
+
+        auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); });
+        EXPECT_CONTAINS(tomeTape, false);
+        EXPECT_EQ(std::ranges::contains(tomeTape, true), !isRead);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    }
 }
 
 GAME_TEST(Prs, Pr3087am) {
@@ -8220,3 +8226,220 @@ GAME_TEST(Issues, Issue3316) {
     }
 }
 
+
+GAME_TEST(Issues, Issue3318) {
+    // On a day when a dock offers no trips, a click on its empty page still took the party to Evenmorn Island, even
+    // without the map of the island. The Up and Enter keys did the same. With the map the trip is on the page.
+    for (bool isKeyboard : {false, true}) {
+        for (bool hasMap : {false, true}) {
+            SCOPED_TRACE(fmt::format("isKeyboard={}, hasMap={}", isKeyboard, hasMap));
+            test.prepareForNextTest();
+            auto mapTape = tapes.map();
+            auto houseTape = tapes.house();
+            auto dialogueTape = tapes.dialogueType();
+            auto textsTape = tapes.allGUIWindowsText();
+            auto goldTape = tapes.gold();
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            pParty->SetGold(1000);
+            pParty->_questBits.set(QBIT_EVENMORN_MAP_GIVEN, hasMap);
+            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(20396, -21248, 192), 180); // In front of Enchantress, the ship.
+            test.startTaping();
+            game.pressAndReleaseKey(PlatformKey::KEY_R);
+            game.tick();
+            game.pressGuiButton("Rest_WaitTillDawn");
+            game.tick(32); // The next day begins at 5am.
+            game.pressGuiButton("Rest_Wait1Hour");
+            game.tick(2); // The dock opens.
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap);
+            if (isKeyboard) {
+                game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first trip to the last one, Evenmorn Island.
+                game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+            } else if (hasMap) {
+                game.pressGuiButton("HouseDialogue_Option3"); // Evenmorn Island.
+            } else {
+                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Where the trip would be.
+            }
+            game.tick(60); // The captain has his say, and the ship leaves.
+
+            if (hasMap) {
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_EVENMORN_ISLAND));
+                EXPECT_EQ(goldTape, tape(1000, 750));
+            } else {
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT));
+                EXPECT_EQ(goldTape, tape(1000));
+                EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
+                EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
+            }
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3319a) {
+    // Enter picked the hidden topic for healing in a temple and opened an empty page. The keyboard should only know the
+    // topics that are shown, and start on the first of them.
+    auto dialogueTape = tapes.dialogueType();
+    auto statusTape = tapes.statusBar();
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
+    game.tick();
+    EXPECT_EQ(goldTape, tape(1000, 960));
+
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Learn Skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Learn Skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Donate.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    EXPECT_EQ(goldTape, tape(1000, 960, 920));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+    EXPECT_EQ(statusTape.back(), "Thank You!");
+}
+
+GAME_TEST(Issues, Issue3319b) {
+    // The arrow keys stopped on a blank topic below the ones of a follower who can help the party.
+    auto foodTape = tapes.food();
+    game.startNewGame();
+    NPCData &cook = pParty->pHirelings[0];
+    cook.name = "Cook";
+    cook.profession = NPC_PROFESSION_COOK;
+    cook.flags = NPC_HIRED;
+    cook.canJoin = true; // Every NPC a player can hire has it.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_5); // Talk to the cook.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first topic to the last one, Make Food.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    EXPECT_EQ(foodTape.delta(), 1);
+}
+
+GAME_TEST(Issues, Issue3320) {
+    // After a click on the exit button of the page that asks for an amount in a bank, the number keys and the portraits
+    // didn't select a character. The digits still went into the amount.
+    auto dialogueTape = tapes.dialogueType();
+    auto activeTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of Nature's Stockpile.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 555, 462); // End Conversation.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    game.pressGuiButton("Game_Character3");
+    game.tick();
+
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN));
+    EXPECT_EQ(activeTape, tape(0, 1, 2));
+}
+
+GAME_TEST(Issues, Issue3324) {
+    // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
+    // keys should do nothing there.
+    auto screenTape = tapes.screen();
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    game.startNewGame();
+    Character &sorcerer = pParty->pCharacters[3];
+    for (SpellId spell : spellsForMagicSchool(MAGIC_SCHOOL_FIRE))
+        sorcerer.bHaveSpell[spell] = true;
+    sorcerer.pActiveSkills[SKILL_WATER] = CombinedSkillValue::novice(); // Without a single spell yet.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressGuiButton("SpellBook_School2"); // Water.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_WATER));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
+}
+
+GAME_TEST(Prs, Pr3327a) {
+    // Healing and donating in a temple should happen on the click, and its menu should stay open for the next click.
+    auto dialogueTape = tapes.dialogueType();
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    auto goldTape = tapes.gold();
+    auto hpTape = charTapes.hp(0);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    pParty->pCharacters[0].health = 1;
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Heal.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Donate.
+    game.tick();
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+    EXPECT_EQ(hpTape, tape(1, 45));
+    EXPECT_EQ(goldTape, tape(1000, 960, 920));
+    EXPECT_EQ(statusTape.back(), "Thank You!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_heal);
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_StartMainChoice02); // The click.
+}
+
+GAME_TEST(Prs, Pr3327b) {
+    // Training and learning a skill should happen on the click, and the page that they're on should stay open.
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    auto levelTape = charTapes.level(0);
+    auto skillTape = charTapes.hasSkill(0, SKILL_BODYBUILDING);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    pParty->pCharacters[0].experience = 1000; // Enough for level 2.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(10056, 7240, 96), 270); // In front of the Island Training Grounds.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Train.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Learn Skills.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Bodybuilding.
+    game.tick();
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS));
+    EXPECT_EQ(levelTape, tape(1, 2));
+    EXPECT_EQ(skillTape, tape(false, true));
+    EXPECT_EQ(goldTape, tape(1000, 990, 490));
+}
+
+GAME_TEST(Prs, Pr3327c) {
+    // Enter pressed twice on a temple's Donate should donate twice, as the keyboard stays on the topic.
+    auto goldTape = tapes.gold();
+    auto hpTape = charTapes.hp(0);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    pParty->pCharacters[0].health = 1;
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+    EXPECT_EQ(goldTape, tape(1000, 960, 920));
+    EXPECT_EQ(hpTape, tape(1)); // Heal is the topic above.
+}
