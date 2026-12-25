@@ -705,3 +705,45 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3288a) {
+    // Pressing C, I and Tab quickly in the spellbook crashed the game. The inventory should open, and Tab should do
+    // nothing there.
+    auto screenTape = tapes.screen();
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages to turn.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_CHARACTERS));
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
+}
+
+GAME_TEST(Issues, Issue3288b) {
+    // Reading a scroll of Enchant Item in the same frame as pressing a key of a character screen's tab crashed the game.
+    // The scroll should close the screen, and the key should do nothing.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_S, PlatformKey::KEY_I, PlatformKey::KEY_A}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick();
+        pParty->setHoldingItem(Item(ITEM_SCROLL_ENCHANT_ITEM));
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(key);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+        game.tick(3);
+
+        EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
+        EXPECT_EQ(screenTape, tape(SCREEN_CASTING));
+    }
+}

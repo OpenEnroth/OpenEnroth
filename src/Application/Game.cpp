@@ -1125,7 +1125,9 @@ void Game::processQueuedMessages() {
             }
 
             case UIMSG_SpellBook_PressTab: {
-                if (!pParty->hasActiveCharacter()) continue;
+                auto *spellbook = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+                if (!spellbook || !pParty->hasActiveCharacter())
+                    continue;
                 std::array<MagicSchool, 9> spellbookPages = {};
                 int skill_count = 0;
                 int uAction = 0;
@@ -1149,7 +1151,7 @@ void Game::processQueuedMessages() {
                         if (uAction >= skill_count)
                             uAction = 0;
                     }
-                    (dynamic_cast<GUIWindow_Spellbook*>(pGUIWindow_CurrentMenu.get()))->openSpellbookPage(spellbookPages[uAction]);
+                    spellbook->openSpellbookPage(spellbookPages[uAction]);
                 }
                 continue;
             }
@@ -1159,7 +1161,8 @@ void Game::processQueuedMessages() {
                     static_cast<MagicSchool>(uMessageParam) == pParty->activeCharacter().lastOpenedSpellbookPage) {
                     continue;
                 }
-                (dynamic_cast<GUIWindow_Spellbook*>(pGUIWindow_CurrentMenu.get()))->openSpellbookPage(static_cast<MagicSchool>(uMessageParam));
+                if (auto *spellbook = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get()))
+                    spellbook->openSpellbookPage(static_cast<MagicSchool>(uMessageParam));
                 continue;
             case UIMSG_SelectSpell: {
                 if (pTurnEngine->turn_stage == TE_MOVEMENT)
@@ -1296,16 +1299,20 @@ void Game::processQueuedMessages() {
                 continue;
             }
             case UIMSG_ClickStatsBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowStatsTab();
+                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
+                    record->ShowStatsTab();
                 continue;
             case UIMSG_ClickSkillsBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowSkillsTab();
+                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
+                    record->ShowSkillsTab();
                 continue;
             case UIMSG_ClickInventoryBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
+                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
+                    record->ShowInventoryTab();
                 continue;
             case UIMSG_ClickAwardsBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
+                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get()))
+                    record->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
                 new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
