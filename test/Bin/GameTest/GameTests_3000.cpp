@@ -918,6 +918,22 @@ GAME_TEST(Issues, Issue3266) {
     EXPECT_EQ(hoveredCardTape, tape(0, 1, 5));
 }
 
+GAME_TEST(Issues, Issue3267) {
+    // The eleventh Arcomage card played in one turn flew off the table, which has room for ten cards.
+    auto tableTape = tapes.custom(&arcomageTable);
+    game.startNewGame();
+    startArcomage(game);
+    for (int i = 0; i < 10; i++) {
+        playArcomageCard(game, "Lucky Cache"); // Lets the player play again.
+        game.tick(11); // The next card is dealt.
+    }
+    test.startTaping();
+    playArcomageCard(game, "Quartz");
+
+    std::string nineCards = fmt::format("{}", fmt::join(std::vector<std::string>(9, "Lucky Cache"), ", "));
+    EXPECT_EQ(tableTape, tape(nineCards + ", Lucky Cache", nineCards + ", Quartz")); // Covers the last card.
+}
+
 GAME_TEST(Issues, Issue3276) {
     // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
     // couldn't. The first one should steal, and the next one should do nothing.
