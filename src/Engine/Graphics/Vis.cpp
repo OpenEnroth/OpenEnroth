@@ -119,7 +119,7 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     // v5 = 0;
 
     // v6 = render->pBillboardRenderListD3D;
-    for (unsigned i = 0; i < render->uNumBillboardsToDraw; ++i) {
+    for (unsigned i = 0; i < render->numBillboardsD3D; ++i) {
         RenderBillboardD3D *billboard = render->pSortedBillboardRenderListD3D[i];
         if (IsPointInsideD3DBillboard(billboard, x, y)) {
             if (v13 == -1) {
@@ -208,7 +208,7 @@ void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
 void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
-    for (int i = 0; i < render->uNumBillboardsToDraw; ++i) {
+    for (int i = 0; i < render->numBillboardsD3D; ++i) {
         RenderBillboardD3D *d3d_billboard = render->pSortedBillboardRenderListD3D[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
             if (DoesRayIntersectBillboard(fPickDepth, i)) {
@@ -393,7 +393,7 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
 std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
     std::vector<Actor *> foundActors;
 
-    for (int i = 0; i < render->uNumBillboardsToDraw; i++) {
+    for (int i = 0; i < render->numBillboardsD3D; i++) {
         int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
         if(renderId == -1)
             continue; // E.g. spell particle.
@@ -716,7 +716,7 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
 //----- (004C06F8) --------------------------------------------------------
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
-    for (int i = 0; i < render->uNumBillboardsToDraw; ++i) {
+    for (int i = 0; i < render->numBillboardsD3D; ++i) {
         RenderBillboardD3D *d3d_billboard = render->pSortedBillboardRenderListD3D[i];
 
         if (isBillboardPartOfSelection(i, filter)) {

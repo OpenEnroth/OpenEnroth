@@ -274,6 +274,8 @@ void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor
 }
 
 void OpenGLRenderer::BeginScene3D() {
+    BaseRenderer::BeginScene3D();
+
     // Setup for 3D
 
     if (outputRender != outputPresent) {
@@ -290,8 +292,6 @@ void OpenGLRenderer::BeginScene3D() {
     glClearColor(0, 0, 0, 0/*0.9f, 0.5f, 0.1f, 1.0f*/);
     glClearDepthf(1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    this->uNumBillboardsToDraw = 0; // moved from drawbillboards - cant reset this until mouse picking finished
 
     SetFogParametersGL();
     gamma = 0.6f + 0.1f * config->graphics.Gamma.value();
@@ -1701,6 +1701,8 @@ void OpenGLRenderer::SetFogParametersGL() {
 
 //----- (004A1C1E) --------------------------------------------------------
 void OpenGLRenderer::DoRenderBillboards_D3D() {
+    BaseRenderer::DoRenderBillboards_D3D();
+
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE); // in theory billboards all sorted by depth so dont cull by depth test
     glDisable(GL_CULL_FACE); // some quads are reversed to reuse sprites opposite hand
@@ -1717,9 +1719,7 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
     float oneon = 1.0f / (pCamera3D->GetNearClip() * 2.0f);
     float oneof = 1.0f / (pCamera3D->GetFarClip());
 
-    SortBillboards();
-
-    for (int i = uNumBillboardsToDraw - 1; i >= 0; --i) {
+    for (int i = numBillboardsD3D - 1; i >= 0; --i) {
         RenderBillboardD3D* billboard = pSortedBillboardRenderListD3D[i];
 
         //int palette{ pBillboardRenderListD3D[i].PaletteID};
