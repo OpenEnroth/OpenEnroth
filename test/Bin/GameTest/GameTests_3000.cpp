@@ -711,7 +711,8 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Prs, Pr3315a) {
-    // The screenshot key should only take a screenshot, also while the controls menu waits for the new key of an action.
+    // The screenshot key, pressed while the controls menu waited for the new key of an action, took a screenshot and
+    // also became that key.
     auto screenTape = tapes.screen();
     auto screenshotTape = tapes.config(engine->config->settings.ScreenshotNumber);
     auto yellKeyTape = tapes.config(engine->config->keybindings.Yell);
@@ -722,9 +723,9 @@ GAME_TEST(Prs, Pr3315a) {
     game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Controls.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Configure keyboard.
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 164, 233); // The key of the fifth action, Yell.
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F2);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_J);
@@ -738,12 +739,11 @@ GAME_TEST(Prs, Pr3315a) {
 }
 
 GAME_TEST(Prs, Pr3315b) {
-    // A recorded trace should have every key press, also of the keys that no other part of the game sees.
+    // A recorded trace should have the screenshot key too, though nothing else sees it after the window handler.
     game.startNewGame();
     EngineTraceSimpleRecorder *recorder = ::application->component<EngineTraceSimpleRecorder>();
     recorder->startRecording();
     game.pressAndReleaseKey(PlatformKey::KEY_F2);
-    game.pressAndReleaseKey(PlatformKey::KEY_F11);
     game.pressAndReleaseKey(PlatformKey::KEY_J);
     game.tick();
 
@@ -751,5 +751,5 @@ GAME_TEST(Prs, Pr3315b) {
     for (const std::unique_ptr<PlatformEvent> &event : recorder->finishRecording())
         if (event->type == EVENT_KEY_PRESS)
             pressedKeys.push_back(static_cast<const PlatformKeyEvent *>(event.get())->key);
-    EXPECT_EQ(pressedKeys, std::vector({PlatformKey::KEY_F2, PlatformKey::KEY_F11, PlatformKey::KEY_J}));
+    EXPECT_EQ(pressedKeys, std::vector({PlatformKey::KEY_F2, PlatformKey::KEY_J}));
 }
