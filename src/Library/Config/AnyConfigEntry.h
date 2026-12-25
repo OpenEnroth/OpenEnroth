@@ -30,9 +30,7 @@ class AnyConfigEntry {
 
     void setValue(std::any value);
 
-    void reset() {
-        _value = _defaultValue;
-    }
+    void reset();
 
     std::string defaultString() const;
 
@@ -53,10 +51,10 @@ class AnyConfigEntry {
     }
 
     /**
-     * @return                          Signal for each change through `setValue()`. `reset()` doesn't emit it.
+     * @return                          Signal for each change of the value.
      */
-    [[nodiscard]] SignalView<> changed() {
-        return _changed.view();
+    [[nodiscard]] SignalView<> &changed() {
+        return _changed;
     }
 
  protected:

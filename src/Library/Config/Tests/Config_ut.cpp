@@ -61,5 +61,7 @@ UNIT_TEST_FIXTURE(ConfigTest, ChangedSignal) {
     config.test.value.setValue(7);
     config.test.value.setValue(7);
     config.test.value.setString("8");
-    EXPECT_EQ(values, std::vector<int>({7, 8}));
+    config.test.value.reset();
+    config.test.value.reset();
+    EXPECT_EQ(values, std::vector<int>({7, 8, config.test.value.defaultValue()}));
 }

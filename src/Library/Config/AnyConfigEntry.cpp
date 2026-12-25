@@ -37,6 +37,14 @@ void AnyConfigEntry::setValue(std::any value) {
     _changed.emit();
 }
 
+void AnyConfigEntry::reset() {
+    if (_handler->equals(_value, _defaultValue))
+        return;
+
+    _value = _defaultValue;
+    _changed.emit();
+}
+
 std::string AnyConfigEntry::defaultString() const {
     return _handler->serialize(_defaultValue);
 }
