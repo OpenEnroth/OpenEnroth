@@ -882,8 +882,8 @@ GAME_TEST(Issues, Issue3265a) {
 }
 
 GAME_TEST(Issues, Issue3265b) {
-    // The smartest Arcomage opponents overrated Vampire and Innovations, and saw no use in Parity however much more magic
-    // the player had.
+    // The smartest Arcomage opponents overrated Vampire and Innovations. They also saw no use in Parity, however much
+    // more magic the player had.
     for (auto [cardNames, result] : {
              std::tuple(std::array{"Vampire", "Stone Giant", "Emerald", "Ruby", "Amethyst", "Diamond"}, "Stone Giant"),
              std::tuple(std::array{"Innovations", "Harmonic Vibe", "Emerald", "Ruby", "Amethyst", "Husbandry"}, "Harmonic Vibe"),
