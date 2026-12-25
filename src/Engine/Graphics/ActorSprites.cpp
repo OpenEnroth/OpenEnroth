@@ -9,12 +9,13 @@
 #include <vector>
 
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Tables/MonsterTable.h"
 #include "Engine/Timer.h"
+#include "Engine/mm7_data.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -25,7 +26,6 @@
 #include "Indoor.h"
 #include "Lighting.h"
 #include "LightsStack.h"
-#include "Renderer/Renderer.h"
 #include "SpriteEnumFunctions.h"
 #include "Sprites.h"
 #include "Vis.h"

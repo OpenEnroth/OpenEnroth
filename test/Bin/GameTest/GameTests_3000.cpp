@@ -8262,7 +8262,7 @@ GAME_TEST(Issues, Issue3318) {
             } else if (hasMap) {
                 game.pressGuiButton("HouseDialogue_Option3"); // Evenmorn Island.
             } else {
-                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Where the trip would be.
+                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // The middle of the empty page.
             }
             game.tick(60); // The captain has his say, and the ship leaves.
 
