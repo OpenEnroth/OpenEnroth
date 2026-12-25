@@ -1682,16 +1682,18 @@ void DrawCards() {
     pTargetXY.x = card_spacing;
 
     for (int card_slot = 0; card_slot < card_count; ++card_slot) {
+        if (am_Players[current_player_num].cards_at_hand[card_slot] == -1) {
+            ++card_count; // This card left the hand, the others move up.
+            continue;
+        }
+
         // shift card pos
         if (Player_Cards_Shift) {
             pTargetXY.x += am_Players[current_player_num].card_shift[card_slot].x;
             pTargetXY.y += am_Players[current_player_num].card_shift[card_slot].y;
         }
 
-        if (am_Players[current_player_num].cards_at_hand[card_slot] == -1) {
-            // need to acess another slot if card sent for animatoin
-            ++card_count;
-        } else if (card_slot != drawn_card_slot_index) {
+        if (card_slot != drawn_card_slot_index) {
             // draw back of card for opponents turn
             if (am_Players[current_player_num].IsHisTurn == 0 && See_Opponents_Cards == 0) {
                 pSrcXYZW.x = 192;
@@ -2014,6 +2016,8 @@ signed int DrawCardsRectangles(int player_num) {
 
                 // shift offsets along a card width
                 pRect.x += card_offset;
+            } else {
+                ++card_count;
             }
         }
     }
