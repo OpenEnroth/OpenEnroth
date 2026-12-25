@@ -894,7 +894,7 @@ GAME_TEST(Issues, Issue742b) {
     game.tick(2);
     test.startTaping();
     game.tick();
-    press("PartyCreation_Clear"); // Takes back all points and skills, and the party can't start without them.
+    press("PartyCreation_Clear"); // Takes back the points and the two picked skills, and the party can't start without them.
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
     game.tick();
     for (int i = 0; i < 4; i++) {
@@ -913,7 +913,7 @@ GAME_TEST(Issues, Issue742b) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
-    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear took back the default party's points.
+    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear undid the default party's changes to luck.
     EXPECT_EQ(intellectTape.back(), tape(15, 25, 25, 26));
     EXPECT_EQ(activeQuestsTape, tape(6));
     auto texts = textTape.flatten();
