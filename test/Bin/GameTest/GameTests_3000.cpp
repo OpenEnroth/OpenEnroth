@@ -705,3 +705,56 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Prs, Pr3327a) {
+    // Healing and donating in a temple should happen on the click, and the temple's menu should stay open for the next one.
+    auto dialogueTape = tapes.dialogueType();
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    auto goldTape = tapes.gold();
+    auto hpTape = charTapes.hp(0);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    pParty->pCharacters[0].health = 1;
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Heal.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Donate.
+    game.tick();
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+    EXPECT_EQ(hpTape, tape(1, 45));
+    EXPECT_EQ(goldTape, tape(1000, 960, 920));
+    EXPECT_EQ(statusTape.back(), "Thank You!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_heal);
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_StartMainChoice02); // The click.
+}
+
+GAME_TEST(Prs, Pr3327b) {
+    // Training and learning a skill should happen on the click, and the page that they're on should stay open.
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    auto levelTape = tapes.custom([] { return pParty->pCharacters[0].uLevel; });
+    auto skillTape = charTapes.hasSkill(0, SKILL_BODYBUILDING);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(1000);
+    pParty->pCharacters[0].experience = 1000; // Enough for level 2.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(10056, 7240, 96), 270); // In front of the Island Training Grounds.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Train.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Learn Skills.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Bodybuilding.
+    game.tick();
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS));
+    EXPECT_EQ(levelTape, tape(1, 2));
+    EXPECT_EQ(skillTape, tape(false, true));
+    EXPECT_EQ(goldTape, tape(1000, 990, 490));
+}
