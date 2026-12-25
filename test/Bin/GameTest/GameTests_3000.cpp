@@ -723,7 +723,7 @@ GAME_TEST(Issues, Issue3303) {
     for (const auto &[itemId, price, shop, slot, map, door, yaw, side] : {
         WideItem(ITEM_RANGER_BOOTS, 900, HOUSE_MAGIC_SHOP_ERATHIA, 0, MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90, Pointi(106, 144)), // The toe of the right boot.
         WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 5, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(142, 146)), // The left shoulder.
-        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(89, 150))}) { // The string, long enough to cover this spot wherever the rack hangs the bow.
+        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(89, 150))}) { // The string, tall enough for any height on the rack.
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto houseTape = tapes.house();
