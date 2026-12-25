@@ -2115,8 +2115,8 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
     if (VAL != 0) {                                       \
         if (VAL == 99) {                                  \
             if (PLAYER->FIELD < ENEMY->FIELD) {           \
-                PLAYER->FIELD = ENEMY->FIELD;             \
                 RES = ENEMY->FIELD - PLAYER->FIELD;       \
+                PLAYER->FIELD = ENEMY->FIELD;             \
             }                                             \
         } else {                                          \
             PLAYER->FIELD += (signed int)(VAL);           \
@@ -2133,11 +2133,11 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
         if (VAL == 99) {                                       \
             if (PLAYER->FIELD != ENEMY->FIELD) {               \
                 if (PLAYER->FIELD <= ENEMY->FIELD) {           \
-                    PLAYER->FIELD = ENEMY->FIELD;              \
                     RES_P = ENEMY->FIELD - PLAYER->FIELD;      \
+                    PLAYER->FIELD = ENEMY->FIELD;              \
                 } else {                                       \
-                    ENEMY->FIELD = PLAYER->FIELD;              \
                     RES_E = PLAYER->FIELD - ENEMY->FIELD;      \
+                    ENEMY->FIELD = PLAYER->FIELD;              \
                 }                                              \
             }                                                  \
         } else {                                               \
