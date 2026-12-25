@@ -123,8 +123,7 @@ void GUIWindow_Spellbook::openSpellbook() {
     }
 
     CreateButton({0, 0}, {0, 0}, BUTTON_TYPE_NORMAL, 0, UIMSG_SpellBook_PressTab, 0, INPUT_ACTION_NEXT_CHAR);
-    if (pageSpells)
-        setKeyboardControlGroup(pageSpells, true, 0, 0);
+    setKeyboardControlGroup(pageSpells, true, 0, 0);
 
     static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> buttonPositions = {
         {MAGIC_SCHOOL_FIRE,     {399, 10}},
