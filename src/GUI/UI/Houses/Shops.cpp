@@ -1064,7 +1064,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
             float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
             int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
-            int stealResult = 0;
+            StealResult stealResult = STEAL_NOTHING;
             int stealDifficulty = 0;
             int fine;
             if (engine->_currentLoadedMapId != MAP_INVALID)
@@ -1072,9 +1072,8 @@ void GUIWindow_Shop::houseScreenClick() {
             int partyReputation = pParty->GetPartyReputation();
             if (isStealingModeActive()) {
                 stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, 0, &fine);
-                if (!stealResult) {
-                    // caught stealing no item
-                    processStealingResult(0, fine);
+                if (stealResult == STEAL_BUSTED) {
+                    processStealingResult(stealResult, fine);
                     return;
                 }
             } else if (pParty->GetGold() < uPriceItemService) {
@@ -1086,7 +1085,7 @@ void GUIWindow_Shop::houseScreenClick() {
             if (std::optional<Pointi> gridPos = pParty->activeCharacter().inventory.findSpace(*boughtItem)) {
                 boughtItem->SetIdentified();
                 InventoryEntry entry = pParty->activeCharacter().inventory.add(*gridPos, *boughtItem);
-                if (stealResult != 0) { // stolen
+                if (stealResult != STEAL_NOTHING) {
                     entry->SetStolen();
                     processStealingResult(stealResult, fine);
                 } else {
@@ -1110,16 +1109,16 @@ void GUIWindow_Shop::houseScreenClick() {
     }
 }
 
-void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { // not working properly??
+void GUIWindow_Shop::processStealingResult(StealResult stealingResult, int fineToAdd) { // not working properly??
     int reputationDelta = 0;
 
-    if (stealingResult == 0 || stealingResult == 1) { // got caught
+    if (stealingResult == STEAL_BUSTED || stealingResult == STEAL_SUCCESS_BUSTED) {
         pParty->uFine = std::clamp(pParty->uFine + fineToAdd, 0, 4000000);
         if (pParty->uFine)
             for (Character &player : pParty->pCharacters)
                 if (!player._achievedAwardsBits[AWARD_FINE])
                     player._achievedAwardsBits.set(AWARD_FINE);
-        if (stealingResult == 1) {
+        if (stealingResult == STEAL_SUCCESS_BUSTED) {
             reputationDelta = 2;
         } else {
             reputationDelta = 1;

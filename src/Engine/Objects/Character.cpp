@@ -1224,16 +1224,12 @@ bool Character::wearsItem(ItemId itemId) const {
 }
 
 //----- (0048D76C) --------------------------------------------------------
-int Character::StealFromShop(
+StealResult Character::StealFromShop(
     Item *itemToSteal, int extraStealDifficulty, int reputation,
     int extraStealFine,
-    int *fineIfFailed) { // returns an int, but is the return value is compared
-                         // to zero, so might change to bool
-
-    // fineiffailed is changed!
-
+    int *fineIfFailed) {
     if (!itemToSteal || !CanAct()) {
-        return 0; // no item or cant act - no stealing
+        return STEAL_BUSTED; // no item or cant act - no stealing
     } else {
         CombinedSkillValue val = this->getActualSkillValue(SKILL_STEALING);
         int itemValue = itemToSteal->GetValue();
@@ -1250,15 +1246,15 @@ int Character::StealFromShop(
         if (grng->random(100) >= 5) {
             if (*fineIfFailed > currMaxItemValue) {
                 if (*fineIfFailed - currMaxItemValue < 500) {
-                    return 1; // fail with item
+                    return STEAL_SUCCESS_BUSTED;
                 } else {
-                    return 0; // failed no item
+                    return STEAL_BUSTED;
                 }
             } else {
-                return 2; // perfect crime
+                return STEAL_SUCCESS;
             }
         } else {
-            return 0; // failed no item
+            return STEAL_BUSTED;
         }
     }
 }

@@ -3,6 +3,8 @@
 #include <memory>
 #include <vector>
 
+#include "Engine/Objects/Character.h"
+
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
@@ -21,7 +23,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     /**
      * @offset 0x4B1447
      */
-    void processStealingResult(int stealingResult, int fineToAdd);
+    void processStealingResult(StealResult stealingResult, int fineToAdd);
 
  private:
     void mainDialogue();
