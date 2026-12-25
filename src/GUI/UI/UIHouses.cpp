@@ -619,7 +619,7 @@ void HouseScreen::pageChanged() {
     bool transition = isTransitionPicked();
     _exit.setVisible(!transition);
     _answers.setVisible(transition);
-    _viewButton.setFixedSize(transition ? VIEW_OPENING_SIZE : Sizei(450, 320));
+    _viewButton.setFixedSize(transition ? VIEW_OPENING_SIZE : Sizei(460, 320));
     _viewButton.setEnabled(currentHouseNpc != -1);
     for (Button *button : {&_viewButton, _answers.yes()})
         button->setHint(transition ? houseNpcs[currentHouseNpc].label : std::string());

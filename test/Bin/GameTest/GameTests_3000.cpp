@@ -6169,30 +6169,6 @@ GAME_TEST(Prs, Pr3087jg) {
     EXPECT_EQ(cutlassTape, tape(true, false));
 }
 
-GAME_TEST(Prs, Pr3087jh) {
-    // A click where the pictures of two wares overlap should buy the one that is drawn on top.
-    auto coveredTape = tapes.hasItem(ITEM_RESPLENDENT_CHAIN_MAIL);
-    auto topTape = tapes.hasItem(ITEM_ROYAL_LEATHER);
-    game.startNewGame();
-    pParty->SetGold(100000);
-    pParty->pCharacters[0].inventory.clear();
-    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of Queen Catherine's Smithy.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    pParty->PartyTimes.shopNextRefreshTime[HOUSE_ARMOR_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1);
-    pParty->standartItemsInShops[HOUSE_ARMOR_SHOP_ERATHIA][4] = Item(ITEM_RESPLENDENT_CHAIN_MAIL); // The bottom row's first ware.
-    pParty->standartItemsInShops[HOUSE_ARMOR_SHOP_ERATHIA][5] = Item(ITEM_ROYAL_LEATHER);
-    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
-    game.tick();
-    test.startTaping();
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 153, 200); // On the right edge of the first ware and the left edge of the second.
-    game.tick();
-
-    EXPECT_EQ(coveredTape, tape(false));
-    EXPECT_EQ(topTape, tape(false, true));
-}
-
 GAME_TEST(Prs, Pr3087ji) {
     // The middle mouse button should do nothing in Arcomage.
     auto handTape = tapes.custom([] { return arcomageHand(); });
@@ -7874,4 +7850,62 @@ GAME_TEST(Issues, Issue3298b) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(glowTape, tape(false, true, false));
+}
+
+GAME_TEST(Issues, Issue3303) {
+    // A click on the visible part of a shop item bought the item next to it when the transparent part of that one's
+    // picture lies over it. At the right end of a shelf the sides of a wide item didn't react to the mouse at all.
+    struct WideItem {
+        ItemId itemId;
+        int price;
+        HouseId shop;
+        int slot;
+        int otherSlot;
+        ItemId otherItemId;
+        MapId map;
+        Vec3f door;
+        int yaw;
+        Pointi side;
+    };
+
+    for (const auto &[itemId, price, shop, slot, otherSlot, otherItemId, map, door, yaw, side] : {
+        WideItem(ITEM_RANGER_BOOTS, 900, HOUSE_MAGIC_SHOP_ERATHIA, 0, 1, ITEM_NULL, MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90, Pointi(106, 144)), // The toe of the right boot.
+        WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 5, 4, ITEM_RESPLENDENT_CHAIN_MAIL, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(142, 193)), // Over the chain mail.
+        WideItem(ITEM_PLATE_ARMOR, 2000, HOUSE_ARMOR_SHOP_ERATHIA, 4, 5, ITEM_RESPLENDENT_CHAIN_MAIL, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(145, 206)), // Through a gap in the chain mail.
+        WideItem(ITEM_RESPLENDENT_CHAIN_MAIL, 2600, HOUSE_ARMOR_SHOP_ERATHIA, 7, 4, ITEM_PLATE_ARMOR, MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90, Pointi(462, 160)), // At the right end of the shelf.
+        WideItem(ITEM_GRIFFIN_BOW, 1500, HOUSE_WEAPON_SHOP_TATALIA_2, 1, 0, ITEM_NULL, MAP_TATALIA, Vec3f(-18100, 4810, 104), 0, Pointi(96, 150))}) { // Beside the string, at any height on the rack.
+        SCOPED_TRACE(fmt::format("itemId={}, slot={}", std::to_underlying(itemId), slot));
+        test.prepareForNextTest();
+        auto houseTape = tapes.house();
+        auto dialogueTape = tapes.dialogueType();
+        auto itemTape = tapes.hasItem(itemId);
+        auto goldTape = tapes.gold();
+        auto textsTape = tapes.allGUIWindowsText();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->SetGold(10000);
+        Item item(itemId);
+        item.SetIdentified();
+        pParty->specialItemsInShops[shop][slot] = item;
+        pParty->specialItemsInShops[shop][otherSlot] = Item(otherItemId);
+        pParty->PartyTimes.shopNextRefreshTime[shop] = pParty->GetPlayingTime() + Duration::fromDays(1); // Opening Special would restock the shop otherwise.
+        test.startTaping();
+        game.teleportTo(map, door, yaw);
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option1"); // Special.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT, side);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, side);
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, side);
+        game.tick();
+        EXPECT_EQ(houseTape, tape(HOUSE_INVALID, shop));
+        EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_SPECIAL));
+        EXPECT_GT(textsTape.flatten().filter([&](const std::string &text) { return text.ends_with(fmt::format(" {} gold.", price)); }).size(), 0); // The shopkeeper names the price.
+        EXPECT_CONTAINS(textsTape.flatten(), pItemTable->items[itemId].description); // The popup of the right click.
+        EXPECT_EQ(itemTape, tape(false, true));
+        EXPECT_EQ(goldTape.delta(), -price);
+    }
 }

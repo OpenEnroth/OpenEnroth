@@ -28,7 +28,8 @@ class ShopShelves : public CanvasPanel {
 
     /**
      * @param point                     Point in window pixels.
-     * @return                          Slot of the item whose picture is at the point, or -1 when there is none.
+     * @return                          Slot of the item that shows at the point, else of the topmost one whose picture
+     *                                  covers it with a transparent pixel, or -1 when there's none.
      */
     [[nodiscard]] int itemAt(Pointi point) const;
 
