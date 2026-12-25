@@ -32,6 +32,7 @@
 #include "Engine/Spells/SpellEnumFunctions.h"
 
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpell.h"
 
@@ -693,11 +694,11 @@ void CastSpellInfoHelpers::castSpell() {
                                     assert(false);
                             }
 
-                            item->flags |= ITEM_AURA_EFFECT_RED;
+                            startEnchantmentAnimation(item, ITEM_AURA_EFFECT_RED);
                             break;
                         case SPELL_DARK_VAMPIRIC_WEAPON:
                             item->specialEnchantment = ITEM_ENCHANTMENT_VAMPIRIC;
-                            item->flags |= ITEM_AURA_EFFECT_PURPLE;
+                            startEnchantmentAnimation(item, ITEM_AURA_EFFECT_PURPLE);
                             break;
                         default:
                             assert(false);
@@ -707,8 +708,6 @@ void CastSpellInfoHelpers::castSpell() {
                         item->enchantmentExpirationTime = pParty->GetPlayingTime() + Duration::fromHours(spell_level);
                         item->flags |= ITEM_TEMP_BONUS;
                     }
-
-                    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
                     break;
                 }
 
@@ -1339,8 +1338,7 @@ void CastSpellInfoHelpers::castSpell() {
                         continue;
                     }
 
-                    entry->flags |= ITEM_AURA_EFFECT_GREEN;
-                    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
+                    startEnchantmentAnimation(entry.get(), ITEM_AURA_EFFECT_GREEN);
                     break;
                 }
 
@@ -1426,8 +1424,7 @@ void CastSpellInfoHelpers::castSpell() {
                                     if (spell_mastery== MASTERY_GRANDMASTER) ench_power = grng->random(7) + 6;
 
                                     spell_item_to_enchant->standardEnchantmentStrength = ench_power;
-                                    spell_item_to_enchant->flags |= ITEM_AURA_EFFECT_BLUE;
-                                    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
+                                    startEnchantmentAnimation(spell_item_to_enchant, ITEM_AURA_EFFECT_BLUE);
                                     spell_failed = false;
                                 } else { // weapons or we won the lottery for special enchantment
                                     int ench_found = 0;
@@ -1466,8 +1463,7 @@ void CastSpellInfoHelpers::castSpell() {
 
                                     // set item ench
                                     spell_item_to_enchant->specialEnchantment = ench_array[step];
-                                    spell_item_to_enchant->flags |= ITEM_AURA_EFFECT_BLUE;
-                                    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
+                                    startEnchantmentAnimation(spell_item_to_enchant, ITEM_AURA_EFFECT_BLUE);
                                     spell_failed = false;
                                 }
                             }

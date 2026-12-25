@@ -28,3 +28,11 @@ int itemOffset(int dimension);
 Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldItem = nullptr);
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
+
+/**
+ * Makes an item glow for two seconds, in place of a glow that it still has.
+ *
+ * @param item                          The item.
+ * @param aura                          Color of the glow, one of the `ITEM_AURA_EFFECT_*` flags.
+ */
+void startEnchantmentAnimation(Item *item, ItemFlag aura);

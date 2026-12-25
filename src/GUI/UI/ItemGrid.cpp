@@ -5,6 +5,7 @@
 #include "Engine/Objects/Item.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h" // Add this include at the top of the file
+#include "Engine/mm7_data.h"
 
 static int roundIntDown(int a, int b) {
     return a - a % b;
@@ -42,4 +43,10 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item* heldIt
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft) {
     return gridPos * 32 + inventoryTopLeft;
+}
+
+void startEnchantmentAnimation(Item *item, ItemFlag aura) {
+    item->ResetEnchantAnimation();
+    item->flags |= aura;
+    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
 }

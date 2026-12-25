@@ -705,3 +705,30 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3297) {
+    // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
+    auto glowTape = tapes.custom([] {
+        InventoryEntry wand = pParty->pCharacters[0].inventory.find(ITEM_WAND_OF_FIRE);
+        return wand ? wand->flags & ITEM_ENCHANT_ANIMATION_MASK : ItemFlags();
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    Item wand(ITEM_WAND_OF_FIRE);
+    wand.maxCharges = 10;
+    wand.numCharges = 1;
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), wand);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick();
+    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) {
+        pParty->setHoldingItem(Item(potion));
+        game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // The wand.
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, Pointi(30, 30));
+        game.tick();
+    }
+    game.tick(20); // Two seconds, and the glow ends.
+
+    EXPECT_EQ(glowTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED, ITEM_AURA_EFFECT_GREEN, ItemFlags()));
+}
