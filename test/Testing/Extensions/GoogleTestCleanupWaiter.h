@@ -1,9 +1,6 @@
 #pragma once
 
-#include <gtest/gtest.h>
-
 #include <future>
-#include <memory>
 
 /**
  * Waits until googletest has freed the data it keeps for a thread that ran tests.
@@ -14,16 +11,15 @@
 class GoogleTestCleanupWaiter {
  public:
     /**
-     * Does the waiting. Never returns if the thread that called `watchCurrentThread` keeps running.
+     * Waits, unless `watchCurrentThread` was never called. Never returns while the thread that called it is running.
      */
     ~GoogleTestCleanupWaiter();
 
     /**
-     * Call this once, from the thread that runs the tests.
+     * Makes the destructor wait for googletest's cleanup after the calling thread. Can be called only once.
      */
     void watchCurrentThread();
 
  private:
-    testing::internal::ThreadLocal<std::shared_ptr<void>> _threadData;
     std::future<void *> _cleanupThread;
 };

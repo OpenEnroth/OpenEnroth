@@ -1,12 +1,24 @@
 #include "GoogleTestCleanupWaiter.h"
 
+#include <gtest/gtest.h>
+
+#include <cassert>
+#include <future>
+
 #ifdef _WINDOWS
 #   define WIN32_LEAN_AND_MEAN
 #   include <Windows.h>
-#endif
 
-#include <future>
-#include <memory>
+struct CleanupThreadReporter {
+    std::promise<void *> thread;
+
+    ~CleanupThreadReporter() { // Googletest calls this from its detached thread.
+        thread.set_value(OpenThread(SYNCHRONIZE, FALSE, GetCurrentThreadId()));
+    }
+};
+
+static testing::internal::ThreadLocal<CleanupThreadReporter> cleanupThreadReporter;
+#endif // _WINDOWS
 
 GoogleTestCleanupWaiter::~GoogleTestCleanupWaiter() {
 #ifdef _WINDOWS
@@ -14,6 +26,7 @@ GoogleTestCleanupWaiter::~GoogleTestCleanupWaiter() {
         return;
 
     HANDLE thread = _cleanupThread.get();
+    assert(thread);
     WaitForSingleObject(thread, INFINITE);
     CloseHandle(thread);
 #endif
@@ -21,13 +34,7 @@ GoogleTestCleanupWaiter::~GoogleTestCleanupWaiter() {
 
 void GoogleTestCleanupWaiter::watchCurrentThread() {
 #ifdef _WINDOWS
-    auto promise = std::make_shared<std::promise<void *>>();
-    _cleanupThread = promise->get_future();
-    _threadData.set(std::shared_ptr<void>(nullptr, [promise] (void *) { // Googletest calls this from its detached thread.
-        HANDLE process = GetCurrentProcess();
-        HANDLE thread = nullptr;
-        DuplicateHandle(process, GetCurrentThread(), process, &thread, SYNCHRONIZE, FALSE, 0);
-        promise->set_value(thread);
-    }));
+    assert(!_cleanupThread.valid());
+    _cleanupThread = cleanupThreadReporter.pointer()->thread.get_future();
 #endif
 }

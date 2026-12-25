@@ -6,7 +6,6 @@
 
 #include "Application/Startup/GameStarter.h"
 
-#include "Testing/Extensions/GoogleTestCleanupWaiter.h"
 #include "Testing/Extensions/GoogleTestHelp.h"
 
 #include "Library/StackTrace/StackTraceOnCrash.h"
@@ -44,11 +43,9 @@ int platformMain(int argc, char **argv) {
         if (opts.listRequested)
             return RUN_ALL_TESTS();
 
-        GoogleTestCleanupWaiter waiter; // Outlives the control thread, which `starter` joins.
         GameStarter starter(opts);
         int exitCode = 0;
         starter.runInstrumented([&] (EngineController *game) {
-            waiter.watchCurrentThread();
             RetraceTest::init(game, starter.application());
             exitCode = RUN_ALL_TESTS();
         });
