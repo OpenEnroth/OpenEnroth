@@ -56,7 +56,7 @@ gitdirs and breaks `git status` in your main checkout:
 git clone /workspace /tmp/oe_old
 cd /tmp/oe_old
 git checkout <OLD_REF>
-git submodule update --init --recursive   # superproject came from the local clone, submodules from network
+git submodule update --init --recursive # superproject came from the local clone, submodules from network
 cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release
 ```
 

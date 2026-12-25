@@ -6,8 +6,8 @@
 
 #undef MOD_ALT
 #undef MOD_SHIFT
-#undef MOD_CONTROL  // We're using MOD_CTRL, but would rather not get this more confusing.
-#undef MOD_WIN      // Same here, we have MOD_META instead.
+#undef MOD_CONTROL // We're using MOD_CTRL, but would rather not get this more confusing.
+#undef MOD_WIN     // Same here, we have MOD_META instead.
 
 enum class PlatformEventType {
     EVENT_INVALID = -1,

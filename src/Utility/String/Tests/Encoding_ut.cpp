@@ -16,7 +16,7 @@ UNIT_TEST(Encoding, Utf16InvalidUtf8) {
 
 UNIT_TEST(Encoding, Utf16Invalid) {
     // \xDC00 is an unpaired surrogate, and UTF-8 can't represent it.
-    EXPECT_EQ(txt::utf16ToUtf8(u"\xDC00\x0028"), "\xef\xbf\xbd(");  // \xef\xbf\xbd is U+FFFD.
+    EXPECT_EQ(txt::utf16ToUtf8(u"\xDC00\x0028"), "\xef\xbf\xbd("); // \xef\xbf\xbd is U+FFFD.
 }
 
 UNIT_TEST(Encoding, Wtf8RoundTripExhaustive) {
@@ -86,11 +86,11 @@ UNIT_TEST(Encoding, Utf16Substring) {
     // Test that transcoding a substring (part of a longer string) works correctly.
     // This catches issues where the transcoding might read past the substring boundaries.
     std::string fullString = "Hello, World!";
-    std::string_view substring = std::string_view(fullString).substr(0, 5);  // "Hello"
+    std::string_view substring = std::string_view(fullString).substr(0, 5); // "Hello"
     EXPECT_EQ(txt::utf8ToUtf16(substring), u"Hello");
 
     std::u16string fullUtf16String = u"Hello, World!";
-    std::u16string_view utf16Substring = std::u16string_view(fullUtf16String).substr(0, 5);  // u"Hello"
+    std::u16string_view utf16Substring = std::u16string_view(fullUtf16String).substr(0, 5); // u"Hello"
     EXPECT_EQ(txt::utf16ToUtf8(utf16Substring), "Hello");
 }
 
@@ -100,20 +100,20 @@ UNIT_TEST(Encoding, Ascii) {
     EXPECT_EQ(txt::utf8ToEncoded(ascii, ENCODING_ASCII), ascii);
 
     // Non-ASCII characters should be replaced with '?'
-    EXPECT_EQ(txt::utf8ToEncoded("\xc3\xa4", ENCODING_ASCII), "?");  // ä -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ASCII), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xc3\xa4", ENCODING_ASCII), "?"); // ä -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ASCII), "?"); // 中 -> ?
 
     // Invalid ASCII bytes (>= 0x80) should produce replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\x80", ENCODING_ASCII), "\xef\xbf\xbd");  // 0x80 -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\x80", ENCODING_ASCII), "\xef\xbf\xbd"); // 0x80 -> U+FFFD
 }
 
 UNIT_TEST(Encoding, Utf8Roundtrip) {
-    std::string utf8 = "Hello, \xc3\xa4\xc3\xb6\xc3\xbc!";  // "Hello, äöü!"
+    std::string utf8 = "Hello, \xc3\xa4\xc3\xb6\xc3\xbc!"; // "Hello, äöü!"
     EXPECT_EQ(txt::encodedToUtf8(utf8, ENCODING_UTF8), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_UTF8), utf8);
 
     // Invalid UTF-8 sequences should produce replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xc3\x28", ENCODING_UTF8), "\xef\xbf\xbd(");  // Invalid continuation -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\xc3\x28", ENCODING_UTF8), "\xef\xbf\xbd("); // Invalid continuation -> U+FFFD
 }
 
 UNIT_TEST(Encoding, Utf16BE) {
@@ -125,7 +125,7 @@ UNIT_TEST(Encoding, Utf16BE) {
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_UTF16_BE), utf16be);
 
     // Unpaired high surrogate (0xD800) should produce replacement character
-    std::string unpaired = std::string("\xd8\x00\x00\x41", 4);  // High surrogate + 'A'
+    std::string unpaired = std::string("\xd8\x00\x00\x41", 4); // High surrogate + 'A'
     EXPECT_EQ(txt::encodedToUtf8(unpaired, ENCODING_UTF16_BE), "\xef\xbf\xbd" "A");
 
     // Truncated UTF-8 -> UTF-16 BE should produce replacement character (U+FFFD = 0xFF 0xFD in BE)
@@ -141,7 +141,7 @@ UNIT_TEST(Encoding, Utf16LE) {
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_UTF16_LE), utf16le);
 
     // Unpaired high surrogate (0xD800) should produce replacement character
-    std::string unpaired = std::string("\x00\xd8\x41\x00", 4);  // High surrogate + 'A'
+    std::string unpaired = std::string("\x00\xd8\x41\x00", 4); // High surrogate + 'A'
     EXPECT_EQ(txt::encodedToUtf8(unpaired, ENCODING_UTF16_LE), "\xef\xbf\xbd" "A");
 
     // Truncated UTF-8 -> UTF-16 LE should produce replacement character
@@ -159,7 +159,7 @@ UNIT_TEST(Encoding, Utf32BE) {
 
     // Surrogate code point (0xD800) followed by valid 'A' (0x41)
     std::string surrogateAndA = std::string("\x00\x00\xd8\x00\x00\x00\x00\x41", 8);
-    EXPECT_EQ(txt::encodedToUtf8(surrogateAndA, ENCODING_UTF32_BE), "\xef\xbf\xbd" "A");  // U+FFFD + A
+    EXPECT_EQ(txt::encodedToUtf8(surrogateAndA, ENCODING_UTF32_BE), "\xef\xbf\xbd" "A"); // U+FFFD + A
 
     // Truncated UTF-8 -> UTF-32 BE should produce replacement character
     // U+FFFD in UTF-32 BE is 0x00 0x00 0xFF 0xFD
@@ -176,7 +176,7 @@ UNIT_TEST(Encoding, Utf32LE) {
 
     // Surrogate code point (0xD800) followed by valid 'A' (0x41)
     std::string surrogateAndA = std::string("\x00\xd8\x00\x00\x41\x00\x00\x00", 8);
-    EXPECT_EQ(txt::encodedToUtf8(surrogateAndA, ENCODING_UTF32_LE), "\xef\xbf\xbd" "A");  // U+FFFD + A
+    EXPECT_EQ(txt::encodedToUtf8(surrogateAndA, ENCODING_UTF32_LE), "\xef\xbf\xbd" "A"); // U+FFFD + A
 
     // Truncated UTF-8 -> UTF-32 LE should produce replacement character
     // U+FFFD in UTF-32 LE is 0xFD 0xFF 0x00 0x00
@@ -186,263 +186,263 @@ UNIT_TEST(Encoding, Utf32LE) {
 UNIT_TEST(Encoding, Iso8859_1) {
     // ISO-8859-1 (Latin-1): 0xE4 = 'ä', 0xF6 = 'ö', 0xFC = 'ü'
     std::string iso = "\xe4\xf6\xfc";
-    std::string utf8 = "\xc3\xa4\xc3\xb6\xc3\xbc";  // äöü in UTF-8
+    std::string utf8 = "\xc3\xa4\xc3\xb6\xc3\xbc"; // äöü in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_1), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_1), iso);
 
     // Characters outside ISO-8859-1 (U+0100+) should be replaced with '?'
-    EXPECT_EQ(txt::utf8ToEncoded("\xc4\x85", ENCODING_ISO_8859_1), "?");  // ą (U+0105) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_1), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xc4\x85", ENCODING_ISO_8859_1), "?"); // ą (U+0105) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_1), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_2) {
     // ISO-8859-2 (Latin-2): 0xB1 = 'ą' (Polish a-ogonek)
     std::string iso = "\xb1";
-    std::string utf8 = "\xc4\x85";  // ą in UTF-8
+    std::string utf8 = "\xc4\x85"; // ą in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_2), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_2), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-2
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_2), "?");  // а (Cyrillic) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_2), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_2), "?"); // а (Cyrillic) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_2), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_3) {
     // ISO-8859-3 (Latin-3, South European): 0xB6 = 'ĥ' (h with circumflex)
     std::string iso = "\xb6";
-    std::string utf8 = "\xc4\xa5";  // ĥ (U+0125) in UTF-8
+    std::string utf8 = "\xc4\xa5"; // ĥ (U+0125) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_3), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_3), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-3
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_3), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_3), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_3), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_3), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_4) {
     // ISO-8859-4 (Latin-4, North European): 0xB3 = 'ŗ' (r with cedilla)
     std::string iso = "\xb3";
-    std::string utf8 = "\xc5\x97";  // ŗ (U+0157) in UTF-8
+    std::string utf8 = "\xc5\x97"; // ŗ (U+0157) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_4), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_4), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-4
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_4), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_4), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_4), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_4), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_5) {
     // ISO-8859-5 (Cyrillic): 0xD0 = 'а' (Cyrillic small a)
     std::string iso = "\xd0";
-    std::string utf8 = "\xd0\xb0";  // а in UTF-8
+    std::string utf8 = "\xd0\xb0"; // а in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_5), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_5), iso);
 
     // Latin extended and CJK characters are not in ISO-8859-5
-    EXPECT_EQ(txt::utf8ToEncoded("\xc4\x85", ENCODING_ISO_8859_5), "?");  // ą (Polish) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_5), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xc4\x85", ENCODING_ISO_8859_5), "?"); // ą (Polish) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_5), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_6) {
     // ISO-8859-6 (Arabic): 0xC1 = 'ء' (Arabic letter hamza)
     std::string iso = "\xc1";
-    std::string utf8 = "\xd8\xa1";  // ء (U+0621) in UTF-8
+    std::string utf8 = "\xd8\xa1"; // ء (U+0621) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_6), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_6), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-6
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_6), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_6), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_6), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_6), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_7) {
     // ISO-8859-7 (Greek): 0xE1 = 'α' (Greek small alpha)
     std::string iso = "\xe1";
-    std::string utf8 = "\xce\xb1";  // α in UTF-8
+    std::string utf8 = "\xce\xb1"; // α in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_7), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_7), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-7
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_7), "?");  // а (Cyrillic) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_7), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_7), "?"); // а (Cyrillic) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_7), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_8) {
     // ISO-8859-8 (Hebrew): 0xE0 = 'א' (Hebrew letter aleph)
     std::string iso = "\xe0";
-    std::string utf8 = "\xd7\x90";  // א (U+05D0) in UTF-8
+    std::string utf8 = "\xd7\x90"; // א (U+05D0) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_8), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_8), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-8
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_8), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_8), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_8), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_8), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_10) {
     // ISO-8859-10 (Latin-6, Nordic): 0xBF = 'ŋ' (eng)
     std::string iso = "\xbf";
-    std::string utf8 = "\xc5\x8b";  // ŋ (U+014B) in UTF-8
+    std::string utf8 = "\xc5\x8b"; // ŋ (U+014B) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_10), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_10), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-10
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_10), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_10), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_10), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_10), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_13) {
     // ISO-8859-13 (Latin-7, Baltic): 0xF0 = 'š' (s with caron)
     std::string iso = "\xf0";
-    std::string utf8 = "\xc5\xa1";  // š (U+0161) in UTF-8
+    std::string utf8 = "\xc5\xa1"; // š (U+0161) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_13), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_13), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-13
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_13), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_13), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_13), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_13), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_15) {
     // ISO-8859-15 (Latin-9): 0xA4 = '€' (Euro sign)
     std::string iso = "\xa4";
-    std::string utf8 = "\xe2\x82\xac";  // € (U+20AC) in UTF-8
+    std::string utf8 = "\xe2\x82\xac"; // € (U+20AC) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_15), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_15), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-15
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_15), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_15), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_15), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_15), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Iso8859_16) {
     // ISO-8859-16 (Latin-10, South-Eastern European): 0xA4 = '€' (Euro sign)
     std::string iso = "\xa4";
-    std::string utf8 = "\xe2\x82\xac";  // € (U+20AC) in UTF-8
+    std::string utf8 = "\xe2\x82\xac"; // € (U+20AC) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(iso, ENCODING_ISO_8859_16), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_ISO_8859_16), iso);
 
     // Cyrillic and CJK characters are not in ISO-8859-16
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_16), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_16), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_ISO_8859_16), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_ISO_8859_16), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Windows1251) {
     // Windows-1251 (Cyrillic): 0xE0 = 'а', 0xE1 = 'б', 0xE2 = 'в'
     std::string win = "\xe0\xe1\xe2";
-    std::string utf8 = "\xd0\xb0\xd0\xb1\xd0\xb2";  // абв in UTF-8
+    std::string utf8 = "\xd0\xb0\xd0\xb1\xd0\xb2"; // абв in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1251), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1251), win);
 
     // Greek and CJK characters are not in Windows-1251
-    EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_WINDOWS_1251), "?");  // α (Greek) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1251), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_WINDOWS_1251), "?"); // α (Greek) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1251), "?"); // 中 -> ?
 
     // Undefined byte 0x98 maps to the C1 control U+0098 both ways, as on Windows
-    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1251), "\xc2\x98");  // U+0098
+    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1251), "\xc2\x98"); // U+0098
     EXPECT_EQ(txt::utf8ToEncoded("\xc2\x98", ENCODING_WINDOWS_1251), "\x98");
-    EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1251), "?");  // U+FFFF (noncharacter) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1251), "?"); // U+FFFF (noncharacter) -> ?
 }
 
 UNIT_TEST(Encoding, Windows1252) {
     // Windows-1252 (Western European): 0x80 = '€' (Euro sign)
     std::string win = "\x80";
-    std::string utf8 = "\xe2\x82\xac";  // € in UTF-8
+    std::string utf8 = "\xe2\x82\xac"; // € in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1252), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1252), win);
 
     // Cyrillic and CJK characters are not in Windows-1252
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1252), "?");  // а (Cyrillic) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1252), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1252), "?"); // а (Cyrillic) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1252), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Windows1253) {
     // Windows-1253 (Greek): 0xE1 = 'α' (Greek small alpha)
     std::string win = "\xe1";
-    std::string utf8 = "\xce\xb1";  // α in UTF-8
+    std::string utf8 = "\xce\xb1"; // α in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1253), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1253), win);
 
     // Cyrillic and CJK characters are not in Windows-1253
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1253), "?");  // а (Cyrillic) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1253), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1253), "?"); // а (Cyrillic) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1253), "?"); // 中 -> ?
 
     // Unassigned byte 0x81 maps to the C1 control U+0081 both ways, as in the WHATWG index
-    EXPECT_EQ(txt::encodedToUtf8("\x81", ENCODING_WINDOWS_1253), "\xc2\x81");  // U+0081
+    EXPECT_EQ(txt::encodedToUtf8("\x81", ENCODING_WINDOWS_1253), "\xc2\x81"); // U+0081
     EXPECT_EQ(txt::utf8ToEncoded("\xc2\x81", ENCODING_WINDOWS_1253), "\x81");
 
     // Undefined byte 0xAA decodes into the replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xaa", ENCODING_WINDOWS_1253), "\xef\xbf\xbd");  // U+FFFD
-    EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1253), "?");  // U+FFFF (noncharacter) -> ?
+    EXPECT_EQ(txt::encodedToUtf8("\xaa", ENCODING_WINDOWS_1253), "\xef\xbf\xbd"); // U+FFFD
+    EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1253), "?"); // U+FFFF (noncharacter) -> ?
 }
 
 UNIT_TEST(Encoding, Windows1255) {
     // Windows-1255 (Hebrew): 0xE0 = 'א' (Hebrew letter aleph)
     std::string win = "\xe0";
-    std::string utf8 = "\xd7\x90";  // א (U+05D0) in UTF-8
+    std::string utf8 = "\xd7\x90"; // א (U+05D0) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1255), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1255), win);
 
     // Cyrillic and CJK characters are not in Windows-1255
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1255), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1255), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1255), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1255), "?"); // 中 -> ?
 
     // 0xCA is U+05BA (Hebrew point holam haser for vav) both ways, as in the WHATWG index
-    EXPECT_EQ(txt::encodedToUtf8("\xca", ENCODING_WINDOWS_1255), "\xd6\xba");  // U+05BA
+    EXPECT_EQ(txt::encodedToUtf8("\xca", ENCODING_WINDOWS_1255), "\xd6\xba"); // U+05BA
     EXPECT_EQ(txt::utf8ToEncoded("\xd6\xba", ENCODING_WINDOWS_1255), "\xca");
 
     // Unassigned byte 0x8A maps to the C1 control U+008A both ways, as in the WHATWG index
-    EXPECT_EQ(txt::encodedToUtf8("\x8a", ENCODING_WINDOWS_1255), "\xc2\x8a");  // U+008A
+    EXPECT_EQ(txt::encodedToUtf8("\x8a", ENCODING_WINDOWS_1255), "\xc2\x8a"); // U+008A
     EXPECT_EQ(txt::utf8ToEncoded("\xc2\x8a", ENCODING_WINDOWS_1255), "\x8a");
 
     // Undefined byte 0xD9 decodes into the replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xd9", ENCODING_WINDOWS_1255), "\xef\xbf\xbd");  // U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\xd9", ENCODING_WINDOWS_1255), "\xef\xbf\xbd"); // U+FFFD
 }
 
 UNIT_TEST(Encoding, Windows1256) {
     // Windows-1256 (Arabic): 0xC1 = 'ء' (Arabic letter hamza)
     std::string win = "\xc1";
-    std::string utf8 = "\xd8\xa1";  // ء (U+0621) in UTF-8
+    std::string utf8 = "\xd8\xa1"; // ء (U+0621) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1256), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1256), win);
 
     // Cyrillic and CJK characters are not in Windows-1256
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1256), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1256), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1256), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1256), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Windows1257) {
     // Windows-1257 (Baltic): 0xE0 = 'ą' (a with ogonek)
     std::string win = "\xe0";
-    std::string utf8 = "\xc4\x85";  // ą (U+0105) in UTF-8
+    std::string utf8 = "\xc4\x85"; // ą (U+0105) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1257), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1257), win);
 
     // Cyrillic and CJK characters are not in Windows-1257
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1257), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1257), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1257), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1257), "?"); // 中 -> ?
 
     // Unassigned byte 0x98 maps to the C1 control U+0098 both ways, as in the WHATWG index
-    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1257), "\xc2\x98");  // U+0098
+    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1257), "\xc2\x98"); // U+0098
     EXPECT_EQ(txt::utf8ToEncoded("\xc2\x98", ENCODING_WINDOWS_1257), "\x98");
 
     // Undefined byte 0xA1 decodes into the replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xa1", ENCODING_WINDOWS_1257), "\xef\xbf\xbd");  // U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\xa1", ENCODING_WINDOWS_1257), "\xef\xbf\xbd"); // U+FFFD
 }
 
 UNIT_TEST(Encoding, Windows1258) {
     // Windows-1258 (Vietnamese): 0xC0 = 'À' (A with grave)
     std::string win = "\xc0";
-    std::string utf8 = "\xc3\x80";  // À (U+00C0) in UTF-8
+    std::string utf8 = "\xc3\x80"; // À (U+00C0) in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(win, ENCODING_WINDOWS_1258), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1258), win);
 
     // Cyrillic and CJK characters are not in Windows-1258
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1258), "?");  // а -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1258), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1258), "?"); // а -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1258), "?"); // 中 -> ?
 
     // Unassigned byte 0x8A maps to the C1 control U+008A both ways, as in the WHATWG index
-    EXPECT_EQ(txt::encodedToUtf8("\x8a", ENCODING_WINDOWS_1258), "\xc2\x8a");  // U+008A
+    EXPECT_EQ(txt::encodedToUtf8("\x8a", ENCODING_WINDOWS_1258), "\xc2\x8a"); // U+008A
     EXPECT_EQ(txt::utf8ToEncoded("\xc2\x8a", ENCODING_WINDOWS_1258), "\x8a");
 }
 
@@ -455,54 +455,54 @@ UNIT_TEST(Encoding, Ibm865) {
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_IBM865), ibm);
 
     // Cyrillic and CJK characters are not in IBM865
-    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_IBM865), "?");  // а (Cyrillic) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_IBM865), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_IBM865), "?"); // а (Cyrillic) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_IBM865), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Ibm866) {
     // IBM866 (DOS Cyrillic): 0xA0 = 'а', 0xA1 = 'б', 0xA2 = 'в'
     std::string ibm = "\xa0\xa1\xa2";
-    std::string utf8 = "\xd0\xb0\xd0\xb1\xd0\xb2";  // абв in UTF-8
+    std::string utf8 = "\xd0\xb0\xd0\xb1\xd0\xb2"; // абв in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(ibm, ENCODING_IBM866), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_IBM866), ibm);
 
     // Greek and CJK characters are not in IBM866
-    EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_IBM866), "?");  // α (Greek) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_IBM866), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_IBM866), "?"); // α (Greek) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_IBM866), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, Big5) {
     // Big5: 0xA4 0xA4 = '中' (Chinese character for "middle")
     std::string big5 = "\xa4\xa4";
-    std::string utf8 = "\xe4\xb8\xad";  // 中 in UTF-8
+    std::string utf8 = "\xe4\xb8\xad"; // 中 in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(big5, ENCODING_BIG5), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_BIG5), big5);
 
     // Arabic characters are not in Big5
-    EXPECT_EQ(txt::utf8ToEncoded("\xd8\xa7", ENCODING_BIG5), "?");  // ا (Arabic alef) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd8\xa7", ENCODING_BIG5), "?"); // ا (Arabic alef) -> ?
 
     // Truncated multi-byte sequence should produce replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xa4", ENCODING_BIG5), "\xef\xbf\xbd");  // Truncated -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\xa4", ENCODING_BIG5), "\xef\xbf\xbd"); // Truncated -> U+FFFD
 }
 
 UNIT_TEST(Encoding, EucKr) {
     // EUC-KR: 0xB0 0xA1 = '가' (Korean syllable GA)
     std::string euckr = "\xb0\xa1";
-    std::string utf8 = "\xea\xb0\x80";  // 가 in UTF-8
+    std::string utf8 = "\xea\xb0\x80"; // 가 in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(euckr, ENCODING_EUC_KR), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_EUC_KR), euckr);
 
     // Arabic characters are not in EUC-KR
-    EXPECT_EQ(txt::utf8ToEncoded("\xd8\xa7", ENCODING_EUC_KR), "?");  // ا (Arabic alef) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd8\xa7", ENCODING_EUC_KR), "?"); // ا (Arabic alef) -> ?
 
     // Truncated multi-byte sequence should produce replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xb0", ENCODING_EUC_KR), "\xef\xbf\xbd");  // Truncated -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\xb0", ENCODING_EUC_KR), "\xef\xbf\xbd"); // Truncated -> U+FFFD
 }
 
 UNIT_TEST(Encoding, Gb18030) {
     // GB18030: 0xD6 0xD0 = '中' (Chinese character for "middle")
     std::string gb = "\xd6\xd0";
-    std::string utf8 = "\xe4\xb8\xad";  // 中 in UTF-8
+    std::string utf8 = "\xe4\xb8\xad"; // 中 in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(gb, ENCODING_GB18030), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_GB18030), gb);
 
@@ -513,42 +513,42 @@ UNIT_TEST(Encoding, Gb18030) {
 
     // Arabic: ا (U+0627) -> 4-byte sequence in GB18030
     std::string arabicGb = txt::utf8ToEncoded("\xd8\xa7", ENCODING_GB18030);
-    EXPECT_EQ(txt::encodedToUtf8(arabicGb, ENCODING_GB18030), "\xd8\xa7");  // Roundtrip
+    EXPECT_EQ(txt::encodedToUtf8(arabicGb, ENCODING_GB18030), "\xd8\xa7"); // Roundtrip
 
     // Truncated GB18030 -> UTF-8 should produce replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\xd6", ENCODING_GB18030), "\xef\xbf\xbd");  // Truncated 2-byte -> U+FFFD
-    EXPECT_EQ(txt::encodedToUtf8("\x81\x30", ENCODING_GB18030), "\xef\xbf\xbd");  // Truncated 4-byte (after byte 2) -> U+FFFD
-    EXPECT_EQ(txt::encodedToUtf8("\x81\x30\x81", ENCODING_GB18030), "\xef\xbf\xbd");  // Truncated 4-byte (after byte 3) -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\xd6", ENCODING_GB18030), "\xef\xbf\xbd"); // Truncated 2-byte -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\x81\x30", ENCODING_GB18030), "\xef\xbf\xbd"); // Truncated 4-byte (after byte 2) -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\x81\x30\x81", ENCODING_GB18030), "\xef\xbf\xbd"); // Truncated 4-byte (after byte 3) -> U+FFFD
 
     // Truncated UTF-8 -> GB18030 should produce replacement character
     // GB18030 encodes U+FFFD as 0x84 0x31 0xA4 0x37
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8", ENCODING_GB18030), "\x84\x31\xa4\x37");  // Truncated UTF-8 -> U+FFFD in GB18030
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8", ENCODING_GB18030), "\x84\x31\xa4\x37"); // Truncated UTF-8 -> U+FFFD in GB18030
 }
 
 UNIT_TEST(Encoding, ShiftJis) {
     // Shift_JIS: 0x82 0xA0 = 'あ' (Hiragana A)
     std::string sjis = "\x82\xa0";
-    std::string utf8 = "\xe3\x81\x82";  // あ in UTF-8
+    std::string utf8 = "\xe3\x81\x82"; // あ in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(sjis, ENCODING_SHIFT_JIS), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_SHIFT_JIS), sjis);
 
     // Arabic characters are not in Shift_JIS
-    EXPECT_EQ(txt::utf8ToEncoded("\xd8\xa7", ENCODING_SHIFT_JIS), "?");  // ا (Arabic alef) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xd8\xa7", ENCODING_SHIFT_JIS), "?"); // ا (Arabic alef) -> ?
 
     // Truncated multi-byte sequence should produce replacement character
-    EXPECT_EQ(txt::encodedToUtf8("\x82", ENCODING_SHIFT_JIS), "\xef\xbf\xbd");  // Truncated -> U+FFFD
+    EXPECT_EQ(txt::encodedToUtf8("\x82", ENCODING_SHIFT_JIS), "\xef\xbf\xbd"); // Truncated -> U+FFFD
 }
 
 UNIT_TEST(Encoding, Koi8r) {
     // KOI8-R (Russian): 0xC1 = 'а', 0xC2 = 'б', 0xD7 = 'в'
     std::string koi = "\xc1\xc2\xd7";
-    std::string utf8 = "\xd0\xb0\xd0\xb1\xd0\xb2";  // абв in UTF-8
+    std::string utf8 = "\xd0\xb0\xd0\xb1\xd0\xb2"; // абв in UTF-8
     EXPECT_EQ(txt::encodedToUtf8(koi, ENCODING_KOI8_R), utf8);
     EXPECT_EQ(txt::utf8ToEncoded(utf8, ENCODING_KOI8_R), koi);
 
     // Greek and CJK characters are not in KOI8-R
-    EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_KOI8_R), "?");  // α (Greek) -> ?
-    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_KOI8_R), "?");  // 中 -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_KOI8_R), "?"); // α (Greek) -> ?
+    EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_KOI8_R), "?"); // 中 -> ?
 }
 
 UNIT_TEST(Encoding, EmptyEncodedStrings) {

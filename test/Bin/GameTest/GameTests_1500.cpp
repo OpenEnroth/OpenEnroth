@@ -1247,8 +1247,8 @@ GAME_TEST(Issues, Issue1977) {
     auto component1Tape = tapes.hasItem(ITEM_POTION_SHIELD);
     auto component2Tape = tapes.hasItem(ITEM_POTION_HARDEN_ITEM);
     test.playTraceFromTestData("issue_1977.mm7", "issue_1977.json");
-    EXPECT_EQ(resultTape, tape(false, true));       // Got a white potion
-    EXPECT_EQ(component1Tape, tape(true, false));   // Used up components
+    EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
+    EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
     EXPECT_EQ(component2Tape, tape(true, false));
 }
 

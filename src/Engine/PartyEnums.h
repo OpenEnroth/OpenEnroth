@@ -384,8 +384,8 @@ MM_DECLARE_SERIALIZATION_FUNCTIONS(PartyAlignment);
  * Controls gold receiving mechanics.
  */
 enum class GoldReceivePolicy {
-    GOLD_RECEIVE_SHARE,          // default behaviour: receive gold and share it with hirelings
-    GOLD_RECEIVE_NOSHARE_MSG,    // receive gold without sharing, displays status message
-    GOLD_RECEIVE_NOSHARE_SILENT  // receive gold without sharing and status message
+    GOLD_RECEIVE_SHARE,         // default behaviour: receive gold and share it with hirelings
+    GOLD_RECEIVE_NOSHARE_MSG,   // receive gold without sharing, displays status message
+    GOLD_RECEIVE_NOSHARE_SILENT // receive gold without sharing and status message
 };
 using enum GoldReceivePolicy;

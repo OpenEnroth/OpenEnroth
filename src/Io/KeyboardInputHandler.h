@@ -81,7 +81,7 @@ class KeyboardInputHandler {
     TextInputType inputType = TEXT_INPUT_NONE;
     GUIWindow *window = nullptr;
 };
-}  // namespace Io
+} // namespace Io
 
 
 bool UI_OnKeyDown(PlatformKey key);

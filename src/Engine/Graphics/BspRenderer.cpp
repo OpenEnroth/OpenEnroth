@@ -21,7 +21,7 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
     // TODO(yoctozepto): might be nice to check if the vertices actually form a plane and not a line;
     //                   this could be done when loading the location and filtering out such broken faces
     if (pFace->vertexIds.size() < 3)
-        return;  // nothing to render
+        return; // nothing to render
 
     const BspRenderer_ViewportNode *currentNode = &nodes[node_id];
 
@@ -47,20 +47,20 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
         currentNode->ViewportNodeFrustum.data());
 
     if (!pNewNumVertices)
-        return;  // no triangle of face in view
+        return; // no triangle of face in view
 
     if (!pFace->isPortal()) {
         // NOTE(yoctozepto): the below happens, e.g., on various stairs
         if (pFace->Invisible())
-            return;  // nothing to render
+            return; // nothing to render
 
         // TODO(yoctozepto): does the below happen?
         // TODO(yoctozepto, pskelton): we should probably try to handle these faces as they are otherwise marked as visible (see also OpenGLRenderer)
         if (!pFace->GetTexture())
-            return;  // nothing to render
+            return; // nothing to render
 
         if (!pCamera3D->is_face_faced_to_camera(pFace))
-            return;  // we don't see the face, no need to render
+            return; // we don't see the face, no need to render
 
         assert(num_faces < 1500 && "please report with a nearby save file");
 
@@ -114,7 +114,7 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
         newNode->ViewportNodeFrustum.data());
 
     if (!isFrustumBuilt)
-        return;  // no way we can see through this portal
+        return; // no way we can see through this portal
 
     // new node should have new sector; use the back one if the front one is current
     newNode->uSectorID = isPortalFlipped ? pFace->sectorId : pFace->backSectorId;
@@ -127,7 +127,7 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
     //                   of our small team of developers
     int nodeIdToCheck = currentNode->parentNodeId;
     while (nodeIdToCheck != -1) {
-        if (nodes[nodeIdToCheck].uSectorID == newNode->uSectorID)  // would mean we see some sector through the same sector
+        if (nodes[nodeIdToCheck].uSectorID == newNode->uSectorID) // would mean we see some sector through the same sector
             return;
         nodeIdToCheck = nodes[nodeIdToCheck].parentNodeId;
     }
@@ -174,7 +174,7 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
         }
     }
 
-    AddNode();  // can recurse back to this function
+    AddNode(); // can recurse back to this function
 }
 
 void BspRenderer::AddSector(int sectorId) {
@@ -217,10 +217,10 @@ void BspRenderer::AddNode() {
     BLVSector *pSector = &pIndoor->sectors[nodes[node_id].uSectorID];
 
     for (uint16_t faceId : pSector->nonBspFaceIds)
-        AddFace(node_id, faceId);  // can recurse back to this function
+        AddFace(node_id, faceId); // can recurse back to this function
 
     if (pSector->flags & SECTOR_HAS_BSP)
-        AddBSPFaces(node_id, pSector->firstBspNode);  // can recurse back to this function through AddFace
+        AddBSPFaces(node_id, pSector->firstBspNode); // can recurse back to this function through AddFace
 }
 
 
@@ -229,7 +229,7 @@ void BspRenderer::AddBSPFaces(const int node_id, const int initialBSPNodeId) {
     BLVSector *pSector;
     BSPNode *bspNode;
     BLVFace *pFace;
-    int bspNodeId = initialBSPNodeId;  // for tail recursion optimisation, see below
+    int bspNodeId = initialBSPNodeId; // for tail recursion optimisation, see below
 
     BspRenderer_ViewportNode *node = &nodes[node_id];
 
@@ -252,7 +252,7 @@ void BspRenderer::AddBSPFaces(const int node_id, const int initialBSPNodeId) {
             AddBSPFaces(node_id, otherBSPNodeId);
 
         for (int i = 0; i < bspNode->uNumBSPFaces; i++)
-            AddFace(node_id, pSector->faceIds[bspNode->uBSPFaceIDOffset + i]);  // can recurse back to this function through AddNode
+            AddFace(node_id, pSector->faceIds[bspNode->uBSPFaceIDOffset + i]); // can recurse back to this function through AddNode
 
         // tail recursion optimised call
         bspNodeId = isFaceFront ? bspNode->uFront : bspNode->uBack;

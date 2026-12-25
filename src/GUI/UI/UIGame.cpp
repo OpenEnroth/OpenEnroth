@@ -111,8 +111,8 @@ std::shared_ptr<GraphicsImage> game_ui_monster_hp_background;
 std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_left;
 std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_right;
 
-std::shared_ptr<GraphicsImage> game_ui_minimap_frame;              // 5079D8
-std::shared_ptr<GraphicsImage> game_ui_minimap_compass;            // 5079B4
+std::shared_ptr<GraphicsImage> game_ui_minimap_frame;   // 5079D8
+std::shared_ptr<GraphicsImage> game_ui_minimap_compass; // 5079B4
 std::array<std::shared_ptr<GraphicsImage>, 8> game_ui_minimap_dirs;
 
 std::shared_ptr<GraphicsImage> game_ui_menu_quit;
@@ -143,16 +143,16 @@ std::shared_ptr<GraphicsImage> game_ui_menu_options_video_tinting;
 std::array<std::shared_ptr<GraphicsImage>, 10> game_ui_menu_options_video_gamma_positions;
 std::array<std::shared_ptr<GraphicsImage>, 5> game_ui_options_controls;
 
-std::shared_ptr<GraphicsImage> game_ui_evtnpc;  // 50795C
+std::shared_ptr<GraphicsImage> game_ui_evtnpc; // 50795C
 
 std::array<std::array<std::shared_ptr<GraphicsImage>, 56>, 4> game_ui_player_faces;
 std::shared_ptr<GraphicsImage> game_ui_player_face_eradicated;
 std::shared_ptr<GraphicsImage> game_ui_player_face_dead;
 
-std::shared_ptr<GraphicsImage> game_ui_player_selection_frame;            // 50C98C
-std::shared_ptr<GraphicsImage> game_ui_player_alert_yellow;               // 5079C8
-std::shared_ptr<GraphicsImage> game_ui_player_alert_red;                  // 5079CC
-std::shared_ptr<GraphicsImage> game_ui_player_alert_green;                // 5079D0
+std::shared_ptr<GraphicsImage> game_ui_player_selection_frame; // 50C98C
+std::shared_ptr<GraphicsImage> game_ui_player_alert_yellow;    // 5079C8
+std::shared_ptr<GraphicsImage> game_ui_player_alert_red;       // 5079CC
+std::shared_ptr<GraphicsImage> game_ui_player_alert_green;     // 5079D0
 
 std::shared_ptr<GraphicsImage> game_ui_bar_red;
 std::shared_ptr<GraphicsImage> game_ui_bar_yellow;
@@ -174,8 +174,8 @@ bool bFlashQuestBook;
 static bool bookFlashState = false;
 static Time bookFlashTimer;
 
-extern InputAction currently_selected_action_for_binding;  // 506E68
-extern std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
+extern InputAction currently_selected_action_for_binding; // 506E68
+extern std::unordered_set<InputAction> key_map_conflicted; // 506E6C
 extern std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
 
@@ -237,7 +237,7 @@ void GameUI_LoadPlayerPortraitsAndVoices() {
 }
 
 //----- (00491DE7) --------------------------------------------------------
-void GameUI_ReloadPlayerPortraits(int player_id, int face_id) {  // the transition from the zombies to the normal state
+void GameUI_ReloadPlayerPortraits(int player_id, int face_id) { // the transition from the zombies to the normal state
     for (unsigned i = 0; i <= 55; ++i) {
         auto filename =
             fmt::format("{}{:02}", pPlayerPortraitsNames[face_id], i + 1);
@@ -340,7 +340,7 @@ void GUIWindow_GameKeyBindings::Update() {
         keyboardInputHandler->EndTextInput();
         currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     }
-    render->DrawQuad2D(game_ui_options_controls[0], {8, 8});  // draw base texture
+    render->DrawQuad2D(game_ui_options_controls[0], {8, 8}); // draw base texture
 
     int base_controls_offset = 0;
     if (KeyboardPageNum == 1) {
@@ -412,7 +412,7 @@ void GUIWindow_GameVideoOptions::Update() {
     // 004156F0 GUI_UpdateWindows --- part
     int gammalevel = engine->config->graphics.Gamma.value();
 
-    render->DrawQuad2D(game_ui_menu_options_video_background, {8, 8});  // draw base texture
+    render->DrawQuad2D(game_ui_menu_options_video_background, {8, 8}); // draw base texture
     // if ( !render->bWindowMode && render->IsGammaSupported() )
     {
         render->DrawQuad2D(game_ui_menu_options_video_gamma_positions[gammalevel], {17 * gammalevel + 42, 162});
@@ -435,7 +435,7 @@ void GUIWindow_GameVideoOptions::Update() {
         render->DrawQuad2D(game_ui_menu_options_video_tinting, {20, 325});
 }
 
-OptionsMenuSkin options_menu_skin;  // 507C60
+OptionsMenuSkin options_menu_skin; // 507C60
 
 GUIWindow_GameOptions::GUIWindow_GameOptions()
     : GUIWindow(WINDOW_GAME_OPTIONS, {0, 0}, render->GetRenderDimensions()) {
@@ -834,7 +834,7 @@ void GameUI_WritePointedObjectStatusString() {
                     engine->_statusBar->setPermanent(pSpriteObjects[pickedObjectID].containing_item.GetDisplayName());
                 } else {
                     engine->_statusBar->setPermanent(LSTR_GET_S, pSpriteObjects[pickedObjectID].containing_item.GetDisplayName());
-                }  // intentional fallthrough
+                } // intentional fallthrough
             } else if (pickedObject.pid.type() == OBJECT_Decoration) {
                 if (!pLevelDecorations[pickedObjectID].uEventID) {
                     std::string pText;
@@ -848,7 +848,7 @@ void GameUI_WritePointedObjectStatusString() {
                     std::string hintString = getEventHintString(pLevelDecorations[pickedObjectID].uEventID);
                     if (!hintString.empty())
                         engine->_statusBar->setPermanent(hintString);
-                }  // intentional fallthrough
+                } // intentional fallthrough
             } else if (pickedObject.pid.type() == OBJECT_Face) {
                 if (pickedObject.depth < engine->config->gameplay.MouseInteractionDepth.value()) {
                     std::string newString;
@@ -884,10 +884,10 @@ void GameUI_WritePointedObjectStatusString() {
         }
     } else if (current_screen_type == SCREEN_CHEST) {
         if (pX <= (renDims.w - 1) * 0.73125 &&
-            pY <= (renDims.h - 1) * 0.73125) {  // if in chest area
+            pY <= (renDims.h - 1) * 0.73125) { // if in chest area
             if (Chest::ChestUI_WritePointedObjectStatusString()) {
                 return;
-            } else if (uLastPointedObjectID) {  // not found so reset
+            } else if (uLastPointedObjectID) { // not found so reset
                 engine->_statusBar->clearPermanent();
             }
             uLastPointedObjectID = Pid();
@@ -900,7 +900,7 @@ void GameUI_WritePointedObjectStatusString() {
             if (current_character_screen_window ==
                 WINDOW_CHARACTER_INVENTORY) {
                 if (pParty->hasActiveCharacter() && pY > 0 && pY < 350 && pX >= 13 &&
-                    pX <= 462) {  // inventory poitned
+                    pX <= 462) { // inventory poitned
                     // inventoryYCoord = (pY - 17) / 32;
                     // inventoryXCoord = (pX - 14) / 32;
                     // invMatrixIndex = inventoryXCoord + (INVETORYSLOTSWIDTH *
@@ -945,7 +945,7 @@ void GameUI_WritePointedObjectStatusString() {
             if (pWindow->Contains(pX, pY)) {
                 for (GUIButton *pButton : pWindow->vButtons) {
                     switch (pButton->uButtonType) {
-                        case BUTTON_TYPE_NORMAL:  // for dialogue window
+                        case BUTTON_TYPE_NORMAL: // for dialogue window
                             if (pButton->Contains(pX, pY)) {
                                 if (shouldMirror(pWindow))
                                     engine->_statusBar->setPermanent(pButton->label);
@@ -957,9 +957,9 @@ void GameUI_WritePointedObjectStatusString() {
                                 return;
                             }
                             break;
-                        case BUTTON_TYPE_CHARACTER:  // hovering over portraits
+                        case BUTTON_TYPE_CHARACTER: // hovering over portraits
                             if (pButton->containsOval(mousePos)) {
-                                engine->_statusBar->setPermanent(pButton->label);  // for character name
+                                engine->_statusBar->setPermanent(pButton->label); // for character name
                                 pMessageType2 = (UIMessageType)pButton->uData;
                                 if (pMessageType2 != 0)
                                     GameUI_handleHintMessage(pMessageType2, pButton->msg_param);
@@ -968,7 +968,7 @@ void GameUI_WritePointedObjectStatusString() {
                                 return;
                             }
                             break;
-                        case BUTTON_TYPE_SKILLS:  // hovering over buttons
+                        case BUTTON_TYPE_SKILLS: // hovering over buttons
                             if (pButton->Contains(pX, pY)) {
                                 Skill skill = static_cast<Skill>(pButton->msg_param);
                                 int skillLevel = pParty->activeCharacter().getSkillValue(skill).level();
@@ -991,7 +991,7 @@ void GameUI_WritePointedObjectStatusString() {
             }
 
             // ?? if we get here nothing is curos over??
-            if (uLastPointedObjectID)  // not found so reset
+            if (uLastPointedObjectID) // not found so reset
                 engine->_statusBar->clearPermanent();
             uLastPointedObjectID = Pid();
 
@@ -1004,7 +1004,7 @@ void GameUI_WritePointedObjectStatusString() {
 
         // gets here when glitched
 
-        /* if (current_screen_type == SCREEN_HOUSE)  // this is required
+        /* if (current_screen_type == SCREEN_HOUSE) // this is required
         when displaying inventory in a house/shop??
         {
         if (window_SpeakInHouse->currentDialogue() != DIALOGUE_SHOP_BUY_STANDARD
@@ -1041,7 +1041,7 @@ void GameUI_WritePointedObjectStatusString() {
                     case BUTTON_TYPE_NORMAL:
                         if (pButton->Contains(mousePos)) {
                             pMessageType3 = (UIMessageType)pButton->uData;
-                            if (pMessageType3 == 0) {  // For books
+                            if (pMessageType3 == 0) { // For books
                                 engine->_statusBar->setPermanent(pButton->label);
                             } else {
                                 GameUI_handleHintMessage(pMessageType3, pButton->msg_param);
@@ -1050,9 +1050,9 @@ void GameUI_WritePointedObjectStatusString() {
                             return;
                         }
                         break;
-                    case BUTTON_TYPE_CHARACTER:  // hovering over portraits
+                    case BUTTON_TYPE_CHARACTER: // hovering over portraits
                         if (pButton->containsOval(mousePos)) {
-                            engine->_statusBar->setPermanent(pButton->label);  // for character name
+                            engine->_statusBar->setPermanent(pButton->label); // for character name
                             pMessageType2 = (UIMessageType)pButton->uData;
                             if (pMessageType2 != 0)
                                 GameUI_handleHintMessage(pMessageType2, pButton->msg_param);
@@ -1062,7 +1062,7 @@ void GameUI_WritePointedObjectStatusString() {
                         break;
                     case BUTTON_TYPE_SKILLS:
                         // is this one needed?
-                        assert(false);  // how does this work?
+                        assert(false); // how does this work?
                              /*                if (pX >= pButton->uX && pX <=
                              pButton->uZ
                              && pY >= pButton->uY && pY <= pButton->uW)
@@ -1186,7 +1186,7 @@ void GameUI_DrawPortraits() {
         }
         if (true /* || pPlayer->uExpressionImageIndex != pFrame->uTextureID - 1*/) {
             pPlayer->portraitImageIndex = faceTextureIndex - 1;
-            pPortrait = game_ui_player_faces[i][pPlayer->portraitImageIndex];  // pFace = (Texture_MM7*)game_ui_player_faces[i][pFrame->uTextureID];
+            pPortrait = game_ui_player_faces[i][pPlayer->portraitImageIndex]; // pFace = (Texture_MM7*)game_ui_player_faces[i][pFrame->uTextureID];
             if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
                 render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 388}, colorTable.MediumGrey);
             } else {
@@ -1258,7 +1258,7 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
         // TODO(captainurist): function-local static that owns a texture, make it a member.
         static std::unique_ptr<GraphicsImage> minimaptemp;
 
-        bool partymoved = true;  // TODO(pskelton): actually check for party movement
+        bool partymoved = true; // TODO(pskelton): actually check for party movement
 
         if (partymoved) {
             int imageWidth = viewparams->location_minimap->width(); // Assume a square image.
@@ -1521,12 +1521,12 @@ Color UI_GetHealthManaAndOtherQualitiesStringColor(int actual_value,
         return colorTable.White; // Default - white.
     } else if (actual_value < base_value) {
         if (100 * actual_value / base_value >=
-            25) {  // Yellow( current_pos > 1/4 )
+            25) { // Yellow( current_pos > 1/4 )
             R = 255, G = 255, B = 100;
-        } else {  // Red( current_pos < 1/4 )
+        } else { // Red( current_pos < 1/4 )
             R = 255, G = 0, B = 0;
         }
-    } else {  // Green
+    } else { // Green
         R = 0, G = 255, B = 0;
     }
 

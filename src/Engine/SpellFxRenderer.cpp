@@ -23,7 +23,7 @@
 
 #include "Engine/Tables/IconFrameTable.h"
 
-static constexpr std::array<Vec3f, 66> sphereVertPos = {  // vertices for spheres
+static constexpr std::array<Vec3f, 66> sphereVertPos = { // vertices for spheres
     {Vec3f(0.0000000f, 0.0000000f, 1.0000000f),
      Vec3f(0.0000000f, 0.3826830f, 0.9238799f),
      Vec3f(0.3826830f, 0.0000000f, 0.9238799f),
@@ -91,7 +91,7 @@ static constexpr std::array<Vec3f, 66> sphereVertPos = {  // vertices for sphere
      Vec3f(-0.8164970f, 0.4082480f, -0.4082480f),
      Vec3f(-0.4082480f, 0.8164970f, -0.4082480f)}};
 
-static constexpr std::array<int32_t, 128 * 3> sphereVertInd = {  // indicies for triangle in sphere
+static constexpr std::array<int32_t, 128 * 3> sphereVertInd = { // indicies for triangle in sphere
     {0x00000000, 0x00000001, 0x00000002, 0x00000001, 0x00000003, 0x00000002,
      0x00000001, 0x00000004, 0x00000003, 0x00000003, 0x00000005, 0x00000002,
      0x00000004, 0x00000006, 0x00000003, 0x00000006, 0x00000007, 0x00000003,
@@ -281,9 +281,9 @@ void SpellFxRenderer::DoAddProjectile(float srcX, float srcY, float srcZ,
 
 //----- (004A7298) --------------------------------------------------------
 void SpellFxRenderer::DrawProjectiles() {
-    float srcWidthScale;    // width scaling factor for source point
-    float dstWidthScale;    // width scaling factor for destination point
-    RenderVertexSoft v[2];  // array to hold two vertices for the projectile
+    float srcWidthScale;   // width scaling factor for source point
+    float dstWidthScale;   // width scaling factor for destination point
+    RenderVertexSoft v[2]; // array to hold two vertices for the projectile
 
     for (int i = 0; i < uNumProjectiles; ++i) {
         // For each projectile
@@ -332,7 +332,7 @@ void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_bla
     v5 = a2;
     v6 = a2->field_54;
     if (v6) {
-        v7 = &thisspellfxrend->array_4[v6 & 0x1F];  // v7 particle origin?
+        v7 = &thisspellfxrend->array_4[v6 & 0x1F]; // v7 particle origin?
         x = ((float)a2->vPosition.x - v7->flt_0_x) * 0.5f + v7->flt_0_x;
         y = ((float)v5->vPosition.y - v7->flt_4_y) * 0.5f + v7->flt_4_y;
         z = ((float)v5->vPosition.z - v7->flt_8_z) * 0.5f + v7->flt_8_z;
@@ -564,7 +564,7 @@ void SpellFxRenderer::_4A7C07_stun_spell_fx(SpriteObject *a2) {
         local_0.texture = a2->spriteFrame()->sprites[0].get();
         local_0.paletteID = a2->spriteFrame()->paletteId;
         particle_engine->AddParticle(&local_0);
-        local_0.particle_size = 2.0;  // was 4.0 - reduce size of stun ring;
+        local_0.particle_size = 2.0; // was 4.0 - reduce size of stun ring;
         local_0.x = (float)a2->vPosition.x;
         local_0.y = (float)a2->vPosition.y;
         local_0.z = (float)a2->vPosition.z;
@@ -580,7 +580,7 @@ void SpellFxRenderer::_4A7C07_stun_spell_fx(SpriteObject *a2) {
         array_4[a2->field_54 & 0x1F].flt_8_z = (float)a2->vPosition.z;
         local_0.type = ParticleType_Sprite;
         local_0.uDiffuse = colorTable.White;
-        local_0.particle_size = 1.0;  // was 2.0 - reduce size of stun ring;
+        local_0.particle_size = 1.0; // was 2.0 - reduce size of stun ring;
         local_0.x = (float)a2->vPosition.x;
         local_0.y = (float)a2->vPosition.y;
         local_0.z = (float)a2->vPosition.z;
@@ -784,7 +784,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return false;
 
         case SPRITE_OBJECT_EXPLODE_IMPACT:
-            // assert(false);  // what kind of effect is this?
+            // assert(false); // what kind of effect is this?
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return true;
 
@@ -875,7 +875,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
                         field_204++;
                         _4A7688_fireball_collision_particle(a2);
                     }
-                    return true;  // sphere and sprite
+                    return true; // sphere and sprite
                 }
             }
             return true;
@@ -1234,7 +1234,7 @@ void SpellFxRenderer::FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiff
 }
 
 //----- (004A8BFC) --------------------------------------------------------
-void SpellFxRenderer::_4A8BFC_prismatic_light() {  // for SPELL_LIGHT_PRISMATIC_LIGHT
+void SpellFxRenderer::_4A8BFC_prismatic_light() { // for SPELL_LIGHT_PRISMATIC_LIGHT
     uAnimLength =
         pSpriteFrameTable
                 ->pSpriteSFrames[pSpriteFrameTable->FastFindSprite("spell84")]
@@ -1309,7 +1309,7 @@ void SpellFxRenderer::loadEffectBitmaps() {
 }
 
 //----- (004775ED) --------------------------------------------------------
-int SpellFX_Billboard::SpellFXNearClipAdjust(float NearClip) {  // near clip adjust - needs diffuse sorting properly??
+int SpellFX_Billboard::SpellFXNearClipAdjust(float NearClip) { // near clip adjust - needs diffuse sorting properly??
     if (!uNumVertices) return 0;
 
     // copies first vert to position 4
@@ -1321,27 +1321,27 @@ int SpellFX_Billboard::SpellFXNearClipAdjust(float NearClip) {  // near clip adj
     int ProducedVerts = 0;
     double Tmult;
 
-    for (int i = 0; i  < uNumVertices; ++i) {  // cycle through
+    for (int i = 0; i  < uNumVertices; ++i) { // cycle through
        nextvert = (field_64[i + 1].pos.x <= NearClip);
 
-       if (currvert ^ nextvert) {  // XOR
-           if (nextvert) {  // adjust verts and copy out
+       if (currvert ^ nextvert) { // XOR
+           if (nextvert) { // adjust verts and copy out
                Tmult = (NearClip - field_64[i].pos.x) / (field_64[i + 1].pos.x - field_64[i].pos.x);
 
                // x view = nearclip
                field_B4[ProducedVerts].pos.x = NearClip;
                field_B4[ProducedVerts].pos.y = (field_64[i + 1].pos.y - field_64[i].pos.y) * Tmult + field_64[i].pos.y;
                field_B4[ProducedVerts].pos.z = (field_64[i + 1].pos.z - field_64[i].pos.z) * Tmult + field_64[i].pos.z;
-               field_B4[ProducedVerts].diffuse = field_64[i].diffuse;  // (field_64[(i+1) * 4 + 3] - field_64[i * 4 + 3]) * Tmult + field_64[i * 4 + 3];
+               field_B4[ProducedVerts].diffuse = field_64[i].diffuse; // (field_64[(i+1) * 4 + 3] - field_64[i * 4 + 3]) * Tmult + field_64[i * 4 + 3];
 
-           } else {  // currvert
+           } else { // currvert
                Tmult = (NearClip - field_64[i].pos.x) / (field_64[i].pos.x - field_64[i + 1].pos.x);
 
                // x view = nearclip
                field_B4[ProducedVerts].pos.x = NearClip;
                field_B4[ProducedVerts].pos.y = (field_64[i].pos.y - field_64[i + 1].pos.y) * Tmult + field_64[i].pos.y;
                field_B4[ProducedVerts].pos.z = (field_64[i].pos.z - field_64[i + 1].pos.z) * Tmult + field_64[i].pos.z;
-               field_B4[ProducedVerts].diffuse = field_64[i].diffuse;  // (field_64[i * 4 + 3] - field_64[(i+1) * 4 + 3]) * Tmult + field_64[i * 4 + 3];
+               field_B4[ProducedVerts].diffuse = field_64[i].diffuse; // (field_64[i * 4 + 3] - field_64[(i+1) * 4 + 3]) * Tmult + field_64[i * 4 + 3];
            }
            ++ProducedVerts;
        }
@@ -1361,7 +1361,7 @@ int SpellFX_Billboard::SpellFXNearClipAdjust(float NearClip) {  // near clip adj
 }
 
 //----- (00477927) --------------------------------------------------------
-int SpellFX_Billboard::SpellFXFarClipAdjust(float farclip) {  // far clip adjust - needs diffuse sorting properly??
+int SpellFX_Billboard::SpellFXFarClipAdjust(float farclip) { // far clip adjust - needs diffuse sorting properly??
     // refactored but not tested
     // assert(false);
 
@@ -1376,26 +1376,26 @@ int SpellFX_Billboard::SpellFXFarClipAdjust(float farclip) {  // far clip adjust
     int ProducedVerts = 0;
     double Tmult;
 
-    for (int i = 0; i < uNumVertices; ++i) {  // cycle through
+    for (int i = 0; i < uNumVertices; ++i) { // cycle through
         nextvert = field_64[i + 1].pos.x >= farclip;
 
-        if (currvert ^ nextvert) {  // XOR
-            if (nextvert) {  // adjust verts and copy out
+        if (currvert ^ nextvert) { // XOR
+            if (nextvert) { // adjust verts and copy out
                 Tmult = (farclip - field_64[i].pos.x) / (field_64[i + 1].pos.x - field_64[i].pos.x);
 
                 // x view = nearclip
                 field_B4[ProducedVerts].pos.x = farclip;
                 field_B4[ProducedVerts].pos.y = (field_64[i + 1].pos.y - field_64[i].pos.y) * Tmult + field_64[i].pos.y;
                 field_B4[ProducedVerts].pos.z = (field_64[i + 1].pos.z - field_64[i].pos.z) * Tmult + field_64[i].pos.z;
-                field_B4[ProducedVerts].diffuse = field_64[i].diffuse;  // (field_64[(i+1) * 4 + 3] - field_64[i * 4 + 3]) * Tmult + field_64[i * 4 + 3];
-            } else {  // currvert
+                field_B4[ProducedVerts].diffuse = field_64[i].diffuse; // (field_64[(i+1) * 4 + 3] - field_64[i * 4 + 3]) * Tmult + field_64[i * 4 + 3];
+            } else { // currvert
                 Tmult = (farclip - field_64[i].pos.x) / (field_64[i].pos.x - field_64[i + 1].pos.x);
 
                 // x view = nearclip
                 field_B4[ProducedVerts].pos.x = farclip;
                 field_B4[ProducedVerts].pos.y = (field_64[i].pos.y - field_64[i + 1].pos.y) * Tmult + field_64[i].pos.y;
                 field_B4[ProducedVerts].pos.z = (field_64[i].pos.z - field_64[i + 1].pos.z) * Tmult + field_64[i].pos.z;
-                field_B4[ProducedVerts].diffuse = field_64[i * 4 + 3].diffuse;  // (field_64[i * 4 + 3] - field_64[(i+1) * 4 + 3]) * Tmult + field_64[i * 4 + 3];
+                field_B4[ProducedVerts].diffuse = field_64[i * 4 + 3].diffuse; // (field_64[i * 4 + 3] - field_64[(i+1) * 4 + 3]) * Tmult + field_64[i * 4 + 3];
             }
             ++ProducedVerts;
         }
@@ -1434,7 +1434,7 @@ bool SpellFX_Billboard::SpellFXViewClip() {
     double NearClip = pCamera3D->GetNearClip();
     double FarClip = pCamera3D->GetFarClip();
 
-    if (this->uNumVertices <= 0) {  //  what?? behaviour needs investigating
+    if (this->uNumVertices <= 0) { //  what?? behaviour needs investigating
         memcpy(field_B4, field_64, uNumVertices * sizeof(local_01));
         return this->uNumVertices != 0;
     }
@@ -1470,7 +1470,7 @@ bool SpellFX_Billboard::SpellFXViewClip() {
 }
 
 //----- (0047802A) --------------------------------------------------------
-int SpellFX_Billboard::SpellFXProject() {  // project to billboard coords
+int SpellFX_Billboard::SpellFXProject() { // project to billboard coords
     int Result = 0;
 
     for (int i = 0; i < this->uNumVertices; i++) {

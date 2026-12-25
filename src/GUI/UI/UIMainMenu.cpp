@@ -49,7 +49,7 @@ void GUIWindow_MainMenu::Update() {
         if (pButton->Contains(pt.x, pt.y)) {
             auto pControlParam = pButton->msg_param;
             int pY = 0;
-            switch (pControlParam) {  // backlight for buttons
+            switch (pControlParam) { // backlight for buttons
                 case 0:
                     pTexture = assets->getIcon("title_new");
                     pY = 172;

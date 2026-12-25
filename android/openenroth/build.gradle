@@ -16,8 +16,8 @@ if (buildAsApplication) {
 }
 
 def wireSdlJarForVariant = { variant ->
-    def vName = variant.name                      // "debug", "release", etc.
-    def Cap = vName.capitalize()                  // "Debug", "Release"
+    def vName = variant.name     // "debug", "release", etc.
+    def Cap = vName.capitalize() // "Debug", "Release"
 
     // Look anywhere under .cxx, regardless of build-type folder name (Debug, RelWithDebInfo, etc.).
     def jarTree = fileTree(

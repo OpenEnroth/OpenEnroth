@@ -232,7 +232,7 @@ std::string EvtInstruction::toString(EvtSource source) const {
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {
-    EvtInstruction ir = {};  // A zeroed member may be unset or may be a real 0, the two are not distinguishable here.
+    EvtInstruction ir = {}; // A zeroed member may be unset or may be a real 0, the two are not distinguishable here.
 
     uint8_t step = 0;
     uint8_t opcode = 0;

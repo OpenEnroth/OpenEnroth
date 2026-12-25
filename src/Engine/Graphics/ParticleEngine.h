@@ -52,8 +52,8 @@ struct Particle {
     float shift_z = 0;
     Color uParticleColor;
     Duration timeToLive;
-    GraphicsImage *texture = nullptr;  // unsigned int resource_id;// bitmap IDirect3DTexture
-                       // idx or sprite idx depending on type
+    GraphicsImage *texture = nullptr; // unsigned int resource_id; // bitmap IDirect3DTexture
+                                      // idx or sprite idx depending on type
     int paletteID = 0;
     float particle_size = 0;
     float _x = 0;
@@ -63,12 +63,12 @@ struct Particle {
     int angle = 0;
     int uScreenSpaceX = 0;
     int uScreenSpaceY = 0;
-    int uScreenSpaceZ = 0;  // line end x
-    int uScreenSpaceW = 0;  // line end y
+    int uScreenSpaceZ = 0; // line end x
+    int uScreenSpaceW = 0; // line end y
     short view_space_z = 0;
     float view_space_L2 = 0.0f;
-    int view_space_z_lineEnd = 0;             // line end z
-    float screenspace_scale = 1.0;  // fixed screenspace_scale {};  // int _screenspace_scale;
+    int view_space_z_lineEnd = 0; // line end z
+    float screenspace_scale = 1.0; // fixed screenspace_scale {}; // int _screenspace_scale;
     float fov_x = 0;
     /** Color the particle is drawn with, `uParticleColor` dimmed to black over the last 128 ticks of `timeToLive`.
      * Particle billboards are drawn with additive blending, so black is invisible. */
@@ -161,7 +161,7 @@ struct TrailParticle {
     char field_17 = 0;
 };
 
-struct TrailParticleGenerator {  // stru167_wrap
+struct TrailParticleGenerator { // stru167_wrap
  public:
     inline TrailParticleGenerator() { num_particles = 0; }
 
@@ -176,4 +176,4 @@ struct TrailParticleGenerator {  // stru167_wrap
     int field_964 = 0;
 };
 
-extern TrailParticleGenerator trail_particle_generator;  // 005118E8
+extern TrailParticleGenerator trail_particle_generator; // 005118E8

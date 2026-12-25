@@ -42,9 +42,9 @@ int spriteIdForSeason(int spriteId, int month) {
         case 539: // flower01
             return 0; // null sprite
 
-        case 483:  // tree01
-        case 486:  // tree04
-        case 492:  // tree10
+        case 483: // tree01
+        case 486: // tree04
+        case 492: // tree10
             return spriteId + 2;
 
         default:

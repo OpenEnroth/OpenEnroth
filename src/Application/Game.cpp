@@ -219,7 +219,7 @@ bool Game::loop() {
             uGameState = GAME_STATE_PLAYING;
             continue;
         }
-        if (uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) {  // from the loaded game
+        if (uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) { // from the loaded game
             uGameState = GAME_STATE_PLAYING;
             break;
         }
@@ -228,7 +228,7 @@ bool Game::loop() {
     return true;
 }
 
-std::unique_ptr<GraphicsImage> gamma_preview_image;  // 506E40
+std::unique_ptr<GraphicsImage> gamma_preview_image; // 506E40
 
 void Game_StartDialogue(int actor_id) {
     if (pParty->hasActiveCharacter()) {
@@ -275,7 +275,7 @@ void Game::closeTargetedSpellWindow() {
 void Game::onEscape() {
     closeTargetedSpellWindow();
 
-    pParty->switchToNextActiveCharacter();  // always check this - could leave
+    pParty->switchToNextActiveCharacter(); // always check this - could leave
                                            // shops with characters who couldnt
                                            // act sctive
 
@@ -482,7 +482,7 @@ void Game::processQueuedMessages() {
                 }
 
                 if (current_screen_type == SCREEN_GAME) {
-                    if (!pGUIWindow_CastTargetedSpell) {  // Draw Menu
+                    if (!pGUIWindow_CastTargetedSpell) { // Draw Menu
                         new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings, std::string(), false);
 
                         engine->_messageQueue->clear();
@@ -547,7 +547,7 @@ void Game::processQueuedMessages() {
                                     current_screen_type = SCREEN_GAME;
                                     gameTimer->setPaused(false);
                                     continue;
-                                case SCREEN_REST:  // close rest screen
+                                case SCREEN_REST: // close rest screen
                                     if (currentRestType != REST_NONE) {
                                         Rest(remainingRestTime);
                                         for (Character &character : pParty->pCharacters)
@@ -580,7 +580,7 @@ void Game::processQueuedMessages() {
 
                                     onEscape();
                                     continue;
-                                case SCREEN_INPUT_BLV:  // click escape
+                                case SCREEN_INPUT_BLV: // click escape
                                     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
                                         playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
                                     pMediaPlayer->Unload();
@@ -593,7 +593,7 @@ void Game::processQueuedMessages() {
                                     DialogueEnding();
                                     current_screen_type = SCREEN_GAME;
                                     continue;
-                                case SCREEN_NPC_DIALOGUE:  // click escape
+                                case SCREEN_NPC_DIALOGUE: // click escape
                                     if (npcIdToDismissAfterDialogue) {
                                         pParty->hirelingScrollPosition = 0;
                                         pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
@@ -604,7 +604,7 @@ void Game::processQueuedMessages() {
                                     DialogueEnding();
                                     current_screen_type = SCREEN_GAME;
                                     continue;
-                                case SCREEN_BRANCHLESS_NPC_DIALOG:  // click escape
+                                case SCREEN_BRANCHLESS_NPC_DIALOG: // click escape
                                     engine->_statusBar->clearEvent();
 
                                     releaseBranchlessDialogue();
@@ -629,25 +629,25 @@ void Game::processQueuedMessages() {
                                     continue;
 
                                 default:
-                                    assert(false);  // which GAME_MENU is this?
+                                    assert(false); // which GAME_MENU is this?
                                     onEscape();
                                     continue;
                             }
-                            assert(false);  // which GAME_MENU is this?
+                            assert(false); // which GAME_MENU is this?
                             onEscape();
                             continue;
                         }
-                        assert(false);  // which GAME_MENU is this?
+                        assert(false); // which GAME_MENU is this?
                         CharacterUI_ReleaseButtons();
                         //ReleaseAwardsScrollBar();
                     }
-                    // assert(false);  // which GAME_MENU is this? debug / fallback
+                    // assert(false); // which GAME_MENU is this? debug / fallback
                     onEscape();
                     continue;
                 }
                 continue;
 
-            case UIMSG_ScrollNPCPanel:  // Right and Left button for NPCPanel
+            case UIMSG_ScrollNPCPanel: // Right and Left button for NPCPanel
                 if (uMessageParam) {
                     new OnButtonClick({626, 179 + 2 * (pParty->alignment == PartyAlignment::PartyAlignment_Evil) }, {0, 0}, pBtn_NPCRight);
                     int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
@@ -674,7 +674,7 @@ void Game::processQueuedMessages() {
                 // PID_INVALID was used (exclusive sound)
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
-                // PlayHouseSound(  // this is wrong - what is it meant to do??
+                // PlayHouseSound( // this is wrong - what is it meant to do??
                 //    uCurrentHouse_Animation,
                 //    HouseSound_NotEnoughMoney);
 
@@ -886,7 +886,7 @@ void Game::processQueuedMessages() {
                     character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 
                 // strcpy((char *)userInputHandler->pPressedKeysBuffer, "2");
-                // assert(false);  // missed break/continue?
+                // assert(false); // missed break/continue?
                 continue;
 
             case UIMSG_DD: {
@@ -1211,7 +1211,7 @@ void Game::processQueuedMessages() {
                 SpellId selectedSpell = static_cast<SpellId>(uMessageParam);
                 if (character->bHaveSpell[selectedSpell] || engine->config->debug.AllMagic.value()) {
                     if (spellbookSelectedSpell == selectedSpell) {
-                        pGUIWindow_CurrentMenu = nullptr;  // spellbook close
+                        pGUIWindow_CurrentMenu = nullptr; // spellbook close
                         gameTimer->setPaused(false);
                         current_screen_type = SCREEN_GAME;
                         // Processing must happen on next frame because need to close spell book and update
@@ -1468,7 +1468,7 @@ void Game::gameLoop() {
         pPartyActionQueue->uNumActions = 0;
 
         pTurnEngine->End(false);
-        pParty->bTurnBasedModeOn = false;  // Make sure turn engine and party turn based mode flag are in sync.
+        pParty->bTurnBasedModeOn = false; // Make sure turn engine and party turn based mode flag are in sync.
 
         DoPrepareWorld(bLoading, 1);
         gameTimer->setPaused(false);
@@ -1543,7 +1543,7 @@ void Game::gameLoop() {
             }
 
             // if ((signed int)uGameState <= GAME_STATE_5 || uGameState ==
-            // GAME_STATE_GAME_QUITTING_TO_MAIN_MENU)//GAME_STATE_NEWGAME_OUT_GAMEMENU,
+            // GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) //GAME_STATE_NEWGAME_OUT_GAMEMENU,
             // GAME_STATE_LOADING_GAME
             if (uGameState == GAME_STATE_LOADING_GAME ||
                 uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU ||
@@ -1560,7 +1560,7 @@ void Game::gameLoop() {
                 continue;
             }
             if (uGameState != GAME_STATE_PARTY_DIED) {
-                engine->Draw();  // when could this occur - can it be dropped?
+                engine->Draw(); // when could this occur - can it be dropped?
                 continue;
             }
             if (uGameState == GAME_STATE_PARTY_DIED) {
@@ -1591,11 +1591,11 @@ void Game::gameLoop() {
                 for (Character &character : pParty->pCharacters) {
                     character.resetAllConditions();
                     character.pCharacterBuffs.fill(
-                        SpellBuff());  // ???
-                                       // memset(pParty->pCharacters[i].conditions_times.data(),
-                                       // 0, 0xA0u);//(pConditions, 0, 160)
-                                       // memset(pParty->pCharacters[i].pCharacterBuffs.data(),
-                                       // 0, 0x180u);//(pCharacterBuffs[0], 0, 384)
+                        SpellBuff()); // ???
+                                      // memset(pParty->pCharacters[i].conditions_times.data(),
+                                      // 0, 0xA0u); //(pConditions, 0, 160)
+                                      // memset(pParty->pCharacters[i].pCharacterBuffs.data(),
+                                      // 0, 0x180u); //(pCharacterBuffs[0], 0, 384)
                     character.health = 1; // TODO(captainurist): MM8 respawns with full HP and SP, implement that for MM8.
                 }
                 pParty->setActiveCharacterIndex(0);

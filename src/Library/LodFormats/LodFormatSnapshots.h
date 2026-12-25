@@ -37,8 +37,8 @@ struct LodImageHeader_MM6 {
                        // Can be larger than `size` if mipmaps are present. Can be compressed. Doesn't include palette.
     uint16_t width;
     uint16_t height;
-    int16_t widthLn2;  // log2(width) for power of 2 sizes, otherwise 0.
-    int16_t heightLn2;  // log2(height) for power of 2 sizes, otherwise 0.
+    int16_t widthLn2; // log2(width) for power of 2 sizes, otherwise 0.
+    int16_t heightLn2; // log2(height) for power of 2 sizes, otherwise 0.
     int16_t widthMinus1; // Seems to be set only for power of 2 sizes. Can be random garbage.
     int16_t heightMinus1; // Seems to be set only for power of 2 sizes. Can be random garbage.
     int16_t paletteId; // Palette id, actually palette is stored with the image, so this field isn't needed.

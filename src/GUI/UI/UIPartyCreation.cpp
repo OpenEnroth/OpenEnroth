@@ -356,12 +356,12 @@ void GUIWindow_PartyCreation::Update() {
 
         if (pGUIWindow_CurrentMenu->keyboard_input_status != WINDOW_INPUT_NONE && uPlayerCreationUI_NameEditCharacter == i) {
             switch (pGUIWindow_CurrentMenu->keyboard_input_status) {
-            case WINDOW_INPUT_IN_PROGRESS:  // press name panel
+            case WINDOW_INPUT_IN_PROGRESS: // press name panel
                 v17 = pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {159 * uPlayerCreationUI_NameEditCharacter + 18, 124}, colorTable.White,
                     keyboardInputHandler->GetTextInput(), 120, 1);
                 DrawFlashingInputCursor(159 * uPlayerCreationUI_NameEditCharacter + v17 + 20, 124, assets->pFontCreate.get(), pGUIWindow_CurrentMenu->frameRect);
                 break;
-            case WINDOW_INPUT_CONFIRMED:  // press enter
+            case WINDOW_INPUT_CONFIRMED: // press enter
                 pGUIWindow_CurrentMenu->keyboard_input_status = WINDOW_INPUT_NONE;
                 v126 = 0;
                 for (int j = 0; j < keyboardInputHandler->GetTextInput().size(); ++j) // edit name
@@ -382,7 +382,7 @@ void GUIWindow_PartyCreation::Update() {
         pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {pIntervalX + 72, pIntervalY + 12}, colorTable.White, pRaceName, 130, 0);
 
         pTextCenter = assets->pFontCreate->AlignText_Center(150, pText);
-        DrawText(assets->pFontCreate.get(), {pTextCenter + uX - 24, 291}, colorTable.Tacha, pText, pGUIWindow_CurrentMenu->frameRect);  // Skills
+        DrawText(assets->pFontCreate.get(), {pTextCenter + uX - 24, 291}, colorTable.Tacha, pText, pGUIWindow_CurrentMenu->frameRect); // Skills
 
         int posY = 169;
 
@@ -450,7 +450,7 @@ void GUIWindow_PartyCreation::Update() {
 
     uClassType = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].classType;
     pTextCenter = assets->pFontCreate->AlignText_Center(193, pText);
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 324, 395}, colorTable.Tacha, pText, pGUIWindow_CurrentMenu->frameRect);  // Classes
+    DrawText(assets->pFontCreate.get(), {pTextCenter + 324, 395}, colorTable.Tacha, pText, pGUIWindow_CurrentMenu->frameRect); // Classes
 
     pColorText = colorTable.Aqua;
     if (uClassType != CLASS_KNIGHT)
@@ -528,7 +528,7 @@ void GUIWindow_PartyCreation::Update() {
             pText.clear();
 
         pCorrective = -10;
-        //if ((signed int)pLenText < 8)  // if ( (signed int)v124 > 2 )
+        //if ((signed int)pLenText < 8) // if ( (signed int)v124 > 2 )
         //    pCorrective = 0;
         pColorText = colorTable.Aqua;
         if (!pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].pActiveSkills[pSkillId])
@@ -722,14 +722,14 @@ bool PartyCreationUI_LoopInternal() {
         GUI_UpdateWindows();
         render->Present();
         if (uGameState ==
-            GAME_FINISHED) {  // if click Esc in PlayerCreation Window
+            GAME_FINISHED) { // if click Esc in PlayerCreation Window
             party_not_creation_flag = true;
             SetCurrentMenuID(MENU_MAIN);
             continue;
         }
         if (uGameState ==
-            GAME_STATE_STARTING_NEW_GAME) {  // if click OK in PlayerCreation
-                                             // Window
+            GAME_STATE_STARTING_NEW_GAME) { // if click OK in PlayerCreation
+                                            // Window
             uGameState = GAME_STATE_PLAYING;
             SetCurrentMenuID(MENU_NEWGAME);
             continue;

@@ -63,7 +63,7 @@ static void WetsuitOff(int characterIndex);
 
 HitMap<int> equipmentHitMap;
 
-int bRingsShownInCharScreen;  // 5118E0
+int bRingsShownInCharScreen; // 5118E0
 
 Color ui_mainmenu_copyright_color;
 
@@ -203,18 +203,18 @@ std::shared_ptr<GraphicsImage> paperdoll_drhs[4];
 std::shared_ptr<GraphicsImage> paperdoll_dlhus[4];
 std::shared_ptr<GraphicsImage> paperdoll_dlhs[4];
 std::shared_ptr<GraphicsImage> paperdoll_dbods[5];
-IndexedArray<std::array<std::array<std::shared_ptr<GraphicsImage>, 3>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_armor_texture;  // 0x511294
+IndexedArray<std::array<std::array<std::shared_ptr<GraphicsImage>, 3>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_armor_texture; // 0x511294
 // int paperdoll_array_51132C[165];
 std::shared_ptr<GraphicsImage> paperdoll_dlaus[5];
 std::shared_ptr<GraphicsImage> paperdoll_dlads[4];
 std::array<std::shared_ptr<GraphicsImage>, 25> paperdoll_flying_feet; // 005115E0
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture;   // 511638
+IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture; // 511638
 IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_collar_texture;
 IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_texture;
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 16>, BODY_TYPE_HUMAN_MALE, BODY_TYPE_HUMAN_FEMALE> paperdoll_helm_texture;   // 511698
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_belt_texture;   // 511718
+IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 16>, BODY_TYPE_HUMAN_MALE, BODY_TYPE_HUMAN_FEMALE> paperdoll_helm_texture; // 511698
+IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_belt_texture; // 511718
 
-const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Weapon = {  // 4E4C30
+const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Weapon = { // 4E4C30
     {BODY_TYPE_HUMAN_MALE, {{
         {128, 205}, {30, 144}, {88, 85}, {0, 0}, {0, 0}, {0, 0}, {17, 104}, {0, 0},
         {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
@@ -233,7 +233,7 @@ const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYP
     }}},
 };
 
-const IndexedArray<std::array<std::array<int, 2>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Boot = {  // 4E5490
+const IndexedArray<std::array<std::array<int, 2>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Boot = { // 4E5490
     {BODY_TYPE_HUMAN_MALE, {{
         {0x0E, 0x11D}, {0x0D, 0x11D}, {0x0C, 0x10A}, {0x0A, 0xFF}, {0x0D, 0xF9}, {0x0C, 0x10E}, {0x0D, 0x137},
     }}},
@@ -258,7 +258,7 @@ const std::unordered_map<ItemId, int> paperdoll_boots_indexByType = {
 };
 const std::unordered_map<int, ItemId> paperdoll_boots_typeByIndex = inverted(paperdoll_boots_indexByType);
 
-const IndexedArray<std::array<std::array<int, 2>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Cloak = {  // 4E5570
+const IndexedArray<std::array<std::array<int, 2>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Cloak = { // 4E5570
     {BODY_TYPE_HUMAN_MALE, {{
         {0x11, 0x68}, {0x0F, 0x68}, {0x14, 0x71}, {0x19, 0x6B}, {0x21, 0x6F}, {0x05, 0x68}, {0x05, 0x68}, {0x14, 0x71},
         {0x03, 0x6B}, {0x0F, 0x6F},
@@ -290,7 +290,7 @@ const std::unordered_map<ItemId, int> paperdoll_cloak_indexByType = {
 };
 const std::unordered_map<int, ItemId> paperdoll_cloak_typeByIndex = inverted(paperdoll_cloak_indexByType);
 
-const IndexedArray<std::array<std::array<int, 2>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_CloakCollar = {  // 4E56B0
+const IndexedArray<std::array<std::array<int, 2>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_CloakCollar = { // 4E56B0
     {BODY_TYPE_HUMAN_MALE, {{
         {0, 0}, {0x34, 0x64}, {0x21, 0x69}, {0x1D, 0x67}, {0x20, 0x67}, {0x21, 0x68}, {0x34, 0x64}, {0x21, 0x69},
         {0x1D, 0x67}, {0x1F, 0x67},
@@ -309,7 +309,7 @@ const IndexedArray<std::array<std::array<int, 2>, 10>, BODY_TYPE_FIRST, BODY_TYP
     }}},
 };
 // int dword_4E56B4;
-const IndexedArray<std::array<std::array<int, 2>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Belt = {  // 4E57F0
+const IndexedArray<std::array<std::array<int, 2>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Belt = { // 4E57F0
     {BODY_TYPE_HUMAN_MALE, {{
         {0x3A, 0xB6}, {0x37, 0xB2}, {0x34, 0xB9}, {0x3A, 0xB9}, {0x37, 0xB7}, {0x38, 0xAC}, {0x37, 0xB7},
     }}},
@@ -334,7 +334,7 @@ const std::unordered_map<ItemId, int> paperdoll_belt_indexByType = {
 };
 const std::unordered_map<int, ItemId> paperdoll_belt_typeByIndex = inverted(paperdoll_belt_indexByType);
 
-const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Helm = {  // 4E58D0
+const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Helm = { // 4E58D0
     {BODY_TYPE_HUMAN_MALE, {{
         {0x3E, 0x1F}, {0x41, 0x2C}, {0x37, 0x2F}, {0x31, 0x32}, {0x37, 0x2A}, {0x39, 0x28}, {0x36, 0x34}, {0x41, 0x38},
         {0x40, 0x31}, {0x40, 0x21}, {0x40, 0x31}, {0x3C, 0x33}, {0x3D, 0x24}, {0x3A, 0x1A}, {0x37, 0x2A}, {0x41, 0x48},
@@ -372,40 +372,40 @@ const std::unordered_map<ItemId, int> paperdoll_helm_indexByType = {
 };
 const std::unordered_map<int, ItemId> paperdoll_helm_typeByIndex = inverted(paperdoll_helm_indexByType);
 
-const int pPaperdoll_Beards[4] = {  // 4E5AD0
+const int pPaperdoll_Beards[4] = { // 4E5AD0
     52,
     130,
     56,
     136,
 };
-const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdoll_LeftHand = {  // 4E5AE0
+const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdoll_LeftHand = { // 4E5AE0
     {BODY_TYPE_HUMAN_MALE, {0x67, 0x6A}},
     {BODY_TYPE_HUMAN_FEMALE, {0x65, 0x6C}},
     {BODY_TYPE_DWARF_MALE, {0x74, 0x8D}},
     {BODY_TYPE_DWARF_FEMALE, {0x74, 0x93}},
 };
-const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdoll_SecondLeftHand = {  // 4E5B00
+const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdoll_SecondLeftHand = { // 4E5B00
     {BODY_TYPE_HUMAN_MALE, {0x1A, 0x6B}},
     {BODY_TYPE_HUMAN_FEMALE, {0x28, 0x6D}},
     {BODY_TYPE_DWARF_MALE, {0x19, 0x8D}},
     {BODY_TYPE_DWARF_FEMALE, {0x20, 0x92}},
 };
-const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdoll_RightHand = {  // 4E5B20
+const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdoll_RightHand = { // 4E5B20
     {BODY_TYPE_HUMAN_MALE, {0x1E, 0x90}},
     {BODY_TYPE_HUMAN_FEMALE, {0x22, 0x9E}},
     {BODY_TYPE_DWARF_MALE, {0x19, 0xBA}},
     {BODY_TYPE_DWARF_FEMALE, {0x1F, 0xB8}},
 };
-const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdollLeftEmptyHand = {  // 4E5B40
+const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdollLeftEmptyHand = { // 4E5B40
     {BODY_TYPE_HUMAN_MALE, {0x80, 0xCD}},
     {BODY_TYPE_HUMAN_FEMALE, {0x83, 0xC9}},
     {BODY_TYPE_DWARF_MALE, {0x83, 0xD8}},
     {BODY_TYPE_DWARF_FEMALE, {0x7B, 0xD8}},
 };
 
-int pPaperdoll_BodyX = 481;                  // 004E4C28
-int pPaperdoll_BodyY = 0;                    // 004E4C2C
-const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Armor_Coord = {  // 4E4E30
+int pPaperdoll_BodyX = 481; // 004E4C28
+int pPaperdoll_BodyY = 0;   // 004E4C2C
+const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Armor_Coord = { // 4E4E30
     {BODY_TYPE_HUMAN_MALE, {{
         {0x2C, 0x67}, {0x30, 0x69}, {0x2D, 0x67}, {0x2C, 0x64}, {0x14, 0x66}, {0x22, 0x67}, {0x20, 0x66}, {0x25, 0x66},
         {0x12, 0x66}, {0x0A, 0x66}, {0x13, 0x64}, {0x0E, 0x64}, {0x0A, 0x63}, {0x14, 0x66}, {0x0A, 0x63}, {0x0A, 0x66},
@@ -448,7 +448,7 @@ const std::unordered_map<ItemId, int> paperdoll_armor_indexByType = {
 };
 const std::unordered_map<int, ItemId> paperdoll_armor_typeByIndex = inverted(paperdoll_armor_indexByType);
 
-const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_shoulder_coord = {  // 4E5050
+const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_shoulder_coord = { // 4E5050
     {BODY_TYPE_HUMAN_MALE, {{
         {0x64, 0x67}, {0x61, 0x67}, {0x65, 0x68}, {0x6E, 0x74}, {0x6C, 0x68}, {0x61, 0x67}, {0x66, 0x68}, {0x6C, 0x6A},
         {0x6E, 0x6D}, {0x67, 0x69}, {0x70, 0x67}, {0x6E, 0x6D}, {0x6C, 0x6F}, {0x6C, 0x68}, {0x6C, 0x6F}, {0x67, 0x69},
@@ -470,7 +470,7 @@ const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYP
         {0x6E, 0x91},
     }}},
 };
-const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_shoulder_second_coord = {  // dword_4E5270
+const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_shoulder_second_coord = { // dword_4E5270
     {BODY_TYPE_HUMAN_MALE, {{
         {0, 0}, {0x61, 0x67}, {0, 0}, {0x64, 0x69}, {0x64, 0x68}, {0, 0}, {0, 0}, {0x5E, 0x66},
         {0x5F, 0x69}, {0x55, 0x69}, {0x5F, 0x67}, {0x5F, 0x68}, {0x32, 0x69}, {0x64, 0x68}, {0x32, 0x69}, {0x55, 0x69},
@@ -752,10 +752,10 @@ static int drawSkillTable(Character *player, int x, int y, const std::initialize
         for (size_t j = 0; j < pGUIWindow_CurrentMenu->vButtons.size(); ++j) {
             GUIButton *button = pGUIWindow_CurrentMenu->GetControl(j);
             if ((short)(button->uData) >= 0)
-                continue;  // skips an of the stats skills innv awards buttons
+                continue; // skips an of the stats skills innv awards buttons
 
             if (static_cast<Skill>(button->uData & 0x7FFF) != skill)
-                continue;  // skips buttons that dont match skill
+                continue; // skips buttons that dont match skill
 
             ++num_skills_drawn;
             y_offset = button->rect.y;
@@ -811,7 +811,7 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_Draw(Character *player) {
     render->DrawQuad2D(ui_character_skills_background, {8, 8});
 
     auto str = fmt::format(
-        "{} {::}{}\f00000\r177{}: {::}{}\f00000",  // ^Pv[]
+        "{} {::}{}\f00000\r177{}: {::}{}\f00000", // ^Pv[]
                      localization->str(LSTR_SKILLS_FOR),
                      ui_character_header_text_color.tag(), player->name,
                      localization->str(LSTR_SKILL_POINTS),
@@ -1361,7 +1361,7 @@ void CharacterUI_LoadPaperdollTextures() {
         // TODO(captainurist): MM7 ships distinct dwarf helm textures that are never loaded: item091v3, item240v3,
         //                     item344v3 and item344v4. And item092v3, loaded for dwarves below, is a copy of item092v1.
         //                     Check whether dwarves should use the dwarf variants.
-        for (unsigned j = 0; j < 16; ++j)  // Helm
+        for (unsigned j = 0; j < 16; ++j) // Helm
             paperdoll_helm_texture[bodyType][j] = loadTexture(paperdoll_helm_typeByIndex, j, bodyType, 0);
 
         if (IsDwarfPresentInParty(true))
@@ -1370,12 +1370,12 @@ void CharacterUI_LoadPaperdollTextures() {
 
     for (BodyType bodyType : allBodyTypes()) {
         if (isBodyTypeInParty(bodyType)) {
-            paperdoll_belt_texture[bodyType][5] = loadTexture(paperdoll_belt_typeByIndex, 5, bodyType, 0);  // Titan's Belt
+            paperdoll_belt_texture[bodyType][5] = loadTexture(paperdoll_belt_typeByIndex, 5, bodyType, 0); // Titan's Belt
 
             for (int armorIndex = 0; armorIndex < 17; ++armorIndex) {
-                paperdoll_armor_texture[bodyType][armorIndex][0] = loadTexture(paperdoll_armor_typeByIndex, armorIndex, bodyType, 0);  // armor
-                paperdoll_armor_texture[bodyType][armorIndex][1] = loadTexture(paperdoll_armor_typeByIndex, armorIndex, bodyType, 1);  // shoulder 1
-                paperdoll_armor_texture[bodyType][armorIndex][2] = loadTexture(paperdoll_armor_typeByIndex, armorIndex, bodyType, 2);  // shoulder 2
+                paperdoll_armor_texture[bodyType][armorIndex][0] = loadTexture(paperdoll_armor_typeByIndex, armorIndex, bodyType, 0); // armor
+                paperdoll_armor_texture[bodyType][armorIndex][1] = loadTexture(paperdoll_armor_typeByIndex, armorIndex, bodyType, 1); // shoulder 1
+                paperdoll_armor_texture[bodyType][armorIndex][2] = loadTexture(paperdoll_armor_typeByIndex, armorIndex, bodyType, 2); // shoulder 2
             }
 
             for (int bootsIndex = 0; bootsIndex < 6; ++bootsIndex)
@@ -1619,12 +1619,12 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
 void WetsuitOn(int characterIndex) {
     Character *player = &pParty->pCharacters[characterIndex];
     int texture_num = std::to_underlying(player->bodyType());
-    paperdoll_dbods[characterIndex] = assets->getIcon(fmt::format("pc23v{}Bod", texture_num));  // Body texture
-    paperdoll_dlads[characterIndex] = assets->getIcon(fmt::format("pc23v{}lad", texture_num));  // Left Hand
-    paperdoll_dlaus[characterIndex] = assets->getIcon(fmt::format("pc23v{}lau", texture_num));  // Left Hand2
-    paperdoll_drhs[characterIndex] = assets->getIcon(fmt::format("pc23v{}rh", texture_num));  // Right Hand
-    paperdoll_dlhs[characterIndex] = assets->getIcon(fmt::format("pc23v{}lh", texture_num));  // Left Palm
-    paperdoll_dlhus[characterIndex] = assets->getIcon(fmt::format("pc23v{}lhu", texture_num));  // Left Fist
+    paperdoll_dbods[characterIndex] = assets->getIcon(fmt::format("pc23v{}Bod", texture_num)); // Body texture
+    paperdoll_dlads[characterIndex] = assets->getIcon(fmt::format("pc23v{}lad", texture_num)); // Left Hand
+    paperdoll_dlaus[characterIndex] = assets->getIcon(fmt::format("pc23v{}lau", texture_num)); // Left Hand2
+    paperdoll_drhs[characterIndex] = assets->getIcon(fmt::format("pc23v{}rh", texture_num)); // Right Hand
+    paperdoll_dlhs[characterIndex] = assets->getIcon(fmt::format("pc23v{}lh", texture_num)); // Left Palm
+    paperdoll_dlhus[characterIndex] = assets->getIcon(fmt::format("pc23v{}lhu", texture_num)); // Left Fist
 
     if (player->uCurrentFace == 12 || player->uCurrentFace == 13)
         paperdoll_dbrds[player->uCurrentFace] = nullptr;
@@ -1680,7 +1680,7 @@ void OnPaperdollLeftClick() {
 
     ItemId pickeditem = pParty->pPickedItem.itemId;
 
-    if (pParty->pPickedItem.itemId != ITEM_NULL) {  // hold item
+    if (pParty->pPickedItem.itemId != ITEM_NULL) { // hold item
         pEquipType = pParty->pPickedItem.type();
         pSkillType = pParty->pPickedItem.skill();
 
@@ -1706,7 +1706,7 @@ void OnPaperdollLeftClick() {
             }
         }
 
-        if (!pParty->activeCharacter().CanEquip_RaceAndAlignmentCheck(pickeditem)) {  // special item checks
+        if (!pParty->activeCharacter().CanEquip_RaceAndAlignmentCheck(pickeditem)) { // special item checks
             pParty->activeCharacter().playReaction(SPEECH_CANT_EQUIP);
             return;
         }
@@ -1720,12 +1720,12 @@ void OnPaperdollLeftClick() {
             case ITEM_TYPE_GAUNTLETS:
             case ITEM_TYPE_BOOTS:
             case ITEM_TYPE_AMULET: {
-                if (!pParty->activeCharacter().HasSkill(pSkillType)) {  // hasnt got the skill to use that
+                if (!pParty->activeCharacter().HasSkill(pSkillType)) { // hasnt got the skill to use that
                     pParty->activeCharacter().playReaction(SPEECH_CANT_EQUIP);
                     return;
                 }
 
-                if (pParty->activeCharacter().hasUnderwaterSuitEquipped() && (pEquipType != ITEM_TYPE_ARMOUR || engine->IsUnderwater())) {  // cant put anything on wearing wetsuit
+                if (pParty->activeCharacter().hasUnderwaterSuitEquipped() && (pEquipType != ITEM_TYPE_ARMOUR || engine->IsUnderwater())) { // cant put anything on wearing wetsuit
                     pAudioPlayer->playUISound(SOUND_error);
                     return;
                 }
@@ -1760,13 +1760,13 @@ void OnPaperdollLeftClick() {
             }
 
             case ITEM_TYPE_RING:
-                if (pParty->activeCharacter().hasUnderwaterSuitEquipped()) {  // cant put anything
-                                                                                        // on wearing wetsuit
+                if (pParty->activeCharacter().hasUnderwaterSuitEquipped()) { // cant put anything
+                                                                             // on wearing wetsuit
                     pAudioPlayer->playUISound(SOUND_error);
                     return;
                 }
 
-                if (!bRingsShownInCharScreen) {  // rings not displayd
+                if (!bRingsShownInCharScreen) { // rings not displayd
                     for (ItemSlot equippos : allRingSlots()) {
                         if (pParty->activeCharacter().inventory.canEquip(equippos)) {
                             pParty->activeCharacter().inventory.equip(equippos, pParty->takeHoldingItem());
@@ -1775,7 +1775,7 @@ void OnPaperdollLeftClick() {
                     }
 
                     // cant fit rings so swap out
-                    InventoryEntry freeslot = pParty->activeCharacter().inventory.entry(ITEM_SLOT_RING6);  // slot of last ring
+                    InventoryEntry freeslot = pParty->activeCharacter().inventory.entry(ITEM_SLOT_RING6); // slot of last ring
                     if (!freeslot) {
                         pAudioPlayer->playUISound(SOUND_error); // Out of inventory space.
                         return;
@@ -1786,34 +1786,34 @@ void OnPaperdollLeftClick() {
                     pParty->setHoldingItem(tmp);
                     return;
 
-                } else {  // rings displayed if in ring area
+                } else { // rings displayed if in ring area
                     for (int i = 0; i < 6; ++i) {
                         if (mousex >= RingsX[i] &&
                             mousex <= (RingsX[i] + cellSize) &&
                             mousey >= RingsY[i] &&
-                            mousey <= (RingsY[i] + cellSize)) {  // check against ring slots
+                            mousey <= (RingsY[i] + cellSize)) { // check against ring slots
                             pos = ringSlot(i);
                         }
                     }
 
-                    if (pos != ITEM_SLOT_INVALID) {  // we have a position to aim for
+                    if (pos != ITEM_SLOT_INVALID) { // we have a position to aim for
                         InventoryEntry entry = pParty->activeCharacter().inventory.entry(pos);
-                        if (!entry) {  // no item in slot so just drop
-                            if (pParty->activeCharacter().inventory.canEquip(pos)) {  // drop ring into free space
+                        if (!entry) { // no item in slot so just drop
+                            if (pParty->activeCharacter().inventory.canEquip(pos)) { // drop ring into free space
                                 pParty->activeCharacter().inventory.equip(pos, pParty->takeHoldingItem());
                                 return;
                             }
-                        } else {  // item so swap out
+                        } else { // item so swap out
                             Item tmp = pParty->activeCharacter().inventory.take(entry);
                             pParty->activeCharacter().inventory.equip(pos, pParty->takeHoldingItem());
                             pParty->setHoldingItem(tmp);
                             return;
                         }
-                    } else {  // not click on right area so exit
+                    } else { // not click on right area so exit
                         return;
                     }
 
-                    return;  // shouldnt get here but in case??
+                    return; // shouldnt get here but in case??
                 }
 
             case ITEM_TYPE_SHIELD:
@@ -1999,7 +1999,7 @@ void OnPaperdollLeftClick() {
         // CharacterUI_DrawItem(586, 88, player->GetGloveItem(),
         // player->pEquipment.uGlove);
 
-    } else {  // z picking as before
+    } else { // z picking as before
         int v34 = equipmentHitMap.query(mouse->position(), -1);
         InventoryEntry entry = pParty->activeCharacter().inventory.entry(v34);
 

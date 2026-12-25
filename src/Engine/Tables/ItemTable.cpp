@@ -324,7 +324,7 @@ void ItemTable::generateItem(ItemTreasureLevel treasureLevel, RandomItemType uTr
     assert(outItem != NULL);
     *outItem = Item();
 
-    if (uTreasureType != RANDOM_ITEM_ANY) {  // generate known treasure type
+    if (uTreasureType != RANDOM_ITEM_ANY) { // generate known treasure type
         auto [requestedType, requestedSkill] = itemTypeOrSkillForRandomItemType(uTreasureType);
         for (ItemId itemId : allSpawnableItems()) {
             if ((requestedType == ITEM_TYPE_INVALID || items[itemId].type == requestedType) && (requestedSkill == SKILL_INVALID || items[itemId].skill == requestedSkill)) {
@@ -372,7 +372,7 @@ void ItemTable::generateItem(ItemTreasureLevel treasureLevel, RandomItemType uTr
             }
         }
     }
-    if (outItem->isPotion() && outItem->itemId != ITEM_POTION_BOTTLE)  // if it potion set potion spec
+    if (outItem->isPotion() && outItem->itemId != ITEM_POTION_BOTTLE) // if it potion set potion spec
         outItem->potionPower = grng->randomDice(2, 4) * std::to_underlying(treasureLevel);
 
     if (outItem->itemId == ITEM_SPELLBOOK_DIVINE_INTERVENTION && !pParty->_questBits[QBIT_DIVINE_INTERVENTION_RETRIEVED])

@@ -17,7 +17,7 @@
  * ```
  * FileSystem *root = ...;
  * SubFileSystem shaders("shaders", root);
- * shaders.read("precision.vert");  // reads root/shaders/precision.vert
+ * shaders.read("precision.vert"); // reads root/shaders/precision.vert
  * ```
  */
 class SubFileSystem : public FileSystem {

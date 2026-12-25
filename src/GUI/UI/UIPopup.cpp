@@ -49,14 +49,14 @@
 #include "Library/Logger/Logger.h"
 
 std::shared_ptr<GraphicsImage> parchment;
-std::shared_ptr<GraphicsImage> messagebox_corner_x;                 // 5076AC
-std::shared_ptr<GraphicsImage> messagebox_corner_y;                 // 5076B4
-std::shared_ptr<GraphicsImage> messagebox_corner_z;                 // 5076A8
-std::shared_ptr<GraphicsImage> messagebox_corner_w;                 // 5076B0
-std::shared_ptr<GraphicsImage> messagebox_border_top;               // 507698
-std::shared_ptr<GraphicsImage> messagebox_border_bottom;            // 5076A4
-std::shared_ptr<GraphicsImage> messagebox_border_left;              // 50769C
-std::shared_ptr<GraphicsImage> messagebox_border_right;             // 5076A0
+std::shared_ptr<GraphicsImage> messagebox_corner_x;      // 5076AC
+std::shared_ptr<GraphicsImage> messagebox_corner_y;      // 5076B4
+std::shared_ptr<GraphicsImage> messagebox_corner_z;      // 5076A8
+std::shared_ptr<GraphicsImage> messagebox_corner_w;      // 5076B0
+std::shared_ptr<GraphicsImage> messagebox_border_top;    // 507698
+std::shared_ptr<GraphicsImage> messagebox_border_bottom; // 5076A4
+std::shared_ptr<GraphicsImage> messagebox_border_left;   // 50769C
+std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 
 bool holdingMouseRightButton = false;
 bool rightClickItemActionPerformed = false;
@@ -70,7 +70,7 @@ struct stat_coord {
     int16_t height;
 };
 
-std::array<stat_coord, 26> stat_string_coord =  // 4E2940
+std::array<stat_coord, 26> stat_string_coord = // 4E2940
 {{
      {0x1A, 0x39, 0xDC, 0x12},   {0x1A, 0x4A, 0xDC, 0x12},
      {0x1A, 0x5B, 0xDC, 0x12},   {0x1A, 0x6C, 0xDC, 0x12},
@@ -256,7 +256,7 @@ static void CharacterUI_DrawTooltip(std::string_view title, std::string_view con
     auto colored_title = fmt::format(
         "{::}{}\f00000\n", ui_character_tooltip_header_default_color.tag(), title);
     GUIWindow::DrawTitleText(assets->pFontCreate.get(), 0, 0, colorTable.White, colored_title, 3, popup_window);
-    GUIWindow::DrawText(assets->pFontSmallnum.get(), {1, assets->pFontLucida->GetHeight()}, colorTable.White, content, popup_window);  // popup_window.uFrameY + popup_window.uFrameHeight
+    GUIWindow::DrawText(assets->pFontSmallnum.get(), {1, assets->pFontLucida->GetHeight()}, colorTable.White, content, popup_window); // popup_window.uFrameY + popup_window.uFrameHeight
 }
 
 //----- (004151D9) --------------------------------------------------------
@@ -639,17 +639,17 @@ static void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, int Y_Of
  */
 std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     /// Geometry hardcoded constants
-    const int X_LEFT_COLUMN = 12                            // "Effects" label
-        , X_EFFECT_LIST = X_LEFT_COLUMN + 16                // Effects list
-        , X_RIGHT_COLUMN = 150                              // Most right-side labels
-        , X_RIGHT_INDENTED = X_RIGHT_COLUMN + 20            // Resistance labels & extended spells/specials
-        , X_RIGHT_DEFAULT_SPELLS = X_RIGHT_COLUMN + 70      // Spells when "extended" is off
-        , X_RIGHT_DATA = X_RIGHT_COLUMN + 91                // Numbers
-        , X_POS_DOLL = X_LEFT_COLUMN + 1                    // 1px frame
+    const int X_LEFT_COLUMN = 12                       // "Effects" label
+        , X_EFFECT_LIST = X_LEFT_COLUMN + 16           // Effects list
+        , X_RIGHT_COLUMN = 150                         // Most right-side labels
+        , X_RIGHT_INDENTED = X_RIGHT_COLUMN + 20       // Resistance labels & extended spells/specials
+        , X_RIGHT_DEFAULT_SPELLS = X_RIGHT_COLUMN + 70 // Spells when "extended" is off
+        , X_RIGHT_DATA = X_RIGHT_COLUMN + 91           // Numbers
+        , X_POS_DOLL = X_LEFT_COLUMN + 1               // 1px frame
         , Y_POS_DOLL = 52
         , SIZE_DOLL = 128
-        , Y_EFFECT_LIST = Y_POS_DOLL + SIZE_DOLL            // Lower edge doll frame - add an empty line!
-        , RIGHT_BOTTOM_MARGIN = 16;                         // Added to measured bottom and right edge of rendered text
+        , Y_EFFECT_LIST = Y_POS_DOLL + SIZE_DOLL       // Lower edge doll frame - add an empty line!
+        , RIGHT_BOTTOM_MARGIN = 16;                    // Added to measured bottom and right edge of rendered text
 
     // TODO(captainurist): function-local static, the doll's animation state should live in the popup window.
     static Actor pMonsterInfoUI_Doll;
@@ -786,7 +786,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     /*------------------------------- Left side -------------------------------*/
     GUIFont *font = assets->pFontSmallnum.get();
     int lineAdvance = assets->pFontSmallnum->GetHeight() - 3;
-    int pTextHeight = Y_EFFECT_LIST + lineAdvance;  // Start effects below portrait
+    int pTextHeight = Y_EFFECT_LIST + lineAdvance; // Start effects below portrait
     if (pWindow) GUIWindow::DrawText(font, {X_LEFT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_EFFECTS), *pWindow);
     pTextHeight += lineAdvance;
     if (!for_effects) {
@@ -1116,7 +1116,7 @@ void CharacterUI_StatsTab_ShowHint() {
     }
 
     switch (pStringNum) {
-        case 0:  // Attributes
+        case 0: // Attributes
         case 1:
         case 2:
         case 3:
@@ -1127,16 +1127,16 @@ void CharacterUI_StatsTab_ShowHint() {
                 localization->attributeName(static_cast<Attribute>(pStringNum)),
                 localization->attributeDescription(static_cast<Attribute>(pStringNum)));
             break;
-        case 7:  // Health Points
+        case 7: // Health Points
             CharacterUI_DrawTooltip(localization->str(LSTR_HIT_POINTS), localization->hpDescription());
             break;
-        case 8:  // Spell Points
+        case 8: // Spell Points
             CharacterUI_DrawTooltip(localization->str(LSTR_SPELL_POINTS), localization->spDescription());
             break;
-        case 9:  // Armour class
+        case 9: // Armour class
             CharacterUI_DrawTooltip(localization->str(LSTR_ARMOR_CLASS), localization->armourClassDescription());
             break;
-        case 10:  // Character Condition
+        case 10: // Character Condition
         {
             std::string str = std::string(localization->characterConditionDescription()) + "\n";
 
@@ -1166,19 +1166,19 @@ void CharacterUI_StatsTab_ShowHint() {
             break;
         }
 
-        case 11:  // Fast Spell
+        case 11: // Fast Spell
             CharacterUI_DrawTooltip(localization->str(LSTR_QUICK_SPELL), localization->fastSpellDescription());
             break;
 
-        case 12:  // Character Age
+        case 12: // Character Age
             CharacterUI_DrawTooltip(localization->str(LSTR_AGE), localization->ageDescription());
             break;
 
-        case 13:  // Character Level
+        case 13: // Character Level
             CharacterUI_DrawTooltip(localization->str(LSTR_LEVEL), localization->levelDescription());
             break;
 
-        case 14:  // Experience
+        case 14: // Experience
         {
             int eligbleLevel = pParty->activeCharacter().uLevel;
             do {
@@ -1198,7 +1198,7 @@ void CharacterUI_StatsTab_ShowHint() {
             break;
         }
 
-        case 15:  // Attack Bonus
+        case 15: // Attack Bonus
         {
             Duration meleerecov = pParty->activeCharacter().GetAttackRecoveryTime(false);
             // TODO(captainurist): fmt can throw
@@ -1208,11 +1208,11 @@ void CharacterUI_StatsTab_ShowHint() {
             CharacterUI_DrawTooltip(localization->str(LSTR_ATTACK_BONUS), description);
             break;
         }
-        case 16:  // Attack Damage
+        case 16: // Attack Damage
             CharacterUI_DrawTooltip(localization->str(LSTR_ATTACK_DAMAGE), localization->meleeDamageDescription());
             break;
 
-        case 17:  // Missle Bonus
+        case 17: // Missle Bonus
         {
             bool hasBow = !!pParty->activeCharacter().inventory.entry(ITEM_SLOT_BOW);
             InventoryConstEntry weapon = pParty->activeCharacter().inventory.entry(ITEM_SLOT_MAIN_HAND);
@@ -1230,39 +1230,39 @@ void CharacterUI_StatsTab_ShowHint() {
             CharacterUI_DrawTooltip(localization->str(LSTR_SHOOT_BONUS), description);
             break;
         }
-        case 18:  // Missle Damage
+        case 18: // Missle Damage
             CharacterUI_DrawTooltip(localization->str(LSTR_SHOOT_DAMAGE), localization->rangedDamageDescription());
             break;
 
-        case 19:  // Fire Resistance
+        case 19: // Fire Resistance
             CharacterUI_DrawTooltip(localization->str(LSTR_FIRE), localization->fireResistanceDescription());
             break;
 
-        case 20:  // Air Resistance
+        case 20: // Air Resistance
             CharacterUI_DrawTooltip(localization->str(LSTR_AIR), localization->airResistanceDescription());
             break;
 
-        case 21:  // Water Resistance
+        case 21: // Water Resistance
             CharacterUI_DrawTooltip(localization->str(LSTR_WATER), localization->waterResistanceDescription());
             break;
 
-        case 22:  // Earth Resistance
+        case 22: // Earth Resistance
             CharacterUI_DrawTooltip(localization->str(LSTR_EARTH), localization->earthResistanceDescription());
             break;
 
-        case 23:  // Mind Resistance
+        case 23: // Mind Resistance
             CharacterUI_DrawTooltip(localization->str(LSTR_MIND), localization->mindResistanceDescription());
             break;
 
-        case 24:  // Body Resistance
+        case 24: // Body Resistance
             CharacterUI_DrawTooltip(localization->str(LSTR_BODY), localization->bodyResistanceDescription());
             break;
 
-        case 25:  // Skill Points
+        case 25: // Skill Points
             CharacterUI_DrawTooltip(localization->str(LSTR_SKILL_POINTS), localization->skillPointsDescription());
             break;
 
-        case 26:  // Class description
+        case 26: // Class description
             CharacterUI_DrawTooltip(localization->expand(localization->className(pParty->activeCharacter().classType)),
                                     localization->classDescription(pParty->activeCharacter().classType));
             break;
@@ -1523,7 +1523,7 @@ void ShowPopupShopItem() {
 
                         if (item->itemId != ITEM_NULL) {
                             if (testx >= 4) {
-                                testpos = ((90 - (shop_ui_items_in_store[testx]->width() / 2)) + (testx * 105) - 420);  // low row
+                                testpos = ((90 - (shop_ui_items_in_store[testx]->width() / 2)) + (testx * 105) - 420); // low row
                             } else {
                                 testpos = ((86 - (shop_ui_items_in_store[testx]->width() / 2)) + testx * 105);
                             }
@@ -1706,7 +1706,7 @@ void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
     GUIWindow::DrawText(assets->pFontArrus.get(), {14, 114}, colorTable.White, active_spells, window);
 }
 
-void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
+void GameUI_DrawNPCPopup(int _this) { // PopupWindowForBenefitAndJoinText
     if (!isHirelingsBlockedOnMap(engine->_currentLoadedMapId)) {
         FlatHirelings buf;
         buf.Prepare();
@@ -1780,22 +1780,22 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                     GameUI_CharacterQuickRecord_Draw(Recti(38, 60, 400, 200), characterIndex);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
                 if (pY >= 130) {
-                    if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) {  // buff_tooltip zone
+                    if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) { // buff_tooltip zone
                         drawBuffPopupWindow();
                     } else if ((int)pX < 485 || (int)pX > 548 ||
-                               (int)pY < 156 || (int)pY > 229) {  // NPC zone
+                               (int)pY < 156 || (int)pY > 229) { // NPC zone
                         if (!((signed int)pX < 566 || (signed int)pX > 629 ||
                               (signed int)pY < 156 || (signed int)pY > 229)) {
-                            GameUI_DrawNPCPopup(1);  // NPC 2
+                            GameUI_DrawNPCPopup(1); // NPC 2
                         }
                     } else {
-                        GameUI_DrawNPCPopup(0);  // NPC 1
+                        GameUI_DrawNPCPopup(0); // NPC 1
                     }
-                } else {  // minimap zone
+                } else { // minimap zone
                     Recti popupRect(130, 140, 256, 64);
                     GUIWindow::DrawMessageBox(popupRect, GameUI_GetMinimapHintText());
                 }
-            } else {  // game zone
+            } else { // game zone
                 Recti popup_window(pX - 350, 40, 320, 320);
                 if ((signed int)pX <= 320) popup_window.x = pX + 30;
                 // if ( render->pRenderD3D )
@@ -1835,17 +1835,17 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             } else if ((signed int)pY >= 345) {
                 break;
             } else if (current_character_screen_window ==
-                     WINDOW_CHARACTER_STATS) {  // 2DEvent -
-                                                    // CharacerScreenStats
+                     WINDOW_CHARACTER_STATS) { // 2DEvent -
+                                               // CharacerScreenStats
                 CharacterUI_StatsTab_ShowHint();
             } else if (current_character_screen_window ==
-                     WINDOW_CHARACTER_SKILLS) {  // 2DEvent -
-                                                     // CharacerScreenSkills
+                     WINDOW_CHARACTER_SKILLS) { // 2DEvent -
+                                                // CharacerScreenSkills
                 CharacterUI_SkillsTab_ShowHint();
             } else if (
                 current_character_screen_window ==
-                WINDOW_CHARACTER_INVENTORY) {  // 2DEvent -
-                                                   // CharacerScreenInventory
+                WINDOW_CHARACTER_INVENTORY) { // 2DEvent -
+                                              // CharacerScreenInventory
                 Inventory_ItemPopupAndAlchemy();
             }
             break;
@@ -1868,23 +1868,23 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons) {
                 if (pButton->uButtonType == BUTTON_TYPE_NORMAL && pButton->Contains(pX, pY)) {
                     switch (pButton->msg) {
-                        case UIMSG_0:  // stats info
+                        case UIMSG_0: // stats info
                             sHint = localization->attributeDescription(static_cast<Attribute>(pButton->msg_param % 7));
                             pStr = localization->attributeName(static_cast<Attribute>(pButton->msg_param % 7));
                             break;
-                        case UIMSG_PlayerCreationClickPlus:  // Plus button info
+                        case UIMSG_PlayerCreationClickPlus: // Plus button info
                             pStr = localization->str(LSTR_ADD);
                             sHint = localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL);
                             break;
-                        case UIMSG_PlayerCreationClickMinus:  // Minus button
-                                                              // info
+                        case UIMSG_PlayerCreationClickMinus: // Minus button
+                                                             // info
                             pStr = localization->str(LSTR_SUBTRACT);
                             sHint = localization->str(LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED);
                             break;
-                        case UIMSG_PlayerCreationSelectActiveSkill:  // Available
-                                                                     // skill
-                                                                     // button
-                                                                     // info
+                        case UIMSG_PlayerCreationSelectActiveSkill: // Available
+                                                                    // skill
+                                                                    // button
+                                                                    // info
                             pStr = localization->skillName(
                                 pParty->pCharacters
                                         [uPlayerCreationUI_SelectedCharacter]
@@ -1896,23 +1896,23 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                                     .GetSkillIdxByOrder(pButton->msg_param +
                                                         4));
                             break;
-                        case UIMSG_PlayerCreationSelectClass:  // Available
-                                                               // Class Info
+                        case UIMSG_PlayerCreationSelectClass: // Available
+                                                              // Class Info
                             sHint = localization->classDescription(static_cast<Class>(pButton->msg_param));
                             pStr = localization->expand(localization->className(static_cast<Class>(pButton->msg_param)));
                             break;
-                        case UIMSG_PlayerCreationClickOK:  // OK Info
+                        case UIMSG_PlayerCreationClickOK: // OK Info
                             sHint = localization->str(
                                 LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND);
                             pStr = localization->str(LSTR_OK_BUTTON);
                             break;
-                        case UIMSG_PlayerCreationClickReset:  // Clear info
+                        case UIMSG_PlayerCreationClickReset: // Clear info
                             sHint = localization->str(
                                 LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS);
                             pStr = localization->str(LSTR_CLEAR_BUTTON);
                             break;
-                        case UIMSG_PlayerCreation_SelectAttribute:  // Character
-                                                                    // info
+                        case UIMSG_PlayerCreation_SelectAttribute: // Character
+                                                                   // info
                             pStr = pParty->pCharacters[pButton->msg_param].name;
                             sHint = localization->classDescription(
                                 pParty->pCharacters[pButton->msg_param].classType);
@@ -1922,8 +1922,8 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                     }
                     if (pButton->msg > UIMSG_44 &&
                         pButton->msg <=
-                            UIMSG_PlayerCreationRemoveDownSkill) {  // Sellected
-                                                                    // skills info
+                            UIMSG_PlayerCreationRemoveDownSkill) { // Sellected
+                                                                   // skills info
                         pY = 0;
                         if (pParty->pCharacters[pButton->msg_param].GetSkillIdxByOrder(pButton->msg - UIMSG_48) != SKILL_INVALID) {
                             sHint = CharacterUI_GetSkillDescText(
@@ -1979,7 +1979,7 @@ void Inventory_ItemPopupAndAlchemy() {
 
     Pointi gridPos = mapToInventoryGrid(mousePos, Pointi(14, 17));
 
-    if (pX <= 13 || pX >= 462) {   // items on the player ragdoll
+    if (pX <= 13 || pX >= 462) { // items on the player ragdoll
         static const int glovex = 586;
         static const int glovey = 88;
 
@@ -1991,7 +1991,7 @@ void Inventory_ItemPopupAndAlchemy() {
         if (!ringscreenactive()) { // rings not displayed
             int item_pid = equipmentHitMap.query({pX, pY}, -1);
             entry = pParty->activeCharacter().inventory.entry(item_pid);
-        } else {  // rings displayed
+        } else { // rings displayed
             ItemSlot pos = ITEM_SLOT_INVALID;
 
             if (mouse->position().x < 490 || mouse->position().x > 618)
@@ -2024,7 +2024,7 @@ void Inventory_ItemPopupAndAlchemy() {
         entry = pParty->activeCharacter().inventory.entry(gridPos);
     }
 
-    if (!entry)  // no item
+    if (!entry) // no item
         return;
 
     // check character condition
@@ -2097,13 +2097,13 @@ void Inventory_ItemPopupAndAlchemy() {
                 pParty->activeCharacter().receiveDamage(grng->random(11) + 10, DAMAGE_FIRE);
             } else if (damage_level == 2) {
                 pParty->activeCharacter().receiveDamage(grng->random(71) + 30, DAMAGE_FIRE);
-                pParty->activeCharacter().ItemsPotionDmgBreak(1);  // break 1
+                pParty->activeCharacter().ItemsPotionDmgBreak(1); // break 1
             } else if (damage_level == 3) {
                 pParty->activeCharacter().receiveDamage(grng->random(201) + 50, DAMAGE_FIRE);
-                pParty->activeCharacter().ItemsPotionDmgBreak(5);  // break 5
+                pParty->activeCharacter().ItemsPotionDmgBreak(5); // break 5
             } else if (damage_level >= 4) {
                 pParty->activeCharacter().SetCondition(CONDITION_ERADICATED, 0);
-                pParty->activeCharacter().ItemsPotionDmgBreak(0);  // break everything
+                pParty->activeCharacter().ItemsPotionDmgBreak(0); // break everything
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
@@ -2117,7 +2117,7 @@ void Inventory_ItemPopupAndAlchemy() {
             pParty->takeHoldingItem();
             rightClickItemActionPerformed = true;
             return;
-        } else {  // if ( damage_level == 0 )
+        } else { // if ( damage_level == 0 )
             if (entry->itemId == ITEM_POTION_CATALYST && pParty->pPickedItem.itemId == ITEM_POTION_CATALYST) {
                 // Both potions are catalyst: power is maximum of two
                 entry->potionPower = std::max(entry->potionPower, pParty->pPickedItem.potionPower);

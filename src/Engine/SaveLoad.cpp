@@ -109,8 +109,8 @@ void loadGame(std::string_view fileName) {
                                   .uItemID;
                 if (pItemTable->pItems[pItemID].uEquipType == ITEM_TYPE_WAND &&
                     pItemID) {
-                    assert(false);  // looks like offset in player's inventory
-                                     // and wand_lut much like case in 0042ECB5
+                    assert(false); // looks like offset in player's inventory
+                                   // and wand_lut much like case in 0042ECB5
                     stru_A750F8[i].AddPartySpellSound(
                         wand_spell_ids[pItemID], i + 9);
                 }

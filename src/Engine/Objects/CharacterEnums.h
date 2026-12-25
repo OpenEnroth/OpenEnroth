@@ -134,7 +134,7 @@ enum class SpeechId {
     SPEECH_NPC_DONT_TALK = 59,
     SPEECH_FOUND_ITEM = 60,
     SPEECH_HIRE_NPC = 61,
-    SPEECH_62 = 62,   // unknown
+    SPEECH_62 = 62, // unknown
     SPEECH_LOOK_UP = 63,
     SPEECH_LOOK_DOWN = 64,
     SPEECH_YELL = 65,
@@ -160,20 +160,20 @@ enum class SpeechId {
     SPEECH_SKILL_MASTERY_INC = 85,
     SPEECH_JOINED_GUILD = 86,
     SPEECH_LEVEL_UP = 87,
-    SPEECH_88 = 88,  // unknown
-    SPEECH_89 = 89,  // unknown
-    SPEECH_90 = 90,  // unknown
+    SPEECH_88 = 88, // unknown
+    SPEECH_89 = 89, // unknown
+    SPEECH_90 = 90, // unknown
     SPEECH_STAT_BONUS_INC = 91,
     SPEECH_STAT_BASE_INC = 92,
     SPEECH_QUEST_GOT = 93,
-    SPEECH_94 = 94,  // unknown
-    SPEECH_95 = 95,  // unknown
-    SPEECH_AWARD_GOT = 96,  // award
-    SPEECH_97 = 97,  // unknown
+    SPEECH_94 = 94, // unknown
+    SPEECH_95 = 95, // unknown
+    SPEECH_AWARD_GOT = 96, // award
+    SPEECH_97 = 97, // unknown
     SPEECH_AFRAID_SILENT = 98,
-    SPEECH_CHEATED_DEATH = 99,  // zombie/ death groan
+    SPEECH_CHEATED_DEATH = 99, // zombie/ death groan
     SPEECH_IN_PRISON = 100,
-    SPEECH_101 = 101,  // unknown
+    SPEECH_101 = 101, // unknown
     SPEECH_PICK_ME = 102,
     SPEECH_AWAKEN = 103,
     SPEECH_ID_MONSTER_WEAK = 104,
@@ -182,7 +182,7 @@ enum class SpeechId {
     SPEECH_LAST_MAN_STANDING = 107,
     SPEECH_NOT_ENOUGH_FOOD = 108,
     SPEECH_DEATH_BLOW = 109,
-    SPEECH_110 = 110,  // unknown
+    SPEECH_110 = 110, // unknown
 
     SPEECH_FIRST = SPEECH_NONE,
     SPEECH_LAST = SPEECH_110
@@ -348,7 +348,7 @@ enum class PortraitId : uint16_t {
     PORTRAIT_44 = 44,
     PORTRAIT_45 = 45,
 
-    PORTRAIT_SCARED = 46,  // like falling
+    PORTRAIT_SCARED = 46, // like falling
     PORTRAIT_47 = 47,
     PORTRAIT_48 = 48,
     PORTRAIT_49 = 49,

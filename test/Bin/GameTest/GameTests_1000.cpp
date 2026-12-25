@@ -974,7 +974,7 @@ GAME_TEST(Issues, Issue1370) {
     auto talkExprTimeTape = tapes.custom([] { for (const auto& ch : pParty->pCharacters) if (ch.portrait == PORTRAIT_TALK) return ch.portraitTimeLength; return Duration(); });
     test.playTraceFromTestData("issue_1370.mm7", "issue_1370.json", [] { engine->config->settings.VoiceLevel.setValue(1); });
     EXPECT_CONTAINS(someonesTalking, true);
-    EXPECT_GT(talkExprTimeTape.max(), 128_ticks);  // Check that we have at least a second of speech to cover all
+    EXPECT_GT(talkExprTimeTape.max(), 128_ticks); // Check that we have at least a second of speech to cover all
     EXPECT_EQ(someonesTalking.back(), false);
 }
 

@@ -65,7 +65,7 @@
 
 OutdoorLocation *pOutdoor = nullptr;
 
-SkyBillboardStruct SkyBillboard;  // skybox planes
+SkyBillboardStruct SkyBillboard; // skybox planes
 
 static constexpr IndexedArray<std::array<MapId, 4>, MAP_EMERALD_ISLAND, MAP_SHOALS> footTravelDestinations = {
     // from                      north                south                east                 west
@@ -165,7 +165,7 @@ void OutdoorLocation::ExecDraw() {
     pOutdoor->UpdateFog();
     // pCamera3D->sr_Reset_list_0037C();
 
-    SkyBillboard.CalcSkyFrustumVec(1, 0, 0, 0, 1, 0);  // sky box frustum
+    SkyBillboard.CalcSkyFrustumVec(1, 0, 0, 0, 1, 0); // sky box frustum
     render->DrawOutdoorSky();
     render->DrawOutdoorTerrain();
     render->DrawOutdoorBuildings();
@@ -276,7 +276,7 @@ MapDestination OutdoorLocation::getTravelDestination(int partyX, int partyY) {
         return {};
     }
 
-    if (currentMap == MAP_AVLEE && direction == 3) {  // to Shoals
+    if (currentMap == MAP_AVLEE && direction == 3) { // to Shoals
         bool wholePartyUnderwaterSuitEquipped = true;
         for (Character &player : pParty->pCharacters) {
             if (!player.hasUnderwaterSuitEquipped()) {
@@ -290,7 +290,7 @@ MapDestination OutdoorLocation::getTravelDestination(int partyX, int partyY) {
             pParty->uFlags &= ~(PARTY_FLAG_BURNING | PARTY_FLAG_STANDING_ON_WATER | PARTY_FLAG_WATER_DAMAGE);
             return MapDestination(MAP_SHOALS, MAP_START_POINT_EAST);
         }
-    } else if (currentMap == MAP_SHOALS && direction == 2) {  // from Shoals
+    } else if (currentMap == MAP_SHOALS && direction == 2) { // from Shoals
         uDefaultTravelTime_ByFoot = 1;
         pParty->uFlags &= ~(PARTY_FLAG_BURNING | PARTY_FLAG_STANDING_ON_WATER | PARTY_FLAG_WATER_DAMAGE);
         return MapDestination(MAP_AVLEE, MAP_START_POINT_WEST);
@@ -499,7 +499,7 @@ void OutdoorLocation::Load(std::string_view filename, int days_played, int respa
         ddm.respawnCount++;
 
     // LABEL_150:
-    if (pWeather->bRenderSnow) {  // Ritor1: it's include for snow
+    if (pWeather->bRenderSnow) { // Ritor1: it's include for snow
         weather.skyTextureName = "sky19";
     } else if (lastVisitTime) {
         if (lastVisitTime.toDays() % 28 != pParty->uCurrentDayOfMonth) {
@@ -861,7 +861,7 @@ void OutdoorLocation::DrawSpriteObjects() {
         }
 
         SpriteObject *object = &pSpriteObjects[i];
-        if (!object->uObjectDescID)  // item probably pciked up - this also gets wiped at end of sprite anims/ particle effects
+        if (!object->uObjectDescID) // item probably pciked up - this also gets wiped at end of sprite anims/ particle effects
             continue;
         if (!object->HasSprite())
             continue;
@@ -926,7 +926,7 @@ void OutdoorLocation::DrawSpriteObjects() {
 }
 
 float ODM_GetFloorLevel(const Vec3f &pos, bool *pIsOnWater, int *faceId) {
-    std::array<int, 20> current_Face_id{};                   // dword_721110
+    std::array<int, 20> current_Face_id{}; // dword_721110
     std::array<float, 20> odm_floor_level{};
     current_Face_id[0] = -1;
     odm_floor_level[0] = pOutdoor->pTerrain.heightByPos(pos);
@@ -1015,7 +1015,7 @@ void ODM_UpdateUserInputAndOther() {
             pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
             pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
         } else {
-            pDialogueWindow = std::make_unique<GUIWindow_Travel>();  // TravelUI_Load();
+            pDialogueWindow = std::make_unique<GUIWindow_Travel>(); // TravelUI_Load();
         }
     }
 
@@ -1084,7 +1084,7 @@ void ODM_ProcessPartyActions() {
 
     // is the party in the air - NB not accurate when on slopes of models
     bool partyNotTouchingFloor = false;
-    if (pParty->pos.z <= currentGroundLevel) {  // landing from flight
+    if (pParty->pos.z <= currentGroundLevel) { // landing from flight
         ceilingHeight = -1;
         pParty->bFlying = false;
         pParty->uFlags &= ~(PARTY_FLAG_LANDING | PARTY_FLAG_JUMPING);
@@ -1159,9 +1159,9 @@ void ODM_ProcessPartyActions() {
 
             case PARTY_TurnLeft:
                 if (engine->config->settings.TurnSpeed.value() > 0) {
-                    pParty->_viewYaw += engine->config->settings.TurnSpeed.value();  // discrete turn
+                    pParty->_viewYaw += engine->config->settings.TurnSpeed.value(); // discrete turn
                 } else {
-                    pParty->_viewYaw += dturn * fTurnSpeedMultiplier;  // time-based smooth turn
+                    pParty->_viewYaw += dturn * fTurnSpeedMultiplier; // time-based smooth turn
                 }
 
                 pParty->_viewYaw &= TrigLUT.uDoublePiMask;
@@ -1392,7 +1392,7 @@ void ODM_ProcessPartyActions() {
     }
     //------------------------------------------
 
-    if (partyNotTouchingFloor && !pParty->bFlying) {  // add gravity
+    if (partyNotTouchingFloor && !pParty->bFlying) { // add gravity
         partyInputSpeed.z += -2.0f * gameTimer->dt().ticks() * GetGravityStrength();
     } else if (!partyNotTouchingFloor) {
         if (floorFaceId == -1) {
@@ -1415,7 +1415,7 @@ void ODM_ProcessPartyActions() {
             if (partyInputSpeed.z < -500 && !pParty->bFlying &&
                 pParty->pos.z - currentGroundLevel > 1000 &&
                 !pParty->FeatherFallActive() &&
-                !(pParty->uFlags & (PARTY_FLAG_LANDING | PARTY_FLAG_JUMPING))) {  // falling scream
+                !(pParty->uFlags & (PARTY_FLAG_LANDING | PARTY_FLAG_JUMPING))) { // falling scream
                 for (int i = 0; i < 4; ++i)
                     if (!pParty->pCharacters[i].wearsEnchantedItem(ITEM_ENCHANTMENT_OF_FEATHER_FALLING) &&
                         !pParty->pCharacters[i].wearsItem(ITEM_ARTIFACT_HERMES_SANDALS) &&
@@ -1623,7 +1623,7 @@ int GetCeilingHeight(int Party_X, signed int Party_Y, int Party_ZHeight, int *pF
     std::array<int, 20> face_indices{};
     std::array<int, 20> ceiling_height_level{};
     face_indices[0] = -1;
-    ceiling_height_level[0] = 10000;  // no ceiling
+    ceiling_height_level[0] = 10000; // no ceiling
 
     int ceiling_count = 1;
 
@@ -1698,7 +1698,7 @@ void OutdoorLocation::SetUnderwaterFog() {
 //----- (004706C6) --------------------------------------------------------
 void UpdateActors_ODM() {
     if (engine->config->debug.NoActors.value())
-        return;  // uNumActors = 0;
+        return; // uNumActors = 0;
 
     for (Actor &actor : pActors) {
         if (actor.aiState == Removed || actor.aiState == Disabled ||
@@ -1827,15 +1827,15 @@ void UpdateActors_ODM() {
             }
             if (!uIsFlying && !tile1IsLand && !uIsAboveFloor && Actor_On_Terrain) {
                 // on water and shouldnt be
-                bool tileTestLand = false;  // reset land found
+                bool tileTestLand = false; // reset land found
                 Vec2i gridPos = worldToGrid(actor.pos);
                 for (int i = gridPos.x - 1; i <= gridPos.x + 1; i++) {
                     // scan surrounding cells for land
                     for (int j = gridPos.y - 1; j <= gridPos.y + 1; j++) {
                         tileTestLand = !pOutdoor->pTerrain.isWaterByGrid({i, j});
-                        if (tileTestLand) {  // found land
+                        if (tileTestLand) { // found land
                             Vec2i target = gridToWorld({i, j});
-                            if (actor.CanAct()) {  // head to land
+                            if (actor.CanAct()) { // head to land
                                 actor.yawAngle = TrigLUT.atan2(target.x - actor.pos.x,
                                                                              target.y - actor.pos.y);
                                 actor.currentActionTime = 0_ticks;
@@ -1845,7 +1845,7 @@ void UpdateActors_ODM() {
                             }
                         }
                     }
-                    if (tileTestLand)  // break out nested loop
+                    if (tileTestLand) // break out nested loop
                         break;
                 }
                 if (!tileTestLand) {
@@ -1932,7 +1932,7 @@ Color GetLevelFogColor() {
         return colorTable.Eucalyptus;
 
     if (pOutdoor->weather.flags & MAP_WEATHER_FOGGY) {
-        if (pWeather->bNight) {  // night-time fog
+        if (pWeather->bNight) { // night-time fog
             if (false) {
                 MM_ERROR("decompilation can be inaccurate, please send savegame to Nomad");
                 assert(false);

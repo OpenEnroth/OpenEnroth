@@ -52,7 +52,7 @@ class EvtInstruction {
         bool movie_unknown_field;
         bool can_show_npc_dialogue;
         struct {
-            std::array<int, 6> random_goto;  // TODO(yoctozepto): only a byte is read in
+            std::array<int, 6> random_goto; // TODO(yoctozepto): only a byte is read in
             int random_goto_len;
         } random_goto_descr;
         struct {

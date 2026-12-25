@@ -2,7 +2,7 @@
 """Checks the verdict against canned API responses. Run it after touching verdict.py."""
 import sys
 
-sys.dont_write_bytecode = True  # Set before the import, so the skill directory never grows a __pycache__.
+sys.dont_write_bytecode = True # Set before the import, so the skill directory never grows a __pycache__.
 import verdict
 
 URL = "https://github.com/o/r/actions/runs/1/job/2"
@@ -35,8 +35,8 @@ def decide(runs=(), names=(), min_checks=15, total_count=None, payload=None):
     return verdict.decide(None if payload is NOT_JSON else payload, min_checks, list(names))
 
 
-NOT_JSON = object()  # What fetch() hands over when the response was not JSON at all.
-MISSING = object()   # Stands for a total_count that the response did not carry.
+NOT_JSON = object() # What fetch() hands over when the response was not JSON at all.
+MISSING = object()  # Stands for a total_count that the response did not carry.
 
 CASES = []
 

@@ -106,7 +106,7 @@ void main() {
             result += CalcPointLight(fspointlights[i], fragnorm, vsPos, fragviewdir);
     }
 
-    vec3 clamps = result; // fragcol.rgb *  // clamp(result,0,1) * ;
+    vec3 clamps = result; // fragcol.rgb * // clamp(result,0,1) * ;
 
         vec3 dull;
 

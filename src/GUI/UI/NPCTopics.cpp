@@ -408,7 +408,7 @@ const std::string &joinGuildOptionString() {
 
     // TODO(pskelton): check this behaviour
     if (!pParty->hasActiveCharacter())
-        pParty->setActiveToFirstCanAct();  // avoid nzi
+        pParty->setActiveToFirstCanAct(); // avoid nzi
 
     if (pParty->activeCharacter().CanAct()) {
         if (pParty->activeCharacter()._achievedAwardsBits[guildMembershipAwardBit]) {

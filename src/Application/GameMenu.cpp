@@ -40,8 +40,8 @@ using enum CurrentConfirmationState;
 
 CurrentConfirmationState confirmationState = CONFIRM_NONE;
 
-InputAction currently_selected_action_for_binding = INPUT_ACTION_INVALID;  // 506E68
-std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
+InputAction currently_selected_action_for_binding = INPUT_ACTION_INVALID; // 506E68
+std::unordered_set<InputAction> key_map_conflicted; // 506E6C
 std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
 void Game_StartNewGameWhilePlaying(bool force_start) {
@@ -161,7 +161,7 @@ void Menu::EventLoop() {
             case UIMSG_SaveLoadScroll:
                 saveLoadMenu()->scrollWithMouse(mouse->position());
                 continue;
-            case UIMSG_Game_OpenOptionsDialog:  // Open
+            case UIMSG_Game_OpenOptionsDialog: // Open
             {
                 engine->_messageQueue->clear();
 
@@ -171,11 +171,11 @@ void Menu::EventLoop() {
                 continue;
             }
 
-            case UIMSG_OpenKeyMappingOptions:  // Open
+            case UIMSG_OpenKeyMappingOptions: // Open
             {
                 engine->_messageQueue->clear();
 
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameKeyBindings>();  // GameMenuUI_OptionsKeymapping_Load();
+                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameKeyBindings>(); // GameMenuUI_OptionsKeymapping_Load();
                 current_screen_type = SCREEN_KEYBOARD_OPTIONS;
 
                 continue;
@@ -256,7 +256,7 @@ void Menu::EventLoop() {
                     new OnButtonClick({435, 216}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
                     Pointi pt = mouse->position();
-                    new_level = (pt.x - 263) / 17;  // for mouse
+                    new_level = (pt.x - 263) / 17; // for mouse
                 }
 
                 engine->config->settings.MusicLevel.setValue(new_level);
@@ -322,7 +322,7 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_SetGraphicsMode:
-                assert(false);  // Nomad: graphicsmode as it was now removed
+                assert(false); // Nomad: graphicsmode as it was now removed
                 continue;
 
             case UIMSG_GameMenu_ReturnToGame:

@@ -26,7 +26,7 @@ void castSpell();
  * @offset 0x00427D48
  */
 void cancelSpellCastInProgress();
-};  // namespace CastSpellInfoHelpers
+}; // namespace CastSpellInfoHelpers
 
 class GUIWindow;
 

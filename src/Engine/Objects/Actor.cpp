@@ -686,7 +686,7 @@ void Actor::AI_SpellAttack(unsigned int uActorID, AIDirection *pDir,
 }
 
 unsigned short Actor::GetObjDescId(SpellId spellId) {
-    return pObjectTable->ObjectIDByItemID(SpellSpriteMapping[spellId]);  // crash here
+    return pObjectTable->ObjectIDByItemID(SpellSpriteMapping[spellId]); // crash here
 }
 
 bool Actor::ArePeasantsOfSameFaction(Actor *a1, Actor *a2) {
@@ -786,7 +786,7 @@ void Actor::AI_RangedAttack(unsigned int uActorID, AIDirection *pDir,
 }
 
 //----- (00404736) --------------------------------------------------------
-void Actor::Explode(unsigned int uActorID) {  // death explosion for some actors eg gogs
+void Actor::Explode(unsigned int uActorID) { // death explosion for some actors eg gogs
     SpriteObject a1;
     a1.spriteId = SPRITE_OBJECT_EXPLODE;
     a1.uObjectDescID = pObjectTable->ObjectIDByItemID(a1.spriteId);
@@ -962,7 +962,7 @@ void Actor::AI_FaceObject(unsigned int uActorID, Pid uObjID,
 //----- (00403F58) --------------------------------------------------------
 void Actor::AI_StandOrBored(unsigned int uActorID, Pid uObjID,
                             Duration uActionLength, AIDirection *a4) {
-    if (grng->random(2)) {  // 0 or 1
+    if (grng->random(2)) { // 0 or 1
         AI_Bored(uActorID, uObjID, a4);
     } else {
         AI_Stand(uActorID, uObjID, uActionLength, a4);
@@ -1584,8 +1584,8 @@ void Actor::AI_RandomMove(unsigned int uActor_id, Pid uTarget_id,
 //----- (004031C1) --------------------------------------------------------
 char Actor::_4031C1_update_job_never_gets_called(
     unsigned int uActorID, signed int a2,
-    int a3) {  // attempted to implement something like jobs for actors, but
-               // apparently was never finished
+    int a3) { // attempted to implement something like jobs for actors, but
+              // apparently was never finished
     return 0;
     /*unsigned int v3;
     Actor *v4;
@@ -1606,7 +1606,7 @@ char Actor::_4031C1_update_job_never_gets_called(
       v6 = 65535;
       v7 = &v4->pScheduledJobs[v3];
       v8 = 7;
-      v9 = &v7[7];//(char *)&v7[7].uHour;
+      v9 = &v7[7]; //(char *)&v7[7].uHour;
           while ( !(v9->uAttributes & 1) || v9->uHour > v12 )
       {
         --v8;
@@ -1701,9 +1701,9 @@ void Actor::AI_Bored(unsigned int uActorID, Pid uObjID,
     v9 = TrigLUT.uIntegerPi + actor->yawAngle +
          ((signed int)TrigLUT.uIntegerPi >> 3) - v7;
 
-    if (v9 & 0x700) {  // turned away - just stand
+    if (v9 & 0x700) { // turned away - just stand
         Actor::AI_Stand(uActorID, uObjID, actor->currentActionLength, a4);
-    } else {  // facing player - play bored anim
+    } else { // facing player - play bored anim
         actor->aiState = Fidgeting;
         actor->currentActionTime = 0_ticks;
         actor->yawAngle = a4->uYawAngle;
@@ -2596,9 +2596,9 @@ void Actor::UpdateActorAI() {
             } else if (pActor->aiState == AttackingMelee) {
                 pushMeleeAttack(actorPid, pActor->pos + Vec3f(0, 0, pActor->height / 2), pActor->special_ability_use_check(actor_id));
             } else if (pActor->aiState == AttackingRanged1) {
-                Actor::AI_RangedAttack(actor_id, pDir, pActor->monsterInfo.attack1MissileType, ABILITY_ATTACK1);  // light missile
+                Actor::AI_RangedAttack(actor_id, pDir, pActor->monsterInfo.attack1MissileType, ABILITY_ATTACK1); // light missile
             } else if (pActor->aiState == AttackingRanged2) {
-                Actor::AI_RangedAttack(actor_id, pDir, pActor->monsterInfo.attack2MissileType, ABILITY_ATTACK2);  // arrow
+                Actor::AI_RangedAttack(actor_id, pDir, pActor->monsterInfo.attack2MissileType, ABILITY_ATTACK2); // arrow
             } else if (pActor->aiState == AttackingRanged3) {
                 Actor::AI_SpellAttack(actor_id, pDir, pActor->monsterInfo.spell1Id, ABILITY_SPELL1,
                                       pActor->monsterInfo.spell1SkillMastery);
@@ -2688,7 +2688,7 @@ void Actor::UpdateActorAI() {
                         if (v81 >= radiusMultiplier * meleeRange) {
                             if (pActor->monsterInfo.movementType == MONSTER_MOVEMENT_TYPE_STATIONARY) {
                                 Actor::AI_Stand(actor_id, target_pid, v47, pDir);
-                            } else if (v81 >= 1024) {  // monsters
+                            } else if (v81 >= 1024) { // monsters
                                 Actor::AI_Pursue3(actor_id, target_pid, 0_ticks, pDir);
                             } else {
                                 v70 = (radiusMultiplier * meleeRange);
@@ -3508,7 +3508,7 @@ void Actor::LootActor() {
         }
         this->items[1].Reset();
     }
-    if (!itemFound || grng->random(100) < 90)  // for repeatedly get gold and item
+    if (!itemFound || grng->random(100) < 90) // for repeatedly get gold and item
         this->Remove();
 }
 
@@ -4248,7 +4248,7 @@ void evaluateAoeDamage() {
             Actor *actor = &pActors[targetId];
 
             if (targetType != OBJECT_Actor) {
-                if (targetType == OBJECT_Character) {  // party damage from monsters
+                if (targetType == OBJECT_Character) { // party damage from monsters
                     int distanceSq = (pParty->pos + Vec3f(0, 0, pParty->height / 2) - attack.pos).lengthSqr();
                     int attackRangeSq = (attack.attackRange + 32) * (attack.attackRange + 32);
 
@@ -4257,7 +4257,7 @@ void evaluateAoeDamage() {
                         if (Check_LineOfSight(pParty->pos + Vec3f(0, 0, pParty->eyeLevel), attack.pos))
                             DamageCharacterFromMonster(attack.pid, attack.attackSpecial, stru_50C198.which_player_to_attack(&pActors[attackerId]));
                 }
-            } else {  // Actor (peasant) damage from monsters
+            } else { // Actor (peasant) damage from monsters
                 if (actor->CanBeDamaged()) {
                     Vec3f distanceVec = actor->pos + Vec3f(0, 0, actor->height / 2) - attack.pos;
                     float distanceSq = distanceVec.lengthSqr();
@@ -4272,12 +4272,12 @@ void evaluateAoeDamage() {
                             Actor::ActorDamageFromMonster(attack.pid, targetId, attackVector, attack.attackSpecial);
                 }
             }
-        } else {  // damage from AOE spells
+        } else { // damage from AOE spells
             int distanceSq = (pParty->pos + Vec3f(0, 0, pParty->height / 2) - attack.pos).lengthSqr();
             int attackRangeSq = (attack.attackRange + 32) * (attack.attackRange + 32);
 
             // check spell in range of party
-            if (distanceSq < attackRangeSq) {  // party damage
+            if (distanceSq < attackRangeSq) { // party damage
                 if (Check_LineOfSight(pParty->pos + Vec3f(0, 0, pParty->eyeLevel), attack.pos)) {
                     for (int i = 0; i < pParty->pCharacters.size(); i++)
                         if (pParty->pCharacters[i].conditions.hasNone({CONDITION_DEAD, CONDITION_PETRIFIED, CONDITION_ERADICATED}))

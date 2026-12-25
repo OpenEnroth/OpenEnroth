@@ -41,7 +41,7 @@ using enum ArcomageCheck;
 struct ArcomageCard {
     char pCardName[32];
     int32_t slot = 0;
-    int8_t card_resource_type = 0;  // 1- brick, 2-gems, 3-beasts
+    int8_t card_resource_type = 0; // 1- brick, 2-gems, 3-beasts
     int8_t needed_quarry_level = 0;
     int8_t needed_magic_level = 0;
     int8_t needed_zoo_level = 0;
@@ -50,7 +50,7 @@ struct ArcomageCard {
     int8_t needed_beasts = 0;
     bool can_be_discarded = true;
     ArcomageCheck compare_param = CHECK_ALWAYS_PRIMARY;
-    int8_t field_30 = 0;  // play again
+    int8_t field_30 = 0; // play again
     int8_t draw_extra_card_count = 0;
     int8_t to_player_quarry_lvl = 0;
     int8_t to_player_magic_lvl = 0;
@@ -79,7 +79,7 @@ struct ArcomageCard {
     int8_t to_pl_enm_buildings = 0;
     int8_t to_pl_enm_wall = 0;
     int8_t to_pl_enm_tower = 0;
-    int8_t field_4D = 0;  // play again 2
+    int8_t field_4D = 0; // play again 2
     int8_t can_draw_extra_card2 = 0;
     int8_t to_player_quarry_lvl2 = 0;
     int8_t to_player_magic_lvl2 = 0;
@@ -108,8 +108,8 @@ struct ArcomageCard {
     int8_t to_pl_enm_buildings2 = 0;
     int8_t to_pl_enm_wall2 = 0;
     int8_t to_pl_enm_tower2 = 0;
-    int8_t field_6A = 0;  // unused??
-    int8_t field_6B = 0;  // unused??
+    int8_t field_6A = 0; // unused??
+    int8_t field_6B = 0; // unused??
 };
 
 struct AcromageCardOnTable {
@@ -122,7 +122,7 @@ struct AcromageCardOnTable {
 
 struct ArcomagePlayer {
     std::string pPlayerName;
-    int IsHisTurn = 0;  // doesnt appear to be used correctly - always player 0 turn
+    int IsHisTurn = 0; // doesnt appear to be used correctly - always player 0 turn
     int tower_height = 0;
     int wall_height = 0;
     int quarry_level = 0;
@@ -175,8 +175,8 @@ struct ArcomageGame {
     ArcomageGame_InputMSG _amMsg;
     Pointi _mousePos;
 
-    GUIFont *pfntComic = nullptr;  // ptr_48;
-    GUIFont *pfntArrus = nullptr;  // ptr_4C;
+    GUIFont *pfntComic = nullptr; // ptr_48;
+    GUIFont *pfntArrus = nullptr; // ptr_4C;
 
     std::shared_ptr<GraphicsImage> pGameBackground;
     std::shared_ptr<GraphicsImage> pSprites;

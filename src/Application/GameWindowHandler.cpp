@@ -176,7 +176,7 @@ bool GameWindowHandler::OnChar(PlatformKey key, int c) {
         textInputHandled |= keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
 
     if (!textInputHandled)
-        return GUI_HandleHotkey(key);  // try other hotkeys
+        return GUI_HandleHotkey(key); // try other hotkeys
     return false;
 }
 
@@ -369,7 +369,7 @@ void GameWindowHandler::OnActivated() {
         }
 
         pAudioPlayer->resumeSounds();
-        if (!GameOverNoSound && !pMovie_Track)  // continue an audio track
+        if (!GameOverNoSound && !pMovie_Track) // continue an audio track
             pAudioPlayer->MusicResume();
     }
 }

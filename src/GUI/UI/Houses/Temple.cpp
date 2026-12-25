@@ -101,7 +101,7 @@ void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
 
 void GUIWindow_Temple::houseSpecificDialogue() {
     // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter())  // avoid nzi
+    if (!pParty->hasActiveCharacter()) // avoid nzi
         pParty->setActiveToFirstCanAct();
 
     switch (_currentDialogue) {

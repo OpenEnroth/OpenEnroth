@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail  # Exit on error, undefined vars, and pipeline failures
+set -euo pipefail # Exit on error, undefined vars, and pipeline failures
 IFS=$'\n\t'       # Stricter word splitting
 
 # 1. Extract Docker DNS info BEFORE any flushing
@@ -43,30 +43,30 @@ ipset create allowed-domains hash:ip
 # Allowed domains — dnsmasq matches these as suffixes, so e.g. "github.com"
 # covers api.github.com, *.github.com, etc.
 ALLOWED_DOMAINS=(
-    github.com              # api.github.com, *.github.com
-    github.io               # GitHub Pages, e.g. grayface.github.io
-    githubusercontent.com   # raw content, avatars, user content
-    blob.core.windows.net   # productionresultssa{1-19}, vscode, etc.
-    npmjs.org               # registry.npmjs.org
-    bazel.build             # releases.bazel.build, bcr.bazel.build, mirror.bazel.build
-    buildbuddy.io           # app.buildbuddy.io (invocation pages), remote.buildbuddy.io (cache)
-    pypi.org                # Python package index — pip installs for tooling.
+    github.com               # api.github.com, *.github.com
+    github.io                # GitHub Pages, e.g. grayface.github.io
+    githubusercontent.com    # raw content, avatars, user content
+    blob.core.windows.net    # productionresultssa{1-19}, vscode, etc.
+    npmjs.org                # registry.npmjs.org
+    bazel.build              # releases.bazel.build, bcr.bazel.build, mirror.bazel.build
+    buildbuddy.io            # app.buildbuddy.io (invocation pages), remote.buildbuddy.io (cache)
+    pypi.org                 # Python package index — pip installs for tooling.
     gitlab.freedesktop.org
-    pythonhosted.org        # files.pythonhosted.org — pip package downloads.
-    anthropic.com           # api.anthropic.com, statsig.anthropic.com
+    pythonhosted.org         # files.pythonhosted.org — pip package downloads.
+    anthropic.com            # api.anthropic.com, statsig.anthropic.com
     sentry.io
     statsig.com
-    visualstudio.com        # marketplace.visualstudio.com
-    code.visualstudio.com   # update.code.visualstudio.com
+    visualstudio.com         # marketplace.visualstudio.com
+    code.visualstudio.com    # update.code.visualstudio.com
     mightandmagic.fandom.com # MM7 wiki — game data references during refactoring.
-    celestialheavens.com    # Might & Magic fan site — game data references.
-    mmmodding.miraheze.org  # Might & Magic modding wiki — evt format references.
-    godbolt.org             # Compiler Explorer — checking codegen across compilers.
-    learn.microsoft.com     # Microsoft docs — the Windows API and MSVC references.
-    dl.google.com           # Android SDK packages and Google's Maven repository, for the Android build.
-    repo.maven.apache.org   # Maven Central, for the Android build.
-    services.gradle.org     # Gradle wrapper downloads, which redirect to github.com.
-    fdroid.gitlab.io        # One of the mirrors sdkmanager picks its package index from at random.
+    celestialheavens.com     # Might & Magic fan site — game data references.
+    mmmodding.miraheze.org   # Might & Magic modding wiki — evt format references.
+    godbolt.org              # Compiler Explorer — checking codegen across compilers.
+    learn.microsoft.com      # Microsoft docs — the Windows API and MSVC references.
+    dl.google.com            # Android SDK packages and Google's Maven repository, for the Android build.
+    repo.maven.apache.org    # Maven Central, for the Android build.
+    services.gradle.org      # Gradle wrapper downloads, which redirect to github.com.
+    fdroid.gitlab.io         # One of the mirrors sdkmanager picks its package index from at random.
 )
 
 # Build the dnsmasq --ipset directive: /domain1/domain2/.../ipset_name

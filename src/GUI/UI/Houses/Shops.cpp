@@ -397,14 +397,14 @@ void GUIWindow_WeaponShop::shopWaresDialogue(bool isSpecial) {
             Item *item;
 
             int testx = (pt.x - 30) / 70;
-            if (testx >= 0 && testx < 6) {  // testx limits check
+            if (testx >= 0 && testx < 6) { // testx limits check
                 if (isSpecial) {
                     item = &pParty->specialItemsInShops[houseId()][testx];
                 } else {
                     item = &pParty->standartItemsInShops[houseId()][testx];
                 }
 
-                if (item->itemId != ITEM_NULL) {  // item picking
+                if (item->itemId != ITEM_NULL) { // item picking
                     int testpos = ((60 - (shop_ui_items_in_store[testx]->width() / 2)) + testx * 70);
 
                     if (pt.x >= testpos && pt.x < (testpos + (shop_ui_items_in_store[testx]->width()))) {
@@ -994,7 +994,7 @@ void GUIWindow_Shop::houseScreenClick() {
                         testpos = ((60 - (shop_ui_items_in_store[testx]->width() / 2)) + testx * 70);
                         if (pt.x >= testpos && pt.x < (testpos + (shop_ui_items_in_store[testx]->width())) &&
                             pt.y >= weaponYPos[testx] + 30 && pt.y < (weaponYPos[testx] + 30 + (shop_ui_items_in_store[testx]->height())))
-                            break;  // good
+                            break; // good
                     }
                 }
                 return;
@@ -1013,7 +1013,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
                     if (boughtItem->itemId != ITEM_NULL) {
                         if (testx >= 4) {
-                            testpos = ((90 - (shop_ui_items_in_store[testx]->width() / 2)) + (testx * 105) - 420);  // low row
+                            testpos = ((90 - (shop_ui_items_in_store[testx]->width() / 2)) + (testx * 105) - 420); // low row
                         } else {
                             testpos = ((86 - (shop_ui_items_in_store[testx]->width() / 2)) + testx * 105);
                         }
@@ -1021,7 +1021,7 @@ void GUIWindow_Shop::houseScreenClick() {
                         if (pt.x >= testpos && pt.x <= testpos + (shop_ui_items_in_store[testx]->width())) {
                             if ((pt.y >= 126 && pt.y < (126 + (shop_ui_items_in_store[testx]->height()))) ||
                                 (pt.y <= 98 && pt.y >= (98 - (shop_ui_items_in_store[testx]->height())))) {
-                                break;  // good
+                                break; // good
                             }
                         }
                     }
@@ -1086,7 +1086,7 @@ void GUIWindow_Shop::houseScreenClick() {
             if (std::optional<Pointi> gridPos = pParty->activeCharacter().inventory.findSpace(*boughtItem)) {
                 boughtItem->SetIdentified();
                 InventoryEntry entry = pParty->activeCharacter().inventory.add(*gridPos, *boughtItem);
-                if (stealResult != 0) {  // stolen
+                if (stealResult != 0) { // stolen
                     entry->SetStolen();
                     processStealingResult(stealResult, fine);
                 } else {
@@ -1110,10 +1110,10 @@ void GUIWindow_Shop::houseScreenClick() {
     }
 }
 
-void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
+void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { // not working properly??
     int reputationDelta = 0;
 
-    if (stealingResult == 0 || stealingResult == 1) {  // got caught
+    if (stealingResult == 0 || stealingResult == 1) { // got caught
         pParty->uFine = std::clamp(pParty->uFine + fineToAdd, 0, 4000000);
         if (pParty->uFine)
             for (Character &player : pParty->pCharacters)

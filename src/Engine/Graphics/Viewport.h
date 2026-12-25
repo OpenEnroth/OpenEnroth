@@ -37,7 +37,7 @@ struct ViewingParams {
     int sViewCenterY = 0;
     int16_t indoor_center_x = 0;
     int16_t indoor_center_y = 0;
-    std::shared_ptr<GraphicsImage> location_minimap;  // unsigned int uTextureID_LocationMap;
+    std::shared_ptr<GraphicsImage> location_minimap; // unsigned int uTextureID_LocationMap;
     int draw_sw_outlines = 0;
     int draw_d3d_outlines = 0;
     Palette pPalette;

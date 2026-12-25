@@ -8,23 +8,23 @@ enum class SpriteId : uint16_t {
     SPRITE_NULL = 0,
 
     // Monster bolt attacks. Note that these are different from bolt spells, which have separate sprite ids assigned.
-    SPRITE_PROJECTILE_AIR_BOLT = 500,  // blue bolt projectile + smoke   e.g. blue dragon attack
+    SPRITE_PROJECTILE_AIR_BOLT = 500, // blue bolt projectile + smoke   e.g. blue dragon attack
     SPRITE_PROJECTILE_AIR_BOLT_IMPACT = 501,
-    SPRITE_PROJECTILE_EARTH_BOLT = 505,  // dark-brown bolt
+    SPRITE_PROJECTILE_EARTH_BOLT = 505, // dark-brown bolt
     SPRITE_PROJECTILE_EARTH_BOLT_IMPACT = 506,
-    SPRITE_PROJECTILE_FIRE_BOLT = 510,  // red bolt projectile + smoke   e.g. red dragon attack
+    SPRITE_PROJECTILE_FIRE_BOLT = 510, // red bolt projectile + smoke   e.g. red dragon attack
     SPRITE_PROJECTILE_FIRE_BOLT_IMPACT = 511,
-    SPRITE_PROJECTILE_WATER_BOLT = 515,  // deep-blue bolt
+    SPRITE_PROJECTILE_WATER_BOLT = 515, // deep-blue bolt
     SPRITE_PROJECTILE_WATER_BOLT_IMPACT = 516,
-    SPRITE_PROJECTILE_BODY_BOLT = 520,  // light-green bolt
+    SPRITE_PROJECTILE_BODY_BOLT = 520, // light-green bolt
     SPRITE_PROJECTILE_BODY_BOLT_IMPACT = 521,
-    SPRITE_PROJECTILE_MIND_BOLT = 525,  // yellow bolt
+    SPRITE_PROJECTILE_MIND_BOLT = 525, // yellow bolt
     SPRITE_PROJECTILE_MIND_BOLT_IMPACT = 526,
-    SPRITE_PROJECTILE_SPIRIT_BOLT = 530,  // blue bolt
+    SPRITE_PROJECTILE_SPIRIT_BOLT = 530, // blue bolt
     SPRITE_PROJECTILE_SPIRIT_BOLT_IMPACT = 531,
-    SPRITE_PROJECTILE_LIGHT_BOLT = 535,  // white bolt
+    SPRITE_PROJECTILE_LIGHT_BOLT = 535, // white bolt
     SPRITE_PROJECTILE_LIGHT_BOLT_IMPACT = 536,
-    SPRITE_PROJECTILE_DARK_BOLT = 540,  // gray bolt
+    SPRITE_PROJECTILE_DARK_BOLT = 540, // gray bolt
     SPRITE_PROJECTILE_DARK_BOLT_IMPACT = 541,
 
     SPRITE_PROJECTILE_ARROW = 545,
@@ -84,7 +84,7 @@ enum class SpriteId : uint16_t {
     SPRITE_598 = 598,
     SPRITE_599 = 599,
 
-    SPRITE_OBJECT_EXPLODE = 600,  // some reddish mobile light applied - actor explode.
+    SPRITE_OBJECT_EXPLODE = 600, // some reddish mobile light applied - actor explode.
     SPRITE_OBJECT_EXPLODE_IMPACT = 601,
 
     SPRITE_WATER_SPLASH = 800,
@@ -245,14 +245,14 @@ using enum SpriteId;
 enum class SpriteAttribute : uint16_t {
     SPRITE_VISIBLE = 0x0001,
     SPRITE_TEMPORARY = 0x0002,
-    SPRITE_HALT_TURN_BASED = 0x0004,    // turn based mode must wait until this object hits or is removed
-    SPRITE_DROPPED_BY_PLAYER = 0x0008,  // item was dropped by the party, map load does not snap it to the floor
-    SPRITE_IGNORE_RANGE = 0x0010,       // override any range limits of this object
-    SPRITE_NO_Z_BUFFER = 0x0020,        // object should not check zbuffer
-    SPRITE_SKIP_A_FRAME = 0x0040,       // object movement will not update for one frame
-    SPRITE_ATTACHED_TO_HEAD = 0x0080,   // object moves with target, seemingly attached to it's head.
-    SPRITE_MISSILE = 0x0100,            // item field contains the launching weapon
-    SPRITE_REMOVED = 0x0200,            // item was removed
+    SPRITE_HALT_TURN_BASED = 0x0004,   // turn based mode must wait until this object hits or is removed
+    SPRITE_DROPPED_BY_PLAYER = 0x0008, // item was dropped by the party, map load does not snap it to the floor
+    SPRITE_IGNORE_RANGE = 0x0010,      // override any range limits of this object
+    SPRITE_NO_Z_BUFFER = 0x0020,       // object should not check zbuffer
+    SPRITE_SKIP_A_FRAME = 0x0040,      // object movement will not update for one frame
+    SPRITE_ATTACHED_TO_HEAD = 0x0080,  // object moves with target, seemingly attached to it's head.
+    SPRITE_MISSILE = 0x0100,           // item field contains the launching weapon
+    SPRITE_REMOVED = 0x0200,           // item was removed
 };
 using enum SpriteAttribute;
 MM_DECLARE_FLAGS(SpriteAttributes, SpriteAttribute)

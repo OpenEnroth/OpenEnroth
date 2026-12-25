@@ -155,26 +155,26 @@ void SkyBillboardStruct::CalcSkyFrustumVec(int x1, int y1, int z1, int x2, int y
     if (pCamera3D->_viewPitch) {
         float v17 = (x1 * cosz) + (y1 * sinz);
 
-        this->CamVecLeft_Y = (v17 * cosx) + (z1 * sinx);  // dz
-        this->CamVecLeft_X = (y1 * cosz) - (x1 * sinz);  // dx
-        this->CamVecLeft_Z = (z1 * cosx) /*-*/ + (v17 * sinx);  // dy
+        this->CamVecLeft_Y = (v17 * cosx) + (z1 * sinx); // dz
+        this->CamVecLeft_X = (y1 * cosz) - (x1 * sinz); // dx
+        this->CamVecLeft_Z = (z1 * cosx) /*-*/ + (v17 * sinx); // dy
     } else {
-        this->CamVecLeft_Y = (x1 * cosz) + (y1 * sinz);  // dz
-        this->CamVecLeft_X = (y1 * cosz) - (x1 * sinz);  // dx
-        this->CamVecLeft_Z = static_cast<float>(z1);  // dy
+        this->CamVecLeft_Y = (x1 * cosz) + (y1 * sinz); // dz
+        this->CamVecLeft_X = (y1 * cosz) - (x1 * sinz); // dx
+        this->CamVecLeft_Z = static_cast<float>(z1); // dy
     }
 
     // set 2 position transfrom (0 1 0) looks like cam front vector
     if (pCamera3D->_viewPitch) {
         float v19 = (x2 * cosz) + (y2 * sinz);
 
-        this->CamVecFront_Y = (v19 * cosx) + (z2 * sinx);  // dz
-        this->CamVecFront_X = (y2 * cosz) - (x2 * sinz);  // dx
-        this->CamVecFront_Z = (z2 * cosx) /*-*/ + (v19 * sinx);  // dy
+        this->CamVecFront_Y = (v19 * cosx) + (z2 * sinx); // dz
+        this->CamVecFront_X = (y2 * cosz) - (x2 * sinz); // dx
+        this->CamVecFront_Z = (z2 * cosx) /*-*/ + (v19 * sinx); // dy
     } else {
-        this->CamVecFront_Y = (x2 * cosz) + (y2 * sinz);  // dz
-        this->CamVecFront_X = (y2 * cosz) - (x2 * sinz);  // dx
-        this->CamVecFront_Z = static_cast<float>(z2);  // dy
+        this->CamVecFront_Y = (x2 * cosz) + (y2 * sinz); // dz
+        this->CamVecFront_X = (y2 * cosz) - (x2 * sinz); // dx
+        this->CamVecFront_Z = static_cast<float>(z2); // dy
     }
 
     this->CamLeftDot =
@@ -291,7 +291,7 @@ void OpenGLRenderer::BeginScene3D() {
     glClearDepthf(1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    this->uNumBillboardsToDraw = 0;  // moved from drawbillboards - cant reset this until mouse picking finished
+    this->uNumBillboardsToDraw = 0; // moved from drawbillboards - cant reset this until mouse picking finished
 
     SetFogParametersGL();
     gamma = 0.6f + 0.1f * config->graphics.Gamma.value();
@@ -557,13 +557,13 @@ void OpenGLRenderer::BlendTextures(int x, int y, Ptr<GraphicsImage> imgin, Ptr<G
     // leaves gap where it shouldnt on dark pixels currently
     // doesnt use opacity params
 
-    if (imgin && imgblend) {  // 2 images to blend
+    if (imgin && imgblend) { // 2 images to blend
         const RgbaImage &itemImage = imgin->rgba();
         const RgbaImage &maskImage = imgblend->rgba();
 
         RgbaImage dstImage = RgbaImage::solid(Color(), imgin->size());
 
-        Color c = maskImage.pixels()[2700];  // guess at brightest pixel
+        Color c = maskImage.pixels()[2700]; // guess at brightest pixel
         unsigned int rmax = c.r;
         unsigned int gmax = c.g;
         unsigned int bmax = c.b;
@@ -583,7 +583,7 @@ void OpenGLRenderer::BlendTextures(int x, int y, Ptr<GraphicsImage> imgin, Ptr<G
                 // should go blue -> black -> blue reverse
                 // patchy -> solid -> patchy
 
-                if (itemImage[ydraw][xdraw] != Color()) {  // check orig item not got blakc pixel
+                if (itemImage[ydraw][xdraw] != Color()) { // check orig item not got blakc pixel
                     Color pixcol = maskImage[ydraw % maskImage.height()][xdraw % maskImage.width()];
 
                     unsigned int rcur = pixcol.r;
@@ -592,11 +592,11 @@ void OpenGLRenderer::BlendTextures(int x, int y, Ptr<GraphicsImage> imgin, Ptr<G
 
                     int steps = (time) % 128;
 
-                    if ((time) % 256 >= 128) {  // step down
+                    if ((time) % 256 >= 128) { // step down
                         bcur += bstep * (128 - steps);
                         gcur += gstep * (128 - steps);
                         rcur += rstep * (128 - steps);
-                    } else {  // step up
+                    } else { // step up
                         bcur += bstep * steps;
                         gcur += gstep * steps;
                         rcur += rstep * steps;
@@ -751,7 +751,7 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
     pCamera3D->vCameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel;  // 193, but real 353
+    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel; // 193, but real 353
     pCamera3D->CalculateRotations(pParty->_viewYaw, pParty->_viewPitch);
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
@@ -941,10 +941,10 @@ void OpenGLRenderer::_set_3d_modelview_matrix() {
 
 // TODO(pskelton): to camera?
 void OpenGLRenderer::_set_ortho_projection(bool gameviewport) {
-    if (!gameviewport) {  // project over entire window
+    if (!gameviewport) { // project over entire window
         glViewport(0, 0, outputRender.w, outputRender.h);
         projmat = glm::ortho(float(0), float(outputRender.w), float(outputRender.h), float(0), float(-1), float(1));
-    } else {  // project to game viewport
+    } else { // project to game viewport
         glViewport(pViewport.x, outputRender.h - (pViewport.y + pViewport.h - 1) - 1, pViewport.w, pViewport.h);
         projmat = glm::ortho(float(pViewport.x), float(pViewport.x + pViewport.w - 1), float(pViewport.y + pViewport.h - 1), float(pViewport.y), float(1), float(-1));
     }
@@ -1182,7 +1182,7 @@ void OpenGLRenderer::DrawOutdoorTerrain() {
     uniforms.waterframe = waterAnimationFrame();
 
     // sun lighting stuff
-    float ambient = pParty->uCurrentMinute + pParty->uCurrentHour * 60.0;  // 0 - > 1439
+    float ambient = pParty->uCurrentMinute + pParty->uCurrentHour * 60.0; // 0 - > 1439
     ambient = 0.15 + (sinf(((ambient - 360.0) * 2 * M_PI) / 1440) + 1) * 0.27;
     float diffuseon = pWeather->bNight ? 0 : 1;
 
@@ -1386,7 +1386,7 @@ void OpenGLRenderer::DrawOutdoorSky() {
     // if ( pParty->uCurrentHour > 20 || pParty->uCurrentHour < 5 )
     // pSkyPolygon.uTileBitmapID = pOutdoor->New_SKY_NIGHT_ID;
     // else
-    // pSkyPolygon.uTileBitmapID = pOutdoor->sSky_TextureID;//179(original 166)
+    // pSkyPolygon.uTileBitmapID = pOutdoor->sSky_TextureID; //179(original 166)
     // pSkyPolygon.pTexture = (Texture_MM7 *)(pSkyPolygon.uTileBitmapID != -1 ?
     // (int)&pBitmaps_LOD->pTextures[pSkyPolygon.uTileBitmapID] : 0);
 
@@ -1702,8 +1702,8 @@ void OpenGLRenderer::SetFogParametersGL() {
 //----- (004A1C1E) --------------------------------------------------------
 void OpenGLRenderer::DoRenderBillboards_D3D() {
     glEnable(GL_BLEND);
-    glDepthMask(GL_FALSE);  // in theory billboards all sorted by depth so dont cull by depth test
-    glDisable(GL_CULL_FACE);  // some quads are reversed to reuse sprites opposite hand
+    glDepthMask(GL_FALSE); // in theory billboards all sorted by depth so dont cull by depth test
+    glDisable(GL_CULL_FACE); // some quads are reversed to reuse sprites opposite hand
 
     _set_ortho_projection(1);
     _set_ortho_modelview();
@@ -1913,7 +1913,7 @@ void OpenGLRenderer::DrawBillboards() {
 
 void OpenGLRenderer::SetUIClipRect(const Recti &rect) {
     this->clipRect = rect;
-    glScissor(rect.x, outputRender.h - rect.y - rect.h, rect.w, rect.h);  // invert glscissor co-ords 0,0 is BL
+    glScissor(rect.x, outputRender.h - rect.y - rect.h, rect.w, rect.h); // invert glscissor co-ords 0,0 is BL
 }
 
 void OpenGLRenderer::ResetUIClipRect() {
@@ -2543,7 +2543,7 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
     uniforms.flowtimerms = animTimer->time().realtimeMilliseconds();
 
     // sun lighting stuff
-    float ambient = pParty->uCurrentMinute + pParty->uCurrentHour * 60.0f;  // 0 - > 1439
+    float ambient = pParty->uCurrentMinute + pParty->uCurrentHour * 60.0f; // 0 - > 1439
     ambient = 0.15 + (sinf(((ambient - 360.0f) * 2 * M_PI) / 1440) + 1) * 0.27f;
     float diffuseon = pWeather->bNight ? 0.0f : 1.0f;
 
@@ -3170,7 +3170,7 @@ void OpenGLRenderer::DrawIndoorFaces() {
         // stack decals start
 
         if (!decal_builder->bloodsplat_container->uNumBloodsplats) return;
-        RenderVertexSoft static_vertices_buff_in[64];  // buff in
+        RenderVertexSoft static_vertices_buff_in[64]; // buff in
 
         // loop over faces
         for (int test = 0; test < pIndoor->faces.size(); test++) {
@@ -3285,7 +3285,7 @@ void OpenGLRenderer::Initialize() {
 bool OpenGLRenderer::Reinitialize(bool firstInit) {
     BaseRenderer::Reinitialize(firstInit);
 
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);       // Black Background
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f); // Black Background
     glClearDepthf(1.0f);
 
     glEnable(GL_DEPTH_TEST);

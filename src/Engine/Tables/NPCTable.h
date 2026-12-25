@@ -49,10 +49,10 @@ struct NPCData {
     int greetingIndex = 0; // Index into "npcgreet.txt" for this NPC's greeting.
     bool canJoin = false;
     int field_24 = 0;
-    unsigned int dialogue_1_evt_id = 0;  // dialogue options that are defined by script
-    unsigned int dialogue_2_evt_id = 0;  // = 0  == unused
-    unsigned int dialogue_3_evt_id = 0;  // can also be idx in pNPCTopics
-    unsigned int dialogue_4_evt_id = 0;  // and absolutely crazy stuff when it's in party hierlings (npc2)
+    unsigned int dialogue_1_evt_id = 0; // dialogue options that are defined by script
+    unsigned int dialogue_2_evt_id = 0; // = 0  == unused
+    unsigned int dialogue_3_evt_id = 0; // can also be idx in pNPCTopics
+    unsigned int dialogue_4_evt_id = 0; // and absolutely crazy stuff when it's in party hierlings (npc2)
     unsigned int dialogue_5_evt_id = 0;
     unsigned int dialogue_6_evt_id = 0;
     Sex sex = SEX_MALE;
@@ -80,8 +80,8 @@ struct NPCProfessionChance {
 };
 
 struct NPCGreeting {
-    std::string pGreeting1;  // at first meet
-    std::string pGreeting2;  // at latest meets
+    std::string pGreeting1; // at first meet
+    std::string pGreeting2; // at latest meets
 };
 
 struct NPCStats {
@@ -121,7 +121,7 @@ struct NPCStats {
     IndexedArray<NPCProfession, NPC_PROFESSION_FIRST, NPC_PROFESSION_LAST> pProfessions = {};
     std::array<NPCData, 100> pAdditionalNPC = {{}};
     std::array<std::string, 52> pCatchPhrases{};
-    std::array<std::string, 501> pNPCUnicNames{};  // NPC names from npcdata.txt, 1-based like the data above.
+    std::array<std::string, 501> pNPCUnicNames{}; // NPC names from npcdata.txt, 1-based like the data above.
     IndexedArray<NPCProfessionChance, MAP_FIRST, MAP_LAST> pProfessionChance;
     int field_17884 = 0;
     int field_17888 = 0;

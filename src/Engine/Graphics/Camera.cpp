@@ -209,9 +209,9 @@ bool Camera3D::CullFaceToFrustum(RenderVertexSoft *a1, unsigned int *pOutNumVert
         for (int v = 0; v < *pOutNumVertices; v++) {
             float pLinelength1 = dot(a1[v].vWorldPosition, frustum[p].normal);
 
-            inside = (pLinelength1 + 5.0) >= -frustum[p].dist;  // added 5 for a bit of epsilon
+            inside = (pLinelength1 + 5.0) >= -frustum[p].dist; // added 5 for a bit of epsilon
             // break early when one passing vert is found for this plane
-            if (inside == true) break;  // true for early break -  false for all points must be in
+            if (inside == true) break; // true for early break -  false for all points must be in
         }
         // reject poly if not a single point is inside this plane
         if (inside == false) break;
@@ -249,7 +249,7 @@ bool Camera3D::ClipFaceToFrustum(RenderVertexSoft *pInVertices,
     // v13 = (char *)&a4->y;
 
     // while ( 1 )
-    for (unsigned i = 0; i < FRUSTUM_PLANE_COUNT; ++i) {  // cycle through left,right, top, bottom planes
+    for (unsigned i = 0; i < FRUSTUM_PLANE_COUNT; ++i) { // cycle through left,right, top, bottom planes
         if (i % 2) {
             v14 = pInVertices;
             v15 = sr_vertices_50D9D8;
@@ -301,8 +301,8 @@ void Camera3D::Project(RenderVertexSoft *pVertices, unsigned int uNumVertices, b
 
 void Camera3D::CalculateRotations(int cameraYaw, int cameraPitch) {
     // NB original game inverts rotation direction of y axis
-    _viewPitch = -cameraPitch;  // pitch
-    _viewYaw = cameraYaw;  // yaw
+    _viewPitch = -cameraPitch; // pitch
+    _viewYaw = cameraYaw; // yaw
 
     _yawRotationSine = std::sin((2 * M_PI) * _viewYaw / 2048.0);
     _yawRotationCosine = std::cos((2 * M_PI) * _viewYaw / 2048.0);

@@ -8,7 +8,7 @@ struct Sunlight {
 };
 
 struct PointLight {
-    float type;  // 0 = off, 1 = stationary, 2 = mobile
+    float type; // 0 = off, 1 = stationary, 2 = mobile
     vec3 position;
     float radius;
     vec3 ambient;

@@ -308,10 +308,10 @@ void BaseRenderer::updateRenderDimensions() {
     }
 
     // Set viewport from config values (inclusive TL/BR coordinates).
-    int tlX = config->graphics.ViewPortX1.value();  // 8 in vanilla
-    int tlY = config->graphics.ViewPortY1.value();  // 8 in vanilla
-    int brX = outputRender.w - config->graphics.ViewPortX2.value();  // 468 in vanilla
-    int brY = outputRender.h - config->graphics.ViewPortY2.value();  // 352 in vanilla
+    int tlX = config->graphics.ViewPortX1.value(); // 8 in vanilla
+    int tlY = config->graphics.ViewPortY1.value(); // 8 in vanilla
+    int brX = outputRender.w - config->graphics.ViewPortX2.value(); // 468 in vanilla
+    int brY = outputRender.h - config->graphics.ViewPortY2.value(); // 352 in vanilla
     pViewport = Recti(tlX, tlY, brX - tlX + 1, brY - tlY + 1);
 }
 

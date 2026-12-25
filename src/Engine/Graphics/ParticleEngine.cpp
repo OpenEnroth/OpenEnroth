@@ -221,7 +221,7 @@ void ParticleEngine::DrawParticles_BLV() {
             p->uScreenSpaceY < pBLVRenderParams->uViewportW) { */
             if (p->type & ParticleType_Bitmap || p->type & ParticleType_Sprite || p->type & ParticleType_Diffuse) {
                 render->MakeParticleBillboardAndPush(*p);
-            } else if (p->type & ParticleType_Line) {  // type doesnt appear to be used
+            } else if (p->type & ParticleType_Line) { // type doesnt appear to be used
                 if (pLines.uNumLines < 100) {
                     pLines.pLineVertices[2 * pLines.uNumLines].pos.x = p->uScreenSpaceX;
                     pLines.pLineVertices[2 * pLines.uNumLines].pos.y = p->uScreenSpaceY;
@@ -231,7 +231,7 @@ void ParticleEngine::DrawParticles_BLV() {
                     pLines.pLineVertices[2 * pLines.uNumLines].texcoord.x = 0.0;
                     pLines.pLineVertices[2 * pLines.uNumLines].texcoord.y = 0.0;
 
-                    pLines.pLineVertices[2 * pLines.uNumLines + 1].pos.x = p->uScreenSpaceZ;  // where is this set?
+                    pLines.pLineVertices[2 * pLines.uNumLines + 1].pos.x = p->uScreenSpaceZ; // where is this set?
                     pLines.pLineVertices[2 * pLines.uNumLines + 1].pos.y = p->uScreenSpaceW;
                     pLines.pLineVertices[2 * pLines.uNumLines + 1].pos.z = 1.0 - 1.0 / ((short)p->view_space_z_lineEnd * 0.061758894);
                     pLines.pLineVertices[2 * pLines.uNumLines + 1].rhw = 1.0;

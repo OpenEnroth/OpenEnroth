@@ -90,7 +90,7 @@ void *Io::Mouse::DoAllocCursorMem() { return nullptr; }
 void Io::Mouse::Initialize() {
     this->bInitialized = true;
 
-    // this->field_8 = 0;//Ritor1: result incorrect uMouseX,
+    // this->field_8 = 0; //Ritor1: result incorrect uMouseX,
     // this->uMouseY in _469AE4()
 
     this->pCursorBitmapPos.x = 0;
@@ -245,7 +245,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                         }
                         continue;
                     }
-                    if (control->uButtonType == BUTTON_TYPE_CHARACTER) {  // adventurers portraits click
+                    if (control->uButtonType == BUTTON_TYPE_CHARACTER) { // adventurers portraits click
                         if (control->containsOval(mousePos)) {
                             control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
@@ -254,7 +254,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                         }
                         continue;
                     }
-                    if (control->uButtonType == BUTTON_TYPE_SKILLS) {  // clicking skills
+                    if (control->uButtonType == BUTTON_TYPE_SKILLS) { // clicking skills
                         if (control->Contains(x, y)) {
                             control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
@@ -378,7 +378,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             if (v4 < v4 + win->pNumPresenceButton) {
                 while (true) {
                     GUIButton *pButton = win->GetControl(v4);
-                    if (pButton->Contains(uClickX, uClickY))  // test for StatsTab in PlayerCreation Window
+                    if (pButton->Contains(uClickX, uClickY)) // test for StatsTab in PlayerCreation Window
                         break;
                     ++v4;
                     if (v4 >= v28)

@@ -50,22 +50,22 @@ static bool checkSeason(Season season) {
     int daysPlusOne = pParty->uCurrentDayOfMonth + 1;
 
     switch (season) {
-        case SEASON_WINTER:  // winter 12.21 -> 3.20
+        case SEASON_WINTER: // winter 12.21 -> 3.20
             return (monthPlusOne == 12 && daysPlusOne >= 21 ||
                     monthPlusOne == 1 || monthPlusOne == 2 ||
                     monthPlusOne == 3 && daysPlusOne <= 20);
 
-        case SEASON_AUTUMN:  // autumn/fall 9.21 -> 12.20
+        case SEASON_AUTUMN: // autumn/fall 9.21 -> 12.20
             return (monthPlusOne == 9 && daysPlusOne >= 21 ||
                     monthPlusOne == 10 || monthPlusOne == 11 ||
                     monthPlusOne == 12 && daysPlusOne <= 20);
 
-        case SEASON_SUMMER:  // summer 6.21 -> 9.20
+        case SEASON_SUMMER: // summer 6.21 -> 9.20
             return (monthPlusOne == 6 && daysPlusOne >= 21 ||
                     monthPlusOne == 7 || monthPlusOne == 8 ||
                     monthPlusOne == 9 && daysPlusOne <= 20);
 
-        case SEASON_SPRING:  // spring 3.21 -> 6.20
+        case SEASON_SPRING: // spring 3.21 -> 6.20
             return (monthPlusOne == 3 && daysPlusOne >= 21 ||
                     monthPlusOne == 4 || monthPlusOne == 5 ||
                     monthPlusOne == 6 && daysPlusOne <= 20);
@@ -358,7 +358,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     if (pParty->pPickedItem.itemId == itemId || character.inventory.find(itemId)) {
                         if (!subtractEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value))
                             isShort = true;
-                        break;  // Only take one item.
+                        break; // Only take one item.
                     }
                 }
             } else {

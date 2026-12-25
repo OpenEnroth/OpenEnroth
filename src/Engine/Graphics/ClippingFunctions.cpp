@@ -3,7 +3,7 @@
 #include "Library/Logger/Logger.h"
 
 //----- (00498377) --------------------------------------------------------
-bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  // test skipping this
+bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding, // test skipping this
                                           unsigned int uNumfrust,
                                           Planef *pfrustnorm,
                                           RenderVertexSoft *pVertices2,
@@ -22,7 +22,7 @@ bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  //
     // thisa = this;
 
 
-    // return true;  // testing bypass
+    // return true; // testing bypass
 
     if (pPortalBounding->vWorldPosition.x == 0 && pPortalBounding->vWorldPosition.y == 0 && pPortalBounding->vWorldPosition.z == 0) {
         MM_INFO("no portal bounding");

@@ -58,6 +58,6 @@ class Mouse {
     void RestoreMouseLook();
     MouseLookState _mouseLook = MouseLookState::Disabled;
 };
-}  // namespace Io
+} // namespace Io
 
 extern std::shared_ptr<Io::Mouse> mouse;

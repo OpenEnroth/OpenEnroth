@@ -60,8 +60,8 @@ extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_background;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_left;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_right;
 
-extern std::shared_ptr<GraphicsImage> game_ui_minimap_frame;    // 5079D8
-extern std::shared_ptr<GraphicsImage> game_ui_minimap_compass;  // 5079B4
+extern std::shared_ptr<GraphicsImage> game_ui_minimap_frame;   // 5079D8
+extern std::shared_ptr<GraphicsImage> game_ui_minimap_compass; // 5079B4
 extern std::array<std::shared_ptr<GraphicsImage>, 8> game_ui_minimap_dirs;
 
 extern std::shared_ptr<GraphicsImage> game_ui_menu_quit;
@@ -87,16 +87,16 @@ extern std::shared_ptr<GraphicsImage> game_ui_btn_settings;
 
 extern std::array<std::shared_ptr<GraphicsImage>, 5> game_ui_options_controls;
 
-extern std::shared_ptr<GraphicsImage> game_ui_evtnpc;  // 50795C
+extern std::shared_ptr<GraphicsImage> game_ui_evtnpc; // 50795C
 
 extern std::array<std::array<std::shared_ptr<GraphicsImage>, 56>, 4> game_ui_player_faces;
 extern std::shared_ptr<GraphicsImage> game_ui_player_face_eradicated;
 extern std::shared_ptr<GraphicsImage> game_ui_player_face_dead;
 
-extern std::shared_ptr<GraphicsImage> game_ui_player_selection_frame;  // 50C98C
-extern std::shared_ptr<GraphicsImage> game_ui_player_alert_yellow;     // 5079C8
-extern std::shared_ptr<GraphicsImage> game_ui_player_alert_red;        // 5079CC
-extern std::shared_ptr<GraphicsImage> game_ui_player_alert_green;      // 5079D0
+extern std::shared_ptr<GraphicsImage> game_ui_player_selection_frame; // 50C98C
+extern std::shared_ptr<GraphicsImage> game_ui_player_alert_yellow;    // 5079C8
+extern std::shared_ptr<GraphicsImage> game_ui_player_alert_red;       // 5079CC
+extern std::shared_ptr<GraphicsImage> game_ui_player_alert_green;     // 5079D0
 
 extern std::shared_ptr<GraphicsImage> game_ui_bar_red;
 extern std::shared_ptr<GraphicsImage> game_ui_bar_yellow;
@@ -116,17 +116,17 @@ extern bool bFlashAutonotesBook;
 extern bool bFlashQuestBook;
 
 struct OptionsMenuSkin {
-    std::shared_ptr<GraphicsImage> uTextureID_Background;                 // 507C60
-    std::shared_ptr<GraphicsImage> uTextureID_TurnSpeed[3];               // 507C64
-    std::shared_ptr<GraphicsImage> uTextureID_ArrowLeft;                  // 507C70
-    std::shared_ptr<GraphicsImage> uTextureID_ArrowRight;                 // 507C74
-    std::shared_ptr<GraphicsImage> uTextureID_unused_0;                   // 507C78
-    std::shared_ptr<GraphicsImage> uTextureID_unused_1;                   // 507C7C
-    std::shared_ptr<GraphicsImage> uTextureID_unused_2;                   // 507C80
-    std::shared_ptr<GraphicsImage> uTextureID_FlipOnExit;                 // 507C84
-    std::shared_ptr<GraphicsImage> uTextureID_SoundLevels[10];            // 507C88
-    std::shared_ptr<GraphicsImage> uTextureID_AlwaysRun;                  // 507CB0
-    std::shared_ptr<GraphicsImage> uTextureID_WalkSound;                  // 507CB4
-    std::shared_ptr<GraphicsImage> uTextureID_ShowDamage;                 // 507CB8
+    std::shared_ptr<GraphicsImage> uTextureID_Background;      // 507C60
+    std::shared_ptr<GraphicsImage> uTextureID_TurnSpeed[3];    // 507C64
+    std::shared_ptr<GraphicsImage> uTextureID_ArrowLeft;       // 507C70
+    std::shared_ptr<GraphicsImage> uTextureID_ArrowRight;      // 507C74
+    std::shared_ptr<GraphicsImage> uTextureID_unused_0;        // 507C78
+    std::shared_ptr<GraphicsImage> uTextureID_unused_1;        // 507C7C
+    std::shared_ptr<GraphicsImage> uTextureID_unused_2;        // 507C80
+    std::shared_ptr<GraphicsImage> uTextureID_FlipOnExit;      // 507C84
+    std::shared_ptr<GraphicsImage> uTextureID_SoundLevels[10]; // 507C88
+    std::shared_ptr<GraphicsImage> uTextureID_AlwaysRun;       // 507CB0
+    std::shared_ptr<GraphicsImage> uTextureID_WalkSound;       // 507CB4
+    std::shared_ptr<GraphicsImage> uTextureID_ShowDamage;      // 507CB8
 };
-extern OptionsMenuSkin options_menu_skin;  // 507C60
+extern OptionsMenuSkin options_menu_skin; // 507C60

@@ -45,7 +45,7 @@ struct BloodsplatContainer {
     void AddBloodsplat(const Vec3f &pos, float radius, Color color);
 
     std::array<Bloodsplat, 64> pBloodsplats_to_apply;
-    unsigned int uNumBloodsplats = 0;  // this loops round so old bloodsplats are replaced
+    unsigned int uNumBloodsplats = 0; // this loops round so old bloodsplats are replaced
 };
 
 // decal is the created geometry to display
@@ -105,12 +105,12 @@ struct DecalBuilder {
     void DrawBloodsplats();
     void DrawDecalDebugOutlines();
 
-    std::array<Decal, 1024> Decals;  // actual decal geom store
-    unsigned int DecalsCount = 0;  // number of decals
+    std::array<Decal, 1024> Decals; // actual decal geom store
+    unsigned int DecalsCount = 0; // number of decals
 
     // for building decal geom
-    int uNumSplatsThisFace = 0;  // numeber of bloodsplats that overlap this face
-    std::array<int, 1024> WhichSplatsOnThisFace = {{}};  // Indices into BloodsplatContainer::pBloodsplats_to_apply.
+    int uNumSplatsThisFace = 0; // numeber of bloodsplats that overlap this face
+    std::array<int, 1024> WhichSplatsOnThisFace = {{}}; // Indices into BloodsplatContainer::pBloodsplats_to_apply.
 
     // sizes for building decal geometry
     float field_30C010 = 0;

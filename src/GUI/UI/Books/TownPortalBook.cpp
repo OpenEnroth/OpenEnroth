@@ -158,7 +158,7 @@ void GUIWindow_TownPortalBook::clickTown(int townId) {
         pParty->uFallStartZ = pParty->pos.z;
         pParty->_viewYaw = townPortalList[townId].viewYaw;
         pParty->_viewPitch = townPortalList[townId].viewPitch;
-    } else {  // if change map
+    } else { // if change map
         onMapLeave();
         engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
         uGameState = GAME_STATE_CHANGE_LOCATION;

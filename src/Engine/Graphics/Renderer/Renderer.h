@@ -179,7 +179,7 @@ extern int uNumBillboardsToDraw;
 struct SkyBillboardStruct {
     void CalcSkyFrustumVec(int a2, int a3, int a4, int a5, int a6, int a7);
 
-    float field_0_party_dir_x = 0;  // cam view transform
+    float field_0_party_dir_x = 0; // cam view transform
     float field_4_party_dir_y = 0;
     float field_8_party_dir_z = 0;
     float CamVecLeft_Y = 0;

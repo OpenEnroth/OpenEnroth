@@ -40,9 +40,9 @@ struct PartyTimeStruct {
     IndexedArray<Time, HOUSE_FIRST_SHOP, HOUSE_LAST_SHOP> shopNextRefreshTime;
     IndexedArray<Time, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC_GUILD> guildNextRefreshTime;
     IndexedArray<Time, HOUSE_FIRST_SHOP, HOUSE_LAST_SHOP> shopBanTimes;
-    std::array<Time, 10> CounterEventValues;  // (0xACD314h in Silvo's binary)
-    std::array<Time, 29> HistoryEventTimes;  // (0xACD364h in Silvo's binary)
-    std::array<Time, 20> _s_times;  // (0xACD44Ch in Silvo's binary)
+    std::array<Time, 10> CounterEventValues; // (0xACD314h in Silvo's binary)
+    std::array<Time, 29> HistoryEventTimes; // (0xACD364h in Silvo's binary)
+    std::array<Time, 20> _s_times; // (0xACD44Ch in Silvo's binary)
 };
 
 struct Party {
@@ -281,9 +281,9 @@ struct Party {
     int radius = 0; // Party radius, 37 by default.
     int _yawGranularity = 0;
     int walkSpeed = 0; // Party walk speed, units per real time second.
-    int _yawRotationSpeed = 0;  // deg/s
+    int _yawRotationSpeed = 0; // deg/s
     int jump_strength = 0; // jump strength, higher value => higher jumps, default 5.
-    Time playing_time;  // uint64_t uTimePlayed;
+    Time playing_time; // uint64_t uTimePlayed;
     Time last_regenerated; // Timestamp when HP/MP regeneration was done last time.
     PartyTimeStruct PartyTimes;
     Vec3f pos;
@@ -291,20 +291,20 @@ struct Party {
                  // Note that only z component is preserved between frames, x & y are fully determined by the keys pressed.
     int _viewYaw = 0; // View yaw in polar coordinates, 0 is positive X, 512 (pi/2) is positive Y.
     int _viewPitch = 0; // View pitch in polar coordinates, 0 is horizontal, positive is looking up, negative is looking down.
-    int sPartySavedFlightZ = 0;  // this saves the Z position when flying without bob mods
-    int floor_face_id = -1;  // Face the party is standing on, -1 for none.
+    int sPartySavedFlightZ = 0; // this saves the Z position when flying without bob mods
+    int floor_face_id = -1; // Face the party is standing on, -1 for none.
     SoundId currentWalkingSound = SOUND_Invalid; // previously was 'walk_sound_timer'
     Time _6FC_water_lava_timer;
     int uFallStartZ = 0;
     unsigned int bFlying = 0;
     int hirelingScrollPosition = 0;
-    char cNonHireFollowers = 0;  // number of non hireling party guests
+    char cNonHireFollowers = 0; // number of non hireling party guests
 
     // TODO(captainurist): #time replace with GetCurrentCivilTime().
     int uCurrentYear = 0;
     int uCurrentMonth = 0;
     int uCurrentMonthWeek = 0;
-    int uCurrentDayOfMonth = 0;  // unsigned int uDaysPlayed;
+    int uCurrentDayOfMonth = 0; // unsigned int uDaysPlayed;
     int uCurrentHour = 0;
     int uCurrentMinute = 0;
     int uCurrentTimeSecond = 0;
@@ -351,13 +351,13 @@ struct Party {
     int uFine = 0;
     float TorchLightLastIntensity = 0.0f;
 
-    Duration _roundingDt;  // keeps track of rounding remainder for recovery
+    Duration _roundingDt; // keeps track of rounding remainder for recovery
 
     Duration _delayedReactionTimer;
     SpeechId _delayedReactionSpeech = SPEECH_NONE;
     int _delayedReactionCharacterId = -1;
 
-    std::array<bool, 4> playerAlreadyPicked = {{}};  // Was at offset 0xAE3368 in vanilla, we moved it into Party in OE.
+    std::array<bool, 4> playerAlreadyPicked = {{}}; // Was at offset 0xAE3368 in vanilla, we moved it into Party in OE.
 
     /**
      * @return                          0-based index of the active character. Asserts that there is one, so check

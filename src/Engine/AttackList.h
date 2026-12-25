@@ -16,7 +16,7 @@ struct AttackDescription {
     ActorAbility attackSpecial = ABILITY_ATTACK1; // special ability
 };
 
-extern std::vector<AttackDescription> attackList;  // for area of effect damage
+extern std::vector<AttackDescription> attackList; // for area of effect damage
 
 /**
  * Register damaging AOE spell impact.

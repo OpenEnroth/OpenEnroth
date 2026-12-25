@@ -36,7 +36,7 @@ class OpenALTrack16 : public IAudioTrack {
     ALsizei al_sample_rate = 0;
     size_t uiReservedData = 0;
     size_t uiReservedDataMinimum = 0;
-    std::mutex _mutex;  // Protects pDataSource access.
+    std::mutex _mutex; // Protects pDataSource access.
 };
 
 PAudioTrack CreateAudioTrack(Blob data);

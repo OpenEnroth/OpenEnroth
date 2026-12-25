@@ -25,9 +25,9 @@ GAME_TEST(Spells, SpiritLashDamageFormula) {
 GAME_TEST(Spells, DeathBlossomGrandmasterDamage) {
     // Death Blossom at GM does 20 + 2 per SP (no randomness).
     // Formula: baseDamage + spellLevel * 2, where baseDamage=20.
-    EXPECT_EQ(CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 5, MASTERY_GRANDMASTER, 0), 30);   // 20 + 5*2
-    EXPECT_EQ(CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 10, MASTERY_GRANDMASTER, 0), 40);  // 20 + 10*2
-    EXPECT_EQ(CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 1, MASTERY_GRANDMASTER, 0), 22);   // 20 + 1*2
+    EXPECT_EQ(CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 5, MASTERY_GRANDMASTER, 0), 30);  // 20 + 5*2
+    EXPECT_EQ(CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 10, MASTERY_GRANDMASTER, 0), 40); // 20 + 10*2
+    EXPECT_EQ(CalcSpellDamage(SPELL_EARTH_DEATH_BLOSSOM, 1, MASTERY_GRANDMASTER, 0), 22);  // 20 + 1*2
 }
 
 GAME_TEST(Spells, MeteorShowerDamageFormula) {

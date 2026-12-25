@@ -11,7 +11,7 @@
 int PriceCalculator::baseItemIdentifyPrice(float priceMultiplier) {
     int baseCost = priceMultiplier * 50;
 
-    if (baseCost < 1)  // min price
+    if (baseCost < 1) // min price
         baseCost = 1;
 
     return baseCost;
@@ -20,7 +20,7 @@ int PriceCalculator::baseItemIdentifyPrice(float priceMultiplier) {
 int PriceCalculator::baseItemRepairPrice(int realValue, float priceMultiplier) {
     int baseCost = realValue / (6.0f - priceMultiplier);
 
-    if (baseCost < 1)  // min price
+    if (baseCost < 1) // min price
         baseCost = 1;
 
     return baseCost;
@@ -29,7 +29,7 @@ int PriceCalculator::baseItemRepairPrice(int realValue, float priceMultiplier) {
 int PriceCalculator::baseItemBuyingPrice(int realValue, float priceMultiplier) {
     int baseCost = realValue * priceMultiplier;
 
-    if (baseCost < 1)  // min price
+    if (baseCost < 1) // min price
         baseCost = 1;
 
     return baseCost;
@@ -38,7 +38,7 @@ int PriceCalculator::baseItemBuyingPrice(int realValue, float priceMultiplier) {
 int PriceCalculator::baseItemSellingPrice(int realValue, float priceMultiplier) {
     int baseCost = realValue / (priceMultiplier + 2.0f);
 
-    if (baseCost < 1)  // min price
+    if (baseCost < 1) // min price
         baseCost = 1;
 
     return baseCost;
@@ -48,7 +48,7 @@ int PriceCalculator::itemRepairPriceForPlayer(const Character *player, int realV
     int baseCost = realValue / (6.0f - priceMultiplier);
     int actualCost = applyMerchantDiscount(player, baseCost);
 
-    if (actualCost < baseCost / 3)  // min price
+    if (actualCost < baseCost / 3) // min price
         actualCost = baseCost / 3;
 
     return std::max(1, actualCost);
@@ -58,7 +58,7 @@ int PriceCalculator::itemIdentificationPriceForPlayer(const Character *player, f
     int baseCost = priceMultiplier * 50;
     int actualCost = applyMerchantDiscount(player, baseCost);
 
-    if (actualCost < baseCost / 3)  // minimum price
+    if (actualCost < baseCost / 3) // minimum price
         actualCost = baseCost / 3;
 
     return std::max(1, actualCost);
@@ -67,7 +67,7 @@ int PriceCalculator::itemIdentificationPriceForPlayer(const Character *player, f
 int PriceCalculator::itemBuyingPriceForPlayer(const Character *player, int realValue, float priceMultiplier) {
     int price = applyMerchantDiscount(player, realValue * priceMultiplier);
 
-    if (price < realValue)  // price should always be at least item value
+    if (price < realValue) // price should always be at least item value
         price = realValue;
 
     return price;
@@ -92,19 +92,19 @@ int PriceCalculator::itemSellingPriceForPlayer(const Character *player, const It
 }
 
 int PriceCalculator::templeHealingCostForPlayer(const Character *player, float priceMultiplier) {
-    Condition conditionIdx = player->GetMajorConditionIdx();  // get worst condition
+    Condition conditionIdx = player->GetMajorConditionIdx(); // get worst condition
     int conditionTimeMultiplier = 1;
-    int baseConditionMultiplier = 1;  // condition good unless otherwise, base price for health and mana
+    int baseConditionMultiplier = 1; // condition good unless otherwise, base price for health and mana
 
-    if (conditionIdx >= CONDITION_DEAD && conditionIdx <= CONDITION_ERADICATED) {  // dead, petri, erad - serious
+    if (conditionIdx >= CONDITION_DEAD && conditionIdx <= CONDITION_ERADICATED) { // dead, petri, erad - serious
         if (conditionIdx <= CONDITION_PETRIFIED) {
-            baseConditionMultiplier = 5;  // dead or petri
+            baseConditionMultiplier = 5; // dead or petri
         } else {
-            baseConditionMultiplier = 10;  // erad
+            baseConditionMultiplier = 10; // erad
         }
 
         conditionTimeMultiplier = player->GetConditionDaysPassed(conditionIdx);
-    } else if (conditionIdx < CONDITION_DEAD) {  // all other conditions
+    } else if (conditionIdx < CONDITION_DEAD) { // all other conditions
         // get worst afflicted time of any other condition
         int highestTimeMultiplier;
         for (int i = 0; i <= 13; i++) {
@@ -115,7 +115,7 @@ int PriceCalculator::templeHealingCostForPlayer(const Character *player, float p
         }
     }
 
-    int result = ((double)conditionTimeMultiplier * baseConditionMultiplier * priceMultiplier);  // calc heal price
+    int result = ((double)conditionTimeMultiplier * baseConditionMultiplier * priceMultiplier); // calc heal price
 
     // handle min-max costs
     result = std::clamp(result, 1, 10000);
@@ -127,13 +127,13 @@ int PriceCalculator::playerMerchant(const Character *player) {
     CombinedSkillValue merchantSkill = player->getActualSkillValue(SKILL_MERCHANT);
     int multiplier = player->GetMultiplierForSkillLevel(SKILL_MERCHANT, 1, 2, 3, 5);
 
-    if (merchantSkill.mastery() == MASTERY_GRANDMASTER)  // gm merchant
+    if (merchantSkill.mastery() == MASTERY_GRANDMASTER) // gm merchant
         return 100;
 
     int rep = pParty->GetPartyReputation();
     int bonus = multiplier * merchantSkill.level();
 
-    if (bonus == 0)  // no skill so trading on rep alone
+    if (bonus == 0) // no skill so trading on rep alone
         return -rep;
 
     return std::min(bonus - rep + 7, 100);

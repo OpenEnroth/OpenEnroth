@@ -1164,8 +1164,8 @@ GAME_TEST(Issues, Issue2408) {
     game.tick(5);
     game.releaseKey(PlatformKey::KEY_LEFT);
     game.tick(1);
-    EXPECT_NE(pParty->_viewYaw, yawBefore);   // Yaw changed.
-    EXPECT_EQ(pParty->pos, posBefore);         // Position unchanged.
+    EXPECT_NE(pParty->_viewYaw, yawBefore); // Yaw changed.
+    EXPECT_EQ(pParty->pos, posBefore);      // Position unchanged.
 
     // With mouselook: KEY_LEFT strafes (position changes, yaw doesn't).
     game.pressAndReleaseKey(PlatformKey::KEY_F10); // Enable mouselook.
@@ -1177,8 +1177,8 @@ GAME_TEST(Issues, Issue2408) {
     game.tick(5);
     game.releaseKey(PlatformKey::KEY_LEFT);
     game.tick(1);
-    EXPECT_EQ(pParty->_viewYaw, yawBefore);   // Yaw unchanged.
-    EXPECT_NE(pParty->pos, posBefore);         // Position changed (strafed).
+    EXPECT_EQ(pParty->_viewYaw, yawBefore); // Yaw unchanged.
+    EXPECT_NE(pParty->pos, posBefore);      // Position changed (strafed).
 }
 
 GAME_TEST(Issues, Issue2409) {
