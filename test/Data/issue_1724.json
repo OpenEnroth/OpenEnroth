@@ -60,7 +60,7 @@
             {
                 "key": "spawn_count_multiplier",
                 "section": "gameplay",
-                "value": "500"
+                "value": "20"
             }
         ],
         "endState": {
