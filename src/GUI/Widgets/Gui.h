@@ -71,9 +71,10 @@ class Gui : public SignalEndpoint {
      *   then to the panels above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
      *   release of a button whose press was taken is taken too.
      * - A key press goes to the focus widget, then to the panels above it until one takes it, and then to the first
-     *   live shortcut for the key in the order of the tree. More than one is a clash, which is logged. The release of a
-     *   key whose press was taken is taken too. The presses that the player's system repeats do nothing, because the
-     *   `Gui` repeats the held keys itself, see `runTimers()`.
+     *   live shortcut for the key in the order of the tree. More than one is a clash, which is logged, unless the others
+     *   are fallbacks, see `Shortcut::setFallback()`. The release of a key whose press was taken is taken too. The
+     *   presses that the player's system repeats do nothing, because the `Gui` repeats the held keys itself, see
+     *   `runTimers()`.
      * - A new size of the window and the window losing the focus are never taken. The keys held then are up, and a
      *   mouse grab ends.
      *

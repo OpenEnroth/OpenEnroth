@@ -310,6 +310,8 @@ bool Gui::tryShortcut(const PlatformKeyEvent *event) {
     });
     if (matches.empty())
         return false;
+    if (!std::ranges::all_of(matches, &Shortcut::isFallback))
+        std::erase_if(matches, [](const Shortcut *shortcut) { return shortcut->isFallback(); });
     if (matches.size() > 1 && _loggedClashes.insert(event->key).second) {
         MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', only the first one acts",
                    toString(event->key), matches[0]->parent()->id(), matches[1]->parent()->id());

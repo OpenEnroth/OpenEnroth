@@ -54,6 +54,18 @@ class Shortcut : public SignalEndpoint {
     }
 
     /**
+     * @param fallback                  Whether the shortcut leaves a key to the other live shortcuts that have it. That
+     *                                  isn't a clash then, see `Gui::event()`. It doesn't by default.
+     */
+    void setFallback(bool fallback) {
+        _fallback = fallback;
+    }
+
+    [[nodiscard]] bool isFallback() const {
+        return _fallback;
+    }
+
+    /**
      * @return                          Signal emitted at once when a key activates the shortcut, as
      *                                  `QShortcut::activated()`.
      */
@@ -72,5 +84,6 @@ class Shortcut : public SignalEndpoint {
     Widget *_parent = nullptr;
     std::vector<ActionId> _actions;
     bool _repeat = false;
+    bool _fallback = false;
     Signal<> _activated;
 };

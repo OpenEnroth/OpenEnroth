@@ -23,6 +23,7 @@ ScreenHotkeys::ScreenHotkeys(Widget *page) {
     }) {
         Shortcut *shortcut = _hotkeys.emplace_back(std::make_unique<Shortcut>(page)).get();
         shortcut->setActions({hotkey.action});
+        shortcut->setFallback(true);
         shortcut->activated().connect(this, hotkey.act);
     }
 }

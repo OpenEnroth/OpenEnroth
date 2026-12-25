@@ -37,6 +37,15 @@ class KeyRecorder : public Base {
 
 using Keys = std::vector<PlatformKey>;
 
+class RecordingSink : public LogSink {
+ public:
+    virtual void write(const LogCategory &category, LogLevel level, std::string_view message) override {
+        messages.emplace_back(level, message);
+    }
+
+    std::vector<std::pair<LogLevel, std::string>> messages;
+};
+
 UNIT_TEST(Gui, KeyPress) {
     // A key should go to the focus widget and then to the panels above it until one takes it, and nowhere without a
     // focus widget.
@@ -127,14 +136,6 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
 UNIT_TEST(Gui, SharedKey) {
     // A key that two live shortcuts share should activate the first one, and its first press should log a warning that
     // names the widgets of both.
-    class RecordingSink : public LogSink {
-     public:
-        virtual void write(const LogCategory &category, LogLevel level, std::string_view message) override {
-            messages.emplace_back(level, message);
-        }
-
-        std::vector<std::pair<LogLevel, std::string>> messages;
-    };
     RecordingSink sink;
     Logger logger(LOG_WARNING, &sink);
     TestGui gui;
@@ -161,6 +162,34 @@ UNIT_TEST(Gui, SharedKey) {
     game.setEnabled(false);
     pressKey(&gui, PlatformKey::KEY_R);
     EXPECT_EQ(activated, "ggb");
+    EXPECT_EQ(sink.messages.size(), 1);
+}
+
+UNIT_TEST(Gui, FallbackShortcut) {
+    // A fallback should leave a key that another live shortcut has to that one, wherever they are in the tree, and that
+    // shouldn't count as a clash. Two fallbacks still clash.
+    RecordingSink sink;
+    Logger logger(LOG_WARNING, &sink);
+    TestGui gui;
+    CanvasPanel column, page;
+    gui.root()->addChild(&column);
+    gui.root()->addChild(&page);
+    std::string activated;
+    Shortcut spellbook(&column), calendar(&column), stats(&page);
+    for (auto [shortcut, name] : {std::pair(&spellbook, 'b'), std::pair(&calendar, 'c'), std::pair(&stats, 's')}) {
+        shortcut->setActions({PlatformKey::KEY_C});
+        shortcut->activated().connect(&gui, [&activated, name] { activated += name; });
+    }
+    spellbook.setFallback(true);
+    calendar.setFallback(true);
+
+    pressKey(&gui, PlatformKey::KEY_C);
+    EXPECT_EQ(activated, "s");
+    EXPECT_TRUE(sink.messages.empty());
+
+    page.setEnabled(false);
+    pressKey(&gui, PlatformKey::KEY_C);
+    EXPECT_EQ(activated, "sb");
     EXPECT_EQ(sink.messages.size(), 1);
 }
 
