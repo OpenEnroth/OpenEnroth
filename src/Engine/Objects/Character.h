@@ -142,12 +142,12 @@ class Character {
      * @param itemToSteal               Item to steal.
      * @param extraStealDifficulty      Base stealing fine of the current map, in hundreds of gold.
      * @param reputation                Party reputation, higher is worse. Adds 100 gold to the fine per point.
-     * @param extraStealFine            If not zero, adds 500 gold to the fine.
+     * @param extraStealFine            Whether to add 500 gold to the fine.
      * @param[out] fineIfFailed         Fine to pay if caught. Not set if there's no item or this character can't act.
      * @return                          Outcome of the theft, never `STEAL_NOTHING`.
      */
     StealResult StealFromShop(Item *itemToSteal, int extraStealDifficulty,
-                              int reputation, int extraStealFine, int *fineIfFailed);
+                              int reputation, bool extraStealFine, int *fineIfFailed);
     StealResult StealFromActor(int uActorID, int _steal_perm, int reputation);
     void Heal(int amount);
 

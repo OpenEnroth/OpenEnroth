@@ -1226,7 +1226,7 @@ bool Character::wearsItem(ItemId itemId) const {
 //----- (0048D76C) --------------------------------------------------------
 StealResult Character::StealFromShop(
     Item *itemToSteal, int extraStealDifficulty, int reputation,
-    int extraStealFine,
+    bool extraStealFine,
     int *fineIfFailed) {
     if (!itemToSteal || !CanAct()) {
         return STEAL_BUSTED;

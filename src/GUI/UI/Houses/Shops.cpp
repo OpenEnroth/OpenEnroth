@@ -1072,7 +1072,7 @@ void GUIWindow_Shop::houseScreenClick() {
                 stealDifficulty = pMapTable->pInfos[engine->_currentLoadedMapId].baseStealingFine;
             int partyReputation = pParty->GetPartyReputation();
             if (isStealingModeActive()) {
-                stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, 0, &fine);
+                stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, false, &fine);
                 if (stealResult == STEAL_BUSTED) {
                     processStealingResult(*stealResult, fine);
                     return;
