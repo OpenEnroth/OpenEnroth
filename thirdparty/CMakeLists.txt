@@ -85,22 +85,6 @@ if(OE_BUILD_TESTS)
     set(INSTALL_GTEST OFF)
     set(BUILD_GMOCK ON)
     add_subdirectory(googletest EXCLUDE_FROM_ALL)
-
-    # On Windows, googletest frees a finished thread's data from a detached thread, which can run after main has
-    # returned and crash in a torn down CRT. Without that thread the data stays allocated until the process exits.
-    if(OE_BUILD_PLATFORM STREQUAL "windows")
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS googletest/googletest/src/gtest-port.cc)
-        file(READ googletest/googletest/src/gtest-port.cc GTEST_PORT_SOURCE)
-        string(REPLACE "StartWatcherThreadFor(current_thread);" "" GTEST_PORT_PATCHED "${GTEST_PORT_SOURCE}")
-        if(GTEST_PORT_PATCHED STREQUAL GTEST_PORT_SOURCE)
-            message(FATAL_ERROR "Can't find the StartWatcherThreadFor call to patch out of googletest's gtest-port.cc.")
-        endif()
-        file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/googletest_patched/src/gtest-port.cc "${GTEST_PORT_PATCHED}")
-        foreach(GTEST_TARGET gtest gmock) # On MSVC gmock compiles its own copy of googletest.
-            # Overrides the "src/gtest-port.cc" that gtest-all.cc includes.
-            target_include_directories(${GTEST_TARGET} BEFORE PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/googletest_patched)
-        endforeach()
-    endif()
 endif()
 
 # cpptrace, it clones libdwarf with FetchContent at configure time. The options below are libdwarf's and

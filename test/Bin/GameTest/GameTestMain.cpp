@@ -4,6 +4,7 @@
 
 #include "Engine/Components/Control/EngineController.h"
 
+#include "Testing/Extensions/GoogleTestCleanupWaiter.h"
 #include "Testing/Extensions/GoogleTestHelp.h"
 #include "Testing/Game/GameTest.h"
 #include "Testing/Game/TestController.h"
@@ -31,10 +32,12 @@ int platformMain(int argc, char **argv) {
         if (opts.listRequested)
             return RUN_ALL_TESTS();
 
+        GoogleTestCleanupWaiter waiter; // Outlives the control thread, which `starter` joins.
         GameStarter starter(opts);
 
         int exitCode = 0;
         starter.runInstrumented([&] (EngineController *game) {
+            waiter.watchCurrentThread();
             NativeFileSystem tfs(opts.testPath);
             TestController test(game, &tfs, opts.speed);
             GameTest::init(game, &test);
