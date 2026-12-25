@@ -718,7 +718,7 @@ GAME_TEST(Issues, Issue3319a) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(3);
+    game.tick();
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
 
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
@@ -730,7 +730,7 @@ GAME_TEST(Issues, Issue3319a) {
     game.tick(2); // The donation is taken, and the menu is back.
     EXPECT_EQ(dialogueTape.back(), DIALOGUE_MAIN);
     EXPECT_EQ(statusTape.back(), "Thank You!");
-    EXPECT_LT(goldTape.back(), goldTape.front());
+    EXPECT_EQ(goldTape.delta(), -40);
 }
 
 GAME_TEST(Issues, Issue3319b) {
