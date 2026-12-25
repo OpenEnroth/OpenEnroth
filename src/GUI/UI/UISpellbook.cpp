@@ -24,6 +24,7 @@
 #include "Io/KeyboardInputHandler.h"
 
 #include "Media/Audio/AudioPlayer.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/Popups/SpellPopup.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/KeyLookup.h"

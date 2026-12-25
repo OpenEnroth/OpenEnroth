@@ -7,7 +7,7 @@
 #include "Engine/ArenaEnums.h"
 #include "Engine/PartyEnums.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
@@ -16,6 +16,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Picture.h"
+#include "GUI/GUIDialogues.h"
 
 class Actor;
 struct NPCData;

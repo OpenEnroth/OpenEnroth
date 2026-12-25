@@ -8,6 +8,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
 
 #include "Io/Mouse.h"

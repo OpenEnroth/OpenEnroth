@@ -1,6 +1,7 @@
 #include "KeyboardController.h"
 
 #include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
 
 KeyboardController::KeyboardController() : PlatformEventFilter({EVENT_KEY_PRESS, EVENT_KEY_RELEASE, EVENT_WINDOW_DEACTIVATE}) {}
 

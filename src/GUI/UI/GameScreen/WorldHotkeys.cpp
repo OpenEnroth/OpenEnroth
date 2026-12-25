@@ -15,6 +15,7 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Io/Mouse.h"
+#include "Io/InputEnums.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

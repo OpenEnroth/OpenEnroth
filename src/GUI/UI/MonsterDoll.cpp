@@ -10,6 +10,12 @@
 
 #include "GUI/Widgets/Gui.h"
 
+#include "Library/Color/ColorTable.h"
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
+
+#include "Utility/IndexedArray.h"
+
 /** Where a monster's sprite is in the portrait, from 40 art pixels above its top. */
 static constexpr IndexedArray<int, MONSTER_TYPE_FIRST, MONSTER_TYPE_LAST> dollOffsets = {
     {MONSTER_TYPE_ANGEL,                    -20},

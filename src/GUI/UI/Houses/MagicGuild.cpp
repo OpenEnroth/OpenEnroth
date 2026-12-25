@@ -26,6 +26,8 @@
 
 #include "Engine/Random/Random.h"
 
+#include "Library/Color/ColorTable.h"
+
 static constexpr IndexedArray<MagicSchool, HOUSE_TYPE_FIRE_GUILD, HOUSE_TYPE_DARK_GUILD> guildSpellsSchool = {
     {HOUSE_TYPE_FIRE_GUILD,   MAGIC_SCHOOL_FIRE},
     {HOUSE_TYPE_AIR_GUILD,    MAGIC_SCHOOL_AIR},

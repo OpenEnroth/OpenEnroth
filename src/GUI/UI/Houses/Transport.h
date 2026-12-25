@@ -4,9 +4,12 @@
 #include <string>
 #include <vector>
 
+#include "Engine/Data/HouseEnums.h"
+
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 #include "GUI/Widgets/GuiTimer.h"
+#include "GUI/GUIDialogues.h"
 
 class TransportScreen : public HouseScreen {
  public:

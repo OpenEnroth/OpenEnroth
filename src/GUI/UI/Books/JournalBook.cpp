@@ -12,6 +12,7 @@
 #include "Engine/Tables/HistoryTable.h"
 #include "Engine/mm7_data.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/Books/JournalBook.h"
 

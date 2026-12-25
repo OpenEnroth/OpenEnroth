@@ -6,7 +6,9 @@
 
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
+#include "GUI/GUIDialogues.h"
 #include "Engine/Objects/Character.h"
+#include "Engine/Data/HouseEnums.h"
 
 class TempleScreen : public HouseScreen {
  public:

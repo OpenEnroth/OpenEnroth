@@ -10,7 +10,7 @@
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Objects/CharacterEnums.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
 #include "GUI/UI/GameScreen/ScreenColumn.h"
@@ -22,6 +22,8 @@
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/ScrollBar.h"
 #include "GUI/Widgets/WheelNotches.h"
+
+#include "Library/Geometry/Point.h"
 
 /**
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D

@@ -8,6 +8,8 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 
+#include "Library/Geometry/Point.h"
+
 struct MapBookScreen : public BookScreen {
     MapBookScreen();
     virtual ~MapBookScreen() {}

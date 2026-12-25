@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "Engine/LocalizationEnums.h"
+#include "Engine/Localization.h"
 
 #include "GUI/UI/GameScreen/SharedHotkeys.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"
@@ -16,6 +17,12 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/WheelNotches.h"
+
+#include "Io/InputEnums.h"
+
+#include "Library/Geometry/Size.h"
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 
 class GraphicsImage;
 

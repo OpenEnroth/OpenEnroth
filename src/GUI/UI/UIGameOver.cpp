@@ -18,6 +18,7 @@
 #include "Engine/Timer.h"
 #include "Engine/mm7_data.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIPainting.h"
 #include "GUI/Widgets/Gui.h"
 

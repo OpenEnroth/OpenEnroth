@@ -31,6 +31,7 @@
 
 #include "Engine/Spells/CastSpellInfo.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"

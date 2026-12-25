@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
@@ -24,6 +25,8 @@
 #include "Engine/Graphics/Viewport.h"
 
 #include "Media/MediaPlayer.h"
+
+#include "Library/Color/ColorTable.h"
 
 std::optional<std::string> TavernScreen::proprietorTopicText(DialogueId topic) const {
     const HouseData &house = houseTable[houseId()];

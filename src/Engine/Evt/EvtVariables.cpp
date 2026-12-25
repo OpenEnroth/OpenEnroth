@@ -14,6 +14,9 @@
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/HistoryTable.h"
 #include "Engine/Tables/QuestTable.h"
+#include "Engine/Localization.h"
+#include "Engine/Objects/ItemEnums.h"
+#include "Engine/Objects/NPCEnums.h"
 
 #include "GUI/UI/Books/AutonotesBook.h"
 #include "GUI/UI/UIDialogue.h"

@@ -10,6 +10,8 @@
 #include "GUI/Widgets/Widget.h"
 
 #include "Library/Signals/Signal.h"
+#include "Library/Geometry/Size.h"
+#include "Library/Geometry/Point.h"
 
 /**
  * How an inventory grid draws its items.

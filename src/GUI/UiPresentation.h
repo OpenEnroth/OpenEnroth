@@ -7,8 +7,7 @@ class PopupFilter;
 
 /**
  * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out over the window,
- * draws the world if the 3D view shows any of it, and paints the screens over it, see `paintScreens()`. The main loop
- * calls it once a frame.
+ * draws the world if the 3D view shows any of it, and paints the screens over it. The main loop calls it once a frame.
  */
 void presentFrame();
 

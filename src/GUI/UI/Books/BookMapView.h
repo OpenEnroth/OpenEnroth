@@ -4,6 +4,8 @@
 
 #include "GUI/Widgets/Widget.h"
 
+#include "Library/Geometry/Point.h"
+
 /**
  * The map on the map book's pages: the area's picture outdoors or its walls in a dungeon, with the party's arrow and
  * the decorations the party has seen.

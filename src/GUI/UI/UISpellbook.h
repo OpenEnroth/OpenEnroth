@@ -17,6 +17,9 @@
 #include "GUI/Widgets/ListPanel.h"
 
 #include "Library/Signals/Signal.h"
+#include "Library/Geometry/Point.h"
+
+#include "Utility/IndexedArray.h"
 
 /**
  * List of the spells on a page of the spellbook, whose current item is the selected spell. While it has the focus, the

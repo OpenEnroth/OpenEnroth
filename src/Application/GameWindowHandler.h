@@ -7,6 +7,8 @@
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Application/PlatformApplicationAware.h"
 #include "Library/Geometry/Size.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Geometry/Point.h"
 
 namespace Io {
 class Mouse;

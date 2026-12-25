@@ -13,6 +13,8 @@
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 
+#include "Library/Color/ColorTable.h"
+
 static constexpr IndexedArray<int, HOUSE_FIRST_TRAINING_HALL, HOUSE_LAST_TRAINING_HALL> trainingHallMaxLevels = {
     {HOUSE_TRAINING_HALL_EMERALD_ISLAND, 5},
     {HOUSE_TRAINING_HALL_HARMONDALE, 15},

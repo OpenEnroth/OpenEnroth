@@ -7,6 +7,7 @@
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEventHandler.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
 
 GamepadKeyFilter::GamepadKeyFilter() :
     PlatformEventFilter({EVENT_WINDOW_DEACTIVATE, EVENT_GAMEPAD_DISCONNECTED, EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE, EVENT_GAMEPAD_AXIS}) {}

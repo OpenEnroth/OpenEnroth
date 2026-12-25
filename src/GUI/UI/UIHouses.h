@@ -9,8 +9,9 @@
 
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/MapEnums.h"
+#include "Engine/Data/HouseEnums.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/HouseMovieView.h"
@@ -21,10 +22,15 @@
 #include "GUI/UI/YesNoButtons.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
+#include "GUI/GUIDialogues.h"
 
 #include "Utility/IndexedArray.h"
 
 #include "UIHouseEnums.h"
+
+#include "Library/Geometry/Size.h"
+
+struct NPCData;
 
 void BackToHouseMenu();
 

@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/CertificateText.h"
 #include "GUI/UI/Popups/ParchmentBox.h"
 #include "GUI/Widgets/Button.h"

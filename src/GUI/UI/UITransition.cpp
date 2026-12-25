@@ -24,6 +24,7 @@
 #include "Engine/Tables/TransitionTable.h"
 #include "Engine/mm7_data.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"

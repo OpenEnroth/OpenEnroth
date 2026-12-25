@@ -22,6 +22,7 @@
 
 #include "Io/Mouse.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/GameScreen/CharacterSlot.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"

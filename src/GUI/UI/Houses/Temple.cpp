@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIDialogues.h"
 
 #include "Engine/Localization.h"
 #include "Engine/PriceCalculator.h"
@@ -15,8 +16,11 @@
 #include "Engine/Party.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Engine.h"
+#include "Engine/Data/HouseEnums.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Color/ColorTable.h"
 
 std::optional<HouseNotice> TempleScreen::proprietorNotice(const HousePage &page) const {
     if (page.dialogue() == DIALOGUE_MAIN)

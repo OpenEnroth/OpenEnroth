@@ -2,13 +2,14 @@
 
 #include <memory>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/CreditsText.h"
 #include "GUI/Widgets/FloatingPanel.h"
 #include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Signals/Signal.h"
 
+class GraphicsImage;
 class GUIFont;
 
 /**

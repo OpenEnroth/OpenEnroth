@@ -6,7 +6,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -36,6 +36,16 @@ void setPopupFilter(PopupFilter *popupFilter) {
 static void layOutGui() {
     gui()->update();
     gui()->layoutIfDirty();
+}
+
+/**
+ * Paints the interface, see `Gui::paint()`, and the debug text over the game screen.
+ */
+static void paintScreens() {
+    if (baseScreen())
+        gui()->paint(render);
+    if (baseScreen() == gameScreen())
+        engine->drawDebugText();
 }
 
 void presentFrame() {

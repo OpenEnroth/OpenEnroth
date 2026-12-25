@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Engine/Data/HouseEnums.h"
+
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 

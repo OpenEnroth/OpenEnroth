@@ -7,6 +7,7 @@
 #include "GUI/Widgets/Widget.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Geometry/Size.h"
 
 class GUIFont;
 

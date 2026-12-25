@@ -4,8 +4,13 @@
 #include <string>
 #include <vector>
 
+#include "Engine/Data/HouseEnums.h"
+
 #include "GUI/UI/Houses/ShopShelves.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/GUIDialogues.h"
+
+#include "Library/Geometry/Point.h"
 
 class MagicGuildScreen : public HouseScreen {
  public:

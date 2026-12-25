@@ -9,6 +9,9 @@
 
 #include "GUI/UI/UIGame.h"
 
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
+
 MonsterHealthBar::MonsterHealthBar(const Actor &actor) {
     setTransparentForMouseEvents(true);
 

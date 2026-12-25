@@ -22,6 +22,8 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Library/Color/ColorTable.h"
+
 #include "Utility/IndexedArray.h"
 
 struct TransportInfo {

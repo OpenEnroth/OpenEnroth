@@ -17,6 +17,8 @@
 
 #include "Engine/Random/Random.h"
 
+#include "Library/Color/ColorTable.h"
+
 
 void TownHallScreen::buildPage(HousePage *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {

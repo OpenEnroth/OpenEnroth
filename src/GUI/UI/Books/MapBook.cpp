@@ -11,6 +11,7 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Engine.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/Popups/TextPopup.h"
 #include "GUI/UI/UIGame.h"
 

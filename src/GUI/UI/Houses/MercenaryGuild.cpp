@@ -1,3 +1,4 @@
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/Houses/MercenaryGuild.h"
 
 #include "GUI/UI/UIStatusBar.h"
@@ -7,6 +8,8 @@
 #include "Engine/Engine.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Color/ColorTable.h"
 
 std::array<AwardId, 49> word_4F0754;
 

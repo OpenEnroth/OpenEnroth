@@ -18,6 +18,7 @@
 #include "Engine/Party.h"
 #include "Engine/Resources/ResourceManager.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
 
 #include "Library/LodFormats/LodFormats.h"

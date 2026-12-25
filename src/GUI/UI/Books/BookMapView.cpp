@@ -20,6 +20,10 @@
 
 #include "GUI/UI/UIGame.h"
 
+#include "Library/Color/ColorTable.h"
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
+
 #include "Utility/Math/TrigLut.h"
 
 static Vec2f mapBookWorldCenter() {

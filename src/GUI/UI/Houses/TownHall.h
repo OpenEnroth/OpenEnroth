@@ -5,9 +5,11 @@
 #include <vector>
 
 #include "Engine/Objects/MonsterEnums.h"
+#include "Engine/Data/HouseEnums.h"
 
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
+#include "GUI/GUIDialogues.h"
 
 class TownHallScreen : public HouseScreen {
  public:

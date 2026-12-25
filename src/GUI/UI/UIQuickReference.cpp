@@ -12,6 +12,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Viewport.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIQuickReference.h"
 

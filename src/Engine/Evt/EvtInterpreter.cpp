@@ -32,6 +32,7 @@
 #include "Utility/Math/TrigLut.h"
 #include "Utility/String/Transformations.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"

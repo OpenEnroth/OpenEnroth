@@ -1,4 +1,3 @@
-#include "GUI/GUIWindow.h"
 
 #include <algorithm>
 #include <cassert>
@@ -33,6 +32,7 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/mm7_data.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
@@ -191,13 +191,6 @@ void onEscape() {
     pGUIWindow_CurrentChest = nullptr;
 
     gameTimer->setPaused(false);
-}
-
-void paintScreens() {
-    if (baseScreen())
-        gui()->paint(render);
-    if (baseScreen() == gameScreen())
-        engine->drawDebugText();
 }
 
 //----- (004226EF) --------------------------------------------------------
@@ -635,7 +628,7 @@ void closeAllScreens() {
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
-    assert(gameScreen()->overlays().empty() && "Leaking GUIWindows");
+    assert(gameScreen()->overlays().empty() && "Leaking screens");
 
     pMediaPlayer->Unload();
     gameTimer->setPaused(wasPaused);

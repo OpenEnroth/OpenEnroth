@@ -10,6 +10,8 @@
 
 #include "GUI/UI/UIGame.h"
 
+#include "Library/Geometry/Point.h"
+
 std::shared_ptr<GraphicsImage> characterFace(int index) {
     Character &character = pParty->pCharacters[index];
     if (character.IsEradicated())

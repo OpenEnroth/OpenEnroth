@@ -6,7 +6,7 @@
 
 #include "ArcomageBoard.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Geometry/Point.h"

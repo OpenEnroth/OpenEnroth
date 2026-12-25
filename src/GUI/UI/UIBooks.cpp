@@ -12,6 +12,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIBooks.h"
 

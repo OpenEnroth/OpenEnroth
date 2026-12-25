@@ -13,6 +13,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Engine.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGameScreen.h"
 
 #include "Io/KeyboardInputHandler.h"

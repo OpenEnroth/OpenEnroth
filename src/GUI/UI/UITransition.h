@@ -7,8 +7,9 @@
 #include "Engine/Evt/EvtContinuation.h"
 #include "Engine/MapEnums.h"
 #include "Engine/PartyPlacement.h"
+#include "Engine/Data/HouseEnums.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/UI/ColumnPage.h"
 #include "GUI/UI/HouseMovieView.h"
 #include "GUI/UI/GameScreen/GameScreenOverlay.h"

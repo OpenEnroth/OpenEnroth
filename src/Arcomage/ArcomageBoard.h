@@ -4,6 +4,7 @@
 
 #include "Library/Geometry/Point.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
 
 /**
  * Arcomage's board, which fills its screen. The game's drawing code draws its 640x480 pixels in the middle, scaled by a

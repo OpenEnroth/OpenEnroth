@@ -72,10 +72,6 @@ void DrawText(GUIFont *font, const ArtScale &art, Pointi position, Color color, 
  */
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
-/**
- * Paints the interface, see `Gui::paint()`, and the debug text over the game screen.
- */
-void paintScreens();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
@@ -84,13 +80,13 @@ void SetUserInterface(PartyAlignment alignment);
 void DialogueEnding();
 
 /**
- * Closes the targeted spell window and returns to the game screen, except over the character screen, where it only
+ * Closes the targeted spell screen and returns to the game screen, except over the character screen, where it only
  * resets the cursor.
  */
 void closeTargetedSpellWindow();
 
 /**
- * Closes the house, the menu and the chest and returns to the game screen unpaused. Closes the targeted spell window
+ * Closes the house, the menu and the chest and returns to the game screen unpaused. Closes the targeted spell screen
  * too, except over the character screen, where it only resets the cursor. Makes the next character who can act the
  * active one, if the active one can't act or is recovering.
  */

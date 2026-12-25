@@ -35,12 +35,17 @@
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Tables/MapTable.h"
+#include "Engine/Data/HouseEnums.h"
+#include "Engine/Objects/ItemEnums.h"
 
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Core/Time/Time.h"
+
 #include "Library/Logger/Logger.h"
+#include "Library/Color/ColorTable.h"
 
 #include "Utility/Math/TrigLut.h"
 

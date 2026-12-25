@@ -7,7 +7,9 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "GUI/GUIWindow.h"
+#include "Engine/Localization.h"
+
+#include "GUI/Screen.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GridPanel.h"
@@ -19,7 +21,10 @@
 #include "GUI/Widgets/Slider.h"
 #include "GUI/Widgets/WheelNotches.h"
 
+#include "Io/InputEnums.h"
+
 #include "Library/Signals/Signal.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
 
 void GameUI_LoadPlayerPortraitsAndVoices();
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);

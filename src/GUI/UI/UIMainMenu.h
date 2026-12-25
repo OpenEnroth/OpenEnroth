@@ -3,13 +3,14 @@
 #include <memory>
 #include <utility>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/FloatingPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
 #include "Library/Signals/Signal.h"
+#include "Library/Geometry/Rect.h"
 
 /**
  * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn

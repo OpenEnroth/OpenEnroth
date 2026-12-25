@@ -8,6 +8,8 @@
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 
+#include "Library/Color/ColorTable.h"
+
 std::optional<std::string> BankScreen::proprietorTopicText(DialogueId topic) const {
     return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
 }

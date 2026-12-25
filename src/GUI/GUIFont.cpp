@@ -14,6 +14,8 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
 
+#include "GUI/GUIWindow.h"
+
 #include "Application/GameConfig.h"
 
 

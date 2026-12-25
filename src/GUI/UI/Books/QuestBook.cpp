@@ -12,6 +12,7 @@
 
 #include "Engine/Tables/QuestTable.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/Books/QuestBook.h"
 

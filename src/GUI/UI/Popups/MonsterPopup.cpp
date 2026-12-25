@@ -25,6 +25,8 @@
 
 #include "Library/Color/ColorTable.h"
 
+#include "Utility/IndexedArray.h"
+
 static constexpr int EFFECT_INDENT = 16;
 static constexpr int DETAIL_INDENT = 20;
 static constexpr int DETAIL_NAME_WIDTH = 91;

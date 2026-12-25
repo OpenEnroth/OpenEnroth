@@ -5,6 +5,8 @@
 #include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/Widget.h"
 
+#include "Library/Geometry/Point.h"
+
 /**
  * The party's buff icons over the info panel, which the widget covers. A right press on their area opens the popup with
  * the party's spells.

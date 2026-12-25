@@ -21,8 +21,13 @@
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/Mouse.h"
+#include "Io/InputEnums.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Geometry/Size.h"
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 
 /**
  * Sets every pixel of a mask that touches a pixel with the given value, in the four directions, to that value. Pixels

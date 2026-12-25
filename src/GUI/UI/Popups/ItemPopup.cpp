@@ -11,6 +11,7 @@
 #include "Engine/Objects/Item.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/ItemTable.h"
+#include "Engine/Objects/ItemEnums.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/UI/Popups/ParchmentBox.h"

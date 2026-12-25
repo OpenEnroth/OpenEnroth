@@ -4,6 +4,8 @@
 
 #include "GUI/Widgets/Widget.h"
 
+#include "Library/Geometry/Point.h"
+
 /**
  * The map of the minimap, with the party's arrow and the dots of what's around it.
  */

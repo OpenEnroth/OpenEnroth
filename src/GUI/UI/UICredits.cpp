@@ -14,6 +14,9 @@
 #include "GUI/UI/UIPainting.h"
 #include "GUI/Widgets/Gui.h"
 
+#include "Library/Geometry/Size.h"
+#include "Library/Geometry/Rect.h"
+
 constexpr Recti creditsRect(389, 19, 250, 440);
 
 CreditsScreen::CreditsScreen() {
