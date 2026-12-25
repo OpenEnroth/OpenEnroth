@@ -110,6 +110,14 @@ static Blob moveSaveToUnknownMap(const Blob &save) {
 
 // 3000
 
+static void damageMapsInQuickSave() {
+    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
+    std::string save(ufs->read(path).str());
+    for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // Every compressed map has this in its header.
+        save.replace(pos + 12, 16, 16, '\0');
+    ufs->write(path, Blob::fromString(save));
+}
+
 GAME_TEST(Issues, Issue3002) {
     // Human peasants with a generated name and profession had elf portraits.
     test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
@@ -1002,6 +1010,34 @@ GAME_TEST(Issues, Issue3298b) {
 }
 
 // 3300
+
+GAME_TEST(Issues, Issue3316) {
+    // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
+    for (MapId map : {MAP_EMERALD_ISLAND, MAP_TEMPLE_OF_THE_MOON}) {
+        SCOPED_TRACE(fmt::format("map={}", std::to_underlying(map)));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto goldTape = tapes.gold();
+        auto titansTape = tapes.custom([] { return std::ranges::count(pActors, MONSTER_TITAN_A, [](const Actor &actor) { return actor.monsterInfo.id; }); });
+        game.startNewGame();
+        if (map == MAP_TEMPLE_OF_THE_MOON)
+            game.teleportTo(map, Vec3f(-1208, -4225, 366), 90);
+        game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_TITAN_A, SPAWN_DUMMY);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        damageMapsInQuickSave();
+        test.startTaping();
+        pParty->SetGold(1);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick();
+        game.skipLoadingScreen();
+
+        EXPECT_EQ(mapTape, tape(map));
+        EXPECT_EQ(goldTape, tape(1, 200));
+        EXPECT_EQ(titansTape, tape(1, 0));
+    }
+}
 
 GAME_TEST(Issues, Issue3324) {
     // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
