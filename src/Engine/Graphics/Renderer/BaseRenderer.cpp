@@ -25,7 +25,7 @@ void BaseRenderer::Initialize() {
 }
 
 void BaseRenderer::BeginScene3D() {
-    numBillboardsD3D = 0; // Picking and mass spells use the list after the frame is drawn, so it has to last until the next one.
+    numBillboardsD3D = 0;
 }
 
 unsigned int BaseRenderer::NextBillboardIndex() {
