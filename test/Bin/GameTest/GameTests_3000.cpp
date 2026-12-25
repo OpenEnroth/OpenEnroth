@@ -2555,27 +2555,24 @@ GAME_TEST(Prs, Pr3087cj) {
 }
 
 GAME_TEST(Prs, Pr3087ck) {
-    // Enter in a temple should do nothing for a character the temple can't heal and keep the temple's topics, as
-    // vanilla MM7 does. The keyboard would start on Heal, which is hidden for such a character, so no topic is current.
+    // Enter in a temple should donate for a character the temple can't heal, right after the party enters. Heal, the
+    // topic before Donate, isn't shown for such a character.
     auto topicTape = tapes.custom([] { return currentItemId(); });
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto hpsTape = charTapes.hps();
-    auto soundsTape = tapes.sounds();
     game.startNewGame();
-    game.teleportTo(MAP_MOUNT_NIGHON, Vec3f(5894, -11456, 576), 0); // In front of Offerings and Blessings.
-    game.tick();
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(topicTape, tape(""));
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option1"));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
-    EXPECT_EQ(goldTape, tape(200));
+    EXPECT_EQ(goldTape, tape(200, 160));
     EXPECT_EQ(hpsTape, tape({45, 39, 35, 22}));
-    EXPECT_TRUE(soundsTape.flatten().empty());
 }
 
 GAME_TEST(Prs, Pr3087cl) {
@@ -3484,9 +3481,8 @@ GAME_TEST(Prs, Pr3087dy) {
 }
 
 GAME_TEST(Prs, Pr3087dz) {
-    // A shop's list of skills to learn should have no current skill when the first one is hidden, a skill the active
-    // character has, and down should pick the first one shown, which Enter learns. The Knight's Blade teaches Sword and
-    // Bow first, which Zoltan, a knight, has.
+    // A shop's list of skills to learn should start on the first one shown, so that Enter learns it. The Knight's Blade
+    // teaches Sword and Bow first, which aren't shown for Zoltan, a knight who has both.
     auto topicTape = tapes.custom([] { return currentItemId(); });
     auto axeTape = charTapes.hasSkill(0, SKILL_AXE);
     auto goldTape = tapes.gold();
@@ -3495,12 +3491,12 @@ GAME_TEST(Prs, Pr3087dz) {
     pParty->SetGold(500); // The shop asks 500 for a skill, a new party has 200.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
     test.startTaping();
-    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_UP, PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) {
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_UP, PlatformKey::KEY_RETURN, PlatformKey::KEY_RETURN}) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
 
-    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option3", "", "HouseDialogue_Option2", "")); // Up goes around to Learn Skills, down to Axe.
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option3", "HouseDialogue_Option2", "")); // Up goes around to Learn Skills, which lists Axe first.
     EXPECT_EQ(axeTape, tape(false, true));
     EXPECT_EQ(goldTape, tape(500, 0));
 }
@@ -4252,9 +4248,7 @@ GAME_TEST(Prs, Pr3087fk) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
         if (picksAnother)
             game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
         game.tick();
@@ -4652,9 +4646,7 @@ GAME_TEST(Prs, Pr3087gb) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 

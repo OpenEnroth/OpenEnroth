@@ -28,9 +28,9 @@ using enum DialogueOptionSpacing;
 /**
  * Options of a dialogue from top to bottom, each a button with its text centered and wrapped in it.
  *
- * The current option follows the mouse, and the dialog select key clicks it. A hidden option is a disabled item of the
- * list. When the current option becomes one, the arrow keys still start from it, as vanilla's keys stay on a hidden
- * topic.
+ * The current option follows the mouse, and the dialog select key clicks it. The first shown option is the current one
+ * to begin with. A hidden option is a disabled item of the list. When the current option becomes one later, the arrow
+ * keys still start from it, as vanilla's keys stay on a hidden topic.
  *
  * A right press on a skill that the active character can learn there opens the skill's popup.
  */
@@ -57,7 +57,8 @@ class DialogueOptionList : public ListPanel, public PopupSource {
     }
 
     /**
-     * Replaces the options. All of them are shown, and the first one is the current one.
+     * Replaces the options. All of them are shown until `setTexts()` hides some, and the first shown one is the current
+     * one.
      *
      * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
      * @param topics                    Topic of each option.
@@ -111,6 +112,7 @@ class DialogueOptionList : public ListPanel, public PopupSource {
     Color _color;
     Color _currentColor;
     bool _textAsHint = false;
+    bool _isNew = false; // Whether no option was shown since `setOptions()`.
     std::vector<std::unique_ptr<Option>> _options;
     Signal<DialogueId> _topicClicked;
 };
