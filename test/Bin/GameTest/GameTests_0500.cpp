@@ -1348,6 +1348,6 @@ GAME_TEST(Issues, Issue996) {
     game.tick();
     EXPECT_EQ(attackTape, tape(25)); // 12 from each weapon and 1 from the sword skill.
     EXPECT_EQ(attackDamageTape, tape("32 - 61"));
-    EXPECT_EQ(shootTape, tape(13)); // Leaves out the blade's own bonus, but counts the sword skill.
+    EXPECT_EQ(shootTape, tape(13)); // TODO(captainurist): should be 12, the sword skill shouldn't count for shooting.
     EXPECT_EQ(shootDamageTape, tape("17 - 37"));
 }
