@@ -44,8 +44,8 @@ std::shared_ptr<GraphicsImage> saveload_ui_x_d;
 static std::shared_ptr<GraphicsImage> scrollstop;
 
 /**
- * @return                          Slots to show in the load menu - all saves from the saves folder, sorted by
- *                                  display name with file name as a tie-breaker.
+ * @return                              Slots to show in the load menu - the saves from the saves folder that can be
+ *                                      loaded, sorted by display name with file name as a tie-breaker.
  */
 static std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;
@@ -63,12 +63,10 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         SaveGameLite save;
         try {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
+            if (!pGames_LOD->exists(save.header.locationName))
+                throw Exception("Map '{}' doesn't exist", save.header.locationName);
         } catch (const std::exception &e) {
             MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
-            continue;
-        }
-        if (!pGames_LOD->exists(save.header.locationName)) {
-            MM_WARNING("Couldn't load savegame '{}': map '{}' doesn't exist", entry.name, save.header.locationName);
             continue;
         }
         slot.header = save.header;

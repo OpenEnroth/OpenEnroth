@@ -710,26 +710,25 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3287) {
-    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should leave
-    // out a save that can't be loaded.
+    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should
+    // leave out a save that can't be loaded.
     game.startNewGame();
-    ufs->remove("saves/autosave.mm7");
     game.pressAndReleaseKey(PlatformKey::KEY_F5);
     game.tick();
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
     std::string save(ufs->read(path).str());
     save.replace(save.find("out01.odm"), 9, "mod01.odm");
     ufs->write(path, Blob::fromString(save));
-    auto selectedTape = tapes.custom([] { return saveLoadMenu()->hasSelectedSlot(); });
     auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
+    auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
     test.startTaping();
-    game.pressGuiButton("LoadMenu_Slot0");
+    game.pressGuiButton("LoadMenu_Slot1"); // Under the autosave, where the quick save was.
     game.tick(2);
 
-    EXPECT_EQ(slotsTape, tape(0));
-    EXPECT_EQ(selectedTape, tape(false));
+    EXPECT_EQ(slotsTape, tape(1));
+    EXPECT_EQ(selectedTape, tape("autosave.mm7"));
 }
