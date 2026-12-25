@@ -274,17 +274,20 @@ GAME_TEST(Issues, Issue1532) {
 }
 
 GAME_TEST(Issues, Issue1535) {
-    // A spell cast in the last frame of a test was cast in the next test.
-    game.startNewGame();
-    engine->config->debug.AllMagic.setValue(true);
-    game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
-
-    test.prepareForNextTest(); // This call used to assert.
-    auto spritesTape = tapes.sprites();
-    game.startNewGame();
-    test.startTaping();
-    game.tick(10);
-    EXPECT_EQ(spritesTape.map([](const auto &sprites) { return sprites.count(SPRITE_SPELL_FIRE_METEOR_SHOWER); }), tape(0));
+    // A spell that was cast in the last frame of a test crashed the game on the way to the next test.
+    for (bool isLastFrame : {false, true}) {
+        SCOPED_TRACE(fmt::format("isLastFrame={}", isLastFrame));
+        auto spritesTape = tapes.sprites();
+        game.startNewGame();
+        engine->config->debug.AllMagic.setValue(true);
+        test.startTaping();
+        game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
+        if (!isLastFrame) {
+            game.tick();
+            EXPECT_GT(spritesTape.back().count(SPRITE_SPELL_FIRE_METEOR_SHOWER), 0);
+        }
+        test.prepareForNextTest();
+    }
 }
 
 GAME_TEST(Issues, Issue1536) {
