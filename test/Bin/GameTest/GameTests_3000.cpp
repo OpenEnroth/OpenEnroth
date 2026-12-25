@@ -88,6 +88,7 @@ static void playArcomageCard(EngineController &game, std::string_view cardName) 
     game.moveMouse(57, 391); // The leftmost of six cards.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
+    // Leaving the game before the card lands costs the player the first turn of the next game.
     game.tick(21); // The card flies to the middle of the table, takes effect and flies to its place.
 }
 
@@ -804,20 +805,20 @@ GAME_TEST(Prs, Pr3259a) {
 
 GAME_TEST(Prs, Pr3259b) {
     // Parity evened out the magic levels without a sound.
-    for (int magicLevel : {0, 4}) {
-        SCOPED_TRACE(fmt::format("magicLevel={}", magicLevel));
+    for (int enemyMagicLevel : {0, 4}) {
+        SCOPED_TRACE(fmt::format("enemyMagicLevel={}", enemyMagicLevel));
         test.prepareForNextTest();
         auto magicTape = tapes.custom([] { return std::pair(am_Players[0].magic_level, am_Players[1].magic_level); });
         auto soundsTape = tapes.sounds();
         game.startNewGame();
         startArcomage(game);
         test.startTaping();
-        am_Players[0].magic_level = 2;
-        am_Players[1].magic_level = magicLevel;
+        am_Players[1].magic_level = enemyMagicLevel;
         playArcomageCard(game, "Parity"); // Raises the lower magic level to the higher one.
 
-        EXPECT_EQ(magicTape, tape(std::pair(2, magicLevel), std::pair(std::max(2, magicLevel), std::max(2, magicLevel))));
-        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // The card is played, then a level goes up.
+        int highestLevel = std::max(1, enemyMagicLevel);
+        EXPECT_EQ(magicTape, tape(std::pair(1, enemyMagicLevel), std::pair(highestLevel, highestLevel)));
+        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // Vanilla plays "quarry down" for a level that goes up.
     }
 }
 
@@ -832,7 +833,7 @@ GAME_TEST(Prs, Pr3259c) {
     playArcomageCard(game, "Copping the Tech");
 
     EXPECT_EQ(quarryTape, tape(std::pair(1, 4), std::pair(4, 4)));
-    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // The card is played, then a level goes up.
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_deal, SOUND_querry_down)); // Vanilla plays "quarry down" for a level that goes up.
 }
 
 GAME_TEST(Issues, Issue3276) {
