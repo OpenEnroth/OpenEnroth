@@ -769,3 +769,22 @@ GAME_TEST(Issues, Issue3286b) {
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     }
 }
+
+GAME_TEST(Issues, Issue3286c) {
+    // A quick load in the main menu should win over the key of a button that comes right after it.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    pParty->SetGold(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE));
+    EXPECT_EQ(goldTape.back(), 1);
+}

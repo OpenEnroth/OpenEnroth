@@ -57,6 +57,7 @@ FsmAction MainMenuState::update() {
             break;
         case UIMSG_QuickLoad:
             if (loadGame(getCurrentQuickSave())) {
+                engine->_messageQueue->clear(); // What's left was meant for the main menu.
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 SetCurrentMenuID(MENU_LoadingProcInMainMenu);
                 transition = "quickLoadGame";
