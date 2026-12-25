@@ -1223,17 +1223,10 @@ bool Character::wearsItem(ItemId itemId) const {
     return false;
 }
 
-//----- (0048D76C) --------------------------------------------------------
-int Character::StealFromShop(
-    Item *itemToSteal, int extraStealDifficulty, int reputation,
-    int extraStealFine,
-    int *fineIfFailed) { // returns an int, but is the return value is compared
-                         // to zero, so might change to bool
-
-    // fineiffailed is changed!
-
+StealResult Character::StealFromShop(Item *itemToSteal, int extraStealDifficulty, int reputation, bool extraStealFine,
+                                     int *fineIfCaught) {
     if (!itemToSteal || !CanAct()) {
-        return 0; // no item or cant act - no stealing
+        return STEAL_NOTHING;
     } else {
         CombinedSkillValue val = this->getActualSkillValue(SKILL_STEALING);
         int itemValue = itemToSteal->GetValue();
@@ -1242,23 +1235,23 @@ int Character::StealFromShop(
             itemValue *= 3;
 
         int currMaxItemValue = StealingRandomBonuses[grng->random(5)] + val.level() * StealingMasteryBonuses[val.mastery()];
-        *fineIfFailed = 100 * (reputation + extraStealDifficulty) + itemValue;
+        *fineIfCaught = 100 * (reputation + extraStealDifficulty) + itemValue;
 
         if (extraStealFine)
-            *fineIfFailed += 500;
+            *fineIfCaught += 500;
 
         if (grng->random(100) >= 5) {
-            if (*fineIfFailed > currMaxItemValue) {
-                if (*fineIfFailed - currMaxItemValue < 500) {
-                    return 1; // fail with item
+            if (*fineIfCaught > currMaxItemValue) {
+                if (*fineIfCaught - currMaxItemValue < 500) {
+                    return STEAL_SUCCESS_BUSTED;
                 } else {
-                    return 0; // failed no item
+                    return STEAL_BUSTED;
                 }
             } else {
-                return 2; // perfect crime
+                return STEAL_SUCCESS;
             }
         } else {
-            return 0; // failed no item
+            return STEAL_BUSTED;
         }
     }
 }

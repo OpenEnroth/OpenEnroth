@@ -38,8 +38,9 @@ class GraphicsImage;
 
 enum class StealResult {
     STEAL_BUSTED = 0, // Failed to steal & was caught.
-    STEAL_NOTHING = 1, // Either failed to steal, or there was nothing to steal.
+    STEAL_NOTHING = 1, // Nothing was stolen, and nobody was caught.
     STEAL_SUCCESS = 2, // Stolen successfully.
+    STEAL_SUCCESS_BUSTED = 3, // Stolen successfully, but was caught. Happens only in shops.
 };
 using enum StealResult;
 
@@ -133,8 +134,21 @@ class Character {
     bool IsUnarmed() const;
     bool wearsEnchantedItem(ItemEnchantment enchantment) const;
     bool wearsItem(ItemId itemId) const;
-    int StealFromShop(Item *itemToSteal, int extraStealDifficulty,
-                      int reputation, int extraStealFine, int *fineIfFailed);
+
+    /**
+     * Rolls the outcome of stealing an item from a shop. The higher the fine, the harder the theft. Doesn't move the
+     * item, and doesn't fine the party.
+     *
+     * @param itemToSteal               Item to steal. Its value is part of the fine, tripled for weapons.
+     * @param extraStealDifficulty      Base stealing fine of the current map, in hundreds of gold.
+     * @param reputation                Party reputation, higher is worse. Adds 100 gold to the fine per point.
+     * @param extraStealFine            Whether to add 500 gold to the fine.
+     * @param[out] fineIfCaught         Fine to pay if caught. Not set if the result is `STEAL_NOTHING`.
+     * @return                          Outcome, `STEAL_NOTHING` if there's no item or this character can't act.
+     * @offset 0x48D76C
+     */
+    StealResult StealFromShop(Item *itemToSteal, int extraStealDifficulty, int reputation, bool extraStealFine,
+                              int *fineIfCaught);
     StealResult StealFromActor(int uActorID, int _steal_perm, int reputation);
     void Heal(int amount);
 
