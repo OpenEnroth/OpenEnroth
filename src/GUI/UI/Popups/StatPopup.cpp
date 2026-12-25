@@ -95,8 +95,8 @@ PopupSubject statSubject(int row) {
 
         case 17:  // Missle Bonus
         {
-            bool hasBow = !!character.inventory.entry(ITEM_SLOT_BOW);
-            InventoryConstEntry weapon = character.inventory.entry(ITEM_SLOT_MAIN_HAND);
+            bool hasBow = !!character.inventory.functionalEntry(ITEM_SLOT_BOW);
+            InventoryConstEntry weapon = character.inventory.functionalEntry(ITEM_SLOT_MAIN_HAND);
             bool hasBlaster = weapon && weapon->skill() == SKILL_BLASTER;
             // TODO(captainurist): fmt can throw
             std::string description;

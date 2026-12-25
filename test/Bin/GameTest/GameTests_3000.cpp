@@ -7271,6 +7271,30 @@ GAME_TEST(Prs, Pr3244g) {
     }
 }
 
+GAME_TEST(Issues, Issue3273) {
+    // Right-clicking Shoot on the stats page crashed the game when the character's bow was broken, and showed a recovery
+    // time for a broken blaster. Neither can shoot, so the popup should give no recovery time.
+    for (auto [slot, itemId, broken, recovery] : {std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, false, "100"),
+                                                  std::tuple(ITEM_SLOT_BOW, ITEM_CROSSBOW, true, "N/A"),
+                                                  std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, false, "30"),
+                                                  std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, true, "N/A")}) {
+        SCOPED_TRACE(fmt::format("itemId={} broken={}", std::to_underlying(itemId), broken));
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        game.startNewGame();
+        test.startTaping();
+        Item weapon(itemId);
+        weapon.flags = broken ? ITEM_BROKEN : ItemFlags();
+        pParty->pCharacters[0].inventory.equip(slot, weapon);
+        game.pressGuiButton("Game_Character1"); // Opens the stats page.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT, 283, 169); // The Shoot row.
+        game.tick();
+
+        EXPECT_CONTAINS(textTape.back(), fmt::format("{}\n\nRecovery time: {}", localization->rangedAttackDescription(), recovery));
+    }
+}
+
 GAME_TEST(Issues, Issue3276) {
     // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
     // couldn't. The first one should steal, and the next one should do nothing.
