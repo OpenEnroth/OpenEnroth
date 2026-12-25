@@ -707,7 +707,7 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Prs, Pr3327a) {
-    // Healing and donating in a temple should happen on the click, and the temple's menu should stay open for the next one.
+    // Healing and donating in a temple should happen on the click, and its menu should stay open for the next click.
     auto dialogueTape = tapes.dialogueType();
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
