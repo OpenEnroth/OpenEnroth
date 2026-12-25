@@ -4691,31 +4691,6 @@ GAME_TEST(Prs, Pr3087gb) {
     EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_GAME));
 }
 
-GAME_TEST(Prs, Pr3087gc) {
-    // Two items enchanted one after the other glowed for one second instead of two.
-    auto glowTape = tapes.custom([] {
-        return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return entry->ItemEnchanted(); });
-    });
-    game.startNewGame();
-    pParty->pCharacters[0].inventory.clear();
-    for (int column : {0, 3})
-        pParty->pCharacters[0].inventory.add(Pointi(column, 0), Item(ITEM_CRUDE_LONGSWORD));
-    test.startTaping();
-    game.goToInventory(0);
-    for (int column : {0, 3}) {
-        Pointi sword = game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22 + 32 * column, 25); // The middle of its first cell.
-        pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
-        game.pressButton(BUTTON_RIGHT, sword);
-        game.tick();
-        game.releaseButton(BUTTON_RIGHT, sword);
-        game.tick();
-    }
-    game.tick(18); // Two seconds after the frame of the second potion.
-    EXPECT_EQ(glowTape, tape(0, 1, 2));
-    game.tick();
-    EXPECT_EQ(glowTape, tape(0, 1, 2, 0));
-}
-
 GAME_TEST(Prs, Pr3087gd) {
     // The tabs of the Lloyd's Beacon book should switch between the page for setting, with the beacons and the free
     // slots, and the page for recalling, with the beacons only. The tab of the page shown should be checked, and the
@@ -5164,33 +5139,6 @@ GAME_TEST(Prs, Pr3087gr) {
 
         EXPECT_EQ(namesTape.back(), saves ? std::vector<std::string>{"a"} : std::vector<std::string>{});
     }
-}
-
-GAME_TEST(Prs, Pr3087gs) {
-    // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
-    auto glowTape = tapes.custom([] {
-        InventoryEntry wand = pParty->pCharacters[0].inventory.find(ITEM_WAND_OF_FIRE);
-        return wand ? wand->flags & ITEM_ENCHANT_ANIMATION_MASK : ItemFlags();
-    });
-    game.startNewGame();
-    pParty->pCharacters[0].inventory.clear();
-    Item wand(ITEM_WAND_OF_FIRE);
-    wand.maxCharges = 10;
-    wand.numCharges = 1;
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), wand);
-    test.startTaping();
-    game.goToInventory(0);
-    Pointi position = game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22, 25); // The middle of the wand's first cell.
-    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) {
-        pParty->setHoldingItem(Item(potion));
-        game.pressButton(BUTTON_RIGHT, position);
-        game.tick();
-        game.releaseButton(BUTTON_RIGHT, position);
-        game.tick();
-    }
-    game.tick(20); // Two seconds, and the glow ends.
-
-    EXPECT_EQ(glowTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED, ITEM_AURA_EFFECT_GREEN, ItemFlags()));
 }
 
 GAME_TEST(Prs, Pr3087gt) {
@@ -7848,4 +7796,82 @@ GAME_TEST(Issues, Issue3290) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_VIDEO, SCREEN_HOUSE, SCREEN_GAME));
     EXPECT_EQ(yawTape, tape(512, 412));
+}
+
+GAME_TEST(Issues, Issue3297) {
+    // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
+    auto flagsTape = tapes.custom([] {
+        InventoryEntry wand = pParty->pCharacters[0].inventory.find(ITEM_WAND_OF_FIRE);
+        return wand ? wand->flags & (ITEM_ENCHANT_ANIMATION_MASK | ITEM_HARDENED) : ItemFlags();
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    Item wand(ITEM_WAND_OF_FIRE);
+    wand.maxCharges = 10;
+    wand.numCharges = 1;
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), wand);
+    test.startTaping();
+    game.goToInventory(0);
+    Pointi position = pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25}); // The middle of the wand's first cell.
+    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) {
+        pParty->setHoldingItem(Item(potion));
+        game.pressButton(BUTTON_RIGHT, position);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, position);
+        game.tick();
+    }
+    game.tick(20); // Two seconds, and the glow ends.
+
+    EXPECT_EQ(flagsTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED | ITEM_HARDENED, ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, ItemFlags(ITEM_HARDENED)));
+}
+
+GAME_TEST(Issues, Issue3298a) {
+    // Two items enchanted one after the other glowed for one second instead of two.
+    auto glowTape = tapes.custom([] {
+        return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return entry->ItemEnchanted(); });
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    for (int column : {0, 3})
+        pParty->pCharacters[0].inventory.add(Pointi(column, 0), Item(ITEM_CRUDE_LONGSWORD));
+    test.startTaping();
+    game.goToInventory(0);
+    for (int column : {0, 3}) {
+        Pointi sword = pointOnWidget(game, "CharacterScreen_InventoryGrid", {22 + 32 * column, 25}); // The middle of its first cell.
+        pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
+        game.pressButton(BUTTON_RIGHT, sword);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, sword);
+        game.tick();
+    }
+    game.tick(18); // Two seconds after the frame of the second potion.
+    EXPECT_EQ(glowTape, tape(0, 1, 2));
+    game.tick();
+    EXPECT_EQ(glowTape, tape(0, 1, 2, 0));
+}
+
+GAME_TEST(Issues, Issue3298b) {
+    // An item that glowed when its inventory was closed was still glowing when the inventory was opened much later.
+    auto screenTape = tapes.screen();
+    auto glowTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+        return sword && sword->ItemEnchanted();
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    test.startTaping();
+    game.tick();
+    game.goToInventory(0);
+    pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
+    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25})); // The sword.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(22); // Two seconds, and the glow ends.
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(glowTape, tape(false, true, false));
 }

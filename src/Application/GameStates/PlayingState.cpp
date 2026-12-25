@@ -117,8 +117,7 @@ static void updateWorld() {
     pParty->updateDelayedReaction();
     pParty->updateCharactersAndHirelingsEmotions();
     engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
-    endEnchantmentAnimation(); // The last frame drew the end of the glow.
-    passEnchantmentAnimationTime(gameTimer->dt());
+    updateEnchantmentAnimation(gameTimer->dt());
     if (!pMovie_Track) // The screen's effects and the animations over the portraits wait for a house's movie to end.
         engine->spell_fx_renedrer->passTime(gameTimer->dt());
     if (!gameTimer->isPaused())

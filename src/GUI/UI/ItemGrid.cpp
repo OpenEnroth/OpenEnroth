@@ -12,8 +12,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Party.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Library/Platform/Interface/Platform.h"
 
 static int roundIntDown(int a, int b) {
@@ -83,34 +81,18 @@ void startEnchantmentAnimation(Item *item, ItemFlag aura) {
     ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
 }
 
-static bool isItemScreenOpen() {
-    switch (currentScreenType()) {
-    case SCREEN_CHARACTERS:
-    case SCREEN_CASTING:
-    case SCREEN_CHEST_INVENTORY:
-    case SCREEN_SHOP_INVENTORY:
-    case SCREEN_HOUSE: // Shops show the inventory to sell, identify and repair.
-        return true;
-    default:
-        return false;
-    }
-}
-
-static bool isEnchantmentAnimationShown() {
-    if (!isItemScreenOpen() || !pParty->hasActiveCharacter())
-        return false;
-    return std::ranges::any_of(pParty->activeCharacter().inventory.entries(), [](InventoryEntry entry) { return entry->ItemEnchanted(); });
-}
-
-void passEnchantmentAnimationTime(Duration dt) {
-    if (isEnchantmentAnimationShown())
+void updateEnchantmentAnimation(Duration dt) {
+    if (ItemEnchantmentTimer) {
         ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - dt);
-}
-
-void endEnchantmentAnimation() {
-    if (ItemEnchantmentTimer || !isEnchantmentAnimationShown())
         return;
-    for (InventoryEntry entry : pParty->activeCharacter().inventory.entries())
-        entry->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong in Item.
-    ptr_50C9A4_ItemToEnchant = nullptr;
+    }
+
+    for (Character &character : pParty->pCharacters) {
+        for (InventoryEntry entry : character.inventory.entries()) {
+            if (!entry->ItemEnchanted())
+                continue;
+            entry->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong in Item.
+            ptr_50C9A4_ItemToEnchant = nullptr;
+        }
+    }
 }
