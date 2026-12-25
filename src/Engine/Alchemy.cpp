@@ -171,12 +171,12 @@ static bool enchantWeapon(InventoryEntry entry) {
     }
     if (!entry->isWeapon())
         return false;
+    entry->UpdateTempBonus(pParty->GetPlayingTime());
     if (entry->specialEnchantment != ITEM_ENCHANTMENT_NULL || entry->standardEnchantment) {
         pAudioPlayer->playUISound(SOUND_error);
         return true;
     }
 
-    entry->UpdateTempBonus(pParty->GetPlayingTime());
     entry->specialEnchantment = potionEnchantment(pParty->pPickedItem.itemId);
     entry->enchantmentExpirationTime = pParty->GetPlayingTime() + Duration::fromMinutes(30 * pParty->pPickedItem.potionPower);
     entry->flags |= ITEM_TEMP_BONUS;
