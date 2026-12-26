@@ -16,6 +16,7 @@
 #include "GUI/Toolkit/LineEdit.h"
 #include "GUI/Widgets/MessagePopup.h"
 #include "GUI/Widgets/PartyStatsWidget.h"
+#include "GUI/Widgets/PopupButton.h"
 #include "GUI/Widgets/ScrollingSkyWidget.h"
 
 #include "Library/Geometry/Point.h"
@@ -79,8 +80,6 @@ class PartyCreationScreen : public Screen {
      */
     [[nodiscard]] Attribute selectedAttribute() const;
 
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
-
  private:
     [[nodiscard]] int selectedRow() const {
         return _stats.currentIndex() % 7;
@@ -114,14 +113,14 @@ class PartyCreationScreen : public Screen {
         std::array<Label, 7> statNames;
         std::array<Label, 7> statValues;
         std::array<Label, 4> skills;
-        Button nameButton;
-        Button faceLeft;
-        Button faceRight;
-        Button voiceLeft;
-        Button voiceRight;
-        std::array<Button, 4> skillButtons;
-        Button select;
-        std::array<Button, 7> stats;
+        PopupButton nameButton;
+        PopupButton faceLeft;
+        PopupButton faceRight;
+        PopupButton voiceLeft;
+        PopupButton voiceRight;
+        std::array<PopupButton, 4> skillButtons;
+        PopupButton select;
+        std::array<PopupButton, 7> stats;
     };
 
     Signal<> _accepted;
@@ -151,16 +150,16 @@ class PartyCreationScreen : public Screen {
     GridWidget _availableSkillsTable;
     Label _availableSkillsHeader;
     std::array<Label, 9> _availableSkills;
-    std::array<Button, 9> _availableSkillButtons;
+    std::array<PopupButton, 9> _availableSkillButtons;
     GridWidget _classTable;
     Label _classHeader;
     std::array<Label, 9> _classNames;
-    std::array<Button, 9> _classButtons;
+    std::array<PopupButton, 9> _classButtons;
     Label _bonusHeader;
     Label _bonus;
-    Button _ok;
-    Button _clear;
-    Button _minus;
-    Button _plus;
+    PopupButton _ok;
+    PopupButton _clear;
+    PopupButton _minus;
+    PopupButton _plus;
     MessagePopup _error;
 };

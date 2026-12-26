@@ -109,6 +109,7 @@ set(GUI_WIDGETS_HEADERS
         PartyStatsWidget.h
         Popup.h
         PopupBorder.h
+        PopupButton.h
         PopupFilter.h
         PopupSource.h
         RightColumnWidget.h

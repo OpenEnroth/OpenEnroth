@@ -134,12 +134,14 @@ PartyCreationScreen::PartyCreationScreen() {
     static constexpr std::array<InputAction, 4> selectActions = {INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2,
                                                                  INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
     for (int i = 0; i < 4; ++i) {
-        Button &select = _columns[i].select;
+        PopupButton &select = _columns[i].select;
         select.setId(fmt::format("PartyCreation_Character{}", i));
         select.clicked().connect(this, [this, i] { selectCharacter(i); });
         select.setActions({selectActions[i]});
         select.setFixedSize({153, 365});
         _canvas.addChild(&select, {selectX[i], 21});
+        for (PopupButton *button : {&select, &_columns[i].nameButton, &_columns[i].faceLeft, &_columns[i].faceRight, &_columns[i].voiceLeft, &_columns[i].voiceRight})
+            button->setPopup([i] { return textSubject(pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType)); });
     }
 
     auto cell = [&](GridWidget *container, Label *label, Color color, LabelAlignment alignment, int row, int column, int columnSpan = 1) {
@@ -199,12 +201,13 @@ PartyCreationScreen::PartyCreationScreen() {
     _stats.setFocus();
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
-            Button &button = _columns[i].stats[k];
+            PopupButton &button = _columns[i].stats[k];
             button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
             button.clicked().connect(this, [this, i, k] {
                 _stats.setCurrentIndex(7 * i + k);
                 selectCharacter(i);
             });
+            button.setPopup([k] { return textSubject(localization->attributeName(statsInRows[k]), localization->attributeDescription(statsInRows[k])); });
             button.setFixedWidth(120);
             _stats.addChild(&button, k, i);
             _stats.setEntryButton(7 * i + k, &button);
@@ -237,40 +240,58 @@ PartyCreationScreen::PartyCreationScreen() {
         column.voiceLeft.clicked().connect(this, [this, i] { stepVoice(i, -1); });
         column.voiceRight.clicked().connect(this, [this, i] { stepVoice(i, 1); });
         for (int k = 0; k < 4; ++k) {
-            Button &button = column.skillButtons[k];
+            PopupButton &button = column.skillButtons[k];
             if (k >= 2) {
                 button.setId(fmt::format("PartyCreation_RemoveSkill{}_{}", k + 1, i));
                 button.clicked().connect(this, [this, i, k] { removeSkill(i, k); });
             }
+            button.setPopup([i, k] {
+                Skill skill = pParty->pCharacters[i].GetSkillIdxByOrder(k);
+                return skill != SKILL_INVALID ? std::optional(skillSubject(i, skill)) : std::nullopt;
+            });
             _skillsTable.addChild(&button, k + 1, i);
         }
     }
     for (int k = 0; k < 9; ++k) {
         _classButtons[k].setId(fmt::format("PartyCreation_Class{}", k));
         _classButtons[k].clicked().connect(this, [this, classType = classesByButton[k]] { changeClass(classType); });
+        _classButtons[k].setPopup([classType = classesByButton[k]] {
+            return textSubject(localization->expand(localization->className(classType)), localization->classDescription(classType));
+        });
         _classTable.addChild(&_classButtons[k], k % 3 + 1, k / 3);
     }
     for (int k = 0; k < 9; ++k) {
         _availableSkillButtons[k].setId(fmt::format("PartyCreation_AvailableSkill{}", k));
         _availableSkillButtons[k].clicked().connect(this, [this, k] { chooseAvailableSkill(k); });
+        _availableSkillButtons[k].setPopup([this, k] {
+            Skill skill = pParty->pCharacters[selectedCharacter()].GetSkillIdxByOrder(k + 4);
+            return skill != SKILL_INVALID ? std::optional(textSubject(localization->skillName(skill), localization->skillDescription(skill))) : std::nullopt;
+        });
         _availableSkillsTable.addChild(&_availableSkillButtons[k], k % 3 + 1, k / 3);
     }
     struct Spec {
-        Button *button;
+        PopupButton *button;
         std::string_view id;
         Pointi position;
         Sizei size;
         InputAction action;
         std::string_view image;
+        LstrId popupTitle;
+        LstrId popupText;
     };
-    for (const Spec &spec : {Spec{&_ok, "PartyCreation_OK", {580, 431}, {51, 39}, INPUT_ACTION_PARTY_CREATION_DONE, "BUTTMAKE"},
-                             Spec{&_clear, "PartyCreation_Clear", {527, 431}, {51, 39}, INPUT_ACTION_PARTY_CREATION_CLEAR, "BUTTMAKE2"},
-                             Spec{&_minus, "PartyCreation_Minus", {523, 393}, {20, 35}, INPUT_ACTION_PARTY_CREATION_DEC, "buttminu"},
-                             Spec{&_plus, "PartyCreation_Plus", {613, 393}, {20, 35}, INPUT_ACTION_PARTY_CREATION_INC, "buttplus"}}) {
+    for (const Spec &spec : {Spec{&_ok, "PartyCreation_OK", {580, 431}, {51, 39}, INPUT_ACTION_PARTY_CREATION_DONE, "BUTTMAKE",
+                                  LSTR_OK_BUTTON, LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND},
+                             Spec{&_clear, "PartyCreation_Clear", {527, 431}, {51, 39}, INPUT_ACTION_PARTY_CREATION_CLEAR, "BUTTMAKE2",
+                                  LSTR_CLEAR_BUTTON, LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS},
+                             Spec{&_minus, "PartyCreation_Minus", {523, 393}, {20, 35}, INPUT_ACTION_PARTY_CREATION_DEC, "buttminu",
+                                  LSTR_SUBTRACT, LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED},
+                             Spec{&_plus, "PartyCreation_Plus", {613, 393}, {20, 35}, INPUT_ACTION_PARTY_CREATION_INC, "buttplus",
+                                  LSTR_ADD, LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL}}) {
         spec.button->setId(std::string(spec.id));
         spec.button->setActions({spec.action});
         spec.button->setFixedSize(spec.size);
         spec.button->setPressedImage(assets->getIcon(spec.image));
+        spec.button->setPopup([title = spec.popupTitle, text = spec.popupText] { return textSubject(localization->str(title), localization->str(text)); });
         _canvas.addChild(spec.button, spec.position);
     }
     for (Button *button : {&_minus, &_plus})
@@ -354,43 +375,6 @@ void PartyCreationScreen::acceptName() {
     if (_nameEdit.text().find_first_not_of(' ') != std::string::npos)
         pParty->pCharacters[_nameEditCharacter].name = _nameEdit.text();
     _nameEdit.setVisible(false);
-}
-
-std::optional<PopupSubject> PartyCreationScreen::popupSubjectAt(Pointi point) {
-    auto isAt = [&](const Button &button) { return button.isVisible() && button.rect().contains(point); };
-
-    for (int i = 0; i < 4; ++i) {
-        for (int k = 0; k < 4; ++k) {
-            if (!isAt(_columns[i].skillButtons[k]))
-                continue;
-            Skill skill = pParty->pCharacters[i].GetSkillIdxByOrder(k);
-            return skill != SKILL_INVALID ? std::optional(skillSubject(i, skill)) : std::nullopt;
-        }
-        for (int k = 0; k < 7; ++k)
-            if (isAt(_columns[i].stats[k]))
-                return textSubject(localization->attributeName(statsInRows[k]), localization->attributeDescription(statsInRows[k]));
-    }
-    for (int k = 0; k < 9; ++k)
-        if (isAt(_classButtons[k]))
-            return textSubject(localization->expand(localization->className(classesByButton[k])), localization->classDescription(classesByButton[k]));
-    for (int k = 0; k < 9; ++k) {
-        if (!isAt(_availableSkillButtons[k]))
-            continue;
-        Skill skill = pParty->pCharacters[selectedCharacter()].GetSkillIdxByOrder(k + 4);
-        if (skill == SKILL_INVALID)
-            return std::nullopt;
-        return textSubject(localization->skillName(skill), localization->skillDescription(skill));
-    }
-    for (auto [button, title, text] : {std::tuple(&_ok, LSTR_OK_BUTTON, LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND),
-                                       std::tuple(&_clear, LSTR_CLEAR_BUTTON, LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS),
-                                       std::tuple(&_minus, LSTR_SUBTRACT, LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED),
-                                       std::tuple(&_plus, LSTR_ADD, LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)})
-        if (isAt(*button))
-            return textSubject(localization->str(title), localization->str(text));
-    for (int i = 0; i < 4; ++i) // A column's button is under its stats and skills.
-        if (isAt(_columns[i].select))
-            return textSubject(pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType));
-    return std::nullopt;
 }
 
 void PartyCreationScreen::updateColumn(int i) {
