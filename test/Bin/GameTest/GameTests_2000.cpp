@@ -981,7 +981,7 @@ GAME_TEST(Issues, Issue2267) {
     EXPECT_EQ(splatsTape, tape(0, 1, 0, 1, 0));
 }
 
-GAME_TEST(Issues, Issue2279) {
+GAME_TEST(Issues, Issue2279a) {
     // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the
     // frame in which the inventory opened, so it was open with nobody active.
     auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
@@ -997,6 +997,31 @@ GAME_TEST(Issues, Issue2279) {
     game.tick();
     EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
                                    std::pair(SCREEN_CHARACTERS, -1))); // The inventory opened in the same frame in which the party lost its last active character.
+}
+
+GAME_TEST(Issues, Issue2279b) {
+    // The game crashed when the inventory opened with nobody active and the mouse was over it. The status bar looked
+    // for the item under the mouse in the active character's inventory.
+    auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    pParty->pCharacters[3].inventory.clear();
+    pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
+    game.moveMouse(30, 30); // Over the inventory once it opens, at the last character's armor, which the status bar names at the end.
+    test.startTaping();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character again, who can be looked at while recovering.
+    game.tick();
+    EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
+                                   std::pair(SCREEN_CHARACTERS, -1), std::pair(SCREEN_CHARACTERS, 3)));
+    EXPECT_EQ(statusTape, tape<std::string>("", "Leather Armor"));
 }
 
 GAME_TEST(Issues, Issue2289) {
