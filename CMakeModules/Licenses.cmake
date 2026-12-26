@@ -16,7 +16,6 @@ function(format_license_entry OUT NAME URL DIR)
         endif()
         cmake_path(ABSOLUTE_PATH FILE BASE_DIRECTORY "${DIR}" NORMALIZE)
         file(READ "${FILE}" TEXT)
-        string(REPLACE "\r" "" TEXT "${TEXT}") # Some libraries commit license files with CRLF.
         string(REGEX REPLACE "^\n+|\n+$" "" TEXT "${TEXT}")
         string(APPEND ENTRY "\n==== ${LABEL} ====\n\n${TEXT}\n")
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FILE}")
@@ -69,5 +68,5 @@ function(write_licenses OUTPUT)
         endforeach()
     endif()
 
-    file(CONFIGURE OUTPUT "${OUTPUT}" CONTENT "${TEXT}" @ONLY NEWLINE_STYLE UNIX) # A file(WRITE) would write CRLF on Windows.
+    file(CONFIGURE OUTPUT "${OUTPUT}" CONTENT "${TEXT}" @ONLY NEWLINE_STYLE UNIX) # Cmrc embeds the bytes as they are, and a redirected stdout on Windows turns LF into CRLF.
 endfunction()
