@@ -213,7 +213,7 @@ GAME_TEST(Issues, Issue1051) {
 }
 
 GAME_TEST(Issues, Issue1068) {
-    // Killing a monster asserted when a hireling boosted a skill that the character didn't have.
+    // Attacking or killing a monster asserted when a hireling boosted a skill that the character didn't have.
     auto armsmasterTape = charTapes.haveSkills(SKILL_ARMSMASTER);
     auto expTape = charTapes.experiences();
     engine->config->debug.NoActors.setValue(true);
@@ -927,7 +927,7 @@ GAME_TEST(Issues, Issue1340) {
     game.startNewGame();
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(10, MASTERY_GRANDMASTER)); // The chests are trapped.
     test.startTaping();
-    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs, one alone can hold no gold.
+    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs, a single one may come without gold.
         pParty->pCharacters[0].inventory.clear(); // Makes room for what's in the chest.
         game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(x, 4250, 896), 90);
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
