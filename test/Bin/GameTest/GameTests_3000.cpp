@@ -702,7 +702,7 @@ GAME_TEST(Prs, Pr3226) {
         auto hastedTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_HASTE);
         auto partyHpTape = tapes.totalHp();
         game.castSpell(0, spell);
-        game.tick(); // The spell goes off a frame after the book closes, once the monsters are drawn again.
+        game.tick(); // A spell picked in the spellbook goes off a frame after the book closes.
 
         EXPECT_EQ(woundedTape, tape(none, wounded).unique());
         EXPECT_EQ(afraidTape, tape(none, afraid).unique());
