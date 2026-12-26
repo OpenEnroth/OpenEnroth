@@ -68,6 +68,13 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
+static void enterFourBillion(EngineController &game) {
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    for (int i = 0; i < 9; i++)
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -753,6 +760,41 @@ GAME_TEST(Issues, Issue3366) {
 
     EXPECT_TRUE(textTape.contains([] (const auto &texts) { return texts.contains("2000000000") && texts.contains("_"); })); // The cursor after the whole amount.
     EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200))); // The amount is more than the party has, so all the gold goes to the bank.
+}
+
+GAME_TEST(Issues, Issue3368a) {
+    // Typing 4000000000 in a bank did nothing. Like every amount above what's there, it should move all of the gold.
+    auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetBankGold()); });
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9578, 10528, 256), 0); // In front of the door of the Bank of Erathia.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (std::string_view topic : {"HouseDialogue_Option0", "HouseDialogue_Option1"}) { // Deposit, then Withdraw.
+        game.pressGuiButton(topic);
+        game.tick();
+        enterFourBillion(game);
+        game.tick(2); // The gold moves, then the bank shows its two topics again.
+    }
+
+    EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200), std::pair(200, 0)));
+}
+
+GAME_TEST(Issues, Issue3368b) {
+    // Typing 4000000000 for the fine in a town hall did nothing. It should pay the whole fine.
+    auto goldAndFineTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetFine()); });
+    game.startNewGame();
+    pParty->SetFine(50);
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the door of Harmondale's town hall.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
+    game.tick();
+    enterFourBillion(game);
+    game.tick();
+
+    EXPECT_EQ(goldAndFineTape, tape(std::pair(200, 50), std::pair(150, 0)));
 }
 
 GAME_TEST(Issues, Issue3369) {
