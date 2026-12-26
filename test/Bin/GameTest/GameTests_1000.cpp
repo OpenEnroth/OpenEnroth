@@ -25,8 +25,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
-#include "Engine/Resources/LOD.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/PriceCalculator.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/ParticleEngine.h"
@@ -187,10 +185,23 @@ GAME_TEST(Issues, Issue1038) {
 }
 
 GAME_TEST(Issues, Issue1040) {
-    // Crash when talking to 4-th dark advisor
+    // Entering the house of an NPC with no topics to offer, like the 4th dark advisor, crashed.
     auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_1040.mm7", "issue_1040.json");
+    auto houseTape = tapes.house();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    NPCData &tolberti = pNPCStats->pNPCData[87]; // The 4th dark advisor. His topic stays hidden until the other three's quests are done.
+    tolberti.house = HOUSE_PIT_HOSTEL_1; // He moves in once the party joins the Dark Guild.
+    test.startTaping();
+    game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of his door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the house.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leave it.
+    game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_PIT_HOSTEL_1, HOUSE_INVALID));
+    EXPECT_CONTAINS(textTape.flatten(), [] (std::string_view text) { return text.starts_with("I, too, have a task for you in mind"); }); // He greets the party.
+    EXPECT_MISSES(textTape.flatten(), "Robert the Wise"); // He doesn't offer his only topic.
 }
 
 GAME_TEST(Issues, Issue1051) {
@@ -202,11 +213,31 @@ GAME_TEST(Issues, Issue1051) {
 }
 
 GAME_TEST(Issues, Issue1068) {
-    // Kills assert if characters don't have learning skill, but party has an npc that gives learning boost.
+    // Attacking or killing a monster asserted when a hireling boosted a skill that the character didn't have.
+    auto armsmasterTape = charTapes.haveSkills(SKILL_ARMSMASTER);
     auto expTape = charTapes.experiences();
-    test.playTraceFromTestData("issue_1068.mm7", "issue_1068.json");
-    // party has a scholar +5%
-    EXPECT_EQ(expTape.frontBack(), tape({158039, 156727, 157646, 157417}, {158485, 157173, 158092, 157863}));
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    NPCData &armsMaster = pParty->pHirelings[0];
+    armsMaster.name = "Arms Master";
+    armsMaster.profession = NPC_PROFESSION_ARMS_MASTER; // Boosts Armsmaster.
+    armsMaster.flags = NPC_HIRED;
+    NPCData &scholar = pParty->pHirelings[1];
+    scholar.name = "Scholar";
+    scholar.profession = NPC_PROFESSION_SCHOLAR; // Boosts experience.
+    scholar.flags = NPC_HIRED;
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    Actor *magog = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
+    magog->hp = 1;
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
+    game.tick();
+    for (int i = 0; i < 100 && magog->hp > 0; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Whoever has recovered strikes, Roderick first.
+        game.tick();
+    }
+    EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
+    EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
 }
 
 GAME_TEST(Issues, Issue1093) {
@@ -702,17 +733,38 @@ GAME_TEST(Issues, Issue1293) {
 }
 
 GAME_TEST(Issues, Issue1294_1389) {
-    // Bow and Blaster recovery times
-    // Character::GetAttackRecoveryTime assert when character is using blaster
-    auto windowTape = tapes.custom([] { return current_character_screen_window; });
-    test.playTraceFromTestData("issue_1294.mm7", "issue_1294.json");
-
-    // Check that we get back to stats screen without asserting
-    EXPECT_CONTAINS(windowTape, WINDOW_CHARACTER_INVENTORY);
-    EXPECT_EQ(windowTape.back(), WINDOW_CHARACTER_STATS);
-    // Check min values are used
-    EXPECT_EQ(pParty->pCharacters[0].GetAttackRecoveryTime(false), Duration::fromTicks(engine->config->gameplay.MinRecoveryBlasters.value()));
-    EXPECT_EQ(pParty->pCharacters[2].GetAttackRecoveryTime(true), Duration::fromTicks(engine->config->gameplay.MinRecoveryRanged.value()));
+    // The Shoot Bonus tooltip asserted for a character with a blaster and no bow, and the recovery time of a fast
+    // shooter went below the minimum, so shots took no recovery.
+    auto textTape = tapes.allGUIWindowsText();
+    auto spritesTape = tapes.sprites();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pPartyBuffs[PARTY_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 30, 0, 0);
+    for (int i : {0, 1}) {
+        Character &character = pParty->pCharacters[i];
+        character._stats[ATTRIBUTE_SPEED] = 500;
+        character.inventory.clear();
+    }
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BLASTER));
+    pParty->pCharacters[1].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_GRIFFIN_BOW));
+    pParty->pCharacters[1].setSkillValue(SKILL_BOW, CombinedSkillValue(60, MASTERY_GRANDMASTER));
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_2}) {
+        game.pressAndReleaseKey(key); // The character is active, so this opens the stats screen.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT, 366, 169); // Hold the right button over the Shoot Bonus row, this shows its tooltip.
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), [] (std::string_view text) { return text.starts_with("Shoot Bonus") && text.ends_with("Recovery time: 5"); }); // The minimum value is used.
+        game.releaseButton(BUTTON_RIGHT);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Shoot.
+        game.tick();
+    }
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_PROJECTILE_BLASTER);
+    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_PROJECTILE_ARROW);
+    EXPECT_EQ(activeTape, tape(0, 1, 2)); // Each shooter had to recover, so the next character took over.
 }
 
 // 1300
@@ -802,10 +854,18 @@ GAME_TEST(Issues, Issue1315) {
 GAME_TEST(Prs, Pr1325) {
     // Trolls drop vials of troll blood.
     auto vialsTape = tapes.mapItemCount(ITEM_REAGENT_VIAL_OF_TROLL_BLOOD);
-    auto deadTape = actorTapes.countByState(AIState::Dead);
-    test.playTraceFromTestData("pr_1325.mm7", "pr_1325.json");
-    EXPECT_GE(vialsTape.delta(), +4); // We got some vials.
-    EXPECT_EQ(deadTape.delta(), +84); // And a lot of dead Trolls.
+    auto deadTape = actorTapes.countByState(Dead);
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    for (int i = 0; i < 50; i++)
+        game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->hp = 1;
+    game.castQuickSpell(3, SPELL_FIRE_FIREBALL); // The trolls all stand in one spot, so one fireball gets them all.
+    game.tick(20); // The fireball lands, and the trolls fall.
+    EXPECT_GT(vialsTape.delta(), 0); // We got some vials. Each troll has a 20% chance to drop one.
+    EXPECT_EQ(deadTape.delta(), +50); // And a lot of dead trolls.
 }
 
 GAME_TEST(Issues, Issue1331) {
@@ -859,22 +919,31 @@ GAME_TEST(Issues, Issue1338) {
 }
 
 GAME_TEST(Issues, Issue1340) {
-    // Gold piles in chests are generated with 0 gold.
+    // Gold piles in chests were generated with 0 gold.
     auto goldTape = tapes.gold();
     auto mapTape = tapes.map();
     auto statusTape = tapes.statusBar();
     auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_1340.mm7", "issue_1340.json", [] {
-        // Harmondale should not have been visited - check that the dlv data is the same as what's in games.lod.
-        const Blob &saveHarmondale = pMapDeltas.at("d29.dlv");
-        Blob origHarmondale = pGames_LOD->read("d29.dlv");
-        EXPECT_EQ(saveHarmondale.str(), origHarmondale.str());
-    });
+    game.startNewGame();
+    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(10, MASTERY_GRANDMASTER)); // The chests are trapped.
+    test.startTaping();
+    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs, a single one may come without gold.
+        pParty->pCharacters[0].inventory.clear(); // Makes room for what's in the chest.
+        game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(x, 4250, 896), 90);
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
+        game.tick();
+        for (int i = 0; i < 20; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Take one item, or one pile of gold.
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Close the chest.
+        game.tick();
+    }
 
     // Emerald Isle -> Castle Harmondale. Map change is important because we want to trigger map respawn on first visit.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_HARMONDALE));
-    EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
-    EXPECT_GT(goldTape.delta(), 0); // Party should have picked some gold from the chest.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
+    EXPECT_GT(goldTape.delta(), 0); // Party should have picked some gold from the chests.
     EXPECT_MISSES(statusTape, "You found 0 gold!"); // No piles of 0 size.
     for (int gold : goldTape.adjacentDeltas())
         EXPECT_CONTAINS(statusTape, fmt::format("You found {} gold!", gold));
