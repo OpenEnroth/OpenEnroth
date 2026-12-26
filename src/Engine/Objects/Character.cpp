@@ -49,7 +49,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIMessageScroll.h"
-#include "GUI/UI/UISpell.h"
+#include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/Books/AutonotesBook.h"
 #include "GUI/UI/ItemGrid.h"
@@ -4084,22 +4084,8 @@ void Character::OnInventoryLeftClick() {
         if (IsEnchantingInProgress) {
             InventoryEntry enchantedItemPos = inventory.entry(inventoryPos);
 
-            if (enchantedItemPos) {
-                CastSpellInfo* pSpellInfo;
-                pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-                pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-                pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-                pSpellInfo->targetInventoryIndex = enchantedItemPos.index();
-                ptr_50C9A4_ItemToEnchant = enchantedItemPos.get();
-                IsEnchantingInProgress = false;
-
-                engine->_messageQueue->clear();
-
-                mouse->SetCursorImage("MICON1");
-                AfterEnchClickEventId = UIMSG_Escape;
-                AfterEnchClickEventSecondParam = 0;
-                AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
-            }
+            if (enchantedItemPos)
+                enchantingWindow()->pickItem(enchantedItemPos);
 
             return;
         }
