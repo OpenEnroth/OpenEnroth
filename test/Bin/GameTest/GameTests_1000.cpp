@@ -68,6 +68,16 @@ static void prepareForShiftClickTest(EngineController &game, Skill school, Spell
     knight._some_attack_bonus = 100; // Melee hits almost always.
 }
 
+static void startGameWithHireling(EngineController &game) {
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pNPCStats->pNPCData[3].flags &= ~NPC_HIRED; // Dismiss Lady Margaret, so that the cook is the only hireling.
+    NPCData &cook = pParty->pHirelings[0];
+    cook.name = "Cook";
+    cook.profession = NPC_PROFESSION_COOK;
+    cook.flags = NPC_HIRED;
+}
+
 // 1000
 
 GAME_TEST(Issues, Issue1004) {
@@ -1139,52 +1149,31 @@ GAME_TEST(Prs, Pr1440) {
         EXPECT_EQ(table.animationFrame(0, Duration::fromTicks(i)), tex1) << i;
 }
 
-GAME_TEST(Issues, Issue1447a) {
-    // Fire bolt doesn't emit particles in turn based mode
-    auto particlesTape = tapes.custom([] { return std::ranges::count_if(engine->particle_engine.get()->pParticles,
-                                        [](const Particle &par) { return par.type != ParticleType_Invalid; }); });
-    auto turnBasedTape = tapes.turnBasedMode();
-    auto spritesTape = tapes.sprites();
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(5); // Turn based mode opens with a short pause before the party's turn.
-    test.startTaping();
-    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
-    game.tick(3); // The bolt is in flight.
-    EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIRE_BOLT);
-    EXPECT_MISSES(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT); // The impact emits particles even with the bug.
-    EXPECT_GT(particlesTape.max(), 0);
-}
-
-GAME_TEST(Issues, Issue1447b) {
-    // Fireball doesn't emit particles in turn based mode
-    auto particlesTape = tapes.custom([] { return std::ranges::count_if(engine->particle_engine.get()->pParticles,
-                                        [](const Particle& par) { return par.type != ParticleType_Invalid; }); });
-    auto turnBasedTape = tapes.turnBasedMode();
-    auto spritesTape = tapes.sprites();
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(5); // Turn based mode opens with a short pause before the party's turn.
-    test.startTaping();
-    game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
-    game.tick(3); // The fireball is in flight.
-    EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL);
-    EXPECT_MISSES(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT); // The impact emits particles even with the bug.
-    EXPECT_GT(particlesTape.max(), 0);
-}
-
-GAME_TEST(Issues, Issue1447c) {
-    // Acid blast doesn't emit particles in turn based mode
-    auto particlesTape = tapes.custom([] { return std::ranges::count_if(engine->particle_engine.get()->pParticles,
-                                        [](const Particle& par) { return par.type != ParticleType_Invalid; }); });
-    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    test.playTraceFromTestData("issue_1447C.mm7", "issue_1447C.json");
-    EXPECT_EQ(turnBasedTape.back(), true);
-    EXPECT_GT(particlesTape.max(), 10);
+GAME_TEST(Issues, Issue1447) {
+    // Fire Bolt, Fireball and Acid Burst flew without a trail of particles in turn-based mode.
+    for (auto [spell, sprite, impactSprite] : {
+            std::tuple(SPELL_FIRE_FIRE_BOLT, SPRITE_SPELL_FIRE_FIRE_BOLT, SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT),
+            std::tuple(SPELL_FIRE_FIREBALL, SPRITE_SPELL_FIRE_FIREBALL, SPRITE_SPELL_FIRE_FIREBALL_IMPACT),
+            std::tuple(SPELL_WATER_ACID_BURST, SPRITE_SPELL_WATER_ACID_BURST, SPRITE_SPELL_WATER_ACID_BURST_IMPACT)}) {
+        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
+        test.prepareForNextTest();
+        auto particlesTape = tapes.custom([] {
+            return std::ranges::count_if(engine->particle_engine->pParticles, [] (const Particle &particle) { return particle.type != ParticleType_Invalid; });
+        });
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto spritesTape = tapes.sprites();
+        engine->config->debug.AllMagic.setValue(true);
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode.
+        game.tick(6); // Turn-based mode opens with the monsters' turn, which takes half a second.
+        test.startTaping();
+        game.castQuickSpell(0, spell);
+        game.tick(3); // The projectile is in flight.
+        EXPECT_EQ(turnBasedTape, tape(true));
+        EXPECT_CONTAINS(spritesTape.flatten(), sprite);
+        EXPECT_MISSES(spritesTape.flatten(), impactSprite); // The impact emits particles even with the bug.
+        EXPECT_GT(particlesTape.max(), 0);
+    }
 }
 
 GAME_TEST(Issues, Issue1449) {
@@ -1244,21 +1233,42 @@ GAME_TEST(Issues, Issue1457) {
 }
 
 GAME_TEST(Issues, Issue1462) {
-    // Can dark sacrifice the same npc 4 times.
+    // A hireling could be dark sacrificed again while the first sacrifice was still going on.
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
-    test.playTraceFromTestData("issue_1462.mm7", "issue_1462.json");
+    auto reputationTape = tapes.reputation();
+    startGameWithHireling(game);
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1"); // The cook.
+    game.tick();
+    for (int casterIndex : {0, 1}) {
+        game.castQuickSpell(casterIndex, SPELL_DARK_SACRIFICE);
+        game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
+        game.tick();
+    }
+    game.tick(10); // The sacrifice ends.
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
-    EXPECT_EQ(statusTape, tape("", "Select Target", "", "Select Target", "Spell failed")); // Sacrifice was cast twice, second cast failed.
+    EXPECT_EQ(statusTape.count("Select Target"), 2); // Sacrifice was cast twice.
+    EXPECT_EQ(statusTape.back(), "Spell failed"); // The second cast failed.
+    EXPECT_EQ(reputationTape.delta(), 15); // One sacrifice's worth.
 }
 
 GAME_TEST(Issues, Issue1464) {
-    // Can talk to the npc being dark-sacrificed.
-    // Talking to the last NPC while he's being dark-sacrificed asserts.
+    // Talking to a hireling who was being dark sacrificed crashed the game.
     auto screenTape = tapes.screen();
     auto hirelingsTape = tapes.totalHirelings();
-    test.playTraceFromTestData("issue_1464.mm7", "issue_1464.json");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // No SCREEN_NPC_DIALOG.
+    startGameWithHireling(game);
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1"); // The cook.
+    game.tick();
+    game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
+    game.tick();
+    game.pressGuiButton("Game_Hireling1"); // Tries to talk to him.
+    game.tick();
+    EXPECT_EQ(hirelingsTape, tape(1)); // He was still there.
+    game.tick(10); // The sacrifice ends.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // No SCREEN_NPC_DIALOGUE.
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
 }
 
@@ -1277,20 +1287,44 @@ GAME_TEST(Issues, Issue1466) {
 }
 
 GAME_TEST(Issues, Issue1467) {
-    // Dark sacrificing an empty npc slot asserts.
+    // Casting Dark Sacrifice on an empty hireling slot crashed the game.
+    auto screenTape = tapes.screen();
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
-    test.playTraceFromTestData("issue_1467.mm7", "issue_1467.json");
-    EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
-    EXPECT_EQ(statusTape, tape("", "Select Target", "", "Select Target", "")); // Sacrifice was cast twice. Also, no "Spell Failed".
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling2"); // The empty slot, Lady Margaret is in the first one.
+    game.tick();
+    game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Picks the empty slot.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cancels the cast.
+    game.tick();
+    EXPECT_EQ(hirelingsTape, tape(1)); // Lady Margaret is still there.
+    EXPECT_CONTAINS(statusTape, "Select Target");
+    EXPECT_MISSES(statusTape, "Spell failed");
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape didn't open the menu.
 }
 
 GAME_TEST(Issues, Issue1471) {
-    // Waiting until dawn doesn't recharge Armageddon.
+    // Waiting until dawn didn't recharge Armageddon.
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
+    auto statusTape = tapes.statusBar();
     auto timeTape = tapes.time();
-    test.playTraceFromTestData("issue_1471.mm7", "issue_1471.json");
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].uNumArmageddonCasts = 4; // A grandmaster's daily limit.
+    test.startTaping();
+    game.castQuickSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.pressAndReleaseKey(PlatformKey::KEY_R); // Opens the rest menu.
+    game.tick();
+    game.pressGuiButton("Rest_WaitTillDawn");
+    game.tick(35); // The clock runs from 9am to 5am.
+    game.goToGame();
+    game.castQuickSpell(0, SPELL_DARK_ARMAGEDDON);
     EXPECT_EQ(armageddonTape, tape(4, 0, 1)); // blocked/ reset/ cast
+    EXPECT_EQ(statusTape.count("Spell failed"), 1); // Only the first cast failed.
     EXPECT_GT(timeTape.back().toCivilTime().day, timeTape.front().toCivilTime().day); // Time should have passed 3am reset time
     EXPECT_GT(timeTape.back().toCivilTime().hour, 3);
 }
