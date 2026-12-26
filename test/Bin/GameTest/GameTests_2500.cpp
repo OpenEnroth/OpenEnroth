@@ -2224,10 +2224,14 @@ GAME_TEST(Prs, Pr2979) {
         EXPECT_EQ(otherPathTape, tape(false));
         EXPECT_EQ(wetsuitsTape, tape(0, 1, 2, 3, 4));
         EXPECT_EQ(overthrusterTape, tape(false, true, false));
-        auto lightMovies = tape("arbiter good", "mm3 people good", "Endgame 1 Good");
-        auto darkMovies = tape("arbiter evil", "mm3 people evil", "Endgame 2 Evil");
-        EXPECT_CONTAINS_ALL(moviesTape.flatten(), light ? lightMovies : darkMovies);
-        EXPECT_MISSES_ALL(moviesTape.flatten(), light ? darkMovies : lightMovies);
+        auto storyMovies = moviesTape.flatten().filter([](const std::string &movie) {
+            return !std::ranges::contains(pAnimatedRooms, movie, &HouseAnimDescr::video_name); // The animations behind houses and dungeon doors.
+        });
+        if (light) {
+            EXPECT_EQ(storyMovies, tape("pcout01", "arbiter good", "family reunion", "mm3 people good", "Endgame 1 Good"));
+        } else {
+            EXPECT_EQ(storyMovies, tape("pcout01", "arbiter evil", "family reunion", "mm3 people evil", "Endgame 2 Evil"));
+        }
         EXPECT_CONTAINS(screenTape, SCREEN_GAMEOVER_WINDOW);
         EXPECT_CONTAINS(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); });
         EXPECT_EQ(mapTape.back(), MAP_HARMONDALE);

@@ -492,7 +492,7 @@ void EngineController::pointMouseAtInventoryItem(ItemId item) {
         gridTopLeft = chestTable[chest.chestTypeId].inventoryTopLeft;
     } else if (current_screen_type == SCREEN_CHARACTERS && current_character_screen_window == WINDOW_CHARACTER_INVENTORY) {
         cell = findCell(pParty->activeCharacter().inventory);
-        gridTopLeft = Pointi(14, 17); // The backpack's corner on the inventory screen.
+        gridTopLeft = Pointi(14, 17);
     } else {
         throw Exception("Can't point at an item, neither a chest nor an inventory screen is open");
     }
