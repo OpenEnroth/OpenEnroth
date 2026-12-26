@@ -101,7 +101,7 @@ bool detect(const Blob &data) {
 }
 
 uint32_t crc32(const Blob &data) {
-    return ::crc32_z(0, static_cast<const Bytef *>(data.data()), data.size());
+    return ::crc32(0, static_cast<const Bytef *>(data.data()), static_cast<uInt>(data.size()));
 }
 
 }; // namespace zlib
