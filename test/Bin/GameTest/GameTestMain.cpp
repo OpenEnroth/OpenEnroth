@@ -49,7 +49,7 @@ int platformMain(int argc, char **argv) {
     }
 
 #ifdef _DEBUG
-    // Googletest's cleanup threads can still be running here. They crash if the Debug CRT shuts down under them.
+    // Googletest's cleanup thread can still be running here. It crashes if the Debug CRT shuts down under it.
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 #endif
     return exitCode;
