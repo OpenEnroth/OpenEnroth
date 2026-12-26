@@ -705,3 +705,39 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3305) {
+    // A click next to the figure on the paperdoll took the character's bow while a spell was waiting for an item.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto enchantmentTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND);
+        return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+    });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CROSSBOW));
+
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 485, 20); // Without a spell the click takes the bow, and another puts it back.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 485, 20);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CROSSBOW, ITEM_NULL));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 485, 20); // The spell waits for an item.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // The sword.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 485, 20); // The spell is cast, and the sword glows.
+    game.tick(5); // The bow shouldn't end up in the hand a few frames later either.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CROSSBOW, ITEM_NULL));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}

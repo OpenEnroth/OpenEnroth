@@ -2029,7 +2029,7 @@ void OnPaperdollLeftClick() {
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }
-        } else {
+        } else if (!IsEnchantingInProgress && !ptr_50C9A4_ItemToEnchant) {
             if (InventoryEntry entry = pParty->activeCharacter().inventory.entry(ITEM_SLOT_BOW))
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }
