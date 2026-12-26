@@ -32,6 +32,16 @@ struct stru262_TurnBased {
 
     void SortTurnQueue();
     void ApplyPlayerAction();
+
+    /**
+     * Pushes a character's next turn back, for something they did while it wasn't their turn.
+     *
+     * @param characterIndex            Character to delay. A character who can't act or is missing from the queue is
+     *                                  left alone.
+     * @param delay                     How much later the character's next turn comes.
+     */
+    void delayCharacterTurn(int characterIndex, Duration delay);
+
     void Start();
     void End(bool bPlaySound);
     void AITurnBasedAction();
