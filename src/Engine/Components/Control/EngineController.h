@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "Engine/Spells/SpellEnums.h"
+#include "Engine/Objects/ItemEnums.h"
 #include "Engine/Objects/MonsterEnums.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Pid.h"
@@ -98,6 +99,17 @@ class EngineController {
      * @throws Exception                If the button with the provided id doesn't exist.
      */
     void hoverGuiButton(std::string_view buttonId);
+
+    /**
+     * Presses a GUI button identified by its label, like a dialogue topic or "Converse with" a house resident. The
+     * text can also be the start of a label, so "Rent Room" presses "Rent Room for 3 gold". A label equal to the text
+     * wins over longer ones that start with it.
+     *
+     * @param label                     The button's label, or its start.
+     * @throws Exception                If no label starts with the text, or none equals it and two different ones
+     *                                  start with it.
+     */
+    void pressGuiButtonWithLabel(std::string_view label);
 
     /**
      * Closes all menus and goes to the game screen. Will fail if main menu is currently open.
@@ -233,6 +245,15 @@ class EngineController {
      * @throws Exception                If pointing at the face is not possible, e.g. it's not on the screen.
      */
     void pointMouseAtFace(int faceId);
+
+    /**
+     * Moves the mouse over an item in the open chest, or in the active character's backpack when their inventory
+     * screen is open. With several such items, it points at the first one in the inventory's order.
+     *
+     * @param item                      Item to point at.
+     * @throws Exception                If neither is open, or the item isn't there.
+     */
+    void pointMouseAtInventoryItem(ItemId item);
 
  private:
     void goToGameOrMainMenu();
