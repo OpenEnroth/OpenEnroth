@@ -72,15 +72,11 @@ void SdlEventLoop::dispatchEvent(PlatformEventHandler *eventHandler, const SDL_E
         dispatchMouseMoveEvent(eventHandler, &event->motion);
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN: // SDL sends touches and pens as mouse events too.
         dispatchMouseButtonEvent(eventHandler, &event->button);
         break;
     case SDL_EVENT_MOUSE_WHEEL:
         dispatchMouseWheelEvent(eventHandler, &event->wheel);
-    case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_DOWN:
-    case SDL_EVENT_FINGER_MOTION:
-        dispatchTouchFingerEvent(eventHandler, &event->tfinger);
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
     case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -188,17 +184,10 @@ void SdlEventLoop::dispatchMouseButtonEvent(PlatformEventHandler *eventHandler, 
     if (event->type == SDL_EVENT_MOUSE_BUTTON_UP) {
         e.isDoubleClick = false;
     } else {
-#ifndef __ANDROID__
-        // TODO(captainurist): We're on SDL3 now and this needs to be retested.
-        //
         // Number of clicks as reported by SDL starts at 1, and by clicking repeatedly you can get this number
         // literally to 100s. We just treat every 2nd click as a double click.
         assert(event->clicks > 0);
         e.isDoubleClick = (event->clicks % 2 == 0);
-#else
-        // On Android it seems to start with 0.
-        e.isDoubleClick = (event->clicks % 2 == 1);
-#endif
     }
 
     if (e.button != BUTTON_NONE)
@@ -214,34 +203,6 @@ void SdlEventLoop::dispatchMouseWheelEvent(PlatformEventHandler *eventHandler, c
     e.window = _state->window(event->windowID);
     // SDL inverts event->y for us when event->direction == SDL_MOUSEWHEEL_FLIPPED, so we don't need to check for it.
     e.angleDelta = Pointi(event->x, event->y);
-    dispatchEvent(eventHandler, &e);
-}
-
-void SdlEventLoop::dispatchTouchFingerEvent(PlatformEventHandler *eventHandler, const SDL_TouchFingerEvent *event) {
-    if (event->windowID == 0)
-        return; // This happens.
-
-    PlatformMouseEvent e;
-    switch (event->type) {
-    case SDL_EVENT_FINGER_DOWN:
-        e.type = EVENT_MOUSE_BUTTON_PRESS;
-        e.button = BUTTON_LEFT;
-        e.buttons = BUTTON_LEFT; // Not calling SDL_GetMouseState here because if we want buttons to sync up properly
-                                 // then we'd also need to get touch state from inside the mouse event.
-        break;
-    case SDL_EVENT_FINGER_UP:
-        e.type = EVENT_MOUSE_BUTTON_RELEASE;
-        e.button = BUTTON_LEFT;
-        break;
-    case SDL_EVENT_FINGER_MOTION:
-        e.type = EVENT_MOUSE_MOVE;
-        break;
-    default:
-        return;
-    }
-    e.window = _state->window(event->windowID);
-    e.pos = Pointi(event->x * e.window->size().w, event->y * e.window->size().h);
-
     dispatchEvent(eventHandler, &e);
 }
 
