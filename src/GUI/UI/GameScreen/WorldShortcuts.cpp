@@ -12,12 +12,12 @@
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/UI/UIStatusBar.h"
-
 #include "Io/Mouse.h"
 #include "Io/InputEnums.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "StatusBar.h"
 
 /**
  * @return                              Whether the press ended the party's movement in turn-based mode, which it does

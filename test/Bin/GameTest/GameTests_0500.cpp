@@ -14,10 +14,10 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/UI/NPCTopics.h"
-#include "GUI/UI/UIBooks.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/Dialogue/NPCTopics.h"
+#include "GUI/UI/Books/BookScreen.h"
+#include "GUI/UI/Menus/SaveLoadScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/LineEdit.h"
 

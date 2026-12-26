@@ -1,7 +1,7 @@
 #pragma once
 
 #include "GUI/UI/Popups/Popup.h"
-#include "GUI/UI/Popups/PopupSource.h"
+#include "GUI/Screen/PopupSource.h"
 
 class Actor;
 

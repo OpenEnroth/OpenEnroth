@@ -12,8 +12,7 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Popups/PartyPopups.h"
-#include "GUI/UI/UIGame.h"
+#include "GUI/UI/Popups/PartySpellsPopup.h"
 
 static constexpr Recti ICONS_AREA(8, 110, 161, 61); // In the info panel.
 static constexpr std::array<Pointi, 14> BUFF_ICON_POSITIONS = {{ // In the info panel.

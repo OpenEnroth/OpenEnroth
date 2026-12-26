@@ -4,10 +4,9 @@
 #include <memory>
 #include <string>
 
-#include "ArcomageWidget.h"
+#include "ArcomageScreen.h"
 
-#include "GUI/Screen.h"
-#include "GUI/Widgets/GuiTimer.h"
+#include "GUI/Screen/ScreenDeleter.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
@@ -150,22 +149,6 @@ enum class ArcomagePhase {
 using enum ArcomagePhase;
 
 class GUIFont;
-
-/**
- * Screen of a game of Arcomage, the board over the tavern, from the tavern's Play to the end of the game. It plays the
- * game a step at a time, 32 a second, see `ArcomageGame::step()`.
- */
-class ArcomageScreen : public Screen {
- public:
-    ArcomageScreen();
-    virtual ~ArcomageScreen() override;
-
-    virtual void close() override;
-
- private:
-    ArcomageWidget _board;
-    GuiTimer _stepTimer{page()};
-};
 
 struct ArcomageGame {
     ArcomageGame() {}

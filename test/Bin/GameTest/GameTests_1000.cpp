@@ -8,11 +8,11 @@
 #include "Testing/Game/GameTest.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIBooks.h"
-#include "GUI/UI/UIGameScreen.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIRest.h"
+#include "GUI/UI/Books/BookScreen.h"
+#include "GUI/UI/GameScreen/GameScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/UI/Houses/HouseScreen.h"
+#include "GUI/UI/GameScreen/RestScreen.h"
 #include "GUI/UiPresentation.h"
 
 #include "Engine/Tables/TextureFrameTable.h"

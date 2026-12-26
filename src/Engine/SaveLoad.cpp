@@ -32,10 +32,10 @@
 #include "Engine/Spells/CastSpellInfo.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIGame.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/Character/CharacterScreen.h"
+#include "GUI/UI/Dialogue/DialogueScreen.h"
+#include "GUI/UI/GameScreen/GameUi.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

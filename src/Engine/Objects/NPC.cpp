@@ -13,8 +13,8 @@
 #include "Engine/Tables/NPCTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Books/TownPortalBook.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/Books/TownPortalBookScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"

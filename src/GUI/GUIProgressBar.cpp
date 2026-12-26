@@ -14,10 +14,10 @@
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Random/Random.h"
 
-#include "GUI/FullScreenLoadingBar.h"
+#include "GUI/UI/Menus/FullScreenLoadingBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/LoadingBar.h"
-#include "GUI/UI/FullScreenImageWidget.h"
+#include "GUI/UI/Menus/LoadingBar.h"
+#include "GUI/UI/Menus/FullScreenImageWidget.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/Gui.h"

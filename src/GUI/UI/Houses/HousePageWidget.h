@@ -8,8 +8,8 @@
 #include <vector>
 
 #include "GUI/GUIDialogues.h"
-#include "GUI/UI/ColumnPageWidget.h"
-#include "GUI/UI/TopicListWidget.h"
+#include "GUI/UI/Dialogue/ColumnPageWidget.h"
+#include "GUI/UI/Dialogue/TopicListWidget.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
 

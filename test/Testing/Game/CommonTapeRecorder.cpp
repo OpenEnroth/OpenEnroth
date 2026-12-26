@@ -16,11 +16,11 @@
 #include "Engine/Graphics/Indoor.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIBooks.h"
-#include "GUI/UI/UICharacter.h"
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/Books/BookScreen.h"
+#include "GUI/UI/Character/CharacterScreen.h"
+#include "GUI/UI/Houses/HouseScreen.h"
+#include "GUI/UI/Dialogue/DialogueScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 
 #include "Utility/String/Ascii.h"
 

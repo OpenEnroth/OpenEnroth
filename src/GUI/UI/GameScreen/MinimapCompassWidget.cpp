@@ -6,10 +6,10 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 
-#include "GUI/UI/UIGame.h"
-
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
+
+#include "GameUi.h"
 
 MinimapCompassWidget::MinimapCompassWidget() {
     setTransparentForMouseEvents(true);

@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "GUI/UI/NpcPortraitWidget.h"
+#include "GUI/UI/Dialogue/NpcPortraitWidget.h"
 #include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Label.h"
 

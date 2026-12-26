@@ -45,15 +45,14 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIGame.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/GameScreen/GameUi.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 #include "GUI/UI/Popups/TextPopup.h"
-#include "GUI/UI/UISpell.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIInventory.h"
-#include "GUI/UI/Books/AutonotesBook.h"
-#include "GUI/UI/ItemGrid.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/Dialogue/DialogueScreen.h"
+#include "GUI/UI/Character/ItemTargetScreen.h"
+#include "GUI/UI/Books/AutonotesBookScreen.h"
+#include "GUI/UI/Character/ItemGrid.h"
+#include "GUI/UI/GameScreen/GameScreen.h"
 
 #include "Library/Logger/Logger.h"
 

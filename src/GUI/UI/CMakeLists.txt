@@ -1,112 +1,20 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
-set(GUI_UI_SOURCES
-        CertificateWidget.cpp
-        ColumnPageWidget.cpp
-        CreditsWidget.cpp
-        TopicListWidget.cpp
-        DialogueTextWidget.cpp
-        FullScreenImageWidget.cpp
-        HouseMovieWidget.cpp
-        InventoryGridWidget.cpp
-        InventoryWidget.cpp
-        ItemGrid.cpp
-        MonsterDollWidget.cpp
-        MonsterHealthBar.cpp
-        NPCTopics.cpp
-        NpcPortraitWidget.cpp
-        MovieSkipWidget.cpp
-        PaperdollClickWidget.cpp
-        PaperdollWidget.cpp
-        PartyStatsWidget.cpp
-        SaveSlotListWidget.cpp
-        ScrollingSkyWidget.cpp
-        UISpellbook.cpp
-        UIBooks.cpp
-        UICharacter.cpp
-        UIChest.cpp
-        UICredits.cpp
-        UIDialogue.cpp
-        UIBranchlessDialogue.cpp
-        UIGame.cpp
-        UIGameScreen.cpp
-        UIGameOver.cpp
-        UIHouses.cpp
-        UIInventory.cpp
-        UIMainMenu.cpp
-        UIPainting.cpp
-        UIPartyCreation.cpp
-        UIQuickReference.cpp
-        UIRest.cpp
-        UISaveLoad.cpp
-        UISpell.cpp
-        UIStatusBar.cpp
-        UITransition.cpp
-        UIMovie.cpp
-        YesNoWidget.cpp)
-
-set(GUI_UI_HEADERS
-        CertificateWidget.h
-        ColumnPageWidget.h
-        CreditsWidget.h
-        TopicListWidget.h
-        DialogueTextWidget.h
-        FullScreenImageWidget.h
-        HouseMovieWidget.h
-        InventoryGridWidget.h
-        InventoryWidget.h
-        ItemGrid.h
-        MonsterDollWidget.h
-        MonsterHealthBar.h
-        NPCTopics.h
-        NpcPortraitWidget.h
-        MovieSkipWidget.h
-        PaperdollClickWidget.h
-        PaperdollWidget.h
-        PartyStatsWidget.h
-        SaveSlotListWidget.h
-        ScrollingSkyWidget.h
-        UISpellbook.h
-        UIBooks.h
-        UICharacter.h
-        UIChest.h
-        UICredits.h
-        UIDialogue.h
-        UIBranchlessDialogue.h
-        UIGame.h
-        UIGameScreen.h
-        UIGameOver.h
-        UIHouseEnums.h
-        UIHouses.h
-        UIInventory.h
-        UIMainMenu.h
-        UIPainting.h
-        UIPartyCreation.h
-        UIQuickReference.h
-        UIRest.h
-        UISaveLoad.h
-        UISpell.h
-        UIStatusBar.h
-        UITransition.h
-        UIMovie.h
-        YesNoWidget.h)
-
-add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
-target_check_style(gui_ui)
-
+add_library(gui_ui INTERFACE)
 target_link_libraries(gui_ui
-        PUBLIC
+        INTERFACE
         gui_ui_books
+        gui_ui_character
+        gui_ui_dialogue
         gui_ui_gamescreen
         gui_ui_houses
-        gui_ui_popups
-        gui_widgets
-        arcomage
-        core_serialization
-        engine_spells
-        utility)
+        gui_ui_menus
+        gui_ui_popups)
 
 add_subdirectory(Books)
+add_subdirectory(Character)
+add_subdirectory(Dialogue)
 add_subdirectory(GameScreen)
 add_subdirectory(Houses)
+add_subdirectory(Menus)
 add_subdirectory(Popups)

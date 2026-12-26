@@ -8,7 +8,7 @@
 #include "Engine/Objects/Character.h"
 #include "Engine/Party.h"
 
-#include "GUI/UI/Popups/PartyPopups.h"
+#include "GUI/UI/Popups/CharacterPopup.h"
 
 #include "Io/InputEnums.h"
 

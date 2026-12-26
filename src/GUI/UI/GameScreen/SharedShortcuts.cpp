@@ -2,9 +2,9 @@
 
 #include <memory>
 
-#include "GUI/UI/UIGameScreen.h"
-
 #include "Io/InputEnums.h"
+
+#include "GameScreen.h"
 
 SharedShortcuts::SharedShortcuts(Widget *page) {
     struct Spec {

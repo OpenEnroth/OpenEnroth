@@ -23,9 +23,10 @@
 #include "Engine/Tables/ObjectTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIGame.h"
 
 #include "Utility/Math/TrigLut.h"
+
+#include "GameUi.h"
 
 /**
  * Draws a dot of the map.

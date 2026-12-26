@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GUI/Screen.h"
+#include "GUI/Screen/Screen.h"
 #include "GUI/UI/GameScreen/ViewPanelWidget.h"
 #include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/GridWidget.h"

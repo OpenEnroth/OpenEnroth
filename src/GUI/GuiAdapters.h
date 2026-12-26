@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GUI/Widgets/ActionId.h"
 #include "GUI/Widgets/Clock.h"
 #include "GUI/Widgets/KeyLookup.h"
 

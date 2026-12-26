@@ -6,7 +6,7 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
-#include "GUI/UI/Popups/PopupSource.h"
+#include "GUI/Screen/PopupSource.h"
 #include "GUI/Widgets/FloatingWidget.h"
 
 #include "Library/Platform/Filters/PlatformEventFilter.h"

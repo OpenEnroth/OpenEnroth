@@ -1,7 +1,6 @@
 #include "InGameScreen.h"
 
-#include "GUI/UI/UIGameScreen.h"
-
+#include "GameScreen.h"
 #include "RightColumnWidget.h"
 
 InGameScreen::InGameScreen() {

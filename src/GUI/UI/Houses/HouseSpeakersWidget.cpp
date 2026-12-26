@@ -5,11 +5,11 @@
 
 #include "Engine/AssetsManager.h"
 
-#include "GUI/UI/UIHouses.h"
-
 #include "Library/Color/ColorTable.h"
 
 #include "Utility/String/Format.h"
+
+#include "HouseScreen.h"
 
 static constexpr int MAX_NAMED_SPEAKERS = 3;
 static constexpr int MAX_SPACE = 46; // Between two rows, as vanilla has between two portraits.

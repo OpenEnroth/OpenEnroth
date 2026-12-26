@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GUI/UI/Popups/PopupSource.h"
+#include "GUI/Screen/PopupSource.h"
 
 /**
  * @param row                           Row of the character screen's stats page, numbered down the left boxes, then

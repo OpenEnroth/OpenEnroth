@@ -19,7 +19,7 @@
 #include "Engine/Evt/EvtInterpreter.h"
 #include "Engine/Party.h"
 
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 

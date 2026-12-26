@@ -18,7 +18,7 @@
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Party.h"
 
-#include "GUI/UI/UIGame.h"
+#include "GUI/UI/GameScreen/GameUi.h"
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Geometry/Point.h"

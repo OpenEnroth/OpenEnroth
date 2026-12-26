@@ -3,7 +3,7 @@
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
 #include <GUI/GUIWindow.h>
-#include <GUI/UI/UICredits.h>
+#include <GUI/UI/Menus/CreditsScreen.h>
 
 #include <memory>
 

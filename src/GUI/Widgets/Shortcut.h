@@ -7,7 +7,7 @@
 #include "Library/Signals/Signal.h"
 #include "Library/Signals/SignalEndpoint.h"
 
-#include "KeyLookup.h"
+#include "ActionId.h"
 
 class Widget;
 

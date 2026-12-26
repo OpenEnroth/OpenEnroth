@@ -4,7 +4,7 @@
 #include <Engine/Engine.h>
 #include <Engine/SaveLoad.h>
 #include <GUI/GUIWindow.h>
-#include <GUI/UI/UIBranchlessDialogue.h>
+#include <GUI/UI/Dialogue/BranchlessDialogueScreen.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
 
 #include <memory>

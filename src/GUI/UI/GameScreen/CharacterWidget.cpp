@@ -16,10 +16,11 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/GameScreen/CharacterPortraitWidget.h"
-#include "GUI/UI/Popups/PartyPopups.h"
-#include "GUI/UI/UIGame.h"
+#include "GUI/UI/Popups/CharacterPopup.h"
 
 #include "Media/MediaPlayer.h"
+
+#include "GameUi.h"
 
 /**
  * Draws a character's place on the band: the buff icons, the portrait, the alert, the health and mana bars and the

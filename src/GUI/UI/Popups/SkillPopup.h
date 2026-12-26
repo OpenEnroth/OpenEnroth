@@ -2,7 +2,7 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
-#include "GUI/UI/Popups/PopupSource.h"
+#include "GUI/Screen/PopupSource.h"
 
 /**
  * @param characterIndex                Index of a character.

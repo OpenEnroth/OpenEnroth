@@ -11,7 +11,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/Popups/Popup.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/GameScreen/GameScreen.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/Mouse.h"

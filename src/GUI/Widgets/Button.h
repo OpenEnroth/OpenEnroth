@@ -11,7 +11,7 @@
 #include "Library/Signals/Signal.h"
 
 #include "GuiTimer.h"
-#include "KeyLookup.h"
+#include "ActionId.h"
 #include "Shortcut.h"
 #include "Widget.h"
 

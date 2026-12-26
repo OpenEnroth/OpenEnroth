@@ -13,7 +13,7 @@
 #include "Engine/Tables/IconFrameTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Popups/PartyPopups.h"
+#include "GUI/UI/Popups/HirelingPopup.h"
 
 //----- (00491F87) --------------------------------------------------------
 static void drawHireling(int slot, const ArtScale &art) {

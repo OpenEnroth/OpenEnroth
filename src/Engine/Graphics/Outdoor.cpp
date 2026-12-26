@@ -46,7 +46,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UITransition.h"
+#include "GUI/UI/GameScreen/TravelScreen.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

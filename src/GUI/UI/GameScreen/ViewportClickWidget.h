@@ -2,7 +2,7 @@
 
 #include <optional>
 
-#include "GUI/UI/Popups/PopupSource.h"
+#include "GUI/Screen/PopupSource.h"
 #include "GUI/Widgets/Widget.h"
 
 #include "Library/Signals/Signal.h"

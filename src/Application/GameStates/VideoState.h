@@ -1,7 +1,8 @@
 #pragma once
 
 #include <Library/Fsm/FsmState.h>
-#include <GUI/UI/UIMovie.h>
+#include <GUI/Screen/ScreenDeleter.h>
+#include <GUI/UI/Menus/MovieScreen.h>
 
 #include <string>
 

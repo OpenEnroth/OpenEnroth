@@ -8,9 +8,9 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/PortraitFrameTable.h"
 
-#include "GUI/UI/UIGame.h"
-
 #include "Library/Geometry/Point.h"
+
+#include "GameUi.h"
 
 std::shared_ptr<GraphicsImage> characterFace(int index) {
     Character &character = pParty->pCharacters[index];

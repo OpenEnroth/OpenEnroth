@@ -19,7 +19,7 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIHouses.h"
+#include "GUI/UI/Houses/HouseScreen.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -1539,22 +1539,6 @@ void ArcomageGame::drawBoard(const ArtScale &art) {
     }
 }
 
-ArcomageScreen::ArcomageScreen() {
-    showAsRootPage(GUI_WHOLE_SCALES);
-    page()->addChild(&_board, 0, 0);
-    _board.setFocus();
-    _stepTimer.timeout().connect(this, &ArcomageGame::step);
-    _stepTimer.start(0_ticks, 4_ticks); // 32 times a second.
-}
-
-ArcomageScreen::~ArcomageScreen() = default;
-
-void ArcomageScreen::close() {
-    assets->evict(std::move(pArcomageGame->pGameBackground));
-    assets->evict(std::move(pArcomageGame->pSprites));
-    Screen::close();
-}
-
 void DrawRectanglesForText(const ArtScale &art) {
     Recti pSrcRect;
     Pointi pTargetXY;
@@ -2393,7 +2377,6 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
     }
     //  }
 
-
     // call sound if required
     if (quarry_p > 0 || quarry_e > 0) pArcomageGame->playSound(30);
     if (quarry_p < 0 || quarry_e < 0) pArcomageGame->playSound(31);
@@ -2412,7 +2395,6 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
     if (wall_p < 0 || wall_e < 0) pArcomageGame->playSound(50);
     if (tower_p > 0 || tower_e > 0) pArcomageGame->playSound(52);
     if (tower_p < 0 || tower_e < 0) pArcomageGame->playSound(53);
-
 
     // call spark effect if required
     Pointi explos_coords;
@@ -2624,8 +2606,6 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
 #undef APPLY_TO_ENEMY
 #undef APPLY_TO_PLAYER
 }
-
-
 
 int ApplyDamageToBuildings(int player_num, int damage) {
     int wall = am_Players[player_num].wall_height;

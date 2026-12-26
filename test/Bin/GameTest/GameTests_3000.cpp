@@ -61,17 +61,18 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/Menus/LoadGameScreen.h"
+#include "GUI/UI/Menus/SaveLoadScreen.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/UI/UIChest.h"
-#include "GUI/UI/Houses/Shops.h"
+#include "GUI/UI/Character/ChestScreen.h"
+#include "GUI/UI/Houses/ShopScreen.h"
 #include "GUI/UI/Popups/PopupFilter.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIGame.h"
-#include "GUI/UI/UISpellbook.h"
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIPartyCreation.h"
-#include "GUI/UI/UIRest.h"
-#include "GUI/UI/UISaveLoad.h"
+#include "GUI/UI/Dialogue/DialogueScreen.h"
+#include "GUI/UI/GameScreen/GameUi.h"
+#include "GUI/UI/Books/SpellbookScreen.h"
+#include "GUI/UI/Houses/HouseScreen.h"
+#include "GUI/UI/Menus/PartyCreationScreen.h"
+#include "GUI/UI/GameScreen/RestScreen.h"
 #include "GUI/Widgets/AbstractSlider.h"
 #include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/ListWidget.h"
@@ -8184,7 +8185,6 @@ GAME_TEST(Issues, Issue3316) {
         EXPECT_EQ(titansTape, tape(1, 0));
     }
 }
-
 
 GAME_TEST(Issues, Issue3318) {
     // On a day when a dock offers no trips, a click on its empty page still took the party to Evenmorn Island, even

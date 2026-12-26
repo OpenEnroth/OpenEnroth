@@ -11,8 +11,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
-#include "GUI/UI/UISpell.h"
+#include "GUI/UI/Character/CharacterScreen.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"

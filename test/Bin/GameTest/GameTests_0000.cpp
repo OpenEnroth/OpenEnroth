@@ -10,9 +10,9 @@
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIGameScreen.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/GameScreen/GameScreen.h"
+#include "GUI/UI/Menus/SaveLoadScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 #include "GUI/GUIProgressBar.h"
 
 #include "Engine/Tables/ItemTable.h"
@@ -34,7 +34,6 @@
 #include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
-
 
 // 100
 

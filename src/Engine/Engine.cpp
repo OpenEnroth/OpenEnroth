@@ -76,8 +76,8 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/Character/CharacterScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Overlay/OverlaySystem.h"
@@ -195,7 +195,6 @@ void Engine::drawDebugText() {
 
         DrawText(assets->pFontArrus.get(), art, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
         render->drawcalls = 0;
-
 
         int debug_info_offset = 16;
         DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,

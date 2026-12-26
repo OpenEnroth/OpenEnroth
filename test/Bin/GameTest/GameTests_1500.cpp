@@ -25,9 +25,9 @@
 #include "Library/Random/SequentialRandomEngine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIPartyCreation.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/Menus/PartyCreationScreen.h"
+#include "GUI/UI/Menus/SaveLoadScreen.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Viewport.h"

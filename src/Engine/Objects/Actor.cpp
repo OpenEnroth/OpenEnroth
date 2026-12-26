@@ -38,7 +38,7 @@
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Objects/ItemEnums.h"
 
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/GameScreen/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -3410,7 +3410,6 @@ bool CheckActors_proximity() {
     return false;
 }
 
-
 void StatusBarItemFound(int num_gold_found, std::string_view item_unidentified_name) {
     if (num_gold_found != 0) {
         engine->_statusBar->setEvent(LSTR_YOU_FOUND_D_GOLD_AND_AN_ITEM_S, num_gold_found, item_unidentified_name);
@@ -3418,7 +3417,6 @@ void StatusBarItemFound(int num_gold_found, std::string_view item_unidentified_n
         engine->_statusBar->setEvent(LSTR_YOU_FOUND_AN_ITEM_S, item_unidentified_name);
     }
 }
-
 
 //----- (00426A5A) --------------------------------------------------------
 void Actor::LootActor() {

@@ -23,6 +23,7 @@ set(GUI_WIDGETS_SOURCES
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
+        ActionId.h
         AbstractSlider.h
         AutoRepeat.h
         Button.h

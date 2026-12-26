@@ -18,14 +18,15 @@
 #include "Engine/Spells/Spells.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UI/MonsterDollWidget.h"
-#include "GUI/UI/MonsterHealthBar.h"
 #include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UiPresentation.h"
 
 #include "Library/Color/ColorTable.h"
 
 #include "Utility/IndexedArray.h"
+
+#include "MonsterDollWidget.h"
+#include "MonsterHealthBar.h"
 
 static constexpr int EFFECT_INDENT = 16;
 static constexpr int DETAIL_INDENT = 20;

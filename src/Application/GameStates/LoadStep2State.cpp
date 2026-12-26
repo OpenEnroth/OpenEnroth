@@ -13,7 +13,7 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/Popups/Popup.h"
-#include "GUI/UI/UIPainting.h"
+#include "GUI/UI/Menus/PaintingPlacement.h"
 #include "GUI/Widgets/FloatingWidget.h"
 
 static constexpr Pointi BOX_BOTTOM(8, 470); // Bottom left corner of the box on the painting, in the painting's pixels.

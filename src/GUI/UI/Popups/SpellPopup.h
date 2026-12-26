@@ -4,7 +4,7 @@
 #include "Engine/Spells/SpellEnums.h"
 
 #include "GUI/UI/Popups/Popup.h"
-#include "GUI/UI/Popups/PopupSource.h"
+#include "GUI/Screen/PopupSource.h"
 
 /**
  * Popup that describes a spell, with the skill of its school and what it costs.
