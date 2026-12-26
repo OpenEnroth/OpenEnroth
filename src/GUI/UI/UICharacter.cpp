@@ -10,7 +10,6 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/ItemEnumFunctions.h"
@@ -22,7 +21,6 @@
 #include "Engine/Data/AwardEnumFunctions.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Timer.h"
-#include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Data/AwardEnums.h"
@@ -37,7 +35,6 @@
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
 
 Color ui_mainmenu_copyright_color;
 

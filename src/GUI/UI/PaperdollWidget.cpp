@@ -23,8 +23,6 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
 
-#include "Io/Mouse.h"
-
 #include "Utility/IndexedArray.h"
 #include "Utility/MapAccess.h"
 
