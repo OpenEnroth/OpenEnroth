@@ -16,7 +16,6 @@ set(GUI_SCREENS_SOURCES
         GameMenuScreen.cpp
         GameOverScreen.cpp
         GameScreen.cpp
-        GameUi.cpp
         HouseScreen.cpp
         InGameScreen.cpp
         ItemTargetScreen.cpp
@@ -77,7 +76,6 @@ set(GUI_SCREENS_HEADERS
         GameMenuScreen.h
         GameOverScreen.h
         GameScreen.h
-        GameUi.h
         HouseEnums.h
         HouseScreen.h
         InGameScreen.h

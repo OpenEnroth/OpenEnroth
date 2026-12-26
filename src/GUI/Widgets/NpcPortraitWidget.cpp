@@ -3,7 +3,7 @@
 #include <memory>
 #include <utility>
 
-#include "GUI/Screens/GameUi.h"
+#include "InterfaceArt.h"
 
 NpcPortraitWidget::NpcPortraitWidget() {
     setBackgroundTransparentForMouseEvents(true);

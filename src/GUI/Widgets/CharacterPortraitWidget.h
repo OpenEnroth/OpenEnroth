@@ -1,10 +1,16 @@
 #pragma once
 
+#include <array>
 #include <memory>
 
 #include "GUI/Toolkit/Widget.h"
 
 class GraphicsImage;
+
+extern std::array<std::array<std::shared_ptr<GraphicsImage>, 56>, 4> game_ui_player_faces;
+
+void GameUI_LoadPlayerPortraitsAndVoices();
+void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
 
 /**
  * @param index                         Index of the character.

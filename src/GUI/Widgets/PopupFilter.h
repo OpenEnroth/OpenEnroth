@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -20,15 +21,15 @@ class Gui;
  *
  * While the button is held, the popup is about what's under the mouse: the first subject that the widget there or a
  * container above it has, see `PopupSource`. When the mouse moves to another subject, that one's popup opens in place
- * of the last one, and it closes when the window loses the focus. The mouse goes through a popup. The game stands still
- * while the button is held on the game screen.
+ * of the last one, and it closes when the window loses the focus. The mouse goes through a popup.
  */
 class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
  public:
     /**
      * @param gui                       Interface to show the popups in, has to outlive the filter.
+     * @param view                      Returns the widget that popups go over, in the tree of `gui`.
      */
-    explicit PopupFilter(Gui *gui);
+    PopupFilter(Gui *gui, std::function<const Widget *()> view);
     virtual ~PopupFilter() override;
 
     /**
@@ -99,6 +100,7 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
 
  private:
     Gui *_gui;
+    std::function<const Widget *()> _view;
     FloatingWidget _page; // On top of everything while a popup is open.
     std::unique_ptr<Popup> _popup;
     std::string _subjectName; // Of what the popup is about, or empty when it isn't about what's under the mouse.

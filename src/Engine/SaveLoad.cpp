@@ -34,7 +34,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
-#include "GUI/Screens/GameUi.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"

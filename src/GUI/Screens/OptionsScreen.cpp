@@ -22,7 +22,6 @@
 #include "CharacterScreen.h"
 #include "GameMenuScreen.h"
 #include "GameScreen.h"
-#include "GameUi.h"
 #include "KeyBindingsScreen.h"
 #include "OptionBindings.h"
 #include "VideoOptionsScreen.h"
@@ -52,7 +51,7 @@ OptionsScreen::OptionsScreen() {
     options_menu_skin.uTextureID_ShowDamage = assets->getIcon("option02");
     options_menu_skin.uTextureID_WalkSound = assets->getIcon("option01");
 
-    view()->setBackground(game_ui_menu_options);
+    view()->setBackground(assets->getIcon("options"));
     _background.setImage(options_menu_skin.uTextureID_Background);
     view()->addChild(&_background, {0, 124});
 

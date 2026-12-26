@@ -61,6 +61,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/LoadGameScreen.h"
 #include "GUI/Screens/SaveLoadScreen.h"
 #include "GUI/UiPresentation.h"
@@ -68,7 +69,6 @@
 #include "GUI/Screens/ShopScreen.h"
 #include "GUI/Widgets/PopupFilter.h"
 #include "GUI/Screens/DialogueScreen.h"
-#include "GUI/Screens/GameUi.h"
 #include "GUI/Screens/SpellbookScreen.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/PartyCreationScreen.h"
@@ -440,9 +440,9 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
 GAME_TEST(Issues, Issue3002) {
     // Human peasants with a generated name and profession had elf portraits.
     test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
-    auto speakerTape = tapes.custom([] { return houseNpcs.empty() ? -1 : speakingNpcId; });
+    auto speakerTape = tapes.custom([] { return pDialogueWindow ? speakingNpcId : -1; });
     auto texturesTape = tapes.hudTextures();
-    auto portraitTape = tapes.custom([] { return houseNpcs.empty() ? std::string() : houseNpcs[0].icon->name(); });
+    auto portraitTape = tapes.custom([] { return pDialogueWindow ? fmt::format("npc{:03}", getNPCData(speakingNpcId)->portraitId) : std::string(); });
     game.startNewGame();
     test.startTaping();
     pParty->_questBits.set(QBIT_EMERALD_ISLAND_MARGARET_TOUR_OFF); // Margaret's tour hints fire where the party lands.

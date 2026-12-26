@@ -34,8 +34,8 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/Screens/CharacterScreen.h"
-#include "GUI/Screens/GameUi.h"
 #include "GUI/Screens/HouseScreen.h"
+#include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/PopupBorder.h"
 #include "GUI/Widgets/PopupFilter.h"
 #include "GUI/Screens/DialogueScreen.h"
@@ -359,6 +359,62 @@ void SetUserInterface(PartyAlignment align) {
     UI_Create();
 }
 
+//----- (004178FE) --------------------------------------------------------
+Color UI_GetHealthManaAndOtherQualitiesStringColor(int actual_value,
+                                                          int base_value) {
+    uint16_t R, G, B;
+
+    if (actual_value == base_value) {
+        return colorTable.White; // Default - white.
+    } else if (actual_value < base_value) {
+        if (100 * actual_value / base_value >=
+            25) {  // Yellow( current_pos > 1/4 )
+            R = 255, G = 255, B = 100;
+        } else {  // Red( current_pos < 1/4 )
+            R = 255, G = 0, B = 0;
+        }
+    } else {  // Green
+        R = 0, G = 255, B = 0;
+    }
+
+    return Color(R, G, B);
+}
+
+//----- (00417939) --------------------------------------------------------
+Color GetConditionDrawColor(Condition uConditionIdx) {
+    switch (uConditionIdx) {
+        case CONDITION_ZOMBIE:
+        case CONDITION_GOOD:
+            return ui_character_condition_normal_color;
+
+        case CONDITION_CURSED:
+        case CONDITION_WEAK:
+        case CONDITION_FEAR:
+        case CONDITION_DRUNK:
+        case CONDITION_INSANE:
+        case CONDITION_POISON_WEAK:
+        case CONDITION_DISEASE_WEAK:
+            return ui_character_condition_light_color;
+
+        case CONDITION_SLEEP:
+        case CONDITION_POISON_MEDIUM:
+        case CONDITION_DISEASE_MEDIUM:
+        case CONDITION_PARALYZED:
+        case CONDITION_UNCONSCIOUS:
+            return ui_character_condition_moderate_color;
+
+        case CONDITION_POISON_SEVERE:
+        case CONDITION_DISEASE_SEVERE:
+        case CONDITION_DEAD:
+        case CONDITION_PETRIFIED:
+        case CONDITION_ERADICATED:
+            return ui_character_condition_severe_color;
+        default:
+            assert(false);
+            return Color();
+    }
+}
+
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery) {
     if (skillMaxMasteryPerClass[uPlayerClass][uPlayerSkillType] >= skill_mastery)
         return ui_character_skillinfo_can_learn;
@@ -627,7 +683,7 @@ void closeAllScreens() {
     pGUIWindow_CurrentChest = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
 
-    assert(gameScreen()->overlays().empty() && "Leaking screens");
+    assert(gameScreen()->inGameScreens().empty() && "Leaking screens");
 
     pMediaPlayer->Unload();
     gameTimer->setPaused(wasPaused);

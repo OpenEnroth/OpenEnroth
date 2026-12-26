@@ -17,7 +17,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GameUi.h"
 #include "LoadGameScreen.h"
 #include "MenuScreen.h"
 #include "OptionsScreen.h"
@@ -95,8 +94,7 @@ static void openLoadMenu() {
 
 GameMenuScreen::GameMenuScreen() {
     setScreenType(SCREEN_MENU);
-    game_ui_menu_options = assets->getIcon("options");
-    view()->setBackground(game_ui_menu_options);
+    view()->setBackground(assets->getIcon("options"));
     _buttons.grid()->setColumnSpacing(8);
     _buttons.grid()->setRowSpacing(14);
     view()->addChild(&_buttons, {11, 147}); // On the menu's six stone tiles.

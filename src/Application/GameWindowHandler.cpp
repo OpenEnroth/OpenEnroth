@@ -275,13 +275,31 @@ bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
     return gui()->event(event);
 }
 
+/**
+ * Passes an event to the popups. The game stands still while the right button is held for them on the game screen.
+ *
+ * @param event                         Event that the interface has seen.
+ */
+static void sendToPopups(const PlatformEvent *event) {
+    bool wasHeld = popupFilter()->isHeld();
+    popupFilter()->event(event);
+    if (currentScreenType() != SCREEN_GAME)
+        return;
+
+    if (popupFilter()->isHeld()) {
+        gameTimer->setPaused(true);
+    } else if (wasHeld && !pGUIWindow_CastTargetedSpell) {
+        gameTimer->setPaused(false);
+    }
+}
+
 bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     if (!pArcomageGame->isInProgress())
         mouse->DoMouseLook(event->rel);
     PlatformMouseEvent move = atCursor(event);
     gui()->event(&move);
-    popupFilter()->event(&move);
+    sendToPopups(&move);
     return false;
 }
 
@@ -291,7 +309,7 @@ bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
     if (event->button == BUTTON_LEFT && (popupFilter()->popup() || (popupFilter()->isHeld() && currentScreenType() == SCREEN_GAME)))
         return false; // A popup isn't clicked, and nothing is while the right button stops the time.
     if (!gui()->event(&press))
-        popupFilter()->event(&press);
+        sendToPopups(&press);
     return false;
 }
 
@@ -299,7 +317,7 @@ bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     PlatformMouseEvent release = atCursor(event);
     gui()->event(&release);
-    popupFilter()->event(&release);
+    sendToPopups(&release);
     return false;
 }
 
@@ -343,7 +361,7 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
         gui()->event(event);
-        popupFilter()->event(event); // Before the pause, a popup's own pause ends with it.
+        sendToPopups(event); // Before the pause, a popup's own pause ends with it.
         OnDeactivated();
     }
     return false;

@@ -1495,6 +1495,21 @@ void RegeneratePartyHealthMana() {
     pParty->last_regenerated = pParty->GetPlayingTime();
 }
 
+//----- (00495430) --------------------------------------------------------
+std::string GetReputationString(int reputation) {
+    if (reputation >= 25) {
+        return localization->str(LSTR_REPUTATION_HATED);
+    } else if (reputation >= 6) {
+        return localization->str(LSTR_REPUTATION_UNFRIENDLY);
+    } else if (reputation >= -5) {
+        return localization->str(LSTR_REPUTATION_NEUTRAL);
+    } else if (reputation >= -24) {
+        return localization->str(LSTR_REPUTATION_FRIENDLY);
+    } else {
+        return localization->str(LSTR_REPUTATION_LIKED);
+    }
+}
+
 Duration timeUntilDawn() {
     Time now = pParty->GetPlayingTime();
     Time next5am = Time::fromDurationSinceSilence((now.toDurationSinceSilence() - Duration::fromHours(5) + 1_ticks).roundedUp(Duration::fromDays(1)) + Duration::fromHours(5));

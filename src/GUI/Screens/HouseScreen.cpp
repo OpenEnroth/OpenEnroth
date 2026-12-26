@@ -59,7 +59,6 @@
 #include "TransportScreen.h"
 #include "WeaponShopScreen.h"
 
-std::shared_ptr<GraphicsImage> _591428_endcap;
 
 std::vector<HouseNpcDesc> houseNpcs;
 int currentHouseNpc;

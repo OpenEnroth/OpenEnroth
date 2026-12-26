@@ -15,12 +15,12 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/GameUi.h"
 
 #include "Media/MediaPlayer.h"
 
 #include "CharacterPopup.h"
 #include "CharacterPortraitWidget.h"
+#include "InterfaceArt.h"
 
 /**
  * Draws a character's place on the band: the buff icons, the portrait, the alert, the health and mana bars and the

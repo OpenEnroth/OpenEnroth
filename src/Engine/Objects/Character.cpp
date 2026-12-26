@@ -45,7 +45,7 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/GameUi.h"
+#include "GUI/Widgets/CharacterPortraitWidget.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Widgets/TextPopup.h"
 #include "GUI/Screens/DialogueScreen.h"

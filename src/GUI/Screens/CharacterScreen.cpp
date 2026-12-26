@@ -32,6 +32,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/Gui.h"
+#include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/SkillPopup.h"
 #include "GUI/Widgets/StatPopup.h"
 #include "GUI/Widgets/StatusBar.h"
@@ -179,7 +180,6 @@ void set_default_ui_skin_colors() {
 std::shared_ptr<GraphicsImage> ui_character_skills_background;
 std::shared_ptr<GraphicsImage> ui_character_awards_background;
 std::shared_ptr<GraphicsImage> ui_character_stats_background;
-std::shared_ptr<GraphicsImage> ui_character_inventory_background;
 
 static constexpr Recti PAGE_HEADER_BOX(12, 9, 436, 18);
 static constexpr Recti STATS_ATTRIBUTES_BOX(12, 38, 232, 136);

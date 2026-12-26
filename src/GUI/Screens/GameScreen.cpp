@@ -14,17 +14,25 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
+#include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/LocationFunctions.h"
+#include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/NPC.h"
+#include "Engine/Objects/SpriteObject.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/Tables/DecorationTable.h"
+#include "Engine/Tables/ObjectTable.h"
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
@@ -34,10 +42,13 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/FrameArt.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/InterfaceArt.h"
+#include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Widgets/TextPopup.h"
 
 #include "Io/KeyboardInputHandler.h"
+#include "Io/Mouse.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -47,15 +58,20 @@
 #include "AutonotesBookScreen.h"
 #include "CalendarBookScreen.h"
 #include "CharacterScreen.h"
+#include "ChestScreen.h"
 #include "DialogueScreen.h"
 #include "GameMenuScreen.h"
-#include "GameUi.h"
+#include "HouseScreen.h"
 #include "JournalBookScreen.h"
 #include "MapBookScreen.h"
 #include "QuestBookScreen.h"
 #include "QuickReferenceScreen.h"
 #include "RestScreen.h"
 #include "SpellbookScreen.h"
+
+bool bFlashHistoryBook;
+bool bFlashAutonotesBook;
+bool bFlashQuestBook;
 
 static constexpr int COLUMN_WIDTH = VIEW_MARGINS.right;
 static constexpr int BAND_HEIGHT = VIEW_MARGINS.bottom;
@@ -252,6 +268,71 @@ static void cycleActiveCharacter() {
         pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
 }
 
+static void characterClicked(int uPlayerID) {
+    Character *player = &pParty->pCharacters[uPlayerID];
+    if (pParty->pPickedItem.itemId != ITEM_NULL) {
+        if (std::optional<Pointi> pos = player->inventory.findSpace(pParty->pPickedItem)) {
+            player->inventory.add(*pos, pParty->takeHoldingItem());
+            return;
+        }
+
+        engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
+        if (player->CanAct()) {
+            player->playReaction(SPEECH_NO_ROOM);
+        } else {
+            pAudioPlayer->playUISound(SOUND_error);
+        }
+    }
+
+    bool isActive = pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == uPlayerID;
+    if (currentScreenType() == SCREEN_GAME) {
+        if (pParty->hasActiveCharacter()) {
+            if (!isActive) {
+                if (player->timeToRecovery || !player->CanAct())
+                    return;
+
+                pParty->setActiveCharacterIndex(uPlayerID);
+                return;
+            }
+            pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_CHARACTERS);
+            return;
+        }
+        return;
+    }
+
+    if (currentScreenType() == SCREEN_SPELL_BOOK)
+        return;
+
+    if (currentScreenType() == SCREEN_CHEST) {
+        if (isActive) {
+            setCharacterScreenPage(CHARACTER_PAGE_INVENTORY);
+            pGUIWindow_CurrentChest->showInventory();
+            return;
+        }
+        if (player->timeToRecovery)
+            return;
+        pParty->setActiveCharacterIndex(uPlayerID);
+        return;
+    }
+    if (currentScreenType() != SCREEN_HOUSE) {
+        pParty->setActiveCharacterIndex(uPlayerID);
+        return;
+    }
+    if (window_SpeakInHouse->isAskingAmount())
+        return;
+
+    if (!isActive) {
+        pParty->setActiveCharacterIndex(uPlayerID);
+        return;
+    }
+
+    if (window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_STANDARD ||
+        window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL) {
+        pGUIWindow_CurrentMenu = std::make_unique<CharacterScreen>(SCREEN_SHOP_INVENTORY, CHARACTER_PAGE_INVENTORY);
+        return;
+    }
+}
+
 GameScreen::GameScreen() {
     setScreenType(SCREEN_GAME);
     _info.setFixedSize({COLUMN_WIDTH, INFO_ROW.minSize});
@@ -367,7 +448,7 @@ GameScreen::GameScreen() {
     for (int i = 0; i < _characters.size(); i++) {
         _bandPanel.addChild(&_characters[i], CHARACTER_POSITIONS[i]);
         _characters[i].button()->clicked().connect(this, [i] {
-            GameUI_OnPlayerPortraitLeftClick(i);
+            characterClicked(i);
         });
     }
     _openInventory.setActions({INPUT_ACTION_OPEN_INVENTORY});
@@ -466,7 +547,8 @@ void GameScreen::updateWidgets() {
         _bookFlashTime = pParty->GetPlayingTime();
         _bookFlashOn = !_bookFlashOn;
     }
-    bool flashing = _bookFlashOn && currentScreenType() != SCREEN_REST;
+    ScreenType type = currentScreenType();
+    bool flashing = _bookFlashOn && type != SCREEN_REST;
     for (Tome &tome : _tomes) {
         tome.button.setChecked(flashing && tome.flashes && *tome.flashes);
         tome.pulledOut.setVisible(currentBook() == tome.book);
@@ -476,16 +558,17 @@ void GameScreen::updateWidgets() {
     for (Widget *widget : std::initializer_list<Widget *>{&_minimap, &_compass, &_minimapFrame, &_minimapFrameEnd})
         widget->setVisible(showsMap);
 
-    updateOverlays();
+    _viewportIcons.setShowsMovementSpells(type == SCREEN_GAME || type == SCREEN_NPC_DIALOGUE);
+    updateViewPages();
 }
 
-void GameScreen::updateOverlays() {
+void GameScreen::updateViewPages() {
     bool dimmed = false;
-    for (InGameScreen *overlay : std::views::reverse(overlays())) {
-        ViewPanelWidget *panel = overlay->viewPanel();
+    for (InGameScreen *screen : std::views::reverse(inGameScreens())) {
+        ViewPanelWidget *panel = screen->viewPanel();
         panel->setDimsWorld(!dimmed);
         dimmed = dimmed || panel->hasCenter();
-        _viewSlot.setOpaque(overlay->page(), panel->coversWorld(_viewSlot.rect().size()));
+        _viewSlot.setOpaque(screen->page(), panel->coversWorld(_viewSlot.rect().size()));
     }
 }
 
@@ -522,9 +605,9 @@ bool GameScreen::isWorldShown() const {
 }
 
 const Widget *GameScreen::viewCenter() const {
-    for (const InGameScreen *overlay : overlays())
-        if (overlay->viewPanel()->hasCenter())
-            return overlay->viewPanel()->center();
+    for (const InGameScreen *screen : inGameScreens())
+        if (screen->viewPanel()->hasCenter())
+            return screen->viewPanel()->center();
     return &_viewport;
 }
 
@@ -542,7 +625,12 @@ bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
     return false;
 }
 
-std::vector<InGameScreen *> GameScreen::overlays() const {
+std::vector<Screen *> GameScreen::innerScreens() const {
+    std::vector<InGameScreen *> screens = inGameScreens();
+    return std::vector<Screen *>(screens.begin(), screens.end());
+}
+
+std::vector<InGameScreen *> GameScreen::inGameScreens() const {
     std::vector<InGameScreen *> result;
     for (Widget *page : _viewSlot.children() | std::views::reverse)
         if (Screen *screen = Screen::forPage(page))
@@ -645,4 +733,103 @@ void GameScreen::openGameMenu() {
 
 GameScreen *gameScreen() {
     return static_cast<GameScreen *>(pPrimaryWindow.get());
+}
+
+void GameUI_WritePointedObjectStatusString() {
+    int invmatrixindex;                // eax@41
+    // int v16;                           // ecx@46
+    Vis_PIDAndDepth pickedObject;        // eax@55
+    signed int pickedObjectID = 0;     // ecx@63
+    BLVFace *pFace;                    // eax@69
+    int pX;                   // [sp+D4h] [bp-Ch]@1
+    int pY;                   // [sp+D8h] [bp-8h]@1
+
+    // int testing;
+
+    Pointi mousePos = mouse->position();
+    pX = mousePos.x;
+    pY = mousePos.y;
+    if (!gui()->root()->rect().contains(mousePos))
+        return;
+
+    if (std::string hint = gui()->hint(); !hint.empty()) {
+        engine->_statusBar->setPermanent(hint);
+        uLastPointedObjectID = Pid::dummy();
+        return;
+    }
+
+    if (currentScreenType() == SCREEN_GAME) {
+        if (pX <= pViewport.x + pViewport.w - 2 && pY <= pViewport.y + pViewport.h - 3) {
+            if (!pViewport.contains(Pointi(pX, pY))) {
+                if (uLastPointedObjectID)
+                    engine->_statusBar->clearPermanent();
+                uLastPointedObjectID = Pid();
+                return;
+            }
+
+            Vis_PIDAndDepth pickedObject = engine->PickMouseForInfo();
+            pickedObjectID = (signed)pickedObject.pid.id();
+            if (pickedObject.pid.type() == OBJECT_Sprite) {
+                if (pObjectTable->pObjects[pSpriteObjects[pickedObjectID].uObjectDescID].uFlags & OBJECT_DESC_UNPICKABLE) {
+                    engine->_statusBar->clearPermanent();
+                    uLastPointedObjectID = Pid();
+                    return;
+                }
+                if (pickedObject.depth >= engine->config->gameplay.MouseInteractionDepth.value() || pParty->pPickedItem.itemId != ITEM_NULL) {
+                    engine->_statusBar->setPermanent(pSpriteObjects[pickedObjectID].containing_item.GetDisplayName());
+                } else {
+                    engine->_statusBar->setPermanent(LSTR_GET_S, pSpriteObjects[pickedObjectID].containing_item.GetDisplayName());
+                }  // intentional fallthrough
+            } else if (pickedObject.pid.type() == OBJECT_Decoration) {
+                if (!pLevelDecorations[pickedObjectID].uEventID) {
+                    std::string pText;                 // ecx@79
+                    if (pLevelDecorations[pickedObjectID].IsInteractive()) {
+                        pText = pNPCTopics[engine->_persistentVariables.decorVars[pLevelDecorations[pickedObjectID].eventVarId] + 380].pTopic; // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
+                    } else {
+                        pText = pDecorationTable->decoration(pLevelDecorations[pickedObjectID].uDecorationDescID)->hint;
+                    }
+                    engine->_statusBar->setPermanent(pText);
+                } else {
+                    std::string hintString = getEventHintString(pLevelDecorations[pickedObjectID].uEventID);
+                    if (!hintString.empty())
+                        engine->_statusBar->setPermanent(hintString);
+                }  // intentional fallthrough
+            } else if (pickedObject.pid.type() == OBJECT_Face) {
+                if (pickedObject.depth < engine->config->gameplay.MouseInteractionDepth.value()) {
+                    std::string newString;
+                    if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) {
+                        const BLVFace &face = pOutdoor->faces[pickedObject.pid.id()];
+                        short triggeredId = face.eventId;
+                        if (triggeredId != 0)
+                            newString = getEventHintString(face.eventId);
+                    } else {
+                        pFace = &pIndoor->faces[pickedObjectID];
+                        if (pFace->attributes & FACE_INDICATE) {
+                            unsigned short eventId = pFace->eventId;
+                            if (eventId != 0)
+                                newString = getEventHintString(eventId);
+                        }
+                    }
+                    if (!newString.empty()) {
+                        engine->_statusBar->setPermanent(newString);
+                        uLastPointedObjectID = pickedObject.pid;
+                        return;
+                    }
+                }
+                engine->_statusBar->clearPermanent();
+                uLastPointedObjectID = Pid();
+                return;
+            } else if (pickedObject.pid.type() == OBJECT_Actor) {
+                engine->_statusBar->setPermanent(pActors[pickedObjectID].GetDisplayName());
+            }
+            if (!pickedObject.pid && uLastPointedObjectID)
+                engine->_statusBar->clearPermanent();
+            uLastPointedObjectID = pickedObject.pid;
+            return;
+        }
+    }
+
+    if (uLastPointedObjectID)
+        engine->_statusBar->clearPermanent();
+    uLastPointedObjectID = Pid();
 }

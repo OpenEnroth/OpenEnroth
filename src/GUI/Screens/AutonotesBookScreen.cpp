@@ -18,7 +18,7 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GameUi.h"
+#include "GameScreen.h"
 
 AutonoteType autonoteBookDisplayType;
 

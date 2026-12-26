@@ -23,7 +23,6 @@
 #include "Core/Serialization/PlatformKeySerialization.h"
 
 #include "GameMenuScreen.h"
-#include "GameUi.h"
 #include "OptionsScreen.h"
 
 //----- (00414D24) --------------------------------------------------------
@@ -53,12 +52,7 @@ Color KeyBindingsScreen::keyColor(InputAction action) const {
 
 KeyBindingsScreen::KeyBindingsScreen() {
     setScreenType(SCREEN_KEYBOARD_OPTIONS);
-    game_ui_options_controls[0] = assets->getIcon("optkb");
-    game_ui_options_controls[1] = assets->getIcon("optkb_h");
-    game_ui_options_controls[2] = assets->getIcon("resume1");
-    game_ui_options_controls[3] = assets->getIcon("optkb_1");
-    game_ui_options_controls[4] = assets->getIcon("optkb_2");
-    view()->setBackground(game_ui_options_controls[0]);
+    view()->setBackground(assets->getIcon("optkb"));
 
     _return.setId("KeyBinding_Return");
     _return.clicked().connect(this, &KeyBindingsScreen::escape);
@@ -74,8 +68,8 @@ KeyBindingsScreen::KeyBindingsScreen() {
     _default.setId("KeyBinding_Default");
     _default.setFixedSize({108, 20});
     view()->addChild(&_default, {119, 316});
-    _page1.setCheckedImage(game_ui_options_controls[3]);
-    _page2.setCheckedImage(game_ui_options_controls[4]);
+    _page1.setCheckedImage(assets->getIcon("optkb_1"));
+    _page2.setCheckedImage(assets->getIcon("optkb_2"));
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
     _options.clicked().connect(this, [] { showMenuPage(std::make_unique<OptionsScreen>()); });

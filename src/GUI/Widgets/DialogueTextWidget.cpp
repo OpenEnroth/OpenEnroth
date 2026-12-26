@@ -11,8 +11,9 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/HouseScreen.h"
 #include "GUI/Toolkit/FrameArt.h"
+
+#include "InterfaceArt.h"
 
 static constexpr int TEXT_INDENT = 12; // Vanilla wraps the text in the 3D view, this far from the screen's left.
 static constexpr Marginsi TEXT_MARGINS = {TEXT_INDENT - LEGACY_VIEWPORT.x, 0, 7, 0}; // Of the text in the strip.

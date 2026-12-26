@@ -1,7 +1,10 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <vector>
+
+#include "Engine/MapEnums.h"
 
 #include "GUI/Toolkit/GridWidget.h"
 #include "GUI/Toolkit/Label.h"
@@ -10,7 +13,27 @@
 
 #include "NpcPortraitWidget.h"
 
-struct HouseNpcDesc;
+class GraphicsImage;
+struct NPCData;
+
+/**
+ * Type of NPC you can have dialogue with inside house.
+ */
+enum class HouseNpcType {
+    HOUSE_PROPRIETOR, // default resident in non-simple houses (shop owner, temple priest etc.).
+    HOUSE_NPC,        // regular NPC, have description in NPCs table, @npc field is points to it.
+    HOUSE_TRANSITION  // transition point to different map, @targetMapID contains ID of target map.
+};
+using enum HouseNpcType;
+
+struct HouseNpcDesc {
+    HouseNpcType type = HOUSE_PROPRIETOR;
+    std::string label = ""; // Status bar text over the portrait.
+    std::string name = ""; // Text under the portrait.
+    std::shared_ptr<GraphicsImage> icon;
+    MapId targetMapID = MAP_INVALID;
+    NPCData *npc = nullptr;
+};
 
 /**
  * Portraits of whom the party can talk to in a house, up to three rows of them. Up to three have their names under

@@ -25,9 +25,9 @@ SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : _spellInfo(spel
 }
 
 void SpellTargetScreen::escape() {
-    std::vector<InGameScreen *> overlays = gameScreen()->overlays();
-    auto below = std::next(std::ranges::find(overlays, this));
-    if (below != overlays.end()) {
+    std::vector<InGameScreen *> screens = gameScreen()->inGameScreens();
+    auto below = std::next(std::ranges::find(screens, this));
+    if (below != screens.end()) {
         (*below)->escape();
     } else {
         closeTargetedSpellWindow();

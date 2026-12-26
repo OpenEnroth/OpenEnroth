@@ -51,16 +51,6 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
         }
     }
 
-    currentHouseNpc = 0;
-
-    HouseNpcDesc desc;
-    desc.type = HOUSE_NPC;
-    desc.label = localization->format(LSTR_CONVERSE_WITH_S, pNPCInfo->name);
-    desc.icon = assets->getIcon(fmt::format("npc{:03}", pNPCInfo->portraitId));
-    desc.npc = pNPCInfo;
-
-    houseNpcs.push_back(desc);
-
     // TODO(Nik-RE-dev): this looks like checks for NPC that only talk if party has enough fame
     //                   which is a thing only for MM8 if I remember correctly
 #if 0
@@ -178,7 +168,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
 
     setColumn(&_column);
     _column.showTablet()->addChild(&_conversation);
-    _conversation.setPortrait(houseNpcs[0].icon);
+    _conversation.setPortrait(assets->getIcon(fmt::format("npc{:03}", getNPCData(speakingNpcId)->portraitId)));
     _conversation.name()->setFont(assets->pFontArrus.get());
     _conversation.name()->setColor(ui_game_dialogue_npc_name_color);
     _conversation.content()->addChild(&_options, 0, 0);
@@ -232,7 +222,6 @@ DialogueScreen::~DialogueScreen() = default;
 
 void DialogueScreen::close() {
     InGameScreen::close();
-    houseNpcs.clear();
 
     currentSpeakingActor = nullptr;
     pParty->switchToNextActiveCharacter();

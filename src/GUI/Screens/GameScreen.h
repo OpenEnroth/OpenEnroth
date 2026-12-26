@@ -61,6 +61,7 @@ class GameScreen : public Screen {
      */
     void setShown(bool shown);
 
+    [[nodiscard]] virtual std::vector<Screen *> innerScreens() const override;
     virtual void updateWidgets() override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
@@ -82,9 +83,9 @@ class GameScreen : public Screen {
     [[nodiscard]] bool isWorldShown() const;
 
     /**
-     * @return                          The screens over this one, topmost first.
+     * @return                          The open in-game screens, topmost first.
      */
-    [[nodiscard]] std::vector<InGameScreen *> overlays() const;
+    [[nodiscard]] std::vector<InGameScreen *> inGameScreens() const;
 
     /**
      * @return                          The 3D view, its icons, and the pages of the screens over them.
@@ -166,7 +167,7 @@ class GameScreen : public Screen {
      * Marks the pages of the view slot that show nothing of the world as opaque, and lets only the lowest panel over
      * the world dim it.
      */
-    void updateOverlays();
+    void updateViewPages();
 
  private:
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
@@ -258,3 +259,9 @@ inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{MINIMAP_ROW, INFO_RO
  * @return                              The game screen, or null before it exists.
  */
 [[nodiscard]] GameScreen *gameScreen();
+
+void GameUI_WritePointedObjectStatusString();
+
+extern bool bFlashHistoryBook;
+extern bool bFlashAutonotesBook;
+extern bool bFlashQuestBook;

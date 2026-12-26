@@ -9,8 +9,9 @@
 #include "Engine/Objects/Inventory.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Toolkit/FrameArt.h"
+
+#include "InterfaceArt.h"
 
 static constexpr Sizei WHOLE_SIZE = VIEW_OPENING_SIZE;
 static constexpr int STRIP_TOP = 297; // The strip starts right under the cells.

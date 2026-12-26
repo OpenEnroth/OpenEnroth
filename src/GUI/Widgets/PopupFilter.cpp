@@ -2,15 +2,13 @@
 
 #include <algorithm>
 #include <cassert>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
 
 #include "Engine/Party.h"
-#include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Toolkit/Gui.h"
 
 #include "Io/Mouse.h"
@@ -22,20 +20,10 @@ static constexpr int CORNER_DISTANCE = 5; // From the mouse to the corner of a p
 static constexpr int TOP_DISTANCE = 32; // From the top of the view to a popup beside the mouse.
 
 /**
- * @param root                          Root of the interface.
- * @return                              What popups go over, in art pixels: the middle of the 3D view, or all of the
- *                                      interface when something else than the game screen fills it.
- */
-static Recti viewArea(const Widget *root) {
-    const Widget *view = gameScreen() && baseScreen() == gameScreen() ? gameScreen()->viewCenter() : root;
-    return Recti(root->art().toArt(view->rect().topLeft()), view->artSize());
-}
-
-/**
  * @param placement                     Where the popup goes.
  * @param popup                         Size of the popup.
  * @param window                        Size of the interface.
- * @param view                          What popups go over, see `viewArea()`.
+ * @param view                          What popups go over, in art pixels.
  * @param mousePos                      Mouse position.
  * @return                              Top left corner of the popup. A popup that isn't in the interface there is moved
  *                                      into it, see `FloatingLayout`.
@@ -62,8 +50,8 @@ static Pointi placePopup(PopupPlacement placement, Sizei popup, Sizei window, co
     return Pointi();
 }
 
-PopupFilter::PopupFilter(Gui *gui) : PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE,
-                                                          EVENT_WINDOW_DEACTIVATE}), _gui(gui) {
+PopupFilter::PopupFilter(Gui *gui, std::function<const Widget *()> view) : PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE,
+                                                          EVENT_WINDOW_DEACTIVATE}), _gui(gui), _view(std::move(view)) {
     _page.setTransparentForMouseEvents(true);
     _gui->hoverChanged().connect(this, &PopupFilter::closeStalePopup);
     _gui->updating().connect(this, &PopupFilter::closeStalePopup);
@@ -77,7 +65,8 @@ void PopupFilter::show(std::unique_ptr<Popup> popup) {
     _popup = std::move(popup);
     Pointi mousePos = _gui->root()->art().toArt(mouse->position());
     _page.addChild(_popup.get(), [this, placement = _popup->placement(), mousePos](Sizei popup, Sizei window) {
-        return placePopup(placement, popup, window, viewArea(_gui->root()), mousePos);
+        const Widget *view = _view();
+        return placePopup(placement, popup, window, Recti(_gui->root()->art().toArt(view->rect().topLeft()), view->artSize()), mousePos);
     });
     _gui->root()->addChild(&_page);
 }
@@ -124,8 +113,6 @@ bool PopupFilter::activationEvent(const PlatformWindowEvent *event) {
 void PopupFilter::endHold() {
     closePopup();
     _hasReacted = false;
-    if (_isHeld && currentScreenType() == SCREEN_GAME && !pGUIWindow_CastTargetedSpell)
-        gameTimer->setPaused(false);
     _isHeld = false;
 }
 
@@ -138,9 +125,6 @@ std::optional<PopupSubject> PopupFilter::subjectAt(Pointi point) const {
 }
 
 void PopupFilter::openPopupAt(Pointi point) {
-    if (currentScreenType() == SCREEN_GAME)
-        gameTimer->setPaused(true);
-
     std::optional<PopupSubject> subject = subjectAt(point);
     if (!subject) {
         closePopup();

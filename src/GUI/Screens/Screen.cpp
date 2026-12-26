@@ -9,9 +9,6 @@
 
 #include "Io/InputEnums.h"
 
-#include "GameScreen.h"
-#include "InGameScreen.h"
-
 void escapeTopScreen() {
     if (Screen *screen = activeScreen())
         screen->escape();
@@ -75,11 +72,12 @@ template<class Predicate>
 static Screen *findScreen(Predicate predicate) {
     for (Widget *page : gui()->root()->children() | std::views::reverse) {
         Screen *screen = Screen::forPage(page);
-        if (screen && screen == gameScreen())
-            for (InGameScreen *overlay : gameScreen()->overlays())
-                if (predicate(overlay))
-                    return overlay;
-        if (screen && predicate(screen))
+        if (!screen)
+            continue;
+        for (Screen *inner : screen->innerScreens())
+            if (predicate(inner))
+                return inner;
+        if (predicate(screen))
             return screen;
     }
     return nullptr;

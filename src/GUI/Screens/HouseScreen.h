@@ -58,25 +58,6 @@ void playHouseSound(HouseId houseID, HouseSoundType type);
 int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type);
 
 /**
- * Type of NPC you can have dialogue with inside house.
- */
-enum class HouseNpcType {
-    HOUSE_PROPRIETOR, // default resident in non-simple houses (shop owner, temple priest etc.).
-    HOUSE_NPC,        // regular NPC, have description in NPCs table, @npc field is points to it.
-    HOUSE_TRANSITION  // transition point to different map, @targetMapID contains ID of target map.
-};
-using enum HouseNpcType;
-
-struct HouseNpcDesc {
-    HouseNpcType type = HOUSE_PROPRIETOR;
-    std::string label = ""; // Status bar text over the portrait.
-    std::string name = ""; // Text under the portrait.
-    std::shared_ptr<GraphicsImage> icon;
-    MapId targetMapID = MAP_INVALID;
-    NPCData *npc = nullptr;
-};
-
-/**
  * What a topic of the proprietor's did when the player picked it, see `HouseScreen::houseDialogueOptionSelected()`.
  */
 enum class TopicResult {
@@ -384,8 +365,6 @@ struct HouseAnimDescr {
     uint8_t uRoomSoundId = 0;
     uint16_t padding_e = 0;
 };
-
-extern std::shared_ptr<GraphicsImage> _591428_endcap;
 
 extern std::array<const HouseAnimDescr, 196> pAnimatedRooms;
 

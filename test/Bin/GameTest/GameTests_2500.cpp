@@ -36,14 +36,15 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/BookScreen.h"
-#include "GUI/Screens/GameUi.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/SaveLoadScreen.h"
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Toolkit/LineEdit.h"
+#include "GUI/Widgets/CharacterPortraitWidget.h"
 
 #include "Library/Platform/Interface/Platform.h"
 

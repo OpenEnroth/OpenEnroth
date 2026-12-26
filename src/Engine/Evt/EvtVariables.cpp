@@ -20,7 +20,8 @@
 
 #include "GUI/Screens/AutonotesBookScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
-#include "GUI/Screens/GameUi.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Widgets/CharacterPortraitWidget.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"

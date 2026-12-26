@@ -10,5 +10,19 @@ class ViewportIconsWidget : public Widget {
  public:
     ViewportIconsWidget();
 
+    /**
+     * @param shows                     Whether the icons of Fly and Water Walk show while the party has the spells.
+     */
+    void setShowsMovementSpells(bool shows) {
+        _showsMovementSpells = shows;
+    }
+
+    [[nodiscard]] bool showsMovementSpells() const {
+        return _showsMovementSpells;
+    }
+
     virtual void paint(Renderer *renderer) override;
+
+ private:
+    bool _showsMovementSpells = true;
 };

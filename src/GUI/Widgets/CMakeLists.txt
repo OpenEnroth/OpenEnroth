@@ -19,6 +19,7 @@ set(GUI_WIDGETS_SOURCES
         HouseMovieWidget.cpp
         HousePageWidget.cpp
         HouseSpeakersWidget.cpp
+        InterfaceArt.cpp
         InventoryGridWidget.cpp
         InventoryWidget.cpp
         ItemGrid.cpp
@@ -84,6 +85,7 @@ set(GUI_WIDGETS_HEADERS
         HouseMovieWidget.h
         HousePageWidget.h
         HouseSpeakersWidget.h
+        InterfaceArt.h
         InventoryGridWidget.h
         InventoryWidget.h
         ItemGrid.h

@@ -30,9 +30,9 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Widgets/CharacterPortraitWidget.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Screens/DialogueScreen.h"
-#include "GUI/Screens/GameUi.h"
 #include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/MovieScreen.h"
 #include "GUI/Widgets/StatusBar.h"

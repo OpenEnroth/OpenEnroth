@@ -16,7 +16,7 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GameUi.h"
+#include "GameScreen.h"
 
 QuestBookScreen::QuestBookScreen() :
     BookScreen(BOOK_QUESTS, assets->getIcon("sbquiknot")) {

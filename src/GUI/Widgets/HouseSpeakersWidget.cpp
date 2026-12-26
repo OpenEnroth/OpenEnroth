@@ -9,8 +9,6 @@
 
 #include "Utility/String/Format.h"
 
-#include "GUI/Screens/HouseScreen.h"
-
 static constexpr int MAX_NAMED_SPEAKERS = 3;
 static constexpr int MAX_SPACE = 46; // Between two rows, as vanilla has between two portraits.
 

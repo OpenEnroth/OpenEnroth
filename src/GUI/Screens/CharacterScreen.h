@@ -216,5 +216,4 @@ class GraphicsImage;
 extern std::shared_ptr<GraphicsImage> ui_character_skills_background;
 extern std::shared_ptr<GraphicsImage> ui_character_awards_background;
 extern std::shared_ptr<GraphicsImage> ui_character_stats_background;
-extern std::shared_ptr<GraphicsImage> ui_character_inventory_background;
 

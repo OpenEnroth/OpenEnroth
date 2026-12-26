@@ -9,7 +9,7 @@
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
 
-#include "GUI/Screens/GameUi.h"
+#include "InterfaceArt.h"
 
 MinimapCompassWidget::MinimapCompassWidget() {
     setTransparentForMouseEvents(true);

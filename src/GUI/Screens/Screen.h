@@ -4,6 +4,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Shortcut.h"
@@ -76,6 +77,13 @@ class Screen : public SignalEndpoint {
      */
     [[nodiscard]] bool showsCursor() const {
         return _showsCursor;
+    }
+
+    /**
+     * @return                          The screens whose pages are inside this one's, topmost first.
+     */
+    [[nodiscard]] virtual std::vector<Screen *> innerScreens() const {
+        return {};
     }
 
     /**

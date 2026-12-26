@@ -18,13 +18,13 @@
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Party.h"
 
-#include "GUI/Screens/GameUi.h"
-
 #include "Library/Color/ColorTable.h"
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
 
 #include "Utility/Math/TrigLut.h"
+
+#include "InterfaceArt.h"
 
 static Vec2f mapBookWorldCenter() {
     if (viewparams->uMapBookMapZoom == 384)

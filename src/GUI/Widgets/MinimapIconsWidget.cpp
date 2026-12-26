@@ -9,9 +9,10 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/GameUi.h"
 
 #include "Media/MediaPlayer.h"
+
+#include "InterfaceArt.h"
 
 MinimapIconsWidget::MinimapIconsWidget() {
     setTransparentForMouseEvents(true);

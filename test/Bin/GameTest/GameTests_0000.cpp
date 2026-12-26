@@ -728,7 +728,7 @@ GAME_TEST(Issues, Issue408) {
     EXPECT_EQ(overthrusterTape, tape(true, false)); // Resurectra took it.
     EXPECT_CONTAINS(movieTape.flatten(), "Endgame 1 Good");
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME)); // Back in the game.
-    EXPECT_TRUE(gameScreen()->overlays().empty()); // Only the game screen is left.
+    EXPECT_TRUE(gameScreen()->inGameScreens().empty()); // Only the game screen is left.
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
     EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.

@@ -20,7 +20,7 @@
 #include "Utility/String/Format.h"
 #include "Utility/String/Split.h"
 
-#include "GameUi.h"
+#include "GameScreen.h"
 
 static constexpr Sizei PAGE_SIZE(360, 264);
 
