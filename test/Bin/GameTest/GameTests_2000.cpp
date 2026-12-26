@@ -517,7 +517,7 @@ GAME_TEST(Issues, Issue2116) {
 
 GAME_TEST(Issues, Issue2117) {
     // Jumping down from Celeste crashed the game. The jump leads to one of six places in the Bracada Desert at random.
-    // One of them has no map name in the data, so the party ended up at its coordinates in Celeste, outside of the level.
+    // One of them has no map name in the data, so the party ended up at its coordinates in Celeste, outside the level.
     auto mapTape = tapes.map();
     auto placeTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pos); });
     std::pair namelessMapPlace(MAP_BRACADA_DESERT, Vec3f(8146, 4379, 3700));
@@ -525,7 +525,7 @@ GAME_TEST(Issues, Issue2117) {
     game.startNewGame();
     test.startTaping();
     for (int i = 0; i < 50 && !placeTape.contains(namelessMapPlace); i++) { // Until the place without a map name comes up.
-        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262); // At the edge of Celeste, looking down.
+        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262); // At the edge of Celeste, facing the drop.
         game.pressKey(PlatformKey::KEY_UP); // Walks off the edge.
         game.skipLoadingScreen();
         game.releaseKey(PlatformKey::KEY_UP);
@@ -982,8 +982,8 @@ GAME_TEST(Issues, Issue2267) {
 }
 
 GAME_TEST(Issues, Issue2279) {
-    // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the frame
-    // in which the inventory opened, so it was open with nobody active.
+    // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the
+    // frame in which the inventory opened, so it was open with nobody active.
     auto screenTape = tapes.screen();
     auto activeCharTape = tapes.activeCharacterIndex();
     game.startNewGame();
@@ -993,7 +993,7 @@ GAME_TEST(Issues, Issue2279) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
         game.tick();
     }
-    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory opens in the next frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
     game.tick();
