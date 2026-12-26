@@ -705,3 +705,60 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+// 3300
+
+GAME_TEST(Issues, Issue3356a) {
+    // A quick save made the held item jump down and to the right, and the next click put it into the wrong cell.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    auto swordCellTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+        return sword ? sword.geometry().topLeft() : Pointi(-1, -1);
+    });
+    auto heldDrawPosTape = tapes.custom([] {
+        return pParty->pPickedItem.itemId == ITEM_NULL ? Pointi(-1, -1) : mouse->position() + mouse->pickedItemOffset;
+    });
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks up the sword, by the second of its cells from the top.
+    game.tick();
+    game.goToGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Puts it back without moving the mouse.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_CONTAINS(statusTape, "Game Saved!");
+    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(13, 19), Pointi(-1, -1))); // The sword stays where it was in the inventory.
+    EXPECT_EQ(swordCellTape, tape(Pointi(0, 0), Pointi(-1, -1), Pointi(0, 0)));
+}
+
+GAME_TEST(Issues, Issue3356b) {
+    // A quick load should let go of the held item completely, or the next click in the inventory misses its cell.
+    auto screenTape = tapes.screen();
+    auto heldItemTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks up the sword, by the second of its cells from the top.
+    game.tick();
+    game.goToGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // The sword is back in the inventory.
+    game.skipLoadingScreen();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks it up again.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(heldItemTape, tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD, ITEM_NULL, ITEM_CRUDE_LONGSWORD));
+}

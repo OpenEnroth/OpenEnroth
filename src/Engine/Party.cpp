@@ -118,7 +118,7 @@ void Party::Zero() {
     alignment = PartyAlignment_Neutral;
     for (SpellBuff &buff : pPartyBuffs)
         buff.Reset();
-    takeHoldingItem();
+    pPickedItem.Reset();
     uFlags = 0;
 
     for (HouseId i : standartItemsInShops.indices())
@@ -550,7 +550,7 @@ void Party::Reset() {
 
     PartyTimes.shopBanTimes.fill(Time());
 
-    pPickedItem.itemId = ITEM_NULL;
+    takeHoldingItem();
 }
 
 void Party::yell() {

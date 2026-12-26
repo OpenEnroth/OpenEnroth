@@ -34,6 +34,8 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 
+#include "Io/Mouse.h"
+
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Snapshots/SnapshotSerialization.h"
@@ -59,6 +61,7 @@ void loadGame(std::string_view fileName) {
         pTurnEngine->End(false);
         pParty->bTurnBasedModeOn = false;
     }
+    mouse->pickedItemOffset = {}; // A save doesn't say where the held item is grabbed.
 
     // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
     SaveGame state;
