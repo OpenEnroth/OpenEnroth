@@ -1,4 +1,4 @@
-#include "MinimapView.h"
+#include "MinimapWidget.h"
 
 #include <cassert>
 #include <cmath>

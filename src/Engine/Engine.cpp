@@ -76,7 +76,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/GameScreen/MinimapView.h"
+#include "GUI/UI/GameScreen/MinimapWidget.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
