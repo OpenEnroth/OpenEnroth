@@ -29,31 +29,6 @@ static constexpr Color ui_gamemenu_keys_key_selection_blink_color_1 = colorTable
 static constexpr Color ui_gamemenu_keys_key_selection_blink_color_2 = colorTable.Sunflower;
 static constexpr Color ui_gamemenu_keys_key_default_color = colorTable.White;
 
-//----- (00414D24) --------------------------------------------------------
-Color KeyBindingsScreen::keyColor(InputAction action) const {
-    if (_waitingAction == action) {
-        // TODO(pskelton): #time check tickcount usage here
-        if (platform->tickCount() % 1000 < 500) {
-            return ui_gamemenu_keys_key_selection_blink_color_1;
-        } else {
-            return ui_gamemenu_keys_key_selection_blink_color_2;
-        }
-    } else if (_conflicts.contains(action)) {
-        int intensity;
-
-        int time = platform->tickCount() % 800;
-        if (time < 400) {
-            intensity = -70 + 70 * time / 400;
-        } else {
-            intensity = +70 - 70 * time / 800;
-        }
-
-        return Color(185 + intensity, 40 + intensity / 4, 40 + intensity / 4);
-    }
-
-    return ui_gamemenu_keys_key_default_color;
-}
-
 KeyBindingsScreen::KeyBindingsScreen() {
     setScreenType(SCREEN_KEYBOARD_OPTIONS);
     view()->setBackground(assets->getIcon("optkb"));
@@ -115,27 +90,7 @@ KeyBindingsScreen::KeyBindingsScreen() {
     updateWidgets();
 }
 
-bool KeyBindingsScreen::wheelEvent(const PlatformWheelEvent *event) {
-    _wheelNotches.turn(event, [this] { showPage(0); }, [this] { showPage(1); });
-    return true;
-}
-
 KeyBindingsScreen::~KeyBindingsScreen() = default;
-
-void KeyBindingsScreen::showPage(int page) {
-    _page = page;
-    _page1.setChecked(page == 0);
-    _page2.setChecked(page == 1);
-}
-
-void KeyBindingsScreen::changeKey(int index) {
-    if (_waitingAction != INPUT_ACTION_INVALID) {
-        pAudioPlayer->playUISound(SOUND_error);
-        return;
-    }
-    _waitingAction = static_cast<InputAction>(_page * 2 * ROWS + index);
-    _keys[index].waitForKey();
-}
 
 //----- (004142D3) --------------------------------------------------------
 void KeyBindingsScreen::updateWidgets() {
@@ -162,6 +117,26 @@ void KeyBindingsScreen::escape() {
     showGameMenu();
 }
 
+bool KeyBindingsScreen::wheelEvent(const PlatformWheelEvent *event) {
+    _wheelNotches.turn(event, [this] { showPage(0); }, [this] { showPage(1); });
+    return true;
+}
+
+void KeyBindingsScreen::showPage(int page) {
+    _page = page;
+    _page1.setChecked(page == 0);
+    _page2.setChecked(page == 1);
+}
+
+void KeyBindingsScreen::changeKey(int index) {
+    if (_waitingAction != INPUT_ACTION_INVALID) {
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    _waitingAction = static_cast<InputAction>(_page * 2 * ROWS + index);
+    _keys[index].waitForKey();
+}
+
 void KeyBindingsScreen::bindKey(PlatformKey key) {
     _keyMap[_waitingAction] = key;
     _waitingAction = INPUT_ACTION_INVALID;
@@ -179,4 +154,29 @@ void KeyBindingsScreen::bindKey(PlatformKey key) {
     engine->_statusBar->clearAll();
     if (!_conflicts.empty())
         engine->_statusBar->setEvent(LSTR_KEY_CONFLICT);
+}
+
+//----- (00414D24) --------------------------------------------------------
+Color KeyBindingsScreen::keyColor(InputAction action) const {
+    if (_waitingAction == action) {
+        // TODO(pskelton): #time check tickcount usage here
+        if (platform->tickCount() % 1000 < 500) {
+            return ui_gamemenu_keys_key_selection_blink_color_1;
+        } else {
+            return ui_gamemenu_keys_key_selection_blink_color_2;
+        }
+    } else if (_conflicts.contains(action)) {
+        int intensity;
+
+        int time = platform->tickCount() % 800;
+        if (time < 400) {
+            intensity = -70 + 70 * time / 400;
+        } else {
+            intensity = +70 - 70 * time / 800;
+        }
+
+        return Color(185 + intensity, 40 + intensity / 4, 40 + intensity / 4);
+    }
+
+    return ui_gamemenu_keys_key_default_color;
 }

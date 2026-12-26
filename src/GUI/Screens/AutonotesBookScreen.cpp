@@ -20,19 +20,6 @@ static constexpr Color ui_book_autonotes_text_color = colorTable.White;
 
 AutonoteType autonoteBookDisplayType;
 
-void AutonotesBookScreen::recalculateCurrentNotesTypePages() {
-    _startingNotesIdx = 0;
-    _currentPage = 0;
-    _currentPageNotes = 0;
-    _activeNotesIdx.clear();
-    for (int i : pParty->_autonoteBits.indices())
-        if (pParty->_autonoteBits[i] && autonoteBookDisplayType == pAutonoteTxt[i].eType && !pAutonoteTxt[i].pText.empty())
-            _activeNotesIdx.push_back(i);
-    for (const NoteTabButton &tab : _noteTabs)
-        tab.button->setChecked(autonoteBookDisplayType == tab.type);
-    showPage();
-}
-
 AutonotesBookScreen::AutonotesBookScreen() :
     BookScreen(BOOK_AUTONOTES, assets->getIcon("sbautnot")) {
     bFlashAutonotesBook = false;
@@ -81,6 +68,19 @@ AutonotesBookScreen::AutonotesBookScreen() :
 
     setTitle(std::string(localization->str(LSTR_AUTO_NOTES)), ui_book_autonotes_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     recalculateCurrentNotesTypePages();
+}
+
+void AutonotesBookScreen::recalculateCurrentNotesTypePages() {
+    _startingNotesIdx = 0;
+    _currentPage = 0;
+    _currentPageNotes = 0;
+    _activeNotesIdx.clear();
+    for (int i : pParty->_autonoteBits.indices())
+        if (pParty->_autonoteBits[i] && autonoteBookDisplayType == pAutonoteTxt[i].eType && !pAutonoteTxt[i].pText.empty())
+            _activeNotesIdx.push_back(i);
+    for (const NoteTabButton &tab : _noteTabs)
+        tab.button->setChecked(autonoteBookDisplayType == tab.type);
+    showPage();
 }
 
 void AutonotesBookScreen::showNotes(AutonoteType type) {

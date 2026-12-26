@@ -38,11 +38,6 @@ void ViewPanelWidget::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
     _backdrop = std::move(backdrop);
 }
 
-bool ViewPanelWidget::fillsView(Sizei viewSize) const {
-    Sizei size = _center.minSize();
-    return hasCenter() && size.w >= viewSize.w && size.h >= viewSize.h;
-}
-
 void ViewPanelWidget::paintBackground(Renderer *renderer) {
     if (!hasCenter() || fillsView(rect().size()) || (!_hidesWorld && !_dimsWorld))
         return;
@@ -56,4 +51,9 @@ void ViewPanelWidget::paintBackground(Renderer *renderer) {
     }
     renderer->blurRect(rect(), VIEW_BLUR * art().factor);
     renderer->FillRect(rect(), VIEW_DIMMING);
+}
+
+bool ViewPanelWidget::fillsView(Sizei viewSize) const {
+    Sizei size = _center.minSize();
+    return hasCenter() && size.w >= viewSize.w && size.h >= viewSize.h;
 }

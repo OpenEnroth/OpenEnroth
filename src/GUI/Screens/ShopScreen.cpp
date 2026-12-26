@@ -60,6 +60,142 @@ ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(buildin
 
 ShopScreen::~ShopScreen() = default;
 
+void ShopScreen::updateWidgets() {
+    DialogueId dialogue = gui()->isLive(page()) ? currentDialogue() : DIALOGUE_NULL; // The character screen can be over the wares.
+    _shelves.setVisible(dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL);
+    if (_shelves.isVisible()) {
+        for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++) {
+            bool isSold = shopItem(slot)->itemId == ITEM_NULL;
+            _shelves.setItem(slot, isSold ? nullptr : shop_ui_items_in_store[slot], isSold ? Pointi() : shelfPosition(slot));
+        }
+    }
+
+    bool showsInventory = pParty->hasActiveCharacter() && // The last one ready can drink a potion in the shop.
+                          (dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || dialogue == DIALOGUE_SHOP_SELL ||
+                           dialogue == DIALOGUE_SHOP_IDENTIFY || dialogue == DIALOGUE_SHOP_REPAIR);
+    _inventory.setVisible(showsInventory);
+    if (showsInventory) {
+        _inventory.setInventory(&pParty->activeCharacter().inventory);
+        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryWidget::TRIMMED_SIZE, gameScreen()->viewSlot()));
+    }
+    setCoveringScene(showsInventory ? std::optional(_inventory.artSize()) : std::nullopt);
+    HouseScreen::updateWidgets();
+}
+
+/**
+ * @param topic                         Topic that shows the shop's wares or the active character's items.
+ * @return                              What the status bar asks for on the topic's page, or none.
+ */
+static std::optional<LstrId> promptForTopic(DialogueId topic) {
+    switch (topic) {
+      case DIALOGUE_SHOP_BUY_STANDARD:
+      case DIALOGUE_SHOP_BUY_SPECIAL:
+        return isStealingModeActive() ? LSTR_STEAL_ITEM : LSTR_SELECT_THE_ITEM_TO_BUY;
+      case DIALOGUE_SHOP_SELL:
+        return LSTR_SELECT_THE_ITEM_TO_SELL;
+      case DIALOGUE_SHOP_IDENTIFY:
+        return LSTR_SELECT_THE_ITEM_TO_IDENTIFY;
+      case DIALOGUE_SHOP_REPAIR:
+        return LSTR_SELECT_THE_ITEM_TO_REPAIR;
+      default:
+        return std::nullopt;
+    }
+}
+
+std::optional<std::string> ShopScreen::statusPrompt() const {
+    std::optional<LstrId> prompt = canCharacterAct() ? promptForTopic(currentDialogue()) : std::nullopt;
+    return prompt ? std::optional<std::string>(localization->str(*prompt)) : std::nullopt;
+}
+
+void ShopScreen::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
+    int reputationDelta = 0;
+
+    if (stealingResult == 0 || stealingResult == 1) {  // got caught
+        pParty->uFine = std::clamp(pParty->uFine + fineToAdd, 0, 4000000);
+        if (pParty->uFine)
+            for (Character &player : pParty->pCharacters)
+                if (!player._achievedAwardsBits[AWARD_FINE])
+                    player._achievedAwardsBits.set(AWARD_FINE);
+        if (stealingResult == 1) {
+            reputationDelta = 2;
+        } else {
+            reputationDelta = 1;
+        }
+
+        // only ban when caught
+        pParty->PartyTimes.shopBanTimes[houseId()] = pParty->GetPlayingTime() + Duration::fromDays(1);
+        _throwOutTimer.start(Duration(), Duration()); // Goes back a level a frame, until the party is out of the shop.
+    } else {
+        reputationDelta = 2;
+    }
+
+    pParty->InTheShopFlags[houseId()] = 1;
+
+    LocationInfo &loc = currentLocationInfo();
+    loc.reputation += reputationDelta;
+    if (loc.reputation > 10000)
+        loc.reputation = 10000;
+}
+
+void ShopScreen::buildPage(HousePageWidget *page) {
+    switch (page->dialogue()) {
+      case DIALOGUE_MAIN:
+        if (listShopLearnableSkills().empty()) { // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
+            addTopics(page, {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT}, colorTable.Sunflower);
+        } else {
+            addTopics(page, {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
+        }
+        break;
+      case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
+        addTopics(page, listItemServices(), colorTable.Sunflower);
+        break;
+      case DIALOGUE_LEARN_SKILLS:
+        addSkills(page, listShopLearnableSkills(), colorTable.Sunflower);
+        break;
+      default:
+        HouseScreen::buildPage(page);
+        break;
+    }
+}
+
+std::optional<HouseNotice> ShopScreen::proprietorNotice(const HousePageWidget &page) const {
+    if (page.dialogue() == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
+        return std::nullopt;
+    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
+        return result;
+
+    switch (page.dialogue()) {
+      case DIALOGUE_SHOP_BUY_STANDARD:
+      case DIALOGUE_SHOP_BUY_SPECIAL:
+        return waresNotice();
+      case DIALOGUE_SHOP_SELL:
+      case DIALOGUE_SHOP_IDENTIFY:
+      case DIALOGUE_SHOP_REPAIR:
+        return serviceNotice();
+      default:
+        return std::nullopt;
+    }
+}
+
+std::optional<std::string> ShopScreen::proprietorTopicText(DialogueId topic) const {
+    switch (topic) {
+      case DIALOGUE_SHOP_BUY_STANDARD:
+        return localization->str(LSTR_STANDARD);
+      case DIALOGUE_SHOP_BUY_SPECIAL:
+        return localization->str(LSTR_SPECIAL);
+      case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
+        return localization->str(LSTR_DISPLAY_INVENTORY);
+      case DIALOGUE_SHOP_SELL:
+        return localization->str(LSTR_SELL);
+      case DIALOGUE_SHOP_IDENTIFY:
+        return localization->str(LSTR_IDENTIFY);
+      case DIALOGUE_SHOP_REPAIR:
+        return localization->str(LSTR_REPAIR);
+      default:
+        return HouseScreen::proprietorTopicText(topic);
+    }
+}
+
 TopicResult ShopScreen::proprietorTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_SHOP_BUY_STANDARD || topic == DIALOGUE_SHOP_BUY_SPECIAL) {
         if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
@@ -86,24 +222,25 @@ TopicResult ShopScreen::proprietorTopicSelected(DialogueId topic) {
     return HouseScreen::proprietorTopicSelected(topic);
 }
 
-void ShopScreen::buildPage(HousePageWidget *page) {
-    switch (page->dialogue()) {
-      case DIALOGUE_MAIN:
-        if (listShopLearnableSkills().empty()) { // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
-            addTopics(page, {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT}, colorTable.Sunflower);
-        } else {
-            addTopics(page, {DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_SHOP_BUY_SPECIAL, DIALOGUE_SHOP_DISPLAY_EQUIPMENT, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
+void ShopScreen::playHouseGoodbyeSpeech() {
+    bool rudeReaction = true;
+
+    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
+        if (pParty->GetGold() <= 10000) {
+            if (_transactionPerformed)
+                playHouseSound(houseId(), HOUSE_SOUND_SHOP_GOODBYE_POLITE);
+            return;
         }
-        break;
-      case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
-        addTopics(page, listItemServices(), colorTable.Sunflower);
-        break;
-      case DIALOGUE_LEARN_SKILLS:
-        addSkills(page, listShopLearnableSkills(), colorTable.Sunflower);
-        break;
-      default:
-        HouseScreen::buildPage(page);
-        break;
+        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_SHOP_GOODBYE_POLITE : HOUSE_SOUND_SHOP_GOODBYE_RUDE);
+        rudeReaction = !_transactionPerformed;
+    }
+    if (rudeReaction && !pParty->_delayedReactionTimer) {
+        int id = pParty->getRandomActiveCharacterId(vrng);
+
+        if (id != -1) {
+            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
+            return;
+        }
     }
 }
 
@@ -261,141 +398,24 @@ void ShopScreen::buyItem(int slot) {
     engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
 }
 
-void ShopScreen::playHouseGoodbyeSpeech() {
-    bool rudeReaction = true;
-
-    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
-        if (pParty->GetGold() <= 10000) {
-            if (_transactionPerformed)
-                playHouseSound(houseId(), HOUSE_SOUND_SHOP_GOODBYE_POLITE);
-            return;
-        }
-        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_SHOP_GOODBYE_POLITE : HOUSE_SOUND_SHOP_GOODBYE_RUDE);
-        rudeReaction = !_transactionPerformed;
-    }
-    if (rudeReaction && !pParty->_delayedReactionTimer) {
-        int id = pParty->getRandomActiveCharacterId(vrng);
-
-        if (id != -1) {
-            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
-            return;
-        }
-    }
-}
-
-void ShopScreen::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
-    int reputationDelta = 0;
-
-    if (stealingResult == 0 || stealingResult == 1) {  // got caught
-        pParty->uFine = std::clamp(pParty->uFine + fineToAdd, 0, 4000000);
-        if (pParty->uFine)
-            for (Character &player : pParty->pCharacters)
-                if (!player._achievedAwardsBits[AWARD_FINE])
-                    player._achievedAwardsBits.set(AWARD_FINE);
-        if (stealingResult == 1) {
-            reputationDelta = 2;
-        } else {
-            reputationDelta = 1;
-        }
-
-        // only ban when caught
-        pParty->PartyTimes.shopBanTimes[houseId()] = pParty->GetPlayingTime() + Duration::fromDays(1);
-        _throwOutTimer.start(Duration(), Duration()); // Goes back a level a frame, until the party is out of the shop.
-    } else {
-        reputationDelta = 2;
+std::optional<HouseNotice> ShopScreen::waresNotice() const {
+    bool isSoldOut = true;
+    for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++)
+        isSoldOut = isSoldOut && shopItem(slot)->itemId == ITEM_NULL;
+    if (isSoldOut) {
+        Duration untilRestock = pParty->PartyTimes.shopNextRefreshTime[houseId()] - pParty->GetPlayingTime();
+        return HouseNotice(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
     }
 
-    pParty->InTheShopFlags[houseId()] = 1;
-
-    LocationInfo &loc = currentLocationInfo();
-    loc.reputation += reputationDelta;
-    if (loc.reputation > 10000)
-        loc.reputation = 10000;
-}
-
-std::optional<HouseNotice> ShopScreen::proprietorNotice(const HousePageWidget &page) const {
-    if (page.dialogue() == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
+    int slot = _shelves.hoveredItem();
+    if (slot < 0)
         return std::nullopt;
-    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
-        return result;
 
-    switch (page.dialogue()) {
-      case DIALOGUE_SHOP_BUY_STANDARD:
-      case DIALOGUE_SHOP_BUY_SPECIAL:
-        return waresNotice();
-      case DIALOGUE_SHOP_SELL:
-      case DIALOGUE_SHOP_IDENTIFY:
-      case DIALOGUE_SHOP_REPAIR:
-        return serviceNotice();
-      default:
-        return std::nullopt;
-    }
-}
-
-std::optional<std::string> ShopScreen::proprietorTopicText(DialogueId topic) const {
-    switch (topic) {
-      case DIALOGUE_SHOP_BUY_STANDARD:
-        return localization->str(LSTR_STANDARD);
-      case DIALOGUE_SHOP_BUY_SPECIAL:
-        return localization->str(LSTR_SPECIAL);
-      case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
-        return localization->str(LSTR_DISPLAY_INVENTORY);
-      case DIALOGUE_SHOP_SELL:
-        return localization->str(LSTR_SELL);
-      case DIALOGUE_SHOP_IDENTIFY:
-        return localization->str(LSTR_IDENTIFY);
-      case DIALOGUE_SHOP_REPAIR:
-        return localization->str(LSTR_REPAIR);
-      default:
-        return HouseScreen::proprietorTopicText(topic);
-    }
-}
-
-/**
- * @param topic                         Topic that shows the shop's wares or the active character's items.
- * @return                              What the status bar asks for on the topic's page, or none.
- */
-static std::optional<LstrId> promptForTopic(DialogueId topic) {
-    switch (topic) {
-      case DIALOGUE_SHOP_BUY_STANDARD:
-      case DIALOGUE_SHOP_BUY_SPECIAL:
-        return isStealingModeActive() ? LSTR_STEAL_ITEM : LSTR_SELECT_THE_ITEM_TO_BUY;
-      case DIALOGUE_SHOP_SELL:
-        return LSTR_SELECT_THE_ITEM_TO_SELL;
-      case DIALOGUE_SHOP_IDENTIFY:
-        return LSTR_SELECT_THE_ITEM_TO_IDENTIFY;
-      case DIALOGUE_SHOP_REPAIR:
-        return LSTR_SELECT_THE_ITEM_TO_REPAIR;
-      default:
-        return std::nullopt;
-    }
-}
-
-void ShopScreen::updateWidgets() {
-    DialogueId dialogue = gui()->isLive(page()) ? currentDialogue() : DIALOGUE_NULL; // The character screen can be over the wares.
-    _shelves.setVisible(dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL);
-    if (_shelves.isVisible()) {
-        for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++) {
-            bool isSold = shopItem(slot)->itemId == ITEM_NULL;
-            _shelves.setItem(slot, isSold ? nullptr : shop_ui_items_in_store[slot], isSold ? Pointi() : shelfPosition(slot));
-        }
-    }
-
-    bool showsInventory = pParty->hasActiveCharacter() && // The last one ready can drink a potion in the shop.
-                          (dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || dialogue == DIALOGUE_SHOP_SELL ||
-                           dialogue == DIALOGUE_SHOP_IDENTIFY || dialogue == DIALOGUE_SHOP_REPAIR);
-    _inventory.setVisible(showsInventory);
-    if (showsInventory) {
-        _inventory.setInventory(&pParty->activeCharacter().inventory);
-        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryWidget::TRIMMED_SIZE, gameScreen()->viewSlot()));
-    }
-    setCoveringScene(showsInventory ? std::optional(_inventory.artSize()) : std::nullopt);
-    HouseScreen::updateWidgets();
-}
-
-std::optional<std::string> ShopScreen::statusPrompt() const {
-    std::optional<LstrId> prompt = canCharacterAct() ? promptForTopic(currentDialogue()) : std::nullopt;
-    return prompt ? std::optional<std::string>(localization->str(*prompt)) : std::nullopt;
+    Item *item = shopItem(slot);
+    std::string phrase = localization->str(LSTR_STEAL_24);
+    if (!isStealingModeActive())
+        phrase = pMerchantsBuyPhrases[pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_ACTION_BUY)];
+    return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_ACTION_BUY), colorTable.White);
 }
 
 std::optional<HouseNotice> ShopScreen::serviceNotice() const {
@@ -420,26 +440,6 @@ std::optional<HouseNotice> ShopScreen::serviceNotice() const {
       default:
         return std::nullopt;
     }
-}
-
-std::optional<HouseNotice> ShopScreen::waresNotice() const {
-    bool isSoldOut = true;
-    for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++)
-        isSoldOut = isSoldOut && shopItem(slot)->itemId == ITEM_NULL;
-    if (isSoldOut) {
-        Duration untilRestock = pParty->PartyTimes.shopNextRefreshTime[houseId()] - pParty->GetPlayingTime();
-        return HouseNotice(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
-    }
-
-    int slot = _shelves.hoveredItem();
-    if (slot < 0)
-        return std::nullopt;
-
-    Item *item = shopItem(slot);
-    std::string phrase = localization->str(LSTR_STEAL_24);
-    if (!isStealingModeActive())
-        phrase = pMerchantsBuyPhrases[pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_ACTION_BUY)];
-    return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_ACTION_BUY), colorTable.White);
 }
 
 InventoryEntry ShopScreen::inventoryEntryUnderMouse() const {

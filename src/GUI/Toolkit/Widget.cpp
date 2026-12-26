@@ -92,6 +92,10 @@ bool Widget::isHovered() const {
     return gui && gui->hoverWidget() == this;
 }
 
+std::string Widget::hint() const {
+    return _hintFunction ? _hintFunction() : _hint;
+}
+
 Widget *Widget::widgetAt(Pointi point) {
     if (!isPlaced() || !gui()->isLive(this) || _transparentForMouseEvents)
         return nullptr;
@@ -139,17 +143,6 @@ bool Widget::keyPressEvent(const PlatformKeyEvent *event) {
     return false;
 }
 
-std::string Widget::hint() const {
-    return _hintFunction ? _hintFunction() : _hint;
-}
-
-std::vector<Widget *> Widget::widgets() {
-    std::vector<Widget *> result = {this};
-    for (Widget *child : children())
-        std::ranges::copy(child->widgets(), std::back_inserter(result));
-    return result;
-}
-
 void Widget::setLayout(Layout *layout) {
     _layout = layout;
 }
@@ -157,6 +150,13 @@ void Widget::setLayout(Layout *layout) {
 void Widget::detach() {
     if (_parent)
         _parent->takeChild(this);
+}
+
+std::vector<Widget *> Widget::widgets() {
+    std::vector<Widget *> result = {this};
+    for (Widget *child : children())
+        std::ranges::copy(child->widgets(), std::back_inserter(result));
+    return result;
 }
 
 Recti rootGeometry(const Layout *layout) {

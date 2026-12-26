@@ -42,6 +42,10 @@ void ListWidget::setEntryButton(int index, Button *button) {
     _buttons[index] = button;
 }
 
+int ListWidget::indexAt(Pointi point) {
+    return indexOf(widgetAt(point));
+}
+
 void ListWidget::setFollowsMouse(bool follows) {
     if (_followsMouse == follows)
         return;
@@ -52,10 +56,6 @@ void ListWidget::setFollowsMouse(bool follows) {
     } else {
         gui()->hoverChanged().disconnect(this);
     }
-}
-
-int ListWidget::indexAt(Pointi point) {
-    return indexOf(widgetAt(point));
 }
 
 bool ListWidget::keyPressEvent(const PlatformKeyEvent *event) {

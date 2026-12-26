@@ -687,11 +687,6 @@ Pointi PaperdollWidget::mousePoint() const {
     return art().toArt(mouse->position());
 }
 
-InventoryEntry PaperdollWidget::entryAt(Pointi point) const {
-    ItemSlot slot = slotAt(art().toArt(point));
-    return slot != ITEM_SLOT_INVALID ? _character->inventory.entry(slot) : InventoryEntry();
-}
-
 ItemSlot PaperdollWidget::slotAt(Pointi point) const {
     if (!_character)
         return ITEM_SLOT_INVALID;
@@ -714,6 +709,11 @@ ItemSlot PaperdollWidget::slotAt(Pointi point) const {
 
 bool PaperdollWidget::isOverOffHand(Pointi point) {
     return point.x >= 93;
+}
+
+InventoryEntry PaperdollWidget::entryAt(Pointi point) const {
+    ItemSlot slot = slotAt(art().toArt(point));
+    return slot != ITEM_SLOT_INVALID ? _character->inventory.entry(slot) : InventoryEntry();
 }
 
 void PaperdollWidget::paint(Renderer *renderer) {

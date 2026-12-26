@@ -536,6 +536,74 @@ int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type) {
     return static_cast<int64_t>(std::ceil(pAudioPlayer->getSoundLength(houseSoundId(roomSoundId, type)) * 1000));
 }
 
+HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
+    gameTimer->setPaused(true);  // pause timer so not attacked
+
+    setScreenType(SCREEN_HOUSE);
+
+    view()->setFixedSize(VIEW_OPENING_SIZE);
+    viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
+    viewPanel()->setHidesWorld(true);
+    view()->addChild(&_movie, {0, 0});
+    _viewButton.setFixedSize(VIEW_OPENING_SIZE);
+    _viewButton.clicked().connect(this, &HouseScreen::confirmTransition);
+    view()->addChild(&_viewButton, {0, 0});
+    _scene.setBackgroundTransparentForMouseEvents(true);
+    _scene.setFixedSize(VIEW_OPENING_SIZE);
+    view()->addChild(&_scene, {0, 0});
+    view()->addChild(&_dialogueText, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
+
+    setColumn(&_column);
+    _pageStack = _column.showTablet();
+    _speakers.speakerClicked().connect(this, &HouseScreen::pickSpeaker);
+
+    _exit.setId("House_Exit");
+    _exit.clicked().connect(this, &HouseScreen::escape);
+    _exit.setImage(ui_exit_cancel_button_background);
+    _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
+    _column.bottom()->addChild(&_exit, {3, 93});
+    _answers.yes()->clicked().connect(this, &HouseScreen::confirmTransition);
+    _answers.no()->clicked().connect(this, &HouseScreen::escape);
+    _answers.no()->setHint(std::string(localization->str(LSTR_CANCEL)));
+    _column.bottom()->addChild(&_answers, {8, 93});
+}
+
+HouseScreen::~HouseScreen() = default;
+
+void HouseScreen::close() {
+    InGameScreen::close();
+    pMediaPlayer->Unload();
+
+    houseNpcs.clear();
+
+    if (engine->config->settings.FlipOnExit.value()) {
+        pParty->_viewYaw = (TrigLUT.uIntegerDoublePi - 1) & (TrigLUT.uIntegerPi + pParty->_viewYaw);
+        pCamera3D->_viewYaw = pParty->_viewYaw;
+    }
+}
+
+void HouseScreen::updateWidgets() {
+    viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
+
+    HousePageWidget *page = _pages.back().get();
+    std::optional<HouseNotice> pageNotice = notice();
+    page->setNotice(pageNotice);
+    if (!pageNotice) {
+        page->updateTexts();
+        if (TopicListWidget *topics = page->topics()) {
+            std::vector<std::string> texts;
+            for (int i = 0; i < topics->count(); i++)
+                texts.push_back(topicText(topics->topic(i)).value_or(""));
+            topics->setTexts(texts);
+        }
+    }
+    _dialogueText.setText(spokenText(), VIEW_OPENING_SIZE);
+}
+
+void HouseScreen::escape() {
+    goBack();
+}
+
 void HouseScreen::openFirstPage() {
     assert(_pages.empty());
     currentHouseNpc = -1;
@@ -544,10 +612,78 @@ void HouseScreen::openFirstPage() {
         pickSpeaker(0);
 }
 
-void HouseScreen::pickSpeaker(int speaker) {
-    currentHouseNpc = speaker;
-    pickActiveCharacter();
-    openPage(isTransitionPicked() ? DIALOGUE_NULL : DIALOGUE_MAIN);
+void HouseScreen::goBack() {
+    PlayButtonClickSound();
+    if (uGameState == GAME_STATE_CHANGE_LOCATION) {
+        goBackToFirstPage();
+    } else if (goBackOnePage()) {
+        return;
+    }
+    playHouseGoodbyeSpeech();
+    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
+
+    onEscape();
+}
+
+void HouseScreen::goBackToFirstPage() {
+    current_npc_text.clear();
+    pParty->placeHeldItemInInventoryOrDrop();
+    while (_pages.size() > 1)
+        closePage();
+    currentHouseNpc = -1;
+    pageChanged();
+}
+
+void HouseScreen::buildPage(HousePageWidget *page) {
+    if (page->dialogue() == DIALOGUE_NULL) {
+        _speakers.setSpeakers(houseNpcs);
+        page->addStretchingPart(&_speakers);
+    }
+}
+
+std::optional<HouseNotice> HouseScreen::proprietorNotice(const HousePageWidget &page) const {
+    if (!pParty->hasActiveCharacter())
+        return HouseNotice();
+    const Character &character = pParty->activeCharacter();
+    if (!character.CanAct())
+        return HouseNotice(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, character.name, localization->str(LSTR_DO_ANYTHING)), ui_house_player_cant_interact_color);
+    if (page.dialogue() == DIALOGUE_LEARN_SKILLS && !offersTopics(page))
+        return nothingToLearnNotice();
+    return std::nullopt;
+}
+
+std::optional<std::string> HouseScreen::proprietorTopicText(DialogueId topic) const {
+    if (topic == DIALOGUE_LEARN_SKILLS)
+        return localization->str(LSTR_LEARN_SKILLS);
+
+    assert(IsSkillLearningDialogue(topic));
+    const Character &character = pParty->activeCharacter();
+    Skill skill = GetLearningDialogueSkill(topic);
+    if (skillMaxMasteryPerClass[character.classType][skill] == MASTERY_NONE || character.pActiveSkills[skill])
+        return std::nullopt;
+    return localization->skillName(skill);
+}
+
+TopicResult HouseScreen::proprietorTopicSelected(DialogueId topic) {
+    if (IsSkillLearningDialogue(topic)) {
+        learnSelectedSkill(GetLearningDialogueSkill(topic));
+        return TOPIC_ACTED;
+    }
+    openPage(topic);
+    return TOPIC_OPENED;
+}
+
+std::string HouseScreen::spokenText() const {
+    if (isProprietorPicked() || isTransitionPicked())
+        return {};
+    if (!current_npc_text.empty() || currentDialogue() != DIALOGUE_MAIN || houseNpcs[0].type == HOUSE_PROPRIETOR)
+        return current_npc_text;
+
+    const NPCData &npc = *houseNpcs[currentHouseNpc].npc;
+    if (!npc.greetingIndex)
+        return {};
+    const auto &greeting = pNPCStats->pNPCGreetings[npc.greetingIndex];
+    return npc.flags & NPC_GREETED_SECOND ? greeting.pGreeting2 : greeting.pGreeting1;
 }
 
 void HouseScreen::keepCharacterActive() {
@@ -593,6 +729,90 @@ void HouseScreen::openPage(DialogueId dialogue, const std::vector<DialogueId> &n
     pageChanged();
 }
 
+void HouseScreen::addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor, TopicSpacing spacing) {
+    TopicListWidget *list = page->addTopics(isProprietorPicked() ? "HouseDialogue_Option" : NPC_TOPIC_ID_PREFIX, topics, spacing);
+    list->setColors(colorTable.White, currentColor);
+    list->setTextAsHint(!isProprietorPicked());
+    list->topicClicked().connect(this, &HouseScreen::selectTopic);
+}
+
+void HouseScreen::addSkills(HousePageWidget *page, const std::vector<DialogueId> &skills, Color currentColor) {
+    page->addText([this] { return skillCostText(); }, colorTable.White);
+    addTopics(page, skills, currentColor);
+}
+
+void HouseScreen::addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered) {
+    LineEdit *amount = page->addAmount();
+    amount->accepted().connect(this, [this, amount, amountEntered = std::move(amountEntered)] {
+        amountEntered(std::strtol(amount->text().c_str(), nullptr, 10));
+        goBack();
+    });
+    amount->cancelled().connect(this, &HouseScreen::goBack);
+    amount->startEdit("");
+}
+
+bool HouseScreen::offersTopics(const HousePageWidget &page) const {
+    const TopicListWidget *topics = page.topics();
+    for (int i = 0; i < topics->count(); i++)
+        if (proprietorTopicText(topics->topic(i)))
+            return true;
+    return false;
+}
+
+HouseNotice HouseScreen::nothingToLearnNotice() const {
+    const Character &character = pParty->activeCharacter();
+    return {localization->format(LSTR_SEEK_KNOWLEDGE_ELSEWHERE_S_THE_S, character.name, localization->className(character.classType)) + "\n \n" +
+            localization->str(LSTR_I_CAN_OFFER_YOU_NOTHING_FURTHER), colorTable.PaleCanary};
+}
+
+std::string HouseScreen::skillCostText() const {
+    return localization->format(LSTR_SKILL_COST_LU, PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
+}
+
+bool HouseScreen::canCharacterAct() {
+    return pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct();
+}
+
+void HouseScreen::setCoveringScene(std::optional<Sizei> size) {
+    view()->setFixedSize(size.value_or(VIEW_OPENING_SIZE));
+    _scene.setFixedSize(size.value_or(VIEW_OPENING_SIZE));
+    _movie.setVisible(!size);
+    _dialogueText.setVisible(!size);
+}
+
+void HouseScreen::pickSpeaker(int speaker) {
+    currentHouseNpc = speaker;
+    pickActiveCharacter();
+    openPage(isTransitionPicked() ? DIALOGUE_NULL : DIALOGUE_MAIN);
+}
+
+void HouseScreen::openNpcTopics(const std::vector<DialogueId> &topics) {
+    if (currentDialogue() == DIALOGUE_OTHER)
+        closePage();
+    openPage(DIALOGUE_OTHER, topics);
+}
+
+bool HouseScreen::goBackOnePage() {
+    current_npc_text.clear();
+    pParty->placeHeldItemInInventoryOrDrop();
+    if (!canGoBack())
+        return true;
+    if (_pages.size() == 1)
+        return false;
+
+    closePage();
+    if (_pages.size() == 1) {
+        currentHouseNpc = -1;
+        pageChanged();
+        return houseNpcs.size() > 1;
+    }
+    if (houseNpcs[currentHouseNpc].type == HOUSE_NPC) // What the party has done there can change what the NPC talks about.
+        _pages.back()->topics()->setTopics(NPC_TOPIC_ID_PREFIX, prepareScriptedNPCDialogueTopics(houseNpcs[currentHouseNpc].npc));
+    updateWidgets();
+    BackToHouseMenu();
+    return true;
+}
+
 void HouseScreen::closePage() {
     std::unique_ptr<HousePageWidget> page = std::move(_pages.back());
     _pages.pop_back();
@@ -610,18 +830,23 @@ void HouseScreen::pageChanged() {
     updateWidgets(); // The first layout needs the texts, because the mouse can rest over a topic.
 }
 
-void HouseScreen::openNpcTopics(const std::vector<DialogueId> &topics) {
-    if (currentDialogue() == DIALOGUE_OTHER)
-        closePage();
-    openPage(DIALOGUE_OTHER, topics);
+void HouseScreen::selectTopic(DialogueId topic) {
+    assert(currentHouseNpc != -1);
+    pickActiveCharacter();
+    if (notice() || !topicText(topic))
+        return; // Another character became active since the last frame.
+    if (isProprietorPicked()) {
+        selectProprietorTopic(topic);
+    } else if (selectNpcTopic(topic)) {
+        escape();
+    }
 }
 
-void HouseScreen::openHiringTopics() {
-    std::vector<DialogueId> topics;
-    if (!pNPCStats->pProfessions[houseNpcs[currentHouseNpc].npc->profession].pBenefits.empty())
-        topics.push_back(DIALOGUE_PROFESSION_DETAILS);
-    topics.push_back(DIALOGUE_HIRE_FIRE);
-    openNpcTopics(topics);
+void HouseScreen::selectProprietorTopic(DialogueId topic) {
+    pParty->placeHeldItemInInventoryOrDrop();
+
+    if (proprietorTopicSelected(topic) == TOPIC_ACTED)
+        PlayButtonClickSound();
 }
 
 bool HouseScreen::selectNpcTopic(DialogueId topic) {
@@ -676,58 +901,12 @@ bool HouseScreen::selectNpcTopic(DialogueId topic) {
     return houseNpcs.empty();
 }
 
-void HouseScreen::selectProprietorTopic(DialogueId topic) {
-    pParty->placeHeldItemInInventoryOrDrop();
-
-    if (proprietorTopicSelected(topic) == TOPIC_ACTED)
-        PlayButtonClickSound();
-}
-
-void HouseScreen::selectTopic(DialogueId topic) {
-    assert(currentHouseNpc != -1);
-    pickActiveCharacter();
-    if (notice() || !topicText(topic))
-        return; // Another character became active since the last frame.
-    if (isProprietorPicked()) {
-        selectProprietorTopic(topic);
-    } else if (selectNpcTopic(topic)) {
-        escape();
-    }
-}
-
-void HouseScreen::pickActiveCharacter() {
-    if (_activeCharacterTimer.isActive() && isProprietorPicked() && !pParty->hasActiveCharacter())
-        pParty->setActiveToFirstCanAct();
-}
-
-bool HouseScreen::goBackOnePage() {
-    current_npc_text.clear();
-    pParty->placeHeldItemInInventoryOrDrop();
-    if (!canGoBack())
-        return true;
-    if (_pages.size() == 1)
-        return false;
-
-    closePage();
-    if (_pages.size() == 1) {
-        currentHouseNpc = -1;
-        pageChanged();
-        return houseNpcs.size() > 1;
-    }
-    if (houseNpcs[currentHouseNpc].type == HOUSE_NPC) // What the party has done there can change what the NPC talks about.
-        _pages.back()->topics()->setTopics(NPC_TOPIC_ID_PREFIX, prepareScriptedNPCDialogueTopics(houseNpcs[currentHouseNpc].npc));
-    updateWidgets();
-    BackToHouseMenu();
-    return true;
-}
-
-void HouseScreen::goBackToFirstPage() {
-    current_npc_text.clear();
-    pParty->placeHeldItemInInventoryOrDrop();
-    while (_pages.size() > 1)
-        closePage();
-    currentHouseNpc = -1;
-    pageChanged();
+void HouseScreen::openHiringTopics() {
+    std::vector<DialogueId> topics;
+    if (!pNPCStats->pProfessions[houseNpcs[currentHouseNpc].npc->profession].pBenefits.empty())
+        topics.push_back(DIALOGUE_PROFESSION_DETAILS);
+    topics.push_back(DIALOGUE_HIRE_FIRE);
+    openNpcTopics(topics);
 }
 
 void HouseScreen::confirmTransition() {
@@ -747,112 +926,6 @@ void HouseScreen::confirmTransition() {
     }
     engine->_pendingTransition = destination;
     escape(); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
-}
-
-bool HouseScreen::canCharacterAct() {
-    return pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct();
-}
-
-void HouseScreen::buildPage(HousePageWidget *page) {
-    if (page->dialogue() == DIALOGUE_NULL) {
-        _speakers.setSpeakers(houseNpcs);
-        page->addStretchingPart(&_speakers);
-    }
-}
-
-std::string HouseScreen::spokenText() const {
-    if (isProprietorPicked() || isTransitionPicked())
-        return {};
-    if (!current_npc_text.empty() || currentDialogue() != DIALOGUE_MAIN || houseNpcs[0].type == HOUSE_PROPRIETOR)
-        return current_npc_text;
-
-    const NPCData &npc = *houseNpcs[currentHouseNpc].npc;
-    if (!npc.greetingIndex)
-        return {};
-    const auto &greeting = pNPCStats->pNPCGreetings[npc.greetingIndex];
-    return npc.flags & NPC_GREETED_SECOND ? greeting.pGreeting2 : greeting.pGreeting1;
-}
-
-std::optional<HouseNotice> HouseScreen::proprietorNotice(const HousePageWidget &page) const {
-    if (!pParty->hasActiveCharacter())
-        return HouseNotice();
-    const Character &character = pParty->activeCharacter();
-    if (!character.CanAct())
-        return HouseNotice(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, character.name, localization->str(LSTR_DO_ANYTHING)), ui_house_player_cant_interact_color);
-    if (page.dialogue() == DIALOGUE_LEARN_SKILLS && !offersTopics(page))
-        return nothingToLearnNotice();
-    return std::nullopt;
-}
-
-std::optional<HouseNotice> HouseScreen::notice() const {
-    return isProprietorPicked() ? proprietorNotice(*_pages.back()) : std::nullopt;
-}
-
-HouseNotice HouseScreen::nothingToLearnNotice() const {
-    const Character &character = pParty->activeCharacter();
-    return {localization->format(LSTR_SEEK_KNOWLEDGE_ELSEWHERE_S_THE_S, character.name, localization->className(character.classType)) + "\n \n" +
-            localization->str(LSTR_I_CAN_OFFER_YOU_NOTHING_FURTHER), colorTable.PaleCanary};
-}
-
-std::string HouseScreen::skillCostText() const {
-    return localization->format(LSTR_SKILL_COST_LU, PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
-}
-
-bool HouseScreen::offersTopics(const HousePageWidget &page) const {
-    const TopicListWidget *topics = page.topics();
-    for (int i = 0; i < topics->count(); i++)
-        if (proprietorTopicText(topics->topic(i)))
-            return true;
-    return false;
-}
-
-void HouseScreen::addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor, TopicSpacing spacing) {
-    TopicListWidget *list = page->addTopics(isProprietorPicked() ? "HouseDialogue_Option" : NPC_TOPIC_ID_PREFIX, topics, spacing);
-    list->setColors(colorTable.White, currentColor);
-    list->setTextAsHint(!isProprietorPicked());
-    list->topicClicked().connect(this, &HouseScreen::selectTopic);
-}
-
-void HouseScreen::addSkills(HousePageWidget *page, const std::vector<DialogueId> &skills, Color currentColor) {
-    page->addText([this] { return skillCostText(); }, colorTable.White);
-    addTopics(page, skills, currentColor);
-}
-
-void HouseScreen::addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered) {
-    LineEdit *amount = page->addAmount();
-    amount->accepted().connect(this, [this, amount, amountEntered = std::move(amountEntered)] {
-        amountEntered(std::strtol(amount->text().c_str(), nullptr, 10));
-        goBack();
-    });
-    amount->cancelled().connect(this, &HouseScreen::goBack);
-    amount->startEdit("");
-}
-
-std::optional<std::string> HouseScreen::proprietorTopicText(DialogueId topic) const {
-    if (topic == DIALOGUE_LEARN_SKILLS)
-        return localization->str(LSTR_LEARN_SKILLS);
-
-    assert(IsSkillLearningDialogue(topic));
-    const Character &character = pParty->activeCharacter();
-    Skill skill = GetLearningDialogueSkill(topic);
-    if (skillMaxMasteryPerClass[character.classType][skill] == MASTERY_NONE || character.pActiveSkills[skill])
-        return std::nullopt;
-    return localization->skillName(skill);
-}
-
-void HouseScreen::setCoveringScene(std::optional<Sizei> size) {
-    view()->setFixedSize(size.value_or(VIEW_OPENING_SIZE));
-    _scene.setFixedSize(size.value_or(VIEW_OPENING_SIZE));
-    _movie.setVisible(!size);
-    _dialogueText.setVisible(!size);
-}
-
-std::optional<std::string> HouseScreen::topicText(DialogueId topic) const {
-    if (isProprietorPicked())
-        return proprietorTopicText(topic);
-
-    std::string result = npcTopicText(topic, houseNpcs[currentHouseNpc].npc);
-    return result.empty() ? std::nullopt : std::optional(result);
 }
 
 void HouseScreen::learnSelectedSkill(Skill skill) {
@@ -878,92 +951,19 @@ void HouseScreen::learnSelectedSkill(Skill skill) {
     }
 }
 
-HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
-    gameTimer->setPaused(true);  // pause timer so not attacked
-
-    setScreenType(SCREEN_HOUSE);
-
-    view()->setFixedSize(VIEW_OPENING_SIZE);
-    viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
-    viewPanel()->setHidesWorld(true);
-    view()->addChild(&_movie, {0, 0});
-    _viewButton.setFixedSize(VIEW_OPENING_SIZE);
-    _viewButton.clicked().connect(this, &HouseScreen::confirmTransition);
-    view()->addChild(&_viewButton, {0, 0});
-    _scene.setBackgroundTransparentForMouseEvents(true);
-    _scene.setFixedSize(VIEW_OPENING_SIZE);
-    view()->addChild(&_scene, {0, 0});
-    view()->addChild(&_dialogueText, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
-
-    setColumn(&_column);
-    _pageStack = _column.showTablet();
-    _speakers.speakerClicked().connect(this, &HouseScreen::pickSpeaker);
-
-    _exit.setId("House_Exit");
-    _exit.clicked().connect(this, &HouseScreen::escape);
-    _exit.setImage(ui_exit_cancel_button_background);
-    _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
-    _column.bottom()->addChild(&_exit, {3, 93});
-    _answers.yes()->clicked().connect(this, &HouseScreen::confirmTransition);
-    _answers.no()->clicked().connect(this, &HouseScreen::escape);
-    _answers.no()->setHint(std::string(localization->str(LSTR_CANCEL)));
-    _column.bottom()->addChild(&_answers, {8, 93});
+std::optional<HouseNotice> HouseScreen::notice() const {
+    return isProprietorPicked() ? proprietorNotice(*_pages.back()) : std::nullopt;
 }
 
-void HouseScreen::updateWidgets() {
-    viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
+std::optional<std::string> HouseScreen::topicText(DialogueId topic) const {
+    if (isProprietorPicked())
+        return proprietorTopicText(topic);
 
-    HousePageWidget *page = _pages.back().get();
-    std::optional<HouseNotice> pageNotice = notice();
-    page->setNotice(pageNotice);
-    if (!pageNotice) {
-        page->updateTexts();
-        if (TopicListWidget *topics = page->topics()) {
-            std::vector<std::string> texts;
-            for (int i = 0; i < topics->count(); i++)
-                texts.push_back(topicText(topics->topic(i)).value_or(""));
-            topics->setTexts(texts);
-        }
-    }
-    _dialogueText.setText(spokenText(), VIEW_OPENING_SIZE);
+    std::string result = npcTopicText(topic, houseNpcs[currentHouseNpc].npc);
+    return result.empty() ? std::nullopt : std::optional(result);
 }
 
-void HouseScreen::escape() {
-    goBack();
-}
-
-void HouseScreen::goBack() {
-    PlayButtonClickSound();
-    if (uGameState == GAME_STATE_CHANGE_LOCATION) {
-        goBackToFirstPage();
-    } else if (goBackOnePage()) {
-        return;
-    }
-    playHouseGoodbyeSpeech();
-    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
-
-    onEscape();
-}
-
-HouseScreen::~HouseScreen() = default;
-
-void HouseScreen::close() {
-    InGameScreen::close();
-    pMediaPlayer->Unload();
-
-    houseNpcs.clear();
-
-    if (engine->config->settings.FlipOnExit.value()) {
-        pParty->_viewYaw = (TrigLUT.uIntegerDoublePi - 1) & (TrigLUT.uIntegerPi + pParty->_viewYaw);
-        pCamera3D->_viewYaw = pParty->_viewYaw;
-    }
-}
-
-TopicResult HouseScreen::proprietorTopicSelected(DialogueId topic) {
-    if (IsSkillLearningDialogue(topic)) {
-        learnSelectedSkill(GetLearningDialogueSkill(topic));
-        return TOPIC_ACTED;
-    }
-    openPage(topic);
-    return TOPIC_OPENED;
+void HouseScreen::pickActiveCharacter() {
+    if (_activeCharacterTimer.isActive() && isProprietorPicked() && !pParty->hasActiveCharacter())
+        pParty->setActiveToFirstCanAct();
 }

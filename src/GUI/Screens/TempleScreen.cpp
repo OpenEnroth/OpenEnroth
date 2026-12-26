@@ -21,10 +21,41 @@
 
 #include "Library/Color/ColorTable.h"
 
+TempleScreen::TempleScreen(HouseId houseId) : HouseScreen(houseId) {
+    _templeSpellCounter.resize(pParty->pCharacters.size());
+    std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
+    keepCharacterActive();
+}
+
+void TempleScreen::buildPage(HousePageWidget *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        addTopics(page, {DIALOGUE_TEMPLE_HEAL, DIALOGUE_TEMPLE_DONATE, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
+    } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
+        addSkills(page, {DIALOGUE_LEARN_UNARMED, DIALOGUE_LEARN_DODGE, DIALOGUE_LEARN_MERCHANT}, colorTable.PaleCanary);
+    } else {
+        HouseScreen::buildPage(page);
+    }
+}
+
 std::optional<HouseNotice> TempleScreen::proprietorNotice(const HousePageWidget &page) const {
     if (page.dialogue() == DIALOGUE_MAIN)
         return std::nullopt; // The temple also heals those who can't act.
     return HouseScreen::proprietorNotice(page);
+}
+
+TopicResult TempleScreen::proprietorTopicSelected(DialogueId topic) {
+    if (topic == DIALOGUE_TEMPLE_HEAL) {
+        heal();
+    } else if (topic == DIALOGUE_TEMPLE_DONATE) {
+        donate();
+    } else {
+        return HouseScreen::proprietorTopicSelected(topic);
+    }
+    return TOPIC_ACTED;
+}
+
+void TempleScreen::playHouseGoodbyeSpeech() {
+    playHouseSound(houseId(), HOUSE_SOUND_TEMPLE_GOODBYE);
 }
 
 std::optional<std::string> TempleScreen::proprietorTopicText(DialogueId topic) const {
@@ -93,37 +124,6 @@ void TempleScreen::donate() {
     } else {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     }
-}
-
-TempleScreen::TempleScreen(HouseId houseId) : HouseScreen(houseId) {
-    _templeSpellCounter.resize(pParty->pCharacters.size());
-    std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
-    keepCharacterActive();
-}
-
-TopicResult TempleScreen::proprietorTopicSelected(DialogueId topic) {
-    if (topic == DIALOGUE_TEMPLE_HEAL) {
-        heal();
-    } else if (topic == DIALOGUE_TEMPLE_DONATE) {
-        donate();
-    } else {
-        return HouseScreen::proprietorTopicSelected(topic);
-    }
-    return TOPIC_ACTED;
-}
-
-void TempleScreen::buildPage(HousePageWidget *page) {
-    if (page->dialogue() == DIALOGUE_MAIN) {
-        addTopics(page, {DIALOGUE_TEMPLE_HEAL, DIALOGUE_TEMPLE_DONATE, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
-    } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
-        addSkills(page, {DIALOGUE_LEARN_UNARMED, DIALOGUE_LEARN_DODGE, DIALOGUE_LEARN_MERCHANT}, colorTable.PaleCanary);
-    } else {
-        HouseScreen::buildPage(page);
-    }
-}
-
-void TempleScreen::playHouseGoodbyeSpeech() {
-    playHouseSound(houseId(), HOUSE_SOUND_TEMPLE_GOODBYE);
 }
 
 bool TempleScreen::isPlayerHealableByTemple(const Character &player) const {

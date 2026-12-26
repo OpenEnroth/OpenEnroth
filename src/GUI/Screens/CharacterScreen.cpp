@@ -178,6 +178,59 @@ void openInventory() {
     }
 }
 
+void CharacterScreen::updateWidgets() {
+    if (!pParty->hasActiveCharacter())
+        return;
+    Character *player = &pParty->activeCharacter();
+
+    switch (_page) {
+    case CHARACTER_PAGE_STATS:
+        view()->setBackground(ui_character_stats_background);
+        updateStatsPage(*player);
+        break;
+    case CHARACTER_PAGE_SKILLS:
+        view()->setBackground(ui_character_skills_background);
+        updateSkillsPage(*player);
+        break;
+    case CHARACTER_PAGE_AWARDS:
+        view()->setBackground(ui_character_awards_background);
+        updateAwardsPage();
+        break;
+    case CHARACTER_PAGE_INVENTORY:
+        view()->setBackground(ui_character_inventory_background);
+        _inventory.setInventory(&player->inventory);
+        break;
+    default:
+        assert(false);
+        break;
+    }
+    _paperdoll.setCharacter(player);
+}
+
+void CharacterScreen::escape() {
+    if (screenType() == SCREEN_SHOP_INVENTORY) {
+        leaveShopInventory();
+    } else {
+        closeCharacterScreen();
+    }
+}
+
+bool CharacterScreen::wheelEvent(const PlatformWheelEvent *event) {
+    if (!_awardsPage.isVisible())
+        return false;
+    _wheelNotches.turn(event, [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
+                       [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
+    return true;
+}
+
+void CharacterScreen::showPage(CharacterPage page) {
+    setPage(page);
+    pageTab(page)->showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    if (page == CHARACTER_PAGE_AWARDS)
+        fillAwardsData();
+}
+
 void CharacterScreen::setUpStatsPage() {
     _statsPage.setFixedSize({460, 344});
     view()->addChild(&_statsPage, {0, 0});
@@ -266,19 +319,6 @@ void CharacterScreen::setUpStatsPage() {
     _conditionGrid.addChild(&_quickSpell, 2, 0);
 }
 
-static std::string skillUpHint(Skill skill) {
-    if (!pParty->hasActiveCharacter())
-        return {};
-    const Character &character = pParty->activeCharacter();
-    int level = character.getSkillValue(skill).level();
-    int requiredSkillPoints = level + 1;
-    if (skills_max_level[skill] <= level)
-        return std::string(localization->str(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL));
-    if (character.uSkillPoints < requiredSkillPoints)
-        return localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillPoints - character.uSkillPoints);
-    return localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillPoints);
-}
-
 static void raiseSkill(Skill skill) {
     if (!pParty->hasActiveCharacter())
         return;
@@ -298,6 +338,19 @@ static void raiseSkill(Skill skill) {
     } else {
         engine->_statusBar->setEvent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
     }
+}
+
+static std::string skillUpHint(Skill skill) {
+    if (!pParty->hasActiveCharacter())
+        return {};
+    const Character &character = pParty->activeCharacter();
+    int level = character.getSkillValue(skill).level();
+    int requiredSkillPoints = level + 1;
+    if (skills_max_level[skill] <= level)
+        return std::string(localization->str(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL));
+    if (character.uSkillPoints < requiredSkillPoints)
+        return localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillPoints - character.uSkillPoints);
+    return localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillPoints);
 }
 
 void CharacterScreen::setUpSkillsPage() {
@@ -375,20 +428,6 @@ void CharacterScreen::setUpAwardsPage() {
     _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
 }
 
-void CharacterScreen::placeDetailButton() {
-    if (_detail.parent())
-        _detail.parent()->removeChild(&_detail);
-    if (_paperdoll.isRingViewShown()) {
-        _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
-        _detail.setFixedSize(ui_exit_cancel_button_background->size());
-        _column.bottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
-    } else {
-        _detail.setImage(nullptr);
-        _detail.setFixedSize({30, 30});
-        _column.top()->addChild(&_detail, {132, 300});
-    }
-}
-
 void CharacterScreen::setPage(CharacterPage page) {
     _page = page;
     reopenPage = page;
@@ -404,14 +443,6 @@ void CharacterScreen::setPage(CharacterPage page) {
     _awardsTab.setChecked(page == CHARACTER_PAGE_AWARDS);
 }
 
-bool CharacterScreen::wheelEvent(const PlatformWheelEvent *event) {
-    if (!_awardsPage.isVisible())
-        return false;
-    _wheelNotches.turn(event, [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
-                       [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
-    return true;
-}
-
 Button *CharacterScreen::pageTab(CharacterPage page) {
     switch (page) {
     case CHARACTER_PAGE_STATS:
@@ -424,160 +455,6 @@ Button *CharacterScreen::pageTab(CharacterPage page) {
         assert(page == CHARACTER_PAGE_AWARDS);
         return &_awardsTab;
     }
-}
-
-void CharacterScreen::updateWidgets() {
-    if (!pParty->hasActiveCharacter())
-        return;
-    Character *player = &pParty->activeCharacter();
-
-    switch (_page) {
-    case CHARACTER_PAGE_STATS:
-        view()->setBackground(ui_character_stats_background);
-        updateStatsPage(*player);
-        break;
-    case CHARACTER_PAGE_SKILLS:
-        view()->setBackground(ui_character_skills_background);
-        updateSkillsPage(*player);
-        break;
-    case CHARACTER_PAGE_AWARDS:
-        view()->setBackground(ui_character_awards_background);
-        updateAwardsPage();
-        break;
-    case CHARACTER_PAGE_INVENTORY:
-        view()->setBackground(ui_character_inventory_background);
-        _inventory.setInventory(&player->inventory);
-        break;
-    default:
-        assert(false);
-        break;
-    }
-    _paperdoll.setCharacter(player);
-}
-
-void CharacterScreen::escape() {
-    if (screenType() == SCREEN_SHOP_INVENTORY) {
-        leaveShopInventory();
-    } else {
-        closeCharacterScreen();
-    }
-}
-
-void CharacterScreen::showPage(CharacterPage page) {
-    setPage(page);
-    pageTab(page)->showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    if (page == CHARACTER_PAGE_AWARDS)
-        fillAwardsData();
-}
-
-void CharacterScreen::toggleRingView() {
-    _paperdoll.setRingViewShown(!_paperdoll.isRingViewShown());
-    placeDetailButton();
-}
-
-std::unique_ptr<SpellTargetScreen> CastSpellInfo::makeTargetScreen() {
-    gameTimer->setPaused(true);
-    CharacterUI_LoadPaperdollTextures();
-    return std::make_unique<ItemTargetScreen>(this);
-}
-
-std::string CharacterScreen::getAchievedAwardsString(int idx) {
-    std::string str;
-
-    // TODO(captainurist): fmt can throw
-    switch (_achievedAwardsList[idx]) {
-    case AWARD_ARENA_PAGE_WINS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_PAGE]);
-        break;
-    case AWARD_ARENA_SQUIRE_WINS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_SQUIRE]);
-        break;
-    case AWARD_ARENA_KNIGHT_WINS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_KNIGHT]);
-        break;
-    case AWARD_ARENA_LORD_WINS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_LORD]);
-        break;
-    case AWARD_ARCOMAGE_WINS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArcomageWins);
-        break;
-    case AWARD_ARCOMAGE_LOSES:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArcomageLoses);
-        break;
-    case AWARD_DEATHS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumDeaths);
-        break;
-    case AWARD_BOUNTIES_COLLECTED:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumBountiesCollected);
-        break;
-    case AWARD_FINE:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uFine);
-        break;
-    case AWARD_PRISON_TERMS:
-        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumPrisonTerms);
-        break;
-    default:
-        break;
-    }
-
-    if (str.empty())
-        str = std::string(pAwards[_achievedAwardsList[idx]].pText);
-
-    return str;
-}
-
-std::unique_ptr<Label> CharacterScreen::makeAwardLabel(int index) {
-    std::unique_ptr<Label> result = std::make_unique<Label>();
-    result->setFont(assets->pFontArrus.get());
-    result->setWordWrap(true);
-    result->setColor(ui_character_award_color[pAwards[_achievedAwardsList[index]].uPriority % 6]);
-    result->setText(getAchievedAwardsString(index));
-    return result;
-}
-
-void CharacterScreen::updateSkillsPage(const Character &character) {
-    _skillsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_SKILLS_FOR), ui_character_header_text_color.tag(), character.name));
-    _skillsSkillPoints.setText(fmt::format("{}: {::}{}", localization->str(LSTR_SKILL_POINTS),
-                                           (character.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color).tag(),
-                                           character.uSkillPoints));
-
-    std::array<bool, 4> hasSkills = {}; // In each group.
-    for (SkillRow &row : _skillRows) {
-        Skill skill = row.skill;
-        int level = character.getSkillValue(skill).level();
-        for (Widget *widget : std::initializer_list<Widget *>{&row.button, &row.name, &row.level})
-            widget->setVisible(level > 0);
-        if (level == 0)
-            continue;
-        hasSkills[row.group] = true;
-
-        Mastery mastery = character.getSkillValue(skill).mastery();
-        bool investable = skills_max_level[skill] != 1;
-
-        Color color = colorTable.White;
-        Color masteryColor = ui_character_header_text_color;
-        if (character.uSkillPoints > level && investable)
-            color = ui_character_skill_upgradeable_color;
-        if (row.button.isHovered()) {
-            if (character.uSkillPoints > level && skills_max_level[skill] > level && investable) {
-                color = ui_character_bonus_text_color;
-            } else {
-                color = ui_character_skill_default_color;
-            }
-            masteryColor = color;
-        }
-
-        std::string name(localization->skillName(skill));
-        if (mastery != MASTERY_NOVICE)
-            name = fmt::format("{} {::}{}", name, masteryColor.tag(), localization->masteryName(mastery));
-        row.name.setColor(color);
-        row.name.setText(std::move(name));
-        row.level.setColor(color);
-        row.level.setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
-    }
-    for (size_t i = 0; i < _noSkills.size(); i++)
-        _noSkills[i].setVisible(!hasSkills[i]);
 }
 
 void CharacterScreen::updateStatsPage(Character &character) {
@@ -657,6 +534,56 @@ void CharacterScreen::updateStatsPage(Character &character) {
     }
 }
 
+void CharacterScreen::updateSkillsPage(const Character &character) {
+    _skillsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_SKILLS_FOR), ui_character_header_text_color.tag(), character.name));
+    _skillsSkillPoints.setText(fmt::format("{}: {::}{}", localization->str(LSTR_SKILL_POINTS),
+                                           (character.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color).tag(),
+                                           character.uSkillPoints));
+
+    std::array<bool, 4> hasSkills = {}; // In each group.
+    for (SkillRow &row : _skillRows) {
+        Skill skill = row.skill;
+        int level = character.getSkillValue(skill).level();
+        for (Widget *widget : std::initializer_list<Widget *>{&row.button, &row.name, &row.level})
+            widget->setVisible(level > 0);
+        if (level == 0)
+            continue;
+        hasSkills[row.group] = true;
+
+        Mastery mastery = character.getSkillValue(skill).mastery();
+        bool investable = skills_max_level[skill] != 1;
+
+        Color color = colorTable.White;
+        Color masteryColor = ui_character_header_text_color;
+        if (character.uSkillPoints > level && investable)
+            color = ui_character_skill_upgradeable_color;
+        if (row.button.isHovered()) {
+            if (character.uSkillPoints > level && skills_max_level[skill] > level && investable) {
+                color = ui_character_bonus_text_color;
+            } else {
+                color = ui_character_skill_default_color;
+            }
+            masteryColor = color;
+        }
+
+        std::string name(localization->skillName(skill));
+        if (mastery != MASTERY_NOVICE)
+            name = fmt::format("{} {::}{}", name, masteryColor.tag(), localization->masteryName(mastery));
+        row.name.setColor(color);
+        row.name.setText(std::move(name));
+        row.level.setColor(color);
+        row.level.setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
+    }
+    for (size_t i = 0; i < _noSkills.size(); i++)
+        _noSkills[i].setVisible(!hasSkills[i]);
+}
+
+std::unique_ptr<SpellTargetScreen> CastSpellInfo::makeTargetScreen() {
+    gameTimer->setPaused(true);
+    CharacterUI_LoadPaperdollTextures();
+    return std::make_unique<ItemTargetScreen>(this);
+}
+
 void CharacterScreen::updateAwardsPage() {
     if (_awardsCharacterId != pParty->activeCharacterIndex())
         fillAwardsData();
@@ -715,6 +642,79 @@ void CharacterScreen::fillAwardsData() {
     }
     _awardsScroll.setMaximum(maximum);
     _awardsScroll.setPageStep(std::max<int>(1, std::ssize(_achievedAwardsList) - maximum)); // As many as the last page shows.
+}
+
+std::string CharacterScreen::getAchievedAwardsString(int idx) {
+    std::string str;
+
+    // TODO(captainurist): fmt can throw
+    switch (_achievedAwardsList[idx]) {
+    case AWARD_ARENA_PAGE_WINS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_PAGE]);
+        break;
+    case AWARD_ARENA_SQUIRE_WINS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_SQUIRE]);
+        break;
+    case AWARD_ARENA_KNIGHT_WINS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_KNIGHT]);
+        break;
+    case AWARD_ARENA_LORD_WINS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArenaWins[ARENA_LEVEL_LORD]);
+        break;
+    case AWARD_ARCOMAGE_WINS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArcomageWins);
+        break;
+    case AWARD_ARCOMAGE_LOSES:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumArcomageLoses);
+        break;
+    case AWARD_DEATHS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumDeaths);
+        break;
+    case AWARD_BOUNTIES_COLLECTED:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumBountiesCollected);
+        break;
+    case AWARD_FINE:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uFine);
+        break;
+    case AWARD_PRISON_TERMS:
+        str = fmt::sprintf(pAwards[_achievedAwardsList[idx]].pText, pParty->uNumPrisonTerms);
+        break;
+    default:
+        break;
+    }
+
+    if (str.empty())
+        str = std::string(pAwards[_achievedAwardsList[idx]].pText);
+
+    return str;
+}
+
+std::unique_ptr<Label> CharacterScreen::makeAwardLabel(int index) {
+    std::unique_ptr<Label> result = std::make_unique<Label>();
+    result->setFont(assets->pFontArrus.get());
+    result->setWordWrap(true);
+    result->setColor(ui_character_award_color[pAwards[_achievedAwardsList[index]].uPriority % 6]);
+    result->setText(getAchievedAwardsString(index));
+    return result;
+}
+
+void CharacterScreen::placeDetailButton() {
+    if (_detail.parent())
+        _detail.parent()->removeChild(&_detail);
+    if (_paperdoll.isRingViewShown()) {
+        _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
+        _detail.setFixedSize(ui_exit_cancel_button_background->size());
+        _column.bottom()->addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
+    } else {
+        _detail.setImage(nullptr);
+        _detail.setFixedSize({30, 30});
+        _column.top()->addChild(&_detail, {132, 300});
+    }
+}
+
+void CharacterScreen::toggleRingView() {
+    _paperdoll.setRingViewShown(!_paperdoll.isRingViewShown());
+    placeDetailButton();
 }
 
 //----- (00468F8A) --------------------------------------------------------

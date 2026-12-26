@@ -73,6 +73,15 @@ void PopupFilter::show(std::unique_ptr<Popup> popup) {
     _gui->root()->addChild(&_page);
 }
 
+void PopupFilter::closePopup() {
+    if (!_popup)
+        return;
+
+    _subjectName.clear(); // First, because the removal can tell `closeStalePopup()` about a change of the hover.
+    _gui->root()->removeChild(&_page);
+    _popup = nullptr;
+}
+
 void PopupFilter::react(SpeechId speech) {
     if (speech == SPEECH_NONE || _hasReacted || !pParty->hasActiveCharacter())
         return;
@@ -112,12 +121,6 @@ bool PopupFilter::activationEvent(const PlatformWindowEvent *event) {
     return false;
 }
 
-void PopupFilter::endHold() {
-    closePopup();
-    _hasReacted = false;
-    _isHeld = false;
-}
-
 std::optional<PopupSubject> PopupFilter::subjectAt(Pointi point) const {
     for (Widget *widget = _gui->hoverWidget(); widget; widget = widget->parent())
         if (auto *source = dynamic_cast<PopupSource *>(widget))
@@ -136,15 +139,6 @@ void PopupFilter::openPopupAt(Pointi point) {
     }
 }
 
-void PopupFilter::closePopup() {
-    if (!_popup)
-        return;
-
-    _subjectName.clear(); // First, because the removal can tell `closeStalePopup()` about a change of the hover.
-    _gui->root()->removeChild(&_page);
-    _popup = nullptr;
-}
-
 void PopupFilter::closeStalePopup() {
     if (_subjectName.empty())
         return;
@@ -152,4 +146,10 @@ void PopupFilter::closeStalePopup() {
     std::optional<PopupSubject> subject = subjectAt(mouse->position());
     if (!subject || subject->name != _subjectName)
         closePopup();
+}
+
+void PopupFilter::endHold() {
+    closePopup();
+    _hasReacted = false;
+    _isHeld = false;
 }

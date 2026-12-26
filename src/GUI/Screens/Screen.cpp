@@ -10,15 +10,6 @@
 
 #include "Io/InputEnums.h"
 
-Screen::~Screen() {
-    assert(!_page.parent() && "Has to be closed first");
-}
-
-Screen *Screen::forPage(Widget *widget) {
-    auto *page = dynamic_cast<ScreenPageWidget *>(widget);
-    return page ? page->screen() : nullptr;
-}
-
 /**
  * @param page                          Widget in the tree of `gui()`.
  * @return                              Whether a screen that fills the interface covers the widget.
@@ -37,6 +28,20 @@ Screen::Screen() {
     });
 }
 
+Screen::~Screen() {
+    assert(!_page.parent() && "Has to be closed first");
+}
+
+Screen *Screen::forPage(Widget *widget) {
+    auto *page = dynamic_cast<ScreenPageWidget *>(widget);
+    return page ? page->screen() : nullptr;
+}
+
+void Screen::close() {
+    takeOut(&_page);
+    gui()->deleteLater(std::unique_ptr<SignalEndpoint>(this));
+}
+
 void Screen::showAsRootPage(std::span<const float> scales) {
     _page.setMinSize(LEGACY_SCREEN_SIZE);
     gui()->root()->addChild(&_page);
@@ -45,17 +50,12 @@ void Screen::showAsRootPage(std::span<const float> scales) {
     gui()->root()->setOpaque(&_page, true);
 }
 
-void Screen::close() {
-    takeOut(&_page);
-    gui()->deleteLater(std::unique_ptr<SignalEndpoint>(this));
+void Screen::takeEscape() {
+    _escape.setActions({INPUT_ACTION_ESCAPE});
+    _escape.activated().connect(this, &Screen::escape);
 }
 
 void Screen::takeOut(Widget *widget) {
     if (widget->parent())
         widget->parent()->removeChild(widget);
-}
-
-void Screen::takeEscape() {
-    _escape.setActions({INPUT_ACTION_ESCAPE});
-    _escape.activated().connect(this, &Screen::escape);
 }

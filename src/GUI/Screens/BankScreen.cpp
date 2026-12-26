@@ -8,10 +8,6 @@
 
 #include "Library/Color/ColorTable.h"
 
-std::optional<std::string> BankScreen::proprietorTopicText(DialogueId topic) const {
-    return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
-}
-
 void BankScreen::buildPage(HousePageWidget *page) {
     DialogueId dialogue = page->dialogue();
     if (dialogue == DIALOGUE_MAIN) {
@@ -30,6 +26,15 @@ void BankScreen::buildPage(HousePageWidget *page) {
         return;
     }
     page->addText([] { return fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank); }, colorTable.PaleCanary);
+}
+
+std::optional<std::string> BankScreen::proprietorTopicText(DialogueId topic) const {
+    return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
+}
+
+void BankScreen::playHouseGoodbyeSpeech() {
+    if (_transactionPerformed)
+        playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
 }
 
 void BankScreen::deposit(int amount) {
@@ -60,9 +65,4 @@ void BankScreen::withdraw(int amount) {
     pParty->TakeBankGold(amount);
     pParty->AddGold(amount);
     _transactionPerformed = true;
-}
-
-void BankScreen::playHouseGoodbyeSpeech() {
-    if (_transactionPerformed)
-        playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
 }

@@ -101,6 +101,28 @@ TransportScreen::TransportScreen(HouseId houseId) : HouseScreen(houseId) {
     _departure.timeout().connect(this, &TransportScreen::depart);
 }
 
+void TransportScreen::buildPage(HousePageWidget *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        page->addText([this] {
+            return localization->format(LSTR_TRAVEL_COST_D_GOLD, PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
+        }, colorTable.White);
+        addTopics(page, {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4},
+                  colorTable.PaleCanary, TOPICS_DENSE);
+    } else {
+        HouseScreen::buildPage(page);
+    }
+}
+
+std::optional<HouseNotice> TransportScreen::proprietorNotice(const HousePageWidget &page) const {
+    if (page.dialogue() != DIALOGUE_MAIN)
+        return std::nullopt;
+    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
+        return result;
+    if (!offersTopics(page))
+        return HouseNotice(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White);
+    return std::nullopt;
+}
+
 std::optional<std::string> TransportScreen::proprietorTopicText(DialogueId topic) const {
     const std::array<int, 4> &routes = transportRoutes[houseId()];
     int slot = std::to_underlying(topic) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
@@ -114,14 +136,8 @@ std::optional<std::string> TransportScreen::proprietorTopicText(DialogueId topic
     return localization->format(LSTR_D_DAYS_TO_S, getTravelTimeTransportDays(routes[slot]), pMapTable->pInfos[route.uMapInfoID].name);
 }
 
-std::optional<HouseNotice> TransportScreen::proprietorNotice(const HousePageWidget &page) const {
-    if (page.dialogue() != DIALOGUE_MAIN)
-        return std::nullopt;
-    if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
-        return result;
-    if (!offersTopics(page))
-        return HouseNotice(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White);
-    return std::nullopt;
+TopicResult TransportScreen::proprietorTopicSelected(DialogueId topic) {
+    return payForTrip(topic);
 }
 
 TopicResult TransportScreen::payForTrip(DialogueId topic) {
@@ -180,22 +196,6 @@ void TransportScreen::depart() {
 
     goBackToFirstPage();
     goBack();
-}
-
-void TransportScreen::buildPage(HousePageWidget *page) {
-    if (page->dialogue() == DIALOGUE_MAIN) {
-        page->addText([this] {
-            return localization->format(LSTR_TRAVEL_COST_D_GOLD, PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
-        }, colorTable.White);
-        addTopics(page, {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4},
-                  colorTable.PaleCanary, TOPICS_DENSE);
-    } else {
-        HouseScreen::buildPage(page);
-    }
-}
-
-TopicResult TransportScreen::proprietorTopicSelected(DialogueId topic) {
-    return payForTrip(topic);
 }
 
 int TransportScreen::getTravelTimeTransportDays(int schedule_id) const {

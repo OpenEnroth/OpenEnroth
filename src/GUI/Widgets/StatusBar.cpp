@@ -18,6 +18,11 @@ void StatusBar::update() {
         _eventStatusExpireTime = 0;
 }
 
+void StatusBar::clearAll() {
+    _statusString.clear();
+    clearEvent();
+}
+
 void StatusBar::setPermanent(std::string_view str) {
     if (str.length() > 0 && _eventStatusExpireTime == 0)
         _statusString = str;
@@ -25,11 +30,6 @@ void StatusBar::setPermanent(std::string_view str) {
 
 void StatusBar::clearPermanent() {
     _statusString.clear();
-}
-
-void StatusBar::clearAll() {
-    _statusString.clear();
-    clearEvent();
 }
 
 void StatusBar::setEvent(std::string_view str) {

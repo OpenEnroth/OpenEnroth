@@ -22,15 +22,6 @@
 #include "OpenScreens.h"
 #include "TransitionScreen.h"
 
-void TravelScreen::escape() {
-    PlayButtonClickSound();
-    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
-    pMediaPlayer->Unload();
-    DialogueEnding();
-    onEscape();
-}
-
 TravelScreen::TravelScreen() : TransitionScreen(SCREEN_CHANGE_LOCATION) {
     std::string hint;
 
@@ -53,6 +44,15 @@ TravelScreen::TravelScreen() : TransitionScreen(SCREEN_CHANGE_LOCATION) {
     text += "\n \n";
     text += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
     setTexts(pMapTable->pInfos[destinationMap].name, text);
+}
+
+void TravelScreen::escape() {
+    PlayButtonClickSound();
+    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pMediaPlayer->Unload();
+    DialogueEnding();
+    onEscape();
 }
 
 static void travelByFoot() {

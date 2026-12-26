@@ -175,45 +175,16 @@ SpellbookScreen::SpellbookScreen() {
     pAudioPlayer->playUISound(SOUND_48);
 }
 
-void SpellbookScreen::openSpellbookPage(MagicSchool page) {
+SpellbookScreen::~SpellbookScreen() = default;
+
+void SpellbookScreen::close() {
+    InGameScreen::close();
     onCloseSpellBookPage();
-    pParty->activeCharacter().lastOpenedSpellbookPage = page;
-    openSpellbook();
-    playPageTurnSound();
+    onCloseSpellBook();
 }
 
-void SpellbookScreen::openSchool(MagicSchool school) {
-    if (pTurnEngine->turn_stage == TE_MOVEMENT || !pParty->hasActiveCharacter() || school == pParty->activeCharacter().lastOpenedSpellbookPage)
-        return;
-    openSpellbookPage(school);
-}
-
-void SpellbookScreen::cyclePage() {
-    if (!pParty->hasActiveCharacter()) return;
-    std::array<MagicSchool, 9> spellbookPages = {};
-    int skill_count = 0;
-    int uAction = 0;
-    for (MagicSchool page : allMagicSchools()) {
-        if (_schools[page]) {
-            if (pParty->activeCharacter().lastOpenedSpellbookPage == page)
-                uAction = skill_count;
-            spellbookPages[skill_count++] = page;
-        }
-    }
-    if (!skill_count) {
-        playPageTurnSound();
-    } else {
-        if (keyboardInputHandler->IsSpellBackcycleToggled()) {
-            --uAction;
-            if (uAction < 0)
-                uAction = skill_count - 1;
-        } else {
-            ++uAction;
-            if (uAction >= skill_count)
-                uAction = 0;
-        }
-        openSpellbookPage(spellbookPages[uAction]);
-    }
+void SpellbookScreen::escape() {
+    closeSpellbook();
 }
 
 SpellId SpellbookScreen::selectedSpell() const {
@@ -221,38 +192,19 @@ SpellId SpellbookScreen::selectedSpell() const {
     return index >= 0 ? _spells[index].first : SPELL_NONE;
 }
 
-void SpellbookScreen::clickSpell(int index) {
-    if (pTurnEngine->turn_stage == TE_MOVEMENT)
-        return;
-    if (!pParty->hasActiveCharacter())
-        return;
+void SpellbookScreen::loadSpellbook() {
+    MagicSchool page = pParty->activeCharacter().lastOpenedSpellbookPage;
+    for (SpellId spell : spellsForMagicSchool(page)) {
+        if (pParty->activeCharacter().bHaveSpell[spell] || engine->config->debug.AllMagic.value()) {
+            int index = spellIndexInMagicSchool(spell);
+            std::string pContainer;
 
-    if (_page.currentIndex() == index) {
-        castSpellFromBook(_spells[index].first);
-    } else {
-        _page.setCurrentIndex(index);
-    }
-}
+            pContainer = fmt::format("SB{}S{:02}", spellbook_texture_filename_suffices[page], pSpellbookSpellIndices[page][index + 1]);
+            SBPageSSpellsTextureList[index + 1] = assets->getIcon(pContainer);
 
-void SpellbookScreen::installOrRemoveQuickSpell() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    if (!pParty->hasActiveCharacter())
-        return;
-    Character *character = &pParty->activeCharacter();
-    if (selectedSpell() == SPELL_NONE || selectedSpell() == character->uQuickSpell) {
-        character->uQuickSpell = SPELL_NONE;
-        _page.setCurrentIndex(-1);
-        pAudioPlayer->playUISound(SOUND_fizzle);
-        return;
-    }
-    character->uQuickSpell = selectedSpell();
-    character->playReaction(SPEECH_SET_QUICK_SPELL);
-}
-
-void SpellbookScreen::updateSpellImages() {
-    for (const auto &[spell, button] : _spells) {
-        int index = spellIndexInMagicSchool(spell);
-        button->setImage(spell == selectedSpell() ? SBPageCSpellsTextureList[index + 1] : SBPageSSpellsTextureList[index + 1]);
+            pContainer = fmt::format("SB{}C{:02}", spellbook_texture_filename_suffices[page], pSpellbookSpellIndices[page][index + 1]);
+            SBPageCSpellsTextureList[index + 1] = assets->getIcon(pContainer);
+        }
     }
 }
 
@@ -312,44 +264,6 @@ void SpellbookScreen::openSpellbook() {
     updateSpellImages();
 }
 
-std::string SpellbookScreen::quickSpellHint() const {
-    if (!pParty->hasActiveCharacter())
-        return {};
-    if (selectedSpell() != SPELL_NONE && selectedSpell() != pParty->activeCharacter().uQuickSpell)
-        return localization->format(LSTR_SET_S_AS_THE_READY_SPELL, pSpellStats->pInfos[selectedSpell()].name);
-    if (pParty->activeCharacter().uQuickSpell != SPELL_NONE)
-        return localization->str(LSTR_CLICK_HERE_TO_REMOVE_YOUR_QUICK_SPELL);
-    return localization->str(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
-}
-
-SpellbookScreen::~SpellbookScreen() = default;
-
-void SpellbookScreen::close() {
-    InGameScreen::close();
-    onCloseSpellBookPage();
-    onCloseSpellBook();
-}
-
-void SpellbookScreen::escape() {
-    closeSpellbook();
-}
-
-void SpellbookScreen::loadSpellbook() {
-    MagicSchool page = pParty->activeCharacter().lastOpenedSpellbookPage;
-    for (SpellId spell : spellsForMagicSchool(page)) {
-        if (pParty->activeCharacter().bHaveSpell[spell] || engine->config->debug.AllMagic.value()) {
-            int index = spellIndexInMagicSchool(spell);
-            std::string pContainer;
-
-            pContainer = fmt::format("SB{}S{:02}", spellbook_texture_filename_suffices[page], pSpellbookSpellIndices[page][index + 1]);
-            SBPageSSpellsTextureList[index + 1] = assets->getIcon(pContainer);
-
-            pContainer = fmt::format("SB{}C{:02}", spellbook_texture_filename_suffices[page], pSpellbookSpellIndices[page][index + 1]);
-            SBPageCSpellsTextureList[index + 1] = assets->getIcon(pContainer);
-        }
-    }
-}
-
 void SpellbookScreen::initializeTextures() {
     pAudioPlayer->playUISound(SOUND_openbook);
 
@@ -374,4 +288,90 @@ void SpellbookScreen::onCloseSpellBookPage() {
     SBPageSSpellsTextureList.fill(nullptr);
     _page.setCount(0);
     _spells.clear();
+}
+
+void SpellbookScreen::openSpellbookPage(MagicSchool page) {
+    onCloseSpellBookPage();
+    pParty->activeCharacter().lastOpenedSpellbookPage = page;
+    openSpellbook();
+    playPageTurnSound();
+}
+
+void SpellbookScreen::openSchool(MagicSchool school) {
+    if (pTurnEngine->turn_stage == TE_MOVEMENT || !pParty->hasActiveCharacter() || school == pParty->activeCharacter().lastOpenedSpellbookPage)
+        return;
+    openSpellbookPage(school);
+}
+
+void SpellbookScreen::cyclePage() {
+    if (!pParty->hasActiveCharacter()) return;
+    std::array<MagicSchool, 9> spellbookPages = {};
+    int skill_count = 0;
+    int uAction = 0;
+    for (MagicSchool page : allMagicSchools()) {
+        if (_schools[page]) {
+            if (pParty->activeCharacter().lastOpenedSpellbookPage == page)
+                uAction = skill_count;
+            spellbookPages[skill_count++] = page;
+        }
+    }
+    if (!skill_count) {
+        playPageTurnSound();
+    } else {
+        if (keyboardInputHandler->IsSpellBackcycleToggled()) {
+            --uAction;
+            if (uAction < 0)
+                uAction = skill_count - 1;
+        } else {
+            ++uAction;
+            if (uAction >= skill_count)
+                uAction = 0;
+        }
+        openSpellbookPage(spellbookPages[uAction]);
+    }
+}
+
+void SpellbookScreen::clickSpell(int index) {
+    if (pTurnEngine->turn_stage == TE_MOVEMENT)
+        return;
+    if (!pParty->hasActiveCharacter())
+        return;
+
+    if (_page.currentIndex() == index) {
+        castSpellFromBook(_spells[index].first);
+    } else {
+        _page.setCurrentIndex(index);
+    }
+}
+
+void SpellbookScreen::installOrRemoveQuickSpell() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    if (!pParty->hasActiveCharacter())
+        return;
+    Character *character = &pParty->activeCharacter();
+    if (selectedSpell() == SPELL_NONE || selectedSpell() == character->uQuickSpell) {
+        character->uQuickSpell = SPELL_NONE;
+        _page.setCurrentIndex(-1);
+        pAudioPlayer->playUISound(SOUND_fizzle);
+        return;
+    }
+    character->uQuickSpell = selectedSpell();
+    character->playReaction(SPEECH_SET_QUICK_SPELL);
+}
+
+void SpellbookScreen::updateSpellImages() {
+    for (const auto &[spell, button] : _spells) {
+        int index = spellIndexInMagicSchool(spell);
+        button->setImage(spell == selectedSpell() ? SBPageCSpellsTextureList[index + 1] : SBPageSSpellsTextureList[index + 1]);
+    }
+}
+
+std::string SpellbookScreen::quickSpellHint() const {
+    if (!pParty->hasActiveCharacter())
+        return {};
+    if (selectedSpell() != SPELL_NONE && selectedSpell() != pParty->activeCharacter().uQuickSpell)
+        return localization->format(LSTR_SET_S_AS_THE_READY_SPELL, pSpellStats->pInfos[selectedSpell()].name);
+    if (pParty->activeCharacter().uQuickSpell != SPELL_NONE)
+        return localization->str(LSTR_CLICK_HERE_TO_REMOVE_YOUR_QUICK_SPELL);
+    return localization->str(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
 }

@@ -16,20 +16,18 @@
 
 #include "HouseScreen.h"
 
-static constexpr IndexedArray<ItemTreasureLevel, HOUSE_FIRST_ALCHEMY_SHOP, HOUSE_LAST_ALCHEMY_SHOP> alchemyShopVariationStandard = {{
-    {HOUSE_ALCHEMY_SHOP_EMERALD_ISLAND,     ITEM_TREASURE_LEVEL_1},
-    {HOUSE_ALCHEMY_SHOP_HARMONDALE,         ITEM_TREASURE_LEVEL_1},
-    {HOUSE_ALCHEMY_SHOP_ERATHIA,            ITEM_TREASURE_LEVEL_2},
-    {HOUSE_ALCHEMY_SHOP_TULAREAN_FOREST,    ITEM_TREASURE_LEVEL_2},
-    {HOUSE_ALCHEMY_SHOP_DEYJA,              ITEM_TREASURE_LEVEL_3},
-    {HOUSE_ALCHEMY_SHOP_BRACADA_DESERT,     ITEM_TREASURE_LEVEL_3},
-    {HOUSE_ALCHEMY_SHOP_CELESTE,            ITEM_TREASURE_LEVEL_4},
-    {HOUSE_ALCHEMY_SHOP_PIT,                ITEM_TREASURE_LEVEL_4},
-    {HOUSE_ALCHEMY_SHOP_STONE_CITY,         ITEM_TREASURE_LEVEL_2},
-    {HOUSE_ALCHEMY_SHOP_CASTLE_HARMONDALE,  ITEM_TREASURE_LEVEL_2},
-    {HOUSE_52,                              ITEM_TREASURE_LEVEL_2},
-    {HOUSE_53,                              ITEM_TREASURE_LEVEL_2}
-}};
+// Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
+// polite and enthusiastic ones.
+void AlchemyShopScreen::playHouseGoodbyeSpeech() {
+    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
+        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_BOUGHT : HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_REGULAR);
+    } else if (!pParty->_delayedReactionTimer) {
+        int id = pParty->getRandomActiveCharacterId(vrng);
+
+        if (id != -1)
+            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
+    }
+}
 
 static constexpr IndexedArray<ItemTreasureLevel, HOUSE_FIRST_ALCHEMY_SHOP, HOUSE_LAST_ALCHEMY_SHOP> alchemyShopVariationSpecial = {{
     {HOUSE_ALCHEMY_SHOP_EMERALD_ISLAND,     ITEM_TREASURE_LEVEL_2},
@@ -41,6 +39,21 @@ static constexpr IndexedArray<ItemTreasureLevel, HOUSE_FIRST_ALCHEMY_SHOP, HOUSE
     {HOUSE_ALCHEMY_SHOP_CELESTE,            ITEM_TREASURE_LEVEL_5},
     {HOUSE_ALCHEMY_SHOP_PIT,                ITEM_TREASURE_LEVEL_5},
     {HOUSE_ALCHEMY_SHOP_STONE_CITY,         ITEM_TREASURE_LEVEL_3},
+    {HOUSE_ALCHEMY_SHOP_CASTLE_HARMONDALE,  ITEM_TREASURE_LEVEL_2},
+    {HOUSE_52,                              ITEM_TREASURE_LEVEL_2},
+    {HOUSE_53,                              ITEM_TREASURE_LEVEL_2}
+}};
+
+static constexpr IndexedArray<ItemTreasureLevel, HOUSE_FIRST_ALCHEMY_SHOP, HOUSE_LAST_ALCHEMY_SHOP> alchemyShopVariationStandard = {{
+    {HOUSE_ALCHEMY_SHOP_EMERALD_ISLAND,     ITEM_TREASURE_LEVEL_1},
+    {HOUSE_ALCHEMY_SHOP_HARMONDALE,         ITEM_TREASURE_LEVEL_1},
+    {HOUSE_ALCHEMY_SHOP_ERATHIA,            ITEM_TREASURE_LEVEL_2},
+    {HOUSE_ALCHEMY_SHOP_TULAREAN_FOREST,    ITEM_TREASURE_LEVEL_2},
+    {HOUSE_ALCHEMY_SHOP_DEYJA,              ITEM_TREASURE_LEVEL_3},
+    {HOUSE_ALCHEMY_SHOP_BRACADA_DESERT,     ITEM_TREASURE_LEVEL_3},
+    {HOUSE_ALCHEMY_SHOP_CELESTE,            ITEM_TREASURE_LEVEL_4},
+    {HOUSE_ALCHEMY_SHOP_PIT,                ITEM_TREASURE_LEVEL_4},
+    {HOUSE_ALCHEMY_SHOP_STONE_CITY,         ITEM_TREASURE_LEVEL_2},
     {HOUSE_ALCHEMY_SHOP_CASTLE_HARMONDALE,  ITEM_TREASURE_LEVEL_2},
     {HOUSE_52,                              ITEM_TREASURE_LEVEL_2},
     {HOUSE_53,                              ITEM_TREASURE_LEVEL_2}
@@ -70,17 +83,4 @@ void AlchemyShopScreen::generateShopItems(bool isSpecial) {
 
 std::vector<DialogueId> AlchemyShopScreen::listShopLearnableSkills() {
     return {DIALOGUE_LEARN_ALCHEMY, DIALOGUE_LEARN_MONSTER_ID};
-}
-
-// Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
-// polite and enthusiastic ones.
-void AlchemyShopScreen::playHouseGoodbyeSpeech() {
-    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
-        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_BOUGHT : HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_REGULAR);
-    } else if (!pParty->_delayedReactionTimer) {
-        int id = pParty->getRandomActiveCharacterId(vrng);
-
-        if (id != -1)
-            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
-    }
 }

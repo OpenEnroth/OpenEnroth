@@ -47,13 +47,13 @@ BranchlessDialogueScreen::BranchlessDialogueScreen(EvtOpcode opcode, std::option
 
 BranchlessDialogueScreen::~BranchlessDialogueScreen() = default;
 
-void BranchlessDialogueScreen::updateWidgets() {
-    _dialogueText.setText(branchless_dialogue_str, gameScreen()->viewSlot()->artSize());
-}
-
 void BranchlessDialogueScreen::close() {
     InGameScreen::close();
     takeOut(&_closeButton);
+}
+
+void BranchlessDialogueScreen::updateWidgets() {
+    _dialogueText.setText(branchless_dialogue_str, gameScreen()->viewSlot()->artSize());
 }
 
 void BranchlessDialogueScreen::escape() {

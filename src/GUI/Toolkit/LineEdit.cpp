@@ -21,15 +21,20 @@ void LineEdit::startEdit(std::string text) {
     setFocus();
 }
 
-void LineEdit::focusChanged() {
-    if (gui() && isVisible() && !isFocused())
-        cancel();
-}
-
-void LineEdit::cancel() {
-    if (std::exchange(_watchesFocus, false))
-        gui()->focusChanged().disconnect(this); // Whoever is told can take the focus away, which would cancel again.
-    _cancelled.emit(); // Can destroy the widget.
+void LineEdit::paint(Renderer *renderer) {
+    Label::paint(renderer);
+    if (!isFocused() || gui()->time().realtimeMilliseconds() % 1000 <= 500)
+        return;
+    Sizei area = artSize();
+    int x = font()->GetLineWidth(text());
+    if (alignment() == LABEL_ALIGN_CENTER) {
+        x = (area.w + x) / 2;
+    } else if (alignment() == LABEL_ALIGN_RIGHT) {
+        x = area.w;
+    }
+    if (isTruncated())
+        x = std::min(x, area.w - font()->GetLineWidth("_"));
+    font()->drawLine("_", art().translated({x, (area.h - font()->GetHeight()) / 2}), color(), color(), shadowColor());
 }
 
 // TODO(captainurist): #unicode use the platform's text input events, this types only on a US keyboard.
@@ -73,18 +78,13 @@ bool LineEdit::keyPressEvent(const PlatformKeyEvent *event) {
     return true;
 }
 
-void LineEdit::paint(Renderer *renderer) {
-    Label::paint(renderer);
-    if (!isFocused() || gui()->time().realtimeMilliseconds() % 1000 <= 500)
-        return;
-    Sizei area = artSize();
-    int x = font()->GetLineWidth(text());
-    if (alignment() == LABEL_ALIGN_CENTER) {
-        x = (area.w + x) / 2;
-    } else if (alignment() == LABEL_ALIGN_RIGHT) {
-        x = area.w;
-    }
-    if (isTruncated())
-        x = std::min(x, area.w - font()->GetLineWidth("_"));
-    font()->drawLine("_", art().translated({x, (area.h - font()->GetHeight()) / 2}), color(), color(), shadowColor());
+void LineEdit::focusChanged() {
+    if (gui() && isVisible() && !isFocused())
+        cancel();
+}
+
+void LineEdit::cancel() {
+    if (std::exchange(_watchesFocus, false))
+        gui()->focusChanged().disconnect(this); // Whoever is told can take the focus away, which would cancel again.
+    _cancelled.emit(); // Can destroy the widget.
 }

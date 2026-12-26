@@ -53,6 +53,15 @@ SaveGameScreen::SaveGameScreen() : SaveLoadScreen(SCREEN_SAVEGAME, true) {
     updateWidgets();
 }
 
+void SaveGameScreen::updateWidgets() {
+    std::optional<Pointi> namePosition = _slotList.currentNamePosition();
+    if (namePosition)
+        _dialog.moveChild(&_nameEdit, SLOT_LIST_POSITION + *namePosition);
+    _nameEdit.setVisible(_isEditingName && namePosition);
+    _slotList.setCurrentNameVisible(!_nameEdit.isVisible());
+    SaveLoadScreen::updateWidgets();
+}
+
 void SaveGameScreen::save() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     if (_isEditingName) {
@@ -64,15 +73,6 @@ void SaveGameScreen::save() {
         return;
     }
     _saveChosen.emit(selectedSlot().fileName, selectedSlot().header.name);
-}
-
-void SaveGameScreen::updateWidgets() {
-    std::optional<Pointi> namePosition = _slotList.currentNamePosition();
-    if (namePosition)
-        _dialog.moveChild(&_nameEdit, SLOT_LIST_POSITION + *namePosition);
-    _nameEdit.setVisible(_isEditingName && namePosition);
-    _slotList.setCurrentNameVisible(!_nameEdit.isVisible());
-    SaveLoadScreen::updateWidgets();
 }
 
 void SaveGameScreen::editName(std::string name) {

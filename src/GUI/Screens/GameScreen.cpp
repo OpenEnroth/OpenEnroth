@@ -554,14 +554,13 @@ void GameScreen::updateWidgets() {
     updateViewPages();
 }
 
-void GameScreen::updateViewPages() {
-    bool dimmed = false;
-    for (InGameScreen *screen : std::views::reverse(inGameScreens())) {
-        ViewPanelWidget *panel = screen->viewPanel();
-        panel->setDimsWorld(!dimmed);
-        dimmed = dimmed || panel->hasCenter();
-        _viewSlot.setOpaque(screen->page(), panel->coversWorld(_viewSlot.rect().size()));
+bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
+    const Widget *hovered = gui()->hoverWidget();
+    if (hovered->isInside(&_minimapPanel) || hovered->isInside(&_zoomRow)) {
+        _wheelNotches.turn(event, [this] { zoomIn(); }, [this] { zoomOut(); });
+        return true;
     }
+    return false;
 }
 
 void GameScreen::escape() {
@@ -596,42 +595,12 @@ bool GameScreen::isWorldShown() const {
     return page()->isVisible() && !gui()->isCovered(&_viewport);
 }
 
-const Widget *GameScreen::viewCenter() const {
-    for (const InGameScreen *screen : inGameScreens())
-        if (screen->viewPanel()->hasCenter())
-            return screen->viewPanel()->center();
-    return &_viewport;
-}
-
-bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
-    const Widget *hovered = gui()->hoverWidget();
-    if (hovered->isInside(&_minimapPanel) || hovered->isInside(&_zoomRow)) {
-        _wheelNotches.turn(event, [this] { zoomIn(); }, [this] { zoomOut(); });
-        return true;
-    }
-    return false;
-}
-
 std::vector<InGameScreen *> GameScreen::inGameScreens() const {
     std::vector<InGameScreen *> result;
     for (Widget *page : _viewSlot.children() | std::views::reverse)
         if (Screen *screen = Screen::forPage(page))
             result.push_back(static_cast<InGameScreen *>(screen)); // No other screen goes into the slot.
     return result;
-}
-
-void GameScreen::zoomIn() {
-    _zoomIn.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    setMinimapZoom(viewparams->uMinimapZoom * 2);
-}
-
-void GameScreen::zoomOut() {
-    _zoomOut.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    setMinimapZoom(viewparams->uMinimapZoom / 2);
 }
 
 void GameScreen::toggleBook(BookType book) {
@@ -654,50 +623,6 @@ void GameScreen::toggleSpellbook() {
     _castSpell.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     pGUIWindow_CurrentMenu = std::make_unique<SpellbookScreen>();
-}
-
-void GameScreen::openRest() {
-    if (CheckActors_proximity()) {
-        if (pParty->bTurnBasedModeOn) {
-            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-            return;
-        }
-
-        if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
-            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
-        } else {
-            engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
-        }
-
-        if (!pParty->hasActiveCharacter())
-            return;
-        pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
-        return;
-    }
-    if (pParty->bTurnBasedModeOn) {
-        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-        return;
-    }
-
-    if (!(pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER))) {
-        pGUIWindow_CurrentMenu = std::make_unique<RestScreen>();
-        return;
-    }
-
-    if (pParty->bTurnBasedModeOn) {
-        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-        return;
-    }
-
-    if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
-        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
-    } else {
-        engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
-    }
-
-    if (!pParty->hasActiveCharacter())
-        return;
-    pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
 }
 
 void GameScreen::toggleQuickReference() {
@@ -807,9 +732,84 @@ void GameScreen::updateStatusBarHint() {
     uLastPointedObjectID = Pid();
 }
 
+const Widget *GameScreen::viewCenter() const {
+    for (const InGameScreen *screen : inGameScreens())
+        if (screen->viewPanel()->hasCenter())
+            return screen->viewPanel()->center();
+    return &_viewport;
+}
+
+void GameScreen::zoomIn() {
+    _zoomIn.showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+
+    setMinimapZoom(viewparams->uMinimapZoom * 2);
+}
+
+void GameScreen::zoomOut() {
+    _zoomOut.showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+
+    setMinimapZoom(viewparams->uMinimapZoom / 2);
+}
+
+void GameScreen::openRest() {
+    if (CheckActors_proximity()) {
+        if (pParty->bTurnBasedModeOn) {
+            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+            return;
+        }
+
+        if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
+            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
+        } else {
+            engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
+        }
+
+        if (!pParty->hasActiveCharacter())
+            return;
+        pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
+        return;
+    }
+    if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+        return;
+    }
+
+    if (!(pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER))) {
+        pGUIWindow_CurrentMenu = std::make_unique<RestScreen>();
+        return;
+    }
+
+    if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+        return;
+    }
+
+    if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
+    } else {
+        engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
+    }
+
+    if (!pParty->hasActiveCharacter())
+        return;
+    pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
+}
+
 void GameScreen::openGameMenu() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     escape();
+}
+
+void GameScreen::updateViewPages() {
+    bool dimmed = false;
+    for (InGameScreen *screen : std::views::reverse(inGameScreens())) {
+        ViewPanelWidget *panel = screen->viewPanel();
+        panel->setDimsWorld(!dimmed);
+        dimmed = dimmed || panel->hasCenter();
+        _viewSlot.setOpaque(screen->page(), panel->coversWorld(_viewSlot.rect().size()));
+    }
 }
 
 GameScreen *gameScreen() {

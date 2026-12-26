@@ -25,6 +25,80 @@
 #include "OpenScreens.h"
 #include "RestScreen.h"
 
+static std::string arcomageResultText() {
+    if (pArcomageGame->isInProgress())
+        return {};
+    if (!pArcomageGame->_gameWinner)
+        return localization->str(LSTR_A_TIE);
+    return localization->str(pArcomageGame->_gameWinner == 1 ? LSTR_YOU_WON : LSTR_YOU_LOST);
+}
+
+void TavernScreen::buildPage(HousePageWidget *page) {
+    switch (page->dialogue()) {
+      case DIALOGUE_MAIN:
+        if (houseId() == HOUSE_TAVERN_EMERALD_ISLAND) {
+            addTopics(page, {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
+        } else {
+            addTopics(page, {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS, DIALOGUE_TAVERN_ARCOMAGE_MAIN}, colorTable.PaleCanary);
+        }
+        break;
+      case DIALOGUE_LEARN_SKILLS:
+        addSkills(page, {DIALOGUE_LEARN_STEALING, DIALOGUE_LEARN_TRAP_DISARM, DIALOGUE_LEARN_PERCEPTION}, colorTable.PaleCanary);
+        break;
+      case DIALOGUE_TAVERN_ARCOMAGE_MAIN:
+        addTopics(page, {DIALOGUE_TAVERN_ARCOMAGE_RULES, DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS, DIALOGUE_TAVERN_ARCOMAGE_RESULT}, colorTable.PaleCanary);
+        break;
+      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
+        page->addText(&arcomageResultText, colorTable.PaleCanary);
+        break;
+      default:
+        HouseScreen::buildPage(page);
+        break;
+    }
+}
+
+std::optional<HouseNotice> TavernScreen::proprietorNotice(const HousePageWidget &page) const {
+    switch (page.dialogue()) {
+      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
+      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
+      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
+        return std::nullopt;
+      default:
+        return HouseScreen::proprietorNotice(page);
+    }
+}
+
+static void playArcomage() {
+    BackToHouseMenu();
+    ArcomageGame::startGame();
+    pArcomageGame->_screen = std::make_unique<ArcomageScreen>();
+}
+
+TopicResult TavernScreen::proprietorTopicSelected(DialogueId topic) {
+    if (topic == DIALOGUE_TAVERN_REST)
+        return payForRoom();
+    if (topic == DIALOGUE_TAVERN_BUY_FOOD) {
+        buyFood();
+        return TOPIC_ACTED;
+    }
+
+    TopicResult result = HouseScreen::proprietorTopicSelected(topic);
+    if (topic == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
+        playArcomage();
+    return result;
+}
+
+std::string TavernScreen::spokenText() const {
+    switch (currentDialogue()) {
+      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
+        return pNPCTopics[354].pText;
+      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
+        return pNPCTopics[arcomageTopicForTavern(houseId())].pText;
+      default:
+        return HouseScreen::spokenText();
+    }
+}
+
 std::optional<std::string> TavernScreen::proprietorTopicText(DialogueId topic) const {
     const HouseData &house = houseTable[houseId()];
     switch (topic) {
@@ -44,36 +118,6 @@ std::optional<std::string> TavernScreen::proprietorTopicText(DialogueId topic) c
       default:
         return HouseScreen::proprietorTopicText(topic);
     }
-}
-
-std::optional<HouseNotice> TavernScreen::proprietorNotice(const HousePageWidget &page) const {
-    switch (page.dialogue()) {
-      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
-      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
-      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
-        return std::nullopt;
-      default:
-        return HouseScreen::proprietorNotice(page);
-    }
-}
-
-std::string TavernScreen::spokenText() const {
-    switch (currentDialogue()) {
-      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
-        return pNPCTopics[354].pText;
-      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
-        return pNPCTopics[arcomageTopicForTavern(houseId())].pText;
-      default:
-        return HouseScreen::spokenText();
-    }
-}
-
-static std::string arcomageResultText() {
-    if (pArcomageGame->isInProgress())
-        return {};
-    if (!pArcomageGame->_gameWinner)
-        return localization->str(LSTR_A_TIE);
-    return localization->str(pArcomageGame->_gameWinner == 1 ? LSTR_YOU_WON : LSTR_YOU_LOST);
 }
 
 /**
@@ -135,48 +179,4 @@ void TavernScreen::buyFood() {
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-}
-
-static void playArcomage() {
-    BackToHouseMenu();
-    ArcomageGame::startGame();
-    pArcomageGame->_screen = std::make_unique<ArcomageScreen>();
-}
-
-TopicResult TavernScreen::proprietorTopicSelected(DialogueId topic) {
-    if (topic == DIALOGUE_TAVERN_REST)
-        return payForRoom();
-    if (topic == DIALOGUE_TAVERN_BUY_FOOD) {
-        buyFood();
-        return TOPIC_ACTED;
-    }
-
-    TopicResult result = HouseScreen::proprietorTopicSelected(topic);
-    if (topic == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
-        playArcomage();
-    return result;
-}
-
-void TavernScreen::buildPage(HousePageWidget *page) {
-    switch (page->dialogue()) {
-      case DIALOGUE_MAIN:
-        if (houseId() == HOUSE_TAVERN_EMERALD_ISLAND) {
-            addTopics(page, {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
-        } else {
-            addTopics(page, {DIALOGUE_TAVERN_REST, DIALOGUE_TAVERN_BUY_FOOD, DIALOGUE_LEARN_SKILLS, DIALOGUE_TAVERN_ARCOMAGE_MAIN}, colorTable.PaleCanary);
-        }
-        break;
-      case DIALOGUE_LEARN_SKILLS:
-        addSkills(page, {DIALOGUE_LEARN_STEALING, DIALOGUE_LEARN_TRAP_DISARM, DIALOGUE_LEARN_PERCEPTION}, colorTable.PaleCanary);
-        break;
-      case DIALOGUE_TAVERN_ARCOMAGE_MAIN:
-        addTopics(page, {DIALOGUE_TAVERN_ARCOMAGE_RULES, DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS, DIALOGUE_TAVERN_ARCOMAGE_RESULT}, colorTable.PaleCanary);
-        break;
-      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
-        page->addText(&arcomageResultText, colorTable.PaleCanary);
-        break;
-      default:
-        HouseScreen::buildPage(page);
-        break;
-    }
 }

@@ -52,15 +52,6 @@ int getSpecialTransferMessageIndex(std::string_view locationName) {
     return 0;
 }
 
-void EntryExitScreen::escape() {
-    PlayButtonClickSound();
-    if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
-        playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
-    pMediaPlayer->Unload();
-    DialogueEnding();
-    onEscape();
-}
-
 //----- (00444839) --------------------------------------------------------
 EntryExitScreen::EntryExitScreen(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
                                                      EvtContinuation continuation)
@@ -116,6 +107,15 @@ EntryExitScreen::EntryExitScreen(HouseId transitionHouse, unsigned exit_pic_id, 
         MM_ERROR("Troubles in da house");
     }
     setTexts(pMapTable->pInfos[map_id].name, text);
+}
+
+void EntryExitScreen::escape() {
+    PlayButtonClickSound();
+    if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
+        playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
+    pMediaPlayer->Unload();
+    DialogueEnding();
+    onEscape();
 }
 
 /**

@@ -14,6 +14,29 @@
 
 #include "Library/Color/ColorTable.h"
 
+TrainingScreen::TrainingScreen(HouseId houseId) : HouseScreen(houseId) {
+    _charactersTrainedLevels.resize(pParty->pCharacters.size());
+    std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
+    keepCharacterActive();
+}
+
+void TrainingScreen::buildPage(HousePageWidget *page) {
+    if (page->dialogue() == DIALOGUE_MAIN) {
+        addTopics(page, {DIALOGUE_TRAINING_HALL_TRAIN, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
+    } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
+        addSkills(page, {DIALOGUE_LEARN_ARMSMASTER, DIALOGUE_LEARN_BODYBUILDING}, colorTable.Sunflower);
+    } else {
+        HouseScreen::buildPage(page);
+    }
+}
+
+TopicResult TrainingScreen::proprietorTopicSelected(DialogueId topic) {
+    if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
+        return HouseScreen::proprietorTopicSelected(topic);
+    train();
+    return TOPIC_ACTED;
+}
+
 static constexpr IndexedArray<int, HOUSE_FIRST_TRAINING_HALL, HOUSE_LAST_TRAINING_HALL> trainingHallMaxLevels = {
     {HOUSE_TRAINING_HALL_EMERALD_ISLAND, 5},
     {HOUSE_TRAINING_HALL_HARMONDALE, 15},
@@ -79,27 +102,4 @@ void TrainingScreen::train() {
     }
 
     playHouseSound(houseId(), HOUSE_SOUND_TRAINING_CANT_TRAIN);
-}
-
-TrainingScreen::TrainingScreen(HouseId houseId) : HouseScreen(houseId) {
-    _charactersTrainedLevels.resize(pParty->pCharacters.size());
-    std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
-    keepCharacterActive();
-}
-
-TopicResult TrainingScreen::proprietorTopicSelected(DialogueId topic) {
-    if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
-        return HouseScreen::proprietorTopicSelected(topic);
-    train();
-    return TOPIC_ACTED;
-}
-
-void TrainingScreen::buildPage(HousePageWidget *page) {
-    if (page->dialogue() == DIALOGUE_MAIN) {
-        addTopics(page, {DIALOGUE_TRAINING_HALL_TRAIN, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
-    } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {
-        addSkills(page, {DIALOGUE_LEARN_ARMSMASTER, DIALOGUE_LEARN_BODYBUILDING}, colorTable.Sunflower);
-    } else {
-        HouseScreen::buildPage(page);
-    }
 }

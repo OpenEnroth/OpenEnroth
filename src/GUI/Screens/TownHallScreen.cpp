@@ -19,6 +19,27 @@
 
 #include "HouseScreen.h"
 
+std::string TownHallScreen::bountyHuntingText() const {
+    assert(!_bountyHuntText.empty());
+
+    // This happens when you claim a bounty and revisit the town hall the same month.
+    // Assumes _bountyHuntText is already containing the "someone has already" text (pNPCTopics[353]).
+    if (_bountyHuntMonsterId == MONSTER_INVALID)
+        return _bountyHuntText;
+
+    // TODO(captainurist): what do we do with exceptions inside fmt?
+    std::string name = fmt::format("{::}{}{::}", colorTable.PaleCanary.tag(), pMonsterStats->infos[_bountyHuntMonsterId].name, colorTable.White.tag());
+    return fmt::sprintf(_bountyHuntText, name, 100 * pMonsterStats->infos[_bountyHuntMonsterId].level); // NOLINT: this is not ::sprintf.
+}
+
+MonsterId TownHallScreen::randomMonsterForHunting(HouseId townhall) {
+    while (true) {
+        MonsterId result = grng->randomSample(allMonsters());
+        if (isBountyHuntable(monsterTypeForMonsterId(result), townhall))
+            return result;
+    }
+}
+
 void TownHallScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, TOPICS_DENSE);
@@ -36,6 +57,12 @@ std::optional<std::string> TownHallScreen::proprietorTopicText(DialogueId topic)
     if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         return localization->str(LSTR_BOUNTY_HUNT);
     return pParty->uFine ? std::optional<std::string>(localization->str(LSTR_PAY_FINE)) : std::nullopt;
+}
+
+TopicResult TownHallScreen::proprietorTopicSelected(DialogueId topic) {
+    if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
+        bountyHuntingTopicSelected();
+    return HouseScreen::proprietorTopicSelected(topic);
 }
 
 std::string TownHallScreen::spokenText() const {
@@ -57,20 +84,6 @@ void TownHallScreen::payFine(int amount) {
     pParty->TakeFine(amount);
     if (pParty->hasActiveCharacter())
         pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
-}
-
-TopicResult TownHallScreen::proprietorTopicSelected(DialogueId topic) {
-    if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
-        bountyHuntingTopicSelected();
-    return HouseScreen::proprietorTopicSelected(topic);
-}
-
-MonsterId TownHallScreen::randomMonsterForHunting(HouseId townhall) {
-    while (true) {
-        MonsterId result = grng->randomSample(allMonsters());
-        if (isBountyHuntable(monsterTypeForMonsterId(result), townhall))
-            return result;
-    }
 }
 
 void TownHallScreen::bountyHuntingTopicSelected() {
@@ -106,17 +119,4 @@ void TownHallScreen::bountyHuntingTopicSelected() {
 
         _bountyHuntText = pNPCTopics[352].pText; // "Congratulations on defeating the %s! Here is the %lu gold reward..."
     }
-}
-
-std::string TownHallScreen::bountyHuntingText() const {
-    assert(!_bountyHuntText.empty());
-
-    // This happens when you claim a bounty and revisit the town hall the same month.
-    // Assumes _bountyHuntText is already containing the "someone has already" text (pNPCTopics[353]).
-    if (_bountyHuntMonsterId == MONSTER_INVALID)
-        return _bountyHuntText;
-
-    // TODO(captainurist): what do we do with exceptions inside fmt?
-    std::string name = fmt::format("{::}{}{::}", colorTable.PaleCanary.tag(), pMonsterStats->infos[_bountyHuntMonsterId].name, colorTable.White.tag());
-    return fmt::sprintf(_bountyHuntText, name, 100 * pMonsterStats->infos[_bountyHuntMonsterId].level); // NOLINT: this is not ::sprintf.
 }

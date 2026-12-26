@@ -250,12 +250,6 @@ RestScreen::~RestScreen() {
     assets->evict(std::move(sky));
 }
 
-void RestScreen::close() {
-    remainingRestTime = Duration();
-    currentRestType = REST_NONE;
-    InGameScreen::close();
-}
-
 void RestScreen::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
     viewPanel()->setHidesWorld(true);
     viewPanel()->setBackdrop(std::move(backdrop));
@@ -278,6 +272,12 @@ void RestScreen::updateWidgets() {
 
 void RestScreen::escape() {
     closeRest();
+}
+
+void RestScreen::close() {
+    remainingRestTime = Duration();
+    currentRestType = REST_NONE;
+    InGameScreen::close();
 }
 
 void RestScreen::startWait(Button *button, Duration duration) {

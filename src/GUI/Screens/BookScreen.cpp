@@ -62,21 +62,6 @@ void BookScreen::escape() {
     closeBook();
 }
 
-void BookScreen::initializeFonts() {
-    pAudioPlayer->playUISound(SOUND_openbook);
-
-    ui_book_map_frame = assets->getIcon("mapbordr");
-
-    if (!assets->pFontBookCalendar)
-        assets->pFontBookCalendar = GUIFont::LoadFont("book.fnt");
-    if (!assets->pFontBookTitle)
-        assets->pFontBookTitle = GUIFont::LoadFont("book2.fnt");
-    if (!assets->pFontBookOnlyShadow)
-        assets->pFontBookOnlyShadow = GUIFont::LoadFont("autonote.fnt");
-    if (!assets->pFontBookLloyds)
-        assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
-}
-
 bool BookScreen::wheelEvent(const PlatformWheelEvent *event) {
     if (!_previousPageTab)
         return false;
@@ -161,4 +146,19 @@ int BookScreen::showEntries(const std::vector<std::string> &entries, Color color
         y += height + 18;
     }
     return _entries.size();
+}
+
+void BookScreen::initializeFonts() {
+    pAudioPlayer->playUISound(SOUND_openbook);
+
+    ui_book_map_frame = assets->getIcon("mapbordr");
+
+    if (!assets->pFontBookCalendar)
+        assets->pFontBookCalendar = GUIFont::LoadFont("book.fnt");
+    if (!assets->pFontBookTitle)
+        assets->pFontBookTitle = GUIFont::LoadFont("book2.fnt");
+    if (!assets->pFontBookOnlyShadow)
+        assets->pFontBookOnlyShadow = GUIFont::LoadFont("autonote.fnt");
+    if (!assets->pFontBookLloyds)
+        assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }

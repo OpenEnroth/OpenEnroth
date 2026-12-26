@@ -116,10 +116,6 @@ int Label::textHeight(int width) const {
     return static_cast<int>(textLines.size()) * pitch + (_stacked ? 0 : _lineSpacing);
 }
 
-int Label::wrapWidth(int width) const {
-    return std::max(ArtScale{.factor = layout()->scale()}.toArt(Pointi(width, 0)).x, 1);
-}
-
 void Label::updateSize() {
     if (_wordWrap) {
         leafLayout()->setContentSizes({0, 0});
@@ -136,6 +132,10 @@ void Label::updateSize() {
     int height = _font ? std::max(textHeight(0), _font->GetHeight() - (_stacked ? _lineSpacing : 0)) : 0;
     leafLayout()->setHeightForWidth(nullptr);
     leafLayout()->setContentSizes({width, height});
+}
+
+int Label::wrapWidth(int width) const {
+    return std::max(ArtScale{.factor = layout()->scale()}.toArt(Pointi(width, 0)).x, 1);
 }
 
 std::vector<std::string> Label::lines(int width) const {

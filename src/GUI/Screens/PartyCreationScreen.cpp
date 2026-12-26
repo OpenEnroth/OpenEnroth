@@ -317,14 +317,6 @@ PartyCreationScreen::~PartyCreationScreen() {
     assets->evict(std::move(_backgroundImage));
 }
 
-void PartyCreationScreen::setSelectedCharacter(int characterIndex) {
-    _stats.setCurrentIndex(7 * characterIndex + selectedRow());
-}
-
-Attribute PartyCreationScreen::selectedAttribute() const {
-    return statsInRows[selectedRow()];
-}
-
 //----- (00495B39) --------------------------------------------------------
 void PartyCreationScreen::updateWidgets() {
     Character &selected = pParty->pCharacters[selectedCharacter()];
@@ -367,10 +359,12 @@ void PartyCreationScreen::escape() {
     _cancelled.emit();
 }
 
-void PartyCreationScreen::acceptName() {
-    if (_nameEdit.text().find_first_not_of(' ') != std::string::npos)
-        pParty->pCharacters[_nameEditCharacter].name = _nameEdit.text();
-    _nameEdit.setVisible(false);
+void PartyCreationScreen::setSelectedCharacter(int characterIndex) {
+    _stats.setCurrentIndex(7 * characterIndex + selectedRow());
+}
+
+Attribute PartyCreationScreen::selectedAttribute() const {
+    return statsInRows[selectedRow()];
 }
 
 void PartyCreationScreen::updateColumn(int i) {
@@ -478,4 +472,10 @@ void PartyCreationScreen::editName(int characterIndex) {
     _nameEditCharacter = characterIndex;
     _canvas.moveChild(&_nameEdit, namePosition(characterIndex));
     _nameEdit.startEdit("");
+}
+
+void PartyCreationScreen::acceptName() {
+    if (_nameEdit.text().find_first_not_of(' ') != std::string::npos)
+        pParty->pCharacters[_nameEditCharacter].name = _nameEdit.text();
+    _nameEdit.setVisible(false);
 }

@@ -31,12 +31,6 @@ LoadGameScreen::LoadGameScreen(bool ingame) : SaveLoadScreen(SCREEN_LOADGAME, in
     updateWidgets();
 }
 
-void LoadGameScreen::readSlots() {
-    _readTimer.stop();
-    _reading.setVisible(false);
-    setSlots(loadMenuSlots());
-}
-
 void LoadGameScreen::escape() {
     _closeRequested.emit();
 }
@@ -49,4 +43,10 @@ void LoadGameScreen::quickLoad() {
     }
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     _loadChosen.emit(*fileName);
+}
+
+void LoadGameScreen::readSlots() {
+    _readTimer.stop();
+    _reading.setVisible(false);
+    setSlots(loadMenuSlots());
 }

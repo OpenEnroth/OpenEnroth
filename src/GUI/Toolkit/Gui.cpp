@@ -31,9 +31,93 @@ Gui::~Gui() {
         std::exchange(_deleted, {}).clear();
 }
 
+bool Gui::event(const PlatformEvent *event) {
+    bool taken = false;
+    handle([&] {
+        taken = route(event);
+    });
+    return taken;
+}
+
+void Gui::deleteLater(std::unique_ptr<SignalEndpoint> object) {
+    _deleted.push_back(std::move(object));
+}
+
+void Gui::runTimers() {
+    Duration now = time();
+    for (GuiTimer *timer : std::vector(_timers)) { // A timeout can start, stop or destroy timers.
+        if (!std::ranges::contains(_timers, timer))
+            continue;
+        handle([&] { timer->run(now); });
+    }
+}
+
+bool Gui::isLive(const Widget *widget) const {
+    if (!widget->isVisible() || !widget->isEnabled())
+        return false;
+    for (; widget->parent(); widget = widget->parent())
+        if (widget->parent()->isBlocked(widget))
+            return false;
+    return true;
+}
+
+bool Gui::isCovered(const Widget *widget) const {
+    for (; widget->parent(); widget = widget->parent())
+        if (widget->parent()->isCovered(widget))
+            return true;
+    return false;
+}
+
 Widget *Gui::widgetAt(Pointi point) {
     Widget *result = _root.widgetAt(point);
     return result == &_root ? nullptr : result;
+}
+
+Widget *Gui::focusWidget() const {
+    auto lastToFirst = std::views::reverse(_focusHistory);
+    auto pos = std::ranges::find_if(lastToFirst, [this](const Widget *widget) { return isLive(widget); });
+    return pos == lastToFirst.end() ? nullptr : *pos;
+}
+
+std::string Gui::hint() const {
+    for (const Widget *widget = _hovered; widget; widget = widget->parent())
+        if (std::string result = widget->hint(); !result.empty())
+            return result;
+    return {};
+}
+
+void Gui::setScale(std::span<const float> steps, const Widget *mustFit) {
+    assert(!steps.empty() && std::ranges::is_sorted(steps) && mustFit->gui() == this);
+    std::erase_if(_scaleChoices, [&](const ScaleChoice &choice) { return choice.mustFit == mustFit; });
+    _scaleChoices.push_back({.steps = {steps.begin(), steps.end()}, .mustFit = mustFit});
+    _isScaleChosen = false;
+    _root.layout()->invalidate();
+}
+
+void Gui::update() {
+    layoutIfDirty();
+    handle([this] { _updating.emit(); });
+}
+
+void Gui::layoutIfDirty() {
+    int rounds = 0;
+    do {
+        assert(rounds < 100);
+        rounds++;
+        if (_root.layout()->isDirty()) {
+            updateScale();
+            _root.layout()->layout(Recti(Pointi(0, 0), _window));
+            _layoutNumber++;
+            place(&_root, true);
+        }
+        liveChanged(); // The layout moves the widgets, and a destructor leaves its change to be announced here.
+    } while (_root.layout()->isDirty()); // Whoever is told that another widget is under the mouse can change the tree.
+}
+
+void Gui::paint(Renderer *renderer) {
+    assert(!_root.layout()->isDirty());
+    _root.paint(renderer);
+    _paintCount++;
 }
 
 void Gui::handle(const std::function<void()> &handlers) {
@@ -42,14 +126,6 @@ void Gui::handle(const std::function<void()> &handlers) {
     _handleDepth--;
     while (_handleDepth == 0 && !_deleted.empty())
         std::exchange(_deleted, {}).clear(); // A destructor can give more.
-}
-
-bool Gui::event(const PlatformEvent *event) {
-    bool taken = false;
-    handle([&] {
-        taken = route(event);
-    });
-    return taken;
 }
 
 bool Gui::route(const PlatformEvent *event) {
@@ -80,35 +156,6 @@ bool Gui::route(const PlatformEvent *event) {
     default:
         return false;
     }
-}
-
-void Gui::deleteLater(std::unique_ptr<SignalEndpoint> object) {
-    _deleted.push_back(std::move(object));
-}
-
-void Gui::runTimers() {
-    Duration now = time();
-    for (GuiTimer *timer : std::vector(_timers)) { // A timeout can start, stop or destroy timers.
-        if (!std::ranges::contains(_timers, timer))
-            continue;
-        handle([&] { timer->run(now); });
-    }
-}
-
-bool Gui::isLive(const Widget *widget) const {
-    if (!widget->isVisible() || !widget->isEnabled())
-        return false;
-    for (; widget->parent(); widget = widget->parent())
-        if (widget->parent()->isBlocked(widget))
-            return false;
-    return true;
-}
-
-bool Gui::isCovered(const Widget *widget) const {
-    for (; widget->parent(); widget = widget->parent())
-        if (widget->parent()->isCovered(widget))
-            return true;
-    return false;
 }
 
 void Gui::moveMouse(Pointi position) {
@@ -205,58 +252,6 @@ bool Gui::keyRelease(const PlatformKeyEvent *event) {
     return taken;
 }
 
-bool Gui::deliver(Widget *widget, const PlatformEvent *event) {
-    for (; widget; widget = widget->parent())
-        if (widget->event(event))
-            return true;
-    return false;
-}
-
-bool Gui::deliverKey(const PlatformKeyEvent *event) {
-    return deliver(focusWidget(), event) || tryShortcut(event);
-}
-
-Widget *Gui::focusWidget() const {
-    auto lastToFirst = std::views::reverse(_focusHistory);
-    auto pos = std::ranges::find_if(lastToFirst, [this](const Widget *widget) { return isLive(widget); });
-    return pos == lastToFirst.end() ? nullptr : *pos;
-}
-
-std::string Gui::hint() const {
-    for (const Widget *widget = _hovered; widget; widget = widget->parent())
-        if (std::string result = widget->hint(); !result.empty())
-            return result;
-    return {};
-}
-
-void Gui::update() {
-    layoutIfDirty();
-    handle([this] { _updating.emit(); });
-}
-
-void Gui::setScale(std::span<const float> steps, const Widget *mustFit) {
-    assert(!steps.empty() && std::ranges::is_sorted(steps) && mustFit->gui() == this);
-    std::erase_if(_scaleChoices, [&](const ScaleChoice &choice) { return choice.mustFit == mustFit; });
-    _scaleChoices.push_back({.steps = {steps.begin(), steps.end()}, .mustFit = mustFit});
-    _isScaleChosen = false;
-    _root.layout()->invalidate();
-}
-
-void Gui::layoutIfDirty() {
-    int rounds = 0;
-    do {
-        assert(rounds < 100);
-        rounds++;
-        if (_root.layout()->isDirty()) {
-            updateScale();
-            _root.layout()->layout(Recti(Pointi(0, 0), _window));
-            _layoutNumber++;
-            place(&_root, true);
-        }
-        liveChanged(); // The layout moves the widgets, and a destructor leaves its change to be announced here.
-    } while (_root.layout()->isDirty()); // Whoever is told that another widget is under the mouse can change the tree.
-}
-
 void Gui::updateScale() {
     auto lastToFirst = std::views::reverse(_scaleChoices);
     auto choice = std::ranges::find_if(lastToFirst, [](const ScaleChoice &choice) { return choice.mustFit->isVisible(); });
@@ -283,10 +278,15 @@ void Gui::updateScale() {
     _scaledSize = choice->mustFit->minSize();
 }
 
-void Gui::paint(Renderer *renderer) {
-    assert(!_root.layout()->isDirty());
-    _root.paint(renderer);
-    _paintCount++;
+bool Gui::deliver(Widget *widget, const PlatformEvent *event) {
+    for (; widget; widget = widget->parent())
+        if (widget->event(event))
+            return true;
+    return false;
+}
+
+bool Gui::deliverKey(const PlatformKeyEvent *event) {
+    return deliver(focusWidget(), event) || tryShortcut(event);
 }
 
 /**

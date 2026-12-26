@@ -52,6 +52,19 @@ int ShopShelvesWidget::hoveredItem() const {
     return itemAt(mouse->position());
 }
 
+std::optional<PopupSubject> ShopShelvesWidget::popupSubjectAt(Pointi point) {
+    int slot = itemAt(point);
+    return slot >= 0 && _itemSubject ? _itemSubject(slot) : std::nullopt;
+}
+
+bool ShopShelvesWidget::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_LEFT)
+        return false;
+    if (int slot = itemAt(event->pos); slot >= 0)
+        _itemClicked.emit(slot);
+    return true;
+}
+
 int ShopShelvesWidget::itemAt(Pointi point) const {
     if (!isVisible())
         return -1;
@@ -67,17 +80,4 @@ int ShopShelvesWidget::itemAt(Pointi point) const {
             result = i; // Thin items are hard to hit, so their whole picture reacts.
     }
     return result;
-}
-
-std::optional<PopupSubject> ShopShelvesWidget::popupSubjectAt(Pointi point) {
-    int slot = itemAt(point);
-    return slot >= 0 && _itemSubject ? _itemSubject(slot) : std::nullopt;
-}
-
-bool ShopShelvesWidget::mousePressEvent(const PlatformMouseEvent *event) {
-    if (event->button != BUTTON_LEFT)
-        return false;
-    if (int slot = itemAt(event->pos); slot >= 0)
-        _itemClicked.emit(slot);
-    return true;
 }
