@@ -31,6 +31,7 @@
 
 #include "Io/Mouse.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -704,4 +705,25 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+// 3300
+
+GAME_TEST(Issues, Issue3363) {
+    // The stats page crashed when an item took all of a stat and a condition took even more. When the item took more
+    // than all of it, the number was yellow, as if more than a quarter of the stat was left. It should be red.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    Character &character = pParty->pCharacters[0];
+    character.inventory.clear();
+    character.inventory.equip(ITEM_SLOT_BELT, Item(ITEM_RELIC_TITANS_BELT)); // Takes 40 points of speed.
+    character.conditions.set(CONDITION_POISON_WEAK, pParty->GetPlayingTime()); // Takes a quarter of the speed without the belt.
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the stats page.
+    test.startTaping();
+    for (auto [speed, withBelt, withPoison] : {std::tuple(40, 0, -10), std::tuple(30, -10, -17)}) {
+        character._stats[ATTRIBUTE_SPEED] = speed;
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Speed{::}\r424{}\f00000 /\t185{}\n", colorTable.Red.tag(), withPoison, withBelt));
+    }
 }
