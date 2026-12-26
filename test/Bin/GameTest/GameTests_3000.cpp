@@ -705,3 +705,24 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3356) {
+    // A quick save turned the cursor into the arrow while the party held an item.
+    auto cursorTape = tapes.custom([] { return mouse->cursor_name; });
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks up the sword.
+    game.tick();
+    game.goToGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+
+    EXPECT_CONTAINS(statusTape, "Game Saved!");
+    EXPECT_EQ(cursorTape, tape("item001")); // The sword's picture.
+    EXPECT_EQ(heldTape, tape(ITEM_CRUDE_LONGSWORD));
+}
