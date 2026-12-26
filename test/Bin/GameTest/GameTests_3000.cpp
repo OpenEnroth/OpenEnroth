@@ -664,25 +664,6 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
-GAME_TEST(Issues, Issue3256) {
-    // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
-    auto screenTape = tapes.screen();
-    auto mapTape = tapes.map();
-    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
-    game.startNewGame();
-    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_N);
-    game.pressAndReleaseKey(PlatformKey::KEY_Y);
-    game.tick(5); // The No closes the question, and the party should stay in the dungeon.
-
-    EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
-    EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
-    EXPECT_EQ(loadingTape, tape(false));
-}
-
 GAME_TEST(Prs, Pr3227a) {
     // Leaving turn-based mode while a monster flinched made the next fight freeze or skip its first attacks.
     for (bool attackAtOnce : {true, false}) { // It froze if the party attacked at once.
@@ -783,6 +764,25 @@ GAME_TEST(Prs, Pr3227c) {
     EXPECT_EQ(boltTape, tape(0, 1, 0));
     EXPECT_EQ(turnBasedTape, tape(true, false, true));
     EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
+}
+
+GAME_TEST(Issues, Issue3256) {
+    // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
+    auto screenTape = tapes.screen();
+    auto mapTape = tapes.map();
+    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.pressAndReleaseKey(PlatformKey::KEY_Y);
+    game.tick(5); // The No closes the question, and the party should stay in the dungeon.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
+    EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
+    EXPECT_EQ(loadingTape, tape(false));
 }
 
 GAME_TEST(Issues, Issue3276) {
