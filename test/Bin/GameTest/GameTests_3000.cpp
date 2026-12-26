@@ -682,6 +682,57 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(loadingTape, tape(false));
 }
 
+GAME_TEST(Issues, Issue3274) {
+    // A Freezing Potion did nothing to a sword whose Flaming Potion had worn off, as if the sword was still a flaming
+    // one. It should do nothing only while the Flaming Potion still works.
+    for (bool wornOff : {false, true}) {
+        SCOPED_TRACE(fmt::format("wornOff={}", wornOff));
+        test.prepareForNextTest();
+        auto enchantmentTape = tapes.custom([] {
+            InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+            return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
+        });
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+        test.startTaping();
+        for (ItemId potionId : {ITEM_POTION_FLAMING, ITEM_POTION_FREEZING}) {
+            if (potionId == ITEM_POTION_FREEZING && wornOff) {
+                game.pressAndReleaseKey(PlatformKey::KEY_R);
+                game.tick();
+                game.pressGuiButton("Rest_Wait1Hour");
+                game.tick(2); // The hour passes.
+                game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+                game.tick();
+            }
+            game.pressAndReleaseKey(PlatformKey::KEY_I);
+            game.tick();
+            Item potion(potionId);
+            potion.potionPower = 1; // Lasts half an hour.
+            pParty->setHoldingItem(potion);
+            game.tick();
+            game.pressButton(BUTTON_RIGHT, 30, 30); // The sword.
+            game.tick();
+            game.releaseButton(BUTTON_RIGHT);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+        }
+
+        if (wornOff) {
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+            EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME, ITEM_ENCHANTMENT_OF_FROST));
+            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING, ITEM_NULL));
+        } else {
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+            EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME));
+            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING));
+        }
+    }
+}
+
 GAME_TEST(Issues, Issue3276) {
     // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
     // couldn't. The first one should steal, and the next one should do nothing.
