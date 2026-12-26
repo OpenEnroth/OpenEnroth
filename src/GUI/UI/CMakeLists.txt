@@ -58,7 +58,7 @@ target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
         gui_ui_houses
-        gui_ui_popups
+        gui_widgets
         arcomage
         core_serialization
         engine_spells
@@ -66,4 +66,3 @@ target_link_libraries(gui_ui
 
 add_subdirectory(Books)
 add_subdirectory(Houses)
-add_subdirectory(Popups)

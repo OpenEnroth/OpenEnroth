@@ -43,7 +43,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
-#include "GUI/UI/Popups/MonsterHealthBar.h"
+#include "GUI/Widgets/MonsterHealthBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
