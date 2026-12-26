@@ -64,6 +64,13 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
+static void enterThreeBillion(EngineController &game) {
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
+    for (int i = 0; i < 9; i++)
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -704,4 +711,41 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+// 3300
+
+GAME_TEST(Issues, Issue3368a) {
+    // Typing 3000000000 in a bank did nothing. Like every amount above what's there, it should move all of the gold.
+    auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetBankGold()); });
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9578, 10528, 256), 0); // In front of the door of the Bank of Erathia.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (std::string_view topic : {"HouseDialogue_Option0", "HouseDialogue_Option1"}) { // Deposit, then Withdraw.
+        game.pressGuiButton(topic);
+        game.tick();
+        enterThreeBillion(game);
+        game.tick(2); // The gold moves, then the bank shows its two topics again.
+    }
+
+    EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200), std::pair(200, 0)));
+}
+
+GAME_TEST(Issues, Issue3368b) {
+    // Typing 3000000000 for the fine in a town hall did nothing. An amount above the fine should pay all of it.
+    auto goldAndFineTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetFine()); });
+    game.startNewGame();
+    pParty->SetFine(50);
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the door of Harmondale's town hall.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
+    game.tick();
+    enterThreeBillion(game);
+    game.tick();
+
+    EXPECT_EQ(goldAndFineTape, tape(std::pair(200, 50), std::pair(150, 0)));
 }
