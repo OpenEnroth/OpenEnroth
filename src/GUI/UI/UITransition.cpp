@@ -76,7 +76,6 @@ GUIWindow_Transition::~GUIWindow_Transition() {
     // 0041C26A void GUIWindow::Release --- part
     // pVideoPlayer->Unload();
     current_screen_type = prev_screen_type;
-    pParty->switchToNextActiveCharacter();
 }
 
 GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREEN_CHANGE_LOCATION) {
