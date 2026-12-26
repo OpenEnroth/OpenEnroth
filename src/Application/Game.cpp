@@ -618,7 +618,6 @@ void Game::processQueuedMessages() {
                                     pMediaPlayer->Unload();
                                     continue;
                                 case SCREEN_CHARACTERS:
-                                    CharacterUI_ReleaseButtons();
                                     (dynamic_cast<GUIWindow_CharacterRecord*>(pGUIWindow_CurrentMenu.get()))->releaseAwardsScrollBar();
                                     onEscape();
                                     continue;
@@ -636,8 +635,6 @@ void Game::processQueuedMessages() {
                             continue;
                         }
                         assert(false); // which GAME_MENU is this?
-                        CharacterUI_ReleaseButtons();
-                        //ReleaseAwardsScrollBar();
                     }
                     // assert(false); // which GAME_MENU is this? debug / fallback
                     onEscape();
