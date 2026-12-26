@@ -4,7 +4,6 @@
 
 #include "Engine/Components/Control/EngineController.h"
 
-#include "Testing/Extensions/GoogleTestCleanupWaiter.h"
 #include "Testing/Extensions/GoogleTestHelp.h"
 #include "Testing/Game/GameTest.h"
 #include "Testing/Game/TestController.h"
@@ -18,7 +17,7 @@
 
 #include "GameTestOptions.h"
 
-int platformMain(int argc, char **argv) {
+static int gameTestMain(int argc, char **argv) {
     try {
         StackTraceOnCrash st(nullptr, STACK_TRACE_LOAD_SYMBOLS_ON_CRASH);
         UnicodeCrt _(argc, argv);
@@ -32,12 +31,10 @@ int platformMain(int argc, char **argv) {
         if (opts.listRequested)
             return RUN_ALL_TESTS();
 
-        GoogleTestCleanupWaiter waiter; // Outlives the control thread, which `starter` joins.
         GameStarter starter(opts);
 
         int exitCode = 0;
         starter.runInstrumented([&] (EngineController *game) {
-            waiter.watchCurrentThread();
             NativeFileSystem tfs(opts.testPath);
             TestController test(game, &tfs, opts.speed);
             GameTest::init(game, &test);
@@ -49,4 +46,10 @@ int platformMain(int argc, char **argv) {
         fmt::print(stderr, "{}\n", e.what());
         return 1;
     }
+}
+
+int platformMain(int argc, char **argv) {
+    int exitCode = gameTestMain(argc, argv);
+    waitForLeftoverThreads();
+    return exitCode;
 }
