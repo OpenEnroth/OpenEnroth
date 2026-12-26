@@ -3395,6 +3395,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pParty->takeHoldingItem();
             pGUIWindow_CurrentMenu = nullptr;
             current_screen_type = SCREEN_GAME;
+            engine->_messageQueue->clear(); // What's left was meant for the closed screen.
             pushScrollSpell(scrollSpellId, targetCharacter);
         } else {
             pParty->takeHoldingItem();
