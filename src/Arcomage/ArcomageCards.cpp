@@ -48,7 +48,7 @@ ArcomageCard pCards[87]  =  {
     { .pCardName = "Shatter", .slot = 46, .card_resource_type = 2, .needed_gems = 8, .to_player_magic_lvl = -1, .to_enemy_tower = -9},
     { .pCardName = "Crumblestone", .slot = 47, .card_resource_type = 2, .needed_gems = 7, .to_player_tower = 5, .to_enemy_bricks = -6},
     { .pCardName = "Sapphire", .slot = 48, .card_resource_type = 2, .needed_gems = 10, .to_player_tower = 11},
-    { .pCardName = "Discord", .slot = 49, .card_resource_type = 2, .needed_gems = 5, .to_pl_enm_magic_lvl = -1, .to_pl_enm_buildings = -7},
+    { .pCardName = "Discord", .slot = 49, .card_resource_type = 2, .needed_gems = 5, .to_pl_enm_magic_lvl = -1, .to_pl_enm_tower = -7},
     { .pCardName = "Fire Ruby", .slot = 50, .card_resource_type = 2, .needed_gems = 13, .to_player_tower = 6, .to_enemy_tower = -4},
     { .pCardName = "Quarry's Help", .slot = 51, .card_resource_type = 2, .needed_gems = 4, .to_player_bricks = -10, .to_player_tower = 7},
     { .pCardName = "Crystal Shield", .slot = 52, .card_resource_type = 2, .needed_gems = 12, .to_player_wall = 3, .to_player_tower = 8},

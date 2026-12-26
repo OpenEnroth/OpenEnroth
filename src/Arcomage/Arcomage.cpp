@@ -550,7 +550,7 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
 
     // mastery coeffs
     // base mastery focus on growing walls + tower
-    // second level high priority on resource gen
+    // second level focus on damaging the enemy
     static constexpr IndexedArray<std::array<int, 2>, P_TOWER_M10, E_RES> mastery_coeff = {
         {P_TOWER_M10,   {{10, 5}}},
         {P_WALL_M10,    {{2, 1}}},
@@ -558,8 +558,8 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
         {E_WALL,        {{1, 3}}},
         {E_BUILDINGS,   {{1, 7}}},
         {E_QUARRY,      {{1, 5}}},
-        {E_MAGIC,       {{1, 40}}},
-        {E_ZOO,         {{1, 40}}},
+        {E_MAGIC,       {{1, 5}}},
+        {E_ZOO,         {{1, 5}}},
         {E_RES,         {{1, 2}}}
     };
 
@@ -606,7 +606,7 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
     } else {
         element_power =
             pCard->to_player_quarry_lvl + pCard->to_pl_enm_quarry_lvl +
-            pCard->to_player_quarry_lvl2 + pCard->to_pl_enm_quarry_lvl;
+            pCard->to_player_quarry_lvl2 + pCard->to_pl_enm_quarry_lvl2;
     }
 
     card_power += 40 * element_power;
@@ -815,14 +815,14 @@ bool OpponentsAITurn(int player_num) {
 
         // if we have to discard pick the least powerful to chuck
         int discard_slot = 0;
-        for (int i = ai_player_cards_count - 1; i; --i)
-            if (i >= 0 && pCards[am_Players[player_num].cards_at_hand[cards_power[i].slot_index]].can_be_discarded)
+        for (int i = 0; i < ai_player_cards_count; ++i)
+            if (pCards[am_Players[player_num].cards_at_hand[cards_power[i].slot_index]].can_be_discarded)
                 discard_slot = cards_power[i].slot_index;
 
         if (!need_to_discard_card) {
             // try and play most powerful card
-            for (int i = 0; i < ai_player_cards_count - 1; ++i)
-                if (CanCardBePlayed(player_num, cards_power[i].slot_index) && cards_power[i].card_power)
+            for (int i = 0; i < ai_player_cards_count; ++i)
+                if (CanCardBePlayed(player_num, cards_power[i].slot_index) && cards_power[i].card_power >= 0)
                     return PlayCard(player_num, cards_power[i].slot_index);
         }
 
@@ -1681,17 +1681,17 @@ void DrawCards() {
     int card_spacing = (render->GetRenderDimensions().w - 96 * card_count) / (card_count + 1);
     pTargetXY.x = card_spacing;
 
-    for (int card_slot = 0; card_slot < card_count; ++card_slot) {
+    for (int card_slot = 0; card_slot < 10; ++card_slot) {
+        if (am_Players[current_player_num].cards_at_hand[card_slot] == -1)
+            continue;
+
         // shift card pos
         if (Player_Cards_Shift) {
             pTargetXY.x += am_Players[current_player_num].card_shift[card_slot].x;
             pTargetXY.y += am_Players[current_player_num].card_shift[card_slot].y;
         }
 
-        if (am_Players[current_player_num].cards_at_hand[card_slot] == -1) {
-            // need to acess another slot if card sent for animatoin
-            ++card_count;
-        } else if (card_slot != drawn_card_slot_index) {
+        if (card_slot != drawn_card_slot_index) {
             // draw back of card for opponents turn
             if (am_Players[current_player_num].IsHisTurn == 0 && See_Opponents_Cards == 0) {
                 pSrcXYZW.x = 192;
@@ -1778,6 +1778,18 @@ void DrawCards() {
     render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
 }
 
+/**
+ * @return                              Index of the table slot for the next card. Once the cards of this turn fill the
+ *                                      table, that's the last slot, and the new card covers the one that's there.
+ */
+static int nextTableSlot() {
+    if (hide_card_anim_start)
+        return 0; // The cards of the previous turn leave the table first.
+
+    int result = std::ranges::find(shown_cards, -1, &AcromageCardOnTable::uCardId) - shown_cards.begin();
+    return std::min<int>(result, shown_cards.size() - 1);
+}
+
 void DrawCardAnimation(int animation_stage) {
     // draws any card currently in animation stage
     // draw - discard - play
@@ -1836,16 +1848,10 @@ void DrawCardAnimation(int animation_stage) {
         // anim runs 20 -> 10
         if (animation_stage <= 10) {
             if (animation_stage == 10) {
-                // card has reached its destination - find first table slot
-                int card_slot = 0;
-                for (card_slot = 0; card_slot < 10; ++card_slot) {
-                    if (shown_cards[card_slot].uCardId == -1) {
-                        // set card to slot
-                        shown_cards[card_slot].uCardId = discarded_card_id;
-                        shown_cards[card_slot].discarded = 1;
-                        break;
-                    }
-                }
+                // card has reached its destination
+                int card_slot = nextTableSlot();
+                shown_cards[card_slot].uCardId = discarded_card_id;
+                shown_cards[card_slot].discarded = 1;
 
                 // update positiona and draw
                 pArcomageGame->GetCardRect(discarded_card_id, &pSrcXYZW);
@@ -1896,12 +1902,9 @@ void DrawCardAnimation(int animation_stage) {
             // find slots and update speeds
             anim_card_pos_playdiscard.x = 272;
             anim_card_pos_playdiscard.y = 173;
-            int v17;
-            for (v17 = 0; v17 < 10; ++v17)
-                if (shown_cards[v17].uCardId == -1)
-                    break;
-            anim_card_spd_playdiscard.x = ((int)shown_cards[v17].table_pos.x - 272) / 5;
-            anim_card_spd_playdiscard.y = ((int)shown_cards[v17].table_pos.y - 173) / 5;
+            int table_slot = nextTableSlot();
+            anim_card_spd_playdiscard.x = ((int)shown_cards[table_slot].table_pos.x - 272) / 5;
+            anim_card_spd_playdiscard.y = ((int)shown_cards[table_slot].table_pos.y - 173) / 5;
 
             // draw card in position
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
@@ -1923,19 +1926,14 @@ void DrawCardAnimation(int animation_stage) {
 
         // 0 draw in table pos and reset
         if (animation_stage == 0) {
-            // find free table slot
-            int v19;
-            for (v19 = 0; v19 < 10; ++v19) {
-                if (shown_cards[v19].uCardId == -1) {
-                    shown_cards[v19].uCardId = played_card_id;
-                    break;
-                }
-            }
+            int table_slot = nextTableSlot();
+            shown_cards[table_slot].uCardId = played_card_id;
+            shown_cards[table_slot].discarded = 0;
 
             // update position and draw
             pArcomageGame->GetCardRect(played_card_id, &pSrcXYZW);
-            pTargetXY.x = shown_cards[v19].table_pos.x;
-            pTargetXY.y = shown_cards[v19].table_pos.y;
+            pTargetXY.x = shown_cards[table_slot].table_pos.x;
+            pTargetXY.y = shown_cards[table_slot].table_pos.y;
             render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
 
             // reset anim
@@ -1982,7 +1980,7 @@ signed int DrawCardsRectangles(int player_num) {
         pRect.w = card_offset - pRect.x;
 
         // loop through hand of cards
-        for (int hand_index = 0; hand_index < card_count; hand_index++) {
+        for (int hand_index = 0; hand_index < 10; hand_index++) {
             // if there is a card
             if (am_Players[player_num].cards_at_hand[hand_index] != -1) {
                 // shift rectangle co ords
@@ -2036,14 +2034,7 @@ bool DiscardCard(int player_num, int card_slot_index) {
         anim_card_pos_playdiscard.x = am_Players[player_num].card_shift[card_slot_index].x + (card_slot_index * (card_spacing + 96) + card_spacing);
         anim_card_pos_playdiscard.y = am_Players[player_num].card_shift[card_slot_index].y + 327;
 
-        // find first free table slot
-        int table_slot = 0;
-        if (!hide_card_anim_start) {
-            for (table_slot = 0; table_slot < 10; ++table_slot)
-                if (shown_cards[table_slot].uCardId == -1)
-                    break;
-        }
-
+        int table_slot = nextTableSlot();
         anim_card_spd_playdiscard.x = ((int)shown_cards[table_slot].table_pos.x - (int)anim_card_pos_playdiscard.x) / 10;
         anim_card_spd_playdiscard.y = ((int)shown_cards[table_slot].table_pos.y - (int)anim_card_pos_playdiscard.y) / 10;
 
@@ -2115,8 +2106,8 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
     if (VAL != 0) {                                       \
         if (VAL == 99) {                                  \
             if (PLAYER->FIELD < ENEMY->FIELD) {           \
-                PLAYER->FIELD = ENEMY->FIELD;             \
                 RES = ENEMY->FIELD - PLAYER->FIELD;       \
+                PLAYER->FIELD = ENEMY->FIELD;             \
             }                                             \
         } else {                                          \
             PLAYER->FIELD += (signed int)(VAL);           \
@@ -2133,11 +2124,11 @@ void ApplyCardToPlayer(int player_num, int uCardID) {
         if (VAL == 99) {                                       \
             if (PLAYER->FIELD != ENEMY->FIELD) {               \
                 if (PLAYER->FIELD <= ENEMY->FIELD) {           \
-                    PLAYER->FIELD = ENEMY->FIELD;              \
                     RES_P = ENEMY->FIELD - PLAYER->FIELD;      \
+                    PLAYER->FIELD = ENEMY->FIELD;              \
                 } else {                                       \
-                    ENEMY->FIELD = PLAYER->FIELD;              \
                     RES_E = PLAYER->FIELD - ENEMY->FIELD;      \
+                    ENEMY->FIELD = PLAYER->FIELD;              \
                 }                                              \
             }                                                  \
         } else {                                               \
@@ -2709,16 +2700,8 @@ void GameResultsApply() {
                    0) { // both are destroyed
         if (am_Players[0].tower_height ==
             am_Players[1].tower_height) { // equal tower height
-            if (am_Players[0].wall_height ==
-                am_Players[1].wall_height) { // equal wall height
-                winner = 0;
-                victory_type = 4;
-            } else { // wall heights differ
-                winner =
-                    (am_Players[0].wall_height <= am_Players[1].wall_height) +
-                    1; // taller wall wins
-                victory_type = 1; // won on wall height tiebreak
-            }
+            winner = 0;
+            victory_type = 4;
         } else { // tower heights differ
             winner =
                 (am_Players[0].tower_height <= am_Players[1].tower_height) +
@@ -2727,35 +2710,10 @@ void GameResultsApply() {
         }
     }
 
-    // Check if the resource goal was reached.
-    // Find player 1's (our) most plentiful resource.
-    pl_resource =
-        am_Players[0].resource_bricks; // bricks are the most plentiful
-    if (am_Players[0].resource_gems > am_Players[0].resource_bricks &&
-        am_Players[0].resource_gems >
-            am_Players[0].resource_beasts) { // gems are the most plentiful
-        pl_resource = am_Players[0].resource_gems;
-    } else if (am_Players[0].resource_beasts > am_Players[0].resource_gems &&
-               am_Players[0].resource_beasts >
-                   am_Players[0].resource_bricks) { // beasts are the most plentiful
-        pl_resource = am_Players[0].resource_beasts;
-    }
+    pl_resource = std::max({am_Players[0].resource_bricks, am_Players[0].resource_gems, am_Players[0].resource_beasts});
+    en_resource = std::max({am_Players[1].resource_bricks, am_Players[1].resource_gems, am_Players[1].resource_beasts});
 
-    // Find player 2's (the enemy's) most plentiful resource.
-    en_resource =
-        am_Players[1].resource_bricks; // bricks are the most plentiful
-    if (am_Players[1].resource_gems > am_Players[1].resource_bricks &&
-        am_Players[1].resource_gems >
-            am_Players[1].resource_beasts) { // gems are the most plentiful
-        en_resource = am_Players[1].resource_gems;
-    } else if (am_Players[1].resource_beasts > am_Players[1].resource_gems &&
-               am_Players[1].resource_beasts >
-                   am_Players[1].resource_bricks) { // beasts are the most plentiful
-        en_resource = am_Players[1].resource_beasts;
-    }
-
-    // Compare the players' resources.
-    if (winner == -1 && victory_type == -1) { // no winner on towers
+    if (winner == -1 && victory_type == -1) { // no winner on towers, check the resource goal
         if (pl_resource < max_resources_amount &&
             en_resource >=
                 max_resources_amount) { // the enemy reached the goal
@@ -2778,8 +2736,11 @@ void GameResultsApply() {
                 victory_type = 3; // won by resource goal
             }
         }
-    } else if (winner == 0 && victory_type == 4) { // draw so far
-        if (pl_resource != en_resource) { // resources differ
+    } else if (winner == 0 && victory_type == 4) { // equal towers, both built or both destroyed
+        if (am_Players[0].wall_height != am_Players[1].wall_height) {
+            winner = (am_Players[0].wall_height <= am_Players[1].wall_height) + 1; // taller wall wins
+            victory_type = 1; // won on wall height tiebreak
+        } else if (pl_resource != en_resource) { // resources differ
             winner =
                 (pl_resource <= en_resource) + 1; // whoever has more wins
             victory_type =
