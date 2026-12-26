@@ -1368,17 +1368,17 @@ GAME_TEST(Issues, Issue1476) {
         for (Character &character : pParty->pCharacters)
             character.health = 100; // Enough to survive the fireball.
         auto hpsTape = charTapes.hps();
+        // The last speech stays set after it was played, only the timer says that one is due.
         auto speechTape = tapes.custom([] { return pParty->_delayedReactionTimer ? pParty->_delayedReactionSpeech : SPEECH_NONE; });
         auto spritesTape = tapes.sprites();
         game.teleportTo(MAP_LAND_OF_THE_GIANTS, position, yaw, pitch);
         test.startTaping();
-        game.goToGame(); // Out of Archibald's dialogue.
+        game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
         game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
         game.tick(); // The fireball explodes.
         EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
         EXPECT_EQ(speechTape, tape(SPEECH_NONE, SPEECH_DAMAGED_PARTY)); // The caster reacts to hurting the party.
-        for (int i = 0; i < 4; i++)
-            EXPECT_LT(hpsTape.slice(i).delta(), 0);
+        EXPECT_LT(hpsTape.delta().max(), 0); // Everyone was hurt.
     }
 }
 
