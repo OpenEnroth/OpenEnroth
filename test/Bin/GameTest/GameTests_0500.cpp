@@ -739,15 +739,15 @@ GAME_TEST(Issues, Issue680) {
 }
 
 GAME_TEST(Issues, Issue681) {
-    // Collisions: You could jump through roof in Tidewater Caverns
+    // Jumping while running forward took the party through the roof in Tidewater Caverns, onto the upper level.
     auto zTape = tapes.custom([] { return pParty->pos.z; });
     auto airborneTape = tapes.custom([] { return pParty->isAirborne(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
+    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42); // Right below the upper level.
     test.startTaping();
-    game.pressKey(PlatformKey::KEY_UP);
-    game.pressAndReleaseKey(PlatformKey::KEY_X);
+    game.pressKey(PlatformKey::KEY_UP); // Run forward.
+    game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
     game.tick(20);
 
     EXPECT_CONTAINS(airborneTape, true); // The party jumped.
@@ -831,18 +831,18 @@ GAME_TEST(Issues, Issue728_746) {
     // Clicking such a wall didn't show the "Nothing here" message.
     auto statusTape = tapes.statusBar();
     game.startNewGame();
-    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333);
+    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333); // In front of a wall with an event that the map's script doesn't have.
     game.pointMouseAtFace(270);
     test.startTaping();
     game.tick();
     ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
-    ASSERT_FALSE(engine->_localEventMap.hasEvent(pIndoor->faces[270].eventId));
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    ASSERT_EQ(pIndoor->faces[270].eventId, 453); // A wall without an event says "Nothing here" too.
+    ASSERT_FALSE(engine->_localEventMap.hasEvent(453));
+    game.pressAndReleaseButton(BUTTON_LEFT); // Click the wall.
     game.tick(22); // The message goes away.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick(22);
-    // Hover, click and space
-    EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", ""));
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Try the wall with the keyboard.
+    game.tick(22); // The message goes away again.
+    EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", "")); // Hovering says nothing, the click and the key do.
 }
 
 GAME_TEST(Issues, Issue730) {
@@ -980,7 +980,6 @@ GAME_TEST(Issues, Issue783) {
         buffTapes.emplace_back(buff, charTapes.hasBuff(0, buff));
 
     engine->config->debug.NoActors.setValue(true);
-    engine->config->settings.AlwaysRun.setValue(false); // Running halves the recovery speed.
     game.startNewGame();
     test.startTaping();
     game.tick();
@@ -992,10 +991,10 @@ GAME_TEST(Issues, Issue783) {
                           ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
                           ITEM_POTION_MIND_RESISTANCE, ITEM_POTION_BODY_RESISTANCE}) {
         Item potion(itemId);
-        potion.potionPower = 75;
+        potion.potionPower = 75; // Lasts for 37.5 hours.
         pParty->setHoldingItem(potion);
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
-        game.tick(5); // Handing over a potion takes 17 frames to recover from, and the four characters take turns.
+        game.tick(10); // Whoever hands over a potion recovers for 34 frames, so the four characters take turns.
     }
 
     // All buffs should expire way in the future.
@@ -1058,11 +1057,11 @@ GAME_TEST(Issues, Issue790) {
         test.startTaping();
         game.tick();
 
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Open the game menu.
         game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 126, 175); // New Game.
+        game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
         game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 126, 175); // Confirm.
+        game.pressGuiButton("GameMenu_NewGame"); // Confirm.
         game.tick(2);
 
         EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
@@ -1128,8 +1127,8 @@ GAME_TEST(Issues, Issue815) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
-    game.tick(20); // Bracada's timers fire once on the first visit.
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180); // In front of the fountain.
+    game.tick(20); // Every timer fires once on the first visit, which would refill the fountain after the first drink.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
