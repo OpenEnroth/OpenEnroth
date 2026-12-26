@@ -705,3 +705,28 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3290) {
+    // Moving the mouse during a movie turned the party when mouse look was on.
+    auto screenTape = tapes.screen();
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(false);
+    pNPCStats->pNPCData[77].flags |= NPC_HIRED; // Judge Fairweather, who arrives with a movie.
+    game.teleportTo(MAP_HARMONDALE, Vec3f(20992, -6586, 672), 90); // In front of the arbiter's house.
+    game.pressAndReleaseKey(PlatformKey::KEY_F10);
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.moveMouse(pViewport.center(), {40, 0});
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Skip the movie, the arbiter's house opens.
+    game.tick();
+    game.goToGame();
+    game.moveMouse(pViewport.center(), {40, 0}); // Mouse look is back.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_VIDEO, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(yawTape, tape(512, 412));
+}
