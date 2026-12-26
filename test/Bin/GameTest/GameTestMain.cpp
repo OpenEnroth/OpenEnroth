@@ -1,7 +1,7 @@
+#include <gtest/gtest.h>
+
 #include <chrono>
 #include <thread>
-
-#include <gtest/gtest.h>
 
 #include "Application/Startup/GameStarter.h"
 
@@ -46,7 +46,7 @@ int platformMain(int argc, char **argv) {
         }
 
 #ifdef _DEBUG
-        // Googletest's cleanup threads can still be running here, and they crash if the Debug CRT shuts down under them.
+        // Googletest's cleanup threads can still be running here. They crash if the Debug CRT shuts down under them.
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
 #endif
         return exitCode;
