@@ -23,11 +23,13 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UISaveLoad.h"
 
 #include "Io/Mouse.h"
 
@@ -661,6 +663,32 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
+GAME_TEST(Issues, Issue3250) {
+    // Clicking the bottom of the sixth row in the save menu picked the save in the seventh row. The click areas were
+    // closer together than the names, so the seventh area reached into the sixth row. The load menu's areas were right.
+    for (const auto &[button, expectedTape] : {std::pair("GameMenu_SaveGame", tape<std::string>("", "save5")),
+                                               std::pair("GameMenu_LoadGame", tape<std::string>("", "Autosave", "save5"))}) {
+        SCOPED_TRACE(button);
+        test.prepareForNextTest();
+        auto selectedTape = tapes.custom([] {
+            auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+            return menu && menu->hasSelectedSlot() ? menu->selectedSlot().header.name : "";
+        });
+        game.startNewGame();
+        test.startTaping();
+        Blob save = game.saveGame();
+        for (int i = 1; i < 8; i++)
+            ufs->write(fmt::format("saves/save{}.mm7", i), save);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton(button);
+        game.tick(2);
+        game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // The bottom of the sixth row.
+        game.tick(2);
+        EXPECT_EQ(selectedTape, expectedTape);
+    }
 }
 
 GAME_TEST(Issues, Issue3256) {
