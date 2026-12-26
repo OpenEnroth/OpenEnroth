@@ -38,8 +38,8 @@ ScriptingSystem::~ScriptingSystem() {
 }
 
 void ScriptingSystem::executeEntryPoint() {
-    // `safe_script` hands errors to a handler, and sol2's default one throws them as `sol::error`.
-    _solState->safe_script(dfs->read(fmt::format("{}/{}", _scriptFolder, _entryPointFile)).str());
+    // This will throw if we have script errors.
+    _solState->script(dfs->read(fmt::format("{}/{}", _scriptFolder, _entryPointFile)).str());
 }
 
 void ScriptingSystem::_initBaseLibraries() {
