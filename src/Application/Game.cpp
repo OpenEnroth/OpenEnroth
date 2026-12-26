@@ -542,8 +542,7 @@ void Game::processQueuedMessages() {
                                     continue;
                                 case SCREEN_CHEST:
                                     pGUIWindow_CurrentChest = nullptr;
-                                    current_screen_type = SCREEN_GAME;
-                                    gameTimer->setPaused(false);
+                                    onEscape();
                                     continue;
                                 case SCREEN_REST: // close rest screen
                                     if (currentRestType != REST_NONE) {
