@@ -419,6 +419,7 @@ Engine::~Engine() {
     delete gameTimer;
     pCamera3D.reset();
     pAudioPlayer.reset();
+    pMediaPlayer.reset(); // Closes the OpenAL device that pAudioPlayer plays through.
 }
 
 void Engine::LogEngineBuildInfo() {
@@ -892,7 +893,7 @@ void Engine::MM7_Initialize() {
     if (!config->debug.NoSound.value())
         pAudioPlayer->Initialize();
 
-    pMediaPlayer = new MPlayer();
+    pMediaPlayer = std::make_unique<MPlayer>();
     pMediaPlayer->Initialize();
 
     if (engine->config->graphics.GenerateTiles.value())
