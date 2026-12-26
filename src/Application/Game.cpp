@@ -284,12 +284,22 @@ void Game::onEscape() {
     current_screen_type = SCREEN_GAME;
 }
 
+/**
+ * @return                              Whether a book, the spellbook or the quick reference may replace the open screen.
+ */
 bool IsWindowSwitchable() {
-    if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
-        || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
+    switch (current_screen_type) {
+    case SCREEN_GAME:
+    case SCREEN_BOOKS:
+    case SCREEN_CHARACTERS:
+    case SCREEN_SPELL_BOOK:
+    case SCREEN_CHEST:
+    case SCREEN_CHEST_INVENTORY:
+    case SCREEN_QUICK_REFERENCE:
+        return true;
+    default:
         return false;
     }
-    return true;
 }
 
 void Game::processQueuedMessages() {
@@ -358,7 +368,6 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable()) {
                     continue;
                 } else {
@@ -377,7 +386,6 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable()) {
                     continue;
                 } else {
@@ -396,7 +404,6 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable()) {
                     continue;
                 } else {
@@ -415,7 +422,6 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable()) {
                     continue;
                 } else {
@@ -434,7 +440,6 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable()) {
                     continue;
                 } else {
@@ -1209,7 +1214,6 @@ void Game::processQueuedMessages() {
                                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                                 continue;
                             }
-                            // cant open screen - talking or in shop or map transition
                             if (!IsWindowSwitchable()) {
                                 continue;
                             } else {
@@ -1233,7 +1237,6 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable()) {
                     continue;
                 } else {

@@ -22,6 +22,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/NPC.h"
 #include "Engine/Objects/SpriteObject.h"
 
 #include "GUI/GUIProgressBar.h"
@@ -34,6 +35,7 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
+#include "Media/MediaPlayer.h"
 
 #include "GameTestCommon.h"
 
@@ -62,6 +64,11 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static ItemEnchantment firstLongswordEnchantment() {
+    InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+    return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
 }
 
 // 3000
@@ -704,4 +711,167 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+// 3300
+
+GAME_TEST(Issues, Issue3313a) {
+    // The key of a book closed the window of an item spell and left the spell unfinished. The game menu opened by
+    // itself later, and no item could be picked up in the inventory of another character. The key should do nothing.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    pParty->pCharacters[1].inventory.clear();
+    pParty->pCharacters[1].inventory.add({0, 0}, Item(ITEM_LEATHER_BELT));
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick(19); // The window of the spell closes by itself.
+    game.goToInventory(1);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The belt.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_BELT));
+}
+
+GAME_TEST(Issues, Issue3313b) {
+    // In turn-based mode a character could act again after enchanting a weapon, when the player pressed the key of a
+    // book while the window of the spell was still open.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto recoveryTape = charTapes.isRecovering(0);
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first turn starts.
+
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(20); // The window of the spell closes by itself.
+    EXPECT_EQ(recoveryTape, tape(false, true));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+    EXPECT_EQ(activeTape, tape(-1, 0, 1));
+}
+
+GAME_TEST(Issues, Issue3313c) {
+    // Closing the window of an item spell in turn-based mode should end the turn, also when a monster is next and
+    // nobody is active then. The key of the spellbook should do nothing before that.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pos = Vec3f(12552, 2000, 1); // In front of the bridge.
+    game.tick();
+    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first turn starts.
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    game.castSpell(3, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
+    game.tick();
+    EXPECT_EQ(screenTape.back(), SCREEN_CASTING);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+    EXPECT_EQ(activeTape, tape(0, -1, 0, 1, 2, 3, -1));
+}
+
+GAME_TEST(Issues, Issue3330a) {
+    // A book opened from the character screen in a shop closed the shop, but the shop's movie went on and hid the
+    // world. The keys of the books and of the quick reference should do nothing there, like in the shop itself.
+    for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        engine->config->debug.NoVideo.setValue(false);
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // The active character's portrait opens the character screen.
+        game.tick();
+        game.pressAndReleaseKey(key);
+        game.tick(3);
+        for (int i = 0; i < 3; i++) { // Back to the wares, to the topics and to the street.
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+        }
+
+        EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME));
+        EXPECT_EQ(movieTape, tape(true, false));
+    }
+}
+
+GAME_TEST(Issues, Issue3330b) {
+    // The map book opened over the winner's certificate. No key should open a book there.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_LIGHT_PATH); // Castle Lambent locks its throne room for everyone else.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_OSCILLATION_OVERTHRUSTER));
+    NPCData &resurectra = pNPCStats->pNPCData[80];
+    resurectra.house = HOUSE_CASTLE_LAMBENT_THRONE_ROOM;
+    resurectra.dialogue_2_evt_id = 170; // Final Task.
+    game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3456, 12650, 1121), 90); // In front of the throne room's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
+    game.tick();
+    test.startTaping();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
+    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(3);
+    EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
+}
+
+GAME_TEST(Issues, Issue3333) {
+    // During a rest the key of the spellbook crashed the game, and the keys of the quest book and of the quick
+    // reference cut the rest short and left characters asleep on the game screen. The rest should go on.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_Q, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto hourTape = tapes.custom([] { return pParty->GetPlayingTime().toCivilTime().hour; });
+        auto sleepTape = charTapes.haveConditions(CONDITION_SLEEP);
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_R);
+        game.tick();
+        game.pressGuiButton("Rest_RestAndHeal");
+        game.tick();
+        game.pressAndReleaseKey(key);
+        game.tick(13); // The rest ends and everybody wakes up.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME));
+        EXPECT_EQ(hourTape, tape(9, 10, 11, 12, 13, 14, 15, 16, 17));
+        EXPECT_EQ(sleepTape, tape({false, false, false, false}, {true, true, true, true}, {false, false, false, false}));
+    }
 }
