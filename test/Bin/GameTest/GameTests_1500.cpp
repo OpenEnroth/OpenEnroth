@@ -669,15 +669,23 @@ GAME_TEST(Issues, Issue1716) {
 }
 
 GAME_TEST(Issues, Issue1717) {
-    // Immolation incorrect damage message.
-    auto statusBar = tapes.statusBar();
-    auto immoBuff = tapes.custom([]() { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].Active(); });
-    test.playTraceFromTestData("issue_1717.mm7", "issue_1717.json");
-    EXPECT_EQ(immoBuff, tape(false, true));
-    EXPECT_EQ(pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster, 3);
+    // The status bar showed the damage from Immolation as a hit by the first character, whoever had cast it.
+    auto statusBarTape = tapes.statusBar();
+    auto casterTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster; });
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->id;
+    auto hpTape = actorTapes.hp(peasantId);
+    game.castSpell(3, SPELL_FIRE_IMMOLATION);
+    game.tick(100); // Immolation burns once in five minutes.
+    EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
+    EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
-    std::regex regex("Immolation deals [0-9]+ damage to [0-9]+ target\\(s\\)");
-    EXPECT_CONTAINS(statusBar, [&](const std::string &message) { return std::regex_match(message, regex); });
+    std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
+    EXPECT_CONTAINS(statusBarTape, [&](const std::string &message) { return std::regex_match(message, regex); });
 }
 
 GAME_TEST(Issues, Issue1718) {
@@ -1123,15 +1131,28 @@ GAME_TEST(Prs, Pr1953) {
 }
 
 GAME_TEST(Issues, Issue1956) {
-    // Crash shortly after entering Land of Giants
-    test.playTraceFromTestData("issue_1956.mm7", "issue_1956.json");
-    // trace launches a load of items down the slope
-    // test that they all slow down and all are in bounds
-    const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
-    for (const auto& item : pSpriteObjects) {
-        EXPECT_LT(item.vVelocity.length(), 100.0f);
-        EXPECT_TRUE(limitBox.contains(item.vPosition));
-    }
+    // Standing still in the Land of the Giants crashed the game. A piece of loot rolled down a slope there, got stuck
+    // on a decoration and gained speed without end.
+    auto topSpeedTape = tapes.custom([] {
+        float result = 0;
+        for (const SpriteObject &sprite : pSpriteObjects)
+            if (sprite.uObjectDescID != 0)
+                result = std::max(result, sprite.vVelocity.length());
+        return result;
+    });
+    auto inBoundsTape = tapes.custom([] {
+        const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
+        return std::ranges::all_of(pSpriteObjects, [&](const Vec3f &pos) { return limitBox.contains(pos); }, &SpriteObject::vPosition);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(20890, -3119, 1), 157); // Where the Tunnels to Eeofol lead out.
+    game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
+    test.startTaping();
+    game.tick(250);
+    EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
+    EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
+    EXPECT_EQ(inBoundsTape, tape(true));
 }
 
 GAME_TEST(Issues, Issue1958) {
@@ -1220,19 +1241,21 @@ GAME_TEST(Issues, Issue1961) {
 }
 
 GAME_TEST(Issues, Issue1966) {
-    // Assert crash casting Armageddon, happens when monsters are hit with Armageddon rocks.
-    auto mapTape = tapes.map();
-    auto itemCountTape = tapes.totalItemCount();
+    // Armageddon crashed the game when one of its rocks hit a monster.
     auto spritesTape = tapes.sprites();
-    test.playTraceFromTestData("issue_1966.mm7", "issue_1966.json");
-    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_LAND_OF_THE_GIANTS));
-    EXPECT_EQ(itemCountTape.delta(), -1); // Minus armageddon scroll.
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    for (int x : {-500, 0, 500})
+        game.spawnMonster(pParty->pos + Vec3f(x, 700, 0), MONSTER_DRAGON_A, SPAWN_DUMMY); // Big enough for the rocks to hit.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(20); // Rocks fly up all around the party, and some of them hit the dragons.
 
     // Should have had a bunch of rocks in the air at some point due to Armageddon.
     EXPECT_GT(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_EARTH_ROCK_BLAST); }).max(), 100);
 
-    // Rocks turn into impacts when they hit a monster. The impact's splash damage then triggered the assertion, because
-    // the rocks have no caster.
+    // Rocks turn into impacts when they hit a monster or the party, or 6 seconds after the cast, which is longer than
+    // this test runs. The impact's splash damage then triggered the assertion, because the rocks have no caster.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_EARTH_ROCK_BLAST_IMPACT);
 }
 
@@ -1270,16 +1293,27 @@ GAME_TEST(Issues, Issue1974) {
 }
 
 GAME_TEST(Issues, Issue1977) {
-    // Mix a potion of water resistance: explodes without fix.
-    // Disabling RNG checks on playback to actually see results even if the explosion uses a `grng` call.
-    // Pre-fix output still ignores the EXPECT's below, playTrace terminates comparing character 3's hp.
+    // Mixing a potion of Water Resistance ended in an explosion.
     auto resultTape = tapes.hasItem(ITEM_POTION_WATER_RESISTANCE);
     auto component1Tape = tapes.hasItem(ITEM_POTION_SHIELD);
     auto component2Tape = tapes.hasItem(ITEM_POTION_HARDEN_ITEM);
-    test.playTraceFromTestData("issue_1977.mm7", "issue_1977.json");
+    auto hpTape = charTapes.hp(3);
+    game.startNewGame();
+    pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER)); // A white potion blows up on anyone below master.
+    pParty->pCharacters[3].inventory.clear();
+    pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_POTION_HARDEN_ITEM));
+    pParty->pCharacters[3].inventory.add(Pointi(1, 0), Item(ITEM_POTION_SHIELD));
+    test.startTaping();
+    game.goToInventory(3);
+    game.pressAndReleaseButton(BUTTON_LEFT, 62, 33); // Pick up the shield potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, 30, 33); // Pour it into the harden item potion.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
     EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
     EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
     EXPECT_EQ(component2Tape, tape(true, false));
+    EXPECT_EQ(hpTape.delta(), 0); // No explosion.
 }
 
 GAME_TEST(Issues, Issue1983) {
@@ -1363,14 +1397,17 @@ GAME_TEST(Issues, Issue1990) {
 }
 
 GAME_TEST(Issues, Issue1997) {
-    // Temple of Baa Clerics casting Spirit Lash did trigger assert.
-    // We've replaced spirit lash with bless.
+    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
     auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_1997.mm7", "issue_1997.json");
+    engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party.
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
+    test.startTaping();
+    game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_GT(blessTape.back(), 0); // Bless was cast at least once.
+    EXPECT_GT(blessTape.back(), 0);
 }
 
 GAME_TEST(Issues, Issue1998) {
