@@ -753,14 +753,10 @@ GAME_TEST(Prs, Pr3227b) {
 }
 
 GAME_TEST(Prs, Pr3227c) {
-    // Loading a save made while a bolt was in the air got the next fight stuck once the bolt landed.
+    // Loading a save made in turn-based mode with a bolt in the air got the next fight stuck at the end of its turn.
     auto turnBasedTape = tapes.turnBasedMode();
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto isBoltFlying = [] {
-        return std::ranges::any_of(pSpriteObjects, [](const SpriteObject &sprite) {
-            return sprite.uObjectDescID != 0 && sprite.containing_item.itemId == ITEM_CROSSBOW;
-        });
-    };
+    auto boltTape = tapes.mapItemCount(ITEM_CROSSBOW);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -774,17 +770,17 @@ GAME_TEST(Prs, Pr3227c) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
     game.skipLoadingScreen();
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(7); // The turn starts.
-    ASSERT_TRUE(isBoltFlying());
-    game.tick(4);
-    ASSERT_FALSE(isBoltFlying());
+    ASSERT_EQ(boltTape.back(), 1);
+    game.tick(5); // The bolt lands.
+    ASSERT_EQ(boltTape.back(), 0);
     for (int i = 0; i < 4; i++) { // Everyone passes.
         game.pressAndReleaseKey(PlatformKey::KEY_B);
         game.tick();
     }
 
+    EXPECT_EQ(boltTape, tape(0, 1, 0));
     EXPECT_EQ(turnBasedTape, tape(true, false, true));
     EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
 }
