@@ -2021,11 +2021,15 @@ GAME_TEST(Prs, Pr2979) {
         game.tick();
         game.goToGame();
 
+        // Celeste and the Pit are both open to a party that has chosen a side.
+        game.teleportTo(MAP_BRACADA_DESERT, Vec3f(-9728, 10075, 2472), 90); // In front of the teleporter to Celeste.
+        walkThroughExit(game);
+        game.teleportTo(MAP_HALL_OF_THE_PIT, Vec3f(512, 16106, 161), 90); // In front of the way down to the Pit.
+        useMapExit(game);
+
         if (light) {
-            // Celeste opens to those who have chosen a side. Gavin Magnus tests them in the Walls of Mist, which they
-            // have to leave through the back door without killing anything.
-            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(-9728, 10075, 2472), 90); // In front of the teleporter to Celeste.
-            walkThroughExit(game);
+            // Gavin Magnus tests the new allies in the Walls of Mist. They have to leave through the back door
+            // without killing anything.
             goToThroneRoomDoor();
             talkInHouse(game, {"Proving Grounds"});
             game.teleportTo(MAP_CELESTE, Vec3f(1642, 3712, 97), 0); // In front of the Walls of Mist.
@@ -2086,11 +2090,8 @@ GAME_TEST(Prs, Pr2979) {
             goToThroneRoomDoor();
             talkInHouse(game, {"Converse with Resurectra", "Strike the Devils"});
         } else {
-            // The Pit opens to those who have chosen a side, and Archibald sends them through the Breeding Zone under
-            // it. His throne room opens in the evening, and the guests of the Pit's tavern sleep until then. That one
-            // night is long enough for every later visit to the throne room.
-            game.teleportTo(MAP_HALL_OF_THE_PIT, Vec3f(512, 16106, 161), 90); // In front of the way down to the Pit.
-            useMapExit(game);
+            // Archibald sends the new allies through the Breeding Zone under the Pit. His throne room opens in the
+            // evening, and the guests of the Pit's tavern sleep until then.
             game.teleportTo(MAP_PIT, Vec3f(-1824, -5048, 65), 270); // In front of the Vampyre Lounge.
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
@@ -2117,7 +2118,7 @@ GAME_TEST(Prs, Pr2979) {
 
             // The altar pieces lie in trapped chests that kill a low level party, so the thief learns to disarm them.
             game.teleportTo(MAP_PIT, Vec3f(-1792, -11242, 65), 270); // In front of the training hall.
-            learnDisarmTrap(game);
+            learnDisarmTrap(game); // The Pit's hall ends its training in the evening, so the throne room is open afterwards.
 
             // Kastore wants both halves of the altar key, one from each faction's temple.
             game.teleportTo(MAP_PIT, Vec3f(-16256, -4182, -95), 90); // In front of the Temple of Dark.
