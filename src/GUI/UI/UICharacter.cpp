@@ -543,7 +543,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
     : GUIWindow(WINDOW_CHARACTER_RECORD, {0, 0}, render->GetRenderDimensions()) {
     gameTimer->setPaused(true);
     bRingsShownInCharScreen = false;
-    dword_507CC0_activ_ch = -1; // A new window has no skill buttons yet.
     CharacterUI_LoadPaperdollTextures();
     current_screen_type = screen;
 
@@ -631,7 +630,7 @@ void GUIWindow_CharacterRecord::Update() {
             break;
         }
         case WINDOW_CHARACTER_SKILLS: {
-            if (dword_507CC0_activ_ch != pParty->activeCharacterIndex()) {
+            if (_skillButtonsCharacterId != pParty->activeCharacterIndex()) {
                 CharacterUI_ReleaseButtons();
                 CharacterUI_SkillsTab_CreateButtons();
             }
@@ -1394,8 +1393,8 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
     Skill skill;
 
     int buttons_count = 0;
-    if (dword_507CC0_activ_ch != -1) CharacterUI_ReleaseButtons();
-    dword_507CC0_activ_ch = pParty->activeCharacterIndex();
+    if (_skillButtonsCharacterId != -1) CharacterUI_ReleaseButtons();
+    _skillButtonsCharacterId = pParty->activeCharacterIndex();
     for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons) {
         if (pButton->msg == UIMSG_InventoryLeftClick) {
             savedInventoryLeftClickButtonRect = pButton->rect;
@@ -2037,9 +2036,9 @@ void OnPaperdollLeftClick() {
     }
 }
 
-void CharacterUI_ReleaseButtons() {
-    if (dword_507CC0_activ_ch != -1) {
-        dword_507CC0_activ_ch = -1;
+void GUIWindow_CharacterRecord::CharacterUI_ReleaseButtons() {
+    if (_skillButtonsCharacterId != -1) {
+        _skillButtonsCharacterId = -1;
         std::vector<GUIButton*> to_delete;
         for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons)
             if (pButton->uData & 0x8000)

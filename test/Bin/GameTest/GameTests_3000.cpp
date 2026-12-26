@@ -707,13 +707,15 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
 
-GAME_TEST(Issues, Issue3334) {
+// 3300
+
+GAME_TEST(Issues, Issue3334a) {
     // The skills page showed no skills when the player came back to it after opening a book from it.
     auto screenTape = tapes.screen();
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
-    game.goToInventory(0);
     test.startTaping();
+    game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_S); // The skills page.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
@@ -721,11 +723,41 @@ GAME_TEST(Issues, Issue3334) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("Game_Character1");
-    game.tick(2);
+    game.tick();
 
     auto swordTape = textTape.map([](const auto &texts) {
-        return std::ranges::any_of(texts, [](std::string_view text) { return text.starts_with("Sword\r"); });
+        return texts.contains([](std::string_view text) { return text.starts_with("Sword"); });
     });
-    EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
-    EXPECT_EQ(swordTape.unique(), tape(true, false, true));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
+}
+
+GAME_TEST(Issues, Issue3334b) {
+    // The skills page showed no skills on the street after the player had looked at it in a shop.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The skills page.
+    game.tick();
+    for (int i = 0; i < 3; i++) { // Back to the wares, to the topics and to the street.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+
+    auto swordTape = textTape.map([](const auto &texts) {
+        return texts.contains([](std::string_view text) { return text.starts_with("Sword"); });
+    });
+    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }

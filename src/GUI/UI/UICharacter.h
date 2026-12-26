@@ -39,6 +39,7 @@ class GUIWindow_CharacterRecord : public GUIWindow {
     void CharacterUI_AwardsTab_Draw(Character *);
 
     void CharacterUI_SkillsTab_CreateButtons();
+    void CharacterUI_ReleaseButtons();
 
     /**
      * @offset 0x419100
@@ -48,6 +49,7 @@ class GUIWindow_CharacterRecord : public GUIWindow {
     std::string getAchievedAwardsString(int idx);
 
  private:
+    int _skillButtonsCharacterId = -1;
     bool _awardsScrollBarCreated = false;
     int _awardsCharacterId = -1;
     int _startAwardElem = 0;
