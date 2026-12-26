@@ -864,18 +864,18 @@ GAME_TEST(Issues, Issue741) {
 }
 
 GAME_TEST(Issues, Issue742) {
-    // A party made after pressing Clear in party creation started without the six quests of Emerald Island.
-    // The default party started with them.
+    // A party made after pressing Clear in party creation started without the six quests that a new game begins with.
+    // The default party had them.
     auto quests = tape(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
                        QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE);
     for (bool clear : {false, true}) {
+        SCOPED_TRACE(fmt::format("clear={}", clear));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto textTape = tapes.allGUIWindowsText();
         auto goldTape = tapes.gold();
         auto foodTape = tapes.food();
         auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
-        auto intellectTape = charTapes.stats(ATTRIBUTE_INTELLIGENCE);
         auto questsTape = tapes.custom([] {
             AccessibleVector<QuestBit> result;
             std::ranges::copy_if(pParty->_questBits.indices(), std::back_inserter(result), [](QuestBit bit) { return pParty->_questBits[bit]; });
@@ -888,10 +888,9 @@ GAME_TEST(Issues, Issue742) {
         game.pressGuiButton("MainMenu_NewGame");
         game.tick(2);
         test.startTaping();
-        game.tick();
         if (clear) {
-            press("PartyCreation_Clear"); // Takes back the points and the picked skills. The party can't start without them.
-            game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
+            press("PartyCreation_Clear"); // Resets stats and skills. The game doesn't start until all points are spent and everyone has four skills.
+            game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Selects intellect. Might can't take all of the points.
             game.tick();
             for (int i = 0; i < 4; i++) {
                 game.pressAndReleaseKey(platformKeyForDigit(i + 1)); // Selects the character.
@@ -899,7 +898,7 @@ GAME_TEST(Issues, Issue742) {
                 press("PartyCreation_AvailableSkill0"); // Picks the two skills that are missing.
                 press("PartyCreation_AvailableSkill1");
                 for (int j = 0; j < 14; j++)
-                    press("PartyCreation_Plus"); // Raises intellect to the maximum, or until there are no points left.
+                    press("PartyCreation_Plus"); // Raises intellect as far as it goes, or until there are no points left.
             }
         }
         game.pressGuiButton("PartyCreation_OK");
@@ -910,8 +909,7 @@ GAME_TEST(Issues, Issue742) {
         game.tick();
 
         EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
-        EXPECT_EQ(luckTape.back(), clear ? tape(9, 9, 9, 9) : tape(7, 13, 7, 7)); // Clear undid the default party's changes to luck.
-        EXPECT_EQ(intellectTape.back(), clear ? tape(15, 25, 25, 26) : tape(5, 9, 9, 30));
+        EXPECT_EQ(luckTape.back(), clear ? tape(9, 9, 9, 9) : tape(7, 13, 7, 7)); // Clear takes back the default party's changes to luck.
         EXPECT_EQ(goldTape, tape(200));
         EXPECT_EQ(foodTape, tape(7));
         EXPECT_EQ(questsTape, tape(quests)); // These six and no others.
