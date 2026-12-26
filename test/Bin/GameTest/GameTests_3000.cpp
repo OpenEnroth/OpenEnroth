@@ -849,6 +849,28 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
+GAME_TEST(Issues, Issue3352) {
+    // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay for
+    // it with its mana.
+    for (bool isLoading : {false, true}) {
+        test.prepareForNextTest();
+        auto manaTape = charTapes.mp(3);
+        game.startNewGame();
+        pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_TORCH_LIGHT;
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the sorcerer.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Saves with full mana.
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_S); // The spell goes off in the frame after this one.
+        game.tick();
+        if (isLoading)
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick();
+        EXPECT_EQ(manaTape, isLoading ? tape(36) : tape(36, 35));
+    }
+}
+
 GAME_TEST(Issues, Issue3356a) {
     // A quick save made the held item jump down and to the right, and the next click put it into the wrong cell.
     auto screenTape = tapes.screen();
