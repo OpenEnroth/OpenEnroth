@@ -707,8 +707,8 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3352a) {
-    // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay for
-    // it with its mana.
+    // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay
+    // for it with its mana.
     for (bool isLoading : {false, true}) {
         test.prepareForNextTest();
         auto manaTape = charTapes.mp(3);
@@ -731,7 +731,7 @@ GAME_TEST(Issues, Issue3352a) {
 }
 
 GAME_TEST(Issues, Issue3352b) {
-    // An attack in the frame of a quick load was made by the party from the save, who then had to recover from it.
+    // An attack in the frame of a quick load was made by the first character from the save, who had to recover from it.
     for (bool isLoading : {false, true}) {
         test.prepareForNextTest();
         auto recoveringTape = charTapes.areRecovering();
