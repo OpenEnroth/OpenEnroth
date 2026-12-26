@@ -547,12 +547,6 @@ Color SpriteObject::GetParticleTrailColor() {
 
 void SpriteObject::Remove(unsigned int uLayingItemID) {
     pSpriteObjects[uLayingItemID].uObjectDescID = 0;
-    if (pParty->bTurnBasedModeOn) {
-        if (pSpriteObjects[uLayingItemID].uAttributes & SPRITE_HALT_TURN_BASED) {
-            pSpriteObjects[uLayingItemID].uAttributes &= ~SPRITE_HALT_TURN_BASED;
-            --pTurnEngine->pending_actions;
-        }
-    }
 }
 
 void arrangeSpriteObjects() {
@@ -690,12 +684,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
             return 1;
     }
 
-    if (pParty->bTurnBasedModeOn) {
-        if (object->uAttributes & SPRITE_HALT_TURN_BASED) {
-            --pTurnEngine->pending_actions;
-            object->uAttributes &= ~SPRITE_HALT_TURN_BASED;
-        }
-    }
+    object->uAttributes &= ~SPRITE_HALT_TURN_BASED;
     if (pid.type() == OBJECT_Face && object->spell_caster_pid.type() != OBJECT_Character && object->spell_caster_pid.id() < pActors.size()) // bugfix  v2->spell_caster_pid.id()==1000
         pActors[object->spell_caster_pid.id()].attributes |= ACTOR_LAST_SPELL_MISSED;
 

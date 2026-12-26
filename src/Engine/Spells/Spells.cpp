@@ -828,9 +828,6 @@ void armageddonProgress() {
         return; // TODO(captainurist): wtf? Looks like a quick hack for some bug.
     }
 
-    if (pTurnEngine->pending_actions)
-        --pTurnEngine->pending_actions;
-
     pParty->_viewYaw = TrigLUT.uDoublePiMask & (pParty->_viewYaw + grng->randomInSegment(-8, 8)); // Was RandomInSegment(-8, 7)
     pParty->_viewPitch = std::clamp(pParty->_viewPitch + grng->randomInSegment(-8, 8), -128, 128); // Was RandomInSegment(-8, 7)
     pParty->armageddon_timer = std::max(0_ticks, pParty->armageddon_timer - gameTimer->dt()); // Was animTimer

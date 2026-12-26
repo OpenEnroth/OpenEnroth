@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdlib>
 #include <utility>
 
@@ -210,7 +211,6 @@ void stru262_TurnBased::End(bool bPlaySound) {
     for (unsigned i = 0; i < pSpriteObjects.size(); ++i)
         if (pSpriteObjects[i].uAttributes & SPRITE_HALT_TURN_BASED)
             pSpriteObjects[i].uAttributes &= ~SPRITE_HALT_TURN_BASED;
-    pending_actions = 0;
 
     for (i = 0; i < this->pQueue.size(); ++i) {
         objType = (ObjectType)pQueue[i].uPackedID.type();
@@ -304,7 +304,6 @@ void stru262_TurnBased::AITurnBasedAction() {
 void stru262_TurnBased::StartTurn() {
     int player_num, actor_num, i, j;
 
-    pending_actions = 0;
     // add player to queue if he can act
     for (player_num = 0; player_num < 4; ++player_num) {
         for (j = 0; j < this->pQueue.size(); ++j)
@@ -358,7 +357,7 @@ void stru262_TurnBased::NextTurn() {
         pParty->setActiveCharacterIndex(-1);
     }
 
-    if (pending_actions) {
+    if (std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) { return object.uObjectDescID && (object.uAttributes & SPRITE_HALT_TURN_BASED); })) {
         pTurnEngine->flags |= TE_HAVE_PENDING_ACTIONS;
         return;
     }
