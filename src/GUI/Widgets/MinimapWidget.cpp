@@ -276,11 +276,16 @@ static std::string minimapHintText(Pointi offset) {
 }
 
 std::optional<PopupSubject> MinimapWidget::popupSubjectAt(Pointi point) {
-    std::string hint = minimapHintText(ArtScale{rect().center(), art().factor}.toArt(point));
+    std::string hint = minimapHintText(ArtScale{mapRect().center(), art().factor}.toArt(point));
     return !hint.empty() ? std::optional(hintSubject(std::move(hint), 256, POPUP_OVER_VIEW)) : std::nullopt;
 }
 
 void MinimapWidget::paint(Renderer *renderer) {
-    if (!rect().isEmpty())
-        drawMinimap(rect(), art().factor, viewparams->uMinimapZoom);
+    if (Recti map = mapRect(); !map.isEmpty())
+        drawMinimap(map, art().factor, viewparams->uMinimapZoom);
+}
+
+Recti MinimapWidget::mapRect() const {
+    Recti content = layout()->contentRect();
+    return Recti(rect().topLeft() + content.topLeft(), content.size());
 }

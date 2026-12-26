@@ -6938,6 +6938,21 @@ GAME_TEST(Prs, Pr3087kr) {
     EXPECT_EQ(rightTape, tape(450));
 }
 
+GAME_TEST(Prs, Pr3087ks) {
+    // A right press on the minimap's frame should bring up the name of the map, like one on the minimap itself.
+    auto textsTape = tapes.messageBoxes();
+    game.startNewGame();
+    test.startTaping();
+    for (Pointi point : {Pointi(475, 60), Pointi(550, 8), Pointi(630, 60)}) { // The frame's left, upper and right edge.
+        game.pressButton(BUTTON_RIGHT, point);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+    }
+
+    EXPECT_EQ(textsTape.flatten(), tape<std::string>("Emerald Island", "Emerald Island", "Emerald Island"));
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.

@@ -346,15 +346,13 @@ GameScreen::GameScreen() {
     // The minimap under the frame, with torchlight and wizard eye in the frame's top corners.
     _minimapFrame.setComposer([](Sizei size) { return composeMinimapRow(game_ui_minimap_frame->rgba(), size); });
     _minimapFrame.setTransparentForMouseEvents(true);
-    _minimapPanel.grid()->setColumn(0, {.minSize = 20});
-    _minimapPanel.grid()->setColumn(1, {.stretch = 1});
-    _minimapPanel.grid()->setColumn(2, {.minSize = 15});
-    _minimapPanel.grid()->setRow(0, {.minSize = 18});
-    _minimapPanel.grid()->setRow(1, {.stretch = 1});
-    _minimapPanel.addChild(&_minimap, 1, 1);
-    _minimapPanel.addChild(&_minimapFrame, 0, 0, 2, 3);
+    _minimap.layout()->setMargins({20, 18, 15, 0});
     _minimap.setHintFunction(dateTimeText);
-    _minimapPanel.addChild(&_minimapIcons, 0, 0, 2, 3);
+    _minimapPanel.grid()->setColumn(0, {.stretch = 1});
+    _minimapPanel.grid()->setRow(0, {.stretch = 1});
+    _minimapPanel.addChild(&_minimap, 0, 0);
+    _minimapPanel.addChild(&_minimapFrame, 0, 0);
+    _minimapPanel.addChild(&_minimapIcons, 0, 0);
 
     // The compass in its opening in the end of the minimap's frame, and the party buff icons, with the zoom buttons and
     // the hirelings.
