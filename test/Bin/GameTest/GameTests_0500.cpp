@@ -1046,7 +1046,7 @@ GAME_TEST(Issues, Issue784) {
 
 GAME_TEST(Issues, Issue790) {
     // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
-    for (bool isLoadedGame : {false, true}) {
+    for (bool isLoadedGame : {false, true}) { // A new game and a loaded one run in separate branches of the main loop.
         SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1062,7 +1062,7 @@ GAME_TEST(Issues, Issue790) {
         game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
         game.tick();
         game.pressGuiButton("GameMenu_NewGame"); // Confirm.
-        game.tick(2);
+        game.tick(2); // The game menu closes, and party creation opens.
 
         EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
@@ -1128,7 +1128,7 @@ GAME_TEST(Issues, Issue815) {
     game.startNewGame();
     test.startTaping();
     game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180); // In front of the fountain.
-    game.tick(20); // Every timer fires once on the first visit, which would refill the fountain after the first drink.
+    game.tick(20); // Daily timers fire right away on a first visit, which would refill the fountain after the first drink.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
