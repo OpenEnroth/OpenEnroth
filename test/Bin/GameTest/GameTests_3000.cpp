@@ -6953,6 +6953,35 @@ GAME_TEST(Prs, Pr3087ks) {
     EXPECT_EQ(textsTape.flatten(), tape<std::string>("Emerald Island", "Emerald Island", "Emerald Island"));
 }
 
+GAME_TEST(Prs, Pr3087kt) {
+    // After an item spell has worked, a click in another character's inventory should do nothing while the spell's window
+    // waits to close.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    auto enchantmentsTape = tapes.custom([] {
+        return std::pair(firstLongswordEnchantment(), pParty->pCharacters[2].inventory.find(ITEM_CRUDE_LONGSWORD)->specialEnchantment);
+    });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    for (int i : {0, 2}) {
+        pParty->pCharacters[i].inventory.clear();
+        pParty->pCharacters[i].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    }
+    test.startTaping();
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {22, 25})); // The caster's sword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {22, 25})); // The third character's sword.
+    game.tick(20); // The window of the spell closes by itself.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(activeTape, tape(0, 2, 1)); // The caster has to recover, so the next character is active at the end.
+    EXPECT_EQ(enchantmentsTape, tape(std::pair(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_NULL), std::pair(ITEM_ENCHANTMENT_OF_INFERNOS, ITEM_ENCHANTMENT_NULL)));
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.
