@@ -728,11 +728,11 @@ GAME_TEST(Issues, Issue3347a) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The third character attacks.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST, SCREEN_GAME));
-    EXPECT_EQ(activeTape, tape(1, 0, 2, 3));
+    EXPECT_EQ(activeTape, tape(1, 0, 3));
     EXPECT_EQ(recoveringTape, tape({true, false, false, false}, {true, false, true, false}));
 }
 
@@ -750,7 +750,7 @@ GAME_TEST(Issues, Issue3347b) {
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         if (screen == SCREEN_CHANGE_LOCATION) {
-            game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+            game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22450, 2384), 90); // Next to the north edge, facing it.
         } else if (screen == SCREEN_INPUT_BLV) {
             game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
         }
@@ -759,7 +759,7 @@ GAME_TEST(Issues, Issue3347b) {
         game.tick();
         if (screen == SCREEN_CHANGE_LOCATION) {
             game.pressKey(PlatformKey::KEY_UP);
-            game.tick(10); // The party walks off the edge and the travel prompt opens.
+            game.tick(4); // The party walks off the edge and the travel prompt opens.
             game.releaseKey(PlatformKey::KEY_UP);
         } else if (screen == SCREEN_INPUT_BLV) {
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -780,40 +780,43 @@ GAME_TEST(Issues, Issue3347b) {
         game.tick();
         game.pressAndReleaseKey(closeKey);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The third character attacks.
         game.tick();
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, screen, SCREEN_GAME));
-        EXPECT_EQ(activeTape, tape(1, 0, 2, 3));
+        EXPECT_EQ(activeTape, tape(1, 0, 3));
         EXPECT_EQ(recoveringTape, tape({true, false, false, false}, {true, false, true, false}));
     }
 }
 
 GAME_TEST(Issues, Issue3347c) {
-    // Loading a save made the first character active even if they were still recovering, and they could attack again.
+    // Loading a save made the first character active even if they were still recovering, and an attack key pressed on
+    // the loading screen let them attack again.
+    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
     auto activeTape = tapes.activeCharacterIndex();
     auto recoveringTape = charTapes.areRecovering();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-    game.skipLoadingScreen();
-    test.startTaping();
-    game.tick();
+    game.tick(); // The loading screen comes up.
+    ASSERT_EQ(loadingTape, tape(false, true));
     game.pressAndReleaseKey(PlatformKey::KEY_A);
-    game.tick();
+    game.skipLoadingScreen();
 
-    EXPECT_EQ(activeTape, tape(1, 2));
+    EXPECT_EQ(activeTape, tape(1, 0, 2));
     EXPECT_EQ(recoveringTape, tape({true, false, false, false}, {true, true, false, false}));
 }
 
 GAME_TEST(Issues, Issue3347d) {
-    // Travelling to another map while everyone was recovering left nobody active there.
+    // Travelling to another map while everyone was recovering left nobody active there, so the party couldn't attack.
     auto mapTape = tapes.map();
     auto activeTape = tapes.activeCharacterIndex();
+    auto recoveringTape = charTapes.areRecovering();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22450, 2384), 90); // Next to the north edge, facing it.
@@ -826,10 +829,13 @@ GAME_TEST(Issues, Issue3347d) {
     game.tick(2); // The party walks off the edge and the travel prompt opens.
     game.releaseKey(PlatformKey::KEY_UP);
     game.pressAndReleaseKey(PlatformKey::KEY_Y);
-    game.tick();
-    game.skipLoadingScreen();
+    game.skipLoadingScreen(); // The rest on the road ends everyone's recovery.
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
     game.tick();
 
     EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
-    EXPECT_EQ(activeTape, tape(1, 2, 3, -1, 0));
+    EXPECT_EQ(activeTape, tape(1, 2, 3, -1, 0, 1));
+    EXPECT_EQ(recoveringTape, tape({true, false, false, false}, {true, true, false, false},
+                                   {true, true, true, false}, {true, true, true, true},
+                                   {false, false, false, false}, {true, false, false, false}));
 }
