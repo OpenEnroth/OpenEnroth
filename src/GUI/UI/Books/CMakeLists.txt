@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_BOOKS_SOURCES
         AutonotesBook.cpp
+        BookMapWidget.cpp
         CalendarBook.cpp
         JournalBook.cpp
         LloydsBook.cpp
@@ -11,6 +12,7 @@ set(GUI_UI_BOOKS_SOURCES
 
 set(GUI_UI_BOOKS_HEADERS
         AutonotesBook.h
+        BookMapWidget.h
         CalendarBook.h
         JournalBook.h
         LloydsBook.h
