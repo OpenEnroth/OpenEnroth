@@ -183,17 +183,16 @@ GAME_TEST(Issues, Issue518) {
     engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
     test.startTaping();
-    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, only those took stops.
-    goblin->hp = 1000; // Survives the spell.
-    auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
-    auto stateTape = actorTapes.aiState(goblin->id);
+    Actor *titan = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_TITAN_A, SPAWN_DUMMY); // Survives the spell. Far enough from the party to stay a background actor, only those took stops.
+    auto zTape = actorTapes.custom(titan->id, [] (const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.aiState(titan->id);
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(65); // The goblin is thrown up.
-    auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
+    game.tick(65); // The titan is thrown up.
+    auto speedTape = actorTapes.custom(titan->id, [] (const Actor &actor) { return actor.velocity.z; });
     game.tick(400); // And falls down.
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
-    EXPECT_GT(zTape.max(), 400); // The goblin did take off.
+    EXPECT_GT(zTape.max(), 400); // The titan did take off.
     EXPECT_LT(zTape.max(), 3600); // The bug threw it higher.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
     EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.

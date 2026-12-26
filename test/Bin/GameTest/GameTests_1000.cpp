@@ -243,16 +243,15 @@ GAME_TEST(Issues, Issue1068) {
     scholar.flags = NPC_HIRED;
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    Actor *magog = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
-    magog->hp = 1;
+    Actor *gogling = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_A, SPAWN_DUMMY);
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
     game.tick();
-    for (int i = 0; i < 100 && magog->hp > 0; i++) {
+    for (int i = 0; i < 200 && gogling->hp > 0; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Whoever has recovered strikes, Roderick first.
         game.tick();
     }
     EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
-    EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
+    EXPECT_EQ(expTape.delta(), tape(30, 30, 30, 30)); // A quarter of the Gogling's 119 is 29, and the Scholar's 5% adds 1.
 }
 
 GAME_TEST(Issues, Issue1093) {
