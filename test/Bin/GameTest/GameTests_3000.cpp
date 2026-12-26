@@ -710,11 +710,10 @@ GAME_TEST(Issues, Issue3276) {
 // 3300
 
 GAME_TEST(Issues, Issue3361) {
-    // When the party left a turn-based fight while a monster flinched, no character got a turn in the first round of
-    // the next fight.
+    // When the party left a turn-based fight while the end of a round waited for a flinching monster, no character got
+    // a turn in the first round of the next fight.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    engine->config->debug.NoActors.setValue(false);
     const Actor *troll = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TROLL_A, SPAWN_DUMMY);
     auto phaseAndFlinchTape = tapes.custom([troll] { return std::pair(pTurnEngine->turn_stage, troll->aiState == InPain); });
     auto activeCharTape = tapes.activeCharacterIndex();
@@ -726,12 +725,12 @@ GAME_TEST(Issues, Issue3361) {
         game.tick();
     }
     game.tick(10); // The troll takes its turn.
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character hits the troll, which ends the round.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character hits the troll, and the round can't end while it flinches.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
-    game.tick(18); // The monsters' phase again, then the troll's turn.
+    game.tick(18); // The monsters' phase again, the troll's turn, and then the second character's.
 
     EXPECT_EQ(activeCharTape, tape(-1, 0, 1, 2, 3, -1, 0, 1, -1, 1));
     EXPECT_EQ(phaseAndFlinchTape, tape(std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false), std::pair(TE_ATTACK, true), std::pair(TE_NONE, true),
