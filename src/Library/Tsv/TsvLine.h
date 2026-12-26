@@ -69,7 +69,8 @@ class TsvLine : public ViewInterface<TsvLine> {
     [[nodiscard]] size_t size() const;
 
     /**
-     * @return                          1-based number of this line in the file, counting the empty lines.
+     * @return                          1-based number of this line, counting the empty ones. A quoted cell can hold
+     *                                  newlines, so a text editor may show a higher number.
      */
     [[nodiscard]] size_t lineNumber() const;
 

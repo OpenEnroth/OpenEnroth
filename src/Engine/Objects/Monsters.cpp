@@ -15,7 +15,7 @@
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/Exception.h"
+#include "Utility/String/Format.h"
 
 MonsterStats *pMonsterStats;
 
@@ -84,10 +84,8 @@ SpellId ParseSpellType(std::string_view name) {
     return SPELL_NONE;
 }
 
-CombinedSkillValue ParseSkillValue(std::string_view skillString, TsvCell masteryString) {
-    int skill;
-    if (!tryDeserialize(skillString, &skill))
-        return CombinedSkillValue::none(); // TODO(captainurist): this does happen, investigate.
+CombinedSkillValue ParseSkillValue(TsvCell skillString, TsvCell masteryString) {
+    int skill = skillString.as<int>();
 
     Mastery mastery;
     if (masteryString == "N") {
@@ -360,18 +358,16 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     // Special-attack cell: "<name>[x<level>]", default level 1, e.g. "BrkArmor", "Diseasex2".
-    auto parseSpecialAttack = [](TsvCell name, MonsterInfo &info) {
+    auto parseSpecialAttack = [](TsvCell cell, MonsterInfo &info) {
         info.specialAttackLevel = 1;
         info.specialAttackType = SPECIAL_ATTACK_NONE;
-        if (name.size() <= 1)
+        if (cell.size() <= 1)
             return;
         size_t x = 0;
-        while (x < name.size() && ascii::toLower(name[x]) != 'x') x++;
-        if (x < name.size()) {
-            info.specialAttackLevel = name.substr(x + 1).as<int>();
-            name = name.substr(0, x);
-        }
-        info.specialAttackType = ParseSpecialAttack(name);
+        while (x < cell.size() && ascii::toLower(cell[x]) != 'x') x++;
+        if (x < cell.size())
+            info.specialAttackLevel = cell.substr(x + 1).as<int>();
+        info.specialAttackType = ParseSpecialAttack(cell.substr(0, x));
     };
 
     // Spell cells. Format: "<spell name>,<mastery>[,]<skill>".

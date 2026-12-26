@@ -12,8 +12,8 @@ class TsvReader;
 /**
  * A single cell of a `TsvLine`.
  *
- * Is a `std::string_view`, so reading a text cell is just `foo = line[3]`. Everything that needs parsing goes
- * through `as`, which reports the position of the cell in the file if it doesn't parse.
+ * Is a `std::string_view`, so reading a text cell is just `foo = line[3]`. Numbers are parsed with `as`, and a
+ * parser with checks of its own rejects a cell with `throwParseError`. The error names the file, line and column.
  *
  * On why this derives from `std::string_view` instead of just converting to it. A cell also has to convert to
  * `std::string`, so that `std::string s = line[3]` works. And `f(std::string_view)` plus `f(std::string &&)` is a

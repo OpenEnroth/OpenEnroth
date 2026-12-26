@@ -59,20 +59,20 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         }
     };
 
-    auto parseEncounter = [&](std::string_view mapFileName, TsvCell chance, std::string_view name,
+    auto parseEncounter = [&](std::string_view mapFileName, TsvCell chance, std::string_view monsterName,
                               TsvCell difficulty, TsvCell countRange) {
         MapEncounter result;
 
-        if (name != "0") // mapstats.txt writes "0" for a missing encounter.
-            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
+        if (monsterName != "0") // mapstats.txt writes "0" for a missing encounter.
+            result.monsterType = monsterTable.monsterTypeByName(monsterName); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
 
         result.chance = chance.as<int>();
 
         result.difficulty = difficulty.as<int>();
         if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
             int clamped = std::clamp(result.difficulty, 1, 5);
-            MM_WARNING("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", name, mapFileName,
-                       result.difficulty, clamped);
+            MM_WARNING("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", monsterName,
+                       mapFileName, result.difficulty, clamped);
             result.difficulty = clamped;
         }
 
@@ -80,7 +80,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         int minCount = std::clamp(result.minCount, 0, 255);
         int maxCount = std::clamp(result.maxCount, 0, 255);
         if (minCount != result.minCount || maxCount != result.maxCount) {
-            MM_WARNING("Encounter '{}' on map '{}' has count range {}-{}, expected 0 to 255, using {}-{}", name,
+            MM_WARNING("Encounter '{}' on map '{}' has count range {}-{}, expected 0 to 255, using {}-{}", monsterName,
                        mapFileName, result.minCount, result.maxCount, minCount, maxCount);
             result.minCount = minCount;
             result.maxCount = maxCount;

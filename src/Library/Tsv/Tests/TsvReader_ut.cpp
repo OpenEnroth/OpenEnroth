@@ -242,6 +242,18 @@ UNIT_TEST(TsvCell, SubstrKeepsThePosition) {
     }
 }
 
+UNIT_TEST(TsvCell, ThrowParseErrorPrefixesTheMessage) {
+    // A rejected cell should report its position and then the message, and so should a cell past the end of the line.
+    // A table without a name should be reported as `<tsv>`.
+    TsvReader named("header\r\na\tb\r\n", "table.txt");
+    TsvLine cells = *named.drop(1).begin();
+    EXPECT_THROW_MESSAGE(cells[1].throwParseError("bad"), "table.txt:2:2: bad");
+    EXPECT_THROW_MESSAGE(cells[2].throwParseError("bad"), "table.txt:2:3: bad");
+
+    TsvReader unnamed("a\r\n");
+    EXPECT_THROW_MESSAGE((*unnamed.begin())[0].throwParseError("bad"), "<tsv>:1:1: bad");
+}
+
 UNIT_TEST(TsvLine, IsARangeOfCells) {
     // A line should iterate as its cells.
     TsvReader reader("skip\t10\t20\t30\r\n");
