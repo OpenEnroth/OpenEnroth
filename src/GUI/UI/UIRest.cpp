@@ -1,3 +1,4 @@
+#include <cassert>
 #include <memory>
 #include <string>
 
@@ -11,9 +12,18 @@
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Timer.h"
+#include "Engine/Objects/Actor.h"
+#include "Engine/Random/Random.h"
+#include "Engine/Tables/MapTable.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIRest.h"
+#include "GUI/UI/UIStatusBar.h"
+
+#include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Logger/Logger.h"
 
 std::shared_ptr<GraphicsImage> rest_ui_btn_4;
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
@@ -141,4 +151,123 @@ void GUIWindow_Rest::Update() {
     } else {
         new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
     }
+}
+
+void openRest() {
+    engine->_messageQueue->clear();
+    // toggle
+    //if (current_screen_type == SCREEN_REST) {
+    //    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    //    return;
+    //}
+    if (current_screen_type != SCREEN_GAME) return;
+    closeTargetedSpellWindow();
+
+    if (CheckActors_proximity()) {
+        if (pParty->bTurnBasedModeOn) {
+            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+            return;
+        }
+
+        if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) { // airbourne or on water
+            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
+        } else {
+            engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
+        }
+
+        if (!pParty->hasActiveCharacter()) return;
+        pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
+        return;
+    }
+    if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+        return;
+    }
+
+    if (!(pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER))) {
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
+        return;
+    } else {
+        if (pParty->uFlags & PARTY_FLAG_AIRBORNE)
+            MM_TRACE("Party is airborne");
+        if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER)
+            MM_TRACE("Party on water");
+    }
+
+    if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+        return;
+    }
+
+    if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
+    } else {
+        engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
+    }
+
+    if (!pParty->hasActiveCharacter()) return;
+    pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
+}
+
+void startRestAndHeal() {
+    if (currentRestType != REST_NONE) {
+        engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (pParty->GetFood() < foodRequiredToRest) {
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_FOOD_TO_REST);
+        if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct())
+            pParty->activeCharacter().playReaction(SPEECH_NOT_ENOUGH_FOOD);
+    } else {
+        for (Character &character : pParty->pCharacters)
+            character.conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
+        MapId mapIdx = engine->_currentLoadedMapId;
+        assert(mapIdx != MAP_INVALID);
+        const MapData &mapData = pMapTable->pInfos[mapIdx];
+
+        // Encounters when resting
+        if ((grng->random(100) + 1) <= mapData.encounterChance && !engine->config->debug.NoActors.value()) {
+            int encRand = grng->random(100) + 1;
+            int encounterIndex;
+            if (encRand <= mapData.encounters[0].chance) {
+                encounterIndex = 0;
+            } else if (encRand <= mapData.encounters[0].chance + mapData.encounters[1].chance) {
+                encounterIndex = 1;
+            } else {
+                encounterIndex = 2;
+            }
+
+            if (SpawnEncounterMonsters(mapData, encounterIndex)) {
+                pParty->pCharacters[grng->random(pParty->pCharacters.size())].conditions.reset(CONDITION_SLEEP);
+                Rest(Duration::fromHours(1) + Duration::fromMinutes(grng->random(6)));
+                remainingRestTime = Duration();
+                currentRestType = REST_NONE;
+
+                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+                engine->_statusBar->setEvent(LSTR_ENCOUNTER);
+                pAudioPlayer->playUISound(SOUND_encounter);
+                return;
+            }
+        }
+
+        pParty->TakeFood(foodRequiredToRest);
+        remainingRestTime = Duration::fromHours(8);
+        currentRestType = REST_HEAL;
+        pParty->restAndHeal();
+        pParty->days_played_without_rest = 0;
+        for (Character &character : pParty->pCharacters)
+            character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
+    }
+}
+
+void startWait(GUIButton *button, LstrId label, Duration duration) {
+    if (currentRestType == REST_HEAL) {
+        engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    new OnButtonClick(button->rect.topLeft(), {0, 0}, button, localization->str(label));
+    currentRestType = REST_WAIT;
+    remainingRestTime = duration;
 }

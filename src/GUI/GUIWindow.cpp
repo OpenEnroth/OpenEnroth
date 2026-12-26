@@ -36,6 +36,7 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGameOver.h"
 #include "GUI/UI/UISpell.h"
@@ -431,6 +432,32 @@ void DialogueEnding() {
     pDialogueWindow = nullptr;
     animTimer->setPaused(false);
     gameTimer->setPaused(false);
+}
+
+void closeTargetedSpellWindow() {
+    if (pGUIWindow_CastTargetedSpell) {
+        if (current_screen_type == SCREEN_CHARACTERS) {
+            mouse->SetCursorImage("MICON2");
+        } else {
+            pGUIWindow_CastTargetedSpell = nullptr;
+            mouse->SetCursorImage("MICON1");
+            engine->_statusBar->clearEvent();
+            IsEnchantingInProgress = false;
+            back_to_game();
+        }
+    }
+}
+
+void onEscape() {
+    closeTargetedSpellWindow();
+
+    pParty->switchToNextActiveCharacter(); // A shop can leave a character active who can't act.
+
+    window_SpeakInHouse = nullptr;
+    pGUIWindow_CurrentMenu = nullptr;
+
+    gameTimer->setPaused(false);
+    current_screen_type = SCREEN_GAME;
 }
 
 void OnButtonClick::Update() {
