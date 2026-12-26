@@ -224,7 +224,6 @@ GAME_TEST(Issues, Issue573a) {
 
 GAME_TEST(Issues, Issue573b) {
     // Using a Recharge Item potion on a fully charged wand took charges away from it.
-    Pointi wandPos(30, 33), potionPos(62, 33); // Centers of the first two cells of the inventory grid.
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
     InventoryEntry wand = pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
@@ -235,15 +234,14 @@ GAME_TEST(Issues, Issue573b) {
     auto statusTape = tapes.statusBar();
     test.startTaping();
     game.goToInventory(0);
-    game.pressAndReleaseButton(BUTTON_LEFT, potionPos); // Pick up the potion.
+    game.pressAndReleaseButton(BUTTON_LEFT, 62, 33); // Pick up the potion.
     game.tick();
-    game.pressButton(BUTTON_RIGHT, wandPos); // Use it on the wand.
+    game.pressButton(BUTTON_RIGHT, 30, 33); // Use it on the wand.
     game.tick();
-    game.releaseButton(BUTTON_RIGHT, wandPos);
-    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
 
-    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
-    EXPECT_EQ(itemsTape.delta(), -1); // Make sure potion was used
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we don't lose any charges.
+    EXPECT_EQ(itemsTape.delta(), -1); // Make sure the potion was used.
     EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
 }
 
@@ -670,7 +668,7 @@ GAME_TEST(Issues, Issue674) {
     pParty->SetFood(100); // Enough for a week of rests.
     pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
-    game.tick(20); // Every timer fires once on the first visit, which would refill the well after the first drink.
+    game.tick(20); // Weekly timers fire right away on a first visit, which would refill the well after the first drink.
     for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
         for (int i = 0; i < rests; i++)
             game.restAndHeal();
