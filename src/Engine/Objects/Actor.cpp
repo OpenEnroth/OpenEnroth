@@ -3798,7 +3798,7 @@ void Actor::MakeActorAIList_ODM() {
             if (!actor.CanAct()) {
                 // TODO(captainurist): a monster that can't act gets on the minimap only from DamageMonsterFromParty
                 //                     or a script. One that can act also gets there through real-time full AI, and
-                //                     indoors when MakeActorAIList_BLV detects it. The two need one rule.
+                //                     indoors when MakeActorAIList_BLV detects it. Both kinds need one rule.
                 actor.ResetActive();
                 continue; // Paralyzed or thrown, gets no AI.
             }
@@ -3852,7 +3852,7 @@ int Actor::MakeActorAIList_BLV() {
             actor.ResetHostile();
             if (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY) {
                 actor.attributes |= ACTOR_HOSTILE;
-                if (actor.isUnimpaired()) { // A paralyzed monster doesn't keep the party on alert, a thrown one does.
+                if (actor.isUnimpaired()) { // A paralyzed monster doesn't keep the party on alert.
                     if (!(pParty->GetRedAlert()) && (double)distance < meleeRange)
                         pParty->SetRedAlert();
                     if (!(pParty->GetYellowAlert()) && distance < 5120)
@@ -3861,7 +3861,7 @@ int Actor::MakeActorAIList_BLV() {
             }
             if (!actor.CanAct()) {
                 actor.ResetActive();
-                continue; // Paralyzed or thrown, gets no AI.
+                continue; // Paralyzed, gets no AI.
             }
             activeActorsDistances.push_back({actor.id, distance});
         } else {

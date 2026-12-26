@@ -555,12 +555,12 @@ GAME_TEST(Prs, Pr2694a) {
     int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
 
     auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
-    auto minimapTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
+    auto paralyzedNearbyHostileTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
         return std::tuple(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby(), static_cast<bool>(actor.attributes & ACTOR_HOSTILE));
     });
     game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, peasantId);
 
-    EXPECT_EQ(minimapTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed...
+    EXPECT_EQ(paralyzedNearbyHostileTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed...
     EXPECT_EQ(yellowAlertTape, tape(false)); // ...without putting the party on alert.
 }
 
@@ -575,12 +575,12 @@ GAME_TEST(Prs, Pr2694b) {
     int peasantId = game.spawnMonster(pParty->pos + Vec3f(500, 0, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
 
     auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
-    auto minimapTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
+    auto paralyzedNearbyHostileTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
         return std::tuple(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby(), static_cast<bool>(actor.attributes & ACTOR_HOSTILE));
     });
     game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, peasantId);
 
-    EXPECT_EQ(minimapTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed...
+    EXPECT_EQ(paralyzedNearbyHostileTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed...
     EXPECT_EQ(yellowAlertTape, tape(false)); // ...without putting the party on alert.
 }
 

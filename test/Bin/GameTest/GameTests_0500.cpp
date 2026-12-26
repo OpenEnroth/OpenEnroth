@@ -170,16 +170,15 @@ GAME_TEST(Issues, Issue518) {
     // Armageddon yeets the actors way too far into the sky & actors take stops when falling down.
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
     // The nine actors in full AI state when the spell lands.
-    auto flightTape = actorTapes.custom({1, 6, 8, 9, 15, 18, 19, 24, 25}, [] (const Actor &actor) { return std::pair(actor.aiState, actor.pos.z); });
+    auto flightTape = actorTapes.custom({1, 6, 8, 9, 15, 18, 19, 24, 25}, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     test.playTraceFromTestData("issue_518.mm7", "issue_518.json");
     EXPECT_EQ(armageddonTape, tape(2, 3)); // +1 armageddon cast.
 
     for (size_t i = 0; i < flightTape.front().size(); i++) {
         auto flight = flightTape.slice(i);
-        float startZ = flight.front().second;
-        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), startZ + 500); // Went flying...
+        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 500); // Went flying...
         // ...thrown or dying all the way. The stops were actors standing up in mid-air.
-        EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > startZ + 100 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
+        EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 10 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
     }
 
     for (auto &actor : pActors)
