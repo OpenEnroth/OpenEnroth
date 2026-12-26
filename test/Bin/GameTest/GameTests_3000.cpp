@@ -713,7 +713,7 @@ GAME_TEST(Issues, Issue3276) {
 
 GAME_TEST(Issues, Issue3370) {
     // In French, the popup of a hired pirate said "10aiais" where the game's text says "10% mais".
-    ScopedRollback<std::string> rollback(&pNPCStats->pProfessions[NPC_PROFESSION_PIRATE].pBenefits, "10% mais"); // The English text has no percent sign of its own.
+    ScopedRollback<std::string> rollback(&pNPCStats->pProfessions[NPC_PROFESSION_PIRATE].pBenefits, "10% mais"); // The English text says "ten percent".
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     pParty->pHirelings[0].name = "Jacques";
