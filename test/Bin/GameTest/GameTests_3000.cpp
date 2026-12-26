@@ -8791,6 +8791,34 @@ GAME_TEST(Issues, Issue3359b) {
     EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
 }
 
+GAME_TEST(Issues, Issue3361) {
+    // When the party left a turn-based fight while the end of a round waited for a flinching monster, no character got
+    // a turn in the first round of the next fight.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    const Actor *troll = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TROLL_A, SPAWN_DUMMY);
+    auto phaseAndFlinchTape = tapes.custom([troll] { return std::pair(pTurnEngine->turn_stage, troll->aiState == InPain); });
+    auto activeCharTape = tapes.activeCharacterIndex();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    game.tick(10); // The troll takes its turn.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character hits the troll, and the round can't end while it flinches.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
+    game.tick(18); // The monsters' phase again, the troll's turn, and then the second character's.
+
+    EXPECT_EQ(activeCharTape, tape(-1, 0, 1, 2, 3, -1, 0, 1, -1, 1));
+    EXPECT_EQ(phaseAndFlinchTape, tape(std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false), std::pair(TE_ATTACK, true), std::pair(TE_NONE, true),
+                                       std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false)));
+}
+
 GAME_TEST(Issues, Issue3363) {
     // The stats page crashed when an item took all of a stat and a condition took even more. When the item took more
     // than all of it, the number was yellow, as if more than a quarter of the stat was left. It should be red.
