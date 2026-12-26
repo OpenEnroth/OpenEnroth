@@ -21,6 +21,7 @@
 #include "GameTestOptions.h"
 
 int platformMain(int argc, char **argv) {
+    int exitCode = 0;
     try {
         StackTraceOnCrash st(nullptr, STACK_TRACE_LOAD_SYMBOLS_ON_CRASH);
         UnicodeCrt _(argc, argv);
@@ -34,25 +35,22 @@ int platformMain(int argc, char **argv) {
         if (opts.listRequested)
             return RUN_ALL_TESTS();
 
-        int exitCode = 0;
-        {
-            GameStarter starter(opts);
-            starter.runInstrumented([&] (EngineController *game) {
-                NativeFileSystem tfs(opts.testPath);
-                TestController test(game, &tfs, opts.speed);
-                GameTest::init(game, &test);
-                exitCode = RUN_ALL_TESTS();
-            });
-        }
-
-#ifdef _DEBUG
-        // Googletest's cleanup threads can still be running here. They crash if the Debug CRT shuts down under them.
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-#endif
-        return exitCode;
+        GameStarter starter(opts);
+        starter.runInstrumented([&] (EngineController *game) {
+            NativeFileSystem tfs(opts.testPath);
+            TestController test(game, &tfs, opts.speed);
+            GameTest::init(game, &test);
+            exitCode = RUN_ALL_TESTS();
+        });
     } catch (const std::exception &e) {
         // TODO(captainurist): we need a separate test that testing framework terminates correctly if the engine throws.
         fmt::print(stderr, "{}\n", e.what());
-        return 1;
+        exitCode = 1;
     }
+
+#ifdef _DEBUG
+    // Googletest's cleanup threads can still be running here. They crash if the Debug CRT shuts down under them.
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+#endif
+    return exitCode;
 }
