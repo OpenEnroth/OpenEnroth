@@ -64,8 +64,8 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
-static void enterFourBillion(EngineController &game) {
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+static void enterThreeBillion(EngineController &game) {
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
     for (int i = 0; i < 9; i++)
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
@@ -716,7 +716,7 @@ GAME_TEST(Issues, Issue3276) {
 // 3300
 
 GAME_TEST(Issues, Issue3368a) {
-    // Typing 4000000000 in a bank did nothing. Like every amount above what's there, it should move all of the gold.
+    // Typing 3000000000 in a bank did nothing. Like every amount above what's there, it should move all of the gold.
     auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetBankGold()); });
     game.startNewGame();
     test.startTaping();
@@ -726,7 +726,7 @@ GAME_TEST(Issues, Issue3368a) {
     for (std::string_view topic : {"HouseDialogue_Option0", "HouseDialogue_Option1"}) { // Deposit, then Withdraw.
         game.pressGuiButton(topic);
         game.tick();
-        enterFourBillion(game);
+        enterThreeBillion(game);
         game.tick(2); // The gold moves, then the bank shows its two topics again.
     }
 
@@ -734,7 +734,7 @@ GAME_TEST(Issues, Issue3368a) {
 }
 
 GAME_TEST(Issues, Issue3368b) {
-    // Typing 4000000000 for the fine in a town hall did nothing. It should pay the whole fine.
+    // Typing 3000000000 for the fine in a town hall did nothing. Like every amount above the fine, it should pay all of it.
     auto goldAndFineTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetFine()); });
     game.startNewGame();
     pParty->SetFine(50);
@@ -744,7 +744,7 @@ GAME_TEST(Issues, Issue3368b) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
     game.tick();
-    enterFourBillion(game);
+    enterThreeBillion(game);
     game.tick();
 
     EXPECT_EQ(goldAndFineTape, tape(std::pair(200, 50), std::pair(150, 0)));
