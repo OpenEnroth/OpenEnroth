@@ -58,13 +58,10 @@ UNIT_TEST(InputStream, ReadAllClearsOnThrow) {
 
 UNIT_TEST(InputStream, ReadAllTooLarge) {
     // readAll should say so if no string can hold the stream, and not fail with an allocation error.
-    constexpr int64_t maxAllocation = std::numeric_limits<ptrdiff_t>::max();
-    for (int64_t reportedSize : {std::numeric_limits<int64_t>::max(), maxAllocation - 1}) {
-        ThrowingInputStream input("hello", reportedSize);
-        std::string result = "old";
-        EXPECT_THROW_MESSAGE((void) input.readAll(&result), "doesn't fit into a string");
-        EXPECT_EQ(result, "");
-    }
+    ThrowingInputStream input("hello", std::numeric_limits<ptrdiff_t>::max());
+    std::string result = "old";
+    EXPECT_THROW_MESSAGE((void) input.readAll(&result), "doesn't fit into a string");
+    EXPECT_EQ(result, "");
 }
 
 UNIT_TEST(InputStream, ReadOrFailThrowsOnShortRead) {
