@@ -39,11 +39,11 @@ UNIT_TEST(Mm7TextRu, NumberedPlurals) {
 }
 
 UNIT_TEST(Mm7TextRu, Gender) {
-    // Capitalized names come from one table...
+    // The table has names...
     EXPECT_EQ(sprintfex("^Pi[Анна] - учитель^R[;ница;]"), "Анна - учительница");
     EXPECT_EQ(sprintfex("^Pi[Адам] - учитель^R[;ница;]"), "Адам - учитель");
 
-    // ...common nouns from another.
+    // ...and common nouns.
     EXPECT_EQ(sprintfex("^Pi[гидра] был^R[;а;о] здесь"), "гидра была здесь");
     EXPECT_EQ(sprintfex("^Pi[голем] был^R[;а;о] здесь"), "голем был здесь");
     EXPECT_EQ(sprintfex("^Pi[училище] закрыт^R[;а;о]"), "училище закрыто");
@@ -93,7 +93,7 @@ UNIT_TEST(Mm7TextRu, GenderState) {
     EXPECT_EQ(sprintfex("^Pi[Адам] и ^Pi[Анна] - последн^R[ий;яя;ее] ушл^R[;а;о]"),
               "Адам и Анна - последняя ушла");
 
-    // Neuter from the capitalized table, not just the common-noun one.
+    // A neuter name, not only a neuter noun.
     EXPECT_EQ(sprintfex("^Pi[Солнце] взошл^R[;а;о]"), "Солнце взошло");
 
     // Unknown Cyrillic names default to masculine, same as Latin ones.
