@@ -28,6 +28,7 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UISaveLoad.h"
 
 #include "Io/Mouse.h"
 
@@ -62,6 +63,11 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static std::string selectedSave() {
+    const auto *menu = dynamic_cast<const GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+    return menu && menu->hasSelectedSlot() ? menu->selectedSlot().header.name : std::string();
 }
 
 // 3000
@@ -680,6 +686,125 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
+}
+
+GAME_TEST(Issues, Issue3271a) {
+    // A double click on "Load Game" in the game menu loaded the save that showed up under the mouse.
+    auto screenTape = tapes.screen();
+    auto selectedTape = tapes.custom(&selectedSave);
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    test.startTaping();
+    for (int i = 0; i < 4; i++) { // The list has to reach down to where the button was.
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3); // The load menu opens.
+    game.pressButton(BUTTON_LEFT, true);
+    game.releaseButton(BUTTON_LEFT);
+    game.tick(5); // The save shouldn't load a few frames later either.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_LOADGAME));
+    EXPECT_EQ(selectedTape, tape("", "Autosave", "Quicksave")); // The second click landed on a quicksave.
+    EXPECT_EQ(loadedTape, tape(""));
+}
+
+GAME_TEST(Issues, Issue3271b) {
+    // Two clicks on a save loaded it although a click on an empty part of the menu came between them.
+    auto screenTape = tapes.screen();
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3); // The load menu opens.
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 320, 100);
+    game.tick();
+    game.hoverGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressButton(BUTTON_LEFT, true);
+    game.releaseButton(BUTTON_LEFT);
+    game.tick(5); // The save shouldn't load a few frames later either.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME));
+    EXPECT_EQ(loadedTape, tape(""));
+}
+
+GAME_TEST(Issues, Issue3271c) {
+    // A quick click on a slot right after a click on another slot or on the scroll bar counted as a double click on
+    // the slot, and loaded its save or started renaming it.
+    for (auto [menuButton, menuScreen, slot, elsewhere, selected] : {
+             std::tuple("GameMenu_LoadGame", SCREEN_LOADGAME, "LoadMenu_Slot1", "LoadMenu_Slot0", tape("", "a", "Autosave", "a", "Autosave")),
+             std::tuple("GameMenu_LoadGame", SCREEN_LOADGAME, "LoadMenu_Slot1", "LoadMenu_Scroll", tape("", "a", "Autosave")),
+             std::tuple("GameMenu_SaveGame", SCREEN_SAVEGAME, "SaveMenu_Slot1", "SaveMenu_Slot0", tape("", "a", "", "a"))}) {
+        SCOPED_TRACE(elsewhere);
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto selectedTape = tapes.custom(&selectedSave);
+        auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+        auto typingTape = tapes.custom([] {
+            return pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS;
+        });
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick(2);
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // The save menu doesn't list the autosave, so make a save named "a".
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(2);
+
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton(menuButton);
+        game.tick(3);
+        game.pressGuiButton(slot);
+        game.tick();
+        game.pressGuiButton(elsewhere);
+        game.tick();
+        game.hoverGuiButton(slot);
+        game.tick();
+        game.pressButton(BUTTON_LEFT, true);
+        game.releaseButton(BUTTON_LEFT);
+        game.tick(5); // The slot shouldn't load or ask for a name a few frames later either.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_MENU, menuScreen));
+        EXPECT_EQ(selectedTape, selected);
+        EXPECT_EQ(loadedTape, tape(""));
+        EXPECT_EQ(typingTape, tape(false));
+    }
+}
+
+GAME_TEST(Issues, Issue3271d) {
+    // A double click on a save should load it even when both clicks come in one slow frame.
+    auto screenTape = tapes.screen();
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3); // The load menu opens.
+    game.hoverGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.pressButton(BUTTON_LEFT, true);
+    game.releaseButton(BUTTON_LEFT);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME, SCREEN_GAME));
+    EXPECT_EQ(loadedTape, tape("", "autosave.mm7"));
 }
 
 GAME_TEST(Issues, Issue3276) {

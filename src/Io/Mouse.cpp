@@ -3,6 +3,8 @@
 #include <cstdlib>
 #include <list>
 #include <memory>
+#include <optional>
+#include <utility>
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
@@ -208,6 +210,8 @@ void Io::Mouse::DrawPickedItem() {
 }
 
 void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
+    std::optional<std::pair<UIMessageType, unsigned int>> lastClick = std::exchange(_lastClick, std::nullopt);
+
     if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton())
         return;
 
@@ -239,8 +243,9 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                         if (control->Contains(x, y)) {
                             control->field_2C_is_pushed = true;
                             engine->_messageQueue->clear();
+                            _lastClick = {control->msg, control->msg_param};
                             engine->_messageQueue->addMessageCurrentFrame(
-                                control->msg, control->msg_param, isDoubleClick);
+                                control->msg, control->msg_param, isDoubleClick && _lastClick == lastClick);
                             return;
                         }
                         continue;
