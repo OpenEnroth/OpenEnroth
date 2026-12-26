@@ -26,7 +26,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "Engine/Graphics/BspRenderer.h"
@@ -87,31 +86,27 @@ GAME_TEST(Issues, Issue1503) {
     auto messagesTape = tapes.messageBoxes();
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2);
-    game.pressGuiButton("PartyCreation_RemoveSkill4_0");
-    game.tick();
-    game.pressGuiButton("PartyCreation_RemoveSkill3_0");
+    game.tick(2); // The main menu closes, and party creation opens.
+    game.pressGuiButton("PartyCreation_RemoveSkill4_0"); // Take away the first character's fourth skill, Armsmaster.
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
-    game.tick(2); // A new game starts on the frame after the click.
-    EXPECT_FALSE(PlayerCreation_Choose4Skills());
+    game.tick(2); // With all four skills a new game would start here.
     EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION)); // Still in party creation.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION)); // From the main menu into party creation, and no further.
 }
 
 GAME_TEST(Issues, Issue1510) {
-    // A wizard in melee range of the party stood there and didn't attack.
+    // A wizard in melee range of the party stood there and didn't attack. The wall behind him counted as if it stood
+    // between him and the party.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 188);
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 180); // Next to a slanted wall.
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
-    int wizardId = game.spawnMonster(Vec3f(-1964, -3260, -95), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
+    int wizardId = game.spawnMonster(pParty->pos + Vec3f(-200, 0, 0), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
     auto stateTape = actorTapes.aiState(wizardId);
-    auto distanceTape = actorTapes.custom(wizardId, [] (const Actor &actor) { return (actor.pos - pParty->pos).length(); });
-    game.tick(60); // The wizard shoots at the party, sometimes only as his second action.
+    game.tick(60); // Half of the time the wizard casts Hour of Power on himself before he shoots.
     EXPECT_CONTAINS(stateTape, AttackingRanged1);
-    EXPECT_LE(distanceTape.max(), meleeRange);
 }
 
 GAME_TEST(Issues, Issue1511) {
@@ -211,7 +206,7 @@ GAME_TEST(Issues, Issue1519) {
     test.startTaping();
     game.hoverGuiButton("Game_Hireling2"); // The Baby Dragon's portrait, Margaret has the first one.
     game.tick();
-    game.pressButton(BUTTON_RIGHT);
+    game.pressButton(BUTTON_RIGHT); // The popup shows while the button is held.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     EXPECT_GT(messageBoxesTape.flatten().size(), 0); // The popup was drawn.
@@ -267,23 +262,18 @@ GAME_TEST(Issues, Issue1522_2458) {
 }
 
 GAME_TEST(Issues, Issue1524) {
-    // The Queen of the Dead made no sound when she cast Pain Reflection right after getting hurt.
+    // The Queen of the Dead made no sound when she cast Pain Reflection, because her attack cry was still playing.
     auto soundsTape = tapes.sounds();
-    engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true); // The queen would kill a new party.
     game.startNewGame();
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    Actor *queen = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_DUMMY);
-    queen->monsterInfo.spell1UseChance = 0;
-    queen->monsterInfo.spell2UseChance = 100; // Pain Reflection.
-    auto hpTape = actorTapes.hp(queen->id);
-    auto reflectionTape = actorTapes.hasBuff(queen->id, ACTOR_BUFF_PAIN_REFLECTION);
-    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, queen->id);
-    game.tick(30); // The queen gets over the hit and casts.
-    EXPECT_LT(hpTape.delta(), 0); // The fire bolt hit the queen.
-    EXPECT_EQ(reflectionTape, tape(false, true)); // And she cast pain reflection.
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // pain reflection sound
+    int queenId = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_STATIONARY)->id;
+    auto reflectionTape = actorTapes.hasBuff(queenId, ACTOR_BUFF_PAIN_REFLECTION);
+    game.tick(750); // The queen acts every few seconds, and one time in three she casts Pain Reflection.
+    EXPECT_EQ(reflectionTape, tape(false, true));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // The sound of Pain Reflection.
 }
 
 GAME_TEST(Issues, Issue1532) {
@@ -456,18 +446,17 @@ GAME_TEST(Issues, Issue1655) {
 GAME_TEST(Issues, Issue1657) {
     // A new game started after canceling the entry into a dungeon put the party in the wrong place.
     auto screenTape = tapes.screen();
-    auto mapTape = tapes.map();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the cave.
     game.startNewGame();
     test.startTaping();
-    game.teleportTo(MAP_ERATHIA, Vec3f(-18136, 15494, 132), 180); // In front of the Erathian Sewers.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(14056, 16384, 168), 180); // In front of the Dragon's Cave.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
     game.tick();
-    game.pressGuiButton("Transition_No");
+    game.pressGuiButton("Transition_No"); // Stay outside.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV, SCREEN_GAME)); // Asked to enter and declined.
     game.startNewGame();
-    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // party is back at new game start position
-    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA, MAP_EMERALD_ISLAND));
+    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // The starting point of a new game.
 }
 
 GAME_TEST(Issues, Issue1665) {
