@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "Testing/Game/GameTest.h"
@@ -318,15 +319,23 @@ GAME_TEST(Issues, Issue2074) {
 }
 
 GAME_TEST(Issues, Issue2075) {
-    // Paralyze works on dead enemies
-    auto turnBased = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    // Paralyze cast on a corpse brought the monster back to life.
     auto statusTape = tapes.statusBar();
-    auto actorsTape = tapes.custom([] { return pActors[2].aiState; });
-    test.playTraceFromTestData("issue_2075.mm7", "issue_2075.json");
-    EXPECT_TRUE(turnBased.back());
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY)->id;
+    auto stateTape = actorTapes.aiState(peasantId);
+    auto paralyzedTape = actorTapes.hasBuff(peasantId, ACTOR_BUFF_PARALYZED);
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
+    game.tick(8); // The peasant dies and falls to the ground.
+    test.startTaping();
+    game.castSpell(1, SPELL_LIGHT_PARALYZE);
+    game.pointMouseAtActor(peasantId);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Casts the spell at the corpse.
+    game.tick();
     EXPECT_CONTAINS(statusTape, "Spell failed");
-    EXPECT_EQ(actorsTape.back(), Dead);
-    EXPECT_EQ(actorsTape.size(), 1);
+    EXPECT_EQ(stateTape, tape(Dead));
+    EXPECT_EQ(paralyzedTape, tape(false));
 }
 
 GAME_TEST(Prs, Pr2083) {
@@ -507,13 +516,23 @@ GAME_TEST(Issues, Issue2116) {
 }
 
 GAME_TEST(Issues, Issue2117) {
-    // Jumping down from Celeste crashes the game.
+    // Jumping down from Celeste crashed the game. The jump leads to one of six places in the Bracada Desert at random.
+    // One of them has no map name in the data, so the party ended up at its coordinates in Celeste, outside the level.
     auto mapTape = tapes.map();
-    auto posTape = tapes.custom([] { return pParty->pos; });
-    test.playTraceFromTestData("issue_2117.mm7", "issue_2117.json");
-    EXPECT_EQ(mapTape.front(), MAP_CELESTE);
-    EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
-    EXPECT_TRUE(posTape.contains(Vec3f(8146, 4379, 3700))); // Via the dodgy teleport step.
+    auto placeTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pos); });
+    std::pair namelessMapPlace(MAP_BRACADA_DESERT, Vec3f(8146, 4379, 3700));
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    for (int i = 0; i < 50 && !placeTape.contains(namelessMapPlace); i++) { // Until the place without a map name comes up.
+        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262); // At the edge of Celeste, facing the drop.
+        game.pressKey(PlatformKey::KEY_UP); // Walks off the edge.
+        game.skipLoadingScreen();
+        game.releaseKey(PlatformKey::KEY_UP);
+        game.tick();
+        EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
+    }
+    EXPECT_CONTAINS(placeTape, namelessMapPlace); // The place without a map name is in the desert too.
 }
 
 GAME_TEST(Issues, Issue2118) {
@@ -963,9 +982,21 @@ GAME_TEST(Issues, Issue2267) {
 }
 
 GAME_TEST(Issues, Issue2279) {
-    // Game crashed when opening inventory while holding the attack key.
-    test.playTraceFromTestData("issue_2279.mm7", "issue_2279.json");
-    // Test passes if no crash occurred.
+    // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the
+    // frame in which the inventory opened, so it was open with nobody active.
+    auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    game.startNewGame();
+    test.startTaping();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
+    game.tick();
+    EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
+                                   std::pair(SCREEN_CHARACTERS, -1))); // The inventory opened in the same frame in which the party lost its last active character.
 }
 
 GAME_TEST(Issues, Issue2289) {
@@ -1439,15 +1470,22 @@ GAME_TEST(Issues, Issue2464b) {
 }
 
 GAME_TEST(Issues, Issue2479) {
-    // Character select hotkeys stop working
+    // Character selection hotkeys stopped working after closing an NPC's dialogue with the interact key.
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
-    auto branchLessCharIndex = tapes.custom([] { if (current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) return pParty->activeCharacterIndex(); return -1; });
-
-    test.playTraceFromTestData("issue_2479.mm7", "issue_2479.json");
+    auto branchlessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
+    game.startNewGame();
+    test.startTaping();
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Talks to the peasant.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Closes the dialogue and returns to the game.
+    game.tick(2); // The dialogue closes in the second frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character.
+    game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
     EXPECT_EQ(activeChar, tape(0, 3)); // We switched characters.
-    EXPECT_EQ(branchLessCharIndex, tape(-1, 0, -1)); // We didnt switch before the dialog closed.
+    EXPECT_EQ(branchlessCharIndex, tape(-1, 0, -1)); // We didn't switch before the dialogue closed.
 }
 
 GAME_TEST(Issues, Issue2490) {
