@@ -682,7 +682,7 @@ GAME_TEST(Issues, Issue1717) {
     game.castSpell(3, SPELL_FIRE_IMMOLATION);
     game.tick(100); // Immolation burns once in five minutes.
     EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
-    EXPECT_LT(hpTape.delta(), 0);
+    EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
     std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
     EXPECT_CONTAINS(statusBarTape, [&](const std::string &message) { return std::regex_match(message, regex); });
@@ -1254,8 +1254,8 @@ GAME_TEST(Issues, Issue1966) {
     // Should have had a bunch of rocks in the air at some point due to Armageddon.
     EXPECT_GT(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_EARTH_ROCK_BLAST); }).max(), 100);
 
-    // Rocks turn into impacts when they hit a monster, or after 6 seconds in the air, which is longer than this test
-    // runs. The impact's splash damage then triggered the assertion, because the rocks have no caster.
+    // Rocks turn into impacts when they hit a monster or the party, or 6 seconds after the cast, which is longer than
+    // this test runs. The impact's splash damage then triggered the assertion, because the rocks have no caster.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_EARTH_ROCK_BLAST_IMPACT);
 }
 
