@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 
@@ -295,8 +296,8 @@ void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, u
     Color *curr_pixel_pos = image->pixels().data() + image->width() * uFrameY;
     int half_frameX = uFrameX >> 1;
 
-    for (size_t start = 0, end; (end = text.find(U'\n', start)) != std::u32string::npos; start = end + 1) { // A last line without a newline isn't drawn.
-        std::u32string_view line = std::u32string_view(text).substr(start, end - start);
+    for (auto part : std::views::split(text, U'\n')) {
+        std::u32string_view line(part.begin(), part.end());
         bool isSecondFont = line.starts_with(U'_');
         GUIFont *currentFont = isSecondFont ? pSecondFont : this;
         int line_w = std::max(0, static_cast<int>(w - currentFont->GetLineWidth(line.substr(isSecondFont ? 1 : 0))) / 2);
