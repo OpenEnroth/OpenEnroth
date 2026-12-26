@@ -100,7 +100,7 @@ GAME_TEST(Issues, Issue1510) {
     // between him and the party.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 180); // Next to a slanted wall.
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 180); // A diagonal wall runs past the party and ends up behind the wizard.
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
     int wizardId = game.spawnMonster(pParty->pos + Vec3f(-200, 0, 0), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
@@ -202,7 +202,6 @@ GAME_TEST(Issues, Issue1519) {
     auto textsTape = tapes.allGUIWindowsText();
     game.startNewGame();
     pNPCStats->pNPCData[57].flags |= NPC_HIRED; // The Baby Dragon.
-    pParty->CountHirelings();
     test.startTaping();
     game.hoverGuiButton("Game_Hireling2"); // The Baby Dragon's portrait, Margaret has the first one.
     game.tick();
@@ -446,10 +445,9 @@ GAME_TEST(Issues, Issue1655) {
 GAME_TEST(Issues, Issue1657) {
     // A new game started after canceling the entry into a dungeon put the party in the wrong place.
     auto screenTape = tapes.screen();
-    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the cave.
     game.startNewGame();
     test.startTaping();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(14056, 16384, 168), 180); // In front of the Dragon's Cave.
+    game.teleportTo(MAP_ERATHIA, Vec3f(-18136, 15494, 132), 180); // In front of the Erathian Sewers.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
     game.tick();
     game.pressGuiButton("Transition_No"); // Stay outside.
