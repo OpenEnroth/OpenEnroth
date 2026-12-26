@@ -705,3 +705,56 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3318) {
+    // On a day when a dock offers no trips, a click on its empty page still took the party to Evenmorn Island, even
+    // without the map of the island. The Up and Enter keys did the same. With the map the trip is on the page.
+    for (bool isKeyboard : {false, true}) {
+        for (bool hasMap : {false, true}) {
+            SCOPED_TRACE(fmt::format("isKeyboard={}, hasMap={}", isKeyboard, hasMap));
+            test.prepareForNextTest();
+            auto mapTape = tapes.map();
+            auto houseTape = tapes.house();
+            auto dialogueTape = tapes.dialogueType();
+            auto textsTape = tapes.allGUIWindowsText();
+            auto goldTape = tapes.gold();
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            pParty->SetGold(1000);
+            pParty->_questBits.set(QBIT_EVENMORN_MAP_GIVEN, hasMap);
+            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(20396, -21248, 192), 180); // In front of Enchantress, the ship.
+            test.startTaping();
+            game.pressAndReleaseKey(PlatformKey::KEY_R);
+            game.tick();
+            game.pressGuiButton("Rest_WaitTillDawn");
+            game.tick(32); // The next day begins at 5am.
+            game.pressGuiButton("Rest_Wait1Hour");
+            game.tick(2); // The dock opens.
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap);
+            if (isKeyboard) {
+                game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first trip to the last one, Evenmorn Island.
+                game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+            } else if (hasMap) {
+                game.pressGuiButton("HouseDialogue_Option3"); // Evenmorn Island.
+            } else {
+                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // The middle of the empty page.
+            }
+            game.tick(60); // The captain has his say, and the ship leaves.
+
+            if (hasMap) {
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_EVENMORN_ISLAND));
+                EXPECT_EQ(goldTape, tape(1000, 750));
+            } else {
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT));
+                EXPECT_EQ(goldTape, tape(1000));
+                EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
+                if (!isKeyboard)
+                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
+            }
+        }
+    }
+}
