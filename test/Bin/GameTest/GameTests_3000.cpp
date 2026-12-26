@@ -950,6 +950,30 @@ GAME_TEST(Issues, Issue3356b) {
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD, ITEM_NULL, ITEM_CRUDE_LONGSWORD));
 }
 
+GAME_TEST(Issues, Issue3359) {
+    // After a turn-based fight was left with a projectile in the air, the party couldn't walk in the first round of the
+    // next one.
+    auto phaseTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode, and the bolt flies on.
+    game.tick(20); // Everyone recovers.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6);
+    for (int i = 0; i < 5; i++) { // The first character gets a second turn.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+
+    EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party walks in the last one.
+}
+
 GAME_TEST(Issues, Issue3361) {
     // When the party left a turn-based fight while the end of a round waited for a flinching monster, no character got
     // a turn in the first round of the next fight.

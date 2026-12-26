@@ -210,6 +210,7 @@ void stru262_TurnBased::End(bool bPlaySound) {
     for (unsigned i = 0; i < pSpriteObjects.size(); ++i)
         if (pSpriteObjects[i].uAttributes & SPRITE_HALT_TURN_BASED)
             pSpriteObjects[i].uAttributes &= ~SPRITE_HALT_TURN_BASED;
+    pending_actions = 0;
 
     for (i = 0; i < this->pQueue.size(); ++i) {
         objType = (ObjectType)pQueue[i].uPackedID.type();
