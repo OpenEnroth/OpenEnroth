@@ -988,7 +988,6 @@ GAME_TEST(Issues, Issue2279) {
     auto activeCharTape = tapes.activeCharacterIndex();
     game.startNewGame();
     test.startTaping();
-    game.moveMouse(240, 180); // Over the inventory, where the status bar names the item under the mouse.
     for (int i = 0; i < 3; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
         game.tick();
