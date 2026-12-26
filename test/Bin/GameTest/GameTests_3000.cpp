@@ -681,3 +681,27 @@ GAME_TEST(Issues, Issue3256) {
     EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB));
     EXPECT_EQ(loadingTape, tape(false));
 }
+
+GAME_TEST(Issues, Issue3276) {
+    // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
+    // couldn't. The first one should steal, and the next one should do nothing.
+    auto recoveringTape = tapes.custom([] {
+        return std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return static_cast<bool>(character.timeToRecovery); });
+    });
+    auto activeTape = tapes.activeCharacterIndex();
+    auto reputationTape = tapes.reputation();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].setSkillValue(SKILL_STEALING, CombinedSkillValue(1, MASTERY_NOVICE));
+    pParty->pCharacters[1].setSkillValue(SKILL_STEALING, CombinedSkillValue::none());
+    Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    test.startTaping();
+    game.pointMouseAtActor(peasant->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
+    game.tick();
+
+    EXPECT_EQ(recoveringTape, tape(0, 1));
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
