@@ -6,8 +6,8 @@
 #include "Engine/Graphics/AtlasLayout.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Font/Font.h"
 #include "Library/Geometry/Point.h"
-#include "Library/LodFormats/LodFont.h"
 
 class GraphicsImage;
 
@@ -51,14 +51,6 @@ class GUIFont {
     int GetLineWidth(std::string_view str);
 
     /**
-     * @param str                       Text to check. Should be a single line without tabs or right-justify.
-     * @param maxWidth                  Width of the window that the text should fit into.
-     * @param resultWidth               Width of the substring (in pixels) that fits into maxWidth.
-     * @return                          Length of substring that fits into maxWidth.
-     */
-    int GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int &resultWidth);
-
-    /**
      * @param str                       Text to check.
      * @param width                     Width of the window that the text should fit into.
      * @param x                         Where does the text start relative to the window's left border?
@@ -93,7 +85,7 @@ class GUIFont {
                        Color color, std::string_view text, int rect_width,
                        int reverse_text);
 
-    std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
+    std::string WrapText(std::string_view inString, int width, int uX);
 
     void DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY,
                           unsigned int w, unsigned int h, Color firstColor,
@@ -102,11 +94,31 @@ class GUIFont {
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
  private:
-    std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
+    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width);
+    std::u32string FitTwoFontStringInWindow(std::u32string_view chars, GUIFont *pFontSecond, int width, int x);
+    int GetLineWidth(std::u32string_view str);
+
+    /**
+     * @param str                       Text to check. Should be a single line without tabs or right-justify.
+     * @param maxWidth                  Width of the window that the text should fit into.
+     * @param[out] resultWidth          Width of the measured text, in pixels. If the text doesn't fit, this includes the
+     *                                  first character that didn't.
+     * @return                          Number of characters that fit into maxWidth.
+     */
+    int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
+
+    std::u32string WrapText(std::u32string_view chars, int width, int uX);
+    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view text, int maxY,
+                  Color shadowColor);
+
+    /**
+     * @param c                         Character to look up.
+     * @return                          Glyph index for the character, or for '?' if the font doesn't have it.
+     */
+    int glyphIndex(char32_t c) const;
 
  private:
-    LodFont _font;
+    Font _font;
     AtlasLayout _layout;
     std::unique_ptr<GraphicsImage> _texture;
 };
