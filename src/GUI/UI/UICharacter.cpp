@@ -2005,13 +2005,6 @@ void OnPaperdollLeftClick() {
 
         if (entry) {
             pEquipType = entry->type();
-            if (entry->itemId == ITEM_QUEST_WETSUIT) {
-                if (engine->IsUnderwater()) {
-                    pAudioPlayer->playUISound(SOUND_error);
-                    return;
-                }
-                WetsuitOff(pParty->activeCharacterIndex());
-            }
 
             if (IsEnchantingInProgress) {
                 pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
@@ -2027,6 +2020,13 @@ void OnPaperdollLeftClick() {
                 AfterEnchClickEventSecondParam = 0;
                 AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
             } else if (!ptr_50C9A4_ItemToEnchant) {
+                if (entry->itemId == ITEM_QUEST_WETSUIT) {
+                    if (engine->IsUnderwater()) {
+                        pAudioPlayer->playUISound(SOUND_error);
+                        return;
+                    }
+                    WetsuitOff(pParty->activeCharacterIndex());
+                }
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }
         } else {
