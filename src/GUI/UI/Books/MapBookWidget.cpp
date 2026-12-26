@@ -1,4 +1,4 @@
-#include "BookMapWidget.h"
+#include "MapBookWidget.h"
 
 #include <bit>
 #include <cstdlib>
