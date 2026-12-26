@@ -11,9 +11,9 @@ struct SpawnPoint {
     ObjectType type = OBJECT_None; // `OBJECT_None` only for a bad record in the level file, the loaders skip it.
     ItemTreasureLevel treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
     int encounterIndex = -1; // Index into `MapData::encounters`, -1 unless `type` is `OBJECT_Actor`.
-    /** `MONSTER_TIER_INVALID` rolls a tier per monster and a count from the encounter's range. Otherwise a single
-     * monster of the given tier is spawned. */
-    MonsterTier fixedMonsterTier = MONSTER_TIER_INVALID;
+    MonsterTier fixedMonsterTier = MONSTER_TIER_INVALID; // `MONSTER_TIER_INVALID` rolls a tier per monster and a count
+                                                         // from the encounter's range. Otherwise a single monster
+                                                         // of the given tier is spawned.
     bool spawnsOnAlert = false; // Monsters spawn only while `GetAlertStatus()` matches this.
     unsigned int group = 0;
 };
