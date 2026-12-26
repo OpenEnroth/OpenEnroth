@@ -8761,3 +8761,26 @@ GAME_TEST(Issues, Issue3359b) {
 
     EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
 }
+
+GAME_TEST(Issues, Issue3363) {
+    // The stats page crashed when an item took all of a stat and a condition took even more. When the item took more
+    // than all of it, the number was yellow, as if more than a quarter of the stat was left. It should be red.
+    auto speedTape = tapes.custom([] {
+        const Label *speed = findGuiWidget<Label>("CharacterScreen_Stat5");
+        return speed ? std::pair(speed->text(), speed->color()) : std::pair(std::string(), Color());
+    });
+    game.startNewGame();
+    Character &character = pParty->pCharacters[0];
+    character.inventory.clear();
+    character.inventory.equip(ITEM_SLOT_BELT, Item(ITEM_RELIC_TITANS_BELT)); // Takes 40 points of speed.
+    character.conditions.set(CONDITION_POISON_WEAK, pParty->GetPlayingTime()); // Takes a quarter of the speed without the belt.
+    character._stats[ATTRIBUTE_SPEED] = 40;
+    game.goToInventory(0);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the stats page.
+    game.tick();
+    character._stats[ATTRIBUTE_SPEED] = 30;
+    game.tick();
+
+    EXPECT_EQ(speedTape, tape(std::pair(std::string("-10"), colorTable.Red), std::pair(std::string("-17"), colorTable.Red)));
+}

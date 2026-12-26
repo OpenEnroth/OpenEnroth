@@ -200,7 +200,7 @@ void CharacterScreen::setUpStatsPage() {
         label->setFont(font);
         label->setFixedHeight(headerSize.h);
     }
-    _statsTitle.setMinSize({0, headerSize.h}); // A long name runs into the skill points, which stay at the end of the line.
+    _statsTitle.setTruncated(true);
     _statsSkillPoints.setId("CharacterScreen_SkillPoints");
     _statsPage.addChild(&_statsHeader, headerPosition);
 
@@ -228,6 +228,7 @@ void CharacterScreen::setUpStatsPage() {
                 label->setFont(font);
                 label->setFixedHeight(pitch);
             }
+            row.value.setId(fmt::format("CharacterScreen_Stat{}", std::to_underlying(stats.begin()[i])));
             row.value.setAlignment(LABEL_ALIGN_RIGHT);
             row.wide.setAlignment(LABEL_ALIGN_RIGHT);
             grid->addChild(&row.name, i + 1, 0);
