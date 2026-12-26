@@ -22,19 +22,6 @@
 #include "OptionsScreen.h"
 #include "SaveGameScreen.h"
 
-/**
- * Leaves the Esc menu for the quick save, or plays the error sound when there's none.
- *
- * @param page                          Page of the menu that's open.
- */
-static void quickLoadFromGameMenu(MenuScreen *page) {
-    if (findQuickSave()) {
-        page->leaveMenu(quickLoadGame);
-    } else {
-        pAudioPlayer->playUISound(SOUND_error);
-    }
-}
-
 static void resumeGame() {
     gameTimer->setPaused(false);
 }
@@ -52,7 +39,10 @@ static void leaveForMainMenu() {
 }
 
 void showMenuPage(std::unique_ptr<MenuScreen> page) {
-    page->quickLoadRequested().connect(page.get(), [page = page.get()] { quickLoadFromGameMenu(page); });
+    page->quickLoadRequested().connect(page.get(), [] {
+        if (quickLoadGame())
+            pGUIWindow_CurrentMenu = nullptr;
+    });
     pGUIWindow_CurrentMenu = std::move(page);
 }
 

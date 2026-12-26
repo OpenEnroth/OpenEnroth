@@ -3,6 +3,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -158,7 +159,7 @@ class BookScreen : public InGameScreen {
     Label _title;
     std::vector<std::unique_ptr<Label>> _entries;
     std::vector<std::unique_ptr<ImageWidget>> _dividers;
-    SharedShortcuts _sharedShortcuts{columnPage()};
+    std::optional<SharedShortcuts> _sharedShortcuts; // None over a shop, as on the character screen.
 };
 
 /**

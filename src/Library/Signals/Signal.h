@@ -55,6 +55,8 @@ class SignalView : public SignalBase {
     template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
     void connect(SignalEndpoint *receiver, Call &&call) {
         assert(receiver);
+        if constexpr (requires { call == nullptr; })
+            assert(!(call == nullptr));
         std::function<void(Args...)> function;
         if constexpr (std::is_invocable_v<Call, Args...>) {
             function = std::forward<Call>(call);
@@ -62,7 +64,6 @@ class SignalView : public SignalBase {
             static_assert(std::is_invocable_v<Call>, "A slot takes the signal's arguments or none.");
             function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
         }
-        assert(function);
         registerReceiver(receiver);
         _slots.push_back(std::make_shared<Slot>(receiver, std::move(function)));
     }
@@ -74,6 +75,7 @@ class SignalView : public SignalBase {
      */
     template<class Receiver, class Method> requires std::is_member_function_pointer_v<Method>
     void connect(Receiver *receiver, Method method) {
+        assert(method);
         connect(receiver, std::bind_front(method, receiver));
     }
 

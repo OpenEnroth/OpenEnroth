@@ -147,12 +147,6 @@ static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId topic) 
 
 static void endDialogue() {
     PlayButtonClickSound();
-    if (npcIdToDismissAfterDialogue) {
-        pParty->hirelingScrollPosition = 0;
-        pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
-        pParty->CountHirelings();
-        npcIdToDismissAfterDialogue = 0;
-    }
     DialogueEnding();
 }
 

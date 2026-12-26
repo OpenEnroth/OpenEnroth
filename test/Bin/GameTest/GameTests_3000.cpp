@@ -251,7 +251,7 @@ static void dropSwords(EngineController &game, int count) {
 }
 
 static void hireTwoHirelings() {
-    // Lady Margaret follows a new party, so she comes third.
+    // Margaret the Docent follows a new party, so she comes third.
     for (int i = 0; i < 2; i++) {
         NPCData &hireling = pParty->pHirelings[i];
         hireling.name = fmt::format("Hireling {}", i + 1);
@@ -3802,7 +3802,6 @@ GAME_TEST(Prs, Pr3087en) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
-    game.tick(); // Another character becomes active a frame after the key.
 
     EXPECT_EQ(activeTape, tape(2, 3));
     EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR));
@@ -4268,9 +4267,8 @@ GAME_TEST(Prs, Pr3087fj) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
-    Pointi firstWeapon(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 pixels lower.
     game.pressKey(PlatformKey::KEY_CONTROL);
-    game.pressAndReleaseButton(BUTTON_LEFT, pViewport.topLeft() + firstWeapon);
+    game.pressAndReleaseButton(BUTTON_LEFT, firstWeaponPoint());
     game.tick();
     game.releaseKey(PlatformKey::KEY_CONTROL);
     game.tick(); // The shelves close in the frame of the theft, and the shop in the next one.
@@ -5983,7 +5981,7 @@ GAME_TEST(Prs, Pr3087hz) {
         auto screenTape = tapes.screen();
         game.startNewGame();
         test.startTaping();
-        game.pressGuiButton(opener); // Lady Margaret follows a new party.
+        game.pressGuiButton(opener); // Margaret the Docent follows a new party.
         game.tick();
         game.pressGuiButton(exit);
         game.tick();
@@ -6824,6 +6822,90 @@ GAME_TEST(Prs, Pr3087kn) {
     EXPECT_EQ(goldTexts(textsTape.back()), 1); // For the hat.
 }
 
+GAME_TEST(Prs, Pr3087ko) {
+    // The key of the map book should do nothing in a book that a scroll opened in a shop. It would close the shop.
+    auto screenTape = tapes.screen();
+    auto bookTape = tapes.book();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_SCROLL_TOWN_PORTAL));
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressGuiButton("Game_Character1"); // The active character's portrait opens the character screen.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the scroll.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_Paperdoll", {80, 150})); // Reads it.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_BOOKS));
+    EXPECT_EQ(bookTape, tape(BOOK_NONE, BOOK_TOWN_PORTAL));
+}
+
+GAME_TEST(Prs, Pr3087kp) {
+    // A click in another character's inventory should do nothing while the window of an item spell waits to close. The
+    // spell should go to the item that was picked.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto heldTape = tapes.heldItem();
+    auto screenTape = tapes.screen();
+    auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    pParty->pCharacters[2].inventory.clear();
+    pParty->pCharacters[2].inventory.add({0, 0}, Item(ITEM_LEATHER_BELT));
+    test.startTaping();
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The third character's belt.
+    game.tick(20); // The window of the spell closes by itself.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(activeTape, tape(0, 2, 1)); // The caster has to recover, so the next character is active at the end.
+    EXPECT_EQ(heldTape, tape(ITEM_NULL));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}
+
+GAME_TEST(Prs, Pr3087kq) {
+    // A quick load of a damaged save should leave the held item where it is.
+    for (SaveDamage damage : {SAVE_CUT_OFF, SAVE_WITHOUT_NPCS, SAVE_FROM_UNKNOWN_MAP}) {
+        SCOPED_TRACE(fmt::format("damage={}", std::to_underlying(damage)));
+        test.prepareForNextTest();
+        auto heldTape = tapes.heldItem();
+        auto offsetTape = tapes.custom([] { return mouse->pickedItemOffset; });
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        breakQuickSave(damage);
+        game.goToInventory(0);
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks up the sword.
+        game.tick();
+        game.goToGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick();
+
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        EXPECT_EQ(heldTape, tape(ITEM_CRUDE_LONGSWORD));
+        EXPECT_EQ(offsetTape, tape(Pointi(-17, -41))); // The sword is held by the second of its cells from the top.
+    }
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.
@@ -7255,10 +7337,7 @@ GAME_TEST(Issues, Issue3274) {
     for (bool wornOff : {false, true}) {
         SCOPED_TRACE(fmt::format("wornOff={}", wornOff));
         test.prepareForNextTest();
-        auto enchantmentTape = tapes.custom([] {
-            InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
-            return sword ? sword->specialEnchantment : ITEM_ENCHANTMENT_NULL;
-        });
+        auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
         auto heldTape = tapes.heldItem();
         auto soundsTape = tapes.sounds();
         game.startNewGame();
@@ -7310,7 +7389,6 @@ GAME_TEST(Issues, Issue3275a) {
     healer.profession = NPC_PROFESSION_HEALER;
     healer.flags = NPC_HIRED;
     healer.canJoin = true;
-    pParty->CountHirelings();
     for (int i = 0; i < 2; i++) {
         SCOPED_TRACE(fmt::format("conversation={}", i));
         game.tick();
@@ -7337,7 +7415,6 @@ GAME_TEST(Issues, Issue3275b) {
     cook.profession = NPC_PROFESSION_COOK;
     cook.flags = NPC_HIRED;
     cook.canJoin = true;
-    pParty->CountHirelings();
     game.tick();
     game.pressGuiButton("Game_Hireling1");
     game.tick();
@@ -7456,9 +7533,9 @@ GAME_TEST(Issues, Issue3285a) {
     game.pressGuiButton("Game_Hireling2"); // Margaret the Docent has the first portrait.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // "Crusader".
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("NpcDialogue_Exit");
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(questTape, tape(std::pair(true, true), std::pair(false, true)));
     EXPECT_EQ(awardTape, tape(false, true));
@@ -7528,10 +7605,11 @@ GAME_TEST(Issues, Issue3286b) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program in the menus too. It should play
     // the error sound and leave the menu open, also in the same frame as the click that opens the Esc menu's load menu.
     // A save without damage should load.
-    enum Place { ESC_MENU, LOAD_MENU, MAIN_MENU, MAIN_LOAD_MENU };
-    for (auto [place, screen] : {std::pair(ESC_MENU, SCREEN_MENU), std::pair(LOAD_MENU, SCREEN_LOADGAME),
-                                 std::pair(MAIN_MENU, SCREEN_MAIN_MENU), std::pair(MAIN_LOAD_MENU, SCREEN_LOADGAME)}) {
-        for (SaveDamage damage : {SAVE_UNDAMAGED, SAVE_WITHOUT_NPCS, SAVE_FROM_UNKNOWN_MAP}) {
+    enum class Place { PLACE_ESC_MENU, PLACE_LOAD_MENU, PLACE_MAIN_MENU, PLACE_MAIN_LOAD_MENU };
+    using enum Place;
+    for (auto [place, screen] : {std::pair(PLACE_ESC_MENU, SCREEN_MENU), std::pair(PLACE_LOAD_MENU, SCREEN_LOADGAME),
+                                 std::pair(PLACE_MAIN_MENU, SCREEN_MAIN_MENU), std::pair(PLACE_MAIN_LOAD_MENU, SCREEN_LOADGAME)}) {
+        for (SaveDamage damage : {SAVE_UNDAMAGED, SAVE_CUT_OFF, SAVE_WITHOUT_NPCS, SAVE_FROM_UNKNOWN_MAP}) {
             SCOPED_TRACE(fmt::format("place={}, damage={}", std::to_underlying(place), std::to_underlying(damage)));
             test.prepareForNextTest();
             auto screenTape = tapes.screen();
@@ -7542,7 +7620,7 @@ GAME_TEST(Issues, Issue3286b) {
             game.tick();
             pParty->pCharacters[0].health = 1; // The save has more.
             breakQuickSave(damage);
-            if (place == MAIN_MENU || place == MAIN_LOAD_MENU) {
+            if (place == PLACE_MAIN_MENU || place == PLACE_MAIN_LOAD_MENU) {
                 game.goToMainMenu();
             } else {
                 game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -7550,9 +7628,9 @@ GAME_TEST(Issues, Issue3286b) {
             }
             test.startTaping();
             game.tick();
-            if (place == LOAD_MENU) {
+            if (place == PLACE_LOAD_MENU) {
                 game.pressGuiButton("GameMenu_LoadGame");
-            } else if (place == MAIN_LOAD_MENU) {
+            } else if (place == PLACE_MAIN_LOAD_MENU) {
                 game.pressGuiButton("MainMenu_LoadGame");
                 game.tick();
             }
@@ -7608,9 +7686,9 @@ GAME_TEST(Issues, Issue3286d) {
             game.goToMainMenu();
             game.pressGuiButton("MainMenu_LoadGame");
         }
-        game.tick(3); // The menu reads the saves.
+        game.tick(2); // The menu shows "Reading..." for a frame, and then the saves.
         test.startTaping();
-        game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("LoadMenu_Slot0").center() + Pointi(0, 21)); // Under the autosave.
+        game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
         game.tick();
         game.pressGuiButton("LoadMenu_Load");
         game.tick(5);
@@ -7623,7 +7701,7 @@ GAME_TEST(Issues, Issue3286d) {
 
 GAME_TEST(Issues, Issue3287) {
     // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should
-    // leave out a save that can't be loaded.
+    // leave such a save out.
     auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
     auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
     game.startNewGame();
@@ -7633,10 +7711,10 @@ GAME_TEST(Issues, Issue3287) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(3);
+    game.tick(2); // The menu shows "Reading..." for a frame, and then the saves.
     test.startTaping();
     game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("LoadMenu_Slot0").center() + Pointi(0, 21)); // Under the autosave, where the quick save was.
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(slotsTape, tape(1));
     EXPECT_EQ(selectedTape, tape("autosave.mm7"));
@@ -7773,8 +7851,8 @@ GAME_TEST(Issues, Issue3289a) {
 }
 
 GAME_TEST(Issues, Issue3289b) {
-    // Closing the console in the main menu moved the mouse to the middle of the window when mouse look was on in the
-    // config. The mouse look key should do nothing there either.
+    // Closing the console in the main menu moved the mouse when mouse look was on in the config. The mouse look key
+    // should do nothing there either.
     for (auto [setting, look] : {std::pair(false, Io::Mouse::Disabled), std::pair(true, Io::Mouse::Suspended)}) {
         SCOPED_TRACE(fmt::format("setting={}", setting));
         test.prepareForNextTest();
@@ -8079,7 +8157,7 @@ GAME_TEST(Issues, Issue3313a) {
     // The key of a book closed the window of an item spell and left the spell unfinished. The game menu opened by
     // itself later, and no item could be picked up in the inventory of another character. The key should do nothing.
     auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldTape = tapes.heldItem();
     auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -8207,7 +8285,7 @@ GAME_TEST(Issues, Issue3318) {
             game.pressAndReleaseKey(PlatformKey::KEY_R);
             game.tick();
             game.pressGuiButton("Rest_WaitTillDawn");
-            game.tick(32); // The next day begins at 5am.
+            game.tick(32); // The party waits till dawn.
             game.pressGuiButton("Rest_Wait1Hour");
             game.tick(2); // The dock opens.
             game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -8296,7 +8374,7 @@ GAME_TEST(Issues, Issue3320) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 555, 462); // End Conversation.
+    game.pressGuiButton("House_Exit"); // End Conversation.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
@@ -8450,7 +8528,7 @@ GAME_TEST(Issues, Issue3330b) {
     game.tick();
     test.startTaping();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
-    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(3);
     EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
@@ -8532,4 +8610,35 @@ GAME_TEST(Issues, Issue3334b) {
     });
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
+}
+
+GAME_TEST(Issues, Issue3356) {
+    // A quick save made the held item jump down and to the right, and the next click put it into the wrong cell.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    auto swordCellTape = tapes.custom([] {
+        InventoryEntry sword = pParty->pCharacters[0].inventory.find(ITEM_CRUDE_LONGSWORD);
+        return sword ? sword.geometry().topLeft() : Pointi(-1, -1);
+    });
+    auto heldDrawPosTape = tapes.custom([] {
+        return pParty->pPickedItem.itemId == ITEM_NULL ? Pointi(-1, -1) : mouse->position() + mouse->pickedItemOffset;
+    });
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks up the sword, by the second of its cells from the top.
+    game.tick();
+    game.goToGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Puts it back without moving the mouse.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_CONTAINS(statusTape, "Game Saved!");
+    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(13, 19), Pointi(-1, -1))); // Same as in the inventory. The grid starts at (14, 17), and centering the sword adds (-1, 2) pixels.
+    EXPECT_EQ(swordCellTape, tape(Pointi(0, 0), Pointi(-1, -1), Pointi(0, 0)));
 }

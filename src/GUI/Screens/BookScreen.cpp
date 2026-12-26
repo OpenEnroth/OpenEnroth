@@ -28,7 +28,7 @@ BookScreen::BookScreen(BookType type, std::shared_ptr<GraphicsImage> background)
     initializeFonts();
     view()->setBackground(std::move(background));
     if (type != BOOK_TOWN_PORTAL)
-        viewPanel()->setFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
+        viewPanel()->setFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's picture has the chain painted on.
 
     _exit.setId("Book_Exit");
     _exit.clicked().connect(this, &BookScreen::escape);
@@ -36,6 +36,9 @@ BookScreen::BookScreen(BookType type, std::shared_ptr<GraphicsImage> background)
     _exit.setImage(ui_exit_cancel_button_background);
     _lower.addChild(&_exit, {3, 131});
     setLowerPanel(&_lower);
+
+    if (!window_SpeakInHouse)
+        _sharedShortcuts.emplace(columnPage());
 
     setScreenType(SCREEN_BOOKS);
     gameTimer->setPaused(true);

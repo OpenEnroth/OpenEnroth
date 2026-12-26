@@ -159,6 +159,12 @@ void InitializeGUI() {
 }
 
 void DialogueEnding() {
+    if (npcIdToDismissAfterDialogue) {
+        pParty->hirelingScrollPosition = 0;
+        pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
+        pParty->CountHirelings();
+        npcIdToDismissAfterDialogue = 0;
+    }
     speakingNpcId = 0;
     pDialogueWindow = nullptr;
     animTimer->setPaused(false);

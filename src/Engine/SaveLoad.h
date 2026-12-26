@@ -73,7 +73,14 @@ void doSavegame(std::string fileName, std::string_view title);
 void saveNewGame();
 
 void quickSaveGame();
-void quickLoadGame();
+
+/**
+ * Has the game go to the quick save, see `requestLoad()`. Plays a sound for that, or the error sound when there's no
+ * save that can be loaded.
+ *
+ * @return                              Whether there is one.
+ */
+bool quickLoadGame();
 
 /**
  * @param fileName                      Name of a save file, e.g. "save000.mm7".

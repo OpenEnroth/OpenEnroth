@@ -118,7 +118,7 @@ void Party::Zero() {
     alignment = PartyAlignment_Neutral;
     for (SpellBuff &buff : pPartyBuffs)
         buff.Reset();
-    takeHoldingItem();
+    pPickedItem.Reset();
     uFlags = 0;
 
     for (HouseId i : standartItemsInShops.indices())
@@ -550,7 +550,7 @@ void Party::Reset() {
 
     PartyTimes.shopBanTimes.fill(Time());
 
-    pPickedItem.itemId = ITEM_NULL;
+    takeHoldingItem();
 }
 
 void Party::yell() {
@@ -1039,7 +1039,7 @@ SpeechId Party::inspectItem(Item *item) {
     if (item->IsBroken()) {
         if (character.CanRepair(*item)) {
             item->SetRepaired();
-            result = SPEECH_REPAIR_SUCCESS; // Outranks what's said about identifying it. A failure doesn't.
+            result = SPEECH_REPAIR_SUCCESS; // The character comments on the repair, not on having identified the item.
         } else {
             engine->_statusBar->setEvent(LSTR_REPAIR_FAILED);
             if (result == SPEECH_NONE)

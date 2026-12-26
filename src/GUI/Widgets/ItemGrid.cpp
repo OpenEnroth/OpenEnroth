@@ -92,7 +92,6 @@ void updateEnchantmentAnimation(Duration dt) {
             if (!entry->ItemEnchanted())
                 continue;
             entry->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong in Item.
-            ptr_50C9A4_ItemToEnchant = nullptr;
         }
     }
 }

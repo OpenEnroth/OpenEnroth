@@ -37,6 +37,8 @@
 #include "GUI/Screens/GameScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 
+#include "Io/Mouse.h"
+
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Snapshots/SnapshotSerialization.h"
@@ -53,6 +55,7 @@ void loadGame(std::string_view fileName) {
     CastSpellInfoHelpers::clearSpellQueue();
     engine->_pendingEvent.reset();
     engine->_pendingDialogueNpcId.reset();
+    mouse->pickedItemOffset = {}; // Not in the save.
     setCharacterScreenPage(CHARACTER_PAGE_STATS);
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
@@ -266,15 +269,16 @@ void requestLoad(std::string_view fileName) {
     uGameState = GAME_STATE_LOADING_GAME;
 }
 
-void quickLoadGame() {
+bool quickLoadGame() {
     std::optional<std::string> fileName = findQuickSave();
     if (!fileName) {
         pAudioPlayer->playUISound(SOUND_error);
-        return;
+        return false;
     }
 
     requestLoad(*fileName);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    return true;
 }
 
 /**
@@ -311,7 +315,7 @@ std::optional<SaveGameLite> readSaveGameLite(std::string_view fileName) {
 }
 
 bool canLoadGame(std::string_view fileName) {
-    return readSave<SaveGame, SaveGame_MM7>(fileName).has_value();
+    return readSaveGameLite(fileName) && readSave<SaveGame, SaveGame_MM7>(fileName);
 }
 
 std::optional<std::string> findQuickSave() {
