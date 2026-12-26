@@ -74,6 +74,7 @@ enum class AIState : uint16_t {
     Materializing = 17, // A summoned monster appearing, takes 2s.
     AttackingRanged4 = 18,
     Disabled = 19, // TODO(captainurist): what is this? Document properly.
+    Thrown = 20, // Thrown into the air by armageddon and not landed yet. Not a vanilla state, it's saved as `InPain`.
 };
 using enum AIState;
 

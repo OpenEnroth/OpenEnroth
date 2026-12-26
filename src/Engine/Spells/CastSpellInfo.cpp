@@ -530,12 +530,11 @@ void CastSpellInfoHelpers::castSpell() {
                     }
                     int monster_id = spell_targeted_at.id();
                     if (pActors[monster_id].DoesDmgTypeDoDamage(DAMAGE_LIGHT)) {
-                        Actor::AI_Stand(monster_id, Pid::character(0), 128_ticks, 0);
+                        if (pActors[monster_id].aiState != Thrown) // A thrown monster flies on and lands in its pain pose.
+                            Actor::AI_Stand(monster_id, Pid::character(0), 128_ticks, 0);
                         pActors[monster_id].buffs[ACTOR_BUFF_PARALYZED]
                             .Apply(pParty->GetPlayingTime() + Duration::fromMinutes(3 * spell_level), spell_mastery, 0, 0, -1);
                         pActors[monster_id].attributes |= ACTOR_AGGRESSOR;
-                        pActors[monster_id].velocity.x = 0;
-                        pActors[monster_id].velocity.y = 0;
                         spell_fx_renderer->sparklesOnActorAfterItCastsBuff(&pActors[monster_id], Color()); // TODO(captainurist): why transparent black?
                     }
                     break;
