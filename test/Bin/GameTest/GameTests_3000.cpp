@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -10,11 +11,15 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Arcomage/Arcomage.h"
+
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Timer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -31,6 +36,7 @@
 
 #include "Io/Mouse.h"
 
+#include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -62,6 +68,16 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static void switchToAnotherWindowAndBack(EngineController &game) {
+    for (PlatformEventType type : {EVENT_WINDOW_DEACTIVATE, EVENT_WINDOW_ACTIVATE}) {
+        std::unique_ptr<PlatformWindowEvent> event = std::make_unique<PlatformWindowEvent>();
+        event->type = type;
+        event->window = application->window();
+        game.postEvent(std::move(event));
+    }
+    game.tick();
 }
 
 // 3000
@@ -704,4 +720,38 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3278) {
+    // Switching to another window during a game of Arcomage stopped the time when the player switched windows again
+    // later, outside of Arcomage.
+    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
+    auto gameTape = tapes.custom([] { return gameTimer->isPaused(); });
+    auto animTape = tapes.custom([] { return animTimer->isPaused(); });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // The innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick();
+    switchToAnotherWindowAndBack(game);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // Arcomage closes and hands back to the tavern.
+    game.goToGame();
+    switchToAnotherWindowAndBack(game);
+
+    EXPECT_EQ(arcomageTape, tape(false, true, false));
+    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused in the tavern.
+    EXPECT_EQ(animTape, tape(false));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
 }
