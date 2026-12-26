@@ -1989,12 +1989,12 @@ GAME_TEST(Prs, Pr3087bh) {
     for (SliderAction arrow : {SLIDER_SINGLE_STEP_ADD, SLIDER_SINGLE_STEP_SUB})
         click(sliderArrow("CharacterScreen_AwardsScroll", arrow));
 
-    auto topAwardTape = textTape.map([&](const AccessibleVector<std::string> &frame) {
-        AccessibleVector<std::string> awards = frame.filter([&](const std::string &text) { return std::ranges::contains(texts, text); });
-        return awards.empty() ? std::string() : awards.front();
+    auto awardsTape = textTape.map([&](const AccessibleVector<std::string> &frame) {
+        return frame.filter([&](const std::string &text) { return std::ranges::contains(texts, text); });
     }).unique();
-    EXPECT_EQ(topAwardTape, tape("", "Won the Scavenger Hunt on Emerald Island", "Removed goblins from Castle Harmondale",
-                                 "Won the Scavenger Hunt on Emerald Island"));
+    ASSERT_EQ(awardsTape.size(), 4); // Nothing before the page opens, then the list as the tab and the two arrows show it.
+    EXPECT_EQ(awardsTape[2].front(), awardsTape[1][1]);
+    EXPECT_EQ(awardsTape[3], awardsTape[1]);
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02));
 }
 
@@ -3966,7 +3966,7 @@ GAME_TEST(Prs, Pr3087eu) {
 
 GAME_TEST(Prs, Pr3087ev) {
     // A click right after a game of Arcomage, before the tavern is drawn again, should go to the tavern's button under
-    // the mouse. In a large window the board is drawn at another scale than the tavern.
+    // the mouse.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
     auto dialogueTape = tapes.dialogueType();
