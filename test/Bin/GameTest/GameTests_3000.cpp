@@ -793,6 +793,27 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
+GAME_TEST(Issues, Issue3356) {
+    // A quick save turned the cursor into the arrow while the party held an item.
+    auto cursorTape = tapes.custom([] { return mouse->cursor_name; });
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 60); // Picks up the sword.
+    game.tick();
+    game.goToGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+
+    EXPECT_CONTAINS(statusTape, "Game Saved!");
+    EXPECT_EQ(cursorTape, tape("item001")); // The sword's picture.
+    EXPECT_EQ(heldTape, tape(ITEM_CRUDE_LONGSWORD));
+}
+
 GAME_TEST(Issues, Issue3363) {
     // The stats page crashed when an item took a stat to 0 and a condition took it below that. When the item alone took
     // it below 0, the number that the condition lowered was yellow, as if a quarter of the stat was left. It should be
