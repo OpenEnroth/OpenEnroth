@@ -394,7 +394,8 @@ bool Engine::draw_debug_outlines() {
 }
 
 //----- (0044E4B7) --------------------------------------------------------
-Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem) : _overlaySystem(overlaySystem) {
+Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem, AudioContext *audioContext) :
+    _overlaySystem(overlaySystem), _audioContext(audioContext) {
     this->config = config;
     this->bloodsplat_container = EngineIocContainer::ResolveBloodsplatContainer();
     this->decal_builder = EngineIocContainer::ResolveDecalBuilder();
@@ -419,7 +420,7 @@ Engine::~Engine() {
     delete gameTimer;
     pCamera3D.reset();
     pAudioPlayer.reset();
-    pMediaPlayer.reset(); // Closes the OpenAL device that pAudioPlayer plays through.
+    pMediaPlayer.reset();
 }
 
 void Engine::LogEngineBuildInfo() {
@@ -890,10 +891,9 @@ void Engine::MM7_Initialize() {
     pSoundList = new SoundList;
     deserialize(engine->resources()->eventsData("dsounds.bin"), pSoundList);
 
-    if (!config->debug.NoSound.value())
-        pAudioPlayer->Initialize();
+    pAudioPlayer = std::make_unique<AudioPlayer>(_audioContext);
 
-    pMediaPlayer = std::make_unique<MPlayer>();
+    pMediaPlayer = std::make_unique<MPlayer>(_audioContext);
     pMediaPlayer->Initialize();
 
     if (engine->config->graphics.GenerateTiles.value())
@@ -980,7 +980,6 @@ void Engine::Initialize() {
 //----- (00466082) --------------------------------------------------------
 void MM6_Initialize() {
     viewparams = std::make_unique<ViewingParams>();
-    pAudioPlayer = std::make_unique<AudioPlayer>();
 }
 
 //----- (00464479) --------------------------------------------------------

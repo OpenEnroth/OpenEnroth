@@ -1,6 +1,7 @@
 #include "Media/MediaPlayer.h"
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <deque>
@@ -33,10 +34,13 @@ extern "C" {
 
 #include "GUI/GUIMessageQueue.h"
 
+#include "Library/Audio/Interface/AudioBuffer.h"
+#include "Library/Audio/Interface/AudioContext.h"
+#include "Library/Audio/Interface/AudioSource.h"
 #include "Library/Logger/Logger.h"
+#include "Library/Pcm/PcmData.h"
 
 #include "Media/Audio/AudioPlayer.h"
-#include "Media/Audio/OpenALSoundProvider.h"
 #include "Media/FFmpegLogProxy.h"
 #include "Media/FFmpegBlobIoContext.h"
 
@@ -45,8 +49,6 @@ extern "C" {
 #include "GUI/GUIWindow.h"
 
 using namespace std::chrono_literals; // NOLINT
-
-OpenALSoundProvider *provider = nullptr;
 
 PMovie pMovie_Track; // Has to outlive pMediaPlayer, ~MPlayer resets it.
 std::unique_ptr<MPlayer> pMediaPlayer;
@@ -114,7 +116,6 @@ class AVStreamWrapper {
     AVCodec *dec;
 #endif
     AVCodecContext *dec_ctx;
-    std::queue<Blob> queue;
 };
 
 class AVAudioStream : public AVStreamWrapper {
@@ -131,6 +132,8 @@ class AVAudioStream : public AVStreamWrapper {
     virtual bool open(AVFormatContext *format_ctx) override {
         if (!AVStreamWrapper::open(format_ctx, AVMEDIA_TYPE_AUDIO))
             return false;
+
+        frequency = dec_ctx->sample_rate;
 
         AVChannelLayout stereoLayout = {};
         av_channel_layout_default(&stereoLayout, 2);
@@ -153,11 +156,11 @@ class AVAudioStream : public AVStreamWrapper {
         return true;
     }
 
-    Blob decode_frame(AVPacket *avpacket) {
+    PcmData decode_frame(AVPacket *avpacket) {
         if (dec_ctx == nullptr)
-            return Blob();
+            return {};
 
-        Blob result;
+        PcmData result;
         AVFrame *frame = av_frame_alloc();
 
         if (!queue.empty()) {
@@ -175,19 +178,17 @@ class AVAudioStream : public AVStreamWrapper {
                     av_frame_free(&frame);
                     return result;
                 }
-                size_t tmp_size = frame->nb_samples * 2 * 2;
-                std::unique_ptr<void, FreeDeleter> tmp_buf(malloc(tmp_size));
-                uint8_t *dst_channels[8] = { static_cast<uint8_t *>(tmp_buf.get()) };
+                PcmData pcm = PcmData::uninitialized(PCM_16BIT, PCM_STEREO, frequency, frame->nb_samples);
+                uint8_t *dst_channels[8] = { pcm.data().data() };
                 int got_samples = swr_convert(
                     converter, dst_channels, frame->nb_samples,
                     (const uint8_t**)frame->data, frame->nb_samples);
 
-                Blob tmp_blob = Blob::fromMalloc(std::move(tmp_buf), tmp_size);
                 if (got_samples > 0) {
                     if (!result) {
-                        result = std::move(tmp_blob);
+                        result = std::move(pcm);
                     } else {
-                        queue.push(std::move(tmp_blob));
+                        queue.push(std::move(pcm));
                     }
                 }
             }
@@ -200,6 +201,8 @@ class AVAudioStream : public AVStreamWrapper {
 
  protected:
     SwrContext *converter = nullptr;
+    int frequency = 0;
+    std::queue<PcmData> queue;
 };
 
 class AVVideoStream : public AVStreamWrapper {
@@ -283,6 +286,7 @@ class AVVideoStream : public AVStreamWrapper {
         return result;
     }
 
+    std::queue<Blob> queue;
     Blob last_frame;
     double frames_per_second = 0;
     double frame_len = 0;
@@ -318,7 +322,7 @@ static Recti calculateVideoRectangle(const IMovie &movie) {
 
 class Movie : public IMovie {
  public:
-    Movie() {
+    explicit Movie(AudioContext *audioContext) : _audioContext(audioContext) {
         width = 0;
         height = 0;
         format_ctx = nullptr;
@@ -326,7 +330,6 @@ class Movie : public IMovie {
 
         last_resampled_frame_num = -1;
 
-        audio_data_in_device = nullptr;
         format_ctx = nullptr;
 
         playing = false;
@@ -339,9 +342,7 @@ class Movie : public IMovie {
 
     void Close() {
         ReleaseAVCodec();
-
-        if (audio_data_in_device)
-            provider->DeleteStreamingTrack(&audio_data_in_device);
+        _audioSource.reset();
     }
 
     inline void ReleaseAVCodec() {
@@ -386,7 +387,9 @@ class Movie : public IMovie {
         height = video.height;
 
         if (audio.stream_idx >= 0)
-            audio_data_in_device = provider->CreateStreamingTrack16(2, audio.dec_ctx->sample_rate, 2);
+            _audioSource = _audioContext->createSource();
+        if (_audioSource)
+            _audioSource->setRelative(true);
 
         return true;
     }
@@ -434,9 +437,7 @@ class Movie : public IMovie {
             // Is this a packet from the video stream?
             // audio packet - queue into playing
             if (avpacket->stream_index == audio.stream_idx) {
-                Blob buffer = audio.decode_frame(avpacket);
-                if (buffer)
-                    provider->Stream16(audio_data_in_device, buffer.size() / 2, buffer.data());
+                _playAudio(audio.decode_frame(avpacket));
             } else if (avpacket->stream_index == video.stream_idx) {
               // Decode video frame
               // video packet - decode & maybe show
@@ -458,12 +459,12 @@ class Movie : public IMovie {
         std::unique_ptr<GraphicsImage> tex;
 
         // holds decoded audio
-        std::queue<Blob> buffq;
+        std::queue<PcmData> buffq;
 
         // loop through once and add all audio packets to queue
         while (av_read_frame(format_ctx, &packet) >= 0) {
             if (packet.stream_index == audio.stream_idx) {
-                Blob buffer = audio.decode_frame(&packet);
+                PcmData buffer = audio.decode_frame(&packet);
                 if (buffer) buffq.push(std::move(buffer));
             }
             av_packet_unref(&packet);
@@ -503,7 +504,7 @@ class Movie : public IMovie {
 
             if (packet.stream_index == video.stream_idx) {
                 // check if anymore sound frames still in decoder
-                Blob buffer = audio.decode_frame(NULL);
+                PcmData buffer = audio.decode_frame(NULL);
                 if (buffer) buffq.push(std::move(buffer));
 
                 // stream required sound frames
@@ -511,9 +512,7 @@ class Movie : public IMovie {
                 // jvc is 10fps video but need 30 fps sound
                 for (int i = 0; i < audioupdaterate; i++) {
                     if (!buffq.empty()) {
-                        provider->Stream16(audio_data_in_device,
-                                            buffq.front().size() / 2,
-                                            buffq.front().data());
+                        _playAudio(buffq.front());
                         buffq.pop();
                     }
                 }
@@ -576,7 +575,7 @@ class Movie : public IMovie {
             // loop through once and add all audio packets to queue
             while (av_read_frame(format_ctx, &_binkPacket) >= 0) {
                 if (_binkPacket.stream_index == audio.stream_idx) {
-                    Blob buffer = audio.decode_frame(&_binkPacket);
+                    PcmData buffer = audio.decode_frame(&_binkPacket);
                     if (buffer) _binkBuffer.push(std::move(buffer));
                 }
                 av_packet_unref(&_binkPacket);
@@ -601,7 +600,6 @@ class Movie : public IMovie {
     }
 
     virtual bool renderFrame() override {
-        Blob buffer;
         if (GetFormat() == "bink") {
             if (av_read_frame(format_ctx, &_binkPacket) >= 0) {
                 int desired_frame_number = 0;
@@ -621,7 +619,7 @@ class Movie : public IMovie {
                 }
 
                 // check if anymore sound frames still in decoder
-                buffer = audio.decode_frame(NULL);
+                PcmData buffer = audio.decode_frame(NULL);
                 if (buffer) _binkBuffer.push(std::move(buffer));
 
                 // stream required sound frames
@@ -629,9 +627,7 @@ class Movie : public IMovie {
                 // jvc is 10fps video but need 30 fps sound
                 for (int i = 0; i < _audioUpdateRate; i++) {
                     if (!_binkBuffer.empty()) {
-                        provider->Stream16(audio_data_in_device,
-                            _binkBuffer.front().size() / 2,
-                            _binkBuffer.front().data());
+                        _playAudio(_binkBuffer.front());
                         _binkBuffer.pop();
                     }
                 }
@@ -666,6 +662,16 @@ class Movie : public IMovie {
     }
 
  protected:
+    void _playAudio(const PcmData &pcm) {
+        if (!_audioSource)
+            return;
+
+        if (std::shared_ptr<AudioBuffer> buffer = _audioContext->createBuffer(pcm)) {
+            _audioSource->enqueueBuffer(std::move(buffer));
+            _audioSource->play();
+        }
+    }
+
     void _renderTexture(const Blob &buffer) {
         // create texture from buffer
         // TODO(captainurist): no need to copy here.
@@ -682,7 +688,8 @@ class Movie : public IMovie {
     double playback_time;
 
     AVAudioStream audio;
-    OpenALSoundProvider::StreamingTrackBuffer *audio_data_in_device;
+    AudioContext *_audioContext = nullptr;
+    std::unique_ptr<AudioSource> _audioSource;
 
     AVVideoStream video;
     int last_resampled_frame_num;
@@ -698,7 +705,7 @@ class Movie : public IMovie {
     // Bink video properties
     AVPacket _binkPacket;
     // Bink decoded audio buffer
-    std::queue<Blob> _binkBuffer;
+    std::queue<PcmData> _binkBuffer;
     int _lastVideoPts = -1;
     int _desiredFrameNumber;
     std::chrono::system_clock::time_point _currentTime;
@@ -727,7 +734,7 @@ void MPlayer::OpenHouseMovie(std::string_view pMovieName) {
     if (!blob)
         return;
 
-    std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
+    std::shared_ptr<Movie> pMovie = std::make_shared<Movie>(_audioContext);
     if (!pMovie->LoadFromLOD(blob))
         return;
     pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
@@ -750,7 +757,7 @@ void MPlayer::HouseMovieLoop() {
     if (!pMovie_Track->IsPlaying()) {
         pMovie_Track = nullptr;
         Blob blob = LoadMovie(sInHouseMovie);
-        std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
+        std::shared_ptr<Movie> pMovie = std::make_shared<Movie>(_audioContext);
         if (!blob || !pMovie->LoadFromLOD(blob))
             return;
         pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
@@ -784,7 +791,7 @@ std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileN
     if (!blob)
         return nullptr;
 
-    auto movie = std::make_unique<Movie>();
+    auto movie = std::make_unique<Movie>(_audioContext);
     if (!movie->LoadFromLOD(blob))
         return nullptr;
 
@@ -806,7 +813,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
     if (!blob)
         return;
 
-    std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
+    std::shared_ptr<Movie> pMovie = std::make_shared<Movie>(_audioContext);
     if (!pMovie->LoadFromLOD(blob))
         return;
     pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
@@ -905,19 +912,12 @@ void MPlayer::Unload() {
 
 // for video//////////////////////////////////////////////////////////////////
 
-MPlayer::MPlayer() {
-    logProxy = std::make_unique<FFmpegLogProxy>();
-    pMovie_Track = nullptr;
+MPlayer::MPlayer(AudioContext *audioContext) : _audioContext(audioContext) {
+    assert(audioContext);
 
-    if (!provider) {
-        provider = new OpenALSoundProvider;
-        // logger->Warning("allocation dynamic memory for provider");
-        provider->Initialize();
-    }
+    logProxy = std::make_unique<FFmpegLogProxy>();
 }
 
 MPlayer::~MPlayer() {
-    pMovie_Track.reset(); // Frees its OpenAL source through provider.
-    delete provider;
-    provider = nullptr;
+    pMovie_Track.reset();
 }

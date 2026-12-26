@@ -17,10 +17,14 @@
 
 class VideoList;
 class FFmpegLogProxy;
+class AudioContext;
 
 class MPlayer {
  public:
-    MPlayer();
+    /**
+     * @param audioContext              Context to play movie audio through, must outlive the player.
+     */
+    explicit MPlayer(AudioContext *audioContext);
     virtual ~MPlayer();
 
     void Initialize();
@@ -38,6 +42,7 @@ class MPlayer {
     std::unique_ptr<IMovie> loadFullScreenMovie(std::string_view pFilename);
 
  protected:
+    AudioContext *_audioContext = nullptr;
     std::unique_ptr<FFmpegLogProxy> logProxy;
     VidReader might_list;
     VidReader magic_list;

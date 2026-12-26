@@ -9,6 +9,7 @@
 #include "Application/GameConfig.h"
 #include "Application/Game.h"
 #include "Application/GameWindowHandler.h"
+#include "Application/GameMusicHandler.h"
 #include "Application/GameTraceHandler.h"
 
 #include "Engine/Engine.h"
@@ -31,6 +32,7 @@
 
 #include "Io/KeyboardController.h"
 
+#include "Library/Audio/Null/NullAudioContext.h"
 #include "Library/Environment/Interface/Environment.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Logger/Logger.h"
@@ -119,11 +121,6 @@ void GameStarter::initialize() {
         _platform = Platform::createStandardPlatform();
     }
 
-    // Prepare OpenAL settings. Unfortunately the only way to do this is by manipulating the env variables.
-    // If we don't do this, game tests in GH action on macos-14 will hang for 9 min on init.
-    if (_options.headless)
-        _environment->setenv("ALSOFT_DRIVERS", "null");
-
     // Can validate the resolved data path now.
     failOnInvalidPath(_options.dataPath, _platform.get());
 
@@ -162,6 +159,7 @@ void GameStarter::initialize() {
     _application->installComponent(std::make_unique<EngineRandomComponent>());
     _application->installComponent(std::make_unique<KeyboardController>());
     _application->installComponent(std::make_unique<GameWindowHandler>());
+    _application->installComponent(std::make_unique<GameMusicHandler>());
     _application->installComponent(std::make_unique<GameTraceHandler>());
     _application->component<EngineRandomComponent>()->setTracing(_options.tracingRng);
 
@@ -184,8 +182,17 @@ void GameStarter::initialize() {
     );
     ::mouse = EngineIocContainer::ResolveMouse();
 
+    // Init audio. The null context takes over when no sound is wanted, and when there is no audio device.
+    if (!_options.headless && !_config->debug.NoSound.value()) {
+        _audioContext = AudioContext::createStandardContext({.disableHrtf = _config->audio.DisableHRTF.value()});
+        if (!_audioContext)
+            MM_WARNING("Couldn't open an audio device, the game will be silent.");
+    }
+    if (!_audioContext)
+        _audioContext = std::make_unique<NullAudioContext>([this] { return _application->platform()->tickCount(); });
+
     // Init engine.
-    _engine = std::make_unique<Engine>(_config, *_overlaySystem);
+    _engine = std::make_unique<Engine>(_config, *_overlaySystem, _audioContext.get());
     ::engine = _engine.get();
     _engine->Initialize();
 
@@ -210,6 +217,7 @@ GameStarter::~GameStarter() {
 
     _game.reset();
     _engine.reset();
+    _audioContext.reset();
     _overlaySystem.reset();
     _scriptingSystem.reset();
     _renderer.reset();

@@ -4,6 +4,7 @@ set(APPLICATION_SOURCES
         Game.cpp
         GameConfig.cpp
         GameMenu.cpp
+        GameMusicHandler.cpp
         GameOver.cpp
         GameTraceHandler.cpp
         GameWindowHandler.cpp)
@@ -12,6 +13,7 @@ set(APPLICATION_HEADERS
         Game.h
         GameConfig.h
         GameMenu.h
+        GameMusicHandler.h
         GameOver.h
         GameTraceHandler.h
         GameWindowHandler.h

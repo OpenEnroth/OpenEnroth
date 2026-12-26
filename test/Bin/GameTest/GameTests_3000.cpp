@@ -611,6 +611,39 @@ GAME_TEST(Issues, Issue3189) {
 
 // 3200
 
+GAME_TEST(Prs, Pr3204a) {
+    // A character's voice line kept their next one from playing for a stretch of wall-clock time, so headless tests
+    // heard different lines on fast and slow machines. The line should last its length in frame time, and no longer.
+    auto isYell = [](SoundId sound) { return std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_YELL), sound); };
+    for (int waitFrames : {3, 4}) {
+        SCOPED_TRACE(fmt::format("waitFrames={}", waitFrames));
+        test.prepareForNextTest();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_Y);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_Y); // Skipped, the first yell is still playing.
+        game.tick();
+        game.tick(waitFrames);
+        bool stillPlaying = waitFrames == 3;
+        EXPECT_EQ(pAudioPlayer->isPlaying(Pid::character(0)), stillPlaying);
+        game.pressAndReleaseKey(PlatformKey::KEY_Y);
+        game.tick();
+        EXPECT_EQ(soundsTape.flatten().filter(isYell).size(), stillPlaying ? 1 : 2);
+    }
+}
+
+GAME_TEST(Prs, Pr3204b) {
+    // Music is decoded about ten seconds ahead, and should go on playing after that.
+    auto musicTape = tapes.custom([] { return pAudioPlayer->isMusicPlaying(); });
+    game.startNewGame();
+    test.startTaping();
+    game.tick(120); // 12 seconds.
+
+    EXPECT_EQ(musicTape, tape(true));
+}
+
 GAME_TEST(Issues, Issue3212) {
     // Using Temple in a Bottle inside the Strange Temple did nothing and said nothing. The status bar should say the
     // party is already inside, with the error sound.
