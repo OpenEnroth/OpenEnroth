@@ -1,7 +1,6 @@
 #include "Monsters.h"
 
 #include <algorithm>
-#include <array>
 #include <map>
 #include <string>
 #include <utility>
@@ -9,19 +8,36 @@
 
 #include "Engine/Tables/MonsterTable.h"
 
+#include "Library/Tsv/TsvReader.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Split.h"
-#include "Utility/Exception.h"
-#include "Utility/String/Transformations.h"
+#include "Utility/String/Format.h"
 
 MonsterStats *pMonsterStats;
 
-void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
+/**
+ * Splits a cell at every character of `separators`, dropping the empty pieces.
+ *
+ * @param cell                          Cell to split.
+ * @param separators                    Characters to split at.
+ * @return                              Pieces of `cell`, each reporting the cell's position in the file.
+ */
+static std::vector<TsvCell> splitCell(TsvCell cell, std::string_view separators) {
+    std::vector<TsvCell> result;
+    for (size_t pos = 0; pos < cell.size(); ) {
+        size_t end = std::min(cell.find_first_of(separators, pos), cell.size());
+        if (end > pos)
+            result.push_back(cell.substr(pos, end - pos));
+        pos = end + 1;
+    }
+    return result;
+}
+
+void ParseDamage(TsvCell damage_str, uint8_t *dice_rolls,
                  uint8_t *dice_sides, uint8_t *dmg_bonus);
 MonsterProjectile ParseMissleAttackType(std::string_view missle_attack_str);
 MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str);
@@ -68,10 +84,8 @@ SpellId ParseSpellType(std::string_view name) {
     return SPELL_NONE;
 }
 
-CombinedSkillValue ParseSkillValue(std::string_view skillString, std::string_view masteryString) {
-    int skill;
-    if (!tryDeserialize(skillString, &skill))
-        return CombinedSkillValue::none(); // TODO(captainurist): this does happen, investigate.
+CombinedSkillValue ParseSkillValue(TsvCell skillString, TsvCell masteryString) {
+    int skill = skillString.as<int>();
 
     Mastery mastery;
     if (masteryString == "N") {
@@ -83,7 +97,7 @@ CombinedSkillValue ParseSkillValue(std::string_view skillString, std::string_vie
     } else if (masteryString == "G") {
         mastery = MASTERY_GRANDMASTER;
     } else {
-        throw Exception("Invalid character skill mastery string '{}'", masteryString);
+        masteryString.throwParseError(fmt::format("Invalid character skill mastery string '{}'", std::string_view(masteryString)));
     }
 
     return CombinedSkillValue(skill, mastery);
@@ -113,7 +127,7 @@ static DamageType ParseAttackType(std::string_view damage_type_str) {
 
 //----- (00454D7D) --------------------------------------------------------
 // Damage cell format: "<rolls>D<sides>[+<bonus>]" or just "<value>" (treated as rolls=value, sides=1).
-void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
+void ParseDamage(TsvCell damage_str, uint8_t *dice_rolls,
                  uint8_t *dice_sides, uint8_t *dmg_bonus) {
     *dice_rolls = 0;
     *dice_sides = 1;
@@ -122,23 +136,23 @@ void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
         return;
 
     // Split off optional "+<bonus>" tail.
-    std::string_view head = damage_str;
+    TsvCell head = damage_str;
     if (size_t plus = damage_str.find('+'); plus != std::string_view::npos) {
         head = damage_str.substr(0, plus);
-        std::string_view bonusPart = damage_str.substr(plus + 1);
+        TsvCell bonusPart = damage_str.substr(plus + 1);
         if (!bonusPart.empty())
-            *dmg_bonus = fromString<int>(bonusPart);
+            *dmg_bonus = bonusPart.as<int>();
     }
 
     // Split head on 'D' (case-insensitive). With 'D' we have rolls D sides; without it, head is just rolls.
     if (size_t d = std::min(head.find('d'), head.find('D')); d != std::string_view::npos) {
         if (d > 0)
-            *dice_rolls = fromString<int>(head.substr(0, d));
-        std::string_view sidesPart = head.substr(d + 1);
+            *dice_rolls = head.substr(0, d).as<int>();
+        TsvCell sidesPart = head.substr(d + 1);
         if (!sidesPart.empty())
-            *dice_sides = fromString<int>(sidesPart);
+            *dice_sides = sidesPart.as<int>();
     } else {
-        *dice_rolls = fromString<int>(head);
+        *dice_rolls = head.as<int>();
     }
 }
 
@@ -236,11 +250,8 @@ MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str) {
 //----- (00454F4E) --------------------------------------------------------
 void MonsterStats::InitializePlacements(const Blob &placements) {
     // placemon.txt table structure: index | name (localized).
-    for (std::string_view line : split(placements.str()).by("\r\n").drop(1).skip("")) {
-        std::array<std::string_view, 2> tokens = split(line).by('\t');
-        int i = fromString<int>(tokens[0]);
-        uniqueNames[i] = unquote(tokens[1]);
-    }
+    for (TsvLine cells : TsvReader(placements).drop(1).skip(&TsvLine::isBlank))
+        uniqueNames[cells[0].as<int>()] = cells[1];
 }
 
 // TODO(captainurist): move to Engine/Tables?
@@ -319,16 +330,16 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     // "Imm" in any of the resistance columns means full immunity, encoded as 200.
-    auto parseResistance = [](std::string_view s) -> uint8_t {
-        return ascii::noCaseEquals(s, "Imm") ? 200 : fromString<int>(s);
+    auto parseResistance = [](TsvCell s) -> uint8_t {
+        return ascii::noCaseEquals(s, "Imm") ? 200 : s.as<int>();
     };
 
-    auto parseYesNo = [](std::string_view s) -> bool {
+    auto parseYesNo = [](TsvCell s) -> bool {
         if (ascii::noCaseEquals(s, "Y"))
             return true;
         if (ascii::noCaseEquals(s, "N"))
             return false;
-        throw Exception("Expected 'Y' or 'N', got '{}'", s);
+        s.throwParseError(fmt::format("Expected 'Y' or 'N', got '{}'", std::string_view(s)));
     };
 
     // Parse a string of single-char flags. Letters set ATTACK_PREFERENCE_* class flags, digits 2-4 set
@@ -347,35 +358,33 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     // Special-attack cell: "<name>[x<level>]", default level 1, e.g. "BrkArmor", "Diseasex2".
-    auto parseSpecialAttack = [](std::string_view cell, MonsterInfo &info) {
+    auto parseSpecialAttack = [](TsvCell cell, MonsterInfo &info) {
         info.specialAttackLevel = 1;
         info.specialAttackType = SPECIAL_ATTACK_NONE;
         if (cell.size() <= 1)
             return;
-        std::string_view name = cell;
         size_t x = 0;
-        while (x < name.size() && ascii::toLower(name[x]) != 'x') x++;
-        if (x < name.size()) {
-            info.specialAttackLevel = fromString<int>(name.substr(x + 1));
-            name = name.substr(0, x);
-        }
-        info.specialAttackType = ParseSpecialAttack(name);
+        while (x < cell.size() && ascii::toLower(cell[x]) != 'x') x++;
+        if (x < cell.size())
+            info.specialAttackLevel = cell.substr(x + 1).as<int>();
+        info.specialAttackType = ParseSpecialAttack(cell.substr(0, x));
     };
 
     // Spell cells. Format: "<spell name>,<mastery>[,]<skill>".
     // Spell names may contain spaces. Efreet's spell cell is "Lightning Bolt,M10", so the second comma is optional.
-    auto parseSpellEntry = [](std::string_view cell, SpellId &outSpellId, CombinedSkillValue &outMastery) {
+    auto parseSpellEntry = [](TsvCell cell, SpellId &outSpellId, CombinedSkillValue &outMastery) {
         outSpellId = SPELL_NONE;
         outMastery = CombinedSkillValue::none();
         if (cell.size() < 2)
             return;
-        std::string unquoted = unquote(cell);
-        std::array<std::string_view, 3> parts = split(unquoted).by(',');
-        if (parts[0].empty())
+        size_t nameEnd = cell.find(',');
+        if (nameEnd == 0)
             return;
-        outSpellId = ParseSpellType(parts[0]);
-        std::string_view mastery = parts[1];
-        std::string_view skill = parts[2];
+        outSpellId = ParseSpellType(cell.substr(0, nameEnd));
+        TsvCell mastery = cell.substr(nameEnd == std::string_view::npos ? cell.size() : nameEnd + 1);
+        size_t masteryEnd = mastery.find(',');
+        TsvCell skill = mastery.substr(masteryEnd == std::string_view::npos ? mastery.size() : masteryEnd + 1);
+        mastery = mastery.substr(0, masteryEnd);
         if (skill.empty() && mastery.size() > 1) {
             skill = mastery.substr(1);
             mastery = mastery.substr(0, 1);
@@ -388,22 +397,17 @@ void MonsterStats::Initialize(const Blob &monsters) {
     //   "Shot Nx"            - multi-shot, N extra shots.
     //   "Summon <where> <name> [a|b|c|...]" - summon a monster, group letter at end picks monster A/B/C subtype.
     //   "Explode <dmg>"      - explode-on-death, damage parsed via ParseDamage.
-    auto parseSpecialAbility = [](std::string_view cell, MonsterInfo &info) {
+    auto parseSpecialAbility = [](TsvCell cell, MonsterInfo &info) {
         info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;
         info.specialAbilityDamageDiceBonus = 0;
-        std::string normalized(unquote(cell));
-        for (char &c : normalized)
-            if (c == ',' || c == '\t')
-                c = ' ';
-        std::vector<std::string_view> props;
-        split(std::string_view(normalized)).by(' ').skip("").to(&props);
-        if (props.empty() || props.size() >= 10)
+        std::vector<TsvCell> props = splitCell(cell, " ,");
+        if (props.empty() || props.size() >= 10) // TODO(captainurist): throw through the cell when "Shot" or "Explode" has no value, props[1] is read unchecked.
             return;
 
         if (ascii::noCaseEquals(props[0], "shot")) {
             info.specialAbilityType = MONSTER_SPECIAL_ABILITY_MULTI_SHOT;
             // props[1] is "xN" (e.g. "x2", "x3"), skip the leading 'x'.
-            info.specialAbilityDamageDiceBonus = fromString<int>(props[1].substr(1));
+            info.specialAbilityDamageDiceBonus = props[1].substr(1).as<int>();
         } else if (ascii::noCaseEquals(props[0], "summon")) {
             info.specialAbilityType = MONSTER_SPECIAL_ABILITY_SUMMON;
             // Format: "Summon <where> <name...> [a|b|c]"
@@ -441,7 +445,7 @@ void MonsterStats::Initialize(const Blob &monsters) {
     // - +         — optional separator between dice and level; both `5%5D10+L2Cape` and `300D10L5` occur.
     // - Llvl      — treasure level digit (1..7).
     // - ItemType  — item-type name (e.g. "Amulet"), looked up in itemTypeMap.
-    auto parseTreasure = [](std::string_view s, MonsterInfo &info) {
+    auto parseTreasure = [](TsvCell s, MonsterInfo &info) {
         info.treasureDropChance = 0;
         info.goldDiceRolls = 0;
         info.goldDiceSides = 0;
@@ -453,31 +457,25 @@ void MonsterStats::Initialize(const Blob &monsters) {
             return;
 
         // Step 1: split off the "<chance>%" prefix.
-        std::string_view rest = s;
+        TsvCell rest = s;
         if (size_t pct = s.find('%'); pct != std::string_view::npos) {
-            info.treasureDropChance = fromString<int>(s.substr(0, pct));
+            info.treasureDropChance = s.substr(0, pct).as<int>();
             rest = s.substr(pct + 1);
         } else {
             info.treasureDropChance = 100; // No %, but other flags present.
         }
 
         // Step 2: split the rest on the first 'L' (case-insensitive) into a dice part and a level/item part.
-        std::string_view dicePart;
-        std::string_view levelPart;
         size_t l = std::min(rest.find('l'), rest.find('L'));
-        if (l != std::string_view::npos) {
-            dicePart = rest.substr(0, l);
-            levelPart = rest.substr(l);
-        } else {
-            dicePart = rest;
-        }
+        TsvCell dicePart = rest.substr(0, l);
+        std::string_view levelPart = l == std::string_view::npos ? std::string_view() : rest.substr(l);
 
         // Step 3: trim trailing '+' from dice part and parse "<rolls>D<sides>".
-        if (!dicePart.empty() && dicePart.back() == '+')
-            dicePart.remove_suffix(1);
+        if (dicePart.ends_with('+'))
+            dicePart = dicePart.substr(0, dicePart.size() - 1);
         if (size_t d = std::min(dicePart.find('d'), dicePart.find('D')); d != std::string_view::npos) {
-            info.goldDiceRolls = fromString<int>(dicePart.substr(0, d));
-            info.goldDiceSides = fromString<int>(dicePart.substr(d + 1));
+            info.goldDiceRolls = dicePart.substr(0, d).as<int>();
+            info.goldDiceSides = dicePart.substr(d + 1).as<int>();
         }
 
         // Step 4: level part is "L<digit>[ItemType]".
@@ -492,62 +490,64 @@ void MonsterStats::Initialize(const Blob &monsters) {
         }
     };
 
-    // HP and EXP cells are mostly plain numbers, but a couple of monsters use a quoted thousand-separated
-    // format like `" 1,300 "` (English) or `"1 300"` (German). Strip surrounding quotes/whitespace and any
-    // thousand-separator commas or spaces, then parse as int.
-    auto parseThousand = [](std::string_view s) {
-        std::string buf(trim(unquote(s)));
-        std::erase(buf, ',');
-        std::erase(buf, ' ');
-        return fromString<int>(buf);
+    // Some HP and EXP cells have a thousands separator. MM6 writes every value of 1000 and up that way, MM8 some of
+    // them, and MM7 only the Mega-Dragon's, `" 1,300 "` in English and `1 300` in German. The spaces inside the quotes
+    // survive unquoting, so strip them along with the commas.
+    auto parseThousand = [](TsvCell cell) {
+        std::string digits(cell);
+        std::erase(digits, ',');
+        std::erase(digits, ' ');
+        try {
+            return fromString<int>(digits);
+        } catch (const std::exception &e) {
+            cell.throwParseError(e.what());
+        }
     };
 
-    for (std::string_view line : split(monsters.str()).by("\r\n").drop(4).skip("")) {
-        std::array<std::string_view, 39> tokens = split(line).by('\t');
-
-        MonsterId id = static_cast<MonsterId>(fromString<int>(tokens[0]));
+    for (TsvLine cells : TsvReader(monsters).drop(4).skip(&TsvLine::isBlank)) {
+        MonsterId id = static_cast<MonsterId>(cells[0].as<int>());
         MonsterInfo &info = infos[id];
         info.id = id;
-        info.name = unquote(tokens[1]);
-        info.internalName = unquote(tokens[2]);
-        info.level = fromString<int>(tokens[3]);
-        info.hp = parseThousand(tokens[4]);
-        info.ac = fromString<int>(tokens[5]);
-        info.exp = parseThousand(tokens[6]);
-        parseTreasure(tokens[7], info);
-        info.bloodSplatOnDeath = fromString<int>(tokens[8]) != 0;
-        info.flying = parseYesNo(tokens[9]);
-        info.movementType = valueOr(movementMap, tokens[10], MONSTER_MOVEMENT_TYPE_FREE);
-        info.aiType = valueOr(aiMap, tokens[11], MONSTER_AI_AGGRESSIVE);
-        info.hostilityType = static_cast<MonsterHostility>(fromString<int>(tokens[12]));
-        info.baseSpeed = fromString<int>(tokens[13]);
-        info.recoveryTime = Duration::fromTicks(fromString<int>(tokens[14]));
+        info.name = cells[1];
+        info.internalName = cells[2];
+        info.level = cells[3].as<int>();
+        info.hp = parseThousand(cells[4]);
+        info.ac = cells[5].as<int>();
+        info.exp = parseThousand(cells[6]);
+        parseTreasure(cells[7], info);
+        info.bloodSplatOnDeath = cells[8].as<int>() != 0;
+        info.flying = parseYesNo(cells[9]);
+        info.movementType = valueOr(movementMap, cells[10], MONSTER_MOVEMENT_TYPE_FREE);
+        info.aiType = valueOr(aiMap, cells[11], MONSTER_AI_AGGRESSIVE);
+        info.hostilityType = static_cast<MonsterHostility>(cells[12].as<int>());
+        info.baseSpeed = cells[13].as<int>();
+        info.recoveryTime = Duration::fromTicks(cells[14].as<int>());
 
-        parseAttackPrefs(tokens[15], info);
-        parseSpecialAttack(tokens[16], info);
+        parseAttackPrefs(cells[15], info);
+        parseSpecialAttack(cells[16], info);
 
-        info.attack1Type = ParseAttackType(tokens[17]);
-        ParseDamage(tokens[18], &info.attack1DamageDiceRolls, &info.attack1DamageDiceSides, &info.attack1DamageBonus);
-        info.attack1MissileType = ParseMissleAttackType(tokens[19]);
-        info.attack2Chance = fromString<int>(tokens[20]);
-        info.attack2Type = ParseAttackType(tokens[21]);
-        ParseDamage(tokens[22], &info.attack2DamageDiceRolls, &info.attack2DamageDiceSides, &info.attack2DamageBonus);
-        info.attack2MissileType = ParseMissleAttackType(tokens[23]);
-        info.spell1UseChance = fromString<int>(tokens[24]);
-        parseSpellEntry(tokens[25], info.spell1Id, info.spell1SkillMastery);
-        info.spell2UseChance = fromString<int>(tokens[26]);
-        parseSpellEntry(tokens[27], info.spell2Id, info.spell2SkillMastery);
-        info.resFire     = parseResistance(tokens[28]);
-        info.resAir      = parseResistance(tokens[29]);
-        info.resWater    = parseResistance(tokens[30]);
-        info.resEarth    = parseResistance(tokens[31]);
-        info.resMind     = parseResistance(tokens[32]);
-        info.resSpirit   = parseResistance(tokens[33]);
-        info.resBody     = parseResistance(tokens[34]);
-        info.resLight    = parseResistance(tokens[35]);
-        info.resDark     = parseResistance(tokens[36]);
-        info.resPhysical = parseResistance(tokens[37]);
-        parseSpecialAbility(tokens[38], info);
+        info.attack1Type = ParseAttackType(cells[17]);
+        ParseDamage(cells[18], &info.attack1DamageDiceRolls, &info.attack1DamageDiceSides, &info.attack1DamageBonus);
+        info.attack1MissileType = ParseMissleAttackType(cells[19]);
+        info.attack2Chance = cells[20].as<int>();
+        info.attack2Type = ParseAttackType(cells[21]);
+        ParseDamage(cells[22], &info.attack2DamageDiceRolls, &info.attack2DamageDiceSides, &info.attack2DamageBonus);
+        info.attack2MissileType = ParseMissleAttackType(cells[23]);
+        info.spell1UseChance = cells[24].as<int>();
+        parseSpellEntry(cells[25], info.spell1Id, info.spell1SkillMastery);
+        info.spell2UseChance = cells[26].as<int>();
+        parseSpellEntry(cells[27], info.spell2Id, info.spell2SkillMastery);
+        info.resFire     = parseResistance(cells[28]);
+        info.resAir      = parseResistance(cells[29]);
+        info.resWater    = parseResistance(cells[30]);
+        info.resEarth    = parseResistance(cells[31]);
+        info.resMind     = parseResistance(cells[32]);
+        info.resSpirit   = parseResistance(cells[33]);
+        info.resBody     = parseResistance(cells[34]);
+        info.resLight    = parseResistance(cells[35]);
+        info.resDark     = parseResistance(cells[36]);
+        info.resPhysical = parseResistance(cells[37]);
+        parseSpecialAbility(cells[38], info);
     }
 }
 
