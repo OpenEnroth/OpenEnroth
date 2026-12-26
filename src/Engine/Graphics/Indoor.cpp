@@ -281,9 +281,9 @@ void IndoorLocation::Load(std::string_view filename, int num_days_played, int re
     bool respawnInitial = false; // Perform initial location respawn?
     bool respawnTimed = false; // Perform timed location respawn?
     IndoorDelta_MM7 delta;
-    if (Blob blob = lod::decodeMaybeCompressed(pMapDeltas.at(dlv_filename))) {
+    if (const Blob &blob = pMapDeltas.at(dlv_filename)) {
         try {
-            deserialize(blob, &delta, tags::context(location));
+            deserialize(lod::decodeMaybeCompressed(blob), &delta, tags::context(location));
 
             // Level was changed externally and we have a save there? Don't crash, just respawn.
             if (delta.header.totalFacesCount > 0 && delta.header.decorationCount > 0 &&
