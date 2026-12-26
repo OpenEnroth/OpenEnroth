@@ -607,7 +607,8 @@ GAME_TEST(Issues, Issue1274a) {
 }
 
 GAME_TEST(Issues, Issue1274b) {
-    // Right clicking in guild after switching to a character who isn't a member brings up skill tooltips.
+    // After switching to a character who isn't a member of the guild, a right click where a topic was still brought up
+    // the skill's popup.
     auto houseTape = tapes.house();
     auto activeTape = tapes.activeCharacterIndex();
     auto textTape = tapes.allGUIWindowsText();

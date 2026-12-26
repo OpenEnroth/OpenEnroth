@@ -14,9 +14,12 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/AutonoteTable.h"
 
-#include "GUI/Widgets/InterfaceColors.h"
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+static constexpr Color ui_book_autonotes_title_color = colorTable.White;
+static constexpr Color ui_book_autonotes_text_color = colorTable.White;
 
 AutonoteType autonoteBookDisplayType;
 

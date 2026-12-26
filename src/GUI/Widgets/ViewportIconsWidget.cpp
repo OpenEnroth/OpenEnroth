@@ -12,6 +12,8 @@
 
 #include "Media/MediaPlayer.h"
 
+#include "InterfaceArt.h"
+
 /**
  * @return                              Time of the Fly and Water Walk animations.
  */

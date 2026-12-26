@@ -172,6 +172,12 @@ std::optional<PopupSubject> MapBookWidget::popupSubjectAt(Pointi point) {
     return hintSubject(std::move(hint), width, POPUP_AT_MOUSE);
 }
 
+void MapBookWidget::paint(Renderer *renderer) {
+    Recti rect = this->rect();
+    DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h, art().factor);
+    renderer->ResetUIClipRect();
+}
+
 std::string MapBookWidget::hintAt(Pointi point) const {
     Vec2f worldCenter = mapBookWorldCenter();
 
@@ -206,10 +212,4 @@ std::string MapBookWidget::hintAt(Pointi point) const {
     }
 
     return result;
-}
-
-void MapBookWidget::paint(Renderer *renderer) {
-    Recti rect = this->rect();
-    DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h, art().factor);
-    renderer->ResetUIClipRect();
 }

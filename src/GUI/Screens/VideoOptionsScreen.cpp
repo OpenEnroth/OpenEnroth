@@ -14,10 +14,11 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
-#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/ItemGrid.h"
 
 #include "Io/Mouse.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -25,6 +26,8 @@
 #include "GameScreen.h"
 #include "OptionBindings.h"
 #include "OptionsScreen.h"
+
+static constexpr Color ui_gamemenu_video_gamma_title_color = colorTable.PaleCanary;
 
 static std::shared_ptr<GraphicsImage> game_ui_menu_options_video_background;
 static std::shared_ptr<GraphicsImage> game_ui_menu_options_video_bloodsplats;

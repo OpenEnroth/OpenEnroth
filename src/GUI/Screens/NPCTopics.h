@@ -31,7 +31,12 @@ std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData);
  *                                      fight.
  */
 [[nodiscard]] DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData);
-std::vector<DialogueId> listNPCTopics(DialogueId topic);
+
+/**
+ * @param dialogue                      Dialogue that `handleScriptedNPCTopicSelection()` returned.
+ * @return                              Topics to show with it.
+ */
+[[nodiscard]] std::vector<DialogueId> listNPCTopics(DialogueId dialogue);
 
 /**
  * Acts on a topic of an NPC's dialogue that isn't scripted, like joining a guild, learning a mastery, a hireling's

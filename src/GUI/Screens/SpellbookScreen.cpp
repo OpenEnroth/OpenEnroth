@@ -258,9 +258,10 @@ void SpellbookScreen::updateSpellImages() {
 
 /**
  * @param spell                         A spell of the open page.
- * @return                              Subject with the spell at the active character's mastery, if there's one.
+ * @return                              What the spell's popup is about, at the active character's mastery, or nothing
+ *                                      when nobody is active.
  */
-static std::optional<PopupSubject> subjectOfSpell(SpellId spell) {
+static std::optional<PopupSubject> activeCharacterSpellSubject(SpellId spell) {
     if (!pParty->hasActiveCharacter())
         return std::nullopt;
 
@@ -297,7 +298,7 @@ void SpellbookScreen::openSpellbook() {
                 return std::string();
             return localization->format(selectedSpell() == spell ? LSTR_CAST_S : LSTR_SELECT_S, pSpellStats->pInfos[spell].name);
         });
-        button->setPopup([spell] { return subjectOfSpell(spell); });
+        button->setPopup([spell] { return activeCharacterSpellSubject(spell); });
         button->setFixedSize(SBPageSSpellsTextureList[index + 1]->size());
         button->setHoverImage(SBPageCSpellsTextureList[index + 1]);
         _icons.addChild(button, {iconPos.Xpos, iconPos.Ypos});

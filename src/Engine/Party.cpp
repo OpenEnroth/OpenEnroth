@@ -27,7 +27,7 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/Screens/CharacterScreen.h"
-#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Screens/RestScreen.h"
 

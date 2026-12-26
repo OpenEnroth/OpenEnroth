@@ -88,9 +88,9 @@ TrainingScreen::TrainingScreen(HouseId houseId) : HouseScreen(houseId) {
     keepCharacterActive();
 }
 
-TopicResult TrainingScreen::houseTopicSelected(DialogueId topic) {
+TopicResult TrainingScreen::proprietorTopicSelected(DialogueId topic) {
     if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
-        return HouseScreen::houseTopicSelected(topic);
+        return HouseScreen::proprietorTopicSelected(topic);
     train();
     return TOPIC_ACTED;
 }

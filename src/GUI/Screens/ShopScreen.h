@@ -33,7 +33,7 @@ class ShopScreen : public HouseScreen {
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseTopicSelected(DialogueId topic) override;
+    virtual TopicResult proprietorTopicSelected(DialogueId topic) override;
     virtual void playHouseGoodbyeSpeech() override;
 
  private:

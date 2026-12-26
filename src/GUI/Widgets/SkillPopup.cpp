@@ -6,6 +6,7 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Party.h"
 
@@ -13,8 +14,21 @@
 
 #include "Library/Color/ColorTable.h"
 
-#include "InterfaceColors.h"
 #include "TextPopup.h"
+
+static constexpr Color ui_character_skillinfo_can_learn = colorTable.White;
+static constexpr Color ui_character_skillinfo_can_learn_gm = colorTable.Yellow;
+static constexpr Color ui_character_skillinfo_cant_learn = colorTable.Red;
+
+//----- (00417AD4) --------------------------------------------------------
+static Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery) {
+    if (skillMaxMasteryPerClass[uPlayerClass][uPlayerSkillType] >= skill_mastery)
+        return ui_character_skillinfo_can_learn;
+    for (Class promotionClass : promotionsForClass(uPlayerClass))
+        if (skillMaxMasteryPerClass[promotionClass][uPlayerSkillType] >= skill_mastery)
+            return ui_character_skillinfo_can_learn_gm;
+    return ui_character_skillinfo_cant_learn;
+}
 
 //----- (00417BB5) --------------------------------------------------------
 PopupSubject skillSubject(int characterIndex, Skill skill) {

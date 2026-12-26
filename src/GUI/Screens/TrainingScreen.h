@@ -17,7 +17,7 @@ class TrainingScreen : public HouseScreen {
 
  protected:
     virtual void buildPage(HousePageWidget *page) override;
-    virtual TopicResult houseTopicSelected(DialogueId topic) override;
+    virtual TopicResult proprietorTopicSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
  private:

@@ -44,9 +44,6 @@ class PaperdollWidget : public Widget {
         return _leftClicked;
     }
 
-    /**
-     * @param character                 Character whose paperdoll to draw.
-     */
     void setCharacter(Character *character) {
         _character = character;
     }

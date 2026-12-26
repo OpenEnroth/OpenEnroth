@@ -10,6 +10,8 @@
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 
+#include "InterfaceArt.h"
+
 /**
  * @param value                         Food or gold.
  * @return                              The value in at most six characters, like the counters of the right column show

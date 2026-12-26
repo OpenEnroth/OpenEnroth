@@ -308,7 +308,7 @@ bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
     mouse->setPosition(event->pos);
     PlatformMouseEvent press = atCursor(event);
     if (event->button == BUTTON_LEFT && (popupFilter()->popup() || (popupFilter()->isHeld() && currentScreenType() == SCREEN_GAME)))
-        return false; // A popup isn't clicked, and nothing is while the right button stops the time.
+        return false; // A click does nothing on a popup, and nothing in the world while a held right button stops the time.
     if (!gui()->event(&press))
         sendToPopups(&press);
     return false;
@@ -362,7 +362,7 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
         gui()->event(event);
-        sendToPopups(event); // Ends the hold of the right button, which starts the time again. `OnDeactivated()` stops it after that.
+        sendToPopups(event); // Lets go of the right button, which starts the time again, so it comes before `OnDeactivated()` stops the time.
         OnDeactivated();
     }
     return false;

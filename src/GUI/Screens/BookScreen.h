@@ -46,9 +46,6 @@ class BookScreen : public InGameScreen {
     BookScreen(BookType type, std::shared_ptr<GraphicsImage> background);
     virtual ~BookScreen() override;
 
-    /**
-     * @return                          Which book it is.
-     */
     [[nodiscard]] BookType type() const {
         return _type;
     }

@@ -1,6 +1,8 @@
 #include "OpenScreens.h"
 
 #include <cassert>
+#include <memory>
+#include <optional>
 #include <ranges>
 
 #include "Arcomage/Arcomage.h"
@@ -12,6 +14,7 @@
 
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/PopupFilter.h"
 #include "GUI/Widgets/StatusBar.h"
 
@@ -141,4 +144,22 @@ void DialogueEnding() {
     pDialogueWindow = nullptr;
     animTimer->setPaused(false);
     gameTimer->setPaused(false);
+}
+
+void SetUserInterface(PartyAlignment alignment) {
+    // TODO(captainurist): function-local static, the applied alignment should live next to the UI skin it caches.
+    static std::optional<PartyAlignment> appliedAlignment;
+    if (appliedAlignment == alignment)
+        return;
+    appliedAlignment = alignment;
+
+    loadInterfaceArt(alignment);
+    bFlashAutonotesBook = false;
+    bFlashQuestBook = false;
+    bFlashHistoryBook = false;
+    if (!pPrimaryWindow) {
+        pPrimaryWindow = std::make_unique<GameScreen>();
+    } else {
+        gameScreen()->applySkin();
+    }
 }

@@ -21,6 +21,8 @@
 
 #include "QuickReferenceScreen.h"
 
+static constexpr Color ui_character_bonus_text_color_neg = colorTable.Red;
+
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
 static void closeQuickReference() {

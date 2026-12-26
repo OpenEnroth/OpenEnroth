@@ -37,10 +37,6 @@ class SaveSlotListWidget : public ListWidget {
      */
     void setNames(std::vector<std::string> names);
 
-    /**
-     * @param index                     Index of the slot.
-     * @param name                      New name of the slot.
-     */
     void setName(int index, std::string name);
 
     /**

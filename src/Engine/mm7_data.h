@@ -59,8 +59,6 @@ extern std::vector<unsigned int> ai_near_actors_ids;
 extern int ai_arrays_size;
 
 extern Pid uLastPointedObjectID;
-extern Color uGameUIFontShadow;
-extern Color uGameUIFontMain;
 extern bool OpenedTelekinesis;
 extern int enchantingActiveCharacter;
 extern int uSpriteID_Spell11;
@@ -70,9 +68,6 @@ extern Duration ItemEnchantmentTimer; // 50C9A8 Timer for enchanting animation f
 extern unsigned int uNumBlueFacesInBLVMinimap;
 extern std::array<uint16_t, 50> pBlueFacesInBLVMinimapIDs;
 
-extern std::array<std::shared_ptr<GraphicsImage>, 14> party_buff_icons;
-extern unsigned int uIconIdx_FlySpell;
-extern unsigned int uIconIdx_WaterWalk;
 
 extern int uCurrentHouse_Animation;
 

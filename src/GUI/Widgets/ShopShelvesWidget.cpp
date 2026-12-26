@@ -8,6 +8,8 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
 
+#include "Io/Mouse.h"
+
 #include "Utility/IndexedArray.h"
 
 static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_MIRRORED_PATH_GUILD> shelvesImageNames = {{
@@ -44,6 +46,10 @@ void ShopShelvesWidget::setItem(int slot, std::shared_ptr<GraphicsImage> image, 
     _items[slot].setVisible(image != nullptr);
     _items[slot].setImage(std::move(image));
     moveChild(&_items[slot], position - LEGACY_VIEWPORT.topLeft());
+}
+
+int ShopShelvesWidget::hoveredItem() const {
+    return itemAt(mouse->position());
 }
 
 int ShopShelvesWidget::itemAt(Pointi point) const {

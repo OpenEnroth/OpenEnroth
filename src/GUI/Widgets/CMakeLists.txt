@@ -56,7 +56,7 @@ set(GUI_WIDGETS_SOURCES
         SpellRows.cpp
         SpellbookWidget.cpp
         StatPopup.cpp
-        StatRowWidget.cpp
+        StatAreaWidget.cpp
         StatusBar.cpp
         TextPopup.cpp
         TopicListWidget.cpp
@@ -126,7 +126,7 @@ set(GUI_WIDGETS_HEADERS
         SpellRows.h
         SpellbookWidget.h
         StatPopup.h
-        StatRowWidget.h
+        StatAreaWidget.h
         StatusBar.h
         TextPopup.h
         TopicListWidget.h

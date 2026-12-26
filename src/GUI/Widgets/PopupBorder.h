@@ -3,9 +3,6 @@
 #include "Library/Geometry/Size.h"
 #include "Library/Layout/ArtScale.h"
 
-/**
- * Which edges of a popup border are drawn.
- */
 enum class PopupBorderEdges {
     POPUP_BORDER_ALL,
     POPUP_BORDER_SIDES, // The left and the right edge, from the top to the bottom.

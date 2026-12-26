@@ -244,7 +244,7 @@ FsmAction PlayingState::update() {
         break;
     case GAME_STATE_LOADING_GAME:
         gameTimer->setPaused(true);
-        engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows(); // The open screens close while they still have their party.
+        engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows(); // Closes the open screens while the party that they show is still there.
         loadGame(std::exchange(engine->_pendingLoadFileName, {}));
         loadCharacterPortraits();
         engine->spell_fx_renedrer->resetPlayerBuffAnims();
@@ -261,7 +261,7 @@ FsmAction PlayingState::update() {
 }
 
 void PlayingState::exit() {
-    engine->_pendingLoadFileName.clear(); // Otherwise `enter()` would load that save instead of starting the new game.
+    engine->_pendingLoadFileName.clear(); // The player can ask for a load and a new game in the same frame. `enter()` would load the save then.
     gameTimer->setPaused(true);
     animTimer->setPaused(false); // The menus animate by it.
     engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();

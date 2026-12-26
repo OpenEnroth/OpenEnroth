@@ -34,7 +34,6 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/BranchlessDialogueScreen.h"

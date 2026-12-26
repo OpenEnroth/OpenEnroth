@@ -243,6 +243,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
     return out;
 }
 
+//----- (0044CE08) --------------------------------------------------------
 void GUIFont::DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
     notifyTextDrawn(text);
     assert(defaultColor.a > 0);

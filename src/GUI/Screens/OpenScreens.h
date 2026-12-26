@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Engine/PartyEnums.h"
+
 #include "GUI/GUIEnums.h"
 
 #include "ScreenDeleter.h"
@@ -64,7 +66,15 @@ void closeTargetedSpellWindow();
 void onEscape();
 
 /**
- * Closes the conversation and lets the game go on. A follower who leaves after it goes now, see
- * `npcIdToDismissAfterDialogue`.
+ * Closes the conversation and lets the game go on. The follower in `npcIdToDismissAfterDialogue`, if any, leaves the
+ * party.
  */
 void DialogueEnding();
+
+/**
+ * Loads the interface's art in the skin of an alignment and shows it on the game screen, which the first call makes.
+ * The tomes stop flashing. Does nothing when that's the skin already.
+ *
+ * @param alignment                     The party's alignment.
+ */
+void SetUserInterface(PartyAlignment alignment);

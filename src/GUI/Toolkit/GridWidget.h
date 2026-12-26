@@ -6,9 +6,6 @@
 
 #include "ContainerWidget.h"
 
-/**
- * Container whose children sit in the cells of a grid.
- */
 class GridWidget : public ContainerWidget {
  public:
     GridWidget();

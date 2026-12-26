@@ -710,33 +710,6 @@ void GameScreen::toggleQuickReference() {
     pGUIWindow_CurrentMenu = std::make_unique<QuickReferenceScreen>();
 }
 
-void GameScreen::openGameMenu() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    escape();
-}
-
-GameScreen *gameScreen() {
-    return static_cast<GameScreen *>(pPrimaryWindow.get());
-}
-
-void SetUserInterface(PartyAlignment alignment) {
-    // TODO(captainurist): function-local static, the applied alignment should live next to the UI skin it caches.
-    static std::optional<PartyAlignment> appliedAlignment;
-    if (appliedAlignment == alignment)
-        return;
-    appliedAlignment = alignment;
-
-    loadInterfaceArt(alignment);
-    bFlashAutonotesBook = false;
-    bFlashQuestBook = false;
-    bFlashHistoryBook = false;
-    if (!pPrimaryWindow) {
-        pPrimaryWindow = std::make_unique<GameScreen>();
-    } else {
-        gameScreen()->applySkin();
-    }
-}
-
 void GameScreen::updateStatusBarHint() {
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
@@ -834,4 +807,13 @@ void GameScreen::updateStatusBarHint() {
     if (uLastPointedObjectID)
         engine->_statusBar->clearPermanent();
     uLastPointedObjectID = Pid();
+}
+
+void GameScreen::openGameMenu() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    escape();
+}
+
+GameScreen *gameScreen() {
+    return static_cast<GameScreen *>(pPrimaryWindow.get());
 }

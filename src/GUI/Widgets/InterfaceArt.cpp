@@ -84,8 +84,14 @@ std::shared_ptr<GraphicsImage> dialogue_ui_x_ok_u;
 std::shared_ptr<GraphicsImage> dialogue_ui_x_x_u;
 std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 std::shared_ptr<GraphicsImage> ui_btn_npc_left;
-std::shared_ptr<GraphicsImage> ui_leather_mm6;
 std::shared_ptr<GraphicsImage> ui_leather_mm7;
+
+std::array<std::shared_ptr<GraphicsImage>, 14> party_buff_icons;
+unsigned int uIconIdx_FlySpell;
+unsigned int uIconIdx_WaterWalk;
+
+Color uGameUIFontMain;
+Color uGameUIFontShadow;
 
 void loadInterfaceFonts() {
     if (!assets->pFontArrus)
@@ -276,7 +282,6 @@ void loadInterfaceArt(PartyAlignment alignment) {
     game_ui_monster_hp_red = assets->getIcon("mhp_red");
     game_ui_monster_hp_yellow = assets->getIcon("mhp_yel");
     ui_leather_mm7 = assets->getIcon("LEATHER");
-    ui_leather_mm6 = assets->getIcon("ibground");
     dialogue_ui_x_x_u = assets->getIcon("x_x_u");
     dialogue_ui_x_ok_u = assets->getIcon("x_ok_u");
 

@@ -32,7 +32,6 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/InterfaceArt.h"
-#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Color/ColorTable.h"
@@ -59,6 +58,8 @@
 #include "TrainingScreen.h"
 #include "TransportScreen.h"
 #include "WeaponShopScreen.h"
+
+static constexpr Color ui_house_player_cant_interact_color = colorTable.PaleCanary;
 
 std::vector<HouseNpcDesc> houseNpcs;
 int currentHouseNpc;
@@ -348,7 +349,7 @@ bool enterHouse(HouseId uHouseID) {
         }
     }
 
-    window_SpeakInHouse = nullptr; // Telekinesis can open a door while the party is in a house. Closing it clears `houseNpcs`, so it goes first.
+    window_SpeakInHouse = nullptr; // Telekinesis can open a door while the party is in a house. The old house clears `houseNpcs` when it closes, and `prepareHouse()` fills them.
     currentHouseNpc = -1;
 
     prepareHouse(uHouseID);
@@ -543,15 +544,15 @@ void HouseScreen::openFirstPage() {
         pickSpeaker(0);
 }
 
-void HouseScreen::keepCharacterActive() {
-    _activeCharacterTimer.timeout().connect(this, &HouseScreen::pickActiveCharacter);
-    _activeCharacterTimer.start(0_ticks, 0_ticks); // Every frame, a potion can take the active character's turn.
-}
-
 void HouseScreen::pickSpeaker(int speaker) {
     currentHouseNpc = speaker;
     pickActiveCharacter();
     openPage(isTransitionPicked() ? DIALOGUE_NULL : DIALOGUE_MAIN);
+}
+
+void HouseScreen::keepCharacterActive() {
+    _activeCharacterTimer.timeout().connect(this, &HouseScreen::pickActiveCharacter);
+    _activeCharacterTimer.start(0_ticks, 0_ticks); // Every frame, a potion can take the active character's turn.
 }
 
 void HouseScreen::openPage(DialogueId dialogue, const std::vector<DialogueId> &npcTopics) {
@@ -678,7 +679,7 @@ bool HouseScreen::selectNpcTopic(DialogueId topic) {
 void HouseScreen::selectProprietorTopic(DialogueId topic) {
     pParty->placeHeldItemInInventoryOrDrop();
 
-    if (houseTopicSelected(topic) == TOPIC_ACTED)
+    if (proprietorTopicSelected(topic) == TOPIC_ACTED)
         PlayButtonClickSound();
 }
 
@@ -958,7 +959,7 @@ void HouseScreen::close() {
     }
 }
 
-TopicResult HouseScreen::houseTopicSelected(DialogueId topic) {
+TopicResult HouseScreen::proprietorTopicSelected(DialogueId topic) {
     if (IsSkillLearningDialogue(topic)) {
         learnSelectedSkill(GetLearningDialogueSkill(topic));
         return TOPIC_ACTED;

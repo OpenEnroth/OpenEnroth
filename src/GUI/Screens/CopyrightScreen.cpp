@@ -7,8 +7,11 @@
 #include "Engine/Localization.h"
 
 #include "GUI/Toolkit/Label.h"
-#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/PaintingPlacement.h"
+
+#include "Library/Color/ColorTable.h"
+
+static constexpr Color ui_mainmenu_copyright_color = colorTable.White;
 
 static constexpr Pointi POPUP_BOTTOM(8, 470); // Bottom left corner of the popup on the painting, in the painting's pixels.
 static constexpr int POPUP_WIDTH = 624;

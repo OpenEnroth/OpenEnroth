@@ -185,9 +185,6 @@ struct ArcomageGame {
 
     static void GetCardRect(int uCardID, Recti *pCardRect);
 
-    /**
-     * Sets up a game and its first turn.
-     */
     static void startGame();
 
     /**
@@ -205,7 +202,7 @@ struct ArcomageGame {
     }
 
     ArcomagePhase _phase = ARCOMAGE_FINISHED;
-    int _gameOverSteps = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
+    int _gameOverSteps = 0; // Steps of the game over screen since the loser's buildings last fell. They fall on every 8th.
     Pointi _mousePos; // On the 640x480 board, also outside of it.
 
     GUIFont *pfntComic = nullptr;  // ptr_48;

@@ -1475,7 +1475,7 @@ GAME_TEST(Issues, Issue2464b) {
 }
 
 GAME_TEST(Issues, Issue2464c) {
-    // Hovering an option in a conversation with a house's resident should show its text in the status bar.
+    // Hovering a topic in a conversation with a house's resident should show its text in the status bar.
     auto statusTape = tapes.statusBar();
     game.startNewGame();
     game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 270); // In front of Spark Burnkindle's house.

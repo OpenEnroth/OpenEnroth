@@ -18,11 +18,6 @@
 class PlatformWheelEvent;
 
 /**
- * Size of vanilla's screen in art pixels, the smallest window that a screen has to fit at a scale of 1.
- */
-inline constexpr Sizei LEGACY_SCREEN_SIZE = {640, 480};
-
-/**
  * The scales of the interface, see `Gui::setScale()`.
  */
 inline constexpr std::array<float, 7> GUI_SCALES = {1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f};

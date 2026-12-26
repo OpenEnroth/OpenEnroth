@@ -656,8 +656,8 @@ DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData) {
     return DIALOGUE_MAIN;
 }
 
-std::vector<DialogueId> listNPCTopics(DialogueId topic) {
-    switch (topic) {
+std::vector<DialogueId> listNPCTopics(DialogueId dialogue) {
+    switch (dialogue) {
       case DIALOGUE_MAGIC_GUILD_OFFER:
         return {DIALOGUE_MAGIC_GUILD_JOIN};
       case DIALOGUE_MASTERY_TEACHER_OFFER:

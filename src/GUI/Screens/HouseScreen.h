@@ -79,7 +79,7 @@ void playHouseSound(HouseId houseID, HouseSoundType type);
 int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type);
 
 /**
- * What a topic of the proprietor's did when the player picked it, see `HouseScreen::houseTopicSelected()`.
+ * What a topic of the proprietor's did when the player picked it, see `HouseScreen::proprietorTopicSelected()`.
  */
 enum class TopicResult {
     TOPIC_OPENED, // Opened its page, or a screen in place of the house, as renting a room does.
@@ -176,7 +176,7 @@ class HouseScreen : public InGameScreen {
      * @param topic                     The topic that the player picked.
      * @return                          What the topic did.
      */
-    virtual TopicResult houseTopicSelected(DialogueId topic);
+    virtual TopicResult proprietorTopicSelected(DialogueId topic);
 
     /**
      * @return                          Whether the party can close a page now.
@@ -223,11 +223,11 @@ class HouseScreen : public InGameScreen {
     void addSkills(HousePageWidget *page, const std::vector<DialogueId> &skills, Color currentColor);
 
     /**
-     * Adds a field in which the player types an amount of gold. Enter goes back a page, and so does losing the focus,
-     * without the amount.
+     * Adds a field in which the player types an amount of gold. Enter calls `amountEntered` and goes back a page.
+     * Losing the focus only goes back.
      *
      * @param page                      Page to add the field to.
-     * @param amountEntered             Called with the amount before Enter goes back.
+     * @param amountEntered             Called with the amount that the player typed.
      */
     void addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered);
 
@@ -359,11 +359,11 @@ class HouseScreen : public InGameScreen {
     StackWidget *_pageStack = nullptr; // On the column's tablet.
     std::vector<std::unique_ptr<HousePageWidget>> _pages; // On `_pageStack`, the one on top last.
     HouseSpeakersWidget _speakers; // On the first page.
-    GuiTimer _activeCharacterTimer{page()}; // Runs once `keepCharacterActive()` was called.
+    GuiTimer _activeCharacterTimer{page()}; // Only runs in a house that called `keepCharacterActive()`.
     RightColumnWidget _column;
     Button _exit;
     YesNoWidget _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
-    Button _viewButton; // The 3D view, which says yes too while a way into another map is picked.
+    Button _viewButton; // Covers the 3D view while a way into another map is picked. A click on it is a yes, as in `_answers`.
     HouseMovieWidget _movie;
     CanvasWidget _scene;
     DialogueTextWidget _dialogueText;

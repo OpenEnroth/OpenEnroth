@@ -14,11 +14,12 @@
 #include "Engine/Localization.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Io/InputEnumFunctions.h"
 #include "Io/KeyboardActionMapping.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -26,6 +27,11 @@
 
 #include "GameMenuScreen.h"
 #include "OptionsScreen.h"
+
+static constexpr Color ui_gamemenu_keys_action_name_color = colorTable.White;
+static constexpr Color ui_gamemenu_keys_key_selection_blink_color_1 = colorTable.Temptress;
+static constexpr Color ui_gamemenu_keys_key_selection_blink_color_2 = colorTable.Sunflower;
+static constexpr Color ui_gamemenu_keys_key_default_color = colorTable.White;
 
 //----- (00414D24) --------------------------------------------------------
 Color KeyBindingsScreen::keyColor(InputAction action) const {

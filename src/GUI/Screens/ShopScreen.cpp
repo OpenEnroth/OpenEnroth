@@ -31,8 +31,6 @@
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Io/KeyboardInputHandler.h"
-#include "Io/Mouse.h"
-
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Color/ColorTable.h"
@@ -63,7 +61,7 @@ ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(buildin
 
 ShopScreen::~ShopScreen() = default;
 
-TopicResult ShopScreen::houseTopicSelected(DialogueId topic) {
+TopicResult ShopScreen::proprietorTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_SHOP_BUY_STANDARD || topic == DIALOGUE_SHOP_BUY_SPECIAL) {
         if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
             generateShopItems(false);
@@ -86,7 +84,7 @@ TopicResult ShopScreen::houseTopicSelected(DialogueId topic) {
     } else if (topic == DIALOGUE_SHOP_SELL || topic == DIALOGUE_SHOP_IDENTIFY || topic == DIALOGUE_SHOP_REPAIR) {
         pParty->placeHeldItemInInventoryOrDrop();
     }
-    return HouseScreen::houseTopicSelected(topic);
+    return HouseScreen::proprietorTopicSelected(topic);
 }
 
 void ShopScreen::buildPage(HousePageWidget *page) {
@@ -434,7 +432,7 @@ std::optional<HouseNotice> ShopScreen::waresNotice() const {
         return HouseNotice(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
     }
 
-    int slot = _shelves.itemAt(mouse->position());
+    int slot = _shelves.hoveredItem();
     if (slot < 0)
         return std::nullopt;
 

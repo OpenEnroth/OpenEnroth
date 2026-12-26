@@ -12,9 +12,6 @@
  */
 class CharacterButton : public OvalButton, public PopupSource {
  public:
-    /**
-     * @param index                     Index of the character.
-     */
     explicit CharacterButton(int index);
 
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;

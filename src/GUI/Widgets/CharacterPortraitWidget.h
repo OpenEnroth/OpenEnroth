@@ -23,9 +23,6 @@ void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
  */
 class CharacterPortraitWidget : public Widget {
  public:
-    /**
-     * @param index                     Index of the character.
-     */
     explicit CharacterPortraitWidget(int index);
 
     virtual void paint(Renderer *renderer) override;

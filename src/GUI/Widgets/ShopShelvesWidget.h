@@ -37,11 +37,10 @@ class ShopShelvesWidget : public CanvasWidget, public PopupSource {
     void setItem(int slot, std::shared_ptr<GraphicsImage> image, Pointi position);
 
     /**
-     * @param point                     Point in window pixels.
-     * @return                          Slot of the item that shows at the point, else of the topmost one whose picture
-     *                                  covers it with a transparent pixel, or -1 when there's none.
+     * @return                          Slot of the item that shows under the mouse, else of the topmost one whose
+     *                                  picture covers the mouse with a transparent pixel, or -1 when there's none.
      */
-    [[nodiscard]] int itemAt(Pointi point) const;
+    [[nodiscard]] int hoveredItem() const;
 
     /**
      * @return                          Signal with the slot of an item that the player clicks.
@@ -62,6 +61,9 @@ class ShopShelvesWidget : public CanvasWidget, public PopupSource {
 
  protected:
     virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+
+ private:
+    [[nodiscard]] int itemAt(Pointi point) const;
 
  private:
     std::array<ImageWidget, 12> _items;

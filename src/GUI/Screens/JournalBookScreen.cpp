@@ -12,12 +12,17 @@
 #include "Engine/Tables/HistoryTable.h"
 
 #include "GUI/Widgets/GameText.h"
-#include "GUI/Widgets/InterfaceColors.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/String/Format.h"
 #include "Utility/String/Split.h"
+
+static constexpr Color ui_book_journal_title_color = colorTable.White;
+static constexpr Color ui_book_journal_text_color = colorTable.White;
+static constexpr Color ui_book_journal_text_shadow = colorTable.Black;
 
 static constexpr Sizei PAGE_SIZE(360, 264);
 

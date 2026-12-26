@@ -53,6 +53,7 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/QuestTable.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Application/GameConfig.h"
 
@@ -349,12 +350,12 @@ static std::pair<int, int> saveListPosition() {
 }
 
 static std::string listedSaveNames() {
-    // The names of the saves that the open save or load menu lists, like "[, Autosave, Save 0]", or nothing while no
-    // menu is open. The slot for a new save has an empty name.
+    // The saves that the open save or load menu lists, like "[new, Save 0]", or nothing while no menu is open. "new" is
+    // the slot for a new save.
     auto *menu = dynamic_cast<SaveLoadScreen *>(pGUIWindow_CurrentMenu.get());
     if (!menu)
         return {};
-    return fmt::format("[{}]", fmt::join(menu->slots() | std::views::transform([](const SavegameSlot &slot) { return slot.header.name; }), ", "));
+    return fmt::format("[{}]", fmt::join(menu->slots() | std::views::transform([](const SavegameSlot &slot) { return slot.header.name.empty() ? "new" : slot.header.name; }), ", "));
 }
 
 static std::map<std::string, Time> savesOnDisk() {
@@ -420,7 +421,7 @@ static void writeSaves(EngineController &game, int count) {
     });
 }
 
-static std::string listedSaves(const AccessibleVector<std::string> &texts) {
+static std::string drawnSaveNames(const AccessibleVector<std::string> &texts) {
     // The names in the rows of the save or the load menu, out of the texts drawn in a frame, for saves that are named
     // "Save" and something. The one being typed comes without its cursor.
     std::string result;
@@ -860,7 +861,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.skipLoadingScreen();
     game.tick();
 
-    EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
+    EXPECT_EQ(xTape, tape(12552, 13052, 12552));
     EXPECT_EQ(saveCountTape, tape(0, 1));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME, SCREEN_MENU, SCREEN_MAIN_MENU, SCREEN_LOADGAME, SCREEN_GAME));
 }
@@ -941,23 +942,14 @@ GAME_TEST(Prs, Pr3087k) {
     auto statusTape = tapes.statusBar();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
-    for (bool healing : {false, true}) {
-        if (healing) {
-            game.pressGuiButton("Rest_RestAndHeal");
-            game.tick();
-        }
-        game.pressGuiButton("Rest_Wait5Minutes");
+    for (std::string_view button : {"Rest_Wait5Minutes", "Rest_RestAndHeal", "Rest_Wait5Minutes"}) {
+        game.pressGuiButton(button);
         game.tick();
-
-        if (healing) {
-            EXPECT_MISSES(texturesTape.back(), "restb3");
-            EXPECT_EQ(statusTape.back(), localization->str(LSTR_YOU_ARE_ALREADY_RESTING));
-        } else {
-            EXPECT_CONTAINS(texturesTape.back(), "restb3");
-            EXPECT_NE(statusTape.back(), localization->str(LSTR_YOU_ARE_ALREADY_RESTING));
-        }
     }
+
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+    EXPECT_EQ(texturesTape.map([](const auto &frame) { return frame.contains("restb3"); }).unique(), tape(false, true, false));
+    EXPECT_EQ(statusTape, tape<std::string>("", localization->str(LSTR_YOU_ARE_ALREADY_RESTING)));
 }
 
 GAME_TEST(Prs, Pr3087l) {
@@ -1339,10 +1331,15 @@ GAME_TEST(Prs, Pr3087ad) {
 }
 
 GAME_TEST(Prs, Pr3087ae) {
-    // In a large window a shop's inventory should leave out the strip under its cells when the 3D view has
-    // room to frame it, so that the green is as wide on every side, and keep it at 640x480, where it fills the 3D view.
+    // In a large window a shop's inventory should leave out the strip under its cells when the 3D view has room to
+    // frame it, so that the green around the cells is equally wide on every side. At 640x480 it should keep the strip
+    // and fill the 3D view.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    auto rectTape = tapes.custom([] {
+        const Widget *inventory = findGuiWidget<Widget>("House_Inventory");
+        return inventory ? inventory->rect() : Recti();
+    });
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
     test.startTaping();
@@ -1351,18 +1348,17 @@ GAME_TEST(Prs, Pr3087ae) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("House_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
-    EXPECT_CONTAINS(texturesTape.back(), "fr_inven");
-    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(650, 480);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("House_Inventory"), Recti(13, 8, 460, 344)); // A view 470 wide, too narrow for the frame.
-    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("House_Inventory"), Recti(336, 122, 920, 596)); // Trimmed, in the middle of the 1560 by 808 view.
-    EXPECT_MISSES(texturesTape.back(), "fr_inven");
-    EXPECT_MISSES(texturesTape.back(), "fr_strip");
+
+    EXPECT_EQ(rectTape, tape(Recti(),
+                             Recti(8, 8, 460, 344), // Vanilla's 3D view, which the whole art fills.
+                             Recti(13, 8, 460, 344), // A view 470 wide, too narrow for the frame.
+                             Recti(336, 122, 920, 596))); // Trimmed, in the middle of the 1560 by 808 view.
+    auto stripTape = texturesTape.map([](const auto &frame) { return std::pair(frame.contains("fr_inven"), frame.contains("fr_strip")); }).unique();
+    EXPECT_EQ(stripTape, tape(std::pair(false, false), std::pair(true, true), std::pair(false, false)));
 }
 
 GAME_TEST(Prs, Pr3087af) {
@@ -1429,6 +1425,11 @@ GAME_TEST(Prs, Pr3087ai) {
     // In a large window the active character's inventory next to a chest should leave out the strip under its
     // cells when the 3D view has room to frame it, like a shop's, and keep it at 640x480.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    auto screenTape = tapes.screen();
+    auto rectTape = tapes.custom([] {
+        const Widget *inventory = findGuiWidget<Widget>("Chest_Inventory");
+        return inventory ? inventory->rect() : Recti();
+    });
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
     test.startTaping();
@@ -1436,16 +1437,17 @@ GAME_TEST(Prs, Pr3087ai) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(currentScreenType(), SCREEN_CHEST);
     game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
     game.tick();
-    ASSERT_EQ(currentScreenType(), SCREEN_CHEST_INVENTORY);
-    EXPECT_EQ(game.guiWidgetRect("Chest_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
-    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("Chest_Inventory"), Recti(336, 122, 920, 596)); // Trimmed, in the middle of the 1560 by 808 view.
-    EXPECT_MISSES(texturesTape.back(), "fr_strip");
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
+    EXPECT_EQ(rectTape, tape(Recti(),
+                             Recti(8, 8, 460, 344), // Vanilla's 3D view, which the whole art fills.
+                             Recti(336, 122, 920, 596))); // Trimmed, in the middle of the 1560 by 808 view.
+    auto stripTape = texturesTape.map([](const auto &frame) { return frame.contains("fr_strip"); }).unique();
+    EXPECT_EQ(stripTape, tape(false, true, false));
 }
 
 GAME_TEST(Prs, Pr3087aj) {
@@ -1589,7 +1591,7 @@ GAME_TEST(Prs, Pr3087ao) {
 
 GAME_TEST(Prs, Pr3087ap) {
     // The inventory key, pressed in one frame with a quick Fire Aura, opened the character screen over the spell's
-    // screen. After Escape, a click where the paperdoll had been crashed the game.
+    // screen. After Escape, the game crashed on a click where the paperdoll had been.
     auto screenTape = tapes.screen();
     auto menuTape = tapes.custom([] { return pGUIWindow_CurrentMenu != nullptr; });
     engine->config->debug.AllMagic.setValue(true);
@@ -1824,7 +1826,7 @@ GAME_TEST(Prs, Pr3087ay) {
 }
 
 GAME_TEST(Prs, Pr3087ba) {
-    // The quest book's arrows should turn its pages, and check the arrow that can't turn.
+    // The quest book's arrows should turn its pages, and the arrow that can't turn any further should look pressed.
     auto textTape = tapes.allGUIWindowsText();
     auto previousTape = tapes.custom([] { return checkedState("QuestBook_Previous"); });
     auto nextTape = tapes.custom([] { return checkedState("QuestBook_Next"); });
@@ -1846,7 +1848,7 @@ GAME_TEST(Prs, Pr3087ba) {
 }
 
 GAME_TEST(Prs, Pr3087bb) {
-    // The journal's arrows should turn its pages, and check the arrow that can't turn.
+    // The journal's arrows should turn its pages, and the arrow that can't turn any further should look pressed.
     auto textTape = tapes.allGUIWindowsText();
     auto previousTape = tapes.custom([] { return checkedState("JournalBook_Previous"); });
     auto nextTape = tapes.custom([] { return checkedState("JournalBook_Next"); });
@@ -1992,7 +1994,7 @@ GAME_TEST(Prs, Pr3087bh) {
         return awards.empty() ? std::string() : awards.front();
     }).unique();
     EXPECT_EQ(topAwardTape, tape("", "Won the Scavenger Hunt on Emerald Island", "Removed goblins from Castle Harmondale",
-                                 "Won the Scavenger Hunt on Emerald Island")); // The arrows scroll by one award.
+                                 "Won the Scavenger Hunt on Emerald Island"));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02));
 }
 
@@ -2272,11 +2274,11 @@ GAME_TEST(Prs, Pr3087bv) {
     game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the clicks.
-    game.pressGuiButton("PartyCreation_RemoveSkill3_0");
+    game.pressGuiButton("PartyCreation_RemoveSkill3_0"); // Zoltan's bow.
     game.tick();
-    game.pressGuiButton("PartyCreation_RemoveSkill4_1");
+    game.pressGuiButton("PartyCreation_RemoveSkill4_1"); // Roderick's skill to disarm traps.
     game.tick();
-    game.pressGuiButton("PartyCreation_AvailableSkill0");
+    game.pressGuiButton("PartyCreation_AvailableSkill0"); // The sword, for Roderick.
     game.tick();
 
     EXPECT_EQ(bowTape, tape(true, false));
@@ -2668,18 +2670,19 @@ GAME_TEST(Prs, Pr3087cm) {
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(2); // The saves are read in a frame of their own.
-    for (auto [arrow, pressedArt] : {std::tuple(SLIDER_SINGLE_STEP_ADD, "ar_dn_dn"), std::tuple(SLIDER_SINGLE_STEP_SUB, "ar_up_dn")}) {
+    for (auto arrow : {SLIDER_SINGLE_STEP_ADD, SLIDER_SINGLE_STEP_SUB}) {
         Pointi point = sliderArrow("LoadMenu_Scroll", arrow);
         game.pressButton(BUTTON_LEFT, point);
         game.tick(30); // A row for the press, half a second of waiting, then a row every 62.5 ms.
-        EXPECT_CONTAINS(texturesTape.back(), std::string(pressedArt));
         game.releaseButton(BUTTON_LEFT, point);
         game.tick(); // The last repeat's row shows, with the arrow up.
-        EXPECT_MISSES(texturesTape.back(), std::string(pressedArt));
     }
 
     EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0));
     EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 10);
+    auto pressedTape = texturesTape.map([](const auto &frame) { return std::pair(frame.contains("ar_dn_dn"), frame.contains("ar_up_dn")); }).unique();
+    EXPECT_EQ(pressedTape, tape(std::pair(false, false), std::pair(true, false), std::pair(false, false), std::pair(false, true),
+                                std::pair(false, false)));
 }
 
 GAME_TEST(Prs, Pr3087cn) {
@@ -2706,7 +2709,6 @@ GAME_TEST(Prs, Pr3087cn) {
     game.moveMouse(down.x - 30, down.y); // Off the arrow, over the awards.
     game.tick(30);
     EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3));
-    EXPECT_MISSES(texturesTape.back(), std::string("ar_dn_dn"));
     game.moveMouse(down);
     game.tick(22); // The arrow waits again before it repeats.
     game.releaseButton(BUTTON_LEFT, down);
@@ -2714,6 +2716,8 @@ GAME_TEST(Prs, Pr3087cn) {
 
     EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3, 4));
     EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 4);
+    auto pressedTape = texturesTape.map([](const auto &frame) { return frame.contains("ar_dn_dn"); }).unique();
+    EXPECT_EQ(pressedTape, tape(false, true, false, true, false));
 }
 
 GAME_TEST(Prs, Pr3087co) {
@@ -2935,10 +2939,8 @@ GAME_TEST(Prs, Pr3087cx) {
     test.startTaping();
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
-    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
-    game.moveMouse(arcomageBoardPoint({162, 391})); // The middle of the second card.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(66); // Six cards are dealt one at a time in 11 frames each.
+    game.pressAndReleaseButton(BUTTON_LEFT, arcomageBoardPoint({162, 391})); // Plays the second card.
     game.tick();
 
     EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
@@ -3121,12 +3123,10 @@ GAME_TEST(Prs, Pr3087df) {
     test.startTaping();
     game.resizeWindow(1920, 1080);
     playArcomageInHarmondale(game);
-    game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
+    game.tick(66); // Six cards are dealt one at a time in 11 frames each.
     am_Players[0].tower_height = 30; // Harmondale's tavern wins at a tower of 30, the game is over when the turn ends.
-    game.moveMouse(arcomageBoardPoint({162, 391})); // The middle of the second card.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_RIGHT);
-    game.tick(23); // The card is discarded and flies to the table for 21 frames, then the turn and the game are over.
+    game.pressAndReleaseButton(BUTTON_RIGHT, arcomageBoardPoint({162, 391})); // Discards the second card.
+    game.tick(23); // It flies to the table for 21 frames, then the turn and the game are over.
     game.pressAndReleaseButton(BUTTON_LEFT, arcomageBoardPoint({-50, 240})); // On the bar left of the board.
     game.tick();
 
@@ -3168,8 +3168,6 @@ GAME_TEST(Prs, Pr3087dh) {
     playArcomageInHarmondale(game);
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
     Pointi card(162, 391); // The middle of the second card.
-    game.moveMouse(card);
-    game.tick();
     test.startTaping();
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, card);
@@ -3835,7 +3833,8 @@ GAME_TEST(Prs, Pr3087eo) {
 }
 
 GAME_TEST(Prs, Pr3087ep) {
-    // A topic that comes up under a mouse that rests should become the current one, as one the mouse comes over does.
+    // When a topic appears under a mouse that doesn't move, it should become the current one, as if the mouse had moved
+    // onto it.
     auto topicTape = tapes.custom([] { return currentEntryId(); });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
@@ -3843,7 +3842,7 @@ GAME_TEST(Prs, Pr3087ep) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.hoverGuiButton("HouseDialogue_Option1");
+    game.hoverGuiButton("HouseDialogue_Option1"); // Special.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -3897,7 +3896,7 @@ GAME_TEST(Prs, Pr3087er) {
     game.tick();
     game.pressKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("Game_Viewport").center());
+    game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("Game_Viewport").center()); // The exit, which opens the dialogue.
     game.tick();
     game.tick(4); // The key repeats half a second after it went down.
     game.releaseKey(PlatformKey::KEY_ESCAPE);
@@ -3966,8 +3965,8 @@ GAME_TEST(Prs, Pr3087eu) {
 }
 
 GAME_TEST(Prs, Pr3087ev) {
-    // After a game of Arcomage, the first click should go to the button of the tavern that is under the mouse. The
-    // board is drawn at another scale than the tavern, so in a large window the click went elsewhere.
+    // A click right after a game of Arcomage, before the tavern is drawn again, should go to the tavern's button under
+    // the mouse. In a large window the board is drawn at another scale than the tavern.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
     auto dialogueTape = tapes.dialogueType();
@@ -3992,8 +3991,8 @@ GAME_TEST(Prs, Pr3087ev) {
 }
 
 GAME_TEST(Prs, Pr3087ew) {
-    // A topic that a resize of the window brings under a mouse that rests should become the current one, as one the
-    // mouse comes over does.
+    // When a resize of the window brings a topic under a mouse that doesn't move, the topic should become the current
+    // one, as if the mouse had moved onto it.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     auto topicTape = tapes.custom([] { return currentEntryId(); });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -4044,14 +4043,12 @@ GAME_TEST(Prs, Pr3087ey) {
     openArcomageTopicInHarmondale(game);
     game.hoverGuiButton("HouseDialogue_Option2"); // Play.
     game.tick();
-    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // Opens the character's popup, and stays down.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
     game.tick(65); // Six cards are dealt one at a time in 11 frames each, the first of them in the click's frame.
-    game.moveMouse(162, 391); // The middle of the second card.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.pressAndReleaseButton(BUTTON_LEFT, 162, 391); // Plays the second card.
     game.tick();
 
     EXPECT_EQ(handSizeTape, tape(0, 1, 2, 3, 4, 5, 6, 5));
@@ -4087,14 +4084,14 @@ GAME_TEST(Prs, Pr3087fa) {
     pParty->setHoldingItem(Item(ITEM_SCROLL_FIRE_AURA));
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
+    game.pressAndReleaseButton(BUTTON_RIGHT, portrait); // Shouldn't read the scroll.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_MENU));
     EXPECT_EQ(heldTape, tape(ITEM_SCROLL_FIRE_AURA));
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
+    game.pressAndReleaseButton(BUTTON_RIGHT, portrait); // Reads it.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME, SCREEN_CASTING));
     EXPECT_EQ(heldTape, tape(ITEM_SCROLL_FIRE_AURA, ITEM_NULL));
@@ -4200,7 +4197,7 @@ GAME_TEST(Prs, Pr3087fg) {
         game.startNewGame();
         test.startTaping();
         if (popup)
-            game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+            game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // Holds the character's popup open.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick();
@@ -4387,7 +4384,7 @@ GAME_TEST(Prs, Pr3087fo) {
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
     game.tick();
     Pointi donate = game.guiWidgetRect("HouseDialogue_Option1").center();
-    game.pressAndReleaseButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+    game.pressAndReleaseButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // Drinks the potion.
     game.pressAndReleaseButton(BUTTON_LEFT, donate);
     game.tick();
 
@@ -4766,7 +4763,7 @@ GAME_TEST(Prs, Pr3087ge) {
 
     EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(1, 0), std::pair(2, 0), std::pair(3, 0), std::pair(4, 0),
                                  std::pair(5, 0), std::pair(6, 0), std::pair(7, 1), std::pair(7, 0), std::pair(8, 2))); // The last two are the wheel and down.
-    EXPECT_EQ(listedSaves(textTape.back()), "Save 1, Save 2, Save 3, Save 4, Save 5, Save 6, Save 7");
+    EXPECT_EQ(drawnSaveNames(textTape.back()), "Save 1, Save 2, Save 3, Save 4, Save 5, Save 6, Save 7");
 }
 
 GAME_TEST(Prs, Pr3087gf) {
@@ -4862,7 +4859,7 @@ GAME_TEST(Prs, Pr3087gh) {
     EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(-1, -1), std::pair(0, 0)));
     EXPECT_EQ(typingTape, tape(false, true, false));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
-    EXPECT_EQ(namesTape, tape("", "[, Save 0]", "", "[]", "[a, Autosave, Save 0]"));
+    EXPECT_EQ(namesTape, tape("", "[new, Save 0]", "", "[]", "[a, Autosave, Save 0]"));
 }
 
 GAME_TEST(Prs, Pr3087gi) {
@@ -5151,13 +5148,13 @@ GAME_TEST(Prs, Pr3087gr) {
         game.pressGuiButton("GameMenu_LoadGame");
         game.tick(2); // The menu lists nothing in its first frame, and then the saves.
 
-        EXPECT_EQ(namesTape, saves ? tape("", "[]", "", "[]", "[a]") : tape("", "[]", "", "[]"));
+        EXPECT_EQ(namesTape, saves ? tape("", "[new]", "", "[]", "[a]") : tape("", "[new]", "", "[]"));
     }
 }
 
 GAME_TEST(Prs, Pr3087gt) {
-    // A peasant with nothing to discuss should say their line over the view, with an empty status bar even over a
-    // portrait. Closing it should take the line away.
+    // A peasant with nothing to discuss should say their line over the view, and the status bar should stay empty, also
+    // while the mouse is over a portrait. Closing it should take the line away.
     test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
     auto screenTape = tapes.screen();
     auto textTape = tapes.allGUIWindowsText();
@@ -5170,7 +5167,7 @@ GAME_TEST(Prs, Pr3087gt) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
-    game.hoverGuiButton("Game_Character1");
+    game.hoverGuiButton("Game_Character1"); // Its hint would show in the status bar.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -5234,7 +5231,7 @@ GAME_TEST(Prs, Pr3087gv) {
     game.pressGuiButton("SaveMenu_Slot3"); // The menu lists the slot for a new save and the two saves.
     game.tick();
 
-    EXPECT_EQ(textTape.map([](const auto &frame) { return listedSaves(frame); }).unique(),
+    EXPECT_EQ(textTape.map([](const auto &frame) { return drawnSaveNames(frame); }).unique(),
               tape("", "[New Save], Save 0, Save 1", "[New Save], Save 1, Save 0", "[New Save], Save 1, Save 0a", // The typed name is drawn last.
                    "[New Save], Save 0, Save 1"));
     EXPECT_EQ(typedTape, tape("", "Save 0", "Save 0a", ""));
@@ -5676,24 +5673,28 @@ GAME_TEST(Prs, Pr3087hn) {
     test.startTaping();
     game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25})); // On the longsword.
     game.tick();
-    EXPECT_CONTAINS(textTape.back(), pItemTable->items[ITEM_CRUDE_LONGSWORD].description);
     game.moveMouse(pointOnWidget(game, "CharacterScreen_InventoryGrid", {22 + 32 * 3, 25})); // On the cutlass.
     game.tick();
-    EXPECT_CONTAINS(textTape.back(), pItemTable->items[ITEM_CUTLASS].description);
     game.moveMouse(pointOnWidget(game, "CharacterScreen_Paperdoll", {45, 95})); // On the sword in the doll's hand.
     game.tick();
-    EXPECT_CONTAINS(textTape.back(), pItemTable->items[ITEM_BROADSWORD].description);
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
     EXPECT_EQ(identifiedTape, tape(1, 2, 3));
     EXPECT_EQ(popupTape, tape(true, false));
+    auto describedTape = textTape.map([](const auto &frame) {
+        for (ItemId itemId : {ITEM_CRUDE_LONGSWORD, ITEM_CUTLASS, ITEM_BROADSWORD})
+            if (frame.contains(pItemTable->items[itemId].description))
+                return itemId;
+        return ITEM_NULL;
+    }).unique();
+    EXPECT_EQ(describedTape, tape(ITEM_CRUDE_LONGSWORD, ITEM_CUTLASS, ITEM_BROADSWORD, ITEM_NULL));
 }
 
 GAME_TEST(Prs, Pr3087ho) {
     // An item's popup should close together with the inventory under it when Escape closes the inventory while the
     // right button is held, and the game should go on.
-    auto popupTape = tapes.custom([] { return std::pair(currentScreenType(), popupFilter()->popup() != nullptr); });
+    auto screenAndPopupTape = tapes.custom([] { return std::pair(currentScreenType(), popupFilter()->popup() != nullptr); });
     auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
@@ -5707,7 +5708,7 @@ GAME_TEST(Prs, Pr3087ho) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(popupTape, tape(std::pair(SCREEN_CHARACTERS, true), std::pair(SCREEN_GAME, false)));
+    EXPECT_EQ(screenAndPopupTape, tape(std::pair(SCREEN_CHARACTERS, true), std::pair(SCREEN_GAME, false)));
     EXPECT_EQ(pausedTape, tape(true, false));
 }
 
@@ -5725,18 +5726,14 @@ GAME_TEST(Prs, Pr3087hp) {
     test.startTaping();
     game.pressButton(BUTTON_RIGHT, first);
     game.tick();
-    ASSERT_EQ(boxesTape.size(), 1);
-    ASSERT_EQ(boxesTape.back().size(), 1);
     game.moveMouse(first + Pointi(8, 32)); // Still on the sword, which is four cells tall.
     game.tick();
-    EXPECT_EQ(boxesTape.size(), 1);
     game.moveMouse(second);
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.size(), 3); // The last one is empty.
-    EXPECT_EQ(boxesTape[1][0].topLeft(), boxesTape[0][0].topLeft() + Pointi(32 * 3, 0));
+    EXPECT_EQ(boxesTape, tape({Recti(60, 40, 384, 199)}, {Recti(156, 40, 384, 199)}, std::initializer_list<Recti>{}));
 }
 
 GAME_TEST(Prs, Pr3087hq) {
@@ -6317,8 +6314,8 @@ GAME_TEST(Prs, Pr3087jp) {
 }
 
 GAME_TEST(Prs, Pr3087jq) {
-    // A teacher offers the active character an expert's skill. When a character key and a click on the offer come in
-    // one frame, the key's character is the one who learns, and only if they can.
+    // A click on a teacher's offer in the same frame as a character key should count for the character that the key
+    // selects, not for the one who was active before. The second character can't learn the skill, so nobody does then.
     auto activeTape = tapes.activeCharacterIndex();
     auto goldTape = tapes.gold();
     auto masteryTape = tapes.custom([] {
@@ -6380,7 +6377,7 @@ GAME_TEST(Prs, Pr3087js) {
     game.tick();
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
     game.tick();
-    game.pressAndReleaseButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+    game.pressAndReleaseButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // Drinks the potion.
     game.tick();
     for (std::string_view portrait : {"Game_Character1", "Game_Character2"}) {
         game.pressGuiButton(portrait);
@@ -6407,7 +6404,6 @@ GAME_TEST(Prs, Pr3087jt) {
     for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT, PlatformKey::KEY_UP}) {
         game.pressAndReleaseKey(key);
         game.tick();
-        EXPECT_EQ(currentScreenType(), SCREEN_SPELL_BOOK);
     }
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
@@ -6431,7 +6427,7 @@ GAME_TEST(Prs, Pr3087ju) {
         game.tick();
         test.startTaping();
         if (key != PlatformKey::KEY_SPACE)
-            game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("Game_Viewport").center());
+            game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("Game_Viewport").center()); // The exit, which opens the message.
         game.tick(10); // A held key starts to repeat after half a second.
         game.releaseKey(key);
         game.tick();
@@ -6452,7 +6448,7 @@ GAME_TEST(Prs, Pr3087jv) {
     game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
     game.tick();
     test.startTaping();
-    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character2").center());
+    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character2").center()); // Opens the character's popup.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
@@ -6476,7 +6472,7 @@ GAME_TEST(Prs, Pr3087jw) {
     game.pressAndReleaseKey(PlatformKey::KEY_A);
     game.pressAndReleaseKey(PlatformKey::KEY_I);
     game.tick();
-    for (Pointi cell : {Pointi(22, 25), Pointi(54, 25)}) {
+    for (Pointi cell : {Pointi(22, 25), Pointi(54, 25)}) { // The first two cells of the inventory.
         game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", cell));
         game.tick();
     }
@@ -6498,7 +6494,7 @@ GAME_TEST(Prs, Pr3087jx) {
     game.startNewGame();
     test.startTaping();
     game.tick();
-    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // Opens the character's popup.
     game.tick();
     switchWindows(game);
     game.tick();
@@ -6555,7 +6551,8 @@ GAME_TEST(Prs, Pr3087ka) {
 }
 
 GAME_TEST(Prs, Pr3087kb) {
-    // The map should stay centered on the party when the book is opened while walking. The walk key also scrolls the map.
+    // The map should stay centered on the party when the book is opened while walking. The walk key scrolls the map
+    // too.
     auto offsetTape = tapes.custom([] { return viewparams->sViewCenterY - static_cast<int>(pParty->pos.y); });
     auto screenTape = tapes.screen();
     game.startNewGame();
@@ -6574,7 +6571,8 @@ GAME_TEST(Prs, Pr3087kb) {
 }
 
 GAME_TEST(Prs, Pr3087kc) {
-    // The popup of a spell should close when its spell and the window's focus go away in the same frame.
+    // The popup of a spell should close when the player turns the spellbook's page and the window loses the focus in
+    // the same frame.
     auto popupTape = tapes.custom([] { return popupFilter()->popup() != nullptr; });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -6611,7 +6609,7 @@ GAME_TEST(Prs, Pr3087kd) {
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
     Pointi sword = pointOnWidget(game, "Chest_Inventory", {22, 25}); // The middle of the grid's first cell.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+    game.pressAndReleaseButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // Drinks the potion.
     game.pressAndReleaseButton(BUTTON_LEFT, sword);
     game.tick();
 
@@ -6647,10 +6645,10 @@ GAME_TEST(Prs, Pr3087kf) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     pParty->setHoldingItem(Item(ITEM_SCROLL_TELEKINESIS));
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Reads the scroll.
     game.tick();
     test.startTaping();
-    game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center());
+    game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Casts it on the shop's door.
     game.tick();
 
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_enter); // The party went in again.
@@ -6688,13 +6686,15 @@ GAME_TEST(Prs, Pr3087kh) {
         auto cursorTape = tapes.custom([] { return platform->isCursorShown(); });
         engine->config->graphics.AlwaysCustomCursor.setValue(ownCursor);
         game.startNewGame();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add({0, 0}, Item(ITEM_CRUDE_LONGSWORD));
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Takes the first item.
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the sword.
         game.tick();
 
-        EXPECT_EQ(heldTape.size(), 2);
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD));
         EXPECT_EQ(cursorTape, tape(!ownCursor));
     }
 }
@@ -6790,12 +6790,12 @@ GAME_TEST(Prs, Pr3087km) {
     game.pressGuiButton("HouseDialogue_Option1"); // Special.
     game.tick();
     Pointi edge = findGuiWidget<Widget>("House_Shelves")->art().point({78, 90}); // The middle of the crown's lower edge.
-    game.moveMouse(edge.x, edge.y - 1);
+    game.moveMouse(edge.x, edge.y - 1); // On the crown, and the shopkeeper names the price.
     game.tick();
-    EXPECT_EQ(goldTexts(textsTape.back()), 1); // The shopkeeper names the price.
-    game.moveMouse(edge.x, edge.y);
+    game.moveMouse(edge.x, edge.y); // Under it.
     game.tick();
-    EXPECT_EQ(goldTexts(textsTape.back()), 0);
+
+    EXPECT_EQ(textsTape.map(goldTexts).unique(), tape(0, 1, 0));
 }
 
 GAME_TEST(Prs, Pr3087kn) {
@@ -6817,7 +6817,6 @@ GAME_TEST(Prs, Pr3087kn) {
     Pointi point = findGuiWidget<Widget>("House_Shelves")->art().point({78, 82}); // On the helm, near its lower edge.
     game.moveMouse(point.x, point.y);
     game.tick();
-    EXPECT_EQ(goldTexts(textsTape.back()), 1); // The shopkeeper names the price.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
@@ -6825,7 +6824,7 @@ GAME_TEST(Prs, Pr3087kn) {
     game.tick();
 
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_STANDARD, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_SPECIAL));
-    EXPECT_EQ(goldTexts(textsTape.back()), 1); // For the hat.
+    EXPECT_EQ(textsTape.map(goldTexts).unique(), tape(0, 1, 0, 1)); // The shopkeeper names the price of the helm, then of the hat.
 }
 
 GAME_TEST(Prs, Pr3087ko) {
@@ -6859,7 +6858,7 @@ GAME_TEST(Prs, Pr3087kp) {
     // A click in another character's inventory should do nothing while the window of an item spell waits to close, also
     // when an item stops glowing meanwhile.
     auto screenTape = tapes.screen();
-    auto glowTape = tapes.custom([] { return std::pair(pParty->activeCharacterIndex(), pParty->pCharacters[0].inventory.entry(Pointi(0, 0))->ItemEnchanted()); });
+    auto activeAndGlowTape = tapes.custom([] { return std::pair(pParty->activeCharacterIndex(), pParty->pCharacters[0].inventory.entry(Pointi(0, 0))->ItemEnchanted()); });
     auto heldTape = tapes.heldItem();
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -6885,8 +6884,8 @@ GAME_TEST(Prs, Pr3087kp) {
     game.tick(20); // The window of the spell closes by itself.
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_CASTING, SCREEN_GAME));
-    EXPECT_EQ(glowTape, tape(std::pair(0, false), std::pair(0, true), std::pair(0, false), std::pair(2, false),
-                             std::pair(1, false))); // The caster has to recover, so the next character is active at the end.
+    EXPECT_EQ(activeAndGlowTape, tape(std::pair(0, false), std::pair(0, true), std::pair(0, false), std::pair(2, false),
+                                      std::pair(1, false))); // The caster has to recover, so the next character is active at the end.
     EXPECT_EQ(heldTape, tape(ITEM_NULL));
 }
 
@@ -7219,7 +7218,7 @@ GAME_TEST(Issues, Issue3212) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Takes the party to the temple.
     game.skipLoadingScreen();
     test.startTaping();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses the bottle again.
     game.tick();
 
     EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
@@ -7783,7 +7782,7 @@ GAME_TEST(Issues, Issue3288b) {
         game.tick();
         test.startTaping();
         game.pressAndReleaseKey(key);
-        game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Reads the scroll.
         game.tick(3);
 
         EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
@@ -8099,23 +8098,21 @@ GAME_TEST(Issues, Issue3311a) {
     game.tick();
     game.goToInventory(0);
     Pointi suit = pointOnWidget(game, "CharacterScreen_Paperdoll", {80, 150}); // On the figure's belly.
-    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in a wetsuit.
-    game.pressAndReleaseButton(BUTTON_LEFT, suit);
+    game.pressAndReleaseButton(BUTTON_LEFT, suit); // Takes it off.
     game.tick();
-    EXPECT_MISSES(texturesTape.back(), "pc23v1bod");
     game.pressAndReleaseButton(BUTTON_LEFT, suit); // Puts it on again.
     game.tick();
-    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod");
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-
     game.castSpell(0, SPELL_FIRE_FIRE_AURA);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, suit);
+    game.pressAndReleaseButton(BUTTON_LEFT, suit); // The aura is for weapons.
     game.tick();
-    EXPECT_CONTAINS(statusTape, "Spell failed"); // The aura is for weapons.
-    EXPECT_EQ(screenTape.back(), SCREEN_CASTING);
-    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod");
+
+    EXPECT_CONTAINS(statusTape, "Spell failed");
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_CASTING));
+    auto suitTape = texturesTape.map([](const auto &frame) { return frame.contains("pc23v1bod"); }).unique();
+    EXPECT_EQ(suitTape, tape(false, true, false, true, false, true)); // The body in a wetsuit. The inventory closes once in between.
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_QUEST_WETSUIT, ITEM_NULL));
 }
 
@@ -8658,7 +8655,7 @@ GAME_TEST(Issues, Issue3356a) {
 GAME_TEST(Issues, Issue3356b) {
     // A quick load should let go of the held item completely, or the next click in the inventory misses its cell.
     auto screenTape = tapes.screen();
-    auto heldItemTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto heldItemTape = tapes.heldItem();
     game.startNewGame();
     test.startTaping();
     pParty->pCharacters[0].inventory.clear();

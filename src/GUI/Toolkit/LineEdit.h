@@ -17,9 +17,6 @@ class LineEdit : public Label {
     LineEdit();
     virtual ~LineEdit() override;
 
-    /**
-     * @param length                    How many characters the player can type.
-     */
     void setMaxLength(int length) {
         _maxLength = length;
     }

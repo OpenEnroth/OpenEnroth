@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstdio>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <span>
@@ -46,6 +48,10 @@
 #include "GameScreen.h"
 #include "ItemTargetScreen.h"
 #include "OpenScreens.h"
+
+static constexpr Color ui_character_skill_upgradeable_color = colorTable.BoltBlue;
+static constexpr Color ui_character_skill_default_color = colorTable.Red;
+static constexpr std::array<Color, 6> ui_character_award_color = {{colorTable.Magenta, colorTable.Malibu, colorTable.MoonRaker, colorTable.ScreaminGreen, colorTable.Canary, colorTable.Mimosa}};
 
 std::shared_ptr<GraphicsImage> ui_character_skills_background;
 std::shared_ptr<GraphicsImage> ui_character_awards_background;
@@ -181,13 +187,13 @@ void CharacterScreen::setUpStatsPage() {
 
     Sizei headerSize(PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h);
     Pointi headerPosition(PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y);
-    StatRowWidget *classRow = &_statRows.emplace_back(STAT_ROW_CLASS); // Where there's no other stat.
-    classRow->setFixedSize({460, 344});
-    _statsPage.addChild(classRow, {0, 0});
+    StatAreaWidget *classArea = &_statAreas.emplace_back(STAT_CLASS); // Behind the rest of the page, a right press beside the other stats describes the class.
+    classArea->setFixedSize({460, 344});
+    _statsPage.addChild(classArea, {0, 0});
     _statsHeader.setBackgroundTransparentForMouseEvents(true);
     _statsHeader.setFixedSize(headerSize);
     _statsHeader.grid()->setColumn(0, {.stretch = 1});
-    _statsHeader.addChild(&_statRows.emplace_back(STAT_ROW_SKILL_POINTS), 0, 1);
+    _statsHeader.addChild(&_statAreas.emplace_back(STAT_SKILL_POINTS), 0, 1);
     _statsHeader.addChild(&_statsTitle, 0, 0);
     _statsHeader.addChild(&_statsSkillPoints, 0, 1);
     for (Label *label : {&_statsTitle, &_statsSkillPoints}) {
@@ -205,14 +211,15 @@ void CharacterScreen::setUpStatsPage() {
         grid->grid()->setRow(rows + 1, {.stretch = 1});
         _statsPage.addChild(grid, box);
     };
-    auto addStatRows = [&](GridWidget *grid, int firstStat, int count, int columns) {
-        for (int i = 0; i < count; i++)
-            grid->addChild(&_statRows.emplace_back(firstStat + i), i + 1, 0, 1, columns);
+    auto addStatAreas = [&](GridWidget *grid, int columns, std::initializer_list<CharacterStat> stats) {
+        for (int row = 1; CharacterStat stat : stats)
+            grid->addChild(&_statAreas.emplace_back(stat), row++, 0, 1, columns);
     };
-    auto setUpRows = [&](GridWidget *grid, const Recti &box, std::span<StatRow> rows, int firstStat) {
+    auto setUpRows = [&](GridWidget *grid, const Recti &box, std::span<StatRow> rows, std::initializer_list<CharacterStat> stats) {
+        assert(rows.size() == stats.size());
         setUpGrid(grid, box, rows.size());
         grid->grid()->setColumn(0, {.stretch = 1});
-        addStatRows(grid, firstStat, rows.size(), 4);
+        addStatAreas(grid, 4, stats);
         for (int i = 0; i < rows.size(); i++) {
             StatRow &row = rows[i];
             for (Label *label : {&row.name, &row.value, &row.slash, &row.maximum, &row.wide}) {
@@ -228,16 +235,16 @@ void CharacterScreen::setUpStatsPage() {
             grid->addChild(&row.wide, i + 1, 0, 1, 4);
         }
     };
-    setUpRows(&_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes, 0);
-    setUpRows(&_vitalsGrid, STATS_VITALS_BOX, _vitals, 7);
-    setUpRows(&_levelGrid, STATS_LEVEL_BOX, _level, 12);
-    setUpRows(&_resistancesGrid, STATS_RESISTANCES_BOX, _resistances, 19);
+    setUpRows(&_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes, {STAT_MIGHT, STAT_INTELLIGENCE, STAT_PERSONALITY, STAT_ENDURANCE, STAT_ACCURACY, STAT_SPEED, STAT_LUCK});
+    setUpRows(&_vitalsGrid, STATS_VITALS_BOX, _vitals, {STAT_HIT_POINTS, STAT_SPELL_POINTS, STAT_ARMOR_CLASS});
+    setUpRows(&_levelGrid, STATS_LEVEL_BOX, _level, {STAT_AGE, STAT_LEVEL, STAT_EXPERIENCE});
+    setUpRows(&_resistancesGrid, STATS_RESISTANCES_BOX, _resistances, {STAT_RESIST_FIRE, STAT_RESIST_AIR, STAT_RESIST_WATER, STAT_RESIST_EARTH, STAT_RESIST_MIND, STAT_RESIST_BODY});
 
     // The combat values aren't pairs, they start after the longest name.
     setUpGrid(&_combatGrid, STATS_COMBAT_BOX, _combat.size());
     _combatGrid.grid()->setColumn(1, {.stretch = 1});
     _combatGrid.grid()->setColumnSpacing(COMBAT_SPACING);
-    addStatRows(&_combatGrid, 15, _combat.size(), 2);
+    addStatAreas(&_combatGrid, 2, {STAT_ATTACK_BONUS, STAT_ATTACK_DAMAGE, STAT_SHOOT_BONUS, STAT_SHOOT_DAMAGE});
     for (int i = 0; i < _combat.size(); i++) {
         for (Label *label : {&_combat[i].name, &_combat[i].value}) {
             label->setFont(font);
@@ -248,7 +255,7 @@ void CharacterScreen::setUpStatsPage() {
     }
 
     setUpGrid(&_conditionGrid, STATS_CONDITION_BOX, 2);
-    addStatRows(&_conditionGrid, 10, 2, 1);
+    addStatAreas(&_conditionGrid, 1, {STAT_CONDITION, STAT_QUICK_SPELL});
     for (Label *label : {&_condition, &_quickSpell}) {
         setUpLabel(label, font, LABEL_ALIGN_LEFT, {STATS_CONDITION_BOX.w - 2 * TEXT_INSET, pitch});
         label->setTruncated(true);
@@ -300,8 +307,8 @@ void CharacterScreen::setUpSkillsPage() {
     Pointi headerPosition(PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y);
     setUpLabel(&_skillsTitle, font, LABEL_ALIGN_LEFT, headerSize);
     setUpLabel(&_skillsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
-    _skillsHeader.setFixedSize(PAGE_HEADER_BOX.size());
-    _skillsPage.addChild(&_skillsHeader, PAGE_HEADER_BOX.topLeft());
+    _skillPointsArea.setFixedSize(PAGE_HEADER_BOX.size());
+    _skillsPage.addChild(&_skillPointsArea, PAGE_HEADER_BOX.topLeft());
     _skillsPage.addChild(&_skillsTitle, headerPosition);
     _skillsPage.addChild(&_skillsSkillPoints, headerPosition);
 

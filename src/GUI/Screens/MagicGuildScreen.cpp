@@ -23,8 +23,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Io/Mouse.h"
-
 #include "Library/Color/ColorTable.h"
 
 #include "ShopScreen.h"
@@ -112,7 +110,7 @@ MagicGuildScreen::MagicGuildScreen(HouseId houseId) : HouseScreen(houseId), _she
 
 MagicGuildScreen::~MagicGuildScreen() = default;
 
-TopicResult MagicGuildScreen::houseTopicSelected(DialogueId topic) {
+TopicResult MagicGuildScreen::proprietorTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_GUILD_BUY_BOOKS) {
         if (pParty->PartyTimes.guildNextRefreshTime[houseId()] >= pParty->GetPlayingTime()) {
             for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
@@ -124,7 +122,7 @@ TopicResult MagicGuildScreen::houseTopicSelected(DialogueId topic) {
             pParty->PartyTimes.guildNextRefreshTime[houseId()] = nextGenTime;
         }
     }
-    return HouseScreen::houseTopicSelected(topic);
+    return HouseScreen::proprietorTopicSelected(topic);
 }
 
 void MagicGuildScreen::buildPage(HousePageWidget *page) {
@@ -243,7 +241,7 @@ std::optional<HouseNotice> MagicGuildScreen::booksNotice() const {
         return HouseNotice(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
     }
 
-    int slot = _shelves.itemAt(mouse->position());
+    int slot = _shelves.hoveredItem();
     if (slot < 0)
         return std::nullopt;
 

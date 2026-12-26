@@ -16,27 +16,27 @@ static uint64_t experienceRequiredForLevel(int level) {
 }
 
 //----- (00418083) --------------------------------------------------------
-PopupSubject statSubject(int row) {
+PopupSubject statSubject(CharacterStat stat) {
     Character &character = pParty->activeCharacter();
 
-    switch (row) {
-        case 0:  // Attributes
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
+    switch (stat) {
+        case STAT_MIGHT:
+        case STAT_INTELLIGENCE:
+        case STAT_PERSONALITY:
+        case STAT_ENDURANCE:
+        case STAT_ACCURACY:
+        case STAT_SPEED:
+        case STAT_LUCK:
             return textSubject(
-                localization->attributeName(static_cast<Attribute>(row)),
-                localization->attributeDescription(static_cast<Attribute>(row)));
-        case 7:  // Health Points
+                localization->attributeName(static_cast<Attribute>(stat)),
+                localization->attributeDescription(static_cast<Attribute>(stat)));
+        case STAT_HIT_POINTS:
             return textSubject(localization->str(LSTR_HIT_POINTS), localization->hpDescription());
-        case 8:  // Spell Points
+        case STAT_SPELL_POINTS:
             return textSubject(localization->str(LSTR_SPELL_POINTS), localization->spDescription());
-        case 9:  // Armour class
+        case STAT_ARMOR_CLASS:
             return textSubject(localization->str(LSTR_ARMOR_CLASS), localization->armourClassDescription());
-        case 10:  // Character Condition
+        case STAT_CONDITION:
         {
             std::string str = std::string(localization->characterConditionDescription()) + "\n";
 
@@ -54,16 +54,16 @@ PopupSubject statSubject(int row) {
             return textSubject(localization->str(LSTR_CONDITION), str);
         }
 
-        case 11:  // Fast Spell
+        case STAT_QUICK_SPELL:
             return textSubject(localization->str(LSTR_QUICK_SPELL), localization->fastSpellDescription());
 
-        case 12:  // Character Age
+        case STAT_AGE:
             return textSubject(localization->str(LSTR_AGE), localization->ageDescription());
 
-        case 13:  // Character Level
+        case STAT_LEVEL:
             return textSubject(localization->str(LSTR_LEVEL), localization->levelDescription());
 
-        case 14:  // Experience
+        case STAT_EXPERIENCE:
         {
             int eligbleLevel = character.uLevel;
             do {
@@ -82,7 +82,7 @@ PopupSubject statSubject(int row) {
             return textSubject(localization->str(LSTR_EXPERIENCE), str);
         }
 
-        case 15:  // Attack Bonus
+        case STAT_ATTACK_BONUS:
         {
             Duration meleerecov = character.GetAttackRecoveryTime(false);
             // TODO(captainurist): fmt can throw
@@ -91,10 +91,10 @@ PopupSubject statSubject(int row) {
             description = fmt::format("{}\n\n{}", localization->meleeAttackDescription(), description);
             return textSubject(localization->str(LSTR_ATTACK_BONUS), description);
         }
-        case 16:  // Attack Damage
+        case STAT_ATTACK_DAMAGE:
             return textSubject(localization->str(LSTR_ATTACK_DAMAGE), localization->meleeDamageDescription());
 
-        case 17:  // Missle Bonus
+        case STAT_SHOOT_BONUS:
         {
             bool hasBow = !!character.inventory.functionalEntry(ITEM_SLOT_BOW);
             InventoryConstEntry weapon = character.inventory.functionalEntry(ITEM_SLOT_MAIN_HAND);
@@ -111,32 +111,32 @@ PopupSubject statSubject(int row) {
             description = fmt::format("{}\n\n{}", localization->rangedAttackDescription(), description);
             return textSubject(localization->str(LSTR_SHOOT_BONUS), description);
         }
-        case 18:  // Missle Damage
+        case STAT_SHOOT_DAMAGE:
             return textSubject(localization->str(LSTR_SHOOT_DAMAGE), localization->rangedDamageDescription());
 
-        case 19:  // Fire Resistance
+        case STAT_RESIST_FIRE:
             return textSubject(localization->str(LSTR_FIRE), localization->fireResistanceDescription());
 
-        case 20:  // Air Resistance
+        case STAT_RESIST_AIR:
             return textSubject(localization->str(LSTR_AIR), localization->airResistanceDescription());
 
-        case 21:  // Water Resistance
+        case STAT_RESIST_WATER:
             return textSubject(localization->str(LSTR_WATER), localization->waterResistanceDescription());
 
-        case 22:  // Earth Resistance
+        case STAT_RESIST_EARTH:
             return textSubject(localization->str(LSTR_EARTH), localization->earthResistanceDescription());
 
-        case 23:  // Mind Resistance
+        case STAT_RESIST_MIND:
             return textSubject(localization->str(LSTR_MIND), localization->mindResistanceDescription());
 
-        case 24:  // Body Resistance
+        case STAT_RESIST_BODY:
             return textSubject(localization->str(LSTR_BODY), localization->bodyResistanceDescription());
 
-        case STAT_ROW_SKILL_POINTS:
+        case STAT_SKILL_POINTS:
             return textSubject(localization->str(LSTR_SKILL_POINTS), localization->skillPointsDescription());
 
         default:
-            assert(row == STAT_ROW_CLASS);
+            assert(stat == STAT_CLASS);
             return textSubject(localization->expand(localization->className(character.classType)), localization->classDescription(character.classType));
     }
 }

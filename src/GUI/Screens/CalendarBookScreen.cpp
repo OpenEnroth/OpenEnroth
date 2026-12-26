@@ -12,9 +12,17 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "GUI/Widgets/InterfaceColors.h"
+#include "Library/Color/ColorTable.h"
 
 #include "CalendarBookScreen.h"
+
+static constexpr Color ui_book_calendar_title_color = colorTable.White;
+static constexpr Color ui_book_calendar_time_color = colorTable.Tundora;
+static constexpr Color ui_book_calendar_day_color = colorTable.Tundora;
+static constexpr Color ui_book_calendar_month_color = colorTable.Tundora;
+static constexpr Color ui_book_calendar_year_color = colorTable.Tundora;
+static constexpr Color ui_book_calendar_moon_color = colorTable.Tundora;
+static constexpr Color ui_book_calendar_location_color = colorTable.Tundora;
 
 std::shared_ptr<GraphicsImage> ui_book_calendar_moon_new;
 std::shared_ptr<GraphicsImage> ui_book_calendar_moon_4;

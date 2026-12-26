@@ -5,6 +5,8 @@
 
 #include "Engine/PartyEnums.h"
 
+#include "Library/Color/Color.h"
+
 class GraphicsImage;
 
 extern std::shared_ptr<GraphicsImage> game_ui_statusbar;
@@ -76,8 +78,14 @@ extern std::shared_ptr<GraphicsImage> dialogue_ui_x_ok_u;
 extern std::shared_ptr<GraphicsImage> dialogue_ui_x_x_u;
 extern std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 extern std::shared_ptr<GraphicsImage> ui_btn_npc_left;
-extern std::shared_ptr<GraphicsImage> ui_leather_mm6;
 extern std::shared_ptr<GraphicsImage> ui_leather_mm7;
+
+extern std::array<std::shared_ptr<GraphicsImage>, 14> party_buff_icons;
+extern unsigned int uIconIdx_FlySpell;
+extern unsigned int uIconIdx_WaterWalk;
+
+extern Color uGameUIFontMain; // Text of the status bar, the food and the gold.
+extern Color uGameUIFontShadow;
 
 /**
  * Loads the fonts that most screens use.
@@ -85,7 +93,8 @@ extern std::shared_ptr<GraphicsImage> ui_leather_mm7;
 void loadInterfaceFonts();
 
 /**
- * Loads the pictures of the interface and sets the colors of its text, in the skin of an alignment.
+ * Loads the pictures of the interface in the skin of an alignment, and sets the text color of the status bar, the food
+ * and the gold.
  *
  * @param alignment                     The party's alignment.
  */

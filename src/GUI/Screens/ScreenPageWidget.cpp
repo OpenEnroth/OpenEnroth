@@ -5,7 +5,7 @@
 #include "Screen.h"
 
 void ScreenPageWidget::paint(Renderer *renderer) {
-    renderer->flush2D(); // The text of the screens under this one, which would go over its pictures.
+    renderer->flush2D(); // Draws the text of the screens under this one now, or it would go over this one's pictures.
     GridWidget::paint(renderer);
     renderer->flush2D();
 }

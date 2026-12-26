@@ -5,8 +5,8 @@
 class Screen;
 
 /**
- * Page of a `Screen` that stands for it in the widget tree, see `Screen::page()`. The screen takes the wheel that its
- * widgets leave.
+ * Page of a `Screen` that stands for it in the widget tree, see `Screen::page()`. The screen gets the turns of the
+ * mouse wheel that its widgets don't take.
  */
 class ScreenPageWidget : public GridWidget {
  public:

@@ -10,7 +10,12 @@
 class GraphicsImage;
 
 /**
- * Rectangle of the 3D view on vanilla's 640x480 screen.
+ * Size of vanilla's screen in art pixels, the smallest window that a screen has to fit at a scale of 1.
+ */
+inline constexpr Sizei LEGACY_SCREEN_SIZE = {640, 480};
+
+/**
+ * Rectangle of the 3D view on vanilla's screen.
  */
 inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
 

@@ -60,6 +60,10 @@
 
 #include "Utility/IndexedArray.h"
 
+static constexpr Color ui_character_stat_default_color = colorTable.White;
+static constexpr Color ui_character_stat_buffed_color = colorTable.Green;
+static constexpr Color ui_character_stat_debuffed_color = colorTable.Scarlet;
+
 static SpellFxRenderer *spell_fx_renderer = EngineIocContainer::ResolveSpellFxRenderer();
 
 // Race Stat Points Bonus/ Penalty

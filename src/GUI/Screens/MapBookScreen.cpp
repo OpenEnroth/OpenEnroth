@@ -9,9 +9,12 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
 
-#include "GUI/Widgets/InterfaceColors.h"
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+static constexpr Color ui_book_map_title_color = colorTable.White;
+static constexpr Color ui_book_map_coordinates_color = colorTable.White;
 
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 

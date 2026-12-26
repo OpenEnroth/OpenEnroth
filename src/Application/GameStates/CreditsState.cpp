@@ -15,10 +15,7 @@ FsmAction CreditsState::enter() {
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
     _uiCredits = std::make_unique<CreditsScreen>();
-    auto goBack = [this] {
-        _uiCredits->page()->setEnabled(false); // So that another click or key in this frame can't choose something else.
-        requestTransition("back");
-    };
+    auto goBack = [this] { requestTransition("back"); };
     _uiCredits->finished().connect(this, goBack);
     _uiCredits->closeRequested().connect(this, goBack);
     return FsmAction::none();

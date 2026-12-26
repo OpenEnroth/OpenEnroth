@@ -76,7 +76,6 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/StatusBar.h"

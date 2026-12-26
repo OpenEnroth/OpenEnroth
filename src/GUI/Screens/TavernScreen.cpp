@@ -148,7 +148,7 @@ static void playArcomage() {
     pArcomageGame->_screen = std::make_unique<ArcomageScreen>();
 }
 
-TopicResult TavernScreen::houseTopicSelected(DialogueId topic) {
+TopicResult TavernScreen::proprietorTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_TAVERN_REST)
         return payForRoom();
     if (topic == DIALOGUE_TAVERN_BUY_FOOD) {
@@ -156,7 +156,7 @@ TopicResult TavernScreen::houseTopicSelected(DialogueId topic) {
         return TOPIC_ACTED;
     }
 
-    TopicResult result = HouseScreen::houseTopicSelected(topic);
+    TopicResult result = HouseScreen::proprietorTopicSelected(topic);
     if (topic == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
         playArcomage();
     return result;

@@ -2233,8 +2233,6 @@ char byte_4FAA24;  // turn over break??
 
 Pid uLastPointedObjectID;
 //int dword_506F1C;
-Color uGameUIFontShadow;
-Color uGameUIFontMain;
 bool OpenedTelekinesis;
 int enchantingActiveCharacter = -1;
 int uSpriteID_Spell11;
@@ -2246,9 +2244,6 @@ Duration ItemEnchantmentTimer;
 unsigned int uNumBlueFacesInBLVMinimap;
 std::array<uint16_t, 50> pBlueFacesInBLVMinimapIDs;
 
-std::array<std::shared_ptr<GraphicsImage>, 14> party_buff_icons;
-unsigned int uIconIdx_FlySpell;
-unsigned int uIconIdx_WaterWalk;
 
 int uCurrentHouse_Animation;
 std::string branchless_dialogue_str;

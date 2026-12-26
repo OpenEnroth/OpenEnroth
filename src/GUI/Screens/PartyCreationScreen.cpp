@@ -12,6 +12,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
@@ -56,10 +57,6 @@ bool PlayerCreation_Choose4Skills() {
     return true;
 }
 
-/**
- * @param characterIndex                Index of the character.
- * @return                              Where the character's name goes on the screen.
- */
 static Pointi namePosition(int characterIndex) {
     return {18 + 159 * characterIndex, 124};
 }

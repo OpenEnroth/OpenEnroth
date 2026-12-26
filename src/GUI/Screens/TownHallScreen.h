@@ -28,7 +28,7 @@ class TownHallScreen : public HouseScreen {
         return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseTopicSelected(DialogueId topic) override;
+    virtual TopicResult proprietorTopicSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
 
  private:

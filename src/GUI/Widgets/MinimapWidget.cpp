@@ -27,8 +27,15 @@
 #include "Utility/Math/TrigLut.h"
 
 #include "InterfaceArt.h"
-#include "InterfaceColors.h"
 #include "TextPopup.h"
+
+static constexpr Color ui_game_minimap_outline_color = colorTable.Blue;
+static constexpr Color ui_game_minimap_actor_friendly_color = colorTable.Green;
+static constexpr Color ui_game_minimap_actor_hostile_color = colorTable.Red;
+static constexpr Color ui_game_minimap_actor_corpse_color = colorTable.Yellow;
+static constexpr Color ui_game_minimap_decoration_color_1 = colorTable.White;
+static constexpr Color ui_game_minimap_projectile_color = colorTable.Red;
+static constexpr Color ui_game_minimap_treasure_color = colorTable.Blue;
 
 /**
  * Draws a dot of the map.

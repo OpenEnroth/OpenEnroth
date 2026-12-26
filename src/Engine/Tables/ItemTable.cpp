@@ -18,8 +18,6 @@
 #include "Engine/Party.h"
 #include "Engine/Resources/ResourceManager.h"
 
-#include "GUI/Widgets/ItemGrid.h"
-
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Logger/Logger.h"
 
@@ -28,6 +26,14 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Transformations.h"
 #include "Utility/String/Split.h"
+
+//----- (0041A2C1) --------------------------------------------------------
+static int GetSizeInInventorySlots(int uNumPixels) {
+    if (uNumPixels < 14)
+        uNumPixels = 14;
+
+    return ((uNumPixels - 14) >> 5) + 1;
+}
 
 void ItemTable::LoadStandardEnchantments(const Blob &stditems) {
     // stditems.txt has two sections.

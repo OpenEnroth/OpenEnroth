@@ -9,9 +9,6 @@ struct CastSpellInfo;
  */
 class SpellTargetScreen : public InGameScreen {
  public:
-    /**
-     * @param spellInfo                 The spell that waits for its target.
-     */
     explicit SpellTargetScreen(CastSpellInfo *spellInfo);
 
     /**

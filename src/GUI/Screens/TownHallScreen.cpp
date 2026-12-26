@@ -60,10 +60,10 @@ void TownHallScreen::payFine(int amount) {
         pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
 }
 
-TopicResult TownHallScreen::houseTopicSelected(DialogueId topic) {
+TopicResult TownHallScreen::proprietorTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         bountyHuntingTopicSelected();
-    return HouseScreen::houseTopicSelected(topic);
+    return HouseScreen::proprietorTopicSelected(topic);
 }
 
 MonsterId TownHallScreen::randomMonsterForHunting(HouseId townhall) {

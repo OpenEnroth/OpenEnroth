@@ -3,6 +3,8 @@
 #include <cassert>
 #include <memory>
 
+#include "Engine/Graphics/Viewport.h"
+
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 

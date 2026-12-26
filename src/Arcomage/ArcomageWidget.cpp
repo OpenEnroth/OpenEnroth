@@ -6,8 +6,8 @@
 #include "Arcomage.h"
 
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/Graphics/Viewport.h"
 
-#include "GUI/Screens/Screen.h"
 #include "GUI/Toolkit/Gui.h"
 
 #include "Io/KeyboardActionMapping.h"

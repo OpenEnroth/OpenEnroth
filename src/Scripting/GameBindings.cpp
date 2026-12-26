@@ -12,7 +12,7 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Random/Random.h"
 #include "Engine/mm7_data.h"
-#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 
 #include "Library/Logger/Logger.h"
 #include "Media/Audio/AudioPlayer.h"

@@ -21,7 +21,7 @@
 #include "GUI/Widgets/PopupButton.h"
 #include "GUI/Widgets/RightColumnWidget.h"
 #include "GUI/Widgets/StatPopup.h"
-#include "GUI/Widgets/StatRowWidget.h"
+#include "GUI/Widgets/StatAreaWidget.h"
 
 #include "Library/Geometry/Point.h"
 
@@ -151,12 +151,12 @@ class CharacterScreen : public InGameScreen {
     std::array<StatRow, 3> _level; // Age, level and experience.
     std::array<StatRow, 4> _combat;
     std::array<StatRow, 6> _resistances;
-    std::deque<StatRowWidget> _statRows; // Under the labels of each row, the widgets in it can't move.
+    std::deque<StatAreaWidget> _statAreas; // Under the labels of each row. In a deque because the grids point to them.
 
     CanvasWidget _skillsPage;
     Label _skillsTitle;
     Label _skillsSkillPoints;
-    StatRowWidget _skillsHeader{STAT_ROW_SKILL_POINTS};
+    StatAreaWidget _skillPointsArea{STAT_SKILL_POINTS};
     std::array<Label, 4> _skillGroupNames;
     std::array<Label, 4> _skillGroupLevels;
     std::array<Label, 4> _noSkills;

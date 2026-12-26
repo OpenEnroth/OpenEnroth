@@ -21,7 +21,8 @@
 #include "GUI/GUIEnums.h"
 #include "GUI/Widgets/GameText.h"
 #include "GUI/Widgets/InterfaceArt.h"
-#include "GUI/Widgets/InterfaceColors.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Utility/String/Ascii.h"
 
@@ -29,6 +30,10 @@
 #include "HouseScreen.h"
 #include "NPCTopics.h"
 #include "OpenScreens.h"
+
+static constexpr Color ui_game_dialogue_npc_name_color = colorTable.EasternBlue;
+static constexpr Color ui_game_dialogue_topic_highlight_color = colorTable.Sunflower;
+static constexpr Color ui_game_dialogue_topic_normal_color = colorTable.White;
 
 int speakingNpcId;
 Actor *currentSpeakingActor = nullptr;
@@ -165,6 +170,37 @@ void DialogueScreen::escape() {
     endDialogue();
 }
 
+void DialogueScreen::updateWidgets() {
+    NPCData *pNPC = getNPCData(speakingNpcId);
+    _conversation.name()->setText(NameAndTitle(pNPC));
+    _dialogueText.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
+                                          : spokenText(pNPC), gameScreen()->viewSlot()->artSize());
+
+    bool arenaWon = false;
+    if (pParty->arenaState == ARENA_STATE_FIGHTING) {
+        int num_dead_actors = 0;
+        for (const Actor &actor : pActors) {
+            if (actor.aiState == Dead ||
+                actor.aiState == Removed ||
+                actor.aiState == Disabled) {
+                ++num_dead_actors;
+            } else if (actor.summonerId.type() == OBJECT_Character) {
+                ++num_dead_actors;
+            }
+        }
+        arenaWon = num_dead_actors == pActors.size();
+    }
+
+    std::vector<std::string> texts;
+    for (int i = 0; i < _topics.count(); i++) {
+        std::string text = npcTopicText(_topics.topic(i), pNPC);
+        if (arenaWon)
+            text = localization->str(LSTR_COLLECT_PRIZE);
+        texts.push_back(std::move(text));
+    }
+    _topics.setTexts(texts);
+}
+
 void DialogueScreen::selectTopic(DialogueId topic) {
     NPCData *speakingNPC = getNPCData(speakingNpcId);
     topic = selectableNPCTopic(topic, speakingNPC);
@@ -228,37 +264,6 @@ void DialogueScreen::showTopics(const std::vector<DialogueId> &topics) {
 void DialogueScreen::startArenaFight(ArenaLevel level) {
     _arenaLevel = level;
     _arenaTimer.startAfterPaint(); // Summoning the monsters takes a while.
-}
-
-void DialogueScreen::updateWidgets() {
-    NPCData *pNPC = getNPCData(speakingNpcId);
-    _conversation.name()->setText(NameAndTitle(pNPC));
-    _dialogueText.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
-                                          : spokenText(pNPC), gameScreen()->viewSlot()->artSize());
-
-    bool arenaWon = false;
-    if (pParty->arenaState == ARENA_STATE_FIGHTING) {
-        int num_dead_actors = 0;
-        for (const Actor &actor : pActors) {
-            if (actor.aiState == Dead ||
-                actor.aiState == Removed ||
-                actor.aiState == Disabled) {
-                ++num_dead_actors;
-            } else if (actor.summonerId.type() == OBJECT_Character) {
-                ++num_dead_actors;
-            }
-        }
-        arenaWon = num_dead_actors == pActors.size();
-    }
-
-    std::vector<std::string> texts;
-    for (int i = 0; i < _topics.count(); i++) {
-        std::string text = npcTopicText(_topics.topic(i), pNPC);
-        if (arenaWon)
-            text = localization->str(LSTR_COLLECT_PRIZE);
-        texts.push_back(std::move(text));
-    }
-    _topics.setTexts(texts);
 }
 
 std::string DialogueScreen::spokenText(NPCData *pNPC) const {
