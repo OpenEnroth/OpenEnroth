@@ -3,6 +3,7 @@
 #include <cmath>
 #include <array>
 #include <memory>
+#include <optional>
 
 #include <glm/glm.hpp>
 
@@ -24,6 +25,15 @@ struct Camera3D {
     void Project(RenderVertexSoft *pVertices, unsigned int uNumVertices,
                  bool fit_into_viewport = false);
     Vec2f FitToViewport(const Vec2f& projPos) const;
+
+    /**
+     * @param sprite                    Sprite that stands at a point of the world and always faces the camera.
+     * @param pos                       Middle of the sprite's lower edge.
+     * @param scale                     World units per pixel of the sprite.
+     * @return                          Billboard with the sprite and its place on the screen, or an empty result if
+     *                                  it's outside of the view.
+     */
+    std::optional<RenderBillboard> projectSprite(GraphicsImage *sprite, const Vec3f &pos, const Vec2f &scale) const;
 
     /**
      * @param pInVertices               Face vertices in world space.
