@@ -863,62 +863,63 @@ GAME_TEST(Issues, Issue741) {
     EXPECT_NE(pBLVRenderParams->uPartySectorID, 0);
 }
 
-GAME_TEST(Issues, Issue742a) {
-    // A new party should start with the six quests of Emerald Island.
-    game.startNewGame();
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LUTE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_HAT_ACTIVE));
-}
+GAME_TEST(Issues, Issue742) {
+    // A party made after pressing Clear in party creation started without the six quests of Emerald Island.
+    // The default party started with them.
+    auto quests = tape(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
+                       QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE);
+    for (bool clear : {false, true}) {
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto textTape = tapes.allGUIWindowsText();
+        auto goldTape = tapes.gold();
+        auto foodTape = tapes.food();
+        auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
+        auto intellectTape = charTapes.stats(ATTRIBUTE_INTELLIGENCE);
+        auto questsTape = tapes.custom([] {
+            AccessibleVector<QuestBit> result;
+            std::ranges::copy_if(pParty->_questBits.indices(), std::back_inserter(result), [](QuestBit bit) { return pParty->_questBits[bit]; });
+            return result;
+        });
+        auto press = [&](std::string_view id) {
+            game.pressGuiButton(id);
+            game.tick();
+        };
+        game.pressGuiButton("MainMenu_NewGame");
+        game.tick(2);
+        test.startTaping();
+        game.tick();
+        if (clear) {
+            press("PartyCreation_Clear"); // Takes back the points and the picked skills. The party can't start without them.
+            game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
+            game.tick();
+            for (int i = 0; i < 4; i++) {
+                game.pressAndReleaseKey(platformKeyForDigit(i + 1)); // Selects the character.
+                game.tick();
+                press("PartyCreation_AvailableSkill0"); // Picks the two skills that are missing.
+                press("PartyCreation_AvailableSkill1");
+                for (int j = 0; j < 14; j++)
+                    press("PartyCreation_Plus"); // Raises intellect to the maximum, or until there are no points left.
+            }
+        }
+        game.pressGuiButton("PartyCreation_OK");
+        game.skipLoadingScreen();
+        game.pressAndReleaseKey(PlatformKey::KEY_Q); // Opens the quest book.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // To the second page.
+        game.tick();
 
-GAME_TEST(Issues, Issue742b) {
-    // A party made after pressing Clear in party creation started without the quests of Emerald Island.
-    auto screenTape = tapes.screen();
-    auto textTape = tapes.allGUIWindowsText();
-    auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
-    auto intellectTape = charTapes.stats(ATTRIBUTE_INTELLIGENCE);
-    std::array quests = {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE,
-                         QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE, QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE,
-                         QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE};
-    auto activeQuestsTape = tapes.custom([&] {
-        return std::ranges::count_if(quests, [](QuestBit quest) { return pParty->_questBits[quest]; });
-    });
-    auto press = [&](std::string_view id) {
-        game.pressGuiButton(id);
-        game.tick();
-    };
-    game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2);
-    test.startTaping();
-    game.tick();
-    press("PartyCreation_Clear"); // Takes back the points and the picked skills. The party can't start without them.
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
-    game.tick();
-    for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(platformKeyForDigit(i + 1));
-        game.tick();
-        press("PartyCreation_AvailableSkill0");
-        press("PartyCreation_AvailableSkill1");
-        for (int j = 0; j < 14; j++)
-            press("PartyCreation_Plus"); // Up to the maximum, or until there are no points left.
+        EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
+        EXPECT_EQ(luckTape.back(), clear ? tape(9, 9, 9, 9) : tape(7, 13, 7, 7)); // Clear undid the default party's changes to luck.
+        EXPECT_EQ(intellectTape.back(), clear ? tape(15, 25, 25, 26) : tape(5, 9, 9, 30));
+        EXPECT_EQ(goldTape, tape(200));
+        EXPECT_EQ(foodTape, tape(7));
+        EXPECT_EQ(questsTape, tape(quests)); // These six and no others.
+        auto texts = textTape.flatten();
+        for (QuestBit quest : pQuestTable.indices())
+            if (!pQuestTable[quest].empty())
+                EXPECT_EQ(texts.contains(pQuestTable[quest]), quests.contains(quest)) << pQuestTable[quest]; // The quest book shows the same six.
     }
-    game.pressGuiButton("PartyCreation_OK");
-    game.skipLoadingScreen();
-    game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // To the second page.
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
-    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear undid the default party's changes to luck.
-    EXPECT_EQ(intellectTape.back(), tape(15, 25, 25, 26));
-    EXPECT_EQ(activeQuestsTape, tape(6));
-    auto texts = textTape.flatten();
-    for (QuestBit quest : quests)
-        EXPECT_CONTAINS(texts, pQuestTable[quest]); // The quest book shows all six.
 }
 
 GAME_TEST(Issues, Issue755) {

@@ -420,28 +420,28 @@ GAME_TEST(Prs, Pr314a) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // Wraps around to the last character's luck.
     game.tick();
-    press("PartyCreation_FaceLeft1"); // A new face gives back the points that the character has spent.
-    press("PartyCreation_VoiceLeft1");
-    press("PartyCreation_FaceRight0");
+    press("PartyCreation_FaceLeft1"); // The second character gets another face. This gives back the points spent on their stats.
+    press("PartyCreation_VoiceLeft1"); // And another voice.
+    press("PartyCreation_FaceRight0"); // The same for the first character, who is now the selected one.
     press("PartyCreation_VoiceRight0");
     for (int i = 0; i < 11; i++)
-        press("PartyCreation_Plus"); // Up to the maximum.
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        press("PartyCreation_Plus"); // Raises the first character's luck to the maximum.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character.
     game.tick();
     for (int i = 0; i < 7; i++)
-        press("PartyCreation_Plus"); // Until there are no points left.
+        press("PartyCreation_Plus"); // Spends the points that are left on the second character's luck.
     int classButtons[] = {7, 2, 4, 0}; // Monk, ranger, druid and knight.
     for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(platformKeyForDigit(i + 1));
+        game.pressAndReleaseKey(platformKeyForDigit(i + 1)); // Selects the character.
         game.tick();
-        press(fmt::format("PartyCreation_Class{}", classButtons[i]));
-        press("PartyCreation_AvailableSkill0");
+        press(fmt::format("PartyCreation_Class{}", classButtons[i])); // The new class comes with two skills of its own.
+        press("PartyCreation_AvailableSkill0"); // The other two are picked from the list of nine.
         press("PartyCreation_AvailableSkill1");
     }
-    press("PartyCreation_RemoveSkill4_0");
-    press("PartyCreation_AvailableSkill2");
-    press("PartyCreation_Minus");
-    press("PartyCreation_Plus");
+    press("PartyCreation_RemoveSkill4_0"); // Takes the sword skill from the monk, who is now the selected one.
+    press("PartyCreation_AvailableSkill2"); // The monk learns the dagger instead.
+    press("PartyCreation_Minus"); // Takes a point from the monk's luck.
+    press("PartyCreation_Plus"); // Puts it back. The game doesn't start while there are points left.
     game.pressGuiButton("PartyCreation_OK");
     game.skipLoadingScreen();
 
@@ -450,21 +450,28 @@ GAME_TEST(Prs, Pr314a) {
     EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
     EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
     EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
-    EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // The minus button took one point.
+    EXPECT_CONTAINS(luckTape, tape(19, 16, 7, 7)); // The minus button took one point.
     EXPECT_EQ(monkSwordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
     EXPECT_EQ(swordTape.back(), tape(false, true, false, true));
     EXPECT_EQ(daggerTape.back(), tape(true, true, true, false));
 }
 
 GAME_TEST(Prs, Pr314b) {
-    // A right click on a class, a skill or the plus button in party creation should open a popup that describes it.
+    // A right click on a button in party creation should open a popup that describes it.
     auto textTape = tapes.allGUIWindowsText();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
     for (auto [id, text] : {std::pair("PartyCreation_Class0", localization->classDescription(CLASS_KNIGHT)),
+                            std::pair("PartyCreation_Class5", localization->classDescription(CLASS_SORCERER)),
+                            std::pair("PartyCreation_Class8", localization->classDescription(CLASS_THIEF)),
                             std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)),
-                            std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL))}) {
+                            std::pair("PartyCreation_AvailableSkill4", localization->skillDescription(SKILL_SHIELD)),
+                            std::pair("PartyCreation_AvailableSkill8", localization->skillDescription(SKILL_ARMSMASTER)),
+                            std::pair("PartyCreation_Minus", localization->str(LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED)),
+                            std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)),
+                            std::pair("PartyCreation_Clear", localization->str(LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS)),
+                            std::pair("PartyCreation_OK", localization->str(LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND))}) {
         game.hoverGuiButton(id);
         game.tick();
         game.pressButton(BUTTON_RIGHT);
