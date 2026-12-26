@@ -213,7 +213,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
             if (!_font.supports(c))
                 break;
 
-            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width || i == lastCopyPos) { // At least one character.
+            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width || i == lastCopyPos) { // A line always takes its first character.
                 if (i > newlinePos)
                     lineWidth += _font.metrics(c).leftSpacing;
                 lineWidth += _font.metrics(c).width;
