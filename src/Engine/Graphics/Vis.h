@@ -86,10 +86,10 @@ class Vis {
                               Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
 
     /**
-     * @param fDepth                        How far along the view to look.
-     * @param billboard                     Billboard in the view.
-     * @return                              Whether the party sees the billboard's middle, one of its corners or the
-     *                                      middle of its lower edge past the level's geometry.
+     * @param fDepth                    How far along the view to look.
+     * @param billboard                 Billboard in the view.
+     * @return                          Whether the level's geometry leaves the billboard's part on the screen in sight,
+     *                                  tested at its middle, its corners and the middle of its lower edge.
      */
     bool DoesRayIntersectBillboard(float fDepth, const RenderBillboard &billboard);
 

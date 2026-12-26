@@ -38,7 +38,7 @@ struct ActorSprite {
     Vec2f scale;
     BillboardFlags flags;
 };
-}  // namespace
+} // namespace
 
 /**
  * @param actor                         Actor to check.
@@ -54,7 +54,7 @@ static bool isInView(const Actor &actor) {
 }
 
 /**
- * @param actor                         Actor that appears out of thin air.
+ * @param actor                         Summoned actor that is still materializing.
  * @return                              Whether it rises from the ground, instead of showing the summoning effect.
  */
 static bool materializesFromGround(const Actor &actor) {
@@ -63,8 +63,8 @@ static bool materializesFromGround(const Actor &actor) {
 
 /**
  * @param actor                         Actor to look at.
- * @return                              What the camera sees of the actor, or an empty result if there's nothing to
- *                                      draw.
+ * @return                              Sprite that the actor shows to the camera, or an empty result if its current
+ *                                      frame has no picture.
  */
 static std::optional<ActorSprite> actorSprite(Actor &actor) {
     Duration time = actor.currentActionTime;

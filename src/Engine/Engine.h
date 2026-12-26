@@ -111,7 +111,7 @@ class Engine {
     void Draw();
 
     /**
-     * Puts the camera where the party's eyes are, looking where the party looks.
+     * Puts the camera just behind the party's eyes, looking where the party looks.
      */
     void updateCamera();
     void drawWorld();
