@@ -705,3 +705,22 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Prs, Pr3358) {
+    // The popup of a Speaker for the Dead showed its spell as "Shrapmeta", the last letter was lost.
+    auto characterTape = tapes.drawnCharacters();
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->settings.ExtendedMonsterInfo.setValue(false);
+    game.startNewGame();
+    pParty->activeCharacter().setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(20, MASTERY_MASTER));
+    Actor *speaker = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_NECROMANCER_B, SPAWN_DUMMY);
+    test.startTaping();
+    game.pointMouseAtActor(speaker->id);
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+
+    auto characters = characterTape.flatten();
+    std::u32string text(characters.begin(), characters.end());
+    EXPECT_TRUE(text.contains(U"SpellShrapmetalResistances")); // With the labels around it.
+}

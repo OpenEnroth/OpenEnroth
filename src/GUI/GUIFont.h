@@ -94,12 +94,15 @@ class GUIFont {
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
  private:
+    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width);
+    std::u32string FitTwoFontStringInWindow(std::u32string_view chars, GUIFont *pFontSecond, int width, int x);
     int GetLineWidth(std::u32string_view str);
 
     /**
      * @param str                       Text to check. Should be a single line without tabs or right-justify.
      * @param maxWidth                  Width of the window that the text should fit into.
-     * @param[out] resultWidth          Width of the substring (in pixels) that fits into maxWidth.
+     * @param[out] resultWidth          Width of the measured text, in pixels. If the text doesn't fit, this includes the
+     *                                  first character that didn't.
      * @return                          Number of characters that fit into maxWidth.
      */
     int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
@@ -107,9 +110,6 @@ class GUIFont {
     std::u32string WrapText(std::u32string_view chars, int width, int uX);
     void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view text, int maxY,
                   Color shadowColor);
-
-    std::u32string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width);
 
     /**
      * @param c                         Character to look up.
