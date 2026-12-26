@@ -34,7 +34,6 @@ struct OutdoorLocation {
     ~OutdoorLocation();
     // int New_SKY_NIGHT_ID;
     void ExecDraw();
-    void PrepareActorsDrawList();
     void PrepareDecorationsRenderList_ODM();
     void DrawSpriteObjects();
     void CreateDebugLocation();
