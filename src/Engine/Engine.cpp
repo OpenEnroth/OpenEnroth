@@ -76,7 +76,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/PaperdollWidget.h"
+#include "GUI/UI/Character/PaperdollWidget.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/UI/UIMessageScroll.h"

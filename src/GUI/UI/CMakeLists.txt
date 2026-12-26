@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(GUI_UI_SOURCES
         ItemGrid.cpp
         NPCTopics.cpp
-        PaperdollWidget.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -29,7 +28,6 @@ set(GUI_UI_SOURCES
 set(GUI_UI_HEADERS
         ItemGrid.h
         NPCTopics.h
-        PaperdollWidget.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h
@@ -59,6 +57,7 @@ target_check_style(gui_ui)
 target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
+        gui_ui_character
         gui_ui_houses
         arcomage
         core_serialization
@@ -66,4 +65,5 @@ target_link_libraries(gui_ui
         utility)
 
 add_subdirectory(Books)
+add_subdirectory(Character)
 add_subdirectory(Houses)
