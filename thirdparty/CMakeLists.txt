@@ -151,7 +151,7 @@ add_subdirectory(generator EXCLUDE_FROM_ALL)
 add_license(generator https://github.com/TartanLlama/generator generator COPYING)
 
 # lambda2
-add_subdirectory(lambda2) # No add_license, the Boost license asks for no notice in compiled code.
+add_subdirectory(lambda2) # Needs no entry, the Boost license asks for no notice in compiled code.
 
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
@@ -168,15 +168,13 @@ add_license(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SO
 FetchContent_GetProperties(ztd.platform)
 add_license(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR} LICENSE.md)
 
-# SDL3, in the version the Flatpak builds. The prebuilt dependencies bring its license texts with them.
+# SDL3's license texts, in the version the Flatpak builds. The prebuilt dependencies bring their own.
 if(NOT OE_USE_PREBUILT_DEPENDENCIES)
-    set(SDL3_LICENSE_URL https://raw.githubusercontent.com/libsdl-org/SDL/release-3.2.22)
-    set(SDL3_LICENSE_DIR ${CMAKE_CURRENT_BINARY_DIR}/sdl3_license)
-    file(DOWNLOAD ${SDL3_LICENSE_URL}/LICENSE.txt ${SDL3_LICENSE_DIR}/LICENSE.txt
-        EXPECTED_HASH SHA256=97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127 TIMEOUT 60)
-    file(DOWNLOAD ${SDL3_LICENSE_URL}/src/hidapi/LICENSE-orig.txt ${SDL3_LICENSE_DIR}/src/hidapi/LICENSE-orig.txt
-        EXPECTED_HASH SHA256=fb5436aa63d1b71a8dfbf74ecaf1a5b4e1ec4df7f80074d11fec99284f69ca5f TIMEOUT 60)
-    file(DOWNLOAD ${SDL3_LICENSE_URL}/src/video/yuv2rgb/LICENSE ${SDL3_LICENSE_DIR}/src/video/yuv2rgb/LICENSE
-        EXPECTED_HASH SHA256=f7d74004cc75778cae46c5f0139f244d67c07ef64cf51937e8272352197dcb18 TIMEOUT 60)
-    add_license(SDL3 https://github.com/libsdl-org/SDL ${SDL3_LICENSE_DIR} LICENSE.txt src/hidapi/LICENSE-orig.txt src/video/yuv2rgb/LICENSE)
+    FetchContent_Declare(sdl3_source
+        URL https://github.com/libsdl-org/SDL/releases/download/release-3.2.22/SDL3-3.2.22.tar.gz
+        URL_HASH SHA256=f29d00cbcee273c0a54f3f32f86bf5c595e8823a96b1d92a145aac40571ebfcc
+        SOURCE_SUBDIR nonexistent # Keeps FetchContent from building SDL3.
+        TIMEOUT 60)
+    FetchContent_MakeAvailable(sdl3_source)
+    add_license(SDL3 https://github.com/libsdl-org/SDL ${sdl3_source_SOURCE_DIR} LICENSE.txt src/hidapi/LICENSE-orig.txt src/video/yuv2rgb/LICENSE)
 endif()
