@@ -46,5 +46,5 @@ class MPlayer {
     Blob LoadMovie(std::string_view video_name);
 };
 
-extern MPlayer *pMediaPlayer;
+extern std::unique_ptr<MPlayer> pMediaPlayer;
 extern PMovie pMovie_Track;

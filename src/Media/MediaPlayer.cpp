@@ -48,7 +48,7 @@ using namespace std::chrono_literals; // NOLINT
 
 OpenALSoundProvider *provider = nullptr;
 
-MPlayer *pMediaPlayer = nullptr;
+std::unique_ptr<MPlayer> pMediaPlayer;
 PMovie pMovie_Track;
 
 class AVStreamWrapper {
@@ -917,5 +917,7 @@ MPlayer::MPlayer() {
 }
 
 MPlayer::~MPlayer() {
+    pMovie_Track.reset(); // Frees its OpenAL source through provider.
     delete provider;
+    provider = nullptr;
 }
