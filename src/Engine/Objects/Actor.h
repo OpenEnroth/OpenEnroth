@@ -71,6 +71,14 @@ class Actor {
     void updateBuffs(Time now);
 
     /**
+     * Queues this actor's death bloodsplat once it is dying or dead and near the ground. Call this every frame, a
+     * splat that doesn't fit into the queue waits for the next one.
+     *
+     * @param floorZ                    Ground level under the actor.
+     */
+    void updateBloodsplat(float floorZ);
+
+    /**
      * Determines hostility between this actor and another actor (or the party if null).
      *
      * Hostility is resolved via the hostility table indexed by monster type, with several overrides:
