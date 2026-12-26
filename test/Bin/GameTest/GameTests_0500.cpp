@@ -134,7 +134,7 @@ GAME_TEST(Issues, Issue518) {
     engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
     test.startTaping();
-    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Outside of the full AI range, that's where actors took stops.
+    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, only those took stops.
     goblin->hp = 1000; // Survives the spell.
     auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
     auto stateTape = actorTapes.aiState(goblin->id);
@@ -144,8 +144,8 @@ GAME_TEST(Issues, Issue518) {
     game.tick(400); // And falls down.
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
-    EXPECT_GT(zTape.max(), 400);
-    EXPECT_LT(zTape.max(), 3600);
+    EXPECT_GT(zTape.max(), 400); // The goblin did take off.
+    EXPECT_LT(zTape.max(), 3600); // The bug threw it higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
     EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
@@ -205,22 +205,20 @@ GAME_TEST(Issues, Issue573a) {
     game.startNewGame();
     pParty->pCharacters[3].setSkillValue(SKILL_WATER, CombinedSkillValue(4, MASTERY_EXPERT));
     pParty->pCharacters[3].bHaveSpell[SPELL_WATER_RECHARGE_ITEM] = true;
-    pParty->pCharacters[1].inventory.clear();
-    InventoryEntry wand = pParty->pCharacters[1].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    pParty->pCharacters[3].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
     wand->numCharges = wand->maxCharges = 20;
     auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
     auto manaTape = charTapes.mp(3);
     auto statusTape = tapes.statusBar();
     test.startTaping();
-    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM);
+    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM); // Opens the caster's inventory.
     game.tick();
-    game.pressGuiButton("Game_Character2"); // The wand is in the second character's inventory.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 30, 33); // Center of the first cell of the inventory grid.
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 33); // Casts the spell on the wand.
     game.tick();
 
-    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
-    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure spell was cast
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we don't lose any charges.
+    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure the spell was cast.
     EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
 }
 
@@ -669,16 +667,16 @@ GAME_TEST(Issues, Issue674) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    pParty->SetFood(100);
+    pParty->SetFood(100); // Enough for a week of rests.
     pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
-    game.tick(20); // Emerald Island's timers fire once on the first visit.
+    game.tick(20); // Every timer fires once on the first visit, which would refill the well after the first drink.
     for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
         for (int i = 0; i < rests; i++)
             game.restAndHeal();
         pParty->SetGold(200);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well.
         game.tick();
     }
 
