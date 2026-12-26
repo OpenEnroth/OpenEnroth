@@ -27,7 +27,6 @@ struct stru262_TurnBased {
         turn_initiative = 0;
         uActionPointsLeft = 0;
         flags = 0;
-        pending_actions = 0;
     }
 
     void SortTurnQueue();
@@ -55,7 +54,6 @@ struct stru262_TurnBased {
     int turn_initiative = 0;
     int uActionPointsLeft = 0;
     TurnEngineFlags flags;
-    int pending_actions = 0;
     std::vector<TurnBased_QueueElem> pQueue;
 };
 
