@@ -662,7 +662,9 @@ void Game::processQueuedMessages() {
                 continue;
 
             case UIMSG_OnIndoorEntryExit: {
-                assert(pDialogueWindow && pDialogueWindow->eWindowType == WINDOW_INDOOR_ENTRY_EXIT);
+                if (!pDialogueWindow)
+                    continue; // A No in the same frame has closed it.
+                assert(pDialogueWindow->eWindowType == WINDOW_INDOOR_ENTRY_EXIT);
                 GUIWindow_IndoorEntryExit *window = static_cast<GUIWindow_IndoorEntryExit *>(pDialogueWindow.get());
                 MapDestination destination = window->destination();
                 EvtContinuation continuation = window->continuation();
