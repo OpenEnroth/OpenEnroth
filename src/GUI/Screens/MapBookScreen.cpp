@@ -37,20 +37,26 @@ MapBookScreen::MapBookScreen() :
     ui_book_button5_off = assets->getIcon("tabEoff");
     ui_book_button6_off = assets->getIcon("tabWoff");
 
-    _zoomIn = addTab({398, 1}, {50, 34}, [this] { zoomIn(); }, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN),
+    _zoomIn = addTab({398, 1}, {50, 34}, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN),
                      ui_book_button1_on, {398, 1}, ui_book_button1_off, {408, 2});
-    _zoomOut = addTab({398, 38}, {50, 34}, [this] { zoomOut(); }, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT),
+    _zoomOut = addTab({398, 38}, {50, 34}, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT),
                       ui_book_button2_on, {398, 38}, ui_book_button2_off, {408, 38});
-    _up = addTab({397, 113}, {50, 34}, [this] { scrollUp(); }, INPUT_ACTION_DIALOG_UP, localization->str(LSTR_SCROLL_UP),
+    _up = addTab({397, 113}, {50, 34}, INPUT_ACTION_DIALOG_UP, localization->str(LSTR_SCROLL_UP),
                  ui_book_button3_on, {398, 113}, ui_book_button3_off, {408, 113});
-    _down = addTab({397, 150}, {50, 34}, [this] { scrollDown(); }, INPUT_ACTION_DIALOG_DOWN, localization->str(LSTR_SCROLL_DOWN),
+    _down = addTab({397, 150}, {50, 34}, INPUT_ACTION_DIALOG_DOWN, localization->str(LSTR_SCROLL_DOWN),
                    ui_book_button4_on, {399, 150}, ui_book_button4_off, {408, 150});
-    _right = addTab({397, 188}, {50, 34}, [this] { scrollRight(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_RIGHT),
+    _right = addTab({397, 188}, {50, 34}, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_RIGHT),
                     ui_book_button5_on, {397, 188}, ui_book_button5_off, {408, 188});
-    _left = addTab({397, 226}, {50, 34}, [this] { scrollLeft(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
+    _left = addTab({397, 226}, {50, 34}, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
                    ui_book_button6_on, {397, 226}, ui_book_button6_off, {408, 226});
     for (Button *tab : {_zoomIn, _zoomOut, _up, _down, _right, _left})
         tab->setRepeat(true);
+    _zoomIn->clicked().connect(this, &MapBookScreen::zoomIn);
+    _zoomOut->clicked().connect(this, &MapBookScreen::zoomOut);
+    _up->clicked().connect(this, &MapBookScreen::scrollUp);
+    _down->clicked().connect(this, &MapBookScreen::scrollDown);
+    _right->clicked().connect(this, &MapBookScreen::scrollRight);
+    _left->clicked().connect(this, &MapBookScreen::scrollLeft);
     _zoomIn->setId("MapBook_ZoomIn");
     _zoomOut->setId("MapBook_ZoomOut");
     _up->setId("MapBook_Up");
@@ -78,14 +84,6 @@ MapBookScreen::MapBookScreen() :
 bool MapBookScreen::wheelEvent(const PlatformWheelEvent *event) {
     _wheelNotches.turn(event, [this] { _zoomIn->press(); }, [this] { _zoomOut->press(); });
     return true;
-}
-
-std::optional<PopupSubject> MapBookScreen::popupSubjectAt(Pointi point) {
-    std::string hint = view()->rect().contains(point) ? _map.hintAt(point) : std::string();
-    if (hint.empty())
-        return std::nullopt;
-    int width = assets->pFontArrus->GetLineWidth(hint) + 32;
-    return hintSubject(std::move(hint), width, POPUP_AT_MOUSE);
 }
 
 void MapBookScreen::zoomIn() {

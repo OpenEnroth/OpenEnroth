@@ -18,9 +18,6 @@ class TrainingScreen : public HouseScreen {
  protected:
     virtual void buildPage(HousePageWidget *page) override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
-    [[nodiscard]] virtual bool picksActiveCharacter() const override {
-        return true;
-    }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
  private:

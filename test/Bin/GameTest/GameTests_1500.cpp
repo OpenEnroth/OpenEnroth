@@ -25,6 +25,7 @@
 #include "Library/Random/SequentialRandomEngine.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/PartyCreationScreen.h"
 #include "GUI/Screens/SaveLoadScreen.h"
 #include "GUI/Widgets/StatusBar.h"

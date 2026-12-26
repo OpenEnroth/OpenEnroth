@@ -16,7 +16,6 @@ struct MapBookScreen : public BookScreen {
 
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
 
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  private:
     void zoomIn();

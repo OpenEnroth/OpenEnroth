@@ -110,7 +110,7 @@ static void updateWorld() {
 
     pAudioPlayer->UpdateSounds();
 
-    GameUI_WritePointedObjectStatusString();
+    gameScreen()->updateStatusBarHint();
     engine->_statusBar->update();
     turnBasedOverlay.update(animTimer->dt(), pTurnEngine->turn_stage);
 
@@ -209,7 +209,7 @@ FsmAction PlayingState::enter() {
     bool isLoadingGame = !engine->_pendingLoadFileName.empty();
     if (isLoadingGame)
         loadGame(std::exchange(engine->_pendingLoadFileName, {}));
-    GameUI_LoadPlayerPortraitsAndVoices();
+    loadCharacterPortraits();
     engine->spell_fx_renedrer->resetPlayerBuffAnims();
     startLevel(isLoadingGame);
     updateWorld(); // This frame already draws the level.
@@ -223,7 +223,7 @@ FsmAction PlayingState::update() {
         updateWorld();
     } else { // The world, the portraits' emotions and the status bar's messages stand still under the Esc menu.
         engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0; // The last frame drew them.
-        GameUI_WritePointedObjectStatusString();
+        gameScreen()->updateStatusBarHint();
         pParty->updateDelayedReaction();
     }
 
@@ -246,7 +246,7 @@ FsmAction PlayingState::update() {
         gameTimer->setPaused(true);
         engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows(); // The open screens close while they still have their party.
         loadGame(std::exchange(engine->_pendingLoadFileName, {}));
-        GameUI_LoadPlayerPortraitsAndVoices();
+        loadCharacterPortraits();
         engine->spell_fx_renedrer->resetPlayerBuffAnims();
         startLevel(true);
         break;

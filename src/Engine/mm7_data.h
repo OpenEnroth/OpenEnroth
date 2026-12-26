@@ -105,6 +105,9 @@ constexpr float meleeRange = 307.2f;
 constexpr float maxPartyAxisDistance = 22528.0f;
 
 extern std::string current_npc_text;  // F8B1E8
+extern bool bFlashHistoryBook; // Whether the tome on the bookshelf flashes, for a book with something new in it.
+extern bool bFlashAutonotesBook;
+extern bool bFlashQuestBook;
 extern char dialogue_show_profession_details;
 
 extern bool GameOverNoSound;

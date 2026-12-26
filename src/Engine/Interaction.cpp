@@ -19,6 +19,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/BranchlessDialogueScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"

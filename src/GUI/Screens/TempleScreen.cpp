@@ -99,6 +99,7 @@ void TempleScreen::donate() {
 TempleScreen::TempleScreen(HouseId houseId) : HouseScreen(houseId) {
     _templeSpellCounter.resize(pParty->pCharacters.size());
     std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
+    keepCharacterActive();
 }
 
 TopicResult TempleScreen::houseDialogueOptionSelected(DialogueId topic) {

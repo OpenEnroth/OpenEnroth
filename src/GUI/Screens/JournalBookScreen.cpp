@@ -7,6 +7,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/HistoryTable.h"
 
@@ -17,16 +18,15 @@
 #include "Utility/String/Format.h"
 #include "Utility/String/Split.h"
 
-#include "GameScreen.h"
-
 static constexpr Sizei PAGE_SIZE(360, 264);
 
 JournalBookScreen::JournalBookScreen() :
     BookScreen(BOOK_JOURNAL, assets->getIcon("sbplayrnot")) {
     bFlashHistoryBook = false;
 
-    addPageTabs("JournalBook", assets->getIcon("tab-an-6b")->size(), LSTR_SCROLL_UP, LSTR_SCROLL_DOWN, [this] { previousPage(); },
-                [this] { nextPage(); });
+    addPageTabs("JournalBook", assets->getIcon("tab-an-6b")->size(), LSTR_SCROLL_UP, LSTR_SCROLL_DOWN);
+    _previousPageTab->clicked().connect(this, &JournalBookScreen::previousPage);
+    _nextPageTab->clicked().connect(this, &JournalBookScreen::nextPage);
 
     // The page is as wide as vanilla's, centered on the parchment.
     _page.setFont(assets->pFontBookOnlyShadow.get());

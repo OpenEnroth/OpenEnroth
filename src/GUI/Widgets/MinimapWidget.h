@@ -1,23 +1,19 @@
 #pragma once
 
-#include <string>
+#include <optional>
 
 #include "GUI/Toolkit/Widget.h"
 
 #include "Library/Geometry/Point.h"
 
+#include "PopupSource.h"
+
 /**
- * The map of the minimap, with the party's arrow and the dots of what's around it.
+ * The map of the minimap, with the party's arrow and the dots of what's around it. A right press opens a popup with the
+ * hint of what's there.
  */
-class MinimapWidget : public Widget {
+class MinimapWidget : public Widget, public PopupSource {
  public:
-    MinimapWidget();
-
-    /**
-     * @param point                     Point in window pixels. Points past the map's edges are on the map's scale too.
-     * @return                          Hint for that point of the map.
-     */
-    [[nodiscard]] std::string hintAt(Pointi point) const;
-
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
     virtual void paint(Renderer *renderer) override;
 };

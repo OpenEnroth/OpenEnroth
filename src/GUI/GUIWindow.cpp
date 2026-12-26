@@ -35,6 +35,7 @@
 #include "GUI/GUIFont.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/PopupBorder.h"
 #include "GUI/Widgets/PopupFilter.h"

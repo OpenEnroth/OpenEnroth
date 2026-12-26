@@ -13,6 +13,7 @@
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/NPCTopics.h"
 #include "GUI/Screens/BookScreen.h"

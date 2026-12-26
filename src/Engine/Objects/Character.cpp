@@ -1,3 +1,4 @@
+#include "Engine/mm7_data.h"
 #include "Engine/Objects/Character.h"
 
 #include <algorithm>
@@ -45,6 +46,7 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/CharacterPortraitWidget.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Widgets/TextPopup.h"
@@ -52,7 +54,6 @@
 #include "GUI/Screens/ItemTargetScreen.h"
 #include "GUI/Screens/AutonotesBookScreen.h"
 #include "GUI/Widgets/ItemGrid.h"
-#include "GUI/Screens/GameScreen.h"
 
 #include "Library/Logger/Logger.h"
 

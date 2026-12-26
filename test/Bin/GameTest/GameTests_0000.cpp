@@ -11,6 +11,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/SaveLoadScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/GUIProgressBar.h"

@@ -32,6 +32,7 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/ChestScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/SaveLoadScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 

@@ -535,10 +535,11 @@ void HouseScreen::openFirstPage() {
     openPage(DIALOGUE_NULL);
     if (houseNpcs.size() == 1)
         pickSpeaker(0);
-    if (picksActiveCharacter()) {
-        _frameTimer.timeout().connect(this, &HouseScreen::pickActiveCharacter);
-        _frameTimer.start(0_ticks, 0_ticks); // Every frame, a potion can take the active character's turn.
-    }
+}
+
+void HouseScreen::keepCharacterActive() {
+    _activeCharacterTimer.timeout().connect(this, &HouseScreen::pickActiveCharacter);
+    _activeCharacterTimer.start(0_ticks, 0_ticks); // Every frame, a potion can take the active character's turn.
 }
 
 void HouseScreen::pickSpeaker(int speaker) {
@@ -596,8 +597,7 @@ void HouseScreen::pageChanged() {
     bool transition = isTransitionPicked();
     _exit.setVisible(!transition);
     _answers.setVisible(transition);
-    _viewButton.setFixedSize(transition ? VIEW_OPENING_SIZE : Sizei(460, 320));
-    _viewButton.setEnabled(currentHouseNpc != -1);
+    _viewButton.setVisible(transition);
     for (Button *button : {&_viewButton, _answers.yes()})
         button->setHint(transition ? houseNpcs[currentHouseNpc].label : std::string());
     updateWidgets(); // The first layout needs the texts, because the mouse can rest over a topic.
@@ -689,7 +689,7 @@ void HouseScreen::selectTopic(DialogueId topic) {
 }
 
 void HouseScreen::pickActiveCharacter() {
-    if (isProprietorPicked() && picksActiveCharacter() && !pParty->hasActiveCharacter())
+    if (_activeCharacterTimer.isActive() && isProprietorPicked() && !pParty->hasActiveCharacter())
         pParty->setActiveToFirstCanAct();
 }
 
@@ -811,9 +811,9 @@ void HouseScreen::addSkills(HousePageWidget *page, const std::vector<DialogueId>
     addTopics(page, skills, currentColor);
 }
 
-void HouseScreen::addAmount(HousePageWidget *page) {
+void HouseScreen::addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered) {
     LineEdit *amount = page->addAmount();
-    amount->accepted().connect(this, [this, amount] {
+    amount->accepted().connect(this, [this, amount, amountEntered = std::move(amountEntered)] {
         amountEntered(std::strtol(amount->text().c_str(), nullptr, 10));
         goBack();
     });
@@ -837,7 +837,6 @@ void HouseScreen::setCoveringScene(std::optional<Sizei> size) {
     view()->setFixedSize(size.value_or(VIEW_OPENING_SIZE));
     _scene.setFixedSize(size.value_or(VIEW_OPENING_SIZE));
     _movie.setVisible(!size);
-    _viewButton.setVisible(!size);
     _dialogueText.setVisible(!size);
 }
 
@@ -881,13 +880,8 @@ HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
     viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
     viewPanel()->setHidesWorld(true);
     view()->addChild(&_movie, {0, 0});
-    _viewButton.clicked().connect(this, [this] {
-        if (isTransitionPicked()) {
-            confirmTransition();
-        } else {
-            _viewClicked.emit();
-        }
-    });
+    _viewButton.setFixedSize(VIEW_OPENING_SIZE);
+    _viewButton.clicked().connect(this, &HouseScreen::confirmTransition);
     view()->addChild(&_viewButton, {0, 0});
     _scene.setBackgroundTransparentForMouseEvents(true);
     _scene.setFixedSize(VIEW_OPENING_SIZE);

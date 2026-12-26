@@ -8,7 +8,6 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Shortcut.h"
-#include "GUI/Widgets/PopupSource.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Size.h"
@@ -79,13 +78,6 @@ class Screen : public SignalEndpoint {
     }
 
     /**
-     * @return                          The screens whose pages are inside this one's, topmost first.
-     */
-    [[nodiscard]] virtual std::vector<Screen *> innerScreens() const {
-        return {};
-    }
-
-    /**
      * Brings the screen's widgets up to date with the game, see `Gui::updating()`. What can't change while the
      * screen is open belongs in the constructor. A screen that's hidden, or under one that fills the interface, isn't
      * updated.
@@ -106,14 +98,6 @@ class Screen : public SignalEndpoint {
      */
     virtual bool wheelEvent(const PlatformWheelEvent *event) {
         return false;
-    }
-
-    /**
-     * @param point                     Point in window pixels, over `page()`, where no widget of it has a popup.
-     * @return                          What the popup for a right press there is about, see `PopupSource`.
-     */
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) {
-        return std::nullopt;
     }
 
     /**
@@ -162,26 +146,3 @@ class Screen : public SignalEndpoint {
     ScreenPageWidget _page{this};
     Shortcut _escape{&_page};
 };
-
-/**
- * @return                              The topmost screen whose page takes input, see `Gui::isLive()`, or null.
- */
-[[nodiscard]] Screen *activeScreen();
-
-/**
- * @return                              The screen that fills the interface now, see `Screen::showAsRootPage()`, or
- *                                      null.
- */
-[[nodiscard]] Screen *baseScreen();
-
-/**
- * @return                              Type of the topmost screen that shows and has one, see
- *                                      `Screen::screenType()`, or `SCREEN_VIDEO` when there is none, like at
- *                                      startup.
- */
-[[nodiscard]] ScreenType currentScreenType();
-
-/**
- * Calls `escape()` of the active screen, see `activeScreen()`, for game code that closes whatever is on top.
- */
-void escapeTopScreen();

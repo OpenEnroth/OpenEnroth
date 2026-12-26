@@ -25,7 +25,7 @@ void TownHallScreen::buildPage(HousePageWidget *page) {
         addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, TOPICS_DENSE);
     } else if (page->dialogue() == DIALOGUE_TOWNHALL_PAY_FINE) {
         page->addText([] { return fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
-        addAmount(page);
+        addAmount(page, [this](int amount) { payFine(amount); });
     } else if (page->dialogue() != DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
         HouseScreen::buildPage(page);
         return;
@@ -64,10 +64,6 @@ TopicResult TownHallScreen::houseDialogueOptionSelected(DialogueId topic) {
     if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         bountyHuntingDialogueOptionClicked();
     return HouseScreen::houseDialogueOptionSelected(topic);
-}
-
-void TownHallScreen::amountEntered(int amount) {
-    payFine(amount);
 }
 
 MonsterId TownHallScreen::randomMonsterForHunting(HouseId townhall) {

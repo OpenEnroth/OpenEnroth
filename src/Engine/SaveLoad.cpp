@@ -34,7 +34,6 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Io/Mouse.h"
@@ -45,6 +44,8 @@
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"
 #include "Library/LodFormats/LodFormats.h"
+
+#include "mm7_data.h"
 
 std::unordered_map<std::string, Blob> pMapDeltas;
 

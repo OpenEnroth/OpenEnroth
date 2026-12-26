@@ -65,12 +65,11 @@ class BookScreen : public InGameScreen {
      *
      * @param position                  Top left corner on the pages.
      * @param size                      Size of the button.
-     * @param onClick                   What the button does, called with this book as the receiver.
      * @param action                    Action whose key presses the button.
      * @param hint                      Status bar text.
      * @return                          The button.
      */
-    Button *addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint);
+    Button *addButton(Pointi position, Sizei size, InputAction action, std::string_view hint);
 
     /**
      * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
@@ -78,7 +77,6 @@ class BookScreen : public InGameScreen {
      *
      * @param position                  Top left corner of the button on the pages.
      * @param size                      Size of the button.
-     * @param onClick                   What the tab does, called with this book as the receiver.
      * @param action                    Action whose key presses the tab.
      * @param hint                      Status bar text.
      * @param up                        Art of the tab sticking out.
@@ -87,8 +85,8 @@ class BookScreen : public InGameScreen {
      * @param downPosition              Top left corner of that art on the pages.
      * @return                          The button.
      */
-    Button *addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
-                   std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition);
+    Button *addTab(Pointi position, Sizei size, InputAction action, std::string_view hint, std::shared_ptr<GraphicsImage> up,
+                   Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition);
 
     /**
      * Adds the tabs that turn the pages back and forward, `_previousPageTab` and `_nextPageTab`, at the top of the side
@@ -98,11 +96,8 @@ class BookScreen : public InGameScreen {
      * @param size                      Size of each tab.
      * @param previousHint              Status bar text of the tab that turns back.
      * @param nextHint                  Status bar text of the tab that turns forward.
-     * @param previousPage              What the tab that turns back does, called with this book as the receiver.
-     * @param nextPage                  What the tab that turns forward does.
      */
-    void addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint, std::function<void()> previousPage,
-                     std::function<void()> nextPage);
+    void addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint);
 
     /**
      * @param text                      Title of the pages.

@@ -34,6 +34,7 @@ set(GUI_SCREENS_SOURCES
         MercenaryGuildScreen.cpp
         MovieScreen.cpp
         NPCTopics.cpp
+        OpenScreens.cpp
         OptionBindings.cpp
         OptionsScreen.cpp
         PartyCreationScreen.cpp
@@ -96,6 +97,7 @@ set(GUI_SCREENS_HEADERS
         MercenaryGuildScreen.h
         MovieScreen.h
         NPCTopics.h
+        OpenScreens.h
         OptionBindings.h
         OptionsScreen.h
         PartyCreationScreen.h

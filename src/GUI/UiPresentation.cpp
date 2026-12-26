@@ -7,6 +7,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/Screen.h"
 #include "GUI/Toolkit/Gui.h"
 
@@ -31,6 +32,10 @@ PopupFilter *popupFilter() {
 
 void setPopupFilter(PopupFilter *popupFilter) {
     programPopupFilter = popupFilter;
+}
+
+const Widget *popupView() {
+    return gameScreen() && baseScreen() == gameScreen() ? gameScreen()->viewCenter() : gui()->root();
 }
 
 static void layOutGui() {

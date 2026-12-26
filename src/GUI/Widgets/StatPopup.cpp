@@ -1,5 +1,6 @@
 #include "StatPopup.h"
 
+#include <cassert>
 #include <string>
 
 #include "Engine/Conditions.h"
@@ -132,10 +133,11 @@ PopupSubject statSubject(int row) {
         case 24:  // Body Resistance
             return textSubject(localization->str(LSTR_BODY), localization->bodyResistanceDescription());
 
-        case 25:  // Skill Points
+        case STAT_ROW_SKILL_POINTS:
             return textSubject(localization->str(LSTR_SKILL_POINTS), localization->skillPointsDescription());
 
-        default:  // Class
+        default:
+            assert(row == STAT_ROW_CLASS);
             return textSubject(localization->expand(localization->className(character.classType)), localization->classDescription(character.classType));
     }
 }

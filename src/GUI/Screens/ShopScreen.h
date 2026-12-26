@@ -23,7 +23,6 @@ class ShopScreen : public HouseScreen {
 
     virtual void updateWidgets() override;
     [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
     /**
      * @offset 0x4B1447
@@ -38,7 +37,18 @@ class ShopScreen : public HouseScreen {
     virtual void playHouseGoodbyeSpeech() override;
 
  private:
-    void clickView();
+    /**
+     * Sells, identifies or repairs the active character's item under the mouse, or moves it on the page that shows the
+     * inventory.
+     */
+    void clickInventory();
+
+    /**
+     * Sells the active character an item of the shop, or lets them try to steal it.
+     *
+     * @param slot                      Slot of the item on the shelves.
+     */
+    void buyItem(int slot);
 
     /**
      * @return                          What the shopkeeper says about the wares: about the one under the mouse, or when

@@ -82,10 +82,9 @@ bool BookScreen::wheelEvent(const PlatformWheelEvent *event) {
     return true;
 }
 
-Button *BookScreen::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint) {
+Button *BookScreen::addButton(Pointi position, Sizei size, InputAction action, std::string_view hint) {
     assert(_buttonCount < _buttons.size());
     Button *button = &_buttons[_buttonCount++];
-    button->clicked().connect(this, std::move(onClick));
     button->setActions({action});
     button->setHint(std::string(hint));
     button->setFixedSize(size);
@@ -93,21 +92,19 @@ Button *BookScreen::addButton(Pointi position, Sizei size, std::function<void()>
     return button;
 }
 
-Button *BookScreen::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
-                               std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down,
-                               Pointi downPosition) {
-    Button *button = addButton(position, size, std::move(onClick), action, hint);
+Button *BookScreen::addTab(Pointi position, Sizei size, InputAction action, std::string_view hint, std::shared_ptr<GraphicsImage> up,
+                           Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition) {
+    Button *button = addButton(position, size, action, hint);
     button->setImage(std::move(up), upPosition - position);
     button->setPressedImage(down, downPosition - position);
     button->setCheckedImage(std::move(down), downPosition - position);
     return button;
 }
 
-void BookScreen::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint,
-                                 std::function<void()> previousPage, std::function<void()> nextPage) {
-    _previousPageTab = addTab({398, 1}, size, std::move(previousPage), INPUT_ACTION_DIALOG_LEFT, localization->str(previousHint),
+void BookScreen::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint) {
+    _previousPageTab = addTab({398, 1}, size, INPUT_ACTION_DIALOG_LEFT, localization->str(previousHint),
                               assets->getIcon("tab-an-6b"), {398, 1}, assets->getIcon("tab-an-6a"), {407, 2});
-    _nextPageTab = addTab({398, 38}, size, std::move(nextPage), INPUT_ACTION_DIALOG_RIGHT, localization->str(nextHint),
+    _nextPageTab = addTab({398, 38}, size, INPUT_ACTION_DIALOG_RIGHT, localization->str(nextHint),
                           assets->getIcon("tab-an-7b"), {398, 38}, assets->getIcon("tab-an-7a"), {407, 38});
     _previousPageTab->setId(fmt::format("{}_Previous", idPrefix));
     _nextPageTab->setId(fmt::format("{}_Next", idPrefix));

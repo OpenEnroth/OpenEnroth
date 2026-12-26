@@ -1,19 +1,27 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <memory>
+#include <optional>
+#include <utility>
 
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/ImageWidget.h"
 
+#include "Library/Geometry/Point.h"
+#include "Library/Signals/Signal.h"
+
+#include "PopupSource.h"
+
 class GraphicsImage;
 
 /**
  * The shelves of a shop or a guild in a 460 by 344 view panel, with the items on them where vanilla draws them.
  */
-class ShopShelvesWidget : public CanvasWidget {
+class ShopShelvesWidget : public CanvasWidget, public PopupSource {
  public:
     /**
      * @param type                      Type of the shop or the guild, for the art of the shelves.
@@ -35,6 +43,28 @@ class ShopShelvesWidget : public CanvasWidget {
      */
     [[nodiscard]] int itemAt(Pointi point) const;
 
+    /**
+     * @return                          Signal with the slot of an item that the player clicks.
+     */
+    [[nodiscard]] SignalView<int> &itemClicked() {
+        return _itemClicked;
+    }
+
+    /**
+     * @param subject                   Function that returns what the popup of the item in a slot is about, or nothing
+     *                                  when there's none.
+     */
+    void setItemPopup(std::function<std::optional<PopupSubject>(int slot)> subject) {
+        _itemSubject = std::move(subject);
+    }
+
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
+
+ protected:
+    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
+
  private:
     std::array<ImageWidget, 12> _items;
+    std::function<std::optional<PopupSubject>(int slot)> _itemSubject;
+    Signal<int> _itemClicked;
 };

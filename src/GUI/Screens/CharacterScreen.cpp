@@ -262,7 +262,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     }
     _exit.clicked().connect(this, &CharacterScreen::escape);
     auto inventoryClicked = [this] {
-        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The clicks around the page come from the stats page too.
+        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The border of the 3D view takes clicks on every page.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
     };
     gameScreen()->viewBorder()->clicked().connect(this, inventoryClicked);
@@ -310,22 +310,38 @@ void CharacterScreen::setUpStatsPage() {
 
     Sizei headerSize(PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h);
     Pointi headerPosition(PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y);
-    setUpLabel(&_statsTitle, font, LABEL_ALIGN_LEFT, headerSize);
-    setUpLabel(&_statsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
-    _statsPage.addChild(&_statsTitle, headerPosition);
-    _statsPage.addChild(&_statsSkillPoints, headerPosition);
+    StatRowWidget *classRow = &_statRows.emplace_back(STAT_ROW_CLASS); // Where there's no other stat.
+    classRow->setFixedSize({460, 344});
+    _statsPage.addChild(classRow, {0, 0});
+    _statsHeader.setBackgroundTransparentForMouseEvents(true);
+    _statsHeader.setFixedSize(headerSize);
+    _statsHeader.grid()->setColumn(0, {.stretch = 1});
+    _statsHeader.addChild(&_statRows.emplace_back(STAT_ROW_SKILL_POINTS), 0, 1);
+    _statsHeader.addChild(&_statsTitle, 0, 0);
+    _statsHeader.addChild(&_statsSkillPoints, 0, 1);
+    for (Label *label : {&_statsTitle, &_statsSkillPoints}) {
+        label->setFont(font);
+        label->setFixedHeight(headerSize.h);
+    }
+    _statsPage.addChild(&_statsHeader, headerPosition);
 
     // Each box is a grid of rows on the font's pitch, centered between two rows that stretch. The values, the slashes
     // and the maximums are in columns as wide as their widest text, so that the slashes line up.
     auto setUpGrid = [&](GridWidget *grid, const Recti &box, int rows) {
+        grid->setBackgroundTransparentForMouseEvents(true);
         grid->layout()->setMargins({TEXT_INSET, 0, TEXT_INSET, 0});
         grid->grid()->setRow(0, {.stretch = 1});
         grid->grid()->setRow(rows + 1, {.stretch = 1});
         _statsPage.addChild(grid, box);
     };
-    auto setUpRows = [&](GridWidget *grid, const Recti &box, std::span<StatRow> rows) {
+    auto addStatRows = [&](GridWidget *grid, int firstStat, int count, int columns) {
+        for (int i = 0; i < count; i++)
+            grid->addChild(&_statRows.emplace_back(firstStat + i), i + 1, 0, 1, columns);
+    };
+    auto setUpRows = [&](GridWidget *grid, const Recti &box, std::span<StatRow> rows, int firstStat) {
         setUpGrid(grid, box, rows.size());
         grid->grid()->setColumn(0, {.stretch = 1});
+        addStatRows(grid, firstStat, rows.size(), 4);
         for (int i = 0; i < rows.size(); i++) {
             StatRow &row = rows[i];
             for (Label *label : {&row.name, &row.value, &row.slash, &row.maximum, &row.wide}) {
@@ -341,15 +357,16 @@ void CharacterScreen::setUpStatsPage() {
             grid->addChild(&row.wide, i + 1, 0, 1, 4);
         }
     };
-    setUpRows(&_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes);
-    setUpRows(&_vitalsGrid, STATS_VITALS_BOX, _vitals);
-    setUpRows(&_levelGrid, STATS_LEVEL_BOX, _level);
-    setUpRows(&_resistancesGrid, STATS_RESISTANCES_BOX, _resistances);
+    setUpRows(&_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes, 0);
+    setUpRows(&_vitalsGrid, STATS_VITALS_BOX, _vitals, 7);
+    setUpRows(&_levelGrid, STATS_LEVEL_BOX, _level, 12);
+    setUpRows(&_resistancesGrid, STATS_RESISTANCES_BOX, _resistances, 19);
 
     // The combat values aren't pairs, they start after the longest name.
     setUpGrid(&_combatGrid, STATS_COMBAT_BOX, _combat.size());
     _combatGrid.grid()->setColumn(1, {.stretch = 1});
     _combatGrid.grid()->setColumnSpacing(COMBAT_SPACING);
+    addStatRows(&_combatGrid, 15, _combat.size(), 2);
     for (int i = 0; i < _combat.size(); i++) {
         for (Label *label : {&_combat[i].name, &_combat[i].value}) {
             label->setFont(font);
@@ -360,6 +377,7 @@ void CharacterScreen::setUpStatsPage() {
     }
 
     setUpGrid(&_conditionGrid, STATS_CONDITION_BOX, 2);
+    addStatRows(&_conditionGrid, 10, 2, 1);
     for (Label *label : {&_condition, &_quickSpell}) {
         setUpLabel(label, font, LABEL_ALIGN_LEFT, {STATS_CONDITION_BOX.w - 2 * TEXT_INSET, pitch});
         label->setTruncated(true);
@@ -411,6 +429,8 @@ void CharacterScreen::setUpSkillsPage() {
     Pointi headerPosition(PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y);
     setUpLabel(&_skillsTitle, font, LABEL_ALIGN_LEFT, headerSize);
     setUpLabel(&_skillsSkillPoints, font, LABEL_ALIGN_RIGHT, headerSize);
+    _skillsHeader.setFixedSize(PAGE_HEADER_BOX.size());
+    _skillsPage.addChild(&_skillsHeader, PAGE_HEADER_BOX.topLeft());
     _skillsPage.addChild(&_skillsTitle, headerPosition);
     _skillsPage.addChild(&_skillsSkillPoints, headerPosition);
 
@@ -450,6 +470,9 @@ void CharacterScreen::setUpSkillsPage() {
             skillRow.button.setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
             skillRow.button.clicked().connect(this, [skill] { raiseSkill(skill); });
             skillRow.button.setHintFunction([skill] { return skillUpHint(skill); });
+            skillRow.button.setPopup([skill] {
+                return pParty->hasActiveCharacter() ? std::optional(skillSubject(pParty->activeCharacterIndex(), skill)) : std::nullopt;
+            });
             row = skills.grid()->rowCount();
             skills.addChild(&skillRow.button, row, 0);
             addCell(&skillRow.name, assets->pFontLucida.get(), LABEL_ALIGN_LEFT, row);
@@ -683,57 +706,6 @@ void CharacterScreen::updateSkillsPage(const Character &character) {
     }
     for (size_t i = 0; i < _noSkills.size(); i++)
         _noSkills[i].setVisible(!hasSkills[i]);
-}
-
-std::optional<PopupSubject> CharacterScreen::popupSubjectAt(Pointi point) {
-    if (!view()->rect().contains(point) || !pParty->hasActiveCharacter())
-        return std::nullopt;
-
-    if (_page == CHARACTER_PAGE_STATS)
-        return statSubject(statAt(point));
-    if (_page != CHARACTER_PAGE_SKILLS)
-        return std::nullopt;
-    if (_skillsPage.art().rect(PAGE_HEADER_BOX).contains(point))
-        return textSubject(localization->str(LSTR_SKILL_POINTS), localization->skillPointsDescription());
-    Skill skill = skillAt(point);
-    return skill != SKILL_INVALID ? std::optional(skillSubject(pParty->activeCharacterIndex(), skill)) : std::nullopt;
-}
-
-Skill CharacterScreen::skillAt(Pointi point) const {
-    for (const SkillRow &row : _skillRows)
-        if (row.button.isVisible() && row.button.rect().contains(point))
-            return row.skill;
-    return SKILL_INVALID;
-}
-
-int CharacterScreen::statAt(Pointi point) const {
-    auto rowContains = [&](const GridWidget &grid, const Label &name) {
-        return Recti(grid.rect().x, name.rect().y, grid.rect().w, name.rect().h).contains(point);
-    };
-
-    int index = 0;
-    auto find = [&](const GridWidget &grid, std::span<const StatRow> rows) {
-        for (const StatRow &row : rows) {
-            if (rowContains(grid, row.name))
-                return true;
-            index++;
-        }
-        return false;
-    };
-    if (find(_attributesGrid, _attributes) || find(_vitalsGrid, _vitals))
-        return index;
-    for (const Label *label : {&_condition, &_quickSpell}) {
-        if (rowContains(_conditionGrid, *label))
-            return index;
-        index++;
-    }
-    if (find(_levelGrid, _level) || find(_combatGrid, _combat) || find(_resistancesGrid, _resistances))
-        return index;
-    Recti skillPoints = _statsSkillPoints.rect(); // The label spans the header, its text is right-aligned in it.
-    int textWidth = _statsSkillPoints.art().edge(assets->pFontArrus->GetLineWidth(_statsSkillPoints.text()));
-    if (Recti(skillPoints.x + skillPoints.w - textWidth, skillPoints.y, textWidth, skillPoints.h).contains(point))
-        return index;
-    return -1;
 }
 
 void CharacterScreen::updateStatsPage(Character &character) {

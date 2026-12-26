@@ -12,6 +12,7 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/PopupFilter.h"

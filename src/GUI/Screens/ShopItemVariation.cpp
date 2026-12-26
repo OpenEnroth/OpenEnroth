@@ -1,15 +1,15 @@
 #include "ShopItemVariation.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <vector>
 
-void addUniqueItemClasses(const ShopItemVariation &variation, std::vector<RandomItemType> *classes) {
-    for (RandomItemType itemClass : variation.itemClass)
-        if (!std::ranges::contains(*classes, itemClass))
-            classes->push_back(itemClass);
-}
-
-DialogueId learnSkillTopic(RandomItemType itemClass) {
+/**
+ * @param itemClass                     Class of an item that a shop sells.
+ * @return                              The topic that teaches the skill for it, or `DIALOGUE_NULL` when shops don't
+ *                                      teach that.
+ */
+static DialogueId learnSkillTopic(RandomItemType itemClass) {
     switch (itemClass) {
       case RANDOM_ITEM_SWORD:
         return DIALOGUE_LEARN_SWORD;
@@ -36,4 +36,16 @@ DialogueId learnSkillTopic(RandomItemType itemClass) {
       default:
         return DIALOGUE_NULL;
     }
+}
+
+std::vector<DialogueId> learnableSkillTopics(std::initializer_list<ShopItemVariation> shelves) {
+    std::vector<DialogueId> result;
+    for (const ShopItemVariation &shelf : shelves) {
+        for (RandomItemType itemClass : shelf.itemClass) {
+            DialogueId topic = learnSkillTopic(itemClass);
+            if (topic != DIALOGUE_NULL && !std::ranges::contains(result, topic))
+                result.push_back(topic);
+        }
+    }
+    return result;
 }

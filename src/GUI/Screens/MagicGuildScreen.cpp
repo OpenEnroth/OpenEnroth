@@ -100,7 +100,11 @@ static constexpr IndexedArray<Mastery, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC
 };
 
 MagicGuildScreen::MagicGuildScreen(HouseId houseId) : HouseScreen(houseId), _shelves(buildingType()) {
-    viewClicked().connect(this, &MagicGuildScreen::clickView);
+    _shelves.itemClicked().connect(this, &MagicGuildScreen::buyBook);
+    _shelves.setItemPopup([this](int slot) {
+        ItemId book = pParty->spellBooksInGuilds[this->houseId()][slot].itemId;
+        return book != ITEM_NULL ? std::optional(spellSubject(spellForSpellbook(book), MASTERY_NOVICE)) : std::nullopt;
+    });
     _shelves.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
 }
@@ -141,15 +145,11 @@ void MagicGuildScreen::buildPage(HousePageWidget *page) {
     addTopics(page, topics, colorTable.PaleCanary);
 }
 
-void MagicGuildScreen::clickView() {
+void MagicGuildScreen::buyBook(int slot) {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-
-    int slot = _shelves.itemAt(mouse->position());
-    if (slot < 0)
-        return;
 
     Item &boughtItem = pParty->spellBooksInGuilds[houseId()][slot];
     if (boughtItem.itemId == ITEM_NULL)
@@ -177,13 +177,6 @@ void MagicGuildScreen::clickView() {
 
     pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
     engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
-}
-
-std::optional<PopupSubject> MagicGuildScreen::popupSubjectAt(Pointi point) {
-    int slot = _shelves.itemAt(point);
-    if (slot < 0 || pParty->spellBooksInGuilds[houseId()][slot].itemId == ITEM_NULL)
-        return std::nullopt;
-    return spellSubject(spellForSpellbook(pParty->spellBooksInGuilds[houseId()][slot].itemId), MASTERY_NOVICE);
 }
 
 std::optional<HouseNotice> MagicGuildScreen::proprietorNotice(const HousePageWidget &page) const {

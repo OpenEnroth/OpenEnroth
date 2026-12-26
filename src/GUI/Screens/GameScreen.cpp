@@ -64,14 +64,11 @@
 #include "HouseScreen.h"
 #include "JournalBookScreen.h"
 #include "MapBookScreen.h"
+#include "OpenScreens.h"
 #include "QuestBookScreen.h"
 #include "QuickReferenceScreen.h"
 #include "RestScreen.h"
 #include "SpellbookScreen.h"
-
-bool bFlashHistoryBook;
-bool bFlashAutonotesBook;
-bool bFlashQuestBook;
 
 static constexpr int COLUMN_WIDTH = VIEW_MARGINS.right;
 static constexpr int BAND_HEIGHT = VIEW_MARGINS.bottom;
@@ -357,9 +354,7 @@ GameScreen::GameScreen() {
     _minimapPanel.grid()->setRow(1, {.stretch = 1});
     _minimapPanel.addChild(&_minimap, 1, 1);
     _minimapPanel.addChild(&_minimapFrame, 0, 0, 2, 3);
-    _dateTime.setMinSize({137, 112});
-    _dateTime.setHintFunction(dateTimeText);
-    _minimapPanel.addChild(&_dateTime, 1, 1);
+    _minimap.setHintFunction(dateTimeText);
     _minimapPanel.addChild(&_minimapIcons, 0, 0, 2, 3);
 
     // The compass in its opening in the end of the minimap's frame, and the party buff icons, with the zoom buttons and
@@ -611,11 +606,6 @@ const Widget *GameScreen::viewCenter() const {
     return &_viewport;
 }
 
-std::optional<PopupSubject> GameScreen::popupSubjectAt(Pointi point) {
-    std::string hint = gui()->hoverWidget()->isInside(&_minimapPanel) ? _minimap.hintAt(point) : std::string();
-    return !hint.empty() ? std::optional(hintSubject(std::move(hint), 256, POPUP_OVER_VIEW)) : std::nullopt;
-}
-
 bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
     const Widget *hovered = gui()->hoverWidget();
     if (hovered->isInside(&_minimapPanel) || hovered->isInside(&_zoomRow)) {
@@ -623,11 +613,6 @@ bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
         return true;
     }
     return false;
-}
-
-std::vector<Screen *> GameScreen::innerScreens() const {
-    std::vector<InGameScreen *> screens = inGameScreens();
-    return std::vector<Screen *>(screens.begin(), screens.end());
 }
 
 std::vector<InGameScreen *> GameScreen::inGameScreens() const {
@@ -735,7 +720,7 @@ GameScreen *gameScreen() {
     return static_cast<GameScreen *>(pPrimaryWindow.get());
 }
 
-void GameUI_WritePointedObjectStatusString() {
+void GameScreen::updateStatusBarHint() {
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
     Vis_PIDAndDepth pickedObject;        // eax@55

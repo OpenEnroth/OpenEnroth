@@ -20,7 +20,13 @@ void BankScreen::buildPage(HousePageWidget *page) {
         addTopics(page, {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD}, colorTable.PaleCanary, TOPICS_DENSE);
     } else if (dialogue == DIALOGUE_BANK_PUT_GOLD || dialogue == DIALOGUE_BANK_GET_GOLD) {
         page->addText([this, dialogue] { return fmt::format("{}\n{}", *proprietorTopicText(dialogue), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
-        addAmount(page);
+        addAmount(page, [this, dialogue](int amount) {
+            if (dialogue == DIALOGUE_BANK_PUT_GOLD) {
+                deposit(amount);
+            } else {
+                withdraw(amount);
+            }
+        });
     } else {
         HouseScreen::buildPage(page);
         return;
@@ -61,12 +67,4 @@ void BankScreen::withdraw(int amount) {
 void BankScreen::playHouseGoodbyeSpeech() {
     if (_transactionPerformed)
         playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
-}
-
-void BankScreen::amountEntered(int amount) {
-    if (currentDialogue() == DIALOGUE_BANK_PUT_GOLD) {
-        deposit(amount);
-    } else {
-        withdraw(amount);
-    }
 }

@@ -71,17 +71,5 @@ void WeaponShopScreen::generateShopItems(bool isSpecial) {
 }
 
 std::vector<DialogueId> WeaponShopScreen::listShopLearnableSkills() {
-    std::vector<RandomItemType> itemClasses;
-    std::vector<DialogueId> skillsOptions;
-
-    addUniqueItemClasses(weaponShopVariationStandard[houseId()], &itemClasses);
-    addUniqueItemClasses(weaponShopVariationSpecial[houseId()], &itemClasses);
-
-    for (RandomItemType itemClass : itemClasses) {
-        DialogueId dialogue = learnSkillTopic(itemClass);
-        if (dialogue != DIALOGUE_NULL)
-            skillsOptions.push_back(dialogue);
-    }
-
-    return skillsOptions;
+    return learnableSkillTopics({weaponShopVariationStandard[houseId()], weaponShopVariationSpecial[houseId()]});
 }

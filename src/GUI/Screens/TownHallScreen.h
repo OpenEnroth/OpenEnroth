@@ -30,7 +30,6 @@ class TownHallScreen : public HouseScreen {
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
-    virtual void amountEntered(int amount) override;
 
  private:
     void payFine(int amount);

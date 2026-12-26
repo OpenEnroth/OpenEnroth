@@ -4,6 +4,7 @@
 
 class Gui;
 class PopupFilter;
+class Widget;
 
 /**
  * Draws a frame and shows it: brings the widgets up to date, see `Gui::updating()`, lays them out over the window,
@@ -39,3 +40,9 @@ void setGui(Gui *gui);
  * @param popupFilter                   The popups that `popupFilter()` returns from now on, or null.
  */
 void setPopupFilter(PopupFilter *popupFilter);
+
+/**
+ * @return                              What popups go over: the middle of the 3D view, or all of the interface when
+ *                                      something else than the game screen fills it.
+ */
+[[nodiscard]] const Widget *popupView();

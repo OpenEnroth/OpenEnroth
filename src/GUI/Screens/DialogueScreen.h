@@ -44,20 +44,21 @@ class DialogueScreen : public InGameScreen {
      */
     virtual void escape() override;
 
-    void setDisplayedDialogueType(DialogueId type) {
-        _displayedDialogue = type;
-    }
-
-    DialogueId displayedDialogueType() {
+    [[nodiscard]] DialogueId displayedDialogueType() const {
         return _displayedDialogue;
     }
 
+    virtual void updateWidgets() override;
+
+ private:
+    void selectTopic(DialogueId topic);
+
     /**
-     * Replaces the topics, for a branch of the NPC's script, and gives them the conversation's focus.
+     * Shows topics in place of the ones there, if any, and gives them the conversation's focus.
      *
-     * @param topics                    New topics.
+     * @param topics                    Topics to show.
      */
-    void setTopics(const std::vector<DialogueId> &topics);
+    void showTopics(const std::vector<DialogueId> &topics);
 
     /**
      * Shows that the Arena Master summons the monsters, and then starts the fight, which ends the conversation.
@@ -66,9 +67,6 @@ class DialogueScreen : public InGameScreen {
      */
     void startArenaFight(ArenaLevel level);
 
-    virtual void updateWidgets() override;
-
- private:
     [[nodiscard]] std::string spokenText(NPCData *npc) const;
 
  private:

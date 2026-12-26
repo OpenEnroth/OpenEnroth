@@ -20,9 +20,6 @@ class TempleScreen : public HouseScreen {
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     virtual void playHouseGoodbyeSpeech() override;
-    [[nodiscard]] virtual bool picksActiveCharacter() const override {
-        return true;
-    }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
  private:

@@ -19,6 +19,7 @@
 #include "Engine/EngineCallObserver.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 
 #include "Media/AudioBufferDataSource.h"
 

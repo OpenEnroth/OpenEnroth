@@ -36,7 +36,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/BookScreen.h"
 #include "GUI/Screens/HouseScreen.h"

@@ -1,7 +1,6 @@
 #include "HirelingButton.h"
 
 #include <memory>
-#include <optional>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -41,13 +40,10 @@ HirelingButton::HirelingButton(int slot) : _slot(slot) {
     setId(fmt::format("Game_Hireling{}", slot + 1));
     setActions({slot == 0 ? INPUT_ACTION_SELECT_NPC_1 : INPUT_ACTION_SELECT_NPC_2});
     setFixedSize({64, 74});
-}
-
-std::optional<PopupSubject> HirelingButton::popupSubjectAt(Pointi point) {
-    return hirelingSubject(_slot);
+    setPopup([slot] { return hirelingSubject(slot); });
 }
 
 void HirelingButton::paint(Renderer *renderer) {
     drawHireling(_slot, art().translated({-2, 3})); // The portraits sit a little off their buttons.
-    Button::paint(renderer);
+    PopupButton::paint(renderer);
 }

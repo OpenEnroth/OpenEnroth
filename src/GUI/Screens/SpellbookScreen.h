@@ -2,7 +2,6 @@
 
 #include <array>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,9 +11,8 @@
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/ListWidget.h"
+#include "GUI/Widgets/PopupButton.h"
 #include "GUI/Widgets/SpellbookWidget.h"
-
-#include "Library/Geometry/Point.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -37,8 +35,6 @@ class SpellbookScreen : public InGameScreen {
 
     virtual void escape() override;
 
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
-
     /**
      * @return                          The spell selected on the open page, which a click on its icon casts, or
      *                                  `SPELL_NONE`.
@@ -46,12 +42,6 @@ class SpellbookScreen : public InGameScreen {
     [[nodiscard]] SpellId selectedSpell() const;
 
  protected:
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          The spell whose icon takes the mouse at the point, or `SPELL_NONE`.
-     */
-    [[nodiscard]] SpellId spellAt(Pointi point);
-
     void loadSpellbook();
     void openSpellbook();
     void initializeTextures();
@@ -102,7 +92,7 @@ class SpellbookScreen : public InGameScreen {
     SpellbookWidget _page; // With an item for each of `_spells`.
     CanvasWidget _lower;
     CanvasWidget _icons; // In `_page`, with the buttons at the places on the page's painting.
-    std::vector<std::pair<SpellId, std::unique_ptr<Button>>> _spells; // Of the open page, on `_icons`.
+    std::vector<std::pair<SpellId, std::unique_ptr<PopupButton>>> _spells; // Of the open page, on `_icons`.
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;
     Button _close;

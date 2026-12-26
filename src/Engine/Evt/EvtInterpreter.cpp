@@ -39,6 +39,7 @@
 #include "GUI/Screens/BranchlessDialogueScreen.h"
 #include "GUI/Screens/MovieScreen.h"
 #include "GUI/Screens/EntryExitScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"

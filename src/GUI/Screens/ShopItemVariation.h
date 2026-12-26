@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <initializer_list>
 #include <vector>
 
 #include "Engine/Objects/ItemEnums.h"
@@ -16,14 +17,7 @@ struct ShopItemVariation {
 };
 
 /**
- * @param variation                     What a shelf has.
- * @param[in,out] classes               List to add the classes to that it doesn't have yet.
+ * @param shelves                       What the shelves of a shop have.
+ * @return                              The topics that teach the skills for the items on them, each one once.
  */
-void addUniqueItemClasses(const ShopItemVariation &variation, std::vector<RandomItemType> *classes);
-
-/**
- * @param itemClass                     Class of an item that a shop sells.
- * @return                              The topic that teaches the skill for it, or `DIALOGUE_NULL` when shops don't
- *                                      teach that.
- */
-[[nodiscard]] DialogueId learnSkillTopic(RandomItemType itemClass);
+[[nodiscard]] std::vector<DialogueId> learnableSkillTopics(std::initializer_list<ShopItemVariation> shelves);

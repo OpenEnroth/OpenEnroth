@@ -111,7 +111,6 @@ TopicResult TavernScreen::payForRoom() {
         pParty->TakeGold(pPriceRoom);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_RENT_ROOM);
         goBackToFirstPage();
-        playHouseGoodbyeSpeech();
         std::shared_ptr<GraphicsImage> still = pMediaPlayer->houseMovieStill();
         pMediaPlayer->Unload();
 

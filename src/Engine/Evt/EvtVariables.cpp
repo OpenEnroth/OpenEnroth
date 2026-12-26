@@ -6,6 +6,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Graphics/Indoor.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Party.h"
 #include "Engine/Random/Random.h"
@@ -20,7 +21,6 @@
 
 #include "GUI/Screens/AutonotesBookScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Widgets/CharacterPortraitWidget.h"
 #include "GUI/Widgets/StatusBar.h"
 

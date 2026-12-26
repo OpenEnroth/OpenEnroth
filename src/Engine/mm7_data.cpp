@@ -2267,6 +2267,9 @@ float fTurnSpeedMultiplier = 1.0f;
 
 // int dword_F8B144; // nexindex [-1] to the following
 std::string current_npc_text;                        // F8B1E8
+bool bFlashHistoryBook = false;
+bool bFlashAutonotesBook = false;
+bool bFlashQuestBook = false;
 char dialogue_show_profession_details = false;  // F8B1EC
 
 bool GameOverNoSound = false;

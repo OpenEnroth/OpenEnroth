@@ -4,6 +4,7 @@
 #include <bit>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -18,6 +19,8 @@
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Party.h"
 
+#include "GUI/GUIFont.h"
+
 #include "Library/Color/ColorTable.h"
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
@@ -25,6 +28,7 @@
 #include "Utility/Math/TrigLut.h"
 
 #include "InterfaceArt.h"
+#include "TextPopup.h"
 
 static Vec2f mapBookWorldCenter() {
     if (viewparams->uMapBookMapZoom == 384)
@@ -34,7 +38,7 @@ static Vec2f mapBookWorldCenter() {
 
 //----- (00442955) --------------------------------------------------------
 static void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y, float scale) {
-    // TODO(captainurist): this needs to be merged with drawMinimap() in GameScreen/MinimapWidget.cpp.
+    // TODO(captainurist): this needs to be merged with `drawMinimap()` in `MinimapWidget.cpp`.
 
     Vec2i screenCenter((tl_x + br_x) / 2, (tl_y + br_y) / 2);
 
@@ -160,8 +164,12 @@ static void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y, float scale
     }
 }
 
-MapBookWidget::MapBookWidget() {
-    setTransparentForMouseEvents(true);
+std::optional<PopupSubject> MapBookWidget::popupSubjectAt(Pointi point) {
+    std::string hint = hintAt(point);
+    if (hint.empty())
+        return std::nullopt;
+    int width = assets->pFontArrus->GetLineWidth(hint) + 32;
+    return hintSubject(std::move(hint), width, POPUP_AT_MOUSE);
 }
 
 std::string MapBookWidget::hintAt(Pointi point) const {

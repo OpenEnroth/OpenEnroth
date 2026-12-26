@@ -9,7 +9,7 @@ class GraphicsImage;
 
 extern std::array<std::array<std::shared_ptr<GraphicsImage>, 56>, 4> game_ui_player_faces;
 
-void GameUI_LoadPlayerPortraitsAndVoices();
+void loadCharacterPortraits();
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
 
 /**

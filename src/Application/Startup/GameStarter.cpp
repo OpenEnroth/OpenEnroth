@@ -30,7 +30,6 @@
 #include "GUI/GuiAdapters.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Overlay/OverlaySystem.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/PopupFilter.h"
@@ -63,14 +62,6 @@
 #include "PathResolver.h"
 
 constexpr std::string_view configName = "openenroth.ini";
-
-/**
- * @return                              What popups go over: the middle of the 3D view, or all of the interface when
- *                                      something else than the game screen fills it.
- */
-static const Widget *popupView() {
-    return gameScreen() && baseScreen() == gameScreen() ? gameScreen()->viewCenter() : gui()->root();
-}
 
 GameStarter::GameStarter(GameStarterOptions options): _options(std::move(options)) {
     // Note: basic logging is initialized in LogStarter constructor, so it's safe to log here.

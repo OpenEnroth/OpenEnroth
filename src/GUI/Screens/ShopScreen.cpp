@@ -49,8 +49,9 @@ bool isStealingModeActive() {
 }
 
 ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(buildingType()), _inventory("House_Inventory") {
-    viewClicked().connect(this, &ShopScreen::clickView);
-    _inventory.grid()->clicked().connect(this, &ShopScreen::clickView);
+    _shelves.itemClicked().connect(this, &ShopScreen::buyItem);
+    _shelves.setItemPopup([this](int slot) { return itemSubject(shopItem(slot)); });
+    _inventory.grid()->clicked().connect(this, &ShopScreen::clickInventory);
     _shelves.setVisible(false);
     _inventory.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
@@ -107,7 +108,7 @@ void ShopScreen::buildPage(HousePageWidget *page) {
     }
 }
 
-void ShopScreen::clickView() {
+void ShopScreen::clickInventory() {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -205,61 +206,60 @@ void ShopScreen::clickView() {
             break;
         }
 
-        case DIALOGUE_SHOP_BUY_STANDARD:
-        case DIALOGUE_SHOP_BUY_SPECIAL: {
-            int slot = _shelves.itemAt(mouse->position());
-            if (slot < 0)
-                return;
-            Item *boughtItem = shopItem(slot);
-            if (boughtItem->itemId == ITEM_NULL)
-                return; // Bought since the last frame.
-
-            float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
-            int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
-            int stealResult = 0;
-            int stealDifficulty = 0;
-            int fine;
-            if (engine->_currentLoadedMapId != MAP_INVALID)
-                stealDifficulty = pMapTable->pInfos[engine->_currentLoadedMapId].baseStealingFine;
-            int partyReputation = pParty->GetPartyReputation();
-            if (isStealingModeActive()) {
-                stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, 0, &fine);
-                if (!stealResult) {
-                    // caught stealing no item
-                    processStealingResult(0, fine);
-                    return;
-                }
-            } else if (pParty->GetGold() < uPriceItemService) {
-                playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-                engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
-                return;
-            }
-
-            if (std::optional<Pointi> gridPos = pParty->activeCharacter().inventory.findSpace(*boughtItem)) {
-                boughtItem->SetIdentified();
-                InventoryEntry entry = pParty->activeCharacter().inventory.add(*gridPos, *boughtItem);
-                if (stealResult != 0) {  // stolen
-                    entry->SetStolen();
-                    processStealingResult(stealResult, fine);
-                } else {
-                    _transactionPerformed = true;
-                    pParty->TakeGold(uPriceItemService);
-                }
-                boughtItem->Reset();
-                pParty->activeCharacter().playReaction(SPEECH_ITEM_BUY);
-                return;
-            } else {
-                pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
-                engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
-                return;
-            }
-            break;
-        }
-
         default:
             // Do nothing
             break;
     }
+}
+
+void ShopScreen::buyItem(int slot) {
+    if (!canCharacterAct()) {
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+
+    Item *boughtItem = shopItem(slot);
+    if (boughtItem->itemId == ITEM_NULL)
+        return; // Bought since the last frame.
+
+    float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
+    int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem->GetValue(), fPriceMultiplier);
+    int stealResult = 0;
+    int stealDifficulty = 0;
+    int fine;
+    if (engine->_currentLoadedMapId != MAP_INVALID)
+        stealDifficulty = pMapTable->pInfos[engine->_currentLoadedMapId].baseStealingFine;
+    int partyReputation = pParty->GetPartyReputation();
+    if (isStealingModeActive()) {
+        stealResult = pParty->activeCharacter().StealFromShop(boughtItem, stealDifficulty, partyReputation, 0, &fine);
+        if (!stealResult) {
+            // caught stealing no item
+            processStealingResult(0, fine);
+            return;
+        }
+    } else if (pParty->GetGold() < uPriceItemService) {
+        playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
+        return;
+    }
+
+    if (std::optional<Pointi> gridPos = pParty->activeCharacter().inventory.findSpace(*boughtItem)) {
+        boughtItem->SetIdentified();
+        InventoryEntry entry = pParty->activeCharacter().inventory.add(*gridPos, *boughtItem);
+        if (stealResult != 0) {  // stolen
+            entry->SetStolen();
+            processStealingResult(stealResult, fine);
+        } else {
+            _transactionPerformed = true;
+            pParty->TakeGold(uPriceItemService);
+        }
+        boughtItem->Reset();
+        pParty->activeCharacter().playReaction(SPEECH_ITEM_BUY);
+        return;
+    }
+
+    pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+    engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
 }
 
 void ShopScreen::playHouseGoodbyeSpeech() {
@@ -282,11 +282,6 @@ void ShopScreen::playHouseGoodbyeSpeech() {
             return;
         }
     }
-}
-
-std::optional<PopupSubject> ShopScreen::popupSubjectAt(Pointi point) {
-    int slot = _shelves.itemAt(point);
-    return slot >= 0 ? itemSubject(shopItem(slot)) : std::nullopt;
 }
 
 void ShopScreen::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??

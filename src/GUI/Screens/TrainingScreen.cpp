@@ -85,6 +85,7 @@ void TrainingScreen::train() {
 TrainingScreen::TrainingScreen(HouseId houseId) : HouseScreen(houseId) {
     _charactersTrainedLevels.resize(pParty->pCharacters.size());
     std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
+    keepCharacterActive();
 }
 
 TopicResult TrainingScreen::houseDialogueOptionSelected(DialogueId topic) {

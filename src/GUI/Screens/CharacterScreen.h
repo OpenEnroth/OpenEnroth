@@ -18,7 +18,10 @@
 #include "GUI/Toolkit/WheelNotches.h"
 #include "GUI/Widgets/InventoryGridWidget.h"
 #include "GUI/Widgets/PaperdollWidget.h"
+#include "GUI/Widgets/PopupButton.h"
 #include "GUI/Widgets/RightColumnWidget.h"
+#include "GUI/Widgets/StatPopup.h"
+#include "GUI/Widgets/StatRowWidget.h"
 
 #include "Library/Geometry/Point.h"
 
@@ -63,8 +66,6 @@ class CharacterScreen : public InGameScreen {
         return _page;
     }
 
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
-
  private:
     /**
      * Row of the stats page: a name, and a value with its maximum around a slash in columns that line up between rows,
@@ -84,22 +85,10 @@ class CharacterScreen : public InGameScreen {
     struct SkillRow {
         Skill skill = SKILL_INVALID;
         int group = 0; // Weapons, magic, armor or misc.
-        Button button;
+        PopupButton button;
         Label name;
         Label level;
     };
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          Skill of the skills page's row at the point, or `SKILL_INVALID`.
-     */
-    [[nodiscard]] Skill skillAt(Pointi point) const;
-
-    /**
-     * @param point                     Point in window pixels.
-     * @return                          Row of the stats page at the point, see `statSubject()`, or -1.
-     */
-    [[nodiscard]] int statAt(Pointi point) const;
 
     void setUpStatsPage();
     void setUpSkillsPage();
@@ -146,6 +135,7 @@ class CharacterScreen : public InGameScreen {
     Button _exit;
 
     CanvasWidget _statsPage;
+    GridWidget _statsHeader;
     Label _statsTitle;
     Label _statsSkillPoints;
     GridWidget _attributesGrid;
@@ -161,10 +151,12 @@ class CharacterScreen : public InGameScreen {
     std::array<StatRow, 3> _level; // Age, level and experience.
     std::array<StatRow, 4> _combat;
     std::array<StatRow, 6> _resistances;
+    std::deque<StatRowWidget> _statRows; // Under the labels of each row, the widgets in it can't move.
 
     CanvasWidget _skillsPage;
     Label _skillsTitle;
     Label _skillsSkillPoints;
+    StatRowWidget _skillsHeader{STAT_ROW_SKILL_POINTS};
     std::array<Label, 4> _skillGroupNames;
     std::array<Label, 4> _skillGroupLevels;
     std::array<Label, 4> _noSkills;

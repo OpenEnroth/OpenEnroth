@@ -20,7 +20,6 @@ class BankScreen : public HouseScreen {
         return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual void amountEntered(int amount) override;
     virtual void playHouseGoodbyeSpeech() override;
 
  private:

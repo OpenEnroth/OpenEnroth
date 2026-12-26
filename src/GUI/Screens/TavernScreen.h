@@ -11,7 +11,10 @@
 
 class TavernScreen : public HouseScreen {
  public:
-    explicit TavernScreen(HouseId houseId) : HouseScreen(houseId) {}
+    explicit TavernScreen(HouseId houseId) : HouseScreen(houseId) {
+        keepCharacterActive();
+    }
+
     virtual ~TavernScreen() {}
 
  protected:
@@ -19,9 +22,6 @@ class TavernScreen : public HouseScreen {
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
-    [[nodiscard]] virtual bool picksActiveCharacter() const override {
-        return true;
-    }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
  private:

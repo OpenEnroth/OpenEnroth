@@ -57,10 +57,8 @@ class GameScreen : public Screen {
      */
     void setShown(bool shown);
 
-    [[nodiscard]] virtual std::vector<Screen *> innerScreens() const override;
     virtual void updateWidgets() override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
     /**
      * Opens the Esc menu.
@@ -136,6 +134,11 @@ class GameScreen : public Screen {
     void toggleQuickReference();
 
     /**
+     * Has the status bar show the hint of what's under the mouse: a widget, or something in the world.
+     */
+    void updateStatusBarHint();
+
+    /**
      * @return                          The panel in the middle of the 3D view, or the view itself when no screen shows
      *                                  one.
      */
@@ -189,7 +192,6 @@ class GameScreen : public Screen {
     GridWidget _minimapPanel; // The map under its frame, torchlight and wizard eye.
     MinimapWidget _minimap;
     ComposedImageWidget _minimapFrame;
-    Widget _dateTime; // Over the map, for its hint.
     MinimapIconsWidget _minimapIcons;
 
     CanvasWidget _info; // The compass under the end of the minimap's frame, party buff icons, zoom buttons, hirelings.
@@ -255,9 +257,3 @@ inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{MINIMAP_ROW, INFO_RO
  * @return                              The game screen, or null before it exists.
  */
 [[nodiscard]] GameScreen *gameScreen();
-
-void GameUI_WritePointedObjectStatusString();
-
-extern bool bFlashHistoryBook;
-extern bool bFlashAutonotesBook;
-extern bool bFlashQuestBook;

@@ -34,6 +34,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/LloydsBeaconBookScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/TownPortalBookScreen.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/StatusBar.h"

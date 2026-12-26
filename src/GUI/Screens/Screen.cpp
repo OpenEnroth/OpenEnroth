@@ -2,17 +2,11 @@
 
 #include <cassert>
 #include <memory>
-#include <ranges>
 
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 
 #include "Io/InputEnums.h"
-
-void escapeTopScreen() {
-    if (Screen *screen = activeScreen())
-        screen->escape();
-}
 
 Screen::~Screen() {
     assert(!_page.parent() && "Has to be closed first");
@@ -62,39 +56,4 @@ void Screen::takeOut(Widget *widget) {
 void Screen::takeEscape() {
     _escape.setActions({INPUT_ACTION_ESCAPE});
     _escape.activated().connect(this, &Screen::escape);
-}
-
-/**
- * @param predicate                     Predicate on a `const Screen *`.
- * @return                              The topmost open screen that satisfies the predicate, or null.
- */
-template<class Predicate>
-static Screen *findScreen(Predicate predicate) {
-    for (Widget *page : gui()->root()->children() | std::views::reverse) {
-        Screen *screen = Screen::forPage(page);
-        if (!screen)
-            continue;
-        for (Screen *inner : screen->innerScreens())
-            if (predicate(inner))
-                return inner;
-        if (predicate(screen))
-            return screen;
-    }
-    return nullptr;
-}
-
-Screen *activeScreen() {
-    return findScreen([](const Screen *screen) { return gui()->isLive(screen->page()); });
-}
-
-Screen *baseScreen() {
-    return findScreen([](const Screen *screen) {
-        const GridWidget *page = screen->page();
-        return page->parent() == gui()->root() && page->isVisible() && gui()->root()->isOpaque(page);
-    });
-}
-
-ScreenType currentScreenType() {
-    const Screen *screen = findScreen([](const Screen *candidate) { return candidate->page()->isVisible() && candidate->screenType(); });
-    return screen ? *screen->screenType() : SCREEN_VIDEO;
 }

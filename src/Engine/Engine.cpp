@@ -77,6 +77,7 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"

@@ -22,7 +22,6 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/PartyCreationScreen.h"
 
 #include "Media/Audio/AudioPlayer.h"

@@ -9,6 +9,7 @@
 
 #include "Arcomage/Arcomage.h"
 
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/PopupFilter.h"
 
 #include "Engine/Engine.h"

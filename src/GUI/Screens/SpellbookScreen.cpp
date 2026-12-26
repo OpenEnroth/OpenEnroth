@@ -254,6 +254,22 @@ void SpellbookScreen::updateSpellImages() {
     }
 }
 
+/**
+ * @param spell                         A spell of the open page.
+ * @return                              Subject with the spell at the active character's mastery, if there's one.
+ */
+static std::optional<PopupSubject> subjectOfSpell(SpellId spell) {
+    if (!pParty->hasActiveCharacter())
+        return std::nullopt;
+
+    Mastery mastery = pParty->activeCharacter().getSkillValue(skillForSpell(spell)).mastery();
+    if (mastery == MASTERY_NONE) {
+        assert(engine->config->debug.AllMagic.value() && "Character doesnt have this magic skill!");
+        mastery = MASTERY_GRANDMASTER;
+    }
+    return spellSubject(spell, mastery);
+}
+
 void SpellbookScreen::openSpellbook() {
     const Character &player = pParty->activeCharacter();
     loadSpellbook();
@@ -271,7 +287,7 @@ void SpellbookScreen::openSpellbook() {
 
         int index = spellIndexInMagicSchool(spell);
         SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
-        Button *button = _spells.emplace_back(spell, std::make_unique<Button>()).second.get();
+        PopupButton *button = _spells.emplace_back(spell, std::make_unique<PopupButton>()).second.get();
         button->setId(fmt::format("SpellBook_Spell{}", index));
         button->clicked().connect(this, [this, i = std::ssize(_spells) - 1] { clickSpell(i); });
         button->setHintFunction([this, spell] {
@@ -279,6 +295,7 @@ void SpellbookScreen::openSpellbook() {
                 return std::string();
             return localization->format(selectedSpell() == spell ? LSTR_CAST_S : LSTR_SELECT_S, pSpellStats->pInfos[spell].name);
         });
+        button->setPopup([spell] { return subjectOfSpell(spell); });
         button->setFixedSize(SBPageSSpellsTextureList[index + 1]->size());
         button->setHoverImage(SBPageCSpellsTextureList[index + 1]);
         _icons.addChild(button, {iconPos.Xpos, iconPos.Ypos});
@@ -290,24 +307,6 @@ void SpellbookScreen::openSpellbook() {
     auto quickSpell = std::ranges::find(_spells, player.uQuickSpell, &decltype(_spells)::value_type::first);
     _page.setCurrentIndex(quickSpell != _spells.end() ? quickSpell - _spells.begin() : -1);
     updateSpellImages();
-}
-
-SpellId SpellbookScreen::spellAt(Pointi point) {
-    int index = _page.indexAt(point);
-    return index >= 0 ? _spells[index].first : SPELL_NONE;
-}
-
-std::optional<PopupSubject> SpellbookScreen::popupSubjectAt(Pointi point) {
-    SpellId spell = spellAt(point);
-    if (spell == SPELL_NONE || !pParty->hasActiveCharacter())
-        return std::nullopt;
-
-    Mastery mastery = pParty->activeCharacter().getSkillValue(skillForSpell(spell)).mastery();
-    if (mastery == MASTERY_NONE) {
-        assert(engine->config->debug.AllMagic.value() && "Character doesnt have this magic skill!");
-        mastery = MASTERY_GRANDMASTER;
-    }
-    return spellSubject(spell, mastery);
 }
 
 std::string SpellbookScreen::quickSpellHint() const {

@@ -87,64 +87,6 @@ void startActorDialogue(int actorId) {
     }
 }
 
-void BuildHireableNpcDialogue() {
-    pDialogueWindow = std::make_unique<DialogueScreen>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
-}
-
-static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId topic) {
-    NPCData *speakingNPC = getNPCData(speakingNpcId);
-    topic = selectableNPCTopic(topic, speakingNPC);
-
-    dialogue->setDisplayedDialogueType(topic);
-
-    if (!speakingNPC->flags)
-        speakingNPC->flags = NPC_GREETED_FIRST;
-
-    if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6) {
-        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, speakingNPC);
-
-        if (newTopic == DIALOGUE_NULL) {
-            dialogue->escape();
-        } else if (newTopic != DIALOGUE_MAIN) {
-            dialogue->setDisplayedDialogueType(newTopic);
-            dialogue->setTopics(listNPCDialogueOptions(newTopic));
-        }
-        return;
-    }
-
-    if (topic == DIALOGUE_13_hiring_related) {
-        if (!speakingNPC->Hired()) {
-            BuildHireableNpcDialogue();
-        } else {
-            for (unsigned i = 0; i < (signed int)pNPCStats->uNumNewNPCs; ++i)
-                if (pNPCStats->pNPCData[i].Hired() && speakingNPC->name == pNPCStats->pNPCData[i].name)
-                    pNPCStats->pNPCData[i].flags &= ~NPC_HIRED;
-            if (ascii::noCaseEquals(pParty->pHirelings[0].name, speakingNPC->name)) { // TODO(captainurist): #unicode this is not ascii
-                pParty->pHirelings[0] = NPCData();
-            } else if (ascii::noCaseEquals(pParty->pHirelings[1].name, speakingNPC->name)) { // TODO(captainurist): #unicode this is not ascii
-                pParty->pHirelings[1] = NPCData();
-            }
-            pParty->hirelingScrollPosition = 0;
-            pParty->CountHirelings();
-            dialogue->escape();
-        }
-        return;
-    }
-
-    if (topic >= DIALOGUE_ARENA_SELECT_PAGE && topic <= DIALOGUE_ARENA_SELECT_LORD) {
-        dialogue->startArenaFight(arenaLevelForDialogue(topic));
-        return;
-    }
-
-    bool isOver = selectSpecialNPCTopicSelection(topic, speakingNPC);
-
-    if (topic == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
-        currentSpeakingActor->aiState = Removed;
-
-    if (isOver)
-        dialogue->escape();
-}
-
 static void endDialogue() {
     PlayButtonClickSound();
     DialogueEnding();
@@ -163,7 +105,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     _topics.setColors(ui_game_dialogue_option_normal_color, ui_game_dialogue_option_highlight_color);
     _topics.setTextAsHint(true);
     _topics.setFollowsMouse(true);
-    _topics.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
+    _topics.topicClicked().connect(this, &DialogueScreen::selectTopic);
 
     _exit.setId("NpcDialogue_Exit");
     _exit.clicked().connect(this, &DialogueScreen::escape);
@@ -203,7 +145,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
             topics.push_back(DIALOGUE_PROFESSION_DETAILS);
         topics.push_back(DIALOGUE_HIRE_FIRE);
     }
-    setTopics(topics);
+    showTopics(topics);
 }
 
 DialogueScreen::~DialogueScreen() = default;
@@ -219,7 +161,61 @@ void DialogueScreen::escape() {
     endDialogue();
 }
 
-void DialogueScreen::setTopics(const std::vector<DialogueId> &topics) {
+void DialogueScreen::selectTopic(DialogueId topic) {
+    NPCData *speakingNPC = getNPCData(speakingNpcId);
+    topic = selectableNPCTopic(topic, speakingNPC);
+
+    _displayedDialogue = topic;
+
+    if (!speakingNPC->flags)
+        speakingNPC->flags = NPC_GREETED_FIRST;
+
+    if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6) {
+        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, speakingNPC);
+
+        if (newTopic == DIALOGUE_NULL) {
+            escape();
+        } else if (newTopic != DIALOGUE_MAIN) {
+            _displayedDialogue = newTopic;
+            showTopics(listNPCDialogueOptions(newTopic));
+        }
+        return;
+    }
+
+    if (topic == DIALOGUE_13_hiring_related) {
+        if (!speakingNPC->Hired()) {
+            pDialogueWindow = std::make_unique<DialogueScreen>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
+        } else {
+            for (unsigned i = 0; i < (signed int)pNPCStats->uNumNewNPCs; ++i)
+                if (pNPCStats->pNPCData[i].Hired() && speakingNPC->name == pNPCStats->pNPCData[i].name)
+                    pNPCStats->pNPCData[i].flags &= ~NPC_HIRED;
+            if (ascii::noCaseEquals(pParty->pHirelings[0].name, speakingNPC->name)) { // TODO(captainurist): #unicode this is not ascii
+                pParty->pHirelings[0] = NPCData();
+            } else if (ascii::noCaseEquals(pParty->pHirelings[1].name, speakingNPC->name)) { // TODO(captainurist): #unicode this is not ascii
+                pParty->pHirelings[1] = NPCData();
+            }
+            pParty->hirelingScrollPosition = 0;
+            pParty->CountHirelings();
+            escape();
+        }
+        return;
+    }
+
+    if (topic >= DIALOGUE_ARENA_SELECT_PAGE && topic <= DIALOGUE_ARENA_SELECT_LORD) {
+        startArenaFight(arenaLevelForDialogue(topic));
+        return;
+    }
+
+    bool isOver = selectSpecialNPCTopicSelection(topic, speakingNPC);
+
+    if (topic == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
+        currentSpeakingActor->aiState = Removed;
+
+    if (isOver)
+        escape();
+}
+
+void DialogueScreen::showTopics(const std::vector<DialogueId> &topics) {
     _topics.setTopics("NpcDialogue_Option", topics);
     _topics.setFocus();
     updateWidgets();

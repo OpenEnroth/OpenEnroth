@@ -29,6 +29,7 @@
 #include "Utility/String/Ascii.h"
 
 #include "MenuScreen.h"
+#include "OpenScreens.h"
 
 std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;

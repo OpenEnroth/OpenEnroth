@@ -8,8 +8,6 @@
 #include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/ShopShelvesWidget.h"
 
-#include "Library/Geometry/Point.h"
-
 #include "HouseScreen.h"
 
 class MagicGuildScreen : public HouseScreen {
@@ -19,7 +17,6 @@ class MagicGuildScreen : public HouseScreen {
 
     virtual void updateWidgets() override;
     [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
-    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  protected:
     virtual void buildPage(HousePageWidget *page) override;
@@ -28,7 +25,12 @@ class MagicGuildScreen : public HouseScreen {
     virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
 
  private:
-    void clickView();
+    /**
+     * Sells the active character a book of the guild.
+     *
+     * @param slot                      Slot of the book on the shelves.
+     */
+    void buyBook(int slot);
 
     /**
      * @offset 0x4BC8D5

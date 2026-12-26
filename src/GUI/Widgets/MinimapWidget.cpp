@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -26,6 +27,7 @@
 #include "Utility/Math/TrigLut.h"
 
 #include "InterfaceArt.h"
+#include "TextPopup.h"
 
 /**
  * Draws a dot of the map.
@@ -265,12 +267,9 @@ static std::string minimapHintText(Pointi offset) {
     return result;
 }
 
-MinimapWidget::MinimapWidget() {
-    setTransparentForMouseEvents(true);
-}
-
-std::string MinimapWidget::hintAt(Pointi point) const {
-    return minimapHintText(ArtScale{rect().center(), art().factor}.toArt(point));
+std::optional<PopupSubject> MinimapWidget::popupSubjectAt(Pointi point) {
+    std::string hint = minimapHintText(ArtScale{rect().center(), art().factor}.toArt(point));
+    return !hint.empty() ? std::optional(hintSubject(std::move(hint), 256, POPUP_OVER_VIEW)) : std::nullopt;
 }
 
 void MinimapWidget::paint(Renderer *renderer) {

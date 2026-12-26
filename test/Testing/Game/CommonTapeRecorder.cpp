@@ -20,6 +20,7 @@
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Utility/String/Ascii.h"

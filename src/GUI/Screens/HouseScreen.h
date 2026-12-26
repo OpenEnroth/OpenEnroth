@@ -179,14 +179,6 @@ class HouseScreen : public InGameScreen {
     virtual TopicResult houseDialogueOptionSelected(DialogueId topic);
 
     /**
-     * @return                          Whether the first character who can act becomes active for the proprietor when
-     *                                  there's no active one.
-     */
-    [[nodiscard]] virtual bool picksActiveCharacter() const {
-        return false;
-    }
-
-    /**
      * @return                          Whether the party can close a page now.
      */
     [[nodiscard]] virtual bool canGoBack() const {
@@ -199,12 +191,12 @@ class HouseScreen : public InGameScreen {
      */
     [[nodiscard]] virtual std::string spokenText() const;
 
-    /**
-     * @param amount                    Amount of gold that the player typed, see `addAmount()`.
-     */
-    virtual void amountEntered(int amount) {}
-
     virtual void playHouseGoodbyeSpeech() {}
+
+    /**
+     * Has the first character who can act become active for the proprietor whenever there's no active one.
+     */
+    void keepCharacterActive();
 
     /**
      * Opens a page over the others.
@@ -231,11 +223,13 @@ class HouseScreen : public InGameScreen {
     void addSkills(HousePageWidget *page, const std::vector<DialogueId> &skills, Color currentColor);
 
     /**
-     * @param page                      Page to add a field to in which the player types an amount of gold. Enter gives
-     *                                  it to `amountEntered()` and goes back, and so does losing the focus, without the
-     *                                  amount.
+     * Adds a field in which the player types an amount of gold. Enter goes back a page, and so does losing the focus,
+     * without the amount.
+     *
+     * @param page                      Page to add the field to.
+     * @param amountEntered             Called with the amount before Enter goes back.
      */
-    void addAmount(HousePageWidget *page);
+    void addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered);
 
     /**
      * @param page                      Page of the proprietor's.
@@ -267,17 +261,8 @@ class HouseScreen : public InGameScreen {
     }
 
     /**
-     * @return                          Emitted for a click on the 3D view that doesn't answer whether to go through a
-     *                                  way into another map.
-     */
-    [[nodiscard]] SignalView<> &viewClicked() {
-        return _viewClicked;
-    }
-
-    /**
      * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
-     *                                  picture, what the speaker says and the click area of the 3D view hide under it.
-     *                                  Empty gives them back, at `VIEW_OPENING_SIZE`.
+     *                                  picture and what the speaker says hide under it. Empty gives them back, at `VIEW_OPENING_SIZE`.
      */
     void setCoveringScene(std::optional<Sizei> size);
 
@@ -373,12 +358,11 @@ class HouseScreen : public InGameScreen {
     StackWidget *_pageStack = nullptr; // On the column's tablet.
     std::vector<std::unique_ptr<HousePageWidget>> _pages; // On `_pageStack`, the one on top last.
     HouseSpeakersWidget _speakers; // On the first page.
-    GuiTimer _frameTimer{page()}; // Runs where the proprietor needs an active character, see `picksActiveCharacter()`.
+    GuiTimer _activeCharacterTimer{page()}; // Runs once `keepCharacterActive()` was called.
     RightColumnWidget _column;
     Button _exit;
     YesNoWidget _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
-    Button _viewButton; // The 3D view, which a page can take clicks on.
-    Signal<> _viewClicked;
+    Button _viewButton; // The 3D view, which says yes too while a way into another map is picked.
     HouseMovieWidget _movie;
     CanvasWidget _scene;
     DialogueTextWidget _dialogueText;

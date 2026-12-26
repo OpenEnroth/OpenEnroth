@@ -9,6 +9,7 @@
 #include "Engine/Engine.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 
 #include "Mouse.h"
 

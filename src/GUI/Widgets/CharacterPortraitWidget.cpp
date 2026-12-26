@@ -18,7 +18,7 @@ static std::shared_ptr<GraphicsImage> game_ui_player_face_eradicated;
 static std::shared_ptr<GraphicsImage> game_ui_player_face_dead;
 
 //----- (00491CB5) --------------------------------------------------------
-void GameUI_LoadPlayerPortraitsAndVoices() {
+void loadCharacterPortraits() {
     for (unsigned i = 0; i < 4; ++i) {
         for (unsigned j = 0; j < 56; ++j) {
             game_ui_player_faces[i][j] = assets->getIcon(
