@@ -1,12 +1,8 @@
 #pragma once
 
-#include <optional>
-
 #include "GUI/Toolkit/ImageWidget.h"
 #include "GUI/Toolkit/Label.h"
 #include "GUI/Widgets/MapBookWidget.h"
-
-#include "Library/Geometry/Point.h"
 
 #include "BookScreen.h"
 
@@ -15,7 +11,6 @@ struct MapBookScreen : public BookScreen {
     virtual ~MapBookScreen() {}
 
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
-
 
  private:
     void zoomIn();
