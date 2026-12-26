@@ -177,7 +177,8 @@ GAME_TEST(Issues, Issue518) {
     for (size_t i = 0; i < flightTape.front().size(); i++) {
         auto flight = flightTape.slice(i);
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 500); // Went flying...
-        // ...thrown or dying all the way. The stops were actors standing up in mid-air.
+        // ...thrown or dying all the way. The stops were actors standing up in mid-air. On a slope, an actor stands a few
+        // units above the floor point under its center.
         EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 10 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
     }
 
