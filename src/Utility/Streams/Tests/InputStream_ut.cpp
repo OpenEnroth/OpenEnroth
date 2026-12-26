@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -168,6 +169,12 @@ UNIT_TEST(InputStream, ReadUntilNewlineDelimiter) {
     EXPECT_EQ(input.readUntil('\n'), "line1");
     EXPECT_EQ(input.readUntil('\n'), "line2");
     EXPECT_EQ(input.readUntil('\n'), "line3");
+}
+
+UNIT_TEST(InputStream, ReadAllTooLarge) {
+    // readAll should say so if no string can hold the stream, and not fail with an allocation error.
+    ThrowingInputStream input("hello", std::numeric_limits<int64_t>::max());
+    EXPECT_THROW_MESSAGE((void) input.readAll(), "doesn't fit into a string");
 }
 
 UNIT_TEST(InputStream, ReadUntilEmpty) {
