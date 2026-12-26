@@ -6707,12 +6707,11 @@ GAME_TEST(Prs, Pr3087ki) {
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    Recti first = game.guiWidgetRect("HouseDialogue_Option0");
-    Recti second = game.guiWidgetRect("HouseDialogue_Option1");
+    Recti lastTopic = game.guiWidgetRect("HouseDialogue_Option3");
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves the shop.
     game.tick();
     test.startTaping();
-    game.moveMouse(first.center().x, (first.bottomLeft().y + second.y) / 2); // Between the first two topics.
+    game.moveMouse(lastTopic.center().x, lastTopic.y - 3); // Just above the last topic.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
 
@@ -7361,7 +7360,7 @@ GAME_TEST(Prs, Pr3244g) {
         SCOPED_TRACE(fmt::format("delay={}", delay));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto savesTape = tapes.custom([] { return savesOnDisk().size(); });
+        auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
         game.startNewGame();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
