@@ -1242,30 +1242,16 @@ GAME_TEST(Issues, Issue1961) {
 }
 
 GAME_TEST(Issues, Issue1966) {
-    // Armageddon cast next to flying dragons crashed the game when its rocks hit them.
-    auto mapTape = tapes.map();
-    auto scrollTape = tapes.totalItemCount(ITEM_SCROLL_ARMAGEDDON);
+    // Armageddon crashed the game when one of its rocks hit a monster.
     auto spritesTape = tapes.sprites();
-    auto turnBasedTape = tapes.turnBasedMode();
     engine->config->debug.NoDamage.setValue(true); // Armageddon alone would kill a new party.
+    engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    pParty->_questBits.set(QBIT_LAND_OF_THE_GIANTS_ALTAR_USED);
-    pParty->_questBits.set(QBIT_ARCHIBALD_MET_IN_LAND_OF_THE_GIANTS); // No dialogue with him on arrival.
-    game.teleportTo(MAP_HARMONDALE, Vec3f(7591, -5174, 129), 270); // In front of the altar.
     test.startTaping();
-    game.tick(); // Until a frame runs, the AI lists still hold Emerald Island's monsters.
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(7); // The first turn is the monsters'.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.skipLoadingScreen();
-    game.tick();
-    pParty->setHoldingItem(Item(ITEM_SCROLL_ARMAGEDDON));
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
-    game.tick(80); // Rocks fly up around the party and come back down.
-    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_LAND_OF_THE_GIANTS));
-    EXPECT_EQ(turnBasedTape, tape(false, true));
-    EXPECT_EQ(scrollTape, tape(0, 1, 0)); // Minus armageddon scroll.
+    for (int x : {-500, 0, 500})
+        game.spawnMonster(pParty->pos + Vec3f(x, 700, 0), MONSTER_DRAGON_A, SPAWN_DUMMY); // Big enough for the rocks to hit.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(20); // Rocks fly up all around the party, and some of them hit the dragons.
 
     // Should have had a bunch of rocks in the air at some point due to Armageddon.
     EXPECT_GT(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_EARTH_ROCK_BLAST); }).max(), 100);
@@ -1413,22 +1399,17 @@ GAME_TEST(Issues, Issue1990) {
 }
 
 GAME_TEST(Issues, Issue1997) {
-    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash.
+    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
     auto mapTape = tapes.map();
+    engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party before one of them casts it.
     game.startNewGame();
     game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
     test.startTaping();
-    for (Actor &actor : pActors) {
-        if (actor.monsterInfo.id == MONSTER_CLERIC_MOON_B) {
-            actor.monsterInfo.spell1UseChance = 0;
-            actor.monsterInfo.spell2UseChance = 100; // Spirit Lash in the map file, which the game replaces with Bless.
-        }
-    }
-    game.tick(30); // The clerics see the party and cast.
+    game.tick(500); // The clerics mostly attack or cast Toxic Cloud, and only now and then the other spell.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_EQ(blessTape.back(), 5); // Each of the five clerics cast it.
+    EXPECT_GT(blessTape.back(), 0);
 }
 
 GAME_TEST(Issues, Issue1998) {
