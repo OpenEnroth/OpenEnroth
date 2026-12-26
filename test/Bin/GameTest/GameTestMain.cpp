@@ -59,9 +59,9 @@ static int gameTestMain(int argc, char **argv) {
 /**
  * Waits for the threads that started in this executable and are still running, for up to a second each.
  *
- * Googletest starts a cleanup thread for every thread that used `SCOPED_TRACE` or failed an assertion. It runs once
- * that thread has ended, and googletest doesn't wait for it to finish. In a Debug build it can crash if the CRT shuts
- * down in the meantime.
+ * Googletest starts a cleanup thread for every thread that used `SCOPED_TRACE` or failed an assertion. It waits for that
+ * thread to end and then frees its data, and googletest doesn't wait for it to finish. In a Debug build it can crash if
+ * the CRT shuts down in the meantime.
  */
 static void waitForLeftoverThreads() {
     HPSS snapshot = nullptr;
@@ -79,7 +79,7 @@ static void waitForLeftoverThreads() {
             continue; // The threads that Windows starts on its own start in a system library.
 
         if (HANDLE thread = OpenThread(SYNCHRONIZE, FALSE, entry.ThreadId)) {
-            WaitForSingleObject(thread, 1000); // The main thread's own cleanup thread waits for the main thread to end.
+            WaitForSingleObject(thread, 1000); // The main thread's cleanup thread and OpenAL's device watcher never end.
             CloseHandle(thread);
         }
     }
