@@ -3352,8 +3352,8 @@ GAME_TEST(Prs, Pr3087dq) {
 }
 
 GAME_TEST(Prs, Pr3087dr) {
-    // Once a guild's member takes over from a character who isn't one, the arrow keys and Enter should work on the guild's
-    // topics, starting at the first.
+    // Once a guild's member takes over from a character who isn't one, the arrow keys and Enter should work on the
+    // guild's topics, starting at the first.
     auto activeTape = tapes.activeCharacterIndex();
     auto learningTape = charTapes.hasSkill(1, SKILL_LEARNING);
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -3568,8 +3568,8 @@ GAME_TEST(Prs, Pr3087ea) {
 }
 
 GAME_TEST(Prs, Pr3087ec) {
-    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up. The
-    // other keys but Escape take the question back.
+    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up.
+    // Most other keys take the question back.
     auto screenshotsTape = tapes.custom([] { return ufs->exists("screenshots") ? ufs->ls("screenshots").size() : 0; });
     auto resignTape = tapes.custom([] { return pArcomageGame->pSprites && pArcomageGame->_checkExit; });
     game.startNewGame();
@@ -4508,7 +4508,7 @@ GAME_TEST(Prs, Pr3087ft) {
         game.startNewGame();
         if (heldBefore) {
             game.pressKey(PlatformKey::KEY_SPACE);
-            game.tick(8); // Longer than half a second.
+            game.tick(6); // The key starts to repeat.
         }
         game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to the chest.
         test.startTaping();
@@ -4899,8 +4899,8 @@ GAME_TEST(Prs, Pr3087gj) {
 }
 
 GAME_TEST(Prs, Pr3087gk) {
-    // Space answers the question whether to travel. When the player walks off the map's edge with Space held from before,
-    // the question should stay open.
+    // Space answers the question whether to travel. When the player walks off the map's edge with Space held from
+    // before, the question should stay open.
     auto screenTape = tapes.screen();
     auto foodTape = tapes.food();
     game.startNewGame();
@@ -5343,6 +5343,7 @@ GAME_TEST(Prs, Pr3087gz) {
     });
     auto portraitsTape = charTapes.portraits();
     engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the world too.
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 193), 90, 30); // Where a new game starts, with a view of the sky.
     game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_GOBLIN_A);
@@ -5351,7 +5352,7 @@ GAME_TEST(Prs, Pr3087gz) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     test.startTaping();
-    game.tick(50); // Long enough for every portrait to change its face.
+    game.tick(50);
 
     EXPECT_EQ(timeTape.size(), 1);
     EXPECT_EQ(partyTape.size(), 1);
@@ -6212,7 +6213,7 @@ GAME_TEST(Prs, Pr3087jl) {
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
     game.pressGuiButton("Rest_RestAndHeal");
-    game.tick(2); // The first frame rests from 9:00 to 9:38, the second one past 10:00.
+    game.tick(2); // The second frame of resting goes past 10:00.
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     game.skipLoadingScreen();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
@@ -8074,11 +8075,10 @@ GAME_TEST(Issues, Issue3311c) {
 }
 
 GAME_TEST(Issues, Issue3313a) {
-    // After a weapon was enchanted and the key of a book was pressed, the game menu opened by itself, and no item could
-    // be picked up in the inventory of another character. The key should do nothing until the window of the spell is
-    // closed.
+    // The key of a book closed the window of an item spell and left the spell unfinished. The game menu opened by
+    // itself later, and no item could be picked up in the inventory of another character. The key should do nothing.
     auto screenTape = tapes.screen();
-    auto heldTape = tapes.heldItem();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -8090,14 +8090,12 @@ GAME_TEST(Issues, Issue3313a) {
 
     game.castSpell(0, SPELL_FIRE_FIRE_AURA);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {16, 13})); // The longsword.
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(21); // The window of the spell would have closed by itself in this time.
+    game.tick(19); // The window of the spell closes by itself.
     game.goToInventory(1);
-    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {16, 13})); // The belt.
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The belt.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_CASTING, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
@@ -8105,10 +8103,10 @@ GAME_TEST(Issues, Issue3313a) {
 }
 
 GAME_TEST(Issues, Issue3313b) {
-    // In turn-based mode a character could act again after enchanting a weapon and pressing the key of a book. The turn
-    // should pass to the next character when the window of the spell closes.
+    // In turn-based mode a character could act again after enchanting a weapon, when the player pressed the key of a
+    // book while the window of the spell was still open.
     auto activeTape = tapes.activeCharacterIndex();
-    auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+    auto recoveryTape = charTapes.isRecovering(0);
     auto enchantmentTape = tapes.custom([] { return firstLongswordEnchantment(); });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -8120,12 +8118,10 @@ GAME_TEST(Issues, Issue3313b) {
 
     game.castSpell(0, SPELL_FIRE_FIRE_AURA);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {16, 13})); // The longsword.
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // The longsword.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(20); // The window of the spell closes by itself.
     EXPECT_EQ(recoveryTape, tape(false, true));
     EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
     EXPECT_EQ(activeTape, tape(-1, 0, 1));
@@ -8408,8 +8404,8 @@ GAME_TEST(Prs, Pr3327c) {
 }
 
 GAME_TEST(Issues, Issue3330a) {
-    // A book opened from the character screen in a shop closed the shop, but the shop's movie went on and hid the world.
-    // The keys of the books and of the quick reference should do nothing there, like in the shop itself.
+    // A book opened from the character screen in a shop closed the shop, but the shop's movie went on and hid the
+    // world. The keys of the books and of the quick reference should do nothing there, like in the shop itself.
     for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
@@ -8458,4 +8454,81 @@ GAME_TEST(Issues, Issue3330b) {
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(3);
     EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW));
+}
+
+GAME_TEST(Issues, Issue3333) {
+    // During a rest the key of the spellbook crashed the game, and the keys of the quest book and of the quick
+    // reference cut the rest short and left characters asleep on the game screen. The rest should go on.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_Q, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto hourTape = tapes.custom([] { return pParty->GetPlayingTime().toCivilTime().hour; });
+        auto sleepTape = charTapes.haveConditions(CONDITION_SLEEP);
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_R);
+        game.tick();
+        game.pressGuiButton("Rest_RestAndHeal");
+        game.tick();
+        game.pressAndReleaseKey(key);
+        game.tick(13); // The rest ends and everybody wakes up.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME));
+        EXPECT_EQ(hourTape, tape(9, 10, 11, 12, 13, 14, 15, 16, 17));
+        EXPECT_EQ(sleepTape, tape({false, false, false, false}, {true, true, true, true}, {false, false, false, false}));
+    }
+}
+
+GAME_TEST(Issues, Issue3334a) {
+    // The skills page showed no skills when the player came back to it after opening a book from it.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    test.startTaping();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The skills page.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+
+    auto swordTape = textTape.map([](const auto &texts) {
+        return texts.contains([](std::string_view text) { return text.starts_with("Sword"); });
+    });
+    EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
+}
+
+GAME_TEST(Issues, Issue3334b) {
+    // The skills page showed no skills on the street after the player had looked at it in a shop.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The skills page.
+    game.tick();
+    for (int i = 0; i < 3; i++) { // Back to the wares, to the topics and to the street.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+
+    auto swordTape = textTape.map([](const auto &texts) {
+        return texts.contains([](std::string_view text) { return text.starts_with("Sword"); });
+    });
+    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
