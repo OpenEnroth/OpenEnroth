@@ -362,7 +362,6 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     // uWidth + 1 pixels. With standard half-open Rect semantics [x, x+w), we store w + 1 to match.
     pButton->rect = Recti(position.x + frameRect.x, position.y + frameRect.y, dimensions.w + 1, dimensions.h + 1);
     pButton->uButtonType = uButtonType;
-    pButton->field_2C_is_pushed = false;
     pButton->uData = uData;
     pButton->msg = msg;
     pButton->msg_param = msg_param;
@@ -433,79 +432,6 @@ void DialogueEnding() {
     gameTimer->setPaused(false);
 }
 
-void OnButtonClick::Update() {
-    if (_playSound)
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnButtonClick3::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnSaveLoad::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    if (current_screen_type == SCREEN_SAVEGAME) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
-    } else {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-    }
-
-    delete this;
-}
-
-void OnCancel::Update() {
-    if (sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel2::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel3::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
 void GUI_UpdateWindows() {
     if (GetCurrentMenuID() != MENU_CREATEPARTY) {
         extern bool UI_OnKeyDown(PlatformKey key);
@@ -517,8 +443,11 @@ void GUI_UpdateWindows() {
 
     std::list<GUIWindow *> tmpWindowList(lWindowList);
     tmpWindowList.reverse(); // new windows are push front - but front should be drawn last?? testing
-    for (GUIWindow *pWindow : tmpWindowList)
+    for (GUIWindow *pWindow : tmpWindowList) {
         pWindow->Update();
+        for (GUIButton *button : pWindow->vButtons)
+            button->drawPressed();
+    }
 
     if (GetCurrentMenuID() == MENU_NONE)
         GameUI_DrawFoodAndGold();
@@ -1068,7 +997,7 @@ void UI_Create() {
     bFlashQuestBook = false;
     bFlashHistoryBook = false;
 
-    pBtn_ZoomIn = pPrimaryWindow->CreateButton({519, 136}, game_ui_btn_zoomin->size(), BUTTON_TYPE_NORMAL, 0,
+    pBtn_ZoomIn = pPrimaryWindow->CreateButton("Game_ZoomIn", {519, 136}, game_ui_btn_zoomin->size(), BUTTON_TYPE_NORMAL, 0,
                                                UIMSG_ClickZoomInBtn, 0, INPUT_ACTION_ZOOM_IN,
                                                localization->str(LSTR_ZOOM_IN), { game_ui_btn_zoomin }
     );

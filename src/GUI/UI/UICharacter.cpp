@@ -563,7 +563,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
                                               paperdoll_dbrds[3]->size(), BUTTON_TYPE_NORMAL, 0,
                                               UIMSG_ClickAwardsBtn, 0, INPUT_ACTION_OPEN_AWARDS, localization->str(LSTR_AWARDS),
                                               {{paperdoll_dbrds[4], paperdoll_dbrds[3]}});
-    pCharacterScreen_ExitBtn = CreateButton(pViewport.topLeft() + Pointi(371, 308),
+    pCharacterScreen_ExitBtn = CreateButton("CharacterScreen_Exit", pViewport.topLeft() + Pointi(371, 308),
                                             paperdoll_dbrds[1]->size(), BUTTON_TYPE_NORMAL, 0,
                                             UIMSG_ClickExitCharacterWindowBtn, 0, INPUT_ACTION_INVALID,
                                             localization->str(LSTR_EXIT_DIALOGUE),
@@ -669,8 +669,7 @@ void GUIWindow_CharacterRecord::ShowStatsTab() {
     current_character_screen_window = WINDOW_CHARACTER_STATS;
     CharacterUI_ReleaseButtons();
     releaseAwardsScrollBar();
-    new OnButtonClick3(WINDOW_CHARACTER_STATS,
-        pCharacterScreen_StatsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_StatsBtn);
+    pCharacterScreen_StatsBtn->showPressed();
 }
 
 void GUIWindow_CharacterRecord::ShowSkillsTab() {
@@ -678,16 +677,14 @@ void GUIWindow_CharacterRecord::ShowSkillsTab() {
     CharacterUI_ReleaseButtons();
     releaseAwardsScrollBar();
     CharacterUI_SkillsTab_CreateButtons();
-    new OnButtonClick3(WINDOW_CHARACTER_SKILLS,
-        pCharacterScreen_SkillsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_SkillsBtn);
+    pCharacterScreen_SkillsBtn->showPressed();
 }
 
 void GUIWindow_CharacterRecord::ShowInventoryTab() {
     current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
     releaseAwardsScrollBar();
     CharacterUI_ReleaseButtons();
-    new OnButtonClick3(WINDOW_CHARACTER_INVENTORY,
-        pCharacterScreen_InventoryBtn->rect.topLeft(), {0, 0}, pCharacterScreen_InventoryBtn);
+    pCharacterScreen_InventoryBtn->showPressed();
 }
 
 void GUIWindow_CharacterRecord::ShowAwardsTab() {
@@ -695,8 +692,7 @@ void GUIWindow_CharacterRecord::ShowAwardsTab() {
     CharacterUI_ReleaseButtons();
     createAwardsScrollBar();
     current_character_screen_window = WINDOW_CHARACTER_AWARDS;
-    new OnButtonClick3(WINDOW_CHARACTER_AWARDS,
-        pCharacterScreen_AwardsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_AwardsBtn);
+    pCharacterScreen_AwardsBtn->showPressed();
     fillAwardsData();
 }
 

@@ -4,12 +4,25 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <optional>
 
-#include "Library/Geometry/Rect.h"
-
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIWindow.h"
 
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
+
 class GraphicsImage;
+
+/**
+ * What a button does in the one frame that shows it as pressed, see `GUIButton::showPressed()`.
+ */
+struct PressedFrame {
+    std::string label; // Text to draw on the button.
+    bool playSound = true;
+    UIMessageType message = UIMSG_0; // Sent after drawing, so that the player sees the press before the screen changes.
+    Pointi offset; // Where to draw the texture, from the top left corner of the button.
+};
 
 class GUIButton {
  public:
@@ -29,6 +42,18 @@ class GUIButton {
      */
     bool containsOval(Pointi position) const;
 
+    /**
+     * Shows this button as pressed for one frame, with the last of `vTextures`. Replaces a press that isn't drawn yet.
+     *
+     * @param frame                     What to draw, play and send in that frame.
+     */
+    void showPressed(PressedFrame frame = {});
+
+    /**
+     * Draws the last press that `showPressed()` asked for, with its sound and message. Does nothing once it's drawn.
+     */
+    void drawPressed();
+
     void Release();
 
     std::string id = {}; // Button id, so that buttons can be referenced from tests.
@@ -38,12 +63,14 @@ class GUIButton {
     UIMessageType msg = UIMSG_0;
     unsigned int  msg_param = 0;
     int field_28 = 0;
-    bool field_2C_is_pushed = false;
     GUIWindow *pParent = nullptr;
     std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string field_75 = "";
+
+ private:
+    std::optional<PressedFrame> _pressedFrame;
 };
 
 extern GUIButton *pBtn_CloseBook;
@@ -107,8 +134,6 @@ extern GUIButton *pBtn_LoadGame;
 extern GUIButton *pBtn_SaveGame;
 extern GUIButton *pBtn_NewGame;
 
-extern GUIButton *pBtn_SliderRight;
-extern GUIButton *pBtn_SliderLeft;
 
 extern GUIButton *pBtnDownArrow;
 extern GUIButton *pBtnArrowUp;

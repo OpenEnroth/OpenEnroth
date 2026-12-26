@@ -77,7 +77,7 @@ FsmAction MainMenuState::update() {
 
     if (!transition.empty()) {
         // TODO(Gerark) Remove this GUI_UpdateWindows once we have a proper Retained Mode UI system.
-        // Right now we're forced to call this to cause the proper removal of temporary "buttons"
+        // The transition deletes the menu, so this is the last chance to draw the pressed button and play its sound.
         GUI_UpdateWindows();
         return FsmAction::transition(std::exchange(transition, ""));
     }

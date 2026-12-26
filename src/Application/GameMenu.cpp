@@ -88,6 +88,20 @@ Menu::Menu() {
 
 Menu::~Menu() = default;
 
+/**
+ * Shows an arrow of a slider in the options as pressed. Does nothing for a click on the slider itself.
+ *
+ * @param message                       Message that the slider sends.
+ * @param param                         4 for the left arrow, 5 for the right one, 0 for the slider itself.
+ */
+static void showSliderArrowPressed(UIMessageType message, int param) {
+    if (param != 4 && param != 5)
+        return;
+    for (GUIButton *button : pGUIWindow_CurrentMenu->vButtons)
+        if (button->msg == message && button->msg_param == param)
+            button->showPressed({.playSound = false});
+}
+
 void Menu::EventLoop() {
     while (engine->_messageQueue->haveMessages()) {
         UIMessageType msg;
@@ -107,20 +121,23 @@ void Menu::EventLoop() {
 
             case UIMSG_ArrowUp:
                 saveLoadMenu()->scrollUp();
-                new OnButtonClick({215, 199}, {17, 17}, pBtnArrowUp);
+                pBtnArrowUp->showPressed();
                 continue;
 
             case UIMSG_DownArrow:
                 saveLoadMenu()->scrollDown();
-                new OnButtonClick({215, 323}, {17, 17}, pBtnDownArrow);
+                pBtnDownArrow->showPressed();
                 continue;
 
             case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
+                pBtnCancel->showPressed({.message = UIMSG_Escape});
                 continue;
 
             case UIMSG_SaveLoadBtn:
-                new OnSaveLoad({241, 302}, {106, 42}, pBtnLoadSlot);
+                pBtnLoadSlot->showPressed({
+                    .playSound = false,
+                    .message = current_screen_type == SCREEN_SAVEGAME ? UIMSG_SaveGame : UIMSG_LoadGame
+                });
                 continue;
             case UIMSG_SelectLoadSlot:
                 saveLoadMenu()->slotClicked(param, param2);
@@ -145,6 +162,7 @@ void Menu::EventLoop() {
                     continue;
                 }
                 doSavegame(menu->selectedSlot().fileName, menu->selectedSlot().header.name);
+                engine->_messageQueue->clear(); // What's left was meant for the save menu, which is closed now.
                 continue;
             }
             case UIMSG_Game_OpenSaveGameDialog: {
@@ -221,15 +239,14 @@ void Menu::EventLoop() {
                 int gammalevel = engine->config->graphics.Gamma.value();
                 if (param == 4) {
                     gammalevel--;
-                    new OnButtonClick({21, 161}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     gammalevel++;
-                    new OnButtonClick({213, 161}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
                     Pointi pt = mouse->position();
                     gammalevel = (pt.x - 42) / 17;
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->graphics.Gamma.setValue(gammalevel);
                 pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
 
@@ -250,15 +267,14 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.MusicLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 216}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 216}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17; // for mouse
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->settings.MusicLevel.setValue(new_level);
                 pAudioPlayer->SetMusicVolume(engine->config->settings.MusicLevel.value());
                 pAudioPlayer->playSound(SOUND_hurp, SOUND_MODE_MUSIC);
@@ -269,15 +285,14 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.SoundLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 162}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 162}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->settings.SoundLevel.setValue(new_level);
 
                 pAudioPlayer->SetMasterVolume(engine->config->settings.SoundLevel.value());
@@ -300,15 +315,14 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.VoiceLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 270}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 270}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
                 }
 
+                showSliderArrowPressed(msg, param);
                 engine->config->settings.VoiceLevel.setValue(new_level);
                 pAudioPlayer->SetVoiceVolume(engine->config->settings.VoiceLevel.value());
                 if (engine->config->settings.VoiceLevel.value() > 0)
@@ -328,6 +342,7 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_Escape:
+                engine->_messageQueue->clear(); // What's left was meant for the screen that this Escape closes.
                 confirmationState = CONFIRM_NONE;
 
                 if (current_screen_type == SCREEN_MENU) {

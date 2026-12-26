@@ -30,6 +30,7 @@
 
 #include "Engine/Spells/CastSpellInfo.h"
 
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -275,6 +276,7 @@ void quickLoadGame() {
 
     if (ufs->exists(fmt::format("saves/{}", fileName))) {
         loadGame(fileName);
+        engine->_messageQueue->clear(); // What's left was meant for the old game.
         uGameState = GAME_STATE_LOADING_GAME;
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     } else {

@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -661,6 +662,175 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
+GAME_TEST(Issues, Issue3255a) {
+    // Resting in the water crashed the game once everyone had drowned. The rest screen should close, and the party
+    // should die and respawn.
+    auto screenTape = tapes.screen();
+    auto hpTape = tapes.totalHp();
+    auto deathsTape = tapes.deaths();
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13800, 20224, 0), 0); // In the sea to the east of the island.
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_D); // Wait until dawn.
+    game.tick(20); // Everyone drowns and respawns.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_REST, SCREEN_GAME));
+    EXPECT_EQ(deathsTape, tape(0, 1));
+    EXPECT_EQ(hpTape.back(), 4); // Everyone respawned at 1 HP.
+}
+
+GAME_TEST(Issues, Issue3255b) {
+    // Pressing Escape right after the inventory key drew a button of the character screen after the screen was closed,
+    // which used freed memory. The button's click sound still played.
+    auto screenTape = tapes.screen();
+    auto messagesTape = tapes.uiMessages();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // The character screen opens and closes in the same frame.
+    game.tick(5); // The click sound used to play on the first frame.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_OpenInventory, UIMSG_Escape));
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_StartMainChoice02);
+}
+
+GAME_TEST(Issues, Issue3255c) {
+    // Clicking a button and pressing Escape on the same frame crashed the game, or closed the screen and then opened
+    // the game menu.
+    for (auto [key, openMessage, screen, button, clickMessage] : {
+             std::tuple(PlatformKey::KEY_R, UIMSG_RestWindow, SCREEN_REST, "Rest_Exit", UIMSG_ExitRest),
+             std::tuple(PlatformKey::KEY_R, UIMSG_RestWindow, SCREEN_REST, "Rest_Wait1Hour", UIMSG_Wait1Hour),
+             std::tuple(PlatformKey::KEY_DIGIT_1, UIMSG_SelectCharacter, SCREEN_CHARACTERS, "CharacterScreen_Exit", UIMSG_ClickExitCharacterWindowBtn)}) {
+        SCOPED_TRACE(fmt::format("button={}", button));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto messagesTape = tapes.uiMessages();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(key);
+        game.tick();
+        auto soundsTape = tapes.sounds(); // Starts late, because opening the rest screen plays the click sound too.
+        game.pressGuiButton(button);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(5); // The game menu used to open on the second frame.
+
+        EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME));
+        EXPECT_EQ(messagesTape.flatten(), tape(openMessage, clickMessage, UIMSG_Escape));
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_StartMainChoice02); // "Wait 1 hour" used to play it from the deleted button.
+    }
+}
+
+GAME_TEST(Issues, Issue3255d) {
+    // Clicking the minimap zoom and pressing the quickload key on the same frame crashed the game. The quicksave should
+    // load.
+    auto goldTape = tapes.gold();
+    auto messagesTape = tapes.uiMessages();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    pParty->SetGold(1000);
+    game.tick();
+    game.pressGuiButton("Game_ZoomIn");
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    game.tick(5); // No message from the old game should reach the loaded one.
+
+    EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
+    EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_QuickSave, UIMSG_ClickZoomInBtn, UIMSG_QuickLoad));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+}
+
+GAME_TEST(Issues, Issue3255e) {
+    // Clicking Save in the save menu and pressing Escape on the same frame or on the next one crashed the game, and
+    // Escape right after Cancel closed the game menu too. Only the save menu should close, and nothing should be saved.
+    for (auto [button, delay] : {
+             std::pair("SaveMenu_Save", 0),
+             std::pair("SaveMenu_Save", 1),
+             std::pair("SaveMenu_Cancel", 0),
+             std::pair("SaveMenu_Cancel", 1)}) {
+        SCOPED_TRACE(fmt::format("button={} delay={}", button, delay));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick(2);
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // The first slot makes a new save and asks for its name.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressGuiButton(button);
+        game.tick(delay);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(5); // Save used to crash the game here, and Cancel used to close the game menu too.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_MENU));
+        EXPECT_EQ(savesTape, tape(1)); // Only the autosave, no new save.
+    }
+}
+
+GAME_TEST(Issues, Issue3255f) {
+    // Pressing the quickload key a frame after clicking Save in the save menu crashed the game. The quicksave should
+    // load.
+    auto screenTape = tapes.screen();
+    auto goldTape = tapes.gold();
+    auto messagesTape = tapes.uiMessages();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    pParty->SetGold(1000);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    game.tick(5); // No message from the old game should reach the loaded one.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
+    EXPECT_EQ(goldTape, tape(200, 1000, 200)); // The load brings back the gold from the quicksave.
+    EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_QuickSave, UIMSG_Escape));
+}
+
+GAME_TEST(Issues, Issue3255g) {
+    // Clicking Save in the save menu and confirming the save's name with Return on the same frame or on the next one
+    // crashed the game. The game should be saved once.
+    for (int delay : {0, 1}) {
+        SCOPED_TRACE(fmt::format("delay={}", delay));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick(2);
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // The first slot makes a new save and asks for its name.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressGuiButton("SaveMenu_Save");
+        game.tick(delay);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(5); // The game is saved, and the frames after it shouldn't save it again.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME));
+        EXPECT_EQ(savesTape, tape(1, 2)); // The autosave, then the new save.
+    }
 }
 
 GAME_TEST(Issues, Issue3256) {
