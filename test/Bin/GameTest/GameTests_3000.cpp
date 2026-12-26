@@ -6917,6 +6917,27 @@ GAME_TEST(Prs, Pr3087kq) {
     }
 }
 
+GAME_TEST(Prs, Pr3087kr) {
+    // The skill points should stay at the right end of the stats page's first line beside a long name and title.
+    auto rightTape = tapes.custom([] {
+        const Label *points = findGuiWidget<Label>("CharacterScreen_SkillPoints");
+        return points ? points->rect().bottomRight().x : 0;
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Shadowmane Mage";
+    pParty->pCharacters[0].classType = CLASS_PRIEST_OF_SUN;
+    pParty->pCharacters[0].uSkillPoints = 45;
+    test.startTaping();
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+    game.pressGuiButton("Game_Character1");
+    game.tick();
+    game.pressGuiButton("CharacterScreen_Stats");
+    game.tick();
+
+    EXPECT_EQ(rightTape, tape(450));
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.

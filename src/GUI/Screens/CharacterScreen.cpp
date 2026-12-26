@@ -200,6 +200,8 @@ void CharacterScreen::setUpStatsPage() {
         label->setFont(font);
         label->setFixedHeight(headerSize.h);
     }
+    _statsTitle.setMinSize({0, headerSize.h}); // A long name runs into the skill points, which stay at the end of the line.
+    _statsSkillPoints.setId("CharacterScreen_SkillPoints");
     _statsPage.addChild(&_statsHeader, headerPosition);
 
     // Each box is a grid of rows on the font's pitch, centered between two rows that stretch. The values, the slashes
