@@ -705,3 +705,25 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+// 3300
+
+GAME_TEST(Issues, Issue3369) {
+    // Harpies attack men first, but they went for Serena of the default party too, as if she were a man.
+    auto hpsTape = charTapes.hps();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 1000; // When both men are unconscious, the harpies go for the women.
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    for (int x : {-150, -50, 50, 150})
+        game.spawnMonster(pParty->pos + Vec3f(x, 250, 0), MONSTER_HARPY_A, SPAWN_STATIONARY);
+    game.tick(100); // Each harpy strikes a few times.
+
+    auto damage = hpsTape.delta();
+    EXPECT_LT(damage[0], 0); // Zoltan.
+    EXPECT_LT(damage[1], 0); // Roderick.
+    EXPECT_EQ(damage[2], 0); // Serena.
+    EXPECT_EQ(damage[3], 0); // Alexis.
+}
