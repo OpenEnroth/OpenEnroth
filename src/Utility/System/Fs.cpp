@@ -204,3 +204,14 @@ Path fs::absolute(PathView path) {
         throwError("resolve", path, ec);
     return fromStdPath(result);
 }
+
+Path fs::canonical(PathView path) {
+    if (path.isEmpty())
+        throwEmptyPathError("resolve");
+
+    std::error_code ec;
+    std::filesystem::path result = std::filesystem::canonical(toStdPath(path), ec);
+    if (ec)
+        throwError("resolve", path, ec);
+    return fromStdPath(result);
+}

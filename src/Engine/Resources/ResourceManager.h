@@ -7,6 +7,7 @@
 #include "Engine/Tables/ResourceMaskTable.h"
 
 #include "Utility/Memory/Blob.h"
+#include "Utility/String/Encoding.h"
 
 #include "Library/Geometry/Size.h"
 #include "Library/Image/Image.h"
@@ -27,7 +28,7 @@ class ResourceManager {
     ~ResourceManager();
 
     /**
-     * Opens the LODs in `data` and loads the mask table.
+     * Opens the LODs in `data`.
      *
      * @param saturation                Saturation multiplier for the bitmaps and palettes this class returns.
      * @param lightness                 Lightness multiplier for the bitmaps and palettes this class returns.
@@ -37,9 +38,16 @@ class ResourceManager {
     Blob eventsData(std::string_view filename);
 
     /**
+     * @return                          Encoding of the game's texts, detected in `open`.
+     */
+    [[nodiscard]] TextEncoding encoding() const {
+        return _encoding;
+    }
+
+    /**
      * @param filename                  Name of a text file in `events.lod`.
      * @return                          The file's contents up to the first DOS end-of-file byte (0x1A), or all of it
-     *                                  if there is none.
+     *                                  if there is none, converted to UTF-8 from the game data's encoding.
      */
     Blob eventsText(std::string_view filename);
 
@@ -145,4 +153,5 @@ class ResourceManager {
     float _saturation = 1.0f;
     float _lightness = 1.0f;
     std::unique_ptr<TileGenerator> _tileGenerator;
+    TextEncoding _encoding = ENCODING_ASCII;
 };

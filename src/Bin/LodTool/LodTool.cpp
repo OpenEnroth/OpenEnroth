@@ -13,6 +13,7 @@
 #endif
 
 #include "Library/FileSystem/Lod/LodFileSystem.h"
+#include "Library/Font/Bdf.h"
 #include "Library/Font/Font.h"
 #include "Library/Font/FontSheet.h"
 #include "Library/Image/ImageFunctions.h"
@@ -38,7 +39,8 @@ static bool isCompressed(MagicFileFormat format) {
 }
 
 static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
-    switch (magic(data)) {
+    MagicFileFormat format = magic(data);
+    switch (format) {
     case MAGIC_PNG:
         return Blob::copy(data); // `convert` can write over its input, and `data` maps it.
     case MAGIC_PCX:
@@ -66,10 +68,11 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     }
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
-        return png::encode(renderFontSheet(Font::fromLodFont(lod::decodeFont(data), ENCODING_ISO_8859_1),
+    case MAGIC_BDF_FONT:
+        return png::encode(renderFontSheet(format == MAGIC_BDF_FONT ? bdf::decode(data) : Font::fromLodFont(lod::decodeFont(data), ENCODING_ISO_8859_1),
                                            Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(0, 0, 0)))); // White text, gray shadow.
     default:
-        throw Exception("Can't convert {} '{}' to png", formatDescription(magic(data)), data.displayPath());
+        throw Exception("Can't convert {} '{}' to png", formatDescription(format), data.displayPath());
     }
 }
 

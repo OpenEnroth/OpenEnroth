@@ -2,6 +2,7 @@
 
 #include <bit>
 
+#include "Library/Font/Bdf.h"
 #include "Library/Lod/LodReader.h"
 #include "Library/Snd/SndReader.h"
 #include "Library/Vid/VidReader.h"
@@ -106,6 +107,8 @@ MagicFileFormat magic(const Blob &data) {
         return MAGIC_LOD_FONT_MM6;
     if (lod::detectFontMm6Compact(data))
         return MAGIC_LOD_FONT_MM6_COMPACT;
+    if (bdf::detect(data))
+        return MAGIC_BDF_FONT;
     if (vid::detect(data))
         return MAGIC_VID;
     if (snd::detect(data))

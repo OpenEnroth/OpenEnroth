@@ -67,7 +67,7 @@ struct IndoorDelta_MM7 {
     MapWeather_MM7 weather; // Not used, indoor maps have no weather.
 };
 
-void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst);
+void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst, EncodingTag encoding);
 void reconstruct(const IndoorDelta_MM7 &src, IndoorLocation *dst);
 void serialize(const IndoorDelta_MM7 &src, OutputStream *dst);
 void deserialize(InputStream &src, IndoorDelta_MM7 *dst, ContextTag<IndoorLocation_MM7> ctx);
@@ -126,7 +126,7 @@ struct OutdoorDelta_MM7 {
     MapWeather_MM7 weather;
 };
 
-void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst);
+void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst, EncodingTag encoding);
 void reconstruct(const OutdoorDelta_MM7 &src, OutdoorLocation *dst);
 void serialize(const OutdoorDelta_MM7 &src, OutputStream *dst);
 void deserialize(InputStream &src, OutdoorDelta_MM7 *dst, ContextTag<OutdoorLocation_MM7> ctx);
@@ -142,20 +142,39 @@ struct SaveGame_MM7 {
     std::unordered_map<std::string, Blob> mapDeltas; // Map deltas by name (e.g. "out01.ddm", "d29.dlv").
     std::unordered_map<std::pair<int, int>, Blob> lloydImages; // Lloyd's Beacon images as PCX blobs, by {playerIndex, beaconIndex}.
     Blob thumbnail; // In image.pcx - save thumbnail.
+    Blob extension; // In `z.json`, OpenEnroth's own data.
 };
 
-void snapshot(const SaveGame &src, SaveGame_MM7 *dst);
-void reconstruct(const SaveGame_MM7 &src, SaveGame *dst);
+/**
+ * @param src                           Save to write.
+ * @param[out] dst                      Vanilla save files, plus OpenEnroth's own `z.json`.
+ * @param encoding                      Encoding to write the strings of the vanilla files in.
+ */
+void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding);
+
+/**
+ * @param src                           Save files to read.
+ * @param[out] dst                      Save, with the names `z.json` keeps whole put back.
+ * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
+ */
+void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding);
 void serialize(const SaveGame_MM7 &src, Blob *dst);
 void deserialize(const Blob &src, SaveGame_MM7 *dst);
 
 
 struct SaveGameLite_MM7 {
     SaveGameHeader_MM7 header;
+    Party_MM7 party;
     Blob thumbnail;
+    Blob extension; // In `z.json`, OpenEnroth's own data.
 };
 
-void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst);
+/**
+ * @param src                           Save files to read.
+ * @param[out] dst                      Save header and thumbnail, with the save name `z.json` keeps whole put back.
+ * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
+ */
+void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding);
 void deserialize(const Blob &src, SaveGameLite_MM7 *dst);
 
 
