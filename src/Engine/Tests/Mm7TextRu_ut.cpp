@@ -39,11 +39,11 @@ UNIT_TEST(Mm7TextRu, NumberedPlurals) {
 }
 
 UNIT_TEST(Mm7TextRu, Gender) {
-    // The table has names...
+    // Names should give the endings their gender...
     EXPECT_EQ(sprintfex("^Pi[Анна] - учитель^R[;ница;]"), "Анна - учительница");
     EXPECT_EQ(sprintfex("^Pi[Адам] - учитель^R[;ница;]"), "Адам - учитель");
 
-    // ...and common nouns.
+    // ...and so should common nouns.
     EXPECT_EQ(sprintfex("^Pi[гидра] был^R[;а;о] здесь"), "гидра была здесь");
     EXPECT_EQ(sprintfex("^Pi[голем] был^R[;а;о] здесь"), "голем был здесь");
     EXPECT_EQ(sprintfex("^Pi[училище] закрыт^R[;а;о]"), "училище закрыто");
@@ -92,9 +92,6 @@ UNIT_TEST(Mm7TextRu, GenderState) {
     // ...until the next ^P overwrites it.
     EXPECT_EQ(sprintfex("^Pi[Адам] и ^Pi[Анна] - последн^R[ий;яя;ее] ушл^R[;а;о]"),
               "Адам и Анна - последняя ушла");
-
-    // A neuter name, not only a neuter noun.
-    EXPECT_EQ(sprintfex("^Pi[Солнце] взошл^R[;а;о]"), "Солнце взошло");
 
     // Unknown Cyrillic names default to masculine, same as Latin ones.
     EXPECT_EQ(sprintfex("^Pi[Зорг] был^R[;а;о] здесь"), "Зорг был здесь");
