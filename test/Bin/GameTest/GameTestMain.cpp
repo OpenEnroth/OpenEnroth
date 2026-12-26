@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <cassert>
+
 #include "Application/Startup/GameStarter.h"
 
 #include "Engine/Components/Control/EngineController.h"
@@ -16,6 +18,11 @@
 #include "Utility/UnicodeCrt.h"
 
 #include "GameTestOptions.h"
+
+#ifdef _WINDOWS
+#   include <windows.h> // NOLINT: not a C system header.
+#   include <processsnapshot.h> // NOLINT: not a C system header.
+#endif
 
 static int gameTestMain(int argc, char **argv) {
     try {
@@ -48,8 +55,44 @@ static int gameTestMain(int argc, char **argv) {
     }
 }
 
+#ifdef _WINDOWS
+/**
+ * Waits for the threads that started in this executable and are still running, for up to a second each.
+ *
+ * Googletest starts a cleanup thread for every thread that used `SCOPED_TRACE` or failed an assertion. It runs once
+ * that thread has ended, and googletest doesn't wait for it to finish. In a Debug build it can crash if the CRT shuts
+ * down in the meantime.
+ */
+static void waitForLeftoverThreads() {
+    HPSS snapshot = nullptr;
+    HPSSWALK marker = nullptr;
+    PssCaptureSnapshot(GetCurrentProcess(), PSS_CAPTURE_THREADS, 0, &snapshot);
+    PssWalkMarkerCreate(nullptr, &marker);
+    assert(snapshot && marker);
+
+    PSS_THREAD_ENTRY entry;
+    while (PssWalkSnapshot(snapshot, PSS_WALK_THREADS, marker, &entry, sizeof(entry)) == ERROR_SUCCESS) {
+        HMODULE module = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           static_cast<LPCWSTR>(entry.Win32StartAddress), &module);
+        if (module != GetModuleHandleW(nullptr) || entry.ThreadId == GetCurrentThreadId())
+            continue; // The threads that Windows starts on its own start in a system library.
+
+        if (HANDLE thread = OpenThread(SYNCHRONIZE, FALSE, entry.ThreadId)) {
+            WaitForSingleObject(thread, 1000); // The main thread's own cleanup thread waits for the main thread to end.
+            CloseHandle(thread);
+        }
+    }
+
+    PssWalkMarkerFree(marker);
+    PssFreeSnapshot(GetCurrentProcess(), snapshot);
+}
+#endif
+
 int platformMain(int argc, char **argv) {
     int exitCode = gameTestMain(argc, argv);
+#ifdef _WINDOWS
     waitForLeftoverThreads();
+#endif
     return exitCode;
 }
