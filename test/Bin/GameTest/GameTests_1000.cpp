@@ -1357,12 +1357,29 @@ GAME_TEST(Issues, Issue1475) {
 }
 
 GAME_TEST(Issues, Issue1476) {
-    // Fireball self-damage doesn't always work
-    auto hpTape = tapes.totalHp();
-    auto exprTape = tapes.custom([] { return pParty->_delayedReactionSpeech; });
-    test.playTraceFromTestData("issue_1476.mm7", "issue_1476.json");
-    EXPECT_CONTAINS(exprTape, SPEECH_DAMAGED_PARTY);
-    EXPECT_LT(hpTape.back(), hpTape.front());
+    // A fireball that exploded next to the party didn't hurt it if there was an invisible wall in between.
+    for (auto [position, yaw, pitch] : {std::tuple(Vec3f(15997, 3528, 993), 180, 0), // The shot from the issue, at a house. The fireball explodes on the invisible wall in front of it.
+                                        std::tuple(Vec3f(15945, 3528, 993), 0, -45)}) { // From behind that wall. The fireball flies out through it and hits the ground, with the wall in between.
+        SCOPED_TRACE(fmt::format("yaw={}", yaw));
+        test.prepareForNextTest();
+        engine->config->debug.AllMagic.setValue(true);
+        engine->config->debug.NoActors.setValue(true); // The fireball would go at a monster in view.
+        game.startNewGame();
+        for (Character &character : pParty->pCharacters)
+            character.health = 100; // Enough to survive the fireball.
+        auto hpsTape = charTapes.hps();
+        // The last speech stays set after it was played, only the timer says that one is due.
+        auto speechTape = tapes.custom([] { return pParty->_delayedReactionTimer ? pParty->_delayedReactionSpeech : SPEECH_NONE; });
+        auto spritesTape = tapes.sprites();
+        game.teleportTo(MAP_LAND_OF_THE_GIANTS, position, yaw, pitch);
+        test.startTaping();
+        game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
+        game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
+        game.tick(); // The fireball explodes.
+        EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
+        EXPECT_EQ(speechTape, tape(SPEECH_NONE, SPEECH_DAMAGED_PARTY)); // The caster reacts to hurting the party.
+        EXPECT_LT(hpsTape.delta().max(), 0); // Everyone was hurt.
+    }
 }
 
 GAME_TEST(Issues, Issue1478) {
@@ -1450,34 +1467,52 @@ GAME_TEST(Issues, Issue1485b) {
 }
 
 GAME_TEST(Issues, Issue1489) {
-    // Cannot equip amulets or gauntlets
+    // Characters couldn't wear boots, helmets, belts, cloaks, gauntlets or amulets after loading a game.
     auto equipmentId = [] (ItemSlot slot) -> ItemId {
         InventoryConstEntry item = pParty->pCharacters[0].inventory.entry(slot);
         return item ? item->itemId : ITEM_NULL;
     };
+    auto miscTape = charTapes.haveSkills(SKILL_MISC);
     auto bootTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_BOOTS); });
     auto helmetTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_HELMET); });
     auto beltTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_BELT); });
     auto cloakTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_CLOAK); });
     auto gauntletTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_GAUNTLETS); });
     auto amuletTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_AMULET); });
-    test.playTraceFromTestData("issue_1489.mm7", "issue_1489.json");
+    game.startNewGame();
+    Character &zoltan = pParty->pCharacters[0];
+    zoltan.inventory.clear();
+    zoltan.inventory.equip(ITEM_SLOT_BOOTS, Item(ITEM_LEATHER_BOOTS));
+    zoltan.inventory.equip(ITEM_SLOT_HELMET, Item(ITEM_HORNED_HELM));
+    zoltan.inventory.equip(ITEM_SLOT_BELT, Item(ITEM_LEATHER_BELT));
+    zoltan.inventory.equip(ITEM_SLOT_CLOAK, Item(ITEM_LEATHER_CLOAK));
+    zoltan.inventory.equip(ITEM_SLOT_GAUNTLETS, Item(ITEM_GAUNTLETS));
+    zoltan.inventory.equip(ITEM_SLOT_AMULET, Item(ITEM_EYEBALL_AMULET));
+    game.loadGame(game.saveGame());
+    test.startTaping();
+    game.goToInventory(0);
+    auto takeOffAndPutOn = [&](Pointi position) {
+        for (int i = 0; i < 2; i++) {
+            game.pressAndReleaseButton(BUTTON_LEFT, position); // The first click takes the item off, the second one puts it back on.
+            game.tick();
+        }
+    };
+    takeOffAndPutOn({528, 299}); // Boots.
+    takeOffAndPutOn({561, 65}); // Helmet.
+    takeOffAndPutOn({585, 193}); // Belt.
+    takeOffAndPutOn({563, 131}); // Cloak.
+    game.pressAndReleaseButton(BUTTON_LEFT, 615, 315); // The magnifying glass, it shows the gauntlets and the amulet.
+    game.tick();
+    takeOffAndPutOn({602, 120}); // Gauntlets.
+    takeOffAndPutOn({509, 123}); // Amulet.
 
-    for (const auto& character : pParty->pCharacters)
-        EXPECT_TRUE(character.HasSkill(SKILL_MISC));
-    // Check items were removed and re-equipped
-    EXPECT_EQ(bootTape.front(), bootTape.back());
-    EXPECT_CONTAINS(bootTape, ITEM_NULL);
-    EXPECT_EQ(helmetTape.front(), helmetTape.back());
-    EXPECT_CONTAINS(helmetTape, ITEM_NULL);
-    EXPECT_EQ(beltTape.front(), beltTape.back());
-    EXPECT_CONTAINS(beltTape, ITEM_NULL);
-    EXPECT_EQ(cloakTape.front(), cloakTape.back());
-    EXPECT_CONTAINS(cloakTape, ITEM_NULL);
-    EXPECT_EQ(gauntletTape.front(), gauntletTape.back());
-    EXPECT_CONTAINS(gauntletTape, ITEM_NULL);
-    EXPECT_EQ(amuletTape.front(), amuletTape.back());
-    EXPECT_CONTAINS(amuletTape, ITEM_NULL);
+    EXPECT_EQ(miscTape, tape({true, true, true, true})); // The hidden skill that all six items need.
+    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS));
+    EXPECT_EQ(helmetTape, tape(ITEM_HORNED_HELM, ITEM_NULL, ITEM_HORNED_HELM));
+    EXPECT_EQ(beltTape, tape(ITEM_LEATHER_BELT, ITEM_NULL, ITEM_LEATHER_BELT));
+    EXPECT_EQ(cloakTape, tape(ITEM_LEATHER_CLOAK, ITEM_NULL, ITEM_LEATHER_CLOAK));
+    EXPECT_EQ(gauntletTape, tape(ITEM_GAUNTLETS, ITEM_NULL, ITEM_GAUNTLETS));
+    EXPECT_EQ(amuletTape, tape(ITEM_EYEBALL_AMULET, ITEM_NULL, ITEM_EYEBALL_AMULET));
 }
 
 GAME_TEST(Issues, Issue1492a) {
