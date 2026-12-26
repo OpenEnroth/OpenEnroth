@@ -29,7 +29,7 @@
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/CharacterPortraitWidget.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Screens/DialogueScreen.h"

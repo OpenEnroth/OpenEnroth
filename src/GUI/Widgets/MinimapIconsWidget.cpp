@@ -8,8 +8,6 @@
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Media/MediaPlayer.h"
 
 #include "InterfaceArt.h"

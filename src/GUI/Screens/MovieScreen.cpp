@@ -13,12 +13,13 @@
 
 #include "Application/GameConfig.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/Toolkit/Gui.h"
+#include "GUI/GUIEnums.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 #include "Media/Movie.h"
+
+#include "OpenScreens.h"
 
 MovieScreen::MovieScreen(std::unique_ptr<IMovie> movie) :
     _movie(std::move(movie)) {

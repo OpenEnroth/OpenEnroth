@@ -18,9 +18,11 @@
 #include "Engine/Random/Random.h"
 #include "Engine/AssetsManager.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -2823,5 +2825,5 @@ void SetStartConditions() {
 }
 
 void am_DrawText(const ArtScale &art, std::string_view str, Pointi *pXY) {
-    DrawText(assets->pFontComic.get(), art, {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, Recti(Pointi(0, 0), LEGACY_SCREEN_SIZE));
+    assets->pFontComic->DrawText(art, Recti(Pointi(0, 0), LEGACY_SCREEN_SIZE), {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str);
 }

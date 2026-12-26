@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <memory>
-#include <utility>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -18,7 +17,7 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Widgets/PaintingPlacement.h"
 
@@ -27,6 +26,8 @@
 #include "Application/GameOver.h"
 
 #include "Library/Image/Pcx.h"
+
+#include "OpenScreens.h"
 
 static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
 static constexpr Pointi POPUP_POSITION(120, 140); // On the certificate, in its pixels.

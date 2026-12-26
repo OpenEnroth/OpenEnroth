@@ -11,7 +11,8 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/HistoryTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Widgets/GameText.h"
+#include "GUI/Widgets/InterfaceColors.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

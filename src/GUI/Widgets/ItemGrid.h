@@ -21,6 +21,8 @@ class GraphicsImage;
  */
 int itemOffset(int dimension);
 
+int GetSizeInInventorySlots(int uNumPixels);
+
 /**
  * @param mousePos                      Mouse position.
  * @param inventoryTopLeft              Top left position of the inventory grid.

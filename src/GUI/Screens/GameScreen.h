@@ -4,6 +4,8 @@
 #include <optional>
 #include <vector>
 
+#include "Engine/PartyEnums.h"
+
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/ComposedImageWidget.h"
@@ -257,3 +259,11 @@ inline constexpr std::array<LayoutTrack, 4> COLUMN_ROWS = {{MINIMAP_ROW, INFO_RO
  * @return                              The game screen, or null before it exists.
  */
 [[nodiscard]] GameScreen *gameScreen();
+
+/**
+ * Loads the interface's art in the skin of an alignment, and makes the game screen, or has it take the new art. Does
+ * nothing when that's the skin already.
+ *
+ * @param alignment                     The party's alignment.
+ */
+void SetUserInterface(PartyAlignment alignment);

@@ -2,9 +2,11 @@
 
 #include <string_view>
 
-#include "GUI/GUIWindow.h"
+#include "Io/InputEnums.h"
 
 #include "Utility/String/Format.h"
+
+#include "InterfaceArt.h"
 
 YesNoWidget::YesNoWidget(std::string_view idPrefix) {
     grid()->setColumnSpacing(5);

@@ -6,15 +6,16 @@
 #include <vector>
 
 #include "Engine/Engine.h"
+#include "Engine/Localization.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Timer.h"
 
 #include "Io/Mouse.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "GameScreen.h"
+#include "OpenScreens.h"
 
 SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : _spellInfo(spellInfo) {
     assert(spellInfo);

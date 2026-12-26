@@ -15,6 +15,7 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
 #include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Timer.h"
@@ -31,9 +32,10 @@
 
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Io/Mouse.h"
@@ -44,8 +46,6 @@
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"
 #include "Library/LodFormats/LodFormats.h"
-
-#include "mm7_data.h"
 
 std::unordered_map<std::string, Blob> pMapDeltas;
 

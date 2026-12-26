@@ -11,12 +11,12 @@
 #include "Engine/Party.h"
 #include "Engine/AssetsManager.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/PopupFilter.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Layout/ArtScale.h"
 #include "Library/Logger/Logger.h"
 

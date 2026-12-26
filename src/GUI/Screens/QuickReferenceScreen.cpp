@@ -11,8 +11,13 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
+#include "GUI/Widgets/InterfaceColors.h"
+
+#include "Library/Color/ColorTable.h"
+
+#include "OpenScreens.h"
 
 #include "QuickReferenceScreen.h"
 

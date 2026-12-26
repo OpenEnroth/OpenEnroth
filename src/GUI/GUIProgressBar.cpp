@@ -15,7 +15,6 @@
 #include "Engine/Random/Random.h"
 
 #include "GUI/Widgets/FullScreenLoadingBar.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/LoadingBar.h"
 #include "GUI/Widgets/FullScreenImageWidget.h"
 #include "GUI/UiPresentation.h"

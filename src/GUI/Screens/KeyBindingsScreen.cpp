@@ -11,8 +11,10 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/Localization.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Io/InputEnumFunctions.h"

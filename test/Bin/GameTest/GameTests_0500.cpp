@@ -12,7 +12,8 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/NPCTopics.h"

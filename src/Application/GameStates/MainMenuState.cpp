@@ -3,15 +3,14 @@
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
 #include <Engine/SaveLoad.h>
-#include <GUI/GUIWindow.h>
 #include <GUI/Screens/BranchlessDialogueScreen.h>
+#include <GUI/Screens/OpenScreens.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
 
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-
 
 MainMenuState::MainMenuState() {
 }

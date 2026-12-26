@@ -9,6 +9,7 @@
 
 #include "Arcomage/Arcomage.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/PopupFilter.h"
 
@@ -19,7 +20,6 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 

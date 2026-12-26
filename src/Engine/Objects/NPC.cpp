@@ -12,10 +12,8 @@
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Tables/NPCTable.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/TownPortalBookScreen.h"
-#include "GUI/Toolkit/Gui.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"

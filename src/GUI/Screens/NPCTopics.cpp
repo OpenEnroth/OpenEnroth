@@ -20,8 +20,10 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

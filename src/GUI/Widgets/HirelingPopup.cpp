@@ -12,11 +12,11 @@
 #include "Engine/Party.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/ImageWidget.h"
 
 #include "Library/Color/ColorTable.h"
 
+#include "GameText.h"
 #include "Popup.h"
 
 static constexpr int WIDTH = 400;

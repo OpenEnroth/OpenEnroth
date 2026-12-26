@@ -7,7 +7,7 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screens/Screen.h"
 #include "GUI/Toolkit/Gui.h"
 
 #include "Io/KeyboardActionMapping.h"

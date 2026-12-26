@@ -74,10 +74,11 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
@@ -91,6 +92,7 @@
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Logger/Logger.h"
 #include "Library/BuildInfo/BuildInfo.h"
 
@@ -192,24 +194,24 @@ void Engine::drawDebugText() {
         ArtScale art = gui()->root()->art();
         Recti screen(Pointi(0, 0), gui()->root()->artSize());
         if (render_framerate)
-            DrawText(assets->pFontArrus.get(), art, {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), screen);
+            assets->pFontArrus->DrawText(art, screen, {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate));
 
-        DrawText(assets->pFontArrus.get(), art, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
+        assets->pFontArrus->DrawText(art, screen, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls));
         render->drawcalls = 0;
 
         int debug_info_offset = 16;
-        DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
-                                 fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z), screen);
+        assets->pFontArrus->DrawText(art, screen, {16, debug_info_offset}, colorTable.White,
+                                 fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z));
         debug_info_offset += 16;
 
-        DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White,
-                                 fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch), screen);
+        assets->pFontArrus->DrawText(art, screen, {16, debug_info_offset}, colorTable.White,
+                                 fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch));
         debug_info_offset += 16;
 
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
             int sector_id = pBLVRenderParams->uPartySectorID;
-            DrawText(assets->pFontArrus.get(), art, { 16, debug_info_offset }, colorTable.White,
-                                     fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID), screen);
+            assets->pFontArrus->DrawText(art, screen, { 16, debug_info_offset }, colorTable.White,
+                                     fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID));
             debug_info_offset += 16;
         }
 
@@ -237,7 +239,7 @@ void Engine::drawDebugText() {
             );
         }
 
-        DrawText(assets->pFontArrus.get(), art, {16, debug_info_offset}, colorTable.White, floor_level_str, screen);
+        assets->pFontArrus->DrawText(art, screen, {16, debug_info_offset}, colorTable.White, floor_level_str);
     }
 }
 
@@ -918,7 +920,8 @@ void Engine::Initialize() {
 
     gameTimer->setPaused(true);
 
-    InitializeGUI();
+    loadInterfaceFonts();
+    SetUserInterface(PartyAlignment_Neutral);
 }
 
 //----- (00466082) --------------------------------------------------------

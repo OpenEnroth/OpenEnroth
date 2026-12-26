@@ -1,5 +1,4 @@
 #include <cassert>
-#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -12,10 +11,13 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
+#include "GUI/Widgets/InterfaceArt.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "OpenScreens.h"
 
 #include "BookScreen.h"
 

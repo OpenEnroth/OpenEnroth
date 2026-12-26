@@ -8,7 +8,7 @@
 #include "Engine/PriceCalculator.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/ItemPopup.h"
 
 #include "Utility/IndexedArray.h"

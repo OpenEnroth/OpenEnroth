@@ -17,14 +17,18 @@
 #include "Engine/Party.h"
 #include "Engine/Pid.h"
 
-#include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Widgets/GameText.h"
+#include "GUI/Widgets/InterfaceArt.h"
+#include "GUI/Widgets/InterfaceColors.h"
 
 #include "Utility/String/Ascii.h"
 
 #include "GameScreen.h"
 #include "HouseScreen.h"
 #include "NPCTopics.h"
+#include "OpenScreens.h"
 
 int speakingNpcId;
 Actor *currentSpeakingActor = nullptr;

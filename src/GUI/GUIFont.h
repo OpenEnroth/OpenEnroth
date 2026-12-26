@@ -6,6 +6,7 @@
 #include "Engine/Graphics/AtlasLayout.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Color/ColorTable.h"
 #include "Library/Geometry/Point.h"
 #include "Library/Layout/ArtScale.h"
 #include "Library/LodFormats/LodFont.h"
@@ -73,7 +74,8 @@ class GUIFont {
      */
     Color drawLine(std::string_view text, const ArtScale &art, Color startColor, Color defaultColor, Color shadowColor);
 
-    void DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
+    void DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY = 0,
+                  Color shadowColor = colorTable.Black);
 
     std::string WrapText(std::string_view inString, int width, int uX);
 

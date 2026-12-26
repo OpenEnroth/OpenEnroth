@@ -6,8 +6,8 @@
 
 #include "Engine/Engine.h"
 #include "Engine/SaveLoad.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/LoadGameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 
 LoadSlotState::LoadSlotState() = default;
 LoadSlotState::~LoadSlotState() = default;

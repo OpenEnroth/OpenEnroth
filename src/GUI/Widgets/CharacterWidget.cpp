@@ -14,7 +14,7 @@
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIWindow.h"
+#include "Library/Color/ColorTable.h"
 
 #include "Media/MediaPlayer.h"
 

@@ -10,8 +10,9 @@
 #include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/FrameArt.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "InterfaceArt.h"
 

@@ -34,8 +34,9 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/NPCTable.h"
 
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Screens/BookScreen.h"

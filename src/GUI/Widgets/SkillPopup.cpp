@@ -10,8 +10,10 @@
 #include "Engine/Party.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 
+#include "Library/Color/ColorTable.h"
+
+#include "InterfaceColors.h"
 #include "TextPopup.h"
 
 //----- (00417BB5) --------------------------------------------------------

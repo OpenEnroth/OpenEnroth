@@ -12,9 +12,9 @@
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Party.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Engine/Random/Random.h"
+
+#include "GUI/GUIDialogues.h"
 
 #include "Library/Color/ColorTable.h"
 

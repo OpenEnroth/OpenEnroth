@@ -12,8 +12,9 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
+#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/ItemGrid.h"
 
 #include "Io/Mouse.h"

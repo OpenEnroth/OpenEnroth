@@ -7,7 +7,6 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 
 #include "Library/Color/ColorTable.h"
 

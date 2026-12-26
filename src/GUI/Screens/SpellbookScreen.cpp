@@ -23,8 +23,10 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Widgets/SpellPopup.h"
+
+#include "OpenScreens.h"
 
 static constexpr IndexedArray<const char *, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> spellbook_texture_filename_suffices = {
     {MAGIC_SCHOOL_FIRE,   "f"},

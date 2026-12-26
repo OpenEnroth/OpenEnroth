@@ -25,8 +25,9 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Tables/MapTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Screens/RestScreen.h"
 

@@ -27,15 +27,17 @@
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Widgets/InterfaceArt.h"
+#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/SkillPopup.h"
 #include "GUI/Widgets/StatPopup.h"
 #include "GUI/Widgets/StatusBar.h"
-#include "GUI/Widgets/TextPopup.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Io/Mouse.h"
 
@@ -43,138 +45,7 @@
 
 #include "GameScreen.h"
 #include "ItemTargetScreen.h"
-
-Color ui_mainmenu_copyright_color;
-
-Color ui_character_default_text_color;
-Color ui_character_skill_highlight_color;
-Color ui_character_header_text_color;
-Color ui_character_bonus_text_color;
-Color ui_character_bonus_text_color_neg;
-Color ui_character_skill_upgradeable_color;
-Color ui_character_skill_default_color;
-Color ui_character_stat_default_color;
-Color ui_character_stat_buffed_color;
-Color ui_character_stat_debuffed_color;
-Color ui_character_skillinfo_can_learn;
-Color ui_character_skillinfo_can_learn_gm;
-Color ui_character_skillinfo_cant_learn;
-Color ui_character_condition_normal_color;
-Color ui_character_condition_light_color;
-Color ui_character_condition_moderate_color;
-Color ui_character_condition_severe_color;
-std::array<Color, 6> ui_character_award_color;
-
-Color ui_game_minimap_outline_color;
-Color ui_game_minimap_actor_friendly_color;
-Color ui_game_minimap_actor_hostile_color;
-Color ui_game_minimap_actor_corpse_color;
-Color ui_game_minimap_decoration_color_1;
-Color ui_game_minimap_projectile_color;
-Color ui_game_minimap_treasure_color;
-
-Color ui_gamemenu_video_gamma_title_color;
-Color ui_gamemenu_keys_action_name_color;
-Color ui_gamemenu_keys_key_selection_blink_color_1;
-Color ui_gamemenu_keys_key_selection_blink_color_2;
-Color ui_gamemenu_keys_key_default_color;
-
-Color ui_book_quests_title_color;
-Color ui_book_quests_text_color;
-Color ui_book_autonotes_title_color;
-Color ui_book_autonotes_text_color;
-Color ui_book_map_title_color;
-Color ui_book_map_coordinates_color;
-
-Color ui_book_calendar_title_color;
-Color ui_book_calendar_time_color;
-Color ui_book_calendar_day_color;
-Color ui_book_calendar_month_color;
-Color ui_book_calendar_year_color;
-Color ui_book_calendar_moon_color;
-Color ui_book_calendar_location_color;
-
-Color ui_book_journal_title_color;
-Color ui_book_journal_text_color;
-Color ui_book_journal_text_shadow;
-
-Color ui_game_dialogue_npc_name_color;
-Color ui_game_dialogue_option_highlight_color;
-Color ui_game_dialogue_option_normal_color;
-
-Color ui_house_player_cant_interact_color;
-
-void set_default_ui_skin_colors() {
-    ui_mainmenu_copyright_color = colorTable.White;
-
-    ui_character_default_text_color = colorTable.White;
-    ui_character_header_text_color = colorTable.PaleCanary;
-    ui_character_bonus_text_color = colorTable.Green;
-    ui_character_bonus_text_color_neg = colorTable.Red;
-
-    ui_character_skill_upgradeable_color = colorTable.BoltBlue;
-    ui_character_skill_default_color = colorTable.Red;
-    ui_character_skill_highlight_color = colorTable.Red;
-
-    ui_character_stat_default_color = colorTable.White;
-    ui_character_stat_buffed_color = colorTable.Green;
-    ui_character_stat_debuffed_color = colorTable.Scarlet;
-
-    ui_character_skillinfo_can_learn = colorTable.White;
-    ui_character_skillinfo_can_learn_gm = colorTable.Yellow;
-    ui_character_skillinfo_cant_learn = colorTable.Red;
-
-    ui_character_condition_normal_color = colorTable.White;
-    ui_character_condition_light_color = colorTable.Green;
-    ui_character_condition_moderate_color = colorTable.Sunflower;
-    ui_character_condition_severe_color = colorTable.Scarlet;
-
-    ui_character_award_color[0] = colorTable.Magenta;
-    ui_character_award_color[1] = colorTable.Malibu;
-    ui_character_award_color[2] = colorTable.MoonRaker;
-    ui_character_award_color[3] = colorTable.ScreaminGreen;
-    ui_character_award_color[4] = colorTable.Canary;
-    ui_character_award_color[5] = colorTable.Mimosa;
-
-    ui_game_minimap_outline_color = colorTable.Blue;
-    ui_game_minimap_actor_friendly_color = colorTable.Green;
-    ui_game_minimap_actor_hostile_color = colorTable.Red;
-    ui_game_minimap_actor_corpse_color = colorTable.Yellow;
-    ui_game_minimap_decoration_color_1 = colorTable.White;
-    ui_game_minimap_projectile_color = colorTable.Red;
-    ui_game_minimap_treasure_color = colorTable.Blue;
-
-    ui_gamemenu_video_gamma_title_color = colorTable.PaleCanary;
-    ui_gamemenu_keys_action_name_color = colorTable.White;
-    ui_gamemenu_keys_key_selection_blink_color_1 = colorTable.Temptress;
-    ui_gamemenu_keys_key_selection_blink_color_2 = colorTable.Sunflower;
-    ui_gamemenu_keys_key_default_color = colorTable.White;
-
-    ui_book_quests_title_color = colorTable.White;
-    ui_book_quests_text_color = colorTable.White;
-    ui_book_autonotes_title_color = colorTable.White;
-    ui_book_autonotes_text_color = colorTable.White;
-    ui_book_map_title_color = colorTable.White;
-    ui_book_map_coordinates_color = colorTable.White;
-
-    ui_book_calendar_title_color = colorTable.White;
-    ui_book_calendar_time_color = colorTable.Tundora;
-    ui_book_calendar_day_color = colorTable.Tundora;
-    ui_book_calendar_month_color = colorTable.Tundora;
-    ui_book_calendar_year_color = colorTable.Tundora;
-    ui_book_calendar_moon_color = colorTable.Tundora;
-    ui_book_calendar_location_color = colorTable.Tundora;
-
-    ui_book_journal_title_color = colorTable.White;
-    ui_book_journal_text_color = colorTable.White;
-    ui_book_journal_text_shadow = colorTable.Black;
-
-    ui_game_dialogue_npc_name_color = colorTable.EasternBlue;
-    ui_game_dialogue_option_highlight_color = colorTable.Sunflower;
-    ui_game_dialogue_option_normal_color = colorTable.White;
-
-    ui_house_player_cant_interact_color = colorTable.PaleCanary;
-}
+#include "OpenScreens.h"
 
 std::shared_ptr<GraphicsImage> ui_character_skills_background;
 std::shared_ptr<GraphicsImage> ui_character_awards_background;
@@ -654,14 +525,6 @@ std::unique_ptr<Label> CharacterScreen::makeAwardLabel(int index) {
     result->setColor(ui_character_award_color[pAwards[_achievedAwardsList[index]].uPriority % 6]);
     result->setText(getAchievedAwardsString(index));
     return result;
-}
-
-//----- (0041A2C1) --------------------------------------------------------
-int GetSizeInInventorySlots(int uNumPixels) {
-    if (uNumPixels < 14)
-        uNumPixels = 14;
-
-    return ((uNumPixels - 14) >> 5) + 1;
 }
 
 void CharacterScreen::updateSkillsPage(const Character &character) {

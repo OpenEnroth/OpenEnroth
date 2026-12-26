@@ -7,7 +7,6 @@
 #include "Engine/Party.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 

@@ -11,8 +11,6 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/IconFrameTable.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "HirelingPopup.h"
 
 //----- (00491F87) --------------------------------------------------------

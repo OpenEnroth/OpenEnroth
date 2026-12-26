@@ -2,7 +2,6 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <GUI/GUIWindow.h>
 #include <GUI/Screens/CreditsScreen.h>
 
 #include <memory>

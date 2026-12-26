@@ -15,7 +15,8 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Indoor.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/BookScreen.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/HouseScreen.h"

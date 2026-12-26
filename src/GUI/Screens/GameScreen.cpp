@@ -9,7 +9,6 @@
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include "Engine/AssetsManager.h"
@@ -38,19 +37,19 @@
 
 #include "Application/GameConfig.h"
 
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/FrameArt.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/InterfaceArt.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/StatusBar.h"
-#include "GUI/Widgets/TextPopup.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
-#include "Library/Logger/Logger.h"
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -512,6 +511,8 @@ GameScreen::GameScreen() {
 
     showAsRootPage();
     setShown(false);
+    _status.setFont(assets->pFontLucida.get());
+    _foodAndGold.setFont(assets->pFontSmallnum.get());
     applySkin();
 }
 
@@ -524,8 +525,6 @@ void GameScreen::setShown(bool shown) {
 }
 
 void GameScreen::updateWidgets() {
-    _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
-    _foodAndGold.setFont(assets->pFontSmallnum.get());
     if (std::optional<std::string> prompt = activeScreen()->statusPrompt()) {
         _status.setText(*prompt);
         _status.setColor(colorTable.White);
@@ -718,6 +717,24 @@ void GameScreen::openGameMenu() {
 
 GameScreen *gameScreen() {
     return static_cast<GameScreen *>(pPrimaryWindow.get());
+}
+
+void SetUserInterface(PartyAlignment alignment) {
+    // TODO(captainurist): function-local static, the applied alignment should live next to the UI skin it caches.
+    static std::optional<PartyAlignment> appliedAlignment;
+    if (appliedAlignment == alignment)
+        return;
+    appliedAlignment = alignment;
+
+    loadInterfaceArt(alignment);
+    bFlashAutonotesBook = false;
+    bFlashQuestBook = false;
+    bFlashHistoryBook = false;
+    if (!pPrimaryWindow) {
+        pPrimaryWindow = std::make_unique<GameScreen>();
+    } else {
+        gameScreen()->applySkin();
+    }
 }
 
 void GameScreen::updateStatusBarHint() {

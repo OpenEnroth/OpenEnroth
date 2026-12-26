@@ -25,9 +25,9 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/ChestTable.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/ChestScreen.h"
 #include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Widgets/ItemGrid.h"
 

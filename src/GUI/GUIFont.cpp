@@ -14,10 +14,7 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Application/GameConfig.h"
-
 
 static Color parseColorTag(const char *tag, const Color &defaultColor) {
     char color_code[20];
@@ -247,6 +244,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
 }
 
 void GUIFont::DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
+    notifyTextDrawn(text);
     assert(defaultColor.a > 0);
 
     int left_margin = 0;

@@ -60,8 +60,9 @@
 
 #include "Arcomage/Arcomage.h"
 
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/LoadGameScreen.h"
 #include "GUI/Screens/OpenScreens.h"

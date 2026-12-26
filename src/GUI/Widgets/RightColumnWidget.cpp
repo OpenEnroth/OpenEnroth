@@ -6,10 +6,11 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Party.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/FrameArt.h"
 
 #include "Utility/IndexedArray.h"
+
+#include "InterfaceArt.h"
 
 static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> tabletNames = {
     {PartyAlignment_Good, "evt02-b"},

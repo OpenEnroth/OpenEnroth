@@ -7,11 +7,13 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Widgets/InterfaceArt.h"
 
 #include "Io/Mouse.h"
 
 #include "CharacterScreen.h"
+#include "OpenScreens.h"
 #include "ItemTargetScreen.h"
 
 static void closeCastScreen() {

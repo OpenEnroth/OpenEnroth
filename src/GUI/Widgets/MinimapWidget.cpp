@@ -22,11 +22,12 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/ObjectTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "Library/Color/ColorTable.h"
 
 #include "Utility/Math/TrigLut.h"
 
 #include "InterfaceArt.h"
+#include "InterfaceColors.h"
 #include "TextPopup.h"
 
 /**

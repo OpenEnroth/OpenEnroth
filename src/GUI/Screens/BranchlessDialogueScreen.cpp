@@ -10,12 +10,13 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "GameScreen.h"
+#include "OpenScreens.h"
 
 static void escapeBranchlessDialogue() {
     engine->_statusBar->clearEvent();

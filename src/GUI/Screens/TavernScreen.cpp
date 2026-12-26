@@ -17,8 +17,8 @@
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 
+#include "GUI/GUIDialogues.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Arcomage/Arcomage.h"
@@ -27,6 +27,7 @@
 
 #include "Library/Color/ColorTable.h"
 
+#include "OpenScreens.h"
 #include "RestScreen.h"
 
 std::optional<std::string> TavernScreen::proprietorTopicText(DialogueId topic) const {

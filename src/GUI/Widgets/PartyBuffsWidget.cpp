@@ -11,8 +11,6 @@
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "PartySpellsPopup.h"
 
 static constexpr Recti ICONS_AREA(8, 110, 161, 61); // In the info panel.

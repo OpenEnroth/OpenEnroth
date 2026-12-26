@@ -10,6 +10,7 @@
 
 #include "GUI/GUIFont.h"
 
+#include "InterfaceArt.h"
 #include "PopupBorder.h"
 
 static constexpr int MARGIN = 12; // From the edge of the popup to its content.

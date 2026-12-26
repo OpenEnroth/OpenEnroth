@@ -32,7 +32,7 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/LloydsBeaconBookScreen.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/TownPortalBookScreen.h"
@@ -40,6 +40,8 @@
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Screens/WorldTargetScreen.h"
 #include "GUI/Screens/ItemTargetScreen.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Io/Mouse.h"
 

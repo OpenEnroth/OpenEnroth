@@ -1,4 +1,3 @@
-#include "Engine/mm7_data.h"
 #include "Engine/Objects/Character.h"
 
 #include <algorithm>
@@ -29,6 +28,7 @@
 #include "Engine/Objects/ItemEnumFunctions.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteEnumFunctions.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 #include "Engine/SpellFxRenderer.h"
@@ -45,9 +45,10 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/CharacterPortraitWidget.h"
+#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/StatusBar.h"
 #include "GUI/Widgets/TextPopup.h"
 #include "GUI/Screens/DialogueScreen.h"

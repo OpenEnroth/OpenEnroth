@@ -16,7 +16,7 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Screens/BranchlessDialogueScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/OpenScreens.h"

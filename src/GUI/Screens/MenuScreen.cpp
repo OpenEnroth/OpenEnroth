@@ -3,12 +3,14 @@
 #include <cassert>
 #include <functional>
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 
+#include "Io/InputEnums.h"
+
 #include "GameMenuScreen.h"
 #include "GameScreen.h"
+#include "OpenScreens.h"
 
 MenuScreen::MenuScreen(MenuPlace place) {
     if (place == MENU_ALONE) {

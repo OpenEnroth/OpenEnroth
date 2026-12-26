@@ -11,8 +11,10 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/MediaPlayer.h"
 

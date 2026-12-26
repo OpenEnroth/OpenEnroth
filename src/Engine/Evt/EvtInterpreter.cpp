@@ -32,8 +32,9 @@
 #include "Utility/Math/TrigLut.h"
 #include "Utility/String/Transformations.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
+#include "GUI/Screens/GameScreen.h"
 #include "GUI/Screens/HouseScreen.h"
 #include "GUI/Screens/DialogueScreen.h"
 #include "GUI/Screens/BranchlessDialogueScreen.h"

@@ -12,13 +12,14 @@
 #include "Engine/Localization.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "LoadGameScreen.h"
 #include "MenuScreen.h"
+#include "OpenScreens.h"
 #include "OptionsScreen.h"
 #include "SaveGameScreen.h"
 

@@ -14,7 +14,7 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/AutonoteTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Widgets/InterfaceColors.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

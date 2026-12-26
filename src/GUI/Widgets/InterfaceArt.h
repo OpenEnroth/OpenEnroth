@@ -3,6 +3,8 @@
 #include <array>
 #include <memory>
 
+#include "Engine/PartyEnums.h"
+
 class GraphicsImage;
 
 extern std::shared_ptr<GraphicsImage> game_ui_statusbar;
@@ -57,3 +59,34 @@ extern int game_ui_torchLight;
 
 extern std::shared_ptr<GraphicsImage> _591428_endcap;
 extern std::shared_ptr<GraphicsImage> ui_character_inventory_background;
+
+extern std::shared_ptr<GraphicsImage> parchment;
+extern std::shared_ptr<GraphicsImage> messagebox_corner_x;       // 5076AC
+extern std::shared_ptr<GraphicsImage> messagebox_corner_y;       // 5076B4
+extern std::shared_ptr<GraphicsImage> messagebox_corner_z;       // 5076A8
+extern std::shared_ptr<GraphicsImage> messagebox_corner_w;       // 5076B0
+extern std::shared_ptr<GraphicsImage> messagebox_border_top;     // 507698
+extern std::shared_ptr<GraphicsImage> messagebox_border_bottom;  // 5076A4
+extern std::shared_ptr<GraphicsImage> messagebox_border_left;    // 50769C
+extern std::shared_ptr<GraphicsImage> messagebox_border_right;   // 5076A0
+
+extern std::shared_ptr<GraphicsImage> ui_exit_cancel_button_background;
+extern std::shared_ptr<GraphicsImage> game_ui_right_panel_frame;
+extern std::shared_ptr<GraphicsImage> dialogue_ui_x_ok_u;
+extern std::shared_ptr<GraphicsImage> dialogue_ui_x_x_u;
+extern std::shared_ptr<GraphicsImage> ui_btn_npc_right;
+extern std::shared_ptr<GraphicsImage> ui_btn_npc_left;
+extern std::shared_ptr<GraphicsImage> ui_leather_mm6;
+extern std::shared_ptr<GraphicsImage> ui_leather_mm7;
+
+/**
+ * Loads the fonts that most screens use.
+ */
+void loadInterfaceFonts();
+
+/**
+ * Loads the pictures of the interface and sets the colors of its text, in the skin of an alignment.
+ *
+ * @param alignment                     The party's alignment.
+ */
+void loadInterfaceArt(PartyAlignment alignment);

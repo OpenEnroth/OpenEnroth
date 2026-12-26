@@ -45,11 +45,12 @@
 #include "Engine/Data/TileEnumFunctions.h"
 
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/TravelScreen.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Logger/Logger.h"
 #include "Library/LodFormats/LodFormats.h"
 

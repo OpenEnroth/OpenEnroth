@@ -6,9 +6,8 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
 
-#include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Label.h"
+#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/PaintingPlacement.h"
 
 static constexpr Pointi POPUP_BOTTOM(8, 470); // Bottom left corner of the popup on the painting, in the painting's pixels.

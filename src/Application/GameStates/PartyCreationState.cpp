@@ -21,7 +21,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/PartyCreationScreen.h"
 
 #include "Media/Audio/AudioPlayer.h"

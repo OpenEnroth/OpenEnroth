@@ -12,11 +12,13 @@
 #include "Engine/Tables/ChestTable.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Widgets/InterfaceArt.h"
 
 #include "Io/KeyboardInputHandler.h"
 
 #include "GameScreen.h"
+#include "OpenScreens.h"
 
 static void closeChest() {
     pGUIWindow_CurrentChest = nullptr;

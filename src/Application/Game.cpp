@@ -8,7 +8,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 

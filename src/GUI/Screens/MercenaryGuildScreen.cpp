@@ -1,15 +1,18 @@
 #include "MercenaryGuildScreen.h"
 
 #include "Engine/Engine.h"
+#include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Color/ColorTable.h"
+
+#include "OpenScreens.h"
 
 std::array<AwardId, 49> word_4F0754;
 

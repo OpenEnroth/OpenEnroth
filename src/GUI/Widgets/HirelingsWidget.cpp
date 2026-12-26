@@ -3,9 +3,9 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Party.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Media/Audio/AudioPlayer.h"
+
+#include "InterfaceArt.h"
 
 HirelingsWidget::HirelingsWidget() {
     setFixedSize({172, 74});

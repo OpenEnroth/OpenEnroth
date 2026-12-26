@@ -1,8 +1,6 @@
 #include "MapBookScreen.h"
 
-#include <optional>
 #include <string>
-#include <utility>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -11,8 +9,7 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/Widgets/TextPopup.h"
+#include "GUI/Widgets/InterfaceColors.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

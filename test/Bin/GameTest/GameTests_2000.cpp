@@ -29,8 +29,8 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/ChestScreen.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Screens/SaveLoadScreen.h"

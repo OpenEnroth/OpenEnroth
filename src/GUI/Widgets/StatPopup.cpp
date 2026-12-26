@@ -7,8 +7,7 @@
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 
-#include "GUI/GUIWindow.h"
-
+#include "InterfaceColors.h"
 #include "TextPopup.h"
 
 //----- (004B46F8) --------------------------------------------------------

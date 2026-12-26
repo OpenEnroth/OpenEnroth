@@ -9,8 +9,8 @@
 #include <memory>
 #include <vector>
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/CharacterScreen.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"

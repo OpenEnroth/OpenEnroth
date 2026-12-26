@@ -16,8 +16,6 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Io/Mouse.h"
 
 #include "Utility/IndexedArray.h"

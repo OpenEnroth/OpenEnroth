@@ -10,7 +10,7 @@
 #include "Engine/Party.h"
 #include "Engine/Tables/QuestTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Widgets/InterfaceColors.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

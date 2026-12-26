@@ -26,11 +26,16 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/TransitionTable.h"
 
-#include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIDialogues.h"
+#include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/GameText.h"
+#include "GUI/Widgets/InterfaceArt.h"
+#include "GUI/Widgets/InterfaceColors.h"
 #include "GUI/Widgets/StatusBar.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -47,6 +52,7 @@
 #include "MagicShopScreen.h"
 #include "MercenaryGuildScreen.h"
 #include "NPCTopics.h"
+#include "OpenScreens.h"
 #include "TavernScreen.h"
 #include "TempleScreen.h"
 #include "TownHallScreen.h"

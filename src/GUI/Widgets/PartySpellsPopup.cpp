@@ -10,10 +10,9 @@
 
 #include "Application/GameConfig.h"
 
-#include "GUI/GUIWindow.h"
-
 #include "Library/Color/ColorTable.h"
 
+#include "GameText.h"
 #include "Popup.h"
 #include "SpellRows.h"
 

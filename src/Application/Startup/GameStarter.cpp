@@ -28,8 +28,8 @@
 #include "Engine/Components/Random/EngineRandomComponent.h"
 
 #include "GUI/GuiAdapters.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/Screens/OpenScreens.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/PopupFilter.h"

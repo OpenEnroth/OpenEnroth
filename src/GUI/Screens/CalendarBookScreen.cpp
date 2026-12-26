@@ -12,7 +12,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/Widgets/InterfaceColors.h"
 
 #include "CalendarBookScreen.h"
 

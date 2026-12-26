@@ -11,12 +11,13 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/OpenScreens.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Localization.h"
 
 /**
  * @param potion                        Result of a mixture.

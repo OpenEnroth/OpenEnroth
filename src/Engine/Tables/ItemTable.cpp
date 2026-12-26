@@ -18,8 +18,7 @@
 #include "Engine/Party.h"
 #include "Engine/Resources/ResourceManager.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Widgets/ItemGrid.h"
 
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Logger/Logger.h"

@@ -2,8 +2,8 @@
 
 #include "Engine/mm7_data.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/OpenScreens.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

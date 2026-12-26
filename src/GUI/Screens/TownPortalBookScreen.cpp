@@ -19,9 +19,10 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIWindow.h"
-
+#include "Library/Color/ColorTable.h"
 #include "Library/Geometry/Rect.h"
+
+#include "OpenScreens.h"
 
 struct TownPortalData {
     Vec3f pos;

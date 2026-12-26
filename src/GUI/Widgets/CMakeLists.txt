@@ -13,6 +13,7 @@ set(GUI_WIDGETS_SOURCES
         FoodAndGoldWidget.cpp
         FullScreenImageWidget.cpp
         FullScreenLoadingBar.cpp
+        GameText.cpp
         HirelingButton.cpp
         HirelingPopup.cpp
         HirelingsWidget.cpp
@@ -20,6 +21,7 @@ set(GUI_WIDGETS_SOURCES
         HousePageWidget.cpp
         HouseSpeakersWidget.cpp
         InterfaceArt.cpp
+        InterfaceColors.cpp
         InventoryGridWidget.cpp
         InventoryWidget.cpp
         ItemGrid.cpp
@@ -79,6 +81,7 @@ set(GUI_WIDGETS_HEADERS
         FoodAndGoldWidget.h
         FullScreenImageWidget.h
         FullScreenLoadingBar.h
+        GameText.h
         HirelingButton.h
         HirelingPopup.h
         HirelingsWidget.h
@@ -86,6 +89,7 @@ set(GUI_WIDGETS_HEADERS
         HousePageWidget.h
         HouseSpeakersWidget.h
         InterfaceArt.h
+        InterfaceColors.h
         InventoryGridWidget.h
         InventoryWidget.h
         ItemGrid.h

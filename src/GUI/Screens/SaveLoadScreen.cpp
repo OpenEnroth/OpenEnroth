@@ -19,8 +19,8 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"

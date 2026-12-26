@@ -11,11 +11,12 @@
 #include "Engine/Spells/Spells.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 
 #include "Library/Color/ColorTable.h"
 
 #include "CharacterPortraitWidget.h"
+#include "GameText.h"
+#include "InterfaceColors.h"
 #include "Popup.h"
 #include "SpellRows.h"
 

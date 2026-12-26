@@ -32,6 +32,14 @@ int itemOffset(int dimension) {
     return offset;
 }
 
+//----- (0041A2C1) --------------------------------------------------------
+int GetSizeInInventorySlots(int uNumPixels) {
+    if (uNumPixels < 14)
+        uNumPixels = 14;
+
+    return ((uNumPixels - 14) >> 5) + 1;
+}
+
 Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item* heldItem) {
     // check if heldItem is null
 

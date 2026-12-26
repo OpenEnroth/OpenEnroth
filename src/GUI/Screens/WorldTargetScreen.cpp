@@ -17,10 +17,10 @@
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Tables/ObjectTable.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/CharacterWidget.h"
 
 #include "GameScreen.h"
+#include "OpenScreens.h"
 #include "SpellTargetScreen.h"
 
 static void pickActor() {

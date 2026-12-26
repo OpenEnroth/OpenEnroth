@@ -8,7 +8,6 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Objects/Inventory.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/FrameArt.h"
 
 #include "InterfaceArt.h"

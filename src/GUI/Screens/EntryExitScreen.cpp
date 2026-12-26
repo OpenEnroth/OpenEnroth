@@ -17,7 +17,7 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/TransitionTable.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -27,6 +27,7 @@
 #include "Utility/String/Ascii.h"
 
 #include "HouseScreen.h"
+#include "OpenScreens.h"
 #include "TransitionScreen.h"
 
 /**

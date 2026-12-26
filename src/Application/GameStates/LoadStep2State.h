@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Library/Fsm/FsmState.h>
-#include <GUI/GUIWindow.h>
+#include <GUI/Screens/ScreenDeleter.h>
 #include <memory>
 
 /**

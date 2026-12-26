@@ -21,13 +21,16 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/StatusBar.h"
+
+#include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "GameScreen.h"
+#include "OpenScreens.h"
 
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
 std::shared_ptr<GraphicsImage> rest_ui_btn_3;

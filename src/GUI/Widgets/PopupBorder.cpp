@@ -5,15 +5,7 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-std::shared_ptr<GraphicsImage> parchment;
-std::shared_ptr<GraphicsImage> messagebox_corner_x;                 // 5076AC
-std::shared_ptr<GraphicsImage> messagebox_corner_y;                 // 5076B4
-std::shared_ptr<GraphicsImage> messagebox_corner_z;                 // 5076A8
-std::shared_ptr<GraphicsImage> messagebox_corner_w;                 // 5076B0
-std::shared_ptr<GraphicsImage> messagebox_border_top;               // 507698
-std::shared_ptr<GraphicsImage> messagebox_border_bottom;            // 5076A4
-std::shared_ptr<GraphicsImage> messagebox_border_left;              // 50769C
-std::shared_ptr<GraphicsImage> messagebox_border_right;             // 5076A0
+#include "InterfaceArt.h"
 
 void drawPopupBorder(const ArtScale &art, Sizei size, PopupBorderEdges edges) {
     auto draw = [&art](const std::shared_ptr<GraphicsImage> &image, Pointi position) {
