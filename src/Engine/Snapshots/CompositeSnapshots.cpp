@@ -2,6 +2,7 @@
 
 #include <string>
 #include <algorithm>
+#include <array>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -24,6 +25,7 @@
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Data/TileEnumFunctions.h"
+#include "Engine/Resources/LegacyEncodingDetector.h"
 #include "Engine/Tables/TileTable.h"
 
 
@@ -32,12 +34,42 @@
 #include "Library/Lod/LodReader.h"
 #include "Library/Lod/LodEnums.h"
 #include "Library/Image/Pcx.h"
+#include "Library/Compression/Compression.h"
+#include "Library/Json/Json.h"
+#include "Library/Logger/Logger.h"
+#include "Library/Serialization/EnumSerialization.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/MemSet.h"
 #include "Utility/Streams/BlobOutputStream.h"
 
 #include "Engine/Graphics/Image.h"
+
+/**
+ * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.
+ */
+struct SaveGameExtension {
+    uint32_t checksum = 0; // CRC-32 of `header.bin` and `party.bin` written with this data.
+    TextEncoding encoding = ENCODING_ASCII; // Encoding of the strings in `header.bin` and `party.bin`.
+    std::string name; // Save name. `header.bin` holds it in `encoding`, with `?` for what it lacks, cut to fit.
+    std::array<std::string, 4> characterNames; // In party order, kept whole like `name`.
+    std::array<std::string, 2> hirelingNames; // Hireling 1 then hireling 2, kept whole like `name`.
+};
+
+MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(TextEncoding, CASE_INSENSITIVE, {
+    // These names are a part of the savegame format.
+    {ENCODING_WINDOWS_1251, "WINDOWS-1251"},
+    {ENCODING_WINDOWS_1252, "WINDOWS-1252"},
+})
+MM_DEFINE_JSON_LEXICAL_SERIALIZATION_FUNCTIONS(TextEncoding)
+
+MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(SaveGameExtension, (
+    (checksum, "checksum"),
+    (encoding, "encoding"),
+    (name, "name"),
+    (characterNames, "characterNames"),
+    (hirelingNames, "hirelingNames")
+))
 
 template<class Face>
 static void dropDuplicateFaceVertices(Face *face) {
@@ -196,7 +228,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
         BLVFace *pFace = &dst->faces[i];
 
         std::string texName;
-        reconstruct(src.faceTextures[i], &texName);
+        reconstruct(src.faceTextures[i], &texName, tags::encoding(ENCODING_ASCII));
         pFace->SetTexture(texName);
     }
 
@@ -206,7 +238,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
 
     std::string textureName;
     for (unsigned i = 0; i < faceExtras.size(); ++i) {
-        reconstruct(src.faceExtraTextures[i], &textureName);
+        reconstruct(src.faceExtraTextures[i], &textureName, tags::encoding(ENCODING_ASCII));
 
         if (textureName.empty()) {
             faceExtras[i].additionalBitmapId = -1;
@@ -287,7 +319,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
 
     std::string decorationName;
     for (size_t i = 0; i < pLevelDecorations.size(); ++i) {
-        reconstruct(src.decorationNames[i], &decorationName);
+        reconstruct(src.decorationNames[i], &decorationName, tags::encoding(ENCODING_ASCII));
         pLevelDecorations[i].uDecorationDescID = pDecorationTable->decorationId(decorationName);
     }
 
@@ -317,7 +349,7 @@ void deserialize(InputStream &src, IndoorLocation_MM7 *dst) {
     deserialize(src, &dst->mapOutlines);
 }
 
-void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst) {
+void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst, EncodingTag encoding) {
     snapshot(src.dlv, &dst->header.info);
     dst->header.totalFacesCount = src.faces.size();
     dst->header.bmodelCount = 0;
@@ -336,7 +368,7 @@ void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst) {
 
     // TODO(captainurist): vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at
     //                     runtime. We should either cap these or fail gracefully on save to maintain compatibility.
-    snapshot(pActors, &dst->actors);
+    snapshot(pActors, &dst->actors, encoding);
     snapshot(pSpriteObjects, &dst->spriteObjects);
     snapshot(vChests, &dst->chests);
     snapshot(src.doors, &dst->doors);
@@ -515,7 +547,7 @@ void reconstruct(std::tuple<const BSPModelData_MM7 &, const BSPModelExtras_MM7 &
 
     std::string textureName;
     for (size_t i = 0; i < faces.size(); ++i) {
-        reconstruct(srcExtras.faceTextures[i], &textureName);
+        reconstruct(srcExtras.faceTextures[i], &textureName, tags::encoding(ENCODING_ASCII));
         faces[i].SetTexture(textureName);
 
         if (faces[i].eventId) {
@@ -573,7 +605,7 @@ void reconstruct(const OutdoorLocation_MM7 &src, OutdoorTerrain *dst) {
 }
 
 void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst, ContextTag<std::string_view> mapFileName) {
-    reconstruct(src.skyTexture, &dst->sky_texture_filename);
+    reconstruct(src.skyTexture, &dst->sky_texture_filename, tags::encoding(ENCODING_ASCII));
     reconstruct(src, &dst->pTerrain);
 
     dst->pBModels.clear();
@@ -601,7 +633,7 @@ void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst, ContextTa
 
     std::string decorationName;
     for (size_t i = 0; i < pLevelDecorations.size(); ++i) {
-        reconstruct(src.decorationNames[i], &decorationName);
+        reconstruct(src.decorationNames[i], &decorationName, tags::encoding(ENCODING_ASCII));
         pLevelDecorations[i].uDecorationDescID = pDecorationTable->decorationId(decorationName);
     }
 
@@ -643,7 +675,7 @@ void deserialize(InputStream &src, OutdoorLocation_MM7 *dst) {
     deserialize(src, &dst->spawnPoints);
 }
 
-void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst) {
+void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst, EncodingTag encoding) {
     snapshot(src.ddm, &dst->header.info);
     dst->header.totalFacesCount = src.faces.size();
     dst->header.bmodelCount = src.pBModels.size();
@@ -663,7 +695,7 @@ void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst) {
 
     // TODO(captainurist): vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at
     //                     runtime. We should either cap these or fail gracefully on save to maintain compatibility.
-    snapshot(pActors, &dst->actors);
+    snapshot(pActors, &dst->actors, encoding);
     snapshot(pSpriteObjects, &dst->spriteObjects);
     snapshot(vChests, &dst->chests);
     snapshot(engine->_persistentVariables, &dst->eventVariables);
@@ -734,9 +766,25 @@ void deserialize(InputStream &src, OutdoorDelta_MM7 *dst, ContextTag<OutdoorLoca
     deserialize(src, &dst->weather);
 }
 
-void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
-    snapshot(src.header, &dst->header);
-    snapshot(src.party, &dst->party);
+static uint32_t legacySaveChecksum(const SaveGameHeader_MM7 &header, const Party_MM7 &party) {
+    return zlib::crc32(Blob::concat(toBlob(header), toBlob(party)));
+}
+
+void snapshot(const SaveGame &src, SaveGame_MM7 *dst, ContextTag<TextEncoding> gameEncoding) {
+    SaveGameExtension extension;
+    extension.name = src.header.name;
+    for (size_t i = 0; i < src.party.pCharacters.size(); i++)
+        extension.characterNames[i] = src.party.pCharacters[i].name;
+    extension.hirelingNames = {src.party.pHireling1Name, src.party.pHireling2Name};
+
+    std::string names = extension.name + extension.hirelingNames[0] + extension.hirelingNames[1];
+    for (const std::string &name : extension.characterNames)
+        names += name;
+    extension.encoding = pickLegacySaveEncoding(names, *gameEncoding);
+
+    snapshot(src.header, &dst->header, tags::encoding(extension.encoding));
+    snapshot(src.party, &dst->party, tags::encoding(extension.encoding));
+    extension.checksum = legacySaveChecksum(dst->header, dst->party);
     snapshot(src.eventTimer, &dst->eventTimer);
     snapshot(src.overlays, &dst->overlays);
     snapshot(src.npcData, &dst->npcData);
@@ -760,11 +808,65 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
     }
 
     dst->thumbnail = Blob::share(src.thumbnail);
+
+    Json json;
+    to_json(json, extension);
+    dst->extension = Blob::fromString(json.dump(/*indent=*/4));
 }
 
-void reconstruct(const SaveGame_MM7 &src, SaveGame *dst) {
-    reconstruct(src.header, &dst->header);
-    reconstruct(src.party, &dst->party);
+static std::vector<std::string> legacySaveNames(const SaveGameHeader_MM7 &header, const Party_MM7 &party) {
+    // TODO(captainurist): Can also use actor names from level deltas.
+    std::vector<std::string> result;
+    reconstruct(header.name, &result.emplace_back(), tags::encoding(ENCODING_BYTES));
+    reconstruct(party.hireling1Name, &result.emplace_back(), tags::encoding(ENCODING_BYTES));
+    reconstruct(party.hireling2Name, &result.emplace_back(), tags::encoding(ENCODING_BYTES));
+    for (const Character_MM7 &character : party.characters)
+        reconstruct(character.name, &result.emplace_back(), tags::encoding(ENCODING_BYTES));
+    return result;
+}
+
+/**
+ * @param extension                     Contents of the save's `z.json`, empty for a save that doesn't have one.
+ * @param header                        Header of the save.
+ * @param party                         Party of the save.
+ * @param gameEncoding                  Encoding of the game data.
+ * @return                              Encoding and names to use, from `z.json` if it was written for this header and
+ *                                      party. Otherwise the names are the ones in `header` and `party`. Their encoding
+ *                                      is detected, and if they don't tell, it's the one in `z.json`, or `gameEncoding`
+ *                                      without one.
+ */
+static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGameHeader_MM7 &header, const Party_MM7 &party, TextEncoding gameEncoding) {
+    SaveGameExtension result;
+    result.encoding = gameEncoding;
+    if (extension) {
+        from_json(Json::parse(extension.str()), result);
+        if (result.checksum == legacySaveChecksum(header, party))
+            return result;
+    }
+
+    // The original game keeps `z.json` when it saves over our save, and rewrites only its own files. The names it
+    // didn't change are still in the encoding from `z.json`.
+    if (TextEncoding encoding = detectLegacySaveEncoding(legacySaveNames(header, party)); encoding != ENCODING_BYTES)
+        result.encoding = encoding;
+    reconstruct(header.name, &result.name, tags::encoding(result.encoding));
+    reconstruct(party.hireling1Name, &result.hirelingNames[0], tags::encoding(result.encoding));
+    reconstruct(party.hireling2Name, &result.hirelingNames[1], tags::encoding(result.encoding));
+    for (size_t i = 0; i < party.characters.size(); i++)
+        reconstruct(party.characters[i].name, &result.characterNames[i], tags::encoding(result.encoding));
+    return result;
+}
+
+void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
+    SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
+    MM_INFO("Reading the names in the savegame as '{}'.", toString(extension.encoding));
+
+    reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
+    reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));
+    dst->header.name = extension.name;
+    for (size_t i = 0; i < dst->party.pCharacters.size(); i++)
+        dst->party.pCharacters[i].name = extension.characterNames[i];
+    dst->party.pHireling1Name = extension.hirelingNames[0];
+    dst->party.pHireling2Name = extension.hirelingNames[1];
     reconstruct(src.eventTimer, &dst->eventTimer);
     reconstruct(src.overlays, &dst->overlays);
     reconstruct(src.npcData, &dst->npcData);
@@ -811,19 +913,14 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
         lodWriter.write(fmt::format("lloyd{}{}.pcx", key.first + 1, key.second + 1), blob);
 
     lodWriter.write("image.pcx", src.thumbnail);
-
-    // Apparently vanilla had two bugs canceling each other out:
-    // 1. Broken binary search implementation when looking up LOD entries.
-    // 2. Writing additional duplicate entry at the end of a saves LOD file.
-    // Our code doesn't support duplicate entries, so we just add a dummy entry.
-    lodWriter.write("z.bin", Blob::fromString("dummy"));
+    lodWriter.write("z.json", src.extension);
 
     lodWriter.close();
     stream.close();
 }
 
 void deserialize(const Blob &src, SaveGame_MM7 *dst) {
-    LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES);
+    LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES); // The original game's saves can have a file twice, usually `header.bin`. The first one is current.
 
     deserialize(lodReader.read("header.bin"), &dst->header);
     deserialize(lodReader.read("party.bin"), &dst->party);
@@ -847,17 +944,23 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst) {
     }
 
     dst->thumbnail = lodReader.read("image.pcx");
+
+    dst->extension = lodReader.exists("z.json") ? lodReader.read("z.json") : Blob();
 }
 
-void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst) {
-    reconstruct(src.header, &dst->header);
+void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding) {
+    SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
+    reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
+    dst->header.name = extension.name;
     dst->thumbnail = Blob::share(src.thumbnail);
 }
 
 void deserialize(const Blob &src, SaveGameLite_MM7 *dst) {
     LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES);
     deserialize(lodReader.read("header.bin"), &dst->header);
+    deserialize(lodReader.read("party.bin"), &dst->party);
     dst->thumbnail = lodReader.read("image.pcx");
+    dst->extension = lodReader.exists("z.json") ? lodReader.read("z.json") : Blob();
 }
 
 void reconstruct(const SpriteFrameTable_MM7 &src, SpriteFrameTable *dst) {
