@@ -56,8 +56,8 @@ constinit const Color ui_book_journal_title_color = colorTable.White;
 constinit const Color ui_book_journal_text_color = colorTable.White;
 constinit const Color ui_book_journal_text_shadow = colorTable.Black;
 constinit const Color ui_game_dialogue_npc_name_color = colorTable.EasternBlue;
-constinit const Color ui_game_dialogue_option_highlight_color = colorTable.Sunflower;
-constinit const Color ui_game_dialogue_option_normal_color = colorTable.White;
+constinit const Color ui_game_dialogue_topic_highlight_color = colorTable.Sunflower;
+constinit const Color ui_game_dialogue_topic_normal_color = colorTable.White;
 constinit const Color ui_house_player_cant_interact_color = colorTable.PaleCanary;
 
 constinit const IndexedArray<Color, CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST> ui_game_character_record_playerbuff_colors = {

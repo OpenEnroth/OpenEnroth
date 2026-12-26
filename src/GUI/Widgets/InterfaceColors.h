@@ -56,8 +56,8 @@ extern const Color ui_book_journal_title_color;
 extern const Color ui_book_journal_text_color;
 extern const Color ui_book_journal_text_shadow;
 extern const Color ui_game_dialogue_npc_name_color;
-extern const Color ui_game_dialogue_option_highlight_color;
-extern const Color ui_game_dialogue_option_normal_color;
+extern const Color ui_game_dialogue_topic_highlight_color;
+extern const Color ui_game_dialogue_topic_normal_color;
 extern const Color ui_house_player_cant_interact_color;
 
 extern const IndexedArray<Color, CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST> ui_game_character_record_playerbuff_colors;

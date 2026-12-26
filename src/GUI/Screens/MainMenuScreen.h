@@ -52,7 +52,7 @@ class MainMenuScreen : public Screen {
     std::shared_ptr<GraphicsImage> _title; // The painting with the sword and the buttons, as vanilla shows it.
     std::shared_ptr<GraphicsImage> _painting; // The same painting without them.
     Recti _swordRect; // Where the sword is in the title, in title pixels.
-    FullScreenImageWidget _background; // One of the two.
+    FullScreenImageWidget _background; // `_title` at a factor of 1, `_painting` at any other.
     FloatingWidget _overArt;
     CanvasWidget _swordPanel; // The sword, with the buttons where they are painted on it.
     ImageWidget _sword; // The difference of the two, cropped to `_swordRect`.

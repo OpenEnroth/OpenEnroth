@@ -348,7 +348,7 @@ bool enterHouse(HouseId uHouseID) {
         }
     }
 
-    window_SpeakInHouse = nullptr; // Telekinesis can open the door of the house that the party is in.
+    window_SpeakInHouse = nullptr; // Telekinesis can open a door while the party is in a house. Closing it clears `houseNpcs`, so it goes first.
     currentHouseNpc = -1;
 
     prepareHouse(uHouseID);
@@ -631,7 +631,7 @@ bool HouseScreen::selectNpcTopic(DialogueId topic) {
         DialogueId newTopic = handleScriptedNPCTopicSelection(topic, pCurrentNPCInfo);
 
         if (newTopic != DIALOGUE_MAIN)
-            openNpcTopics(listNPCDialogueOptions(newTopic));
+            openNpcTopics(listNPCTopics(newTopic));
         BackToHouseMenu();
         return newTopic == DIALOGUE_NULL;
     }
@@ -678,7 +678,7 @@ bool HouseScreen::selectNpcTopic(DialogueId topic) {
 void HouseScreen::selectProprietorTopic(DialogueId topic) {
     pParty->placeHeldItemInInventoryOrDrop();
 
-    if (houseDialogueOptionSelected(topic) == TOPIC_ACTED)
+    if (houseTopicSelected(topic) == TOPIC_ACTED)
         PlayButtonClickSound();
 }
 
@@ -850,7 +850,7 @@ std::optional<std::string> HouseScreen::topicText(DialogueId topic) const {
     if (isProprietorPicked())
         return proprietorTopicText(topic);
 
-    std::string result = npcDialogueOptionString(topic, houseNpcs[currentHouseNpc].npc);
+    std::string result = npcTopicText(topic, houseNpcs[currentHouseNpc].npc);
     return result.empty() ? std::nullopt : std::optional(result);
 }
 
@@ -958,7 +958,7 @@ void HouseScreen::close() {
     }
 }
 
-TopicResult HouseScreen::houseDialogueOptionSelected(DialogueId topic) {
+TopicResult HouseScreen::houseTopicSelected(DialogueId topic) {
     if (IsSkillLearningDialogue(topic)) {
         learnSelectedSkill(GetLearningDialogueSkill(topic));
         return TOPIC_ACTED;

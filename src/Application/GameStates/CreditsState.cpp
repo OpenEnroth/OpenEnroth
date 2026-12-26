@@ -16,7 +16,7 @@ FsmAction CreditsState::enter() {
 
     _uiCredits = std::make_unique<CreditsScreen>();
     auto goBack = [this] {
-        _uiCredits->page()->setEnabled(false);
+        _uiCredits->page()->setEnabled(false); // So that another click or key in this frame can't choose something else.
         requestTransition("back");
     };
     _uiCredits->finished().connect(this, goBack);

@@ -195,7 +195,7 @@ void TransportScreen::buildPage(HousePageWidget *page) {
     }
 }
 
-TopicResult TransportScreen::houseDialogueOptionSelected(DialogueId topic) {
+TopicResult TransportScreen::houseTopicSelected(DialogueId topic) {
     return payForTrip(topic);
 }
 

@@ -22,7 +22,7 @@ class MagicGuildScreen : public HouseScreen {
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
+    virtual TopicResult houseTopicSelected(DialogueId topic) override;
 
  private:
     /**

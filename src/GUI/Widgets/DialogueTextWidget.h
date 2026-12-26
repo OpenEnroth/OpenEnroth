@@ -11,8 +11,8 @@
 class GraphicsImage;
 
 /**
- * What an NPC says, on a strip of leather along the bottom of the widget. The strip is as wide as the widget and as tall
- * as the text.
+ * What an NPC says, on a strip of leather along the bottom of the widget. The strip is as wide as the widget and as
+ * tall as the text.
  */
 class DialogueTextWidget : public GridWidget {
  public:

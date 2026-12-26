@@ -56,7 +56,7 @@ void loadGame(std::string_view fileName) {
     CastSpellInfoHelpers::clearSpellQueue();
     engine->_pendingEvent.reset();
     engine->_pendingDialogueNpcId.reset();
-    mouse->pickedItemOffset = {}; // Not in the save.
+    mouse->pickedItemOffset = {}; // A save doesn't say where the held item is grabbed.
     setCharacterScreenPage(CHARACTER_PAGE_STATS);
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);

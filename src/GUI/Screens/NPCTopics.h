@@ -8,13 +8,13 @@
 
 #include "GUI/GUIDialogues.h"
 
-std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData);
+std::string npcTopicText(DialogueId topic, NPCData *npcData);
 
 /**
- * @param topic                         Topic of the option the player clicked.
+ * @param topic                         Topic the player clicked.
  * @param npcData                       NPC the party talks to.
  * @return                              The topic, or `DIALOGUE_NULL` for a scripted topic that the NPC's script has
- *                                      taken away, whose option shows no text.
+ *                                      taken away, which shows no text.
  */
 DialogueId selectableNPCTopic(DialogueId topic, NPCData *npcData);
 
@@ -26,18 +26,18 @@ std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData);
  *
  * @param topic                         Scripted topic the player clicked.
  * @param npcData                       NPC the party talks to.
- * @return                              The dialogue to show with its options, `DIALOGUE_MAIN` to keep the topics, or
+ * @return                              The dialogue to show with its topics, `DIALOGUE_MAIN` to keep the topics, or
  *                                      `DIALOGUE_NULL` to end the conversation, when the party goes back into an Arena
  *                                      fight.
  */
 [[nodiscard]] DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData);
-std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic);
+std::vector<DialogueId> listNPCTopics(DialogueId topic);
 
 /**
- * Acts on an option of an NPC's dialogue that isn't scripted, like joining a guild, learning a mastery, a hireling's
+ * Acts on a topic of an NPC's dialogue that isn't scripted, like joining a guild, learning a mastery, a hireling's
  * ability, or hiring and firing.
  *
- * @param topic                         Option the player clicked.
+ * @param topic                         Topic the player clicked.
  * @param npcData                       NPC the party talks to.
  * @return                              Whether that ends the conversation, which the caller does then.
  */

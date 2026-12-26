@@ -31,7 +31,7 @@ FsmAction LoadSlotState::update() {
 }
 
 void LoadSlotState::leave(std::string_view transition) {
-    _uiLoadSaveSlot->page()->setEnabled(false); // Until the state changes.
+    _uiLoadSaveSlot->page()->setEnabled(false); // So that another click or key in this frame can't choose something else.
     requestTransition(transition);
 }
 

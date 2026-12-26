@@ -362,7 +362,7 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
         gui()->event(event);
-        sendToPopups(event); // Closes an open popup, which starts the time again. `OnDeactivated()` stops it after that.
+        sendToPopups(event); // Ends the hold of the right button, which starts the time again. `OnDeactivated()` stops it after that.
         OnDeactivated();
     }
     return false;

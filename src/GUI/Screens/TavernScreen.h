@@ -20,7 +20,7 @@ class TavernScreen : public HouseScreen {
  protected:
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
+    virtual TopicResult houseTopicSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 

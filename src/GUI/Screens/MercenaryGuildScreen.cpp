@@ -32,7 +32,7 @@ std::optional<HouseNotice> MercenaryGuildScreen::proprietorNotice(const HousePag
     return offersTopics(page) ? std::nullopt : std::optional(nothingToLearnNotice());
 }
 
-TopicResult MercenaryGuildScreen::houseDialogueOptionSelected(DialogueId topic) {
+TopicResult MercenaryGuildScreen::houseTopicSelected(DialogueId topic) {
     /**
      * archiving this code just in case
      * I believe it is 250 gold cost for mercenary guild from mm6 and 100 for all other skill-learning house types in mm6

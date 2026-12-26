@@ -222,7 +222,7 @@ FsmAction PlayingState::update() {
     } else if (gui()->isLive(gameScreen()->page())) {
         updateWorld();
     } else { // The world, the portraits' emotions and the status bar's messages stand still under the Esc menu.
-        engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0; // The last frame drew them.
+        engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0; // The last frame put them on the ground, and every further one would do it again.
         gameScreen()->updateStatusBarHint();
         pParty->updateDelayedReaction();
     }
@@ -261,7 +261,7 @@ FsmAction PlayingState::update() {
 }
 
 void PlayingState::exit() {
-    engine->_pendingLoadFileName.clear(); // For a load and a new game asked for in the same frame.
+    engine->_pendingLoadFileName.clear(); // Otherwise `enter()` would load that save instead of starting the new game.
     gameTimer->setPaused(true);
     animTimer->setPaused(false); // The menus animate by it.
     engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();

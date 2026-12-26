@@ -298,7 +298,7 @@ void EngineController::loadGame(const Blob &savedGame) {
     pressGuiButton("MainMenu_LoadGame");
     tick(4);
     pressGuiButton("LoadMenu_Slot0");
-    tick(3); // Traces reset the clock before the load, and the frame that the level loads in decides how their frames round to ticks.
+    tick(3); // The traces were recorded with this many frames before the load. With another number their frames round to other game ticks.
     pressGuiButton("LoadMenu_Load");
     skipLoadingScreen();
 }

@@ -200,6 +200,6 @@ void PartyCreationState::startGame() {
 }
 
 void PartyCreationState::leave(std::string_view transition) {
-    pGUIWindow_CurrentMenu->page()->setEnabled(false); // Until the state changes.
+    pGUIWindow_CurrentMenu->page()->setEnabled(false); // So that another click or key in this frame can't choose something else.
     requestTransition(transition);
 }

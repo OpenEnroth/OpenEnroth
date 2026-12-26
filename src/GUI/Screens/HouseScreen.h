@@ -79,7 +79,7 @@ void playHouseSound(HouseId houseID, HouseSoundType type);
 int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type);
 
 /**
- * What a topic of the proprietor's did when the player picked it, see `HouseScreen::houseDialogueOptionSelected()`.
+ * What a topic of the proprietor's did when the player picked it, see `HouseScreen::houseTopicSelected()`.
  */
 enum class TopicResult {
     TOPIC_OPENED, // Opened its page, or a screen in place of the house, as renting a room does.
@@ -176,7 +176,7 @@ class HouseScreen : public InGameScreen {
      * @param topic                     The topic that the player picked.
      * @return                          What the topic did.
      */
-    virtual TopicResult houseDialogueOptionSelected(DialogueId topic);
+    virtual TopicResult houseTopicSelected(DialogueId topic);
 
     /**
      * @return                          Whether the party can close a page now.
@@ -262,7 +262,8 @@ class HouseScreen : public InGameScreen {
 
     /**
      * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
-     *                                  picture and what the speaker says hide under it. Empty gives them back, at `VIEW_OPENING_SIZE`.
+     *                                  picture and what the speaker says hide under it. Empty gives them back,
+     *                                  at `VIEW_OPENING_SIZE`.
      */
     void setCoveringScene(std::optional<Sizei> size);
 

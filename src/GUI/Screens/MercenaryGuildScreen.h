@@ -20,7 +20,7 @@ class MercenaryGuildScreen : public HouseScreen {
      *
      * @brief Mercenary guild in MM6.
      */
-    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
+    virtual TopicResult houseTopicSelected(DialogueId topic) override;
 
  private:
     /**

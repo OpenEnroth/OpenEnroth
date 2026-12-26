@@ -50,8 +50,10 @@ static Pointi placePopup(PopupPlacement placement, Sizei popup, Sizei window, co
     return Pointi();
 }
 
-PopupFilter::PopupFilter(Gui *gui, std::function<const Widget *()> view) : PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE,
-                                                          EVENT_WINDOW_DEACTIVATE}), _gui(gui), _view(std::move(view)) {
+PopupFilter::PopupFilter(Gui *gui, std::function<const Widget *()> view) :
+    PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE, EVENT_WINDOW_DEACTIVATE}),
+    _gui(gui),
+    _view(std::move(view)) {
     _page.setTransparentForMouseEvents(true);
     _gui->hoverChanged().connect(this, &PopupFilter::closeStalePopup);
     _gui->updating().connect(this, &PopupFilter::closeStalePopup);

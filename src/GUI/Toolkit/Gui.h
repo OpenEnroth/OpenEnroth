@@ -332,7 +332,7 @@ class Gui : public SignalEndpoint {
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
-    const Widget *_pressed = nullptr; // Took the last press. Null after a double click, so that a third click isn't the second one of another.
+    const Widget *_pressed = nullptr; // Took the last press. Null after a double click, so that a third click doesn't make another double click.
     Widget *_hovered = nullptr;
     bool _isHoverForgotten = false; // Whether `_hovered` left the tree, and `hoverChanged()` wasn't emitted for it yet.
     int _layoutNumber = 0; // Of the last layout, counted from 1.

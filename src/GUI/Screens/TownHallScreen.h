@@ -16,7 +16,7 @@ class TownHallScreen : public HouseScreen {
     virtual ~TownHallScreen() {}
 
     /**
-     * @return   Text to show after the player has clicked on the "Bounty Hunt" dialogue option.
+     * @return                          Text to show after the player has clicked on the "Bounty Hunt" topic.
      */
     [[nodiscard]] std::string bountyHuntingText() const;
 
@@ -28,19 +28,19 @@ class TownHallScreen : public HouseScreen {
         return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
+    virtual TopicResult houseTopicSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
 
  private:
     void payFine(int amount);
 
     /**
-     * Handler for the "Bounty Hunt" dialogue option in a town hall.
+     * Handler for the "Bounty Hunt" topic of a town hall.
      *
      * Regenerates bounty if needed, gives gold for a completed bounty hunt, and updates the current reply message to
      * be retrieved later with a call to `bountyHuntingText`.
      */
-    void bountyHuntingDialogueOptionClicked();
+    void bountyHuntingTopicSelected();
 
     std::string _bountyHuntText = "";
     MonsterId _bountyHuntMonsterId = MONSTER_INVALID;

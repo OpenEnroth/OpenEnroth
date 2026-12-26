@@ -154,7 +154,7 @@ class BookScreen : public InGameScreen {
     Label _title;
     std::vector<std::unique_ptr<Label>> _entries;
     std::vector<std::unique_ptr<ImageWidget>> _dividers;
-    std::optional<SharedShortcuts> _sharedShortcuts; // None over a shop, as on the character screen.
+    std::optional<SharedShortcuts> _sharedShortcuts; // None over a shop, the party has to leave it first.
 };
 
 /**

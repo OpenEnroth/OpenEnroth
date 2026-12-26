@@ -106,7 +106,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     _conversation.name()->setFont(assets->pFontArrus.get());
     _conversation.name()->setColor(ui_game_dialogue_npc_name_color);
     _conversation.content()->addChild(&_topics, 0, 0);
-    _topics.setColors(ui_game_dialogue_option_normal_color, ui_game_dialogue_option_highlight_color);
+    _topics.setColors(ui_game_dialogue_topic_normal_color, ui_game_dialogue_topic_highlight_color);
     _topics.setTextAsHint(true);
     _topics.setFollowsMouse(true);
     _topics.topicClicked().connect(this, &DialogueScreen::selectTopic);
@@ -181,7 +181,7 @@ void DialogueScreen::selectTopic(DialogueId topic) {
             escape();
         } else if (newTopic != DIALOGUE_MAIN) {
             _displayedDialogue = newTopic;
-            showTopics(listNPCDialogueOptions(newTopic));
+            showTopics(listNPCTopics(newTopic));
         }
         return;
     }
@@ -253,7 +253,7 @@ void DialogueScreen::updateWidgets() {
 
     std::vector<std::string> texts;
     for (int i = 0; i < _topics.count(); i++) {
-        std::string text = npcDialogueOptionString(_topics.topic(i), pNPC);
+        std::string text = npcTopicText(_topics.topic(i), pNPC);
         if (arenaWon)
             text = localization->str(LSTR_COLLECT_PRIZE);
         texts.push_back(std::move(text));

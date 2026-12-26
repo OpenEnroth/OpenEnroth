@@ -47,7 +47,7 @@ void MainMenuState::exit() {
 }
 
 void MainMenuState::leave(std::string_view transition) {
-    _mainMenuUI->page()->setEnabled(false); // Until the state changes.
+    _mainMenuUI->page()->setEnabled(false); // So that another click or key in this frame can't choose something else.
     requestTransition(transition);
 }
 

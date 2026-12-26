@@ -74,12 +74,6 @@ class EngineController {
      */
     void turnWheel(int notches);
 
-    /**
-     * Presses and releases a key in the same frame.
-     *
-     * @param key                       Key to press.
-     * @param mods                      `MOD_NUM` if Num Lock is on, other modifiers aren't supported.
-     */
     void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
 
     void pressAndReleaseGamepadKey(PlatformKey key);

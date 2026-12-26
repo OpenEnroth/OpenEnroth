@@ -112,7 +112,7 @@ MagicGuildScreen::MagicGuildScreen(HouseId houseId) : HouseScreen(houseId), _she
 
 MagicGuildScreen::~MagicGuildScreen() = default;
 
-TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId topic) {
+TopicResult MagicGuildScreen::houseTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_GUILD_BUY_BOOKS) {
         if (pParty->PartyTimes.guildNextRefreshTime[houseId()] >= pParty->GetPlayingTime()) {
             for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
@@ -124,7 +124,7 @@ TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId topic) {
             pParty->PartyTimes.guildNextRefreshTime[houseId()] = nextGenTime;
         }
     }
-    return HouseScreen::houseDialogueOptionSelected(topic);
+    return HouseScreen::houseTopicSelected(topic);
 }
 
 void MagicGuildScreen::buildPage(HousePageWidget *page) {

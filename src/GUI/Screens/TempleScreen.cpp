@@ -102,13 +102,13 @@ TempleScreen::TempleScreen(HouseId houseId) : HouseScreen(houseId) {
     keepCharacterActive();
 }
 
-TopicResult TempleScreen::houseDialogueOptionSelected(DialogueId topic) {
+TopicResult TempleScreen::houseTopicSelected(DialogueId topic) {
     if (topic == DIALOGUE_TEMPLE_HEAL) {
         heal();
     } else if (topic == DIALOGUE_TEMPLE_DONATE) {
         donate();
     } else {
-        return HouseScreen::houseDialogueOptionSelected(topic);
+        return HouseScreen::houseTopicSelected(topic);
     }
     return TOPIC_ACTED;
 }

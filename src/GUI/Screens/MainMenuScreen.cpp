@@ -167,5 +167,5 @@ void MainMenuScreen::updateWidgets() {
     gui()->layoutIfDirty(); // The size of the window decides the painting's factor.
     bool isUnscaled = _background.placement().factor == 1.0f;
     _background.setImage(isUnscaled ? _title : _painting);
-    _sword.setVisible(!isUnscaled); // It only approximates its soft shadow, the title has the real one.
+    _sword.setVisible(!isUnscaled); // The cut-out only approximates the sword's soft shadow, the title has the real one.
 }

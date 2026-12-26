@@ -316,7 +316,7 @@ void prepareArenaFight(ArenaLevel level) {
 /**
  * @offset 0x004B1ECE.
  *
- * @brief Oracle's 'I lost it!' dialog option
+ * @brief Oracle's "I lost it!" topic.
  */
 void oracleDialogue() {
     ItemId item_id = ITEM_NULL;
@@ -531,7 +531,7 @@ static TopicOffer masteryTeacherOffer() {
     return {std::move(text), price, true};
 }
 
-std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData) {
+std::string npcTopicText(DialogueId topic, NPCData *npcData) {
     switch (topic) {
       case DIALOGUE_SCRIPTED_LINE_1:
         return pNPCTopics[npcData->dialogue_1_evt_id].pTopic;
@@ -579,7 +579,7 @@ std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData) {
 }
 
 DialogueId selectableNPCTopic(DialogueId topic, NPCData *npcData) {
-    if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6 && npcDialogueOptionString(topic, npcData).empty())
+    if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6 && npcTopicText(topic, npcData).empty())
         return DIALOGUE_NULL;
     return topic;
 }
@@ -656,7 +656,7 @@ DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData) {
     return DIALOGUE_MAIN;
 }
 
-std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic) {
+std::vector<DialogueId> listNPCTopics(DialogueId topic) {
     switch (topic) {
       case DIALOGUE_MAGIC_GUILD_OFFER:
         return {DIALOGUE_MAGIC_GUILD_JOIN};
