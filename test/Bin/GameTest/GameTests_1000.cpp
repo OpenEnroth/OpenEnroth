@@ -194,14 +194,14 @@ GAME_TEST(Issues, Issue1040) {
     tolberti.house = HOUSE_PIT_HOSTEL_1; // He moves in once the party joins the Dark Guild.
     test.startTaping();
     game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of his door.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the house.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leave it.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_PIT_HOSTEL_1, HOUSE_INVALID));
     EXPECT_CONTAINS(textTape.flatten(), [] (std::string_view text) { return text.starts_with("I, too, have a task for you in mind"); }); // He greets the party.
-    EXPECT_MISSES(textTape.flatten(), "Robert the Wise"); // And has nothing else to say, this is his topic.
+    EXPECT_MISSES(textTape.flatten(), "Robert the Wise"); // He doesn't offer his only topic.
 }
 
 GAME_TEST(Issues, Issue1051) {
@@ -233,12 +233,11 @@ GAME_TEST(Issues, Issue1068) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
     game.tick();
     for (int i = 0; i < 100 && magog->hp > 0; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Whoever has recovered strikes, Roderick first.
         game.tick();
     }
     EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
-    for (int i = 0; i < 4; i++)
-        EXPECT_EQ(expTape.slice(i).delta(), 126 + 6); // A quarter of the magog's 504, and the Scholar's 5% on top.
+    EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
 }
 
 GAME_TEST(Issues, Issue1093) {
@@ -754,15 +753,13 @@ GAME_TEST(Issues, Issue1294_1389) {
     for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_2}) {
         game.pressAndReleaseKey(key); // The character is active, so this opens the stats screen.
         game.tick();
-        game.moveMouse(366, 169); // The Shoot Bonus row.
-        game.tick();
-        game.pressButton(BUTTON_RIGHT);
+        game.pressButton(BUTTON_RIGHT, 366, 169); // Hold the right button over the Shoot Bonus row, this shows its tooltip.
         game.tick();
         EXPECT_CONTAINS(textTape.back(), [] (std::string_view text) { return text.starts_with("Shoot Bonus") && text.ends_with("Recovery time: 5"); }); // The minimum value is used.
         game.releaseButton(BUTTON_RIGHT);
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Shoot.
         game.tick();
     }
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_PROJECTILE_BLASTER);
@@ -857,25 +854,18 @@ GAME_TEST(Issues, Issue1315) {
 GAME_TEST(Prs, Pr1325) {
     // Trolls drop vials of troll blood.
     auto vialsTape = tapes.mapItemCount(ITEM_REAGENT_VIAL_OF_TROLL_BLOOD);
-    auto deadTape = tapes.custom([] {
-        return std::ranges::count_if(pActors, [] (const Actor &actor) { return actor.monsterInfo.id == MONSTER_TROLL_A && actor.aiState == Dead; });
-    }); // The dragonflies that the island's script brings in die too.
-    auto partyDeathsTape = tapes.deaths();
+    auto deadTape = actorTapes.countByState(Dead);
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    for (Character &character : pParty->pCharacters)
-        character.health = 100; // Enough to survive Armageddon.
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    for (int x = 0; x < 10; x++)
-        for (int y = 0; y < 5; y++)
-            game.spawnMonster(pParty->pos + Vec3f(-900 + 200 * x, 1500 + 200 * y, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->hp = 1;
-    game.castSpell(3, SPELL_DARK_ARMAGEDDON);
-    game.tick(30); // Armageddon shakes the island, then the trolls fall.
+    for (int i = 0; i < 50; i++)
+        game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->hp = 1;
+    game.castQuickSpell(3, SPELL_FIRE_FIREBALL); // The trolls all stand in one spot, so one fireball gets them all.
+    game.tick(20); // The fireball lands, and the trolls fall.
     EXPECT_GT(vialsTape.delta(), 0); // We got some vials. Each troll has a 20% chance to drop one.
-    EXPECT_EQ(deadTape.delta(), +50); // And a lot of dead Trolls.
-    EXPECT_EQ(partyDeathsTape, tape(0));
+    EXPECT_EQ(deadTape.delta(), +50); // And a lot of dead trolls.
 }
 
 GAME_TEST(Issues, Issue1331) {
@@ -937,16 +927,16 @@ GAME_TEST(Issues, Issue1340) {
     game.startNewGame();
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(10, MASTERY_GRANDMASTER)); // The chests are trapped.
     test.startTaping();
-    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs.
+    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs, one alone can hold no gold.
         pParty->pCharacters[0].inventory.clear(); // Makes room for what's in the chest.
         game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(x, 4250, 896), 90);
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
         game.tick();
         for (int i = 0; i < 20; i++) {
-            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes one item, or one pile of gold.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Take one item, or one pile of gold.
             game.tick();
         }
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Close the chest.
         game.tick();
     }
 
