@@ -100,4 +100,8 @@ bool detect(const Blob &data) {
     return isDeflate && !hasDictionary && (cmf * 256 + flg) % 31 == 0;
 }
 
+uint32_t crc32(const Blob &data) {
+    return ::crc32_z(0, static_cast<const Bytef *>(data.data()), data.size());
+}
+
 }; // namespace zlib
