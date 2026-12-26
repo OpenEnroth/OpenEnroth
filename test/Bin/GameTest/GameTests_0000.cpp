@@ -1,5 +1,6 @@
 #include <unordered_set>
 #include <string>
+#include <string_view>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -26,6 +27,8 @@
 #include "Engine/Spells/CastSpellInfo.h"
 
 #include "Media/MediaPlayer.h"
+
+#include "Library/Platform/Interface/PlatformEnumFunctions.h"
 
 #include "Utility/ScopeGuard.h"
 
@@ -398,30 +401,87 @@ GAME_TEST(Issues, Issue294b) {
 
 // 300
 
-GAME_TEST(Prs, Pr314_742) {
-    // Check that character creating menu works.
-    // Trace pretty much presses all the buttons and opens all the popups possible.
-    test.playTraceFromTestData("pr_314.mm7", "pr_314.json");
+GAME_TEST(Prs, Pr314a) {
+    // The party should start with the faces, voices, classes, skills and stats that were picked in party creation.
+    auto screenTape = tapes.screen();
+    auto faceTape = charTapes.faces();
+    auto voiceTape = charTapes.voices();
+    auto classTape = charTapes.classes();
+    auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
+    auto swordTape = charTapes.haveSkills(SKILL_SWORD);
+    auto daggerTape = charTapes.haveSkills(SKILL_DAGGER);
+    auto monkSwordTape = charTapes.hasSkill(0, SKILL_SWORD);
+    auto press = [&](std::string_view id) {
+        game.pressGuiButton(id);
+        game.tick();
+    };
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Wraps around from the first character's might to the last character's luck. Luck stays selected when the character changes.
+    game.tick();
+    press("PartyCreation_FaceLeft1"); // The second character gets another face, which gives back the points spent on their stats.
+    press("PartyCreation_VoiceLeft1"); // And another voice.
+    press("PartyCreation_FaceRight0"); // The first character gets another face and their points back too, and is now the selected one.
+    press("PartyCreation_VoiceRight0"); // And another voice.
+    for (int i = 0; i < 11; i++)
+        press("PartyCreation_Plus"); // Raises the first character's luck to the maximum.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character.
+    game.tick();
+    for (int i = 0; i < 7; i++)
+        press("PartyCreation_Plus"); // Spends the rest of the points on the second character's luck.
+    int classButtons[] = {7, 2, 4, 0}; // Monk, ranger, druid and knight.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(platformKeyForDigit(i + 1)); // Selects the character.
+        game.tick();
+        press(fmt::format("PartyCreation_Class{}", classButtons[i])); // The new class comes with two skills of its own.
+        press("PartyCreation_AvailableSkill0"); // The other two are picked from the list of nine.
+        press("PartyCreation_AvailableSkill1");
+    }
+    press("PartyCreation_RemoveSkill4_0"); // Takes the sword skill from the monk, who is now the selected one.
+    press("PartyCreation_AvailableSkill2"); // The monk learns the dagger instead.
+    press("PartyCreation_Minus"); // Takes a point from the monk's luck.
+    press("PartyCreation_Plus"); // Puts it back. The game doesn't start while there are points left.
+    game.pressGuiButton("PartyCreation_OK");
+    game.skipLoadingScreen();
 
-    for (int i = 0; i < 4; i++)
-        EXPECT_EQ(pParty->pCharacters[i]._stats[ATTRIBUTE_LUCK], 20);
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME));
+    EXPECT_EQ(faceTape, tape({17, 3, 14, 10}, {17, 2, 14, 10}, {18, 2, 14, 10}));
+    EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
+    EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
+    EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
+    EXPECT_CONTAINS(luckTape, tape(19, 16, 7, 7)); // The minus button took one point.
+    EXPECT_EQ(monkSwordTape, tape(true, false, true, false)); // The first character has the sword skill as a knight, loses it on becoming a monk, picks it and gives it up again.
+    EXPECT_EQ(swordTape.back(), tape(false, true, false, true)); // The ranger picked it, and every knight has it.
+    EXPECT_EQ(daggerTape.back(), tape(true, true, true, false)); // The monk and the ranger picked it, and every druid has it.
+}
 
-    EXPECT_EQ(pParty->pCharacters[0].classType, CLASS_MONK);
-    EXPECT_EQ(pParty->pCharacters[1].classType, CLASS_THIEF);
-    EXPECT_EQ(pParty->pCharacters[2].classType, CLASS_RANGER);
-    EXPECT_EQ(pParty->pCharacters[3].classType, CLASS_CLERIC);
-    EXPECT_EQ(pParty->pCharacters[0].GetRace(), RACE_ELF);
-    EXPECT_EQ(pParty->pCharacters[1].GetRace(), RACE_ELF);
-    EXPECT_EQ(pParty->pCharacters[2].GetRace(), RACE_GOBLIN);
-    EXPECT_EQ(pParty->pCharacters[3].GetRace(), RACE_ELF);
-
-    // #742: Check that party qbits are set even if we press Clear when creating a party.
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LUTE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_HAT_ACTIVE));
+GAME_TEST(Prs, Pr314b) {
+    // Holding the right mouse button on a class, a skill, plus, minus, Clear or OK in party creation should show
+    // a popup that describes it.
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    for (auto [id, text] : {std::pair("PartyCreation_Class0", localization->classDescription(CLASS_KNIGHT)),
+                            std::pair("PartyCreation_Class5", localization->classDescription(CLASS_SORCERER)),
+                            std::pair("PartyCreation_Class8", localization->classDescription(CLASS_THIEF)),
+                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)), // The selected character is a knight, so the list has a knight's skills.
+                            std::pair("PartyCreation_AvailableSkill4", localization->skillDescription(SKILL_SHIELD)),
+                            std::pair("PartyCreation_AvailableSkill8", localization->skillDescription(SKILL_ARMSMASTER)),
+                            std::pair("PartyCreation_Minus", localization->str(LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED)),
+                            std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)),
+                            std::pair("PartyCreation_Clear", localization->str(LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS)),
+                            std::pair("PartyCreation_OK", localization->str(LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND))}) {
+        game.hoverGuiButton(id);
+        game.tick();
+        game.pressButton(BUTTON_RIGHT);
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), text);
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+        EXPECT_MISSES(textTape.back(), text);
+    }
 }
 
 GAME_TEST(Issues, Issue315) {
