@@ -171,7 +171,7 @@ GAME_TEST(Issues, Issue3015a) {
 
     EXPECT_EQ(tolbertiCountTape, tape(0, 2));
     EXPECT_EQ(cubeCarriersTape,
-              tape<MonsterId>({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B}));
+              tape<MonsterId>({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B})); // Robert the Wise is the B, Tolberti the A.
     EXPECT_EQ(cubeTape, tape(false, true));
     EXPECT_EQ(blasterTape, tape(false, true));
 }
@@ -186,12 +186,12 @@ GAME_TEST(Issues, Issue3015b) {
         game.startNewGame();
         test.startTaping();
         game.tick();
-        EXPECT_EQ(actorCountTape, tape(76));
+        EXPECT_EQ(actorCountTape, tape(76)); // 32 placed on the map and 44 from its spawn points.
     }
 }
 
 GAME_TEST(Issues, Issue3015c) {
-    // A spawn_count_multiplier of 100 spawned more monsters on the starting map than the renderer could draw.
+    // A spawn_count_multiplier above 20 should spawn as many monsters as 20.
     for (float multiplier : {20.0f, 100.0f}) {
         SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
         test.prepareForNextTest();
@@ -201,7 +201,7 @@ GAME_TEST(Issues, Issue3015c) {
         game.startNewGame();
         test.startTaping();
         game.tick();
-        EXPECT_EQ(actorCountTape, tape(912));
+        EXPECT_EQ(actorCountTape, tape(912)); // 32 placed on the map and 20 times 44 from its spawn points.
     }
 }
 
