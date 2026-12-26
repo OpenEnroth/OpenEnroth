@@ -80,7 +80,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         }
 
         if (slot.header.name.empty()) // Foreign saves with blank titles - fall back to the file name.
-            slot.header.name = PathView(PathView(slot.fileName).stem()).displayString();
+            slot.header.name = PathView(slot.fileName).withExtension("").displayString();
 
         try {
             slot.thumbnail = GraphicsImage::Create(pcx::decode(save.thumbnail)); // TODO(captainurist): lazy-load.

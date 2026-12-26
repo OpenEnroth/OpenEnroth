@@ -1,6 +1,5 @@
 #include "CompositeSnapshots.h"
 
-#include <memory>
 #include <string>
 #include <algorithm>
 #include <numeric>
@@ -818,18 +817,19 @@ static std::vector<std::string> legacySaveNames(const SaveGameHeader_MM7 &header
 
 /**
  * @param extension                     Contents of the save's `z.json`, empty for a save that doesn't have one.
- * @param legacyNames                   Names stored in the save, raw bytes. Only used when there's no `z.json`.
+ * @param header                        Header of the save.
+ * @param party                         Party of the save.
  * @param gameEncoding                  Encoding of the game data. The encoding of a save whose `z.json` doesn't name
  *                                      one, and of a save without `z.json` whose names don't tell it.
  * @return                              The save's extension data, with the encoding detected for a save without
  *                                      `z.json`.
  */
-static SaveGameExtension readSaveExtension(const Blob &extension, const std::vector<std::string> &legacyNames, TextEncoding gameEncoding) {
+static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGameHeader_MM7 &header, const Party_MM7 &party, TextEncoding gameEncoding) {
     SaveGameExtension result;
     result.encoding = gameEncoding;
     if (extension) {
         from_json(Json::parse(extension.str()), result);
-    } else if (TextEncoding encoding = detectLegacySaveEncoding(legacyNames); encoding != ENCODING_BYTES) {
+    } else if (TextEncoding encoding = detectLegacySaveEncoding(legacySaveNames(header, party)); encoding != ENCODING_BYTES) {
         result.encoding = encoding;
     }
     return result;
@@ -855,7 +855,7 @@ static void restoreWholeName(const std::array<char, N> &field, const std::string
 }
 
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
-    SaveGameExtension extension = readSaveExtension(src.extension, legacySaveNames(src.header, src.party), *gameEncoding);
+    SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
     if (!src.extension)
         MM_INFO("Savegame doesn't say which encoding it's in, reading it as '{}'.", toString(extension.encoding));
 
@@ -956,7 +956,7 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst) {
 }
 
 void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding) {
-    SaveGameExtension extension = readSaveExtension(src.extension, src.legacyNames, *gameEncoding);
+    SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     restoreWholeName(src.header.name, extension.name, extension.encoding, &dst->header.name);
     dst->thumbnail = Blob::share(src.thumbnail);
@@ -965,14 +965,9 @@ void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<Text
 void deserialize(const Blob &src, SaveGameLite_MM7 *dst) {
     LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES);
     deserialize(lodReader.read("header.bin"), &dst->header);
+    deserialize(lodReader.read("party.bin"), &dst->party);
     dst->thumbnail = lodReader.read("image.pcx");
     dst->extension = lodReader.exists("z.json") ? lodReader.read("z.json") : Blob();
-    dst->legacyNames.clear();
-    if (!dst->extension) {
-        std::unique_ptr<Party_MM7> party = std::make_unique<Party_MM7>(); // 90KB.
-        deserialize(lodReader.read("party.bin"), party.get());
-        dst->legacyNames = legacySaveNames(dst->header, *party);
-    }
 }
 
 void reconstruct(const SpriteFrameTable_MM7 &src, SpriteFrameTable *dst) {

@@ -1,58 +1,48 @@
 #include "LegacyEncodingDetector.h"
 
-#include <algorithm>
 #include <string>
 #include <string_view>
 #include <vector>
 
-static bool isAsciiLetter(char32_t c) {
-    return std::u32string_view(U"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz").contains(c);
-}
+#include "Utility/String/Split.h"
 
-static bool isRussianLetter(char32_t c) {
-    return std::u32string_view(U"АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя").contains(c);
-}
+static constexpr std::u32string_view ASCII_LETTERS = U"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+static constexpr std::u32string_view RUSSIAN_LETTERS = U"АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+static constexpr std::u32string_view RUSSIAN_LOOKALIKES = U"ABCEHKMOPTXYaceopxy"; // ASCII letters that look like Russian ones.
+static constexpr std::u32string_view GERMAN_FRENCH_LETTERS = U"ÀÂÄÆÇÈÉÊËÎÏÔÖŒÙÛÜŸßàâäæçèéêëîïôöœùûüÿ"; // Non-ASCII ones.
+static constexpr std::u32string_view OTHER_LETTERS = U"¨¸ÁÃÅÌÍÐÑÒÓÕ×ØÚÝÞáãåìíðñòóõ÷øúýþ"; // Russian ones read as windows-1252, without the German and French ones.
 
-static bool isAccentedLetter(char32_t c) {
-    return std::u32string_view(U"ÀÂÄÆÇÈÉÊËÎÏÔÖŒÙÛÜŸßàâäæçèéêëîïôöœùûüÿ").contains(c); // German and French.
-}
-
-static bool hasRussianWord(std::string_view name) {
-    std::vector<std::u32string> words(1);
-    for (char32_t c : txt::encodedToUtf32(name, ENCODING_WINDOWS_1251)) {
-        if (isAsciiLetter(c) || isRussianLetter(c)) {
-            words.back() += c;
-        } else {
-            words.emplace_back();
-        }
+/**
+ * @param names                         Names, raw bytes.
+ * @param encoding                      Encoding to read the names in.
+ * @param letters                       Letters to look for.
+ * @param lookalikes                    ASCII letters that can stand in for one of `letters`.
+ * @return                              Names with `*` for one of `letters`, `+` for one of `lookalikes`, `a` for any
+ *                                      other ASCII letter and a space for anything else, with a space around each name.
+ */
+static std::string letterPattern(const std::vector<std::string> &names, TextEncoding encoding,
+                                 std::u32string_view letters, std::u32string_view lookalikes) {
+    std::string result = " ";
+    for (const std::string &name : names) {
+        for (char32_t c : txt::encodedToUtf32(name, encoding))
+            result += letters.contains(c) ? '*' : lookalikes.contains(c) ? '+' : ASCII_LETTERS.contains(c) ? 'a' : ' ';
+        result += ' ';
     }
-
-    return std::ranges::any_of(words, [](const std::u32string &word) {
-        if (word.size() == 2)
-            return std::ranges::all_of(word, isRussianLetter); // One letter isn't enough, it can be a French "à".
-        return !std::ranges::search_n(word, 3, true, {}, isRussianLetter).empty(); // German and French words have two accented letters in a row at most.
-    });
-}
-
-static bool hasAccentedWord(std::string_view name) {
-    std::u32string text = txt::encodedToUtf32(name, ENCODING_WINDOWS_1252);
-    return std::ranges::adjacent_find(text, [](char32_t l, char32_t r) {
-        return (isAsciiLetter(l) && isAccentedLetter(r)) || (isAccentedLetter(l) && isAsciiLetter(r));
-    }) != text.end();
-}
-
-static bool hasForeignLetter(std::string_view name) {
-    return std::ranges::any_of(txt::encodedToUtf32(name, ENCODING_WINDOWS_1252), [](char32_t c) {
-        return c >= U'À' && c <= U'ÿ' && !isAccentedLetter(c); // All Russian letters but "Ё" are in this range.
-    });
+    return result;
 }
 
 TextEncoding detectLegacySaveEncoding(const std::vector<std::string> &names) {
-    if (std::ranges::any_of(names, hasRussianWord))
-        return ENCODING_WINDOWS_1251;
-    if (std::ranges::any_of(names, hasForeignLetter))
-        return ENCODING_BYTES; // Latin names with a Russian letter in them.
-    return std::ranges::any_of(names, hasAccentedWord) ? ENCODING_WINDOWS_1252 : ENCODING_BYTES;
+    // No text in the German and French data has three accented letters in a row. A lone letter can be a French "à".
+    std::string russian = letterPattern(names, ENCODING_WINDOWS_1251, RUSSIAN_LETTERS, RUSSIAN_LOOKALIKES);
+    for (std::string_view word : split(russian).by(' '))
+        if (word == "**" || (word.contains("***") && !word.contains('a')))
+            return ENCODING_WINDOWS_1251;
+
+    if (letterPattern(names, ENCODING_WINDOWS_1252, OTHER_LETTERS, U"").contains('*'))
+        return ENCODING_BYTES; // Latin names with a Russian letter in them, or names in another language, like "Åsa".
+
+    std::string western = letterPattern(names, ENCODING_WINDOWS_1252, GERMAN_FRENCH_LETTERS, U"");
+    return western.contains("a*") || western.contains("*a") ? ENCODING_WINDOWS_1252 : ENCODING_BYTES;
 }
 
 TextEncoding detectLegacyDataEncoding(std::string_view items) {

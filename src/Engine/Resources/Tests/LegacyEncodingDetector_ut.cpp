@@ -13,9 +13,11 @@ UNIT_TEST(LegacyEncodingDetector, Russian) {
 
 UNIT_TEST(LegacyEncodingDetector, Western) {
     // Names with German and French letters should give windows-1252.
-    EXPECT_EQ(detectLegacySaveEncoding({"Gareth", "Ren\xE9\x65"}), ENCODING_WINDOWS_1252); // "Renée".
+    EXPECT_EQ(detectLegacySaveEncoding({"Gareth", "Andr\xE9"}), ENCODING_WINDOWS_1252); // "André".
+    EXPECT_EQ(detectLegacySaveEncoding({"\xC9lodie"}), ENCODING_WINDOWS_1252); // "Élodie".
     EXPECT_EQ(detectLegacySaveEncoding({"Gr\xF6\xDF\x65"}), ENCODING_WINDOWS_1252); // "Größe".
     EXPECT_EQ(detectLegacySaveEncoding({"C\x9Cur"}), ENCODING_WINDOWS_1252); // "Cœur".
+    EXPECT_EQ(detectLegacySaveEncoding({"Sch\xF6\xF6\xF6n"}), ENCODING_WINDOWS_1252); // "Schööön".
     EXPECT_EQ(detectLegacySaveEncoding({"J\xFCrgen\xB4s"}), ENCODING_WINDOWS_1252); // "Jürgen´s".
 }
 
@@ -23,6 +25,8 @@ UNIT_TEST(LegacyEncodingDetector, MixedNames) {
     // Names should pass for western ones only when all their accented letters are German or French. The party of issue
     // 1478 has a Russian letter in each name.
     EXPECT_EQ(detectLegacySaveEncoding({"Alexi\xE8", "Backe\xE5", "Madle\xED", "Brendo\xED"}), ENCODING_BYTES); // "Alexiи", "Backeе", "Madleн", "Brendoн".
+    EXPECT_EQ(detectLegacySaveEncoding({"Alexi\xE8", "Backe\xB8"}), ENCODING_BYTES); // "Alexiи", "Backeё".
+    EXPECT_EQ(detectLegacySaveEncoding({"Ji\xF8\xED\xE8\x65k"}), ENCODING_BYTES); // "Jiříček" in windows-1250.
 }
 
 UNIT_TEST(LegacyEncodingDetector, Undetected) {

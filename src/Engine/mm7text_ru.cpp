@@ -605,7 +605,7 @@ static bool shouldWarnAbout(std::string_view key) {
  */
 static int genderOf(std::string_view name) {
     if (name.empty() || static_cast<unsigned char>(name[0]) < 0x80)
-        return 0; // The table has only Russian names.
+        return 0; // The table has only Russian words.
 
     // Same semantics as the original mm7text.dll: a table entry matches if it starts with the looked-up name.
     for (const GenderTableEntry &entry : gender_table)

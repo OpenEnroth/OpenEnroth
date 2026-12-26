@@ -187,7 +187,6 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
             break;
         default: {
             int glyph = glyphIndex(c);
-
             const GlyphMetrics &metrics = _font.metrics(glyph);
             if (charPos > 0)
                 x += metrics.leftSpacing;
@@ -235,8 +234,6 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
         size_t charPos = pos;
         char32_t c = chars[pos++];
         switch (c) {
-        case U'\n': // New line.
-            return;
         case U'\f': // Color tag.
             color = parseColorTag(chars, &pos, startColor);
             break;
@@ -246,7 +243,6 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
             break;
         default: {
             int glyph = glyphIndex(c);
-
             const GlyphMetrics &metrics = _font.metrics(glyph);
             if (charPos > 0)
                 uX_pos += metrics.leftSpacing;
@@ -296,15 +292,9 @@ void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, u
     Color *curr_pixel_pos = image->pixels().data() + image->width() * uFrameY;
     int half_frameX = uFrameX >> 1;
 
-    for (size_t start = 0;;) {
-        size_t end = text.find(U'\n', start);
-        if (end == std::u32string::npos || end == start)
-            break; // A last line without a newline isn't drawn. Blank lines in `credits.txt` hold a "\r", so they don't stop the drawing.
-
+    for (size_t start = 0, end; (end = text.find(U'\n', start)) != std::u32string::npos; start = end + 1) { // A last line without a newline isn't drawn.
         std::u32string_view line = std::u32string_view(text).substr(start, end - start);
-        start = end + 1;
-
-        bool isSecondFont = line[0] == U'_';
+        bool isSecondFont = line.starts_with(U'_');
         GUIFont *currentFont = isSecondFont ? pSecondFont : this;
         int line_w = std::max(0, static_cast<int>(w - currentFont->GetLineWidth(line.substr(isSecondFont))) / 2);
         currentFont->DrawTextLineToBuff(isSecondFont ? secondColor : firstColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
@@ -355,7 +345,6 @@ std::u32string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIF
             break;
         default: {
             int glyph = currentFont->glyphIndex(c);
-
             const GlyphMetrics &metrics = currentFont->_font.metrics(glyph);
             if ((lineWidth + metrics.width + metrics.leftSpacing + metrics.rightSpacing) < width) {
                 if (static_cast<int>(charPos) > newlinePos)
@@ -434,7 +423,6 @@ int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int
             break;
         default: {
             int glyph = glyphIndex(c);
-
             const GlyphMetrics &metrics = _font.metrics(glyph);
             if (charPos > 0)
                 resultWidth += metrics.leftSpacing;
@@ -485,7 +473,6 @@ std::u32string GUIFont::WrapText(std::u32string_view chars, int width, int uX) {
             break;
         default: {
             int glyph = glyphIndex(c);
-
             const GlyphMetrics &metrics = _font.metrics(glyph);
             if ((lineWidth + metrics.width + metrics.leftSpacing + metrics.rightSpacing) < width) {
                 if (static_cast<int>(charPos) > newlinePos)
@@ -573,7 +560,6 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             break;
         default: {
             int glyph = glyphIndex(c);
-
             const GlyphMetrics &metrics = _font.metrics(glyph);
             if (charPos > 0)
                 out_x += metrics.leftSpacing;

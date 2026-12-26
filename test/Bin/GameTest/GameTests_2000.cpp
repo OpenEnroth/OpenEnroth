@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "Testing/Game/GameTest.h"
@@ -1168,11 +1169,11 @@ GAME_TEST(Prs, Pr2338c) {
     saveGame(false, false, "saves/save000.mm7", "Сохранение");
 
     // The original game keeps `z.json` and rewrites only its own files, here with a new name in `header.bin`.
-    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // Too big for the stack.
-    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
-    snapshot(std::string("Renamed"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1252));
+    SaveGame_MM7 save;
+    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), &save);
+    snapshot(std::string("Renamed"), &save.header.name, tags::encoding(ENCODING_WINDOWS_1252));
     Blob renamed;
-    serialize(*save, &renamed);
+    serialize(save, &renamed);
     ufs->write("saves/save000.mm7", renamed);
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -1237,13 +1238,13 @@ GAME_TEST(Prs, Pr2338g) {
     test.startTaping();
     saveGame(false, false, "saves/save000.mm7", "Save");
 
-    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // Too big for the stack.
-    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
-    snapshot(std::string("Saveй"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251)); // Same bytes as "Saveé" in windows-1252.
-    snapshot(std::string("Трина"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1251));
-    save->extension = Blob();
+    SaveGame_MM7 save;
+    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), &save);
+    snapshot(std::string("Saveй"), &save.header.name, tags::encoding(ENCODING_WINDOWS_1251)); // Same bytes as "Saveé" in windows-1252, only the hireling's name tells them apart.
+    snapshot(std::string("Трина"), &save.party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1251));
+    save.extension = Blob();
     Blob legacy;
-    serialize(*save, &legacy);
+    serialize(save, &legacy);
     ufs->write("saves/save000.mm7", legacy);
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);

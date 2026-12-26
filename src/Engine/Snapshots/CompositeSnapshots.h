@@ -164,9 +164,9 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst);
 
 struct SaveGameLite_MM7 {
     SaveGameHeader_MM7 header;
+    Party_MM7 party;
     Blob thumbnail;
     Blob extension; // In `z.json`, OpenEnroth's own data.
-    std::vector<std::string> legacyNames; // Names for detecting the encoding of a save without `z.json`, raw bytes.
 };
 
 /**
