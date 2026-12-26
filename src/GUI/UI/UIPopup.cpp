@@ -2171,8 +2171,7 @@ void Inventory_ItemPopupAndAlchemy() {
             } else {
                 entry->maxCharges = entry->numCharges = newCharges;
                 // Effect and sound was not present previously
-                entry->flags |= ITEM_AURA_EFFECT_GREEN;
-                ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
+                startEnchantmentAnimation(entry.get(), ITEM_AURA_EFFECT_GREEN);
                 pAudioPlayer->playSpellSound(SPELL_WATER_RECHARGE_ITEM, false, SOUND_MODE_UI);
             }
 
@@ -2192,12 +2191,12 @@ void Inventory_ItemPopupAndAlchemy() {
             return;
         }
         if (entry->isWeapon() || entry->isPassiveEquipment() || entry->isWand()) {
-            entry->flags |= ITEM_AURA_EFFECT_RED | ITEM_HARDENED;
+            entry->flags |= ITEM_HARDENED;
+            startEnchantmentAnimation(entry.get(), ITEM_AURA_EFFECT_RED);
 
             // Sound was missing previously
             pAudioPlayer->playSpellSound(SPELL_WATER_ENCHANT_ITEM, false, SOUND_MODE_UI);
 
-            ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
             pParty->takeHoldingItem();
             rightClickItemActionPerformed = true;
             return;
@@ -2225,11 +2224,11 @@ void Inventory_ItemPopupAndAlchemy() {
             entry->UpdateTempBonus(pParty->GetPlayingTime());
             entry->specialEnchantment = potionEnchantment(pParty->pPickedItem.itemId);
             entry->enchantmentExpirationTime = pParty->GetPlayingTime() + effectTime;
+            entry->flags |= ITEM_TEMP_BONUS;
+            startEnchantmentAnimation(entry.get(), ITEM_AURA_EFFECT_RED);
             // Sound was missing previously
-            entry->flags |= ITEM_TEMP_BONUS | ITEM_AURA_EFFECT_RED;
             pAudioPlayer->playSpellSound(SPELL_WATER_ENCHANT_ITEM, false, SOUND_MODE_UI);
 
-            ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
             pParty->takeHoldingItem();
             rightClickItemActionPerformed = true;
             return;
