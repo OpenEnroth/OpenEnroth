@@ -2,7 +2,6 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
         ItemGrid.cpp
-        MonsterHealthBar.cpp
         NPCTopics.cpp
         UISpellbook.cpp
         UIBooks.cpp
@@ -28,7 +27,6 @@ set(GUI_UI_SOURCES
 
 set(GUI_UI_HEADERS
         ItemGrid.h
-        MonsterHealthBar.h
         NPCTopics.h
         UISpellbook.h
         UIBooks.h
@@ -60,6 +58,7 @@ target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
         gui_ui_houses
+        gui_ui_popups
         arcomage
         core_serialization
         engine_spells
@@ -67,3 +66,4 @@ target_link_libraries(gui_ui
 
 add_subdirectory(Books)
 add_subdirectory(Houses)
+add_subdirectory(Popups)

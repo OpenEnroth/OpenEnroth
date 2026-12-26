@@ -38,12 +38,12 @@
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIPopup.h"
-#include "GUI/UI/MonsterHealthBar.h"
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/UI/Popups/MonsterHealthBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
