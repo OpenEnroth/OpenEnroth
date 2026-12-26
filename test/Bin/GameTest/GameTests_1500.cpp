@@ -25,7 +25,6 @@
 #include "Library/Random/SequentialRandomEngine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -275,22 +274,20 @@ GAME_TEST(Issues, Issue1532) {
 }
 
 GAME_TEST(Issues, Issue1535) {
-    // Queued messages stay in the event queue and roll over between tests.
-    game.startNewGame();
-    engine->config->debug.AllMagic.setValue(true);
-
-    game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
-
-    // Should have put the spell cast message to queue.
-    UIMessageType message = UIMSG_Invalid;
-    int spell = 0;
-    engine->_messageQueue->peekMessage(&message, &spell, nullptr);
-    EXPECT_EQ(message, UIMSG_CastSpellFromBook);
-    EXPECT_EQ(spell, std::to_underlying(SPELL_FIRE_METEOR_SHOWER));
-
-    // Then we start a new test.
-    test.prepareForNextTest(); // This call used to assert.
-    EXPECT_FALSE(engine->_messageQueue->haveMessages()); // Please don't roll over the messages between tests!
+    // A spell that was cast in the last frame of a test crashed the game on the way to the next test.
+    for (bool isLastFrame : {false, true}) {
+        SCOPED_TRACE(fmt::format("isLastFrame={}", isLastFrame));
+        auto spritesTape = tapes.sprites();
+        game.startNewGame();
+        engine->config->debug.AllMagic.setValue(true);
+        test.startTaping();
+        game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
+        if (!isLastFrame) {
+            game.tick();
+            EXPECT_GT(spritesTape.back().count(SPRITE_SPELL_FIRE_METEOR_SHOWER), 0);
+        }
+        test.prepareForNextTest();
+    }
 }
 
 GAME_TEST(Issues, Issue1536) {
