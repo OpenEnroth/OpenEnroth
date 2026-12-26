@@ -9,7 +9,6 @@
 #include "Engine/Timer.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Party.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/AttackList.h"
 #include "Engine/Tables/MapTable.h"
 
