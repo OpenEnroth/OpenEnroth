@@ -103,10 +103,10 @@ void GUIWindow_Bank::getGoldDialogue() {
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
 }
 
-void GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
+TopicResult GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_BANK_PUT_GOLD || option == DIALOGUE_BANK_GET_GOLD)
         keyboardInputHandler->StartTextInput(TEXT_INPUT_NUMBER, 10, this);
+    return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
 void GUIWindow_Bank::houseSpecificDialogue() {

@@ -11,16 +11,15 @@ class GUIWindow_Temple : public GUIWindow_House {
     explicit GUIWindow_Temple(HouseId houseId);
     virtual ~GUIWindow_Temple() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void updateDialogueOnEscape() override;
     virtual void playHouseGoodbyeSpeech() override;
 
  protected:
     void mainDialogue();
-    void healDialogue();
-    void donateDialogue();
+    void heal();
+    void donate();
 
     /**
      * @offset 0x4B6FF9

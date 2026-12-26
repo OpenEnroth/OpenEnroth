@@ -13,7 +13,7 @@ class GUIWindow_TownHall : public GUIWindow_House {
     explicit GUIWindow_TownHall(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_TownHall() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
 

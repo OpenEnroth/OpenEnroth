@@ -233,10 +233,6 @@ void GUIWindow_Transport::updateDialogueOnEscape() {
     GUIWindow_House::updateDialogueOnEscape();
 }
 
-void GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-}
-
 std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:

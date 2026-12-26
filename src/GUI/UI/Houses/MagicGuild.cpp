@@ -1,5 +1,6 @@
 #include "MagicGuild.h"
 
+#include <cassert>
 #include <string>
 #include <vector>
 
@@ -19,7 +20,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
 
@@ -207,8 +207,7 @@ void GUIWindow_MagicGuild::buyBooksDialogue() {
     }
 }
 
-void GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
+TopicResult GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_GUILD_BUY_BOOKS) {
         if (pParty->PartyTimes.guildNextRefreshTime[houseId()] >= pParty->GetPlayingTime()) {
             for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
@@ -219,9 +218,8 @@ void GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
             generateSpellBooksForGuild();
             pParty->PartyTimes.guildNextRefreshTime[houseId()] = nextGenTime;
         }
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
     }
+    return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
 void GUIWindow_MagicGuild::houseSpecificDialogue() {
@@ -233,7 +231,6 @@ void GUIWindow_MagicGuild::houseSpecificDialogue() {
         buyBooksDialogue();
         break;
       default:
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
         break;
     }
 }
