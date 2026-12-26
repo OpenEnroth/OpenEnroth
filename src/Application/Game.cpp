@@ -728,6 +728,7 @@ void Game::processQueuedMessages() {
                     if (current_screen_type == SCREEN_REST)
                         remainingRestTime = Duration(); // Escape would wait out the rest.
                     playButtonSoundOnEscape = false;
+                    engine->_messageQueue->clear(); // After a No pressed in the same frame the Escape would open the game menu.
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 }
                 continue;

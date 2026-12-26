@@ -1560,6 +1560,37 @@ GAME_TEST(Issues, Issue3111y) {
     EXPECT_EQ(deathsTape.delta(), +1);
 }
 
+GAME_TEST(Issues, Issue3111z) {
+    // A potion drunk at a prompt in the frame the player pressed No should close the prompt and nothing else.
+    for (ScreenType screen : {SCREEN_CHANGE_LOCATION, SCREEN_INPUT_BLV}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+        if (screen == SCREEN_CHANGE_LOCATION) {
+            game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+            test.startTaping();
+            game.pressKey(PlatformKey::KEY_UP);
+            game.tick(10); // The party walks off the edge and the travel prompt opens.
+            game.releaseKey(PlatformKey::KEY_UP);
+        } else {
+            game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+            test.startTaping();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+        }
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks the potion.
+        game.pressAndReleaseKey(PlatformKey::KEY_N);
+        game.tick();
+
+        EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+        EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+    }
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.
