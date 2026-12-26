@@ -724,7 +724,7 @@ GAME_TEST(Issues, Issue3363) {
     for (auto [speed, withBelt, withPoison] : {std::tuple(40, 0, -10), std::tuple(30, -10, -17)}) {
         character._stats[ATTRIBUTE_SPEED] = speed;
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), fmt::format("Endurance{::}\r4249\f00000 /\t18513\n", colorTable.LaserLemon.tag())); // Only the poison took some.
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Endurance{::}\r424{}\f00000 /\t185{}\n", colorTable.LaserLemon.tag(), 9, 13)); // Only the poison took some.
         EXPECT_CONTAINS(textTape.back(), fmt::format("Speed{::}\r424{}\f00000 /\t185{}\n", colorTable.Red.tag(), withPoison, withBelt));
     }
 }
