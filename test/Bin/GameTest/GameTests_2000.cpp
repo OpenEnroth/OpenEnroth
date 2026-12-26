@@ -1275,8 +1275,8 @@ GAME_TEST(Prs, Pr2338h) {
 }
 
 GAME_TEST(Prs, Pr2338i) {
-    // When the original game changes a hireling, the new name should load, and the other names should keep their letters.
-    auto nameTape = tapes.custom([] { return std::vector{pParty->pCharacters[0].name, pParty->pHireling1Name, pParty->pHireling2Name}; });
+    // When the original game changes a hireling, their name should load, and the other names should keep their letters.
+    auto nameTape = tapes.custom([] { return std::vector{pParty->pCharacters[0].name, pParty->pHirelings[0].name, pParty->pHirelings[1].name}; });
     game.startNewGame();
     pParty->pCharacters[0].name = "Backeе"; // The last letter is Russian, and that alone isn't enough to detect the encoding.
     pParty->pHirelings[0].name = pParty->pHireling1Name = "Трина";

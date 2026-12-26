@@ -34,5 +34,5 @@ class LodWriter {
     std::unique_ptr<OutputStream> _ownedStream;
     OutputStream *_stream = nullptr;
     LodInfo _info;
-    std::map<std::string, Blob> _files; // Having this one sorted makes implementation simpler.
+    std::map<std::string, Blob> _files; // Sorted, the original game finds some of the files in a save with a binary search.
 };

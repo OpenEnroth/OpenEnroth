@@ -148,8 +148,8 @@ struct SaveGame_MM7 {
 /**
  * @param src                           Save to write.
  * @param[out] dst                      Vanilla save files, plus OpenEnroth's own `z.json`.
- * @param gameEncoding                  Encoding of the game data. The save is written in it, unless another one keeps more
- *                                      letters of the names.
+ * @param gameEncoding                  Encoding of the game data. The names are written in it, unless another one keeps
+ *                                      more of their letters.
  */
 void snapshot(const SaveGame &src, SaveGame_MM7 *dst, ContextTag<TextEncoding> gameEncoding);
 

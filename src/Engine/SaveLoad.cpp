@@ -143,7 +143,7 @@ void loadGame(std::string_view fileName) {
 
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title) {
     std::string currentMapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
-    TextEncoding gameEncoding = engine->resources()->encoding(); // Right for the level delta too, the actor names in it come from the game data.
+    TextEncoding gameEncoding = engine->resources()->encoding();
 
     // Populate SaveGameState from global variables.
     SaveGame state;
@@ -177,7 +177,7 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
 
         Blob uncompressed;
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>, tags::encoding(gameEncoding));
+            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>, tags::encoding(gameEncoding)); // Encodes the actor names, which come from the game data.
         } else {
             assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
             serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>, tags::encoding(gameEncoding));

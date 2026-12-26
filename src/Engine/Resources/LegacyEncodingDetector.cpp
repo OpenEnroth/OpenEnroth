@@ -47,13 +47,9 @@ TextEncoding detectLegacySaveEncoding(const std::vector<std::string> &names) {
     return western.contains("a*") || western.contains("*a") ? ENCODING_WINDOWS_1252 : ENCODING_BYTES;
 }
 
-TextEncoding pickLegacySaveEncoding(const std::vector<std::string> &names, TextEncoding gameEncoding) {
-    std::string text;
-    for (const std::string &name : names)
-        text += name;
-
+TextEncoding pickLegacySaveEncoding(std::string_view names, TextEncoding gameEncoding) {
     return std::ranges::min(std::array{gameEncoding, ENCODING_WINDOWS_1251, ENCODING_WINDOWS_1252}, {}, [&] (TextEncoding encoding) {
-        return std::ranges::count(txt::utf8ToEncoded(text, encoding), '?'); // Every character the encoding lacks becomes a `?`.
+        return std::ranges::count(txt::utf8ToEncoded(names, encoding), '?'); // Every character the encoding lacks becomes a `?`.
     });
 }
 
