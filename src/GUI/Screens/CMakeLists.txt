@@ -46,6 +46,7 @@ set(GUI_SCREENS_SOURCES
         ScreenDeleter.cpp
         ScreenPageWidget.cpp
         SharedShortcuts.cpp
+        ShopItemVariation.cpp
         ShopScreen.cpp
         SpellTargetScreen.cpp
         SpellbookScreen.cpp
@@ -107,6 +108,7 @@ set(GUI_SCREENS_HEADERS
         ScreenDeleter.h
         ScreenPageWidget.h
         SharedShortcuts.h
+        ShopItemVariation.h
         ShopScreen.h
         SpellTargetScreen.h
         SpellbookScreen.h

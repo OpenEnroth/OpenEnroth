@@ -86,11 +86,11 @@ GAME_TEST(Issues, Issue1503) {
     auto messagesTape = tapes.messageBoxes();
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The main menu closes, and party creation opens.
+    game.tick();
     game.pressGuiButton("PartyCreation_RemoveSkill4_0"); // Take away the first character's fourth skill, Armsmaster.
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
-    game.tick(2); // With all four skills a new game would start here.
+    game.tick(); // With all four skills a new game would start here.
     EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION)); // Still in party creation.
 }

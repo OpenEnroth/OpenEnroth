@@ -86,7 +86,7 @@ static void addHireling(NpcProfession profession) {
     hireling.profession = profession;
     hireling.flags = NPC_HIRED;
     hireling.canJoin = true; // Every NPC a player can hire has it.
-    pParty->pHireling1Name = hireling.name; // A map load resets the hireling's name to this.
+    pParty->pHireling1Name = hireling.name; // The name is kept twice, and a map load overwrites the one above with this one.
 }
 
 static std::string actorSpriteName(int actorId) {
@@ -192,7 +192,7 @@ GAME_TEST(Issues, Issue518) {
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
     EXPECT_GT(zTape.max(), 400); // The goblin did take off.
-    EXPECT_LT(zTape.max(), 3600); // The bug threw it higher than 3700.
+    EXPECT_LT(zTape.max(), 3600); // The bug threw it higher.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
     EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
@@ -1174,7 +1174,7 @@ GAME_TEST(Issues, Issue784) {
 
 GAME_TEST(Issues, Issue790) {
     // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
-    for (bool isLoadedGame : {false, true}) { // A new game and a loaded one run in separate branches of the main loop.
+    for (bool isLoadedGame : {false, true}) {
         SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1190,7 +1190,7 @@ GAME_TEST(Issues, Issue790) {
         game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
         game.tick();
         game.pressGuiButton("GameMenu_NewGame"); // Confirm.
-        game.tick(2); // The game menu closes, and party creation opens.
+        game.tick();
 
         EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));

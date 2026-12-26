@@ -3,13 +3,13 @@
 #include <algorithm>
 #include <vector>
 
-void addUniqueItemClasses(const ShopItemVariation &variation, std::vector<RandomItemType> &set) {
+void addUniqueItemClasses(const ShopItemVariation &variation, std::vector<RandomItemType> *classes) {
     for (RandomItemType itemClass : variation.itemClass)
-        if (std::find(set.begin(), set.end(), itemClass) == set.end())
-            set.push_back(itemClass);
+        if (!std::ranges::contains(*classes, itemClass))
+            classes->push_back(itemClass);
 }
 
-DialogueId getSkillLearnDialogueForItemClass(RandomItemType itemClass) {
+DialogueId learnSkillTopic(RandomItemType itemClass) {
     switch (itemClass) {
       case RANDOM_ITEM_SWORD:
         return DIALOGUE_LEARN_SWORD;

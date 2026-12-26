@@ -12,11 +12,11 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/ItemPopup.h"
-#include "GUI/Widgets/ShopItemVariation.h"
 
 #include "Utility/IndexedArray.h"
 
 #include "HouseScreen.h"
+#include "ShopItemVariation.h"
 #include "ShopScreen.h"
 
 static constexpr IndexedArray<ShopItemVariation, HOUSE_FIRST_WEAPON_SHOP, HOUSE_LAST_WEAPON_SHOP> weaponShopVariationStandard = {{
@@ -74,11 +74,11 @@ std::vector<DialogueId> WeaponShopScreen::listShopLearnableSkills() {
     std::vector<RandomItemType> itemClasses;
     std::vector<DialogueId> skillsOptions;
 
-    addUniqueItemClasses(weaponShopVariationStandard[houseId()], itemClasses);
-    addUniqueItemClasses(weaponShopVariationSpecial[houseId()], itemClasses);
+    addUniqueItemClasses(weaponShopVariationStandard[houseId()], &itemClasses);
+    addUniqueItemClasses(weaponShopVariationSpecial[houseId()], &itemClasses);
 
     for (RandomItemType itemClass : itemClasses) {
-        DialogueId dialogue = getSkillLearnDialogueForItemClass(itemClass);
+        DialogueId dialogue = learnSkillTopic(itemClass);
         if (dialogue != DIALOGUE_NULL)
             skillsOptions.push_back(dialogue);
     }

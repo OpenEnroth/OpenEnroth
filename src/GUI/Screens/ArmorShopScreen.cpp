@@ -16,7 +16,6 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/ItemGrid.h"
 #include "GUI/Widgets/ItemPopup.h"
-#include "GUI/Widgets/ShopItemVariation.h"
 
 #include "Io/Mouse.h"
 
@@ -25,6 +24,7 @@
 #include "CharacterScreen.h"
 #include "GameScreen.h"
 #include "HouseScreen.h"
+#include "ShopItemVariation.h"
 #include "ShopScreen.h"
 
 static constexpr IndexedArray<ShopItemVariation, HOUSE_FIRST_ARMOR_SHOP, HOUSE_LAST_ARMOR_SHOP> armorShopTopRowVariationStandard = {{
@@ -129,13 +129,13 @@ std::vector<DialogueId> ArmorShopScreen::listShopLearnableSkills() {
     std::vector<RandomItemType> itemClasses;
     std::vector<DialogueId> skillsOptions;
 
-    addUniqueItemClasses(armorShopTopRowVariationStandard[houseId()], itemClasses);
-    addUniqueItemClasses(armorShopBottomRowVariationStandard[houseId()], itemClasses);
-    addUniqueItemClasses(armorShopTopRowVariationSpecial[houseId()], itemClasses);
-    addUniqueItemClasses(armorShopBottomRowVariationSpecial[houseId()], itemClasses);
+    addUniqueItemClasses(armorShopTopRowVariationStandard[houseId()], &itemClasses);
+    addUniqueItemClasses(armorShopBottomRowVariationStandard[houseId()], &itemClasses);
+    addUniqueItemClasses(armorShopTopRowVariationSpecial[houseId()], &itemClasses);
+    addUniqueItemClasses(armorShopBottomRowVariationSpecial[houseId()], &itemClasses);
 
     for (RandomItemType itemClass : itemClasses) {
-        DialogueId dialogue = getSkillLearnDialogueForItemClass(itemClass);
+        DialogueId dialogue = learnSkillTopic(itemClass);
         if (dialogue != DIALOGUE_NULL)
             skillsOptions.push_back(dialogue);
     }

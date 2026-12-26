@@ -212,7 +212,7 @@ FsmAction PlayingState::enter() {
     GameUI_LoadPlayerPortraitsAndVoices();
     engine->spell_fx_renedrer->resetPlayerBuffAnims();
     startLevel(isLoadingGame);
-    updateWorld(); // The first frame that shows a level is one that it was played in.
+    updateWorld(); // This frame already draws the level.
     return FsmAction::none();
 }
 
@@ -256,7 +256,7 @@ FsmAction PlayingState::update() {
     }
     uGameState = GAME_STATE_PLAYING;
     if (!pMovieWindow)
-        updateWorld(); // As in `enter()`.
+        updateWorld(); // This frame already draws the level that the party is in now.
     return FsmAction::none();
 }
 

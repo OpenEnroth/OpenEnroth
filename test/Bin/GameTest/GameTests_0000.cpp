@@ -720,7 +720,7 @@ GAME_TEST(Issues, Issue408) {
     game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
     game.tick();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
-    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Brings up the congratulations.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -955,7 +955,7 @@ GAME_TEST(Issues, Issue416) {
     game.startNewGame();
     game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270); // North of the narrow part, facing it.
     engine->config->debug.NoActors.setValue(false);
-    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is some 950 units wide here, and the dragon takes 1300.
+    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is narrower than the dragon here.
     auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
     auto stateTape = actorTapes.aiState(dragonId);
     test.startTaping();

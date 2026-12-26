@@ -169,7 +169,7 @@ FsmAction PartyCreationState::enter() {
 
     pNPCStats->pNPCData = pNPCStats->pOriginalNPCData;
     pNPCStats->pGroups = pNPCStats->pOriginalGroups;
-    pNPCStats->pNPCData[3].flags |= NPC_HIRED; // Lady Margaret.
+    pNPCStats->pNPCData[3].flags |= NPC_HIRED; // Margaret the Docent.
 
     auto screen = std::make_unique<PartyCreationScreen>();
     screen->accepted().connect(this, [this] {

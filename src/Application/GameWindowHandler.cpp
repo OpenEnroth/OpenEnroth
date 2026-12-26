@@ -361,7 +361,7 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
         gui()->event(event);
-        sendToPopups(event); // Before the pause, a popup's own pause ends with it.
+        sendToPopups(event); // Closes an open popup, which starts the time again. `OnDeactivated()` stops it after that.
         OnDeactivated();
     }
     return false;

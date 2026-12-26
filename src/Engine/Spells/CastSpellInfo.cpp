@@ -2108,7 +2108,7 @@ void CastSpellInfoHelpers::castSpell() {
                 case SPELL_EARTH_TELEKINESIS:
                 {
                     int obj_id = spell_targeted_at.id();
-                    bool isTargetTaken = // Since the click, by the interact key.
+                    bool isTargetTaken = // The interact key can take it between the click and the cast.
                         (spell_targeted_at.type() == OBJECT_Sprite && pSpriteObjects[obj_id].uObjectDescID == 0) ||
                         (spell_targeted_at.type() == OBJECT_Actor && pActors[obj_id].aiState == Removed);
 

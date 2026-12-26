@@ -324,17 +324,17 @@ class Gui : public SignalEndpoint {
     int _handleDepth = 0; // Of calls of `handle()`.
     std::vector<GuiTimer *> _timers; // The started ones.
     std::vector<Widget *> _focusHistory; // The widgets that `setFocusWidget()` was called for, the last one at the end.
-    Widget *_focused = nullptr; // The one that was announced last.
-    bool _isFocusForgotten = false; // Whether that one left the tree, which isn't announced yet.
+    Widget *_focused = nullptr; // The one that `focusChanged()` was emitted for last.
+    bool _isFocusForgotten = false; // Whether that one left the tree, and `focusChanged()` wasn't emitted for it yet.
     std::map<PlatformKey, std::unique_ptr<HeldKey>> _heldKeys;
     std::set<PlatformKey> _loggedClashes; // Keys of more than one live shortcut, each logged once.
     Pointi _mousePosition = {-1, -1}; // Of the last mouse event, outside the window before the first one.
     PlatformMouseButtons _takenButtons; // Whose presses were taken, and that are not released yet.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
-    const Widget *_pressed = nullptr; // Took the last press, or null after a double click, so that a third click starts over.
+    const Widget *_pressed = nullptr; // Took the last press. Null after a double click, so that a third click isn't the second one of another.
     Widget *_hovered = nullptr;
-    bool _isHoverForgotten = false; // As `_isFocusForgotten`.
+    bool _isHoverForgotten = false; // Whether `_hovered` left the tree, and `hoverChanged()` wasn't emitted for it yet.
     int _layoutNumber = 0; // Of the last layout, counted from 1.
     int _paintCount = 0; // How many times `paint()` was called.
     Sizei _window; // Size of the window in pixels.

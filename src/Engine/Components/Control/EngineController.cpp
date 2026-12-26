@@ -566,9 +566,9 @@ void EngineController::pointMouseAt(Pid target) {
         throw Exception("Can't point mouse at {}, it's behind the camera", targetName);
     Pointi screenPos = pCamera3D->Project(viewPos).toInt();
 
-    // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
-    // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A screen that
-    // waits for a spell's target takes the clicks on the 3D view with a button of its own.
+    // Sprites can be transparent in places, and a pick there goes through to whatever is behind. A pick works outside
+    // the 3D view too, but clicks reach the game only through the widget over the view. While a spell waits for its
+    // target, that's `CastSpell_View`.
     Widget *spellView = gui()->root()->findWidget<Widget>("CastSpell_View");
     Recti viewport = guiWidgetRect(spellView && spellView->isVisible() ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {

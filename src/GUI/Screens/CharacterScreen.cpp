@@ -262,7 +262,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     }
     _exit.clicked().connect(this, &CharacterScreen::escape);
     auto inventoryClicked = [this] {
-        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The stats page takes clicks beside it too.
+        if (_page == CHARACTER_PAGE_INVENTORY && pParty->hasActiveCharacter()) // The clicks around the page come from the stats page too.
             pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
     };
     gameScreen()->viewBorder()->clicked().connect(this, inventoryClicked);

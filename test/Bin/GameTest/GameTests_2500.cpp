@@ -1035,7 +1035,7 @@ GAME_TEST(Issues, Issue2834) {
     }
     ASSERT_FALSE(pParty->hasActiveCharacter());
 
-    game.pressGuiButton("Game_Hireling2"); // Lady Margaret is the first hireling.
+    game.pressGuiButton("Game_Hireling2"); // Margaret the Docent is the first hireling.
     game.tick(2);
     game.pressGuiButton("NpcDialogue_Option1"); // Swap the heads.
     game.tick(2);

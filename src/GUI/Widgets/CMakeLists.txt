@@ -48,7 +48,6 @@ set(GUI_WIDGETS_SOURCES
         RightColumnWidget.cpp
         SaveSlotListWidget.cpp
         ScrollingSkyWidget.cpp
-        ShopItemVariation.cpp
         ShopShelvesWidget.cpp
         SkillPopup.cpp
         SpellPopup.cpp
@@ -115,7 +114,6 @@ set(GUI_WIDGETS_HEADERS
         RightColumnWidget.h
         SaveSlotListWidget.h
         ScrollingSkyWidget.h
-        ShopItemVariation.h
         ShopShelvesWidget.h
         SkillPopup.h
         SpellPopup.h

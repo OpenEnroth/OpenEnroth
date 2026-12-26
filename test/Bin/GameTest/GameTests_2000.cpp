@@ -1501,7 +1501,7 @@ GAME_TEST(Issues, Issue2479) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Talks to the peasant.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Closes the dialogue and returns to the game.
-    game.tick(2); // The dialogue closes in the second frame.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
