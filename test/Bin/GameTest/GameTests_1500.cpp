@@ -670,8 +670,8 @@ GAME_TEST(Issues, Issue1716) {
 
 GAME_TEST(Issues, Issue1717) {
     // The status bar showed the damage from Immolation as a hit by the first character, whoever had cast it.
-    auto statusBar = tapes.statusBar();
-    auto immoBuff = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].Active(); });
+    auto statusBarTape = tapes.statusBar();
+    auto casterTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster; });
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -681,12 +681,11 @@ GAME_TEST(Issues, Issue1717) {
     auto hpTape = actorTapes.hp(peasantId);
     game.castSpell(3, SPELL_FIRE_IMMOLATION);
     game.tick(100); // Immolation burns once in five minutes.
-    EXPECT_EQ(immoBuff, tape(false, true));
-    EXPECT_EQ(pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster, 3);
+    EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
     EXPECT_LT(hpTape.delta(), 0);
 
     std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
-    EXPECT_CONTAINS(statusBar, [&](const std::string &message) { return std::regex_match(message, regex); });
+    EXPECT_CONTAINS(statusBarTape, [&](const std::string &message) { return std::regex_match(message, regex); });
 }
 
 GAME_TEST(Issues, Issue1718) {
@@ -1147,8 +1146,8 @@ GAME_TEST(Issues, Issue1956) {
     });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(-9560, 5579, 7446), 300);
-    game.goToGame(); // A new party arriving here gets a dialogue with Archibald Ironfist.
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(20890, -3119, 1), 157); // Where the Tunnels to Eeofol lead out.
+    game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
     test.startTaping();
     game.tick(250);
     EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
@@ -1244,7 +1243,6 @@ GAME_TEST(Issues, Issue1961) {
 GAME_TEST(Issues, Issue1966) {
     // Armageddon crashed the game when one of its rocks hit a monster.
     auto spritesTape = tapes.sprites();
-    engine->config->debug.NoDamage.setValue(true); // Armageddon alone would kill a new party.
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -1256,8 +1254,8 @@ GAME_TEST(Issues, Issue1966) {
     // Should have had a bunch of rocks in the air at some point due to Armageddon.
     EXPECT_GT(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_EARTH_ROCK_BLAST); }).max(), 100);
 
-    // Rocks turn into impacts when they hit a monster. The impact's splash damage then triggered the assertion, because
-    // the rocks have no caster.
+    // Rocks turn into impacts when they hit a monster, or after 6 seconds in the air, which is longer than this test
+    // runs. The impact's splash damage then triggered the assertion, because the rocks have no caster.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_EARTH_ROCK_BLAST_IMPACT);
 }
 
@@ -1301,7 +1299,7 @@ GAME_TEST(Issues, Issue1977) {
     auto component2Tape = tapes.hasItem(ITEM_POTION_HARDEN_ITEM);
     auto hpTape = charTapes.hp(3);
     game.startNewGame();
-    pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER));
+    pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER)); // A white potion blows up on anyone below master.
     pParty->pCharacters[3].inventory.clear();
     pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_POTION_HARDEN_ITEM));
     pParty->pCharacters[3].inventory.add(Pointi(1, 0), Item(ITEM_POTION_SHIELD));
@@ -1402,11 +1400,11 @@ GAME_TEST(Issues, Issue1997) {
     // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
     auto mapTape = tapes.map();
-    engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party before one of them casts it.
+    engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party.
     game.startNewGame();
     game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
     test.startTaping();
-    game.tick(500); // The clerics mostly attack or cast Toxic Cloud, and only now and then the other spell.
+    game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
     EXPECT_GT(blessTape.back(), 0);
