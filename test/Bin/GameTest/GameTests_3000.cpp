@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -661,6 +662,108 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
+GAME_TEST(Prs, Pr3227a) {
+    // Leaving turn-based mode while a monster flinched made the next fight freeze or skip its first attacks.
+    for (bool attackAtOnce : {true, false}) { // It froze if the party attacked at once.
+        SCOPED_TRACE(fmt::format("attackAtOnce={}", attackAtOnce));
+        test.prepareForNextTest();
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto strikesTape = actorTapes.countByState(AttackingMelee);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(false);
+        test.startTaping();
+        game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_CLERIC_MOON_A, SPAWN_DUMMY); // Survives all the hits.
+
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first character's turn comes up.
+        for (int i = 0; i < 4; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_A);
+            game.tick();
+        }
+        game.tick(12); // The monster strikes back, and the first character is up again.
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        ASSERT_TRUE(pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS); // The turn is over, but the monster flinches.
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(2); // Everyone but the first character recovers, which puts them ahead of the monster.
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The second character's turn comes up.
+        if (!attackAtOnce)
+            game.tick();
+        for (int i = 0; i < 3; i++) { // The first character is still recovering.
+            game.pressAndReleaseKey(PlatformKey::KEY_A);
+            game.tick();
+        }
+        game.tick(12); // The monster strikes back.
+
+        EXPECT_EQ(pTurnEngine->turns_count, attackAtOnce ? 0 : 1); // Attacking at once comes before `StartTurn()`.
+        EXPECT_EQ(turnBasedTape, tape(false, true, false, true));
+        EXPECT_EQ(strikesTape, tape(0, 1, 0, 1, 0)); // The monster had its turn in both fights.
+    }
+}
+
+GAME_TEST(Prs, Pr3227b) {
+    // Leaving turn-based mode while a bolt was in the air got the next fight stuck if the party acted at once.
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CROSSBOW));
+
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    ASSERT_EQ(pTurnEngine->pending_actions, 1); // The bolt is in the air.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The second character's turn comes up.
+    for (int i = 0; i < 4; i++) { // The first character is still reloading, so the second one passes twice.
+        game.pressAndReleaseKey(PlatformKey::KEY_B);
+        game.tick();
+    }
+
+    EXPECT_EQ(pTurnEngine->turns_count, 0); // The first pass came before `StartTurn()`.
+    EXPECT_EQ(turnBasedTape, tape(true, false, true));
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
+}
+
+GAME_TEST(Prs, Pr3227c) {
+    // Loading a save made in turn-based mode with a bolt in the air got the next fight stuck at the end of its turn.
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto boltTape = tapes.mapItemCount(ITEM_CROSSBOW);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CROSSBOW));
+
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The turn starts.
+    ASSERT_EQ(boltTape.back(), 1);
+    game.tick(5); // The bolt lands.
+    ASSERT_EQ(boltTape.back(), 0);
+    for (int i = 0; i < 4; i++) { // Everyone passes.
+        game.pressAndReleaseKey(PlatformKey::KEY_B);
+        game.tick();
+    }
+
+    EXPECT_EQ(boltTape, tape(0, 1, 0));
+    EXPECT_EQ(turnBasedTape, tape(true, false, true));
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
 }
 
 GAME_TEST(Issues, Issue3256) {

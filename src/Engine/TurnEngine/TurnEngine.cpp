@@ -109,7 +109,11 @@ void stru262_TurnBased::Start() {
     int i, j;
     int temp;
 
-    pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
+    this->flags = 0;
+    this->pending_actions = 0;
+    for (SpriteObject &object : pSpriteObjects)
+        object.uAttributes &= ~SPRITE_HALT_TURN_BASED;
+
     gameTimer->setTurnBased(true);
     pAudioPlayer->playUISound(SOUND_StartTurnBasedMode);
 
@@ -222,7 +226,6 @@ void stru262_TurnBased::End(bool bPlaySound) {
     }
     if (bPlaySound != 0)
         pAudioPlayer->playUISound(SOUND_EndTurnBasedMode);
-    pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
     gameTimer->setTurnBased(false);
     this->pQueue.clear();
 }
