@@ -1277,12 +1277,6 @@ static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsI
             assert(false);
         }
 
-        ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - gameTimer->dt());
-        if (!ItemEnchantmentTimer) {
-            item->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong here, and doesn't belong in Item.
-            ptr_50C9A4_ItemToEnchant = nullptr;
-        }
-
         // TODO(pskelton): #time check tickcount usage here
         render->BlendTextures(x, y, item_texture, enchantment_texture, platform->tickCount() / 10, 0, 255);
     } else if (item->IsBroken()) {

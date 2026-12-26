@@ -61,6 +61,7 @@
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/Books/QuestBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
+#include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UICharacter.h"
@@ -1489,6 +1490,7 @@ void Game::gameLoop() {
             GameUI_WritePointedObjectStatusString();
             engine->_statusBar->update();
             turnBasedOverlay.update(animTimer->dt(), pTurnEngine->turn_stage);
+            updateEnchantmentAnimation(gameTimer->dt());
 
             if (uGameState == GAME_STATE_PLAYING) {
                 engine->Draw();

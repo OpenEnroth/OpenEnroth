@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Time/Duration.h"
+
 #include "Library/Geometry/Point.h"
 #include "Engine/Objects/Item.h"
 
@@ -28,3 +30,10 @@ int itemOffset(int dimension);
 Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldItem = nullptr);
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
+
+/**
+ * Counts down the time that enchanted items glow, and ends the glow of all of the party's items when it's over.
+ *
+ * @param dt                            Time that passed.
+ */
+void updateEnchantmentAnimation(Duration dt);
