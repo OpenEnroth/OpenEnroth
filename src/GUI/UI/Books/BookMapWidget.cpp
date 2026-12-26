@@ -6,7 +6,6 @@
 #include <string>
 #include <utility>
 
-#include "Engine/Engine.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/BSPModel.h"
 #include "Engine/Graphics/Image.h"
@@ -16,6 +15,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Party.h"
+#include "Engine/mm7_data.h"
 
 #include "GUI/UI/UIGame.h"
 

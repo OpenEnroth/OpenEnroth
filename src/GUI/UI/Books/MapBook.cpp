@@ -1,7 +1,6 @@
 #include "MapBook.h"
 
 #include <memory>
-#include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
@@ -14,7 +13,6 @@
 #include "Engine/Engine.h"
 
 #include "GUI/GUIButton.h"
-#include "GUI/UI/UIGame.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

@@ -4,7 +4,7 @@
 
 /**
  * Draws the map of the map book: the area's picture outdoors, or its walls indoors, with the party's arrow and the
- * decorations that show on the map. Leaves the clip rect at the map's.
+ * decorations that show on the map. The center and the zoom come from `viewparams`. Leaves the clip rect at the map's.
  *
  * @param tl_x                          Left edge of the map on the screen.
  * @param tl_y                          Top edge.
