@@ -30,6 +30,7 @@
 
 #include "Engine/Spells/CastSpellInfo.h"
 
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -52,8 +53,11 @@ void loadGame(std::string_view fileName) {
     }
     engine->_lastLoadedSaveFileName = fileName;
 
-    // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
+    // What's left was meant for the old game.
+    engine->_messageQueue->clearAll();
     CastSpellInfoHelpers::clearSpellQueue();
+
+    // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
     current_character_screen_window = WINDOW_CHARACTER_STATS;
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
