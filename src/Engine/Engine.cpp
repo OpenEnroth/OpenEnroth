@@ -76,12 +76,12 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/Widgets/PaperdollWidget.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/Audio/SoundList.h"

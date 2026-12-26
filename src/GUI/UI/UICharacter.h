@@ -4,7 +4,6 @@
 #include <string>
 #include <memory>
 
-#include "Engine/HitMap.h"
 #include "Engine/Data/AwardEnums.h"
 
 #include "GUI/GUIWindow.h"
@@ -56,16 +55,9 @@ class GUIWindow_CharacterRecord : public GUIWindow {
     std::vector<AwardId> _achievedAwardsList;
 };
 
-bool ringscreenactive();
-
 class GraphicsImage;
 extern std::shared_ptr<GraphicsImage> ui_character_skills_background;
 extern std::shared_ptr<GraphicsImage> ui_character_awards_background;
 extern std::shared_ptr<GraphicsImage> ui_character_stats_background;
 extern std::shared_ptr<GraphicsImage> ui_character_inventory_background;
 extern std::shared_ptr<GraphicsImage> ui_character_inventory_background_strip;
-extern std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
-
-extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
-
-extern HitMap<int> equipmentHitMap;

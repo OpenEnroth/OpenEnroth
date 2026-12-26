@@ -6,6 +6,7 @@
 #include "Engine/Party.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/Widgets/PaperdollWidget.h"
 
 #include "Io/KeyboardInputHandler.h"
 
