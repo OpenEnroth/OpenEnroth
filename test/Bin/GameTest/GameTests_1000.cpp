@@ -1304,7 +1304,7 @@ GAME_TEST(Issues, Issue1467) {
     EXPECT_EQ(hirelingsTape, tape(1)); // Lady Margaret is still there.
     EXPECT_CONTAINS(statusTape, "Select Target");
     EXPECT_MISSES(statusTape, "Spell failed");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape canceled the cast instead of opening the menu.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape didn't open the menu.
 }
 
 GAME_TEST(Issues, Issue1471) {
