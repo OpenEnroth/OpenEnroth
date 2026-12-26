@@ -327,11 +327,11 @@ GAME_TEST(Issues, Issue2075) {
     auto stateTape = actorTapes.aiState(peasantId);
     auto paralyzedTape = actorTapes.hasBuff(peasantId, ACTOR_BUFF_PARALYZED);
     game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
-    game.tick(10); // The peasant dies and falls to the ground.
+    game.tick(8); // The peasant dies and falls to the ground.
     test.startTaping();
     game.castSpell(1, SPELL_LIGHT_PARALYZE);
     game.pointMouseAtActor(peasantId);
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Casts the spell at the corpse.
     game.tick();
     EXPECT_CONTAINS(statusTape, "Spell failed");
     EXPECT_EQ(stateTape, tape(Dead));
@@ -516,22 +516,23 @@ GAME_TEST(Issues, Issue2116) {
 }
 
 GAME_TEST(Issues, Issue2117) {
-    // Jumping down from Celeste crashed the game.
+    // Jumping down from Celeste crashed the game. The jump leads to one of six places in the Bracada Desert at random.
+    // One of them has no map name in the data, so the party ended up at its coordinates in Celeste, outside of the level.
     auto mapTape = tapes.map();
     auto placeTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pos); });
-    std::pair dodgyPlace(MAP_BRACADA_DESERT, Vec3f(8146, 4379, 3700));
+    std::pair namelessMapPlace(MAP_BRACADA_DESERT, Vec3f(8146, 4379, 3700));
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    for (int i = 0; i < 50 && !placeTape.contains(dodgyPlace); i++) { // The event picks one of six teleport steps at random.
-        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262);
-        game.pressKey(PlatformKey::KEY_UP);
+    for (int i = 0; i < 50 && !placeTape.contains(namelessMapPlace); i++) { // Until the place without a map name comes up.
+        game.teleportTo(MAP_CELESTE, Vec3f(-265, 7205, 1), 262); // At the edge of Celeste, looking down.
+        game.pressKey(PlatformKey::KEY_UP); // Walks off the edge.
         game.skipLoadingScreen();
         game.releaseKey(PlatformKey::KEY_UP);
         game.tick();
         EXPECT_EQ(mapTape.back(), MAP_BRACADA_DESERT); // Jumped down to the desert.
     }
-    EXPECT_TRUE(placeTape.contains(dodgyPlace)); // Via the dodgy teleport step.
+    EXPECT_CONTAINS(placeTape, namelessMapPlace); // The place without a map name is in the desert too.
 }
 
 GAME_TEST(Issues, Issue2118) {
@@ -981,22 +982,23 @@ GAME_TEST(Issues, Issue2267) {
 }
 
 GAME_TEST(Issues, Issue2279) {
-    // Opening the inventory while holding the attack key crashed the game. The last character's attack left nobody active,
-    // and the inventory was already on the screen.
-    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
-    engine->config->debug.NoActors.setValue(true);
+    // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the frame
+    // in which the inventory opened, so it was open with nobody active.
+    auto screenTape = tapes.screen();
+    auto activeCharTape = tapes.activeCharacterIndex();
     game.startNewGame();
     test.startTaping();
-    game.moveMouse(240, 180); // This is where the inventory opens.
+    game.moveMouse(240, 180); // Over the inventory, where the status bar names the item under the mouse.
     for (int i = 0; i < 3; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
         game.tick();
     }
-    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory, but only in the next frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory opens in the next frame.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last character attacks in that frame too.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
     game.tick();
-    EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3), std::pair(SCREEN_CHARACTERS, -1)));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(activeCharTape, tape(1, 2, 3, -1)); // Everyone has attacked.
 }
 
 GAME_TEST(Issues, Issue2289) {
@@ -1474,15 +1476,13 @@ GAME_TEST(Issues, Issue2479) {
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
     auto branchlessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    engine->config->debug.NoActors.setValue(false);
-    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // This group greets the party.
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Talks to the peasant.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Ends the dialogue.
-    game.tick(2); // The dialogue closes in the second frame, and the party is back in the game.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Closes the dialogue and returns to the game.
+    game.tick(2); // The dialogue closes in the second frame.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
