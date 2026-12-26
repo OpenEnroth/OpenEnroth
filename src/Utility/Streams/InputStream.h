@@ -183,19 +183,28 @@ class InputStream {
     /**
      * @return                          Current position in the stream, in bytes from the beginning.
      */
-    [[nodiscard]] int64_t position() const { return _bufferBase + _buffer.used(); }
+    [[nodiscard]] int64_t position() const {
+        assert(isOpen());
+        return _bufferBase + _buffer.used();
+    }
 
     /**
-     * @return                          Size of the stream in bytes when it was opened, or -1 for unsized and closed
-     *                                  streams. A file can change after it's opened, so this is only a hint.
+     * @return                          Size of the stream in bytes when it was opened, or -1 for unsized streams.
+     *                                  A file can change after it's opened, so this is only a hint.
      */
-    [[nodiscard]] int64_t size() const { return _size; }
+    [[nodiscard]] int64_t size() const {
+        assert(isOpen());
+        return _size;
+    }
 
     /**
      * @return                          Path to the file or resource being read, to be used for debugging and error
      *                                  reporting.
      */
-    [[nodiscard]] const std::string &displayPath() const { return _displayPath; }
+    [[nodiscard]] const std::string &displayPath() const {
+        assert(isOpen());
+        return _displayPath;
+    }
 
  protected:
     InputStream() = default;

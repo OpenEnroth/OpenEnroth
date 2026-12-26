@@ -120,7 +120,10 @@ class OutputStream {
     /**
      * @return                          Current position in the stream, in bytes from the beginning.
      */
-    [[nodiscard]] int64_t position() const { return _bufferBase + _buffer.used(); }
+    [[nodiscard]] int64_t position() const {
+        assert(isOpen());
+        return _bufferBase + _buffer.used();
+    }
 
     /**
      * @return                          Same as `position()`, added for API symmetry with `InputStream`.
@@ -131,7 +134,10 @@ class OutputStream {
      * @return                          Path to the file or resource being written, to be used for debugging and error
      *                                  reporting.
      */
-    [[nodiscard]] const std::string &displayPath() const { return _displayPath; }
+    [[nodiscard]] const std::string &displayPath() const {
+        assert(isOpen());
+        return _displayPath;
+    }
 
  protected:
     OutputStream() = default;
