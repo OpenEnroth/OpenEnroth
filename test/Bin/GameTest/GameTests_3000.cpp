@@ -734,7 +734,7 @@ GAME_TEST(Issues, Issue3368a) {
 }
 
 GAME_TEST(Issues, Issue3368b) {
-    // Typing 3000000000 for the fine in a town hall did nothing. Like every amount above the fine, it should pay all of it.
+    // Typing 3000000000 for the fine in a town hall did nothing. An amount above the fine should pay all of it.
     auto goldAndFineTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetFine()); });
     game.startNewGame();
     pParty->SetFine(50);
