@@ -9,8 +9,7 @@
 
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Streams/BlobInputStream.h"
-#include "Utility/Streams/FileInputStream.h"
-#include "Utility/Streams/FileOutputStream.h"
+#include "Utility/Streams/Tests/ThrowingInputStream.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
 
 UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
@@ -51,13 +50,8 @@ UNIT_TEST(Binary, VectorPastStreamSize) {
     serialize(std::vector<uint32_t>{1, 2, 3}, &output);
     output.close();
 
-    Path tmpfile = Path("tmp_vector_past_size_test.bin");
-    ScopedTestFileSlot tmp(tmpfile);
-    for (size_t openedSize : {4, 0}) { // The record count is inside the stream's size, or past it too.
-        FileOutputStream(tmpfile).write(blob.str().substr(0, openedSize));
-        FileInputStream input(tmpfile);
-        FileOutputStream(tmpfile).write(blob);
-
+    for (int64_t reportedSize : {4, 0}) { // The record count is inside the stream's size, or past it too.
+        ThrowingInputStream input(blob.str(), reportedSize);
         std::vector<uint32_t> dst;
         EXPECT_THROW_MESSAGE(deserialize(input, &dst), "expected 3 bytes, got only 0"); // The count was read, and then rejected.
     }

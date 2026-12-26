@@ -11,20 +11,8 @@
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
+#include "Utility/Streams/Tests/ThrowingInputStream.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
-
-class ThrowingInputStream : public InputStream {
-    // Hands out the data it was opened with, then throws on any read past it.
- public:
-    ThrowingInputStream(std::string_view data, int64_t reportedSize) {
-        open(Buffer(data.data(), data.data(), data.data() + data.size()), reportedSize, {});
-    }
-
- protected:
-    virtual size_t _underflow(void *, size_t, Buffer *) override {
-        throw Exception("refill failed");
-    }
-};
 
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
