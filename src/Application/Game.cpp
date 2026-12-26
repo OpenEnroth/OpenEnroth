@@ -9,8 +9,8 @@
 #include "Engine/EngineIocContainer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
 
 #include "Io/Mouse.h"
 

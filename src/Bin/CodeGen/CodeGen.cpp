@@ -29,7 +29,7 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/UI/Houses/TownHallScreen.h"
+#include "GUI/Screens/TownHallScreen.h"
 
 #include "Library/Lod/LodReader.h"
 #include "Library/Platform/Application/PlatformApplication.h"

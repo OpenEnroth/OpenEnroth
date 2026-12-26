@@ -76,9 +76,9 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Character/CharacterScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Overlay/OverlaySystem.h"
 

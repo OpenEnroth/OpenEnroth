@@ -6,9 +6,9 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "GUI/Screen/Screen.h"
-#include "GUI/UI/GameScreen/GameScreen.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/Screen.h"
+#include "GUI/Toolkit/Gui.h"
 
 #include "Io/Mouse.h"
 

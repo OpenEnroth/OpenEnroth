@@ -7,7 +7,7 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Timer.h"
 
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
 
 #include "Utility/Math/TrigLut.h"

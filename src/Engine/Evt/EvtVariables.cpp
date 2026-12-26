@@ -18,10 +18,10 @@
 #include "Engine/Objects/ItemEnums.h"
 #include "Engine/Objects/NPCEnums.h"
 
-#include "GUI/UI/Books/AutonotesBookScreen.h"
-#include "GUI/UI/Dialogue/DialogueScreen.h"
-#include "GUI/UI/GameScreen/GameUi.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Screens/AutonotesBookScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/GameUi.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 

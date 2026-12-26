@@ -30,9 +30,9 @@
 #include "GUI/GuiAdapters.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Overlay/OverlaySystem.h"
-#include "GUI/UI/Popups/PopupFilter.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/PopupFilter.h"
 
 #include "Io/GamepadKeyFilter.h"
 #include "Io/KeyboardController.h"

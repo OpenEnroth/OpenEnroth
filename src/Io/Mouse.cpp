@@ -12,9 +12,9 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Popups/PopupFilter.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/PopupFilter.h"
 
 #include "Library/Layout/ArtScale.h"
 #include "Library/Logger/Logger.h"

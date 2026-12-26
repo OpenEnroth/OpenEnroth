@@ -19,9 +19,9 @@ set(GUI_HEADERS
 add_library(gui STATIC ${GUI_SOURCES} ${GUI_HEADERS})
 target_check_style(gui)
 
-target_link_libraries(gui PUBLIC gui_ui gui_screen gui_widgets engine library_signals utility)
+target_link_libraries(gui PUBLIC gui_screens gui_widgets gui_toolkit engine library_signals utility)
 
 add_subdirectory(Overlay)
-add_subdirectory(Screen)
-add_subdirectory(UI)
+add_subdirectory(Screens)
+add_subdirectory(Toolkit)
 add_subdirectory(Widgets)

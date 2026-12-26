@@ -34,12 +34,12 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIProgressBar.h"
-#include "GUI/UI/Houses/HouseScreen.h"
-#include "GUI/UI/Dialogue/DialogueScreen.h"
-#include "GUI/UI/Dialogue/BranchlessDialogueScreen.h"
-#include "GUI/UI/Menus/MovieScreen.h"
-#include "GUI/UI/GameScreen/EntryExitScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/BranchlessDialogueScreen.h"
+#include "GUI/Screens/MovieScreen.h"
+#include "GUI/Screens/EntryExitScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 

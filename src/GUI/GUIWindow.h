@@ -17,8 +17,8 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIDialogues.h"
-#include "GUI/Screen/Screen.h"
-#include "GUI/Screen/ScreenDeleter.h"
+#include "GUI/Screens/Screen.h"
+#include "GUI/Screens/ScreenDeleter.h"
 
 #include "Io/InputEnums.h"
 

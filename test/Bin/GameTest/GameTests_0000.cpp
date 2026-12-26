@@ -10,9 +10,9 @@
 #include "Arcomage/Arcomage.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/GameScreen/GameScreen.h"
-#include "GUI/UI/Menus/SaveLoadScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 #include "GUI/GUIProgressBar.h"
 
 #include "Engine/Tables/ItemTable.h"

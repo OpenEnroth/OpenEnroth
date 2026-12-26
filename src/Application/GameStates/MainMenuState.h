@@ -1,7 +1,7 @@
 #pragma once
 
-#include <GUI/Screen/ScreenDeleter.h>
-#include <GUI/UI/Menus/MainMenuScreen.h>
+#include <GUI/Screens/MainMenuScreen.h>
+#include <GUI/Screens/ScreenDeleter.h>
 #include <Library/Fsm/FsmState.h>
 
 #include <memory>

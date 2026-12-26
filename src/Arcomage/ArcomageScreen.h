@@ -1,7 +1,7 @@
 #pragma once
 
-#include "GUI/Screen/Screen.h"
-#include "GUI/Widgets/GuiTimer.h"
+#include "GUI/Screens/Screen.h"
+#include "GUI/Toolkit/GuiTimer.h"
 
 #include "ArcomageWidget.h"
 

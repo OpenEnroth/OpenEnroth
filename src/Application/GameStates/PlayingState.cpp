@@ -30,14 +30,14 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Character/ItemGrid.h"
-#include "GUI/UI/Dialogue/DialogueScreen.h"
-#include "GUI/UI/GameScreen/GameUi.h"
-#include "GUI/UI/GameScreen/GameScreen.h"
-#include "GUI/UI/Menus/MovieScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Widgets/ItemGrid.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/GameUi.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/MovieScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Toolkit/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
 

@@ -3,7 +3,7 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Houses/HouseScreen.h"
+#include "GUI/Screens/HouseScreen.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

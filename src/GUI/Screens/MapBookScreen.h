@@ -1,0 +1,41 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+#include "GUI/Toolkit/ImageWidget.h"
+#include "GUI/Toolkit/Label.h"
+#include "GUI/Widgets/MapBookWidget.h"
+
+#include "Library/Geometry/Point.h"
+
+#include "BookScreen.h"
+
+struct MapBookScreen : public BookScreen {
+    MapBookScreen();
+    virtual ~MapBookScreen() {}
+
+    virtual bool wheelEvent(const PlatformWheelEvent *event) override;
+
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
+
+ private:
+    void zoomIn();
+    void zoomOut();
+    void scrollUp();
+    void scrollDown();
+    void scrollRight();
+    void scrollLeft();
+    void updateTabs();
+
+ private:
+    Button *_zoomIn = nullptr;
+    Button *_zoomOut = nullptr;
+    Button *_up = nullptr;
+    Button *_down = nullptr;
+    Button *_right = nullptr;
+    Button *_left = nullptr;
+    ImageWidget _frame;
+    MapBookWidget _map;
+    Label _coordinates;
+};

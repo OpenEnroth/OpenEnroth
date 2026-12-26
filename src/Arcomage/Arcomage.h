@@ -6,7 +6,7 @@
 
 #include "ArcomageScreen.h"
 
-#include "GUI/Screen/ScreenDeleter.h"
+#include "GUI/Screens/ScreenDeleter.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"

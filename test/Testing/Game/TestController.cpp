@@ -14,9 +14,9 @@
 #include "Engine/Components/Deterministic/EngineDeterministicComponent.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/UI/Popups/PopupFilter.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/PopupFilter.h"
 
 #include "Io/KeyboardController.h"
 #include "Io/Mouse.h"

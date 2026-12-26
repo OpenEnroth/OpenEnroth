@@ -13,9 +13,9 @@
 #include "Engine/Tables/NPCTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Books/TownPortalBookScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Screens/TownPortalBookScreen.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

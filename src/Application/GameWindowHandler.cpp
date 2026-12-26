@@ -9,7 +9,7 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/UI/Popups/PopupFilter.h"
+#include "GUI/Widgets/PopupFilter.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -19,8 +19,8 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"

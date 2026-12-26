@@ -19,7 +19,7 @@
 #include "Engine/Resources/ResourceManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Houses/HouseScreen.h"
+#include "GUI/Screens/HouseScreen.h"
 
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Logger/Logger.h"

@@ -1,82 +1,137 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_WIDGETS_SOURCES
-        AbstractSlider.cpp
-        Button.cpp
-        CanvasWidget.cpp
-        ComposedImageWidget.cpp
-        FloatingWidget.cpp
-        FrameArt.cpp
-        GridWidget.cpp
-        Gui.cpp
-        GuiTimer.cpp
-        Label.cpp
-        LineEdit.cpp
-        ListWidget.cpp
-        OvalButton.cpp
-        ContainerWidget.cpp
-        ImageWidget.cpp
-        ScrollBar.cpp
-        Shortcut.cpp
-        Slider.cpp
-        StackWidget.cpp
-        Widget.cpp)
+        AnyKeyButton.cpp
+        CertificateWidget.cpp
+        CharacterButton.cpp
+        CharacterPopup.cpp
+        CharacterPortraitWidget.cpp
+        CharacterWidget.cpp
+        ColumnPageWidget.cpp
+        CreditsWidget.cpp
+        DialogueTextWidget.cpp
+        FoodAndGoldWidget.cpp
+        FullScreenImageWidget.cpp
+        FullScreenLoadingBar.cpp
+        HirelingButton.cpp
+        HirelingPopup.cpp
+        HirelingsWidget.cpp
+        HouseMovieWidget.cpp
+        HousePageWidget.cpp
+        HouseSpeakersWidget.cpp
+        InventoryGridWidget.cpp
+        InventoryWidget.cpp
+        ItemGrid.cpp
+        ItemPopup.cpp
+        KeyBindingButton.cpp
+        LoadingBar.cpp
+        MapBookWidget.cpp
+        MessagePopup.cpp
+        MinimapCompassWidget.cpp
+        MinimapIconsWidget.cpp
+        MinimapWidget.cpp
+        MonsterDollWidget.cpp
+        MonsterHealthBar.cpp
+        MonsterPopup.cpp
+        MovieSkipWidget.cpp
+        NpcPortraitWidget.cpp
+        PaintingPlacement.cpp
+        PaperdollClickWidget.cpp
+        PaperdollWidget.cpp
+        PartyBuffsWidget.cpp
+        PartySpellsPopup.cpp
+        PartyStatsWidget.cpp
+        Popup.cpp
+        PopupBorder.cpp
+        PopupFilter.cpp
+        RightColumnWidget.cpp
+        SaveSlotListWidget.cpp
+        ScrollingSkyWidget.cpp
+        ShopItemVariation.cpp
+        ShopShelvesWidget.cpp
+        SkillPopup.cpp
+        SpellPopup.cpp
+        SpellRows.cpp
+        SpellbookWidget.cpp
+        StatPopup.cpp
+        StatusBar.cpp
+        TextPopup.cpp
+        TopicListWidget.cpp
+        ViewFrameWidget.cpp
+        ViewPanelWidget.cpp
+        ViewportClickWidget.cpp
+        ViewportIconsWidget.cpp
+        ViewportWidget.cpp
+        WorldShortcuts.cpp
+        YesNoWidget.cpp)
 
 set(GUI_WIDGETS_HEADERS
-        ActionId.h
-        AbstractSlider.h
-        AutoRepeat.h
-        Button.h
-        CanvasWidget.h
-        Clock.h
-        ComposedImageWidget.h
-        FloatingWidget.h
-        FrameArt.h
-        GridWidget.h
-        Gui.h
-        GuiTimer.h
-        KeyLookup.h
-        Label.h
-        LineEdit.h
-        ListWidget.h
-        OvalButton.h
-        ContainerWidget.h
-        ImageWidget.h
-        ScrollBar.h
-        Shortcut.h
-        Slider.h
-        StackWidget.h
-        WheelNotches.h
-        Widget.h)
+        AnyKeyButton.h
+        CertificateWidget.h
+        CharacterButton.h
+        CharacterPopup.h
+        CharacterPortraitWidget.h
+        CharacterWidget.h
+        ColumnPageWidget.h
+        CreditsWidget.h
+        DialogueTextWidget.h
+        FoodAndGoldWidget.h
+        FullScreenImageWidget.h
+        FullScreenLoadingBar.h
+        HirelingButton.h
+        HirelingPopup.h
+        HirelingsWidget.h
+        HouseMovieWidget.h
+        HousePageWidget.h
+        HouseSpeakersWidget.h
+        InventoryGridWidget.h
+        InventoryWidget.h
+        ItemGrid.h
+        ItemPopup.h
+        KeyBindingButton.h
+        LoadingBar.h
+        MapBookWidget.h
+        MessagePopup.h
+        MinimapCompassWidget.h
+        MinimapIconsWidget.h
+        MinimapWidget.h
+        MonsterDollWidget.h
+        MonsterHealthBar.h
+        MonsterPopup.h
+        MovieSkipWidget.h
+        NpcPortraitWidget.h
+        PaintingPlacement.h
+        PaperdollClickWidget.h
+        PaperdollWidget.h
+        PartyBuffsWidget.h
+        PartySpellsPopup.h
+        PartyStatsWidget.h
+        Popup.h
+        PopupBorder.h
+        PopupFilter.h
+        PopupSource.h
+        RightColumnWidget.h
+        SaveSlotListWidget.h
+        ScrollingSkyWidget.h
+        ShopItemVariation.h
+        ShopShelvesWidget.h
+        SkillPopup.h
+        SpellPopup.h
+        SpellRows.h
+        SpellbookWidget.h
+        StatPopup.h
+        StatusBar.h
+        TextPopup.h
+        TopicListWidget.h
+        ViewFrameWidget.h
+        ViewPanelWidget.h
+        ViewportClickWidget.h
+        ViewportIconsWidget.h
+        ViewportWidget.h
+        WorldShortcuts.h
+        YesNoWidget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)
 
-target_link_libraries(gui_widgets PUBLIC library_layout library_image library_signals engine utility)
-
-if(OE_BUILD_TESTS)
-    set(TEST_GUI_WIDGETS_SOURCES
-            Tests/AbstractSlider_ut.cpp
-            Tests/Button_ut.cpp
-            Tests/FloatingWidget_ut.cpp
-            Tests/Gui_ut.cpp
-            Tests/GuiTimer_ut.cpp
-            Tests/Label_ut.cpp
-            Tests/LineEdit_ut.cpp
-            Tests/ListWidget_ut.cpp
-            Tests/OvalButton_ut.cpp
-            Tests/ContainerWidget_ut.cpp
-            Tests/ScrollBar_ut.cpp
-            Tests/Slider_ut.cpp
-            Tests/StackWidget_ut.cpp)
-
-    set(TEST_GUI_WIDGETS_HEADERS
-            Tests/GuiInput.h)
-
-    add_library(test_gui_widgets OBJECT ${TEST_GUI_WIDGETS_SOURCES} ${TEST_GUI_WIDGETS_HEADERS})
-    target_link_libraries(test_gui_widgets PUBLIC testing_unit gui_widgets)
-
-    target_check_style(test_gui_widgets)
-
-    target_link_libraries(OpenEnroth_UnitTest PUBLIC test_gui_widgets)
-endif()
+target_link_libraries(gui_widgets PUBLIC gui_toolkit core_serialization engine engine_graphics engine_spells media library_config utility)

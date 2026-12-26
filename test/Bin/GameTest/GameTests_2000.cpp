@@ -31,9 +31,9 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Character/ChestScreen.h"
-#include "GUI/UI/Menus/SaveLoadScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Screens/ChestScreen.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/LodFormats/LodFormats.h"
 

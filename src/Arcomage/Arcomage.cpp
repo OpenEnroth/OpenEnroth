@@ -19,8 +19,8 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Houses/HouseScreen.h"
-#include "GUI/Widgets/Gui.h"
+#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Toolkit/Gui.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"

@@ -38,7 +38,7 @@
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Objects/ItemEnums.h"
 
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

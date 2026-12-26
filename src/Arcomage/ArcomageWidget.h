@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GUI/Widgets/Widget.h"
+#include "GUI/Toolkit/Widget.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Platform/Interface/PlatformEvents.h"

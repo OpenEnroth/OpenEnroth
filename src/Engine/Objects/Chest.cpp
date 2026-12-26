@@ -26,10 +26,10 @@
 #include "Engine/Tables/ChestTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Character/ChestScreen.h"
-#include "GUI/UI/GameScreen/GameScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
-#include "GUI/UI/Character/ItemGrid.h"
+#include "GUI/Screens/ChestScreen.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Widgets/ItemGrid.h"
 
 #include "Io/Mouse.h"
 

@@ -12,8 +12,8 @@
 #include "Engine/Tables/ItemTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Character/ItemGrid.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Widgets/ItemGrid.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

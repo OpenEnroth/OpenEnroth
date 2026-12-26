@@ -17,9 +17,9 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Dialogue/BranchlessDialogueScreen.h"
-#include "GUI/UI/Dialogue/DialogueScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
+#include "GUI/Screens/BranchlessDialogueScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 

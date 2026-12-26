@@ -26,9 +26,9 @@
 #include "Engine/Tables/MapTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Character/CharacterScreen.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
-#include "GUI/UI/GameScreen/RestScreen.h"
+#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Screens/RestScreen.h"
 
 #include "Io/Mouse.h"
 

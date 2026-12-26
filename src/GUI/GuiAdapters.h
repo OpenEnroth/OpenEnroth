@@ -1,8 +1,8 @@
 #pragma once
 
-#include "GUI/Widgets/ActionId.h"
-#include "GUI/Widgets/Clock.h"
-#include "GUI/Widgets/KeyLookup.h"
+#include "GUI/Toolkit/ActionId.h"
+#include "GUI/Toolkit/Clock.h"
+#include "GUI/Toolkit/KeyLookup.h"
 
 /**
  * Tells the widgets which keys the player bound to the game's `InputAction`s.

@@ -33,12 +33,12 @@
 #include "Engine/Spells/SpellEnumFunctions.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Books/LloydsBeaconBookScreen.h"
-#include "GUI/UI/Books/TownPortalBookScreen.h"
-#include "GUI/UI/Character/ItemGrid.h"
-#include "GUI/UI/GameScreen/StatusBar.h"
-#include "GUI/UI/GameScreen/WorldTargetScreen.h"
-#include "GUI/UI/Character/ItemTargetScreen.h"
+#include "GUI/Screens/LloydsBeaconBookScreen.h"
+#include "GUI/Screens/TownPortalBookScreen.h"
+#include "GUI/Widgets/ItemGrid.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Screens/WorldTargetScreen.h"
+#include "GUI/Screens/ItemTargetScreen.h"
 
 #include "Io/Mouse.h"
 
