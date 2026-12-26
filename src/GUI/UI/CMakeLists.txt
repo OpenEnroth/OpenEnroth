@@ -15,7 +15,10 @@ set(GUI_UI_SOURCES
         MonsterHealthBar.cpp
         NPCTopics.cpp
         NpcPortraitWidget.cpp
+        MovieSkipWidget.cpp
+        PaperdollClickWidget.cpp
         PaperdollWidget.cpp
+        PartyStatsWidget.cpp
         SaveSlotListWidget.cpp
         ScrollingSkyWidget.cpp
         UISpellbook.cpp
@@ -57,7 +60,10 @@ set(GUI_UI_HEADERS
         MonsterHealthBar.h
         NPCTopics.h
         NpcPortraitWidget.h
+        MovieSkipWidget.h
+        PaperdollClickWidget.h
         PaperdollWidget.h
+        PartyStatsWidget.h
         SaveSlotListWidget.h
         ScrollingSkyWidget.h
         UISpellbook.h

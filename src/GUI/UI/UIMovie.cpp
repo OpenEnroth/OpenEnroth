@@ -23,23 +23,13 @@
 #include "Media/MediaPlayer.h"
 #include "Media/Movie.h"
 
-bool MovieScreen::SkipArea::keyPressEvent(const PlatformKeyEvent *event) {
-    if (!event->isAutoRepeat)
-        _screen->finish();
-    return true;
-}
-
-bool MovieScreen::SkipArea::mousePressEvent(const PlatformMouseEvent *event) {
-    _screen->finish();
-    return true;
-}
-
 MovieScreen::MovieScreen(std::unique_ptr<IMovie> movie) :
     _movie(std::move(movie)) {
     setShowsCursor(false);
     showAsRootPage();
-    page()->addChild(&_skipArea, 0, 0);
-    _skipArea.setFocus();
+    _skip.skipped().connect(this, &MovieScreen::finish);
+    page()->addChild(&_skip, 0, 0);
+    _skip.setFocus();
 
     _wasGamePaused = gameTimer->isPaused();
     gameTimer->setPaused(true);

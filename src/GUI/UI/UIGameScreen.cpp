@@ -250,10 +250,7 @@ static void cycleActiveCharacter() {
         pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
 }
 
-GameScreen::GameScreen() :
-    _dateTime({137, 112}, dateTimeText),
-    _foodHint({78, 18}, foodText),
-    _goldHint({78, 18}, fundsText) {
+GameScreen::GameScreen() {
     setScreenType(SCREEN_GAME);
     _info.setFixedSize({COLUMN_WIDTH, INFO_ROW.minSize});
     _lower.setFixedSize({COLUMN_WIDTH, SHELF_ROW.minSize});
@@ -277,6 +274,8 @@ GameScreen::GameScreen() :
     _minimapPanel.grid()->setRow(1, {.stretch = 1});
     _minimapPanel.addChild(&_minimap, 1, 1);
     _minimapPanel.addChild(&_minimapFrame, 0, 0, 2, 3);
+    _dateTime.setMinSize({137, 112});
+    _dateTime.setHintFunction(dateTimeText);
     _minimapPanel.addChild(&_dateTime, 1, 1);
     _minimapPanel.addChild(&_minimapIcons, 0, 0, 2, 3);
 
@@ -303,7 +302,11 @@ GameScreen::GameScreen() :
 
     // Food and gold, the bookshelf and the four buttons.
     _lower.addChild(&_foodAndGold, {0, 8});
+    _foodHint.setMinSize({78, 18});
+    _foodHint.setHintFunction(foodText);
     _lower.addChild(&_foodHint, {8, 8});
+    _goldHint.setMinSize({78, 18});
+    _goldHint.setHintFunction(fundsText);
     _lower.addChild(&_goldHint, {87, 8});
 
     struct TomeSpec {
@@ -412,10 +415,12 @@ GameScreen::GameScreen() :
     _column.addChild(&_lower, 3, 0);
     _columnSlot.addChild(&_column);
 
-    _viewport.clicked().connect(this, [] {
+    _viewportClicks.setId("Game_Viewport");
+    _viewportClicks.clicked().connect(this, [] {
         engine->onGameViewportClick();
     });
     _viewSlot.addChild(&_viewport);
+    _viewSlot.addChild(&_viewportClicks);
     _viewSlot.addChild(&_viewportIcons);
 
     page()->addChild(&_topStrip, 0, 0, 1, 2);

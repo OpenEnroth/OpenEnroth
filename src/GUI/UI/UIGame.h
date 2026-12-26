@@ -14,7 +14,6 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/ListEntryButton.h"
 #include "GUI/Widgets/ListWidget.h"
 #include "GUI/Widgets/ImageWidget.h"
 #include "GUI/Widgets/Shortcut.h"
@@ -147,12 +146,12 @@ class GameMenuScreen : public MenuScreen {
  private:
     Confirmation _confirmation = CONFIRM_NONE;
     ListWidget _buttons;
-    ListEntryButton _newGame;
-    ListEntryButton _saveGame;
-    ListEntryButton _loadGame;
-    ListEntryButton _controls;
-    ListEntryButton _quit;
-    ListEntryButton _resume;
+    Button _newGame;
+    Button _saveGame;
+    Button _loadGame;
+    Button _controls;
+    Button _quit;
+    Button _resume;
     Signal<> _resumeRequested;
     Signal<> _newGameRequested;
     Signal<> _quitRequested;

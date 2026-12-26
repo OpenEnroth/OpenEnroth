@@ -18,3 +18,10 @@ std::optional<PopupSubject> ViewportClickWidget::popupSubjectAt(Pointi point) {
         return itemSubject(&pSpriteObjects[pid.id()].containing_item);
     return std::nullopt;
 }
+
+bool ViewportClickWidget::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_LEFT)
+        return false;
+    _clicked.emit(); // Can destroy the widget.
+    return true;
+}

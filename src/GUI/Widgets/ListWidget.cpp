@@ -4,8 +4,8 @@
 #include <cassert>
 #include <optional>
 
+#include "Button.h"
 #include "Gui.h"
-#include "ListEntryButton.h"
 
 ListWidget::ListWidget() {
     setBackgroundTransparentForMouseEvents(true);
@@ -37,20 +37,21 @@ void ListWidget::setCurrentIndex(int index) {
         _currentIndexChanged.emit();
 }
 
-void ListWidget::setEntryButton(int index, ListEntryButton *button) {
+void ListWidget::setEntryButton(int index, Button *button) {
     assert(index >= 0 && index < count() && button->isInside(this));
     _buttons[index] = button;
 }
 
-void ListWidget::setFollowMode(ListFollowMode mode) {
-    if (_followMode == mode)
+void ListWidget::setFollowsMouse(bool follows) {
+    if (_followsMouse == follows)
         return;
-    assert(gui() || (mode != LIST_FOLLOWS_MOUSE && _followMode != LIST_FOLLOWS_MOUSE));
-    if (_followMode == LIST_FOLLOWS_MOUSE)
-        gui()->hoverChanged().disconnect(this);
-    _followMode = mode;
-    if (mode == LIST_FOLLOWS_MOUSE)
+    assert(gui());
+    _followsMouse = follows;
+    if (follows) {
         gui()->hoverChanged().connect(this, &ListWidget::followHover);
+    } else {
+        gui()->hoverChanged().disconnect(this);
+    }
 }
 
 int ListWidget::indexAt(Pointi point) {
@@ -74,11 +75,6 @@ bool ListWidget::keyPressEvent(const PlatformKeyEvent *event) {
         }
     }
     return true;
-}
-
-void ListWidget::entryPressed(const ListEntryButton *button) {
-    if (int index = indexOf(button); index >= 0 && _enabled[index] && _followMode == LIST_FOLLOWS_PRESS)
-        setCurrentIndex(index);
 }
 
 void ListWidget::followHover() {

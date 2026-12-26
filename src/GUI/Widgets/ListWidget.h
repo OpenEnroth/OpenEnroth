@@ -8,17 +8,7 @@
 #include "GridWidget.h"
 #include "KeyLookup.h"
 
-class ListEntryButton;
-
-/**
- * What makes an entry of a `ListWidget` the current one, besides the arrow keys.
- */
-enum class ListFollowMode {
-    LIST_FOLLOWS_NOTHING,       // Whoever handles the clicks calls `setCurrentIndex()`.
-    LIST_FOLLOWS_PRESS,         // A press of the left mouse button on the entry's button.
-    LIST_FOLLOWS_MOUSE,         // The mouse coming over the entry's button.
-};
-using enum ListFollowMode;
+class Button;
 
 /**
  * Container with a list of entries that keeps a current entry, as `QListView` keeps its `currentIndex()`. The arrow
@@ -27,10 +17,10 @@ using enum ListFollowMode;
  *
  * The list knows its entries only as indices from 0 to `count()`, which of them are enabled, and the button of each if
  * it has one. What an entry is, the widgets that show it and how the current one looks are up to whoever uses the list,
- * and so is the grid that they are in. A list with a button for each entry names the buttons with `setEntryButton()`.
- * The mouse then makes an entry the current one through its button, and a key that activates the entry clicks it. A
- * list that shows a part of its entries at a time, in rows that scroll, calls `setCurrentIndex()` when a row is
- * clicked, and brings the current entry into view on `currentIndexChanged()`.
+ * and so is the grid that they are in. A list with a button for each entry names the buttons with `setEntryButton()`. A
+ * key that activates an entry then clicks its button. A click changes the current entry only if its handler calls
+ * `setCurrentIndex()`, but see `setFollowsMouse()`. A list that shows a part of its entries at a time, in rows that
+ * scroll, brings the current entry into view on `currentIndexChanged()`.
  *
  * The keys reach a list that has the focus, so a screen gives it to its list with `setFocus()` when it opens. The mouse
  * goes through the list where it has no children.
@@ -87,7 +77,7 @@ class ListWidget : public GridWidget {
      * @param index                     Index of the entry.
      * @return                          Button that shows the entry, or null when it has none.
      */
-    [[nodiscard]] ListEntryButton *entryButton(int index) const {
+    [[nodiscard]] Button *entryButton(int index) const {
         return _buttons[index];
     }
 
@@ -96,7 +86,7 @@ class ListWidget : public GridWidget {
      * @param button                    Button that shows the entry, inside the list. It has to stay until
      *                                  `setCount()` replaces the entry.
      */
-    void setEntryButton(int index, ListEntryButton *button);
+    void setEntryButton(int index, Button *button);
 
     /**
      * @param point                     Point in window pixels.
@@ -106,13 +96,14 @@ class ListWidget : public GridWidget {
     [[nodiscard]] int indexAt(Pointi point);
 
     /**
-     * @param mode                      What makes an enabled entry the current one, a press by default. A list that
-     *                                  follows the mouse has to be in the tree of a `Gui`.
+     * @param follows                   Whether an enabled entry becomes the current one when the mouse comes over its
+     *                                  button. It doesn't by default. A list that follows the mouse has to be in the
+     *                                  tree of a `Gui`.
      */
-    void setFollowMode(ListFollowMode mode);
+    void setFollowsMouse(bool follows);
 
-    [[nodiscard]] ListFollowMode followMode() const {
-        return _followMode;
+    [[nodiscard]] bool followsMouse() const {
+        return _followsMouse;
     }
 
     /**
@@ -189,10 +180,6 @@ class ListWidget : public GridWidget {
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
 
  private:
-    friend class ListEntryButton;
-
-    void entryPressed(const ListEntryButton *button);
-
     /**
      * Makes the entry under the mouse the current one, if it's enabled.
      */
@@ -220,9 +207,9 @@ class ListWidget : public GridWidget {
 
  private:
     std::vector<bool> _enabled; // For each entry.
-    std::vector<ListEntryButton *> _buttons; // For each entry, null where there's none.
+    std::vector<Button *> _buttons; // For each entry, null where there's none.
     int _current = -1; // Can be disabled, see `currentIndex()`.
-    ListFollowMode _followMode = LIST_FOLLOWS_PRESS;
+    bool _followsMouse = false;
     bool _enterActivates = true;
     bool _arrowsRepeat = false;
     bool _wrapAround = true;

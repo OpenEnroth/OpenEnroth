@@ -6,9 +6,10 @@
 
 #include "GUI/Screen.h"
 #include "GUI/Widgets/GuiTimer.h"
-#include "GUI/Widgets/Widget.h"
 
 #include "Library/Signals/Signal.h"
+
+#include "MovieSkipWidget.h"
 
 class IMovie;
 
@@ -37,26 +38,11 @@ class MovieScreen : public Screen {
     }
 
  private:
-    /**
-     * Takes every key and every press of a mouse button.
-     */
-    class SkipArea : public Widget {
-     public:
-        explicit SkipArea(MovieScreen *screen) : _screen(screen) {}
-
-     protected:
-        virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
-        virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
-
-     private:
-        MovieScreen *_screen;
-    };
-
     void finish();
 
  private:
     std::unique_ptr<IMovie> _movie;
-    SkipArea _skipArea{this};
+    MovieSkipWidget _skip;
     GuiTimer _frameTimer{page()};
     bool _wasGamePaused = false;
     Signal<> _finished;

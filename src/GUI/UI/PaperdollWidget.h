@@ -9,11 +9,11 @@
 #include "Engine/Objects/Inventory.h"
 #include "Engine/Objects/ItemEnums.h"
 
-#include "GUI/UI/Popups/PopupSource.h"
-#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasWidget.h"
 
 #include "Library/Signals/Signal.h"
+
+#include "PaperdollClickWidget.h"
 
 class Character;
 class GraphicsImage;
@@ -21,9 +21,7 @@ class GraphicsImage;
 /**
  * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
  * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
- * last drawn. Clicks go to a button over it and come out of `leftClicked()`. A right press there uses
- * the potion or the reagent that the party holds on the item at the point, see `useHeldItemOn()`, or opens the item's
- * popup.
+ * last drawn. The mouse goes to a `PaperdollClickWidget` over it, and left clicks come out of `leftClicked()`.
  */
 class PaperdollWidget : public Widget {
  public:
@@ -86,31 +84,19 @@ class PaperdollWidget : public Widget {
      */
     [[nodiscard]] static bool isOverOffHand(Pointi point);
 
-    virtual void paint(Renderer *renderer) override;
-
- private:
-    class ClickArea : public Button, public PopupSource {
-     public:
-        explicit ClickArea(PaperdollWidget *paperdoll) : _paperdoll(paperdoll) {}
-
-        [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
-        virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
-
-     private:
-        PaperdollWidget *_paperdoll;
-    };
-
     /**
      * @param point                     Point in window pixels.
      * @return                          The equipped item at the point, if any.
      */
     [[nodiscard]] InventoryEntry entryAt(Pointi point) const;
 
+    virtual void paint(Renderer *renderer) override;
+
  private:
     Character *_character = nullptr;
     bool _ringViewShown = false;
     HitMap<int> _hitMap; // Inventory indices of the items on the doll, in art pixels from the widget's top left corner.
-    ClickArea _clickArea{this};
+    PaperdollClickWidget _clickArea{this};
     Signal<Pointi, ItemSlot, bool> _leftClicked;
 };
 

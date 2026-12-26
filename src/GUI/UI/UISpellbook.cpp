@@ -162,7 +162,6 @@ SpellbookScreen::SpellbookScreen() {
         view()->addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
     _page.setColumnRows(1); // Left and right go to the previous and the next spell too.
-    _page.setFollowMode(LIST_FOLLOWS_NOTHING);
     _page.currentIndexChanged().connect(this, &SpellbookScreen::updateSpellImages);
     _icons.setBackgroundTransparentForMouseEvents(true);
     _page.addChild(&_icons, 0, 0);
@@ -285,7 +284,7 @@ void SpellbookScreen::openSpellbook() {
 
         int index = spellIndexInMagicSchool(spell);
         SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
-        ListEntryButton *button = _spells.emplace_back(spell, std::make_unique<ListEntryButton>()).second.get();
+        Button *button = _spells.emplace_back(spell, std::make_unique<Button>()).second.get();
         button->setId(fmt::format("SpellBook_Spell{}", index));
         button->clicked().connect(this, [this, i = std::ssize(_spells) - 1] { clickSpell(i); });
         button->setHintFunction([this, spell] {

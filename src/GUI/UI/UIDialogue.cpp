@@ -183,7 +183,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     _conversation.content()->addChild(&_options, 0, 0);
     _options.setColors(ui_game_dialogue_option_normal_color, ui_game_dialogue_option_highlight_color);
     _options.setTextAsHint(true);
-    _options.setFollowMode(LIST_FOLLOWS_MOUSE);
+    _options.setFollowsMouse(true);
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
 
     _exit.setId("NpcDialogue_Exit");

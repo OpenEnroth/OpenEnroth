@@ -5,8 +5,6 @@
 #include <ranges>
 #include <utility>
 
-#include "Engine/Graphics/Renderer/Renderer.h"
-
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/UiPresentation.h"
@@ -28,7 +26,7 @@ Screen::~Screen() {
 }
 
 Screen *Screen::forPage(Widget *widget) {
-    auto *page = dynamic_cast<Page *>(widget);
+    auto *page = dynamic_cast<ScreenPageWidget *>(widget);
     return page ? page->screen() : nullptr;
 }
 
@@ -71,12 +69,6 @@ void Screen::takeOut(Widget *widget) {
 void Screen::takeEscape() {
     _escape.setActions({INPUT_ACTION_ESCAPE});
     _escape.activated().connect(this, &Screen::escape);
-}
-
-void Screen::Page::paint(Renderer *renderer) {
-    renderer->flush2D(); // The text of the screens under this one, which would go over its pictures.
-    GridWidget::paint(renderer);
-    renderer->flush2D();
 }
 
 /**

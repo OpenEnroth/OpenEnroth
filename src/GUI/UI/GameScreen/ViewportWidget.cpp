@@ -5,8 +5,8 @@
 #include "Engine/Graphics/Weather.h"
 
 ViewportWidget::ViewportWidget() {
-    setId("Game_Viewport");
     setMinSize(VIEW_OPENING_SIZE);
+    setTransparentForMouseEvents(true);
 }
 
 void ViewportWidget::placed() {
@@ -16,7 +16,6 @@ void ViewportWidget::placed() {
 }
 
 void ViewportWidget::paint(Renderer *renderer) {
-    ViewportClickWidget::paint(renderer);
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
         pWeather->Draw(art());
 }

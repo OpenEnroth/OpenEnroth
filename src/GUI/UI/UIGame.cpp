@@ -264,7 +264,7 @@ GameMenuScreen::GameMenuScreen() {
     view()->addChild(&_buttons, {11, 147}); // On the menu's six stone tiles.
 
     struct Spec {
-        ListEntryButton *button;
+        Button *button;
         std::string_view id;
         InputAction action;
         LstrId hint;
@@ -279,7 +279,7 @@ GameMenuScreen::GameMenuScreen() {
         {&_resume, "GameMenu_Resume", INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}
     }};
     _buttons.setCount(specs.size());
-    _buttons.setFollowMode(LIST_FOLLOWS_MOUSE);
+    _buttons.setFollowsMouse(true);
     for (int i = 0; i < specs.size(); i++) {
         const Spec &spec = specs[i];
         spec.button->setId(std::string(spec.id));

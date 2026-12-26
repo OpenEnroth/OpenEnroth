@@ -19,12 +19,12 @@
 #include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
-#include "GUI/Widgets/ListEntryButton.h"
-#include "GUI/Widgets/ListWidget.h"
 #include "GUI/Widgets/ImageWidget.h"
 
 #include "Library/Signals/Signal.h"
 #include "Library/Geometry/Point.h"
+
+#include "PartyStatsWidget.h"
 
 class GraphicsImage;
 class GUIFont;
@@ -107,15 +107,6 @@ class PartyCreationScreen : public Screen {
     void acceptName();
 
  private:
-    /**
-     * The stats of the characters side by side. Left and right select another character with the sound of a click on
-     * it.
-     */
-    class StatList : public ListWidget {
-     protected:
-        virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
-    };
-
     struct Column {
         ImageWidget portrait;
         ImageWidget classIcon;
@@ -133,7 +124,7 @@ class PartyCreationScreen : public Screen {
         Button voiceRight;
         std::array<Button, 4> skillButtons;
         Button select;
-        std::array<ListEntryButton, 7> stats;
+        std::array<Button, 7> stats;
     };
 
     Signal<> _accepted;
@@ -154,7 +145,7 @@ class PartyCreationScreen : public Screen {
     CanvasWidget _canvas;
     ImageWidget _top;
     Label _title;
-    StatList _stats; // Seven of each character.
+    PartyStatsWidget _stats; // Seven of each character.
     std::array<Column, 4> _columns;
     ImageWidget _frame;
     ImageWidget _arrowLeft;

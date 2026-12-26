@@ -204,9 +204,12 @@ PartyCreationScreen::PartyCreationScreen() {
     _stats.setFocus();
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
-            ListEntryButton &button = _columns[i].stats[k];
+            Button &button = _columns[i].stats[k];
             button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
-            button.clicked().connect(this, [this, i] { selectCharacter(i); });
+            button.clicked().connect(this, [this, i, k] {
+                _stats.setCurrentIndex(7 * i + k);
+                selectCharacter(i);
+            });
             button.setFixedWidth(120);
             _stats.addChild(&button, k, i);
             _stats.setEntryButton(7 * i + k, &button);
@@ -421,15 +424,6 @@ void PartyCreationScreen::updateColumn(int i) {
             color = skill == SKILL_INVALID ? colorTable.Aqua : colorTable.Green;
         column.skills[k].setColor(color);
     }
-}
-
-bool PartyCreationScreen::StatList::keyPressEvent(const PlatformKeyEvent *event) {
-    int column = currentIndex() / columnRows();
-    if (!ListWidget::keyPressEvent(event))
-        return false;
-    if (currentIndex() / columnRows() != column)
-        pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-    return true;
 }
 
 void PartyCreationScreen::selectCharacter(int characterIndex) {

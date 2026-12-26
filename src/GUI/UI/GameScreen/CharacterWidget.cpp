@@ -110,10 +110,12 @@ static std::string healthManaText(int characterIndex) {
 
 CharacterWidget::CharacterWidget(int index) :
     _index(index),
-    _button(index),
-    _health({6, 50}, [index] { return healthManaText(index); }),
-    _mana({6, 50}, [index] { return healthManaText(index); }) {
+    _button(index) {
     setFixedSize({96, 85});
+    for (Widget *bar : {&_health, &_mana}) {
+        bar->setMinSize({6, 50});
+        bar->setHintFunction([index] { return healthManaText(index); });
+    }
     addChild(&_button, CHARACTER_PORTRAIT_OFFSET);
     addChild(&_health, {0, 22});
     addChild(&_mana, {79, 22});

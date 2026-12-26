@@ -7,7 +7,7 @@
 
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasWidget.h"
-#include "GUI/Widgets/ListEntryButton.h"
+#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ListWidget.h"
 #include "GUI/Widgets/Shortcut.h"
 
@@ -172,11 +172,11 @@ UNIT_TEST(ListWidget, NoCurrentEntry) {
 }
 
 UNIT_TEST(ListWidget, Mouse) {
-    // A left press on an entry's button should make the entry the current one, unless the list follows the mouse, which
-    // does it when it comes over the button, or nothing. A right press and the button's shortcut shouldn't. The mouse
-    // shouldn't pick a disabled entry, and none of it should count as an activation by the keys.
+    // Only a list that follows the mouse should make an entry the current one when the mouse comes over its button, and
+    // not a disabled entry. A press on the button and its shortcut shouldn't, that's up to whoever handles the click.
+    // None of it should count as an activation by the keys.
     ListGui screen(3);
-    std::array<ListEntryButton, 3> buttons;
+    std::array<Button, 3> buttons;
     for (int i = 0; i < 3; i++) {
         buttons[i].setFixedSize({20, 20});
         screen.list.addChild(&buttons[i], i, 0);
@@ -187,42 +187,34 @@ UNIT_TEST(ListWidget, Mouse) {
     buttons[2].setActions({PlatformKey::KEY_Q});
 
     std::vector<int> indices;
-    for (auto [button, i] : {std::pair(BUTTON_LEFT, 1), std::pair(BUTTON_RIGHT, 2)}) {
-        click(&screen.gui, button, buttons[i].rect().center());
-        indices.push_back(screen.list.currentIndex());
-    }
+    click(&screen.gui, BUTTON_LEFT, buttons[1].rect().center());
+    indices.push_back(screen.list.currentIndex());
     EXPECT_TRUE(screen.press(PlatformKey::KEY_Q));
     indices.push_back(screen.list.currentIndex());
+    screen.list.setFollowsMouse(true);
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[2].rect().center());
-    indices.push_back(screen.list.currentIndex());
-    screen.list.setFollowMode(LIST_FOLLOWS_NOTHING);
-    click(&screen.gui, BUTTON_LEFT, buttons[2].rect().center());
-    indices.push_back(screen.list.currentIndex());
-    screen.list.setFollowMode(LIST_FOLLOWS_MOUSE);
-    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[0].rect().center());
     indices.push_back(screen.list.currentIndex());
     screen.list.setEntryEnabled(1, false);
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[1].rect().center());
     indices.push_back(screen.list.currentIndex());
-    screen.list.setFollowMode(LIST_FOLLOWS_PRESS);
-    click(&screen.gui, BUTTON_LEFT, buttons[1].rect().center());
-    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[2].rect().center());
+    screen.list.setFollowsMouse(false);
+    sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[0].rect().center());
     indices.push_back(screen.list.currentIndex());
 
-    EXPECT_EQ(indices, std::vector({1, 1, 1, 1, 1, 0, 0, 0}));
+    EXPECT_EQ(indices, std::vector({0, 0, 2, 2, 2}));
     EXPECT_TRUE(screen.activated.empty());
 }
 
 UNIT_TEST(ListWidget, MouseOutOfTree) {
     // A list that follows the mouse should keep its entry when it's taken out of the interface under the mouse.
     ListGui screen(2);
-    std::array<ListEntryButton, 2> buttons;
+    std::array<Button, 2> buttons;
     for (int i = 0; i < 2; i++) {
         buttons[i].setFixedSize({20, 20});
         screen.list.addChild(&buttons[i], i, 0);
         screen.list.setEntryButton(i, &buttons[i]);
     }
-    screen.list.setFollowMode(LIST_FOLLOWS_MOUSE);
+    screen.list.setFollowsMouse(true);
     screen.gui.layoutIfDirty();
 
     sendMouse(&screen.gui, EVENT_MOUSE_MOVE, BUTTON_NONE, buttons[1].rect().center());
@@ -238,7 +230,7 @@ UNIT_TEST(ListWidget, EntryButtons) {
     CanvasWidget canvas;
     canvas.setFixedSize({20, 40});
     screen.list.addChild(&canvas, 0, 0);
-    std::array<ListEntryButton, 3> buttons;
+    std::array<Button, 3> buttons;
     std::vector<int> clicks;
     for (int i = 0; i < 3; i++) {
         buttons[i].setFixedSize({20, 20});
@@ -267,10 +259,6 @@ UNIT_TEST(ListWidget, EntryButtons) {
     screen.list.setCurrentIndex(1);
     screen.press(PlatformKey::KEY_RETURN);
     EXPECT_EQ(clicks, std::vector({1, 2}));
-    for (auto [y, index] : {std::pair(5, 1), std::pair(35, 0)}) { // On the first button, which has no entry, and on the last one.
-        click(&screen.gui, BUTTON_LEFT, screen.list.rect().topLeft() + Pointi(10, y));
-        EXPECT_EQ(screen.list.currentIndex(), index);
-    }
 }
 
 UNIT_TEST(ListWidget, UsedKeys) {

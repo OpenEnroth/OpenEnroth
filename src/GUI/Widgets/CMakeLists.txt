@@ -10,10 +10,8 @@ set(GUI_WIDGETS_SOURCES
         GridWidget.cpp
         Gui.cpp
         GuiTimer.cpp
-        HintArea.cpp
         Label.cpp
         LineEdit.cpp
-        ListEntryButton.cpp
         ListWidget.cpp
         OvalButton.cpp
         ContainerWidget.cpp
@@ -36,11 +34,9 @@ set(GUI_WIDGETS_HEADERS
         GridWidget.h
         Gui.h
         GuiTimer.h
-        HintArea.h
         KeyLookup.h
         Label.h
         LineEdit.h
-        ListEntryButton.h
         ListWidget.h
         OvalButton.h
         ContainerWidget.h
@@ -64,7 +60,6 @@ if(OE_BUILD_TESTS)
             Tests/FloatingWidget_ut.cpp
             Tests/Gui_ut.cpp
             Tests/GuiTimer_ut.cpp
-            Tests/HintArea_ut.cpp
             Tests/Label_ut.cpp
             Tests/LineEdit_ut.cpp
             Tests/ListWidget_ut.cpp

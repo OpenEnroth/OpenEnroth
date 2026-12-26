@@ -5,7 +5,7 @@
 
 #include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/CanvasWidget.h"
-#include "GUI/Widgets/HintArea.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "CharacterButton.h"
 
@@ -39,6 +39,6 @@ class CharacterWidget : public CanvasWidget, public PopupSource {
  private:
     int _index = 0;
     CharacterButton _button;
-    HintArea _health;
-    HintArea _mana;
+    Widget _health; // Where the bars are, for their hint.
+    Widget _mana;
 };

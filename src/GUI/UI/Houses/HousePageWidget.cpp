@@ -62,7 +62,7 @@ TopicListWidget *HousePageWidget::addTopics(std::string_view idPrefix, const std
         addPart(_topics.get());
     }
     _topics->setOptions(idPrefix, topics);
-    _topics->setFollowMode(LIST_FOLLOWS_MOUSE);
+    _topics->setFollowsMouse(true);
     _topics->setFocus();
     return _topics.get();
 }

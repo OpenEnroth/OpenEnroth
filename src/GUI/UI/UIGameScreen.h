@@ -9,6 +9,7 @@
 #include "GUI/Screen.h"
 #include "GUI/UI/GameScreen/CharacterWidget.h"
 #include "GUI/UI/GameScreen/FoodAndGoldWidget.h"
+#include "GUI/UI/GameScreen/ViewportClickWidget.h"
 #include "GUI/UI/GameScreen/ViewportWidget.h"
 #include "GUI/UI/GameScreen/HirelingsWidget.h"
 #include "GUI/UI/GameScreen/MinimapCompassWidget.h"
@@ -22,7 +23,6 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ComposedImageWidget.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/HintArea.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/GridWidget.h"
@@ -177,6 +177,7 @@ class GameScreen : public Screen {
 
     StackWidget _viewSlot;
     ViewportWidget _viewport;
+    ViewportClickWidget _viewportClicks;
     ViewportIconsWidget _viewportIcons;
 
     StackWidget _columnSlot;
@@ -190,7 +191,7 @@ class GameScreen : public Screen {
     GridWidget _minimapPanel; // The map under its frame, torchlight and wizard eye.
     MinimapWidget _minimap;
     ComposedImageWidget _minimapFrame;
-    HintArea _dateTime;
+    Widget _dateTime; // Over the map, for its hint.
     MinimapIconsWidget _minimapIcons;
 
     CanvasWidget _info; // The compass under the end of the minimap's frame, party buff icons, zoom buttons, hirelings.
@@ -204,8 +205,8 @@ class GameScreen : public Screen {
 
     CanvasWidget _lower; // Food and gold, the bookshelf, the four buttons.
     FoodAndGoldWidget _foodAndGold;
-    HintArea _foodHint;
-    HintArea _goldHint;
+    Widget _foodHint; // Where the numbers are, for their hints.
+    Widget _goldHint;
     struct Tome {
         Button button; // Shows the tome pulled out while it flashes.
         ImageWidget pulledOut; // The tome pulled out while its book is open, over the other tomes.

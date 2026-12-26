@@ -8,12 +8,13 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/UI/Popups/PopupSource.h"
-#include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Shortcut.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Size.h"
 #include "Library/Signals/SignalEndpoint.h"
+
+#include "ScreenPageWidget.h"
 
 class Renderer;
 class PlatformWheelEvent;
@@ -157,34 +158,9 @@ class Screen : public SignalEndpoint {
     static void takeOut(Widget *widget);
 
  private:
-    class Page : public GridWidget, public PopupSource {
-     public:
-        explicit Page(Screen *screen) : _screen(screen) {}
-
-        [[nodiscard]] Screen *screen() const {
-            return _screen;
-        }
-
-        [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override {
-            return _screen->popupSubjectAt(point);
-        }
-
-     protected:
-        virtual void paint(Renderer *renderer) override;
-        virtual void paintBackground(Renderer *renderer) override {
-            _screen->paint(renderer);
-        }
-        virtual bool wheelEvent(const PlatformWheelEvent *event) override {
-            return _screen->wheelEvent(event);
-        }
-
-     private:
-        Screen *_screen;
-    };
-
     std::optional<ScreenType> _screenType;
     bool _showsCursor = true;
-    Page _page{this};
+    ScreenPageWidget _page{this};
     Shortcut _escape{&_page};
 };
 

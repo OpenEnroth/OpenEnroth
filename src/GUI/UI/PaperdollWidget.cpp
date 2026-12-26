@@ -695,18 +695,6 @@ InventoryEntry PaperdollWidget::entryAt(Pointi point) const {
     return slot != ITEM_SLOT_INVALID ? _character->inventory.entry(slot) : InventoryEntry();
 }
 
-std::optional<PopupSubject> PaperdollWidget::ClickArea::popupSubjectAt(Pointi point) {
-    InventoryEntry entry = _paperdoll->entryAt(point);
-    return entry ? inventoryItemSubject(entry.get()) : std::nullopt;
-}
-
-bool PaperdollWidget::ClickArea::mousePressEvent(const PlatformMouseEvent *event) {
-    if (event->button != BUTTON_RIGHT)
-        return Button::mousePressEvent(event);
-    InventoryEntry entry = _paperdoll->entryAt(event->pos);
-    return entry && useHeldItemOn(entry);
-}
-
 ItemSlot PaperdollWidget::slotAt(Pointi point) const {
     if (!_character)
         return ITEM_SLOT_INVALID;

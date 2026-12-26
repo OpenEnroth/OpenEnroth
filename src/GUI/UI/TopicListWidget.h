@@ -10,7 +10,6 @@
 #include "GUI/UI/Popups/PopupSource.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/ListEntryButton.h"
 #include "GUI/Widgets/ListWidget.h"
 
 #include "Library/Color/Color.h"
@@ -95,7 +94,7 @@ class TopicListWidget : public ListWidget, public PopupSource {
 
  private:
     struct Option {
-        ListEntryButton button;
+        Button button;
         Label label;
         DialogueId topic = DIALOGUE_NULL;
         bool shown = true;
