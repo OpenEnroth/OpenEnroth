@@ -715,7 +715,8 @@ GAME_TEST(Issues, Issue3334a) {
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
-    game.goToInventory(0);
+    game.pressGuiButton("Game_Character1");
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_S); // The skills page.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
@@ -728,7 +729,7 @@ GAME_TEST(Issues, Issue3334a) {
     auto swordTape = textTape.map([](const auto &texts) {
         return texts.contains([](std::string_view text) { return text.starts_with("Sword"); });
     });
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
@@ -738,8 +739,8 @@ GAME_TEST(Issues, Issue3334b) {
     auto textTape = tapes.allGUIWindowsText();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
     test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
@@ -758,6 +759,6 @@ GAME_TEST(Issues, Issue3334b) {
     auto swordTape = textTape.map([](const auto &texts) {
         return texts.contains([](std::string_view text) { return text.starts_with("Sword"); });
     });
-    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_HOUSE, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
