@@ -29,7 +29,6 @@ class LostAudioSource : public NullAudioSource {
 
     virtual void enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) override {
         enqueueCount++;
-        NullAudioSource::enqueueBuffer(std::move(buffer));
     }
 
     int enqueueCount = 0;

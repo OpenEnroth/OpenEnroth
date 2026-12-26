@@ -111,13 +111,15 @@ void OpenALSource::setState(AudioState state) {
 void OpenALSource::enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) {
     assert(dynamic_cast<OpenALBuffer *>(buffer.get()));
 
+    dropPlayedBuffers(0); // OpenAL checks the format of the new buffer against the ones that have played too.
+
     ALuint id = static_cast<OpenALBuffer *>(buffer.get())->id();
     alSourceQueueBuffers(_id, 1, &id);
     if (!checkOpenALError("alSourceQueueBuffers"))
         return;
     _buffers.push_back(std::static_pointer_cast<OpenALBuffer>(std::move(buffer)));
 
-    dropPlayedBuffers(1); // On a stopped source OpenAL counts the new buffer as processed too.
+    dropPlayedBuffers(1); // OpenAL's mixer thread can stop the source right before the new buffer gets on the queue.
 }
 
 void OpenALSource::clearBuffers() {

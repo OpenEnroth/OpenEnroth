@@ -36,7 +36,7 @@ class AudioSamplePoolTest : public testing::Test {
 };
 
 UNIT_TEST_FIXTURE(AudioSamplePoolTest, Skip) {
-    // A sound that's already playing should be skipped, and get no source. A moving door asks for its sound every frame.
+    // A sound that's already playing should be skipped and get no source. A moving door asks for its sound every frame.
     EXPECT_EQ(_pool.playUniquePid(_sample, Pid(OBJECT_Door, 1)), SOUND_PLAYBACK_SUCCEEDED);
     EXPECT_EQ(_pool.playUniquePid(_sample, Pid(OBJECT_Door, 1)), SOUND_PLAYBACK_SKIPPED);
     EXPECT_EQ(_pool.playUniqueSoundId(_sample, SOUND_error), SOUND_PLAYBACK_SUCCEEDED);

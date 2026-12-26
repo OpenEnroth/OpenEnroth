@@ -22,9 +22,9 @@ class AudioTester {
         return result;
     }
 
-    std::shared_ptr<AudioBuffer> createBuffer(int lengthMs) {
+    std::shared_ptr<AudioBuffer> createBuffer(int lengthMs, PcmChannels channels = PCM_MONO) {
         int frequency = OpenALLoopback::FREQUENCY; // Same as the output, OpenAL's resampler rounds the buffer length.
-        PcmData pcm = PcmData::uninitialized(PCM_16BIT, PCM_MONO, frequency, lengthMs * frequency / 1000);
+        PcmData pcm = PcmData::uninitialized(PCM_16BIT, channels, frequency, lengthMs * frequency / 1000);
         std::ranges::fill(pcm.data(), 0);
         return context.createBuffer(pcm);
     }
@@ -241,6 +241,23 @@ UNIT_TEST(AudioContext, EnqueueWhileStopped) {
             tester.advance(1);
             EXPECT_EQ(source->state(), AUDIO_STOPPED);
         }
+    });
+}
+
+UNIT_TEST(AudioContext, AnotherFormat) {
+    // A source that ran out should play a buffer of another format.
+    testAllBackends([](AudioTester &tester) {
+        std::unique_ptr<AudioSource> source = tester.createSource(300);
+        source->play();
+        tester.advance(300);
+
+        source->enqueueBuffer(tester.createBuffer(200, PCM_STEREO));
+        EXPECT_EQ(source->queuedBufferCount(), 1);
+        source->play();
+        tester.advance(199);
+        EXPECT_EQ(source->state(), AUDIO_PLAYING);
+        tester.advance(1);
+        EXPECT_EQ(source->state(), AUDIO_STOPPED);
     });
 }
 

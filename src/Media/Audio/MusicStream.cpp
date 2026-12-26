@@ -58,7 +58,7 @@ void MusicStream::update() {
     if (!_shouldPlay)
         return;
 
-    int queuedBufferCount = _source->queuedBufferCount(); // Without an audio device, new buffers don't have to raise it.
+    int queuedBufferCount = _source->queuedBufferCount(); // New buffers might not raise it once the device is lost.
     for (int i = queuedBufferCount; i < DECODE_AHEAD_BUFFERS; i++) {
         std::shared_ptr<AudioBuffer> buffer = _context->createBuffer(decodeNext());
         if (!buffer) {

@@ -25,6 +25,8 @@
 #include "Library/Audio/Interface/AudioContext.h"
 #include "Library/Logger/Logger.h"
 
+#include "Utility/Memory/Blob.h"
+
 #include "MusicStream.h"
 #include "SoundList.h"
 
