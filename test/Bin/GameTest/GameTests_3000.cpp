@@ -8842,8 +8842,8 @@ GAME_TEST(Issues, Issue3363) {
 }
 
 GAME_TEST(Issues, Issue3366) {
-    // The game froze when 2000000000 was typed in a bank. After an amount this wide, the text cursor ended right at the
-    // edge of the box it was drawn in.
+    // The game froze when 2000000000 was typed in a bank. The text cursor after an amount this wide ended right at the
+    // edge of its box, where a character no longer counted as fitting, so it was moved to a new line forever.
     auto textTape = tapes.allGUIWindowsText();
     auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->uNumGoldInBank); });
     game.startNewGame();
