@@ -984,7 +984,7 @@ GAME_TEST(Issues, Issue2267) {
 GAME_TEST(Issues, Issue2279) {
     // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the
     // frame in which the inventory opened, so it was open with nobody active.
-    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
     game.startNewGame();
     test.startTaping();
     for (int i = 0; i < 3; i++) {
@@ -995,8 +995,8 @@ GAME_TEST(Issues, Issue2279) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
     game.tick();
-    EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
-                               std::pair(SCREEN_CHARACTERS, -1))); // The inventory opened in the same frame in which the party lost its last active character.
+    EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
+                                   std::pair(SCREEN_CHARACTERS, -1))); // The inventory opened in the same frame in which the party lost its last active character.
 }
 
 GAME_TEST(Issues, Issue2289) {
