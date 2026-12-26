@@ -1439,6 +1439,11 @@ void Game::gameLoop() {
 
         bool game_finished = false;
         do {
+            // Has to come before the frame's input. Other screens and a loaded save can leave a recovering character
+            // active, and a rest on the road nobody.
+            if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
+                pParty->switchToNextActiveCharacter();
+
             MessageLoopWithWait();
 
             engine->particle_engine->UpdateParticles();
