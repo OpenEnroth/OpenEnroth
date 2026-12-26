@@ -43,6 +43,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/Widgets/MonsterHealthBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -718,7 +719,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         GUIWindow::DrawTitleText(assets->pFontComic.get(), 0, 12, colorTable.PaleCanary, str, 3, *pWindow);
 
         // health bar
-        Actor::DrawHealthBar(&pActors[uActorID], *pWindow);
+        drawMonsterHealthBar(&pActors[uActorID], *pWindow);
     }
 
     /*------------------------------- Determine Detail Level -------------------------------*/
