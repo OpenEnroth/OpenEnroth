@@ -41,9 +41,9 @@
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
-#include "GUI/UI/GameScreen/MinimapWidget.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/Widgets/MinimapWidget.h"
 
 #include "Media/Audio/AudioPlayer.h"
 

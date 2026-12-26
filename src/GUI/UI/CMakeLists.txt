@@ -57,13 +57,12 @@ target_check_style(gui_ui)
 target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
-        gui_ui_gamescreen
         gui_ui_houses
+        gui_widgets
         arcomage
         core_serialization
         engine_spells
         utility)
 
 add_subdirectory(Books)
-add_subdirectory(GameScreen)
 add_subdirectory(Houses)
