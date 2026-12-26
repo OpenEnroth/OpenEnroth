@@ -36,6 +36,16 @@ UNIT_TEST(LegacyEncodingDetector, Undetected) {
     EXPECT_EQ(detectLegacySaveEncoding({"Retour \xE0 Harmondale"}), ENCODING_BYTES); // "Retour à Harmondale", or a Russian "а".
 }
 
+UNIT_TEST(LegacyEncodingDetector, Pick) {
+    // Names should be written in the encoding that loses the fewest letters, and in the game's own when it doesn't matter.
+    EXPECT_EQ(pickLegacySaveEncoding({"Gareth"}, ENCODING_WINDOWS_1251), ENCODING_WINDOWS_1251);
+    EXPECT_EQ(pickLegacySaveEncoding({"Gareth"}, ENCODING_WINDOWS_1252), ENCODING_WINDOWS_1252);
+    EXPECT_EQ(pickLegacySaveEncoding({"Gareth", "Иван"}, ENCODING_WINDOWS_1252), ENCODING_WINDOWS_1251);
+    EXPECT_EQ(pickLegacySaveEncoding({"Jörg", "Святослав"}, ENCODING_WINDOWS_1252), ENCODING_WINDOWS_1251);
+    EXPECT_EQ(pickLegacySaveEncoding({"Jürgen Größe", "Ян"}, ENCODING_WINDOWS_1251), ENCODING_WINDOWS_1252);
+    EXPECT_EQ(pickLegacySaveEncoding({"さくら"}, ENCODING_WINDOWS_1251), ENCODING_WINDOWS_1251);
+}
+
 UNIT_TEST(LegacyEncodingDetector, Data) {
     // Game data should be windows-1251 when it calls a sword "меч", and windows-1252 otherwise.
     EXPECT_EQ(detectLegacyDataEncoding("1\t\xC4\xEB\xE8\xED\xED\xFB\xE9 \xEC\xE5\xF7\t50"), ENCODING_WINDOWS_1251); // "Длинный меч".

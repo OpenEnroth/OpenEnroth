@@ -1180,7 +1180,7 @@ GAME_TEST(Prs, Pr2338c) {
 
     // The original game keeps `z.json` and rewrites only its own files, here with a new name in `header.bin`.
     Blob renamed = editSave(ufs->read("saves/save000.mm7"), [] (SaveGame_MM7 *save) {
-        snapshot(std::string("Renamed"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251));
+        snapshot(std::string("Größe"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1252)); // Our save is in windows-1251.
     });
     ufs->write("saves/save000.mm7", renamed);
 
@@ -1190,7 +1190,7 @@ GAME_TEST(Prs, Pr2338c) {
     game.tick(2);
     game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
     game.tick(2);
-    EXPECT_EQ(inputTape, tape(std::string(), std::string("Renamed")));
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Größe")));
 }
 
 GAME_TEST(Prs, Pr2338d) {
@@ -1263,15 +1263,29 @@ GAME_TEST(Prs, Pr2338g) {
 }
 
 GAME_TEST(Prs, Pr2338h) {
-    // A Russian save should keep its names for the original game when it's saved again with English game data.
-    auto nameTape = tapes.custom([] {
-        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name, pParty->pCharacters[3].name};
-    });
-    test.loadGameFromTestData("issue_1478.mm7");
+    // The original game should get the names of a save in the encoding that keeps the most letters.
+    auto nameTape = tapes.custom([] { return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name}; });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Jörg";
+    pParty->pCharacters[1].name = "Святослав";
     game.loadGame(editSave(game.saveGame(), [] (SaveGame_MM7 *save) { save->extension = Blob(); })); // The original game doesn't read `z.json`.
     test.startTaping();
     game.tick();
-    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи"})); // The characters' last letters are Russian.
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"J?rg", "Святослав"}));
+}
+
+GAME_TEST(Prs, Pr2338i) {
+    // When the original game changes a hireling, the new name should load, and the other names should keep their letters.
+    auto nameTape = tapes.custom([] { return std::vector{pParty->pCharacters[0].name, pParty->pHireling1Name, pParty->pHireling2Name}; });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Backeе"; // The last letter is Russian, and that alone isn't enough to detect the encoding.
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Трина";
+    game.loadGame(editSave(game.saveGame(), [] (SaveGame_MM7 *save) {
+        snapshot(std::string("Zoltan"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1252));
+    }));
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Zoltan", ""}));
 }
 
 GAME_TEST(Issues, Issue2341) {

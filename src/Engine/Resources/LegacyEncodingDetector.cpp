@@ -1,5 +1,7 @@
 #include "LegacyEncodingDetector.h"
 
+#include <algorithm>
+#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +45,16 @@ TextEncoding detectLegacySaveEncoding(const std::vector<std::string> &names) {
 
     std::string western = letterPattern(names, ENCODING_WINDOWS_1252, GERMAN_FRENCH_LETTERS, U"");
     return western.contains("a*") || western.contains("*a") ? ENCODING_WINDOWS_1252 : ENCODING_BYTES;
+}
+
+TextEncoding pickLegacySaveEncoding(const std::vector<std::string> &names, TextEncoding gameEncoding) {
+    std::string text;
+    for (const std::string &name : names)
+        text += name;
+
+    return std::ranges::min(std::array{gameEncoding, ENCODING_WINDOWS_1251, ENCODING_WINDOWS_1252}, {}, [&] (TextEncoding encoding) {
+        return std::ranges::count(txt::utf8ToEncoded(text, encoding), '?'); // Every character the encoding lacks becomes a `?`.
+    });
 }
 
 TextEncoding detectLegacyDataEncoding(std::string_view items) {

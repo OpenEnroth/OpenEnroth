@@ -149,3 +149,4 @@ char32_t txt::encodedToChar32(char c, TextEncoding encoding) {
     });
     return result;
 }
+

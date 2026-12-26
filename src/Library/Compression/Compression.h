@@ -49,7 +49,7 @@ bool detect(const Blob &data);
 
 /**
  * @param data                          Data to get a checksum for.
- * @return                              CRC-32 checksum of `data`, the same on all platforms.
+ * @return                              CRC-32 checksum of `data`.
  */
 uint32_t crc32(const Blob &data);
 }; // namespace zlib

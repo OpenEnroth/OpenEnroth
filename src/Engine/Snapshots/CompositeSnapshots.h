@@ -148,13 +148,14 @@ struct SaveGame_MM7 {
 /**
  * @param src                           Save to write.
  * @param[out] dst                      Vanilla save files, plus OpenEnroth's own `z.json`.
- * @param encoding                      Encoding to write the strings of the vanilla files in.
+ * @param gameEncoding                  Encoding of the game data. The save is written in it, unless another one keeps more
+ *                                      letters of the names.
  */
-void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding);
+void snapshot(const SaveGame &src, SaveGame_MM7 *dst, ContextTag<TextEncoding> gameEncoding);
 
 /**
  * @param src                           Save files to read.
- * @param[out] dst                      Save, with the names `z.json` keeps whole put back.
+ * @param[out] dst                      Save, with whole names if `z.json` is up to date.
  * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
  */
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding);
@@ -171,7 +172,7 @@ struct SaveGameLite_MM7 {
 
 /**
  * @param src                           Save files to read.
- * @param[out] dst                      Save header and thumbnail, with the save name `z.json` keeps whole put back.
+ * @param[out] dst                      Save header and thumbnail, with the whole save name if `z.json` is up to date.
  * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
  */
 void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding);
