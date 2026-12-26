@@ -26,7 +26,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "Engine/Graphics/BspRenderer.h"
@@ -82,19 +81,32 @@ GAME_TEST(Issues, Issue1502) {
 }
 
 GAME_TEST(Issues, Issue1503) {
-    // Can start new game without 4 skills selected
-    test.playTraceFromTestData("issue_1503.mm7", "issue_1503.json");
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
-    EXPECT_FALSE(PlayerCreation_Choose4Skills());
+    // A new game could be started with fewer than 4 skills selected for a character.
+    auto screenTape = tapes.screen();
+    auto messagesTape = tapes.messageBoxes();
+    test.startTaping();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The main menu closes, and party creation opens.
+    game.pressGuiButton("PartyCreation_RemoveSkill4_0"); // Take away the first character's fourth skill, Armsmaster.
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.tick(2); // With all four skills a new game would start here.
+    EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION)); // From the main menu into party creation, and no further.
 }
 
 GAME_TEST(Issues, Issue1510) {
-    // Enemies not attacking the party when in melee range
-    auto partyHealth = tapes.totalHp();
-    auto actorDistTape = actorTapes.custom(2, [](const Actor& a) { return (a.pos - pParty->pos).length(); });
-    test.playTraceFromTestData("issue_1510.mm7", "issue_1510.json");
-    EXPECT_LT(partyHealth.back(), partyHealth.front());
-    EXPECT_LE(actorDistTape.max(), meleeRange);
+    // A wizard in melee range of the party stood there and didn't attack. The wall behind him counted as if it stood
+    // between him and the party.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 180); // A diagonal wall runs past the party and ends up behind the wizard.
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+    int wizardId = game.spawnMonster(pParty->pos + Vec3f(-200, 0, 0), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
+    auto stateTape = actorTapes.aiState(wizardId);
+    game.tick(60); // Half of the time the wizard casts Hour of Power on himself before he shoots.
+    EXPECT_CONTAINS(stateTape, AttackingRanged1);
 }
 
 GAME_TEST(Issues, Issue1511) {
@@ -185,15 +197,20 @@ GAME_TEST(Issues, Issue1516) {
 }
 
 GAME_TEST(Issues, Issue1519) {
-    // Baby Dragon NPC description missing
+    // The Baby Dragon's popup had no description.
     auto messageBoxesTape = tapes.messageBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
-    test.playTraceFromTestData("issue_1519.mm7", "issue_1519.json");
-    // message box body text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto &s) { return s.starts_with("The Baby Dragon"); }).size(), 0);
+    auto textsTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pNPCStats->pNPCData[57].flags |= NPC_HIRED; // The Baby Dragon.
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling2"); // The Baby Dragon's portrait, Margaret has the first one.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // The popup shows while the button is held.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    EXPECT_GT(messageBoxesTape.flatten().size(), 0); // The popup was drawn.
+    EXPECT_CONTAINS(textsTape.flatten(), "Baby Dragon");
+    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.starts_with("The Baby Dragon grants all Warlocks in the party a bonus"); });
 }
 
 GAME_TEST(Issues, Issue1521) {
@@ -244,10 +261,18 @@ GAME_TEST(Issues, Issue1522_2458) {
 }
 
 GAME_TEST(Issues, Issue1524) {
-    // More enemy spells without sound
+    // The Queen of the Dead made no sound when she cast Pain Reflection, because her attack cry was still playing.
     auto soundsTape = tapes.sounds();
-    test.playTraceFromTestData("issue_1524.mm7", "issue_1524.json");
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // pain reflection sound
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true); // The queen would kill a new party.
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    int queenId = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_STATIONARY)->id;
+    auto reflectionTape = actorTapes.hasBuff(queenId, ACTOR_BUFF_PAIN_REFLECTION);
+    game.tick(750); // The queen acts every few seconds, and one time in three she casts Pain Reflection.
+    EXPECT_EQ(reflectionTape, tape(false, true));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // The sound of Pain Reflection.
 }
 
 GAME_TEST(Issues, Issue1532) {
@@ -418,13 +443,18 @@ GAME_TEST(Issues, Issue1655) {
 }
 
 GAME_TEST(Issues, Issue1657) {
-    // Party can be placed at wrong position after canceling indoor transfer and changing map after it
+    // A new game started after canceling the entry into a dungeon put the party in the wrong place.
     auto screenTape = tapes.screen();
-    auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_1657.mm7", "issue_1657.json");
-    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // party is back at new game start position
-    EXPECT_EQ(mapTape, tape(MAP_ERATHIA, MAP_EMERALD_ISLAND));
-    EXPECT_CONTAINS(screenTape, SCREEN_INPUT_BLV);
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-18136, 15494, 132), 180); // In front of the Erathian Sewers.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_No"); // Stay outside.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV, SCREEN_GAME)); // Asked to enter and declined.
+    game.startNewGame();
+    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // The starting point of a new game.
 }
 
 GAME_TEST(Issues, Issue1665) {
