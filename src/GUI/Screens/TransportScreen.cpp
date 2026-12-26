@@ -195,8 +195,8 @@ void TransportScreen::buildPage(HousePageWidget *page) {
     }
 }
 
-TopicResult TransportScreen::houseDialogueOptionSelected(DialogueId option) {
-    return payForTrip(option);
+TopicResult TransportScreen::houseDialogueOptionSelected(DialogueId topic) {
+    return payForTrip(topic);
 }
 
 int TransportScreen::getTravelTimeTransportDays(int schedule_id) const {

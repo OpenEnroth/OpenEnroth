@@ -9,26 +9,23 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Timer.h"
 
 #include "Application/GameConfig.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Toolkit/Gui.h"
-#include "GUI/Widgets/PaintingPlacement.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 #include "Media/Movie.h"
-
-#include "HouseScreen.h"
 
 MovieScreen::MovieScreen(std::unique_ptr<IMovie> movie) :
     _movie(std::move(movie)) {
     setShowsCursor(false);
     showAsRootPage();
     _skip.skipped().connect(this, &MovieScreen::finish);
+    page()->addChild(&_picture, 0, 0);
     page()->addChild(&_skip, 0, 0);
     _skip.setFocus();
 
@@ -39,8 +36,11 @@ MovieScreen::MovieScreen(std::unique_ptr<IMovie> movie) :
     setScreenType(SCREEN_VIDEO);
 
     _movie->Play();
+    _picture.setImage(_movie->frame());
     _frameTimer.timeout().connect(this, [this] {
-        if (_movie->decodeFrame())
+        bool isOver = _movie->decodeFrame();
+        _picture.setImage(_movie->frame());
+        if (isOver)
             finish();
     });
     _frameTimer.start(0_ticks, 0_ticks); // Every frame.
@@ -51,11 +51,6 @@ MovieScreen::~MovieScreen() = default;
 void MovieScreen::close() {
     Screen::close();
     gameTimer->setPaused(_wasGamePaused);
-}
-
-void MovieScreen::paint(Renderer *renderer) {
-    if (GraphicsImage *frame = _movie->frame())
-        renderer->DrawPainting(frame, placePainting(page()->rect(), frame->size()).rect);
 }
 
 void MovieScreen::finish() {

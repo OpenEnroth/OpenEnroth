@@ -8,7 +8,6 @@
 #include "Engine/Objects/Character.h"
 #include "Engine/Data/HouseEnums.h"
 
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class TempleScreen : public HouseScreen {
@@ -19,7 +18,7 @@ class TempleScreen : public HouseScreen {
  protected:
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     virtual void playHouseGoodbyeSpeech() override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;

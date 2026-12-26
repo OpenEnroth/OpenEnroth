@@ -101,13 +101,13 @@ TempleScreen::TempleScreen(HouseId houseId) : HouseScreen(houseId) {
     std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
 }
 
-TopicResult TempleScreen::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_TEMPLE_HEAL) {
+TopicResult TempleScreen::houseDialogueOptionSelected(DialogueId topic) {
+    if (topic == DIALOGUE_TEMPLE_HEAL) {
         heal();
-    } else if (option == DIALOGUE_TEMPLE_DONATE) {
+    } else if (topic == DIALOGUE_TEMPLE_DONATE) {
         donate();
     } else {
-        return HouseScreen::houseDialogueOptionSelected(option);
+        return HouseScreen::houseDialogueOptionSelected(topic);
     }
     return TOPIC_ACTED;
 }

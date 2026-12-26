@@ -532,8 +532,8 @@ class Movie : public IMovie {
         return false;
     }
 
-    virtual GraphicsImage *frame() const override {
-        return _texture.get();
+    virtual std::shared_ptr<GraphicsImage> frame() const override {
+        return _texture;
     }
 
  protected:
@@ -562,7 +562,7 @@ class Movie : public IMovie {
 
     FFmpegBlobIoContext _ioContext;
 
-    std::unique_ptr<GraphicsImage> _texture;
+    std::shared_ptr<GraphicsImage> _texture;
 
     // Bink video properties
     AVPacket _binkPacket;

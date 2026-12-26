@@ -2,14 +2,12 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/GUIDialogues.h"
 #include "GUI/Toolkit/GuiTimer.h"
 
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class TransportScreen : public HouseScreen {
@@ -21,7 +19,7 @@ class TransportScreen : public HouseScreen {
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     [[nodiscard]] virtual bool canGoBack() const override {
         return !_paidRouteId; // Once the party has paid, it waits for the departure.
     }

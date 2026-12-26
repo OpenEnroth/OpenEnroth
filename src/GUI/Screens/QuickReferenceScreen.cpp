@@ -3,7 +3,6 @@
 #include <utility>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Localization.h"
@@ -14,8 +13,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
-
-#include "Media/Audio/AudioPlayer.h"
 
 #include "QuickReferenceScreen.h"
 

@@ -1,8 +1,6 @@
 #include "WorldTargetScreen.h"
 
-#include <algorithm>
 #include <cassert>
-#include <iterator>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -18,13 +16,9 @@
 #include "Engine/Party.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Tables/ObjectTable.h"
-#include "Engine/Timer.h"
-
-#include "Io/Mouse.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/CharacterWidget.h"
-#include "GUI/Widgets/StatusBar.h"
 
 #include "GameScreen.h"
 #include "SpellTargetScreen.h"

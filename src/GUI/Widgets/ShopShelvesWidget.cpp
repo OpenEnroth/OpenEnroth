@@ -3,13 +3,35 @@
 #include <memory>
 #include <utility>
 
+#include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
 
-ShopShelvesWidget::ShopShelvesWidget(std::shared_ptr<GraphicsImage> shelves) {
+#include "Utility/IndexedArray.h"
+
+static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_MIRRORED_PATH_GUILD> shelvesImageNames = {{
+    {HOUSE_TYPE_WEAPON_SHOP,           "WEPNTABL"},
+    {HOUSE_TYPE_ARMOR_SHOP,            "ARMORY"},
+    {HOUSE_TYPE_MAGIC_SHOP,            "MAGSHELF"},
+    {HOUSE_TYPE_ALCHEMY_SHOP,          "MAGSHELF"},
+    {HOUSE_TYPE_FIRE_GUILD,            "MAGSHELF"},
+    {HOUSE_TYPE_AIR_GUILD,             "MAGSHELF"},
+    {HOUSE_TYPE_WATER_GUILD,           "MAGSHELF"},
+    {HOUSE_TYPE_EARTH_GUILD,           "MAGSHELF"},
+    {HOUSE_TYPE_SPIRIT_GUILD,          "MAGSHELF"},
+    {HOUSE_TYPE_MIND_GUILD,            "MAGSHELF"},
+    {HOUSE_TYPE_BODY_GUILD,            "MAGSHELF"},
+    {HOUSE_TYPE_LIGHT_GUILD,           "MAGSHELF"},
+    {HOUSE_TYPE_DARK_GUILD,            "MAGSHELF"},
+    {HOUSE_TYPE_ELEMENTAL_GUILD,       "MAGSHELF"},
+    {HOUSE_TYPE_SELF_GUILD,            "MAGSHELF"},
+    {HOUSE_TYPE_MIRRORED_PATH_GUILD,   "MAGSHELF"}
+}};
+
+ShopShelvesWidget::ShopShelvesWidget(HouseType type) {
     setId("House_Shelves");
     setBackgroundTransparentForMouseEvents(true);
-    setBackground(std::move(shelves));
+    setBackground(assets->getIcon(shelvesImageNames[type]));
     for (ImageWidget &item : _items) {
         item.setVisible(false);
         addChild(&item, {0, 0});

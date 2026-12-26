@@ -9,18 +9,25 @@
 class GraphicsImage;
 
 /**
- * Picture that fills the widget's rectangle at whatever factor fits, see `placePainting()`.
+ * Painting that fills the widget's rectangle at whatever factor fits, see `placePainting()`. Paintings are big, so one
+ * that only the widget holds leaves the cache with it, see `AssetsManager::evict()`.
  */
 class FullScreenImageWidget : public Widget {
  public:
-    /**
-     * @param image                     Image to draw.
-     */
-    explicit FullScreenImageWidget(std::shared_ptr<GraphicsImage> image);
+    explicit FullScreenImageWidget(std::shared_ptr<GraphicsImage> image = nullptr);
     virtual ~FullScreenImageWidget() override;
 
     /**
-     * @return                          Where the picture goes in the window.
+     * @param image                     Painting to draw, or null for none.
+     */
+    void setImage(std::shared_ptr<GraphicsImage> image);
+
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &image() const {
+        return _image;
+    }
+
+    /**
+     * @return                          Where the painting goes in the window. The widget has to have one.
      */
     [[nodiscard]] PaintingPlacement placement() const;
 

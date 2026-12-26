@@ -5,12 +5,12 @@
 #include "GUI/Toolkit/FloatingWidget.h"
 #include "GUI/Toolkit/GuiTimer.h"
 #include "GUI/Widgets/CreditsWidget.h"
+#include "GUI/Widgets/FullScreenImageWidget.h"
 
 #include "Library/Signals/Signal.h"
 
 #include "Screen.h"
 
-class GraphicsImage;
 class GUIFont;
 
 /**
@@ -21,8 +21,6 @@ class CreditsScreen : public Screen {
  public:
     CreditsScreen();
     virtual ~CreditsScreen();
-
-    virtual void paint(Renderer *renderer) override;
 
     /**
      * Emits `closeRequested()`.
@@ -46,7 +44,7 @@ class CreditsScreen : public Screen {
  private:
     std::unique_ptr<GUIFont> _fontQuick;
     std::unique_ptr<GUIFont> _fontCChar;
-    std::shared_ptr<GraphicsImage> _mm6TitleTexture;
+    FullScreenImageWidget _painting;
     FloatingWidget _overArt;
     std::unique_ptr<CreditsWidget> _text;
     GuiTimer _scrollTimer{page()};

@@ -99,15 +99,16 @@ static constexpr IndexedArray<Mastery, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC
     {HOUSE_DARK_GUILD_PIT,              MASTERY_GRANDMASTER}
 };
 
-MagicGuildScreen::MagicGuildScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBackground) {
+MagicGuildScreen::MagicGuildScreen(HouseId houseId) : HouseScreen(houseId), _shelves(buildingType()) {
+    viewClicked().connect(this, &MagicGuildScreen::clickView);
     _shelves.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
 }
 
 MagicGuildScreen::~MagicGuildScreen() = default;
 
-TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_GUILD_BUY_BOOKS) {
+TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId topic) {
+    if (topic == DIALOGUE_GUILD_BUY_BOOKS) {
         if (pParty->PartyTimes.guildNextRefreshTime[houseId()] >= pParty->GetPlayingTime()) {
             for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
                 if (pParty->spellBooksInGuilds[houseId()][i].itemId != ITEM_NULL)
@@ -118,7 +119,7 @@ TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId option) {
             pParty->PartyTimes.guildNextRefreshTime[houseId()] = nextGenTime;
         }
     }
-    return HouseScreen::houseDialogueOptionSelected(option);
+    return HouseScreen::houseDialogueOptionSelected(topic);
 }
 
 void MagicGuildScreen::buildPage(HousePageWidget *page) {
@@ -140,7 +141,7 @@ void MagicGuildScreen::buildPage(HousePageWidget *page) {
     addTopics(page, topics, colorTable.PaleCanary);
 }
 
-void MagicGuildScreen::houseScreenClick() {
+void MagicGuildScreen::clickView() {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;

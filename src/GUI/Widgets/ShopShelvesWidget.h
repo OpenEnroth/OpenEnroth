@@ -3,6 +3,8 @@
 #include <array>
 #include <memory>
 
+#include "Engine/Data/HouseEnums.h"
+
 #include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/ImageWidget.h"
 
@@ -14,9 +16,9 @@ class GraphicsImage;
 class ShopShelvesWidget : public CanvasWidget {
  public:
     /**
-     * @param shelves                   Picture of the empty shelves.
+     * @param type                      Type of the shop or the guild, for the art of the shelves.
      */
-    explicit ShopShelvesWidget(std::shared_ptr<GraphicsImage> shelves);
+    explicit ShopShelvesWidget(HouseType type);
     virtual ~ShopShelvesWidget() override;
 
     /**

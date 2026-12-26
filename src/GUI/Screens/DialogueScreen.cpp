@@ -10,21 +10,15 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Objects/Actor.h"
-#include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Party.h"
 #include "Engine/Pid.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-
-#include "Io/KeyboardInputHandler.h"
-
-#include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/String/Ascii.h"
 

@@ -5,8 +5,6 @@
 
 #include "Engine/Localization.h"
 
-#include "Library/Color/Color.h"
-
 class StatusBar {
  public:
     static const int EVENT_DURATION = 2000; // 2s

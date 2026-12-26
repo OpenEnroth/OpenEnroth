@@ -10,19 +10,13 @@
 #include <utility>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Party.h"
-#include "Engine/Random/Random.h"
-#include "Engine/Spells/SpellEnumFunctions.h"
-#include "Engine/Tables/ItemTable.h"
 #include "Engine/Timer.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/Widgets/SkillPopup.h"

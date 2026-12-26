@@ -16,7 +16,6 @@
 
 #include "ScreenPageWidget.h"
 
-class Renderer;
 class PlatformWheelEvent;
 
 /**
@@ -100,13 +99,6 @@ class Screen : public SignalEndpoint {
     [[nodiscard]] virtual std::optional<std::string> statusPrompt() const {
         return std::nullopt;
     }
-
-    /**
-     * Paints what's under the widgets of `page()`.
-     *
-     * @param renderer                  Renderer to draw with.
-     */
-    virtual void paint(Renderer *renderer) {}
 
     /**
      * @param event                     Turn of the mouse wheel over `page()` that no widget took.

@@ -8,8 +8,6 @@
 #include "GUI/Toolkit/ImageWidget.h"
 #include "GUI/Toolkit/Label.h"
 
-#include "Core/Time/Time.h"
-
 #include "InGameScreen.h"
 
 /**

@@ -8,9 +8,6 @@
 
 #include "GUI/GUIDialogues.h"
 
-#include "Utility/IndexedArray.h"
-
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class TrainingScreen : public HouseScreen {
@@ -20,7 +17,7 @@ class TrainingScreen : public HouseScreen {
 
  protected:
     virtual void buildPage(HousePageWidget *page) override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;
     }

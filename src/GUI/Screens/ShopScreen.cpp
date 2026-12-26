@@ -48,8 +48,9 @@ bool isStealingModeActive() {
     return keyboardInputHandler->IsStealingToggled() && pParty->activeCharacter().CanSteal();
 }
 
-ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
-    _inventory.grid()->clicked().connect(this, &ShopScreen::houseScreenClick);
+ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(buildingType()), _inventory("House_Inventory") {
+    viewClicked().connect(this, &ShopScreen::clickView);
+    _inventory.grid()->clicked().connect(this, &ShopScreen::clickView);
     _shelves.setVisible(false);
     _inventory.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
@@ -59,8 +60,8 @@ ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBa
 
 ShopScreen::~ShopScreen() = default;
 
-TopicResult ShopScreen::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_SHOP_BUY_STANDARD || option == DIALOGUE_SHOP_BUY_SPECIAL) {
+TopicResult ShopScreen::houseDialogueOptionSelected(DialogueId topic) {
+    if (topic == DIALOGUE_SHOP_BUY_STANDARD || topic == DIALOGUE_SHOP_BUY_SPECIAL) {
         if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
             generateShopItems(false);
             generateShopItems(true);
@@ -69,7 +70,7 @@ TopicResult ShopScreen::houseDialogueOptionSelected(DialogueId option) {
         }
 
         HouseType shopType = buildingType();
-        const std::array<Item, 12> &itemArray = (option == DIALOGUE_SHOP_BUY_STANDARD) ? pParty->standartItemsInShops[houseId()] : pParty->specialItemsInShops[houseId()];
+        const std::array<Item, 12> &itemArray = (topic == DIALOGUE_SHOP_BUY_STANDARD) ? pParty->standartItemsInShops[houseId()] : pParty->specialItemsInShops[houseId()];
         for (int i = 0; i < itemAmountInShop[shopType]; ++i)
             if (itemArray[i].itemId != ITEM_NULL)
                 shop_ui_items_in_store[i] = assets->getIcon(itemArray[i].GetIconName());
@@ -79,10 +80,10 @@ TopicResult ShopScreen::houseDialogueOptionSelected(DialogueId option) {
                 if (itemArray[i].itemId != ITEM_NULL)
                     weaponYPos[i] = grng->random(300 - (shop_ui_items_in_store[i]->height()));
         }
-    } else if (option == DIALOGUE_SHOP_SELL || option == DIALOGUE_SHOP_IDENTIFY || option == DIALOGUE_SHOP_REPAIR) {
+    } else if (topic == DIALOGUE_SHOP_SELL || topic == DIALOGUE_SHOP_IDENTIFY || topic == DIALOGUE_SHOP_REPAIR) {
         pParty->placeHeldItemInInventoryOrDrop();
     }
-    return HouseScreen::houseDialogueOptionSelected(option);
+    return HouseScreen::houseDialogueOptionSelected(topic);
 }
 
 void ShopScreen::buildPage(HousePageWidget *page) {
@@ -106,7 +107,7 @@ void ShopScreen::buildPage(HousePageWidget *page) {
     }
 }
 
-void ShopScreen::houseScreenClick() {
+void ShopScreen::clickView() {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;

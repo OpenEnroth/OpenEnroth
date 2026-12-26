@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "GUI/Toolkit/GuiTimer.h"
+#include "GUI/Widgets/FullScreenImageWidget.h"
 #include "GUI/Widgets/MovieSkipWidget.h"
 
 #include "Library/Signals/Signal.h"
@@ -28,8 +29,6 @@ class MovieScreen : public Screen {
 
     virtual void close() override;
 
-    virtual void paint(Renderer *renderer) override;
-
     /**
      * @return                          Signal emitted once, when the movie is over or skipped. The screen doesn't close
      *                                  itself.
@@ -43,6 +42,7 @@ class MovieScreen : public Screen {
 
  private:
     std::unique_ptr<IMovie> _movie;
+    FullScreenImageWidget _picture;
     MovieSkipWidget _skip;
     GuiTimer _frameTimer{page()};
     bool _wasGamePaused = false;

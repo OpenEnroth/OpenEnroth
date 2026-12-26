@@ -7,7 +7,6 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
@@ -57,7 +56,7 @@ GameOverScreen::GameOverScreen() {
     gameTimer->setPaused(true);
     setScreenType(SCREEN_GAMEOVER_WINDOW);
     GameOver_Setup();
-    _art = assets->getIcon("winbg.pcx");
+    _art.setImage(assets->getIcon("winbg.pcx"));
     saveCertificate();
 
     _popup.setText(fmt::format(
@@ -68,28 +67,23 @@ GameOverScreen::GameOverScreen() {
         localization->str(LSTR_PRESS_ESCAPE)), POPUP_WIDTH);
     _popup.setVisible(false);
     auto placeAt = [this](Pointi position) {
-        return [this, position](Sizei child, Sizei area) { return panelOverPainting(area, _art->size(), Recti(position, child)); };
+        return [this, position](Sizei child, Sizei area) { return panelOverPainting(area, _art.image()->size(), Recti(position, child)); };
     };
     _overArt.addChild(&_text, placeAt(TEXT_POSITION));
     _overArt.addChild(&_popup, placeAt(POPUP_POSITION));
     _advanceButton.clicked().connect(this, &GameOverScreen::advance);
 
+    page()->addChild(&_art, 0, 0);
     page()->addChild(&_overArt, 0, 0);
     page()->addChild(&_advanceButton, 0, 0);
 }
 
-GameOverScreen::~GameOverScreen() {
-    assets->evict(std::move(_art));
-}
+GameOverScreen::~GameOverScreen() = default;
 
 void GameOverScreen::close() {
     Screen::close();
     GameOverNoSound = false;
     gameTimer->setPaused(false);
-}
-
-void GameOverScreen::paint(Renderer *renderer) {
-    renderer->DrawPainting(_art.get(), placePainting(page()->rect(), _art->size()).rect);
 }
 
 void GameOverScreen::escape() {
@@ -111,7 +105,7 @@ void GameOverScreen::saveCertificate() {
     ArtScale art; // MM7_Win.Pcx has the art as it is, so it's drawn that way, or smaller in a window too small for that.
     art.factor = std::min({1.0f, static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h});
     render->BeginScene2D();
-    render->DrawQuad2D(_art, art.rect(Pointi(), LEGACY_SCREEN_SIZE));
+    render->DrawQuad2D(_art.image(), art.rect(Pointi(), LEGACY_SCREEN_SIZE));
     _text.layout()->setScale(art.factor);
     _text.layout()->layout(Recti(art.point(TEXT_POSITION), _text.minSize()));
     _text.paint(render);

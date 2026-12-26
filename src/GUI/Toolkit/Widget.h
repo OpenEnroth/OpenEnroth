@@ -288,7 +288,7 @@ class Widget : public SignalEndpoint {
      * @param event                     The event, with mouse positions in window pixels.
      * @return                          Whether the widget took it.
      */
-    virtual bool event(const PlatformEvent *event);
+    bool event(const PlatformEvent *event);
 
  protected:
     /**

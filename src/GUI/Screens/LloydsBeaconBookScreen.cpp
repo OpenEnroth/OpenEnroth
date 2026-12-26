@@ -19,11 +19,8 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "Utility/String/Ascii.h"
 
 std::array<int, 5> lloydsBeaconsPreviewXs = {{61, 281, 61, 281, 171}};
 std::array<int, 5> lloydsBeaconsPreviewYs = {{84, 84, 228, 228, 155}};

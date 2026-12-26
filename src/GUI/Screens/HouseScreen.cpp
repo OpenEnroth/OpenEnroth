@@ -15,8 +15,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
@@ -34,8 +32,6 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/StatusBar.h"
 
-#include "Io/KeyboardInputHandler.h"
-
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
@@ -44,7 +40,6 @@
 #include "AlchemyShopScreen.h"
 #include "ArmorShopScreen.h"
 #include "BankScreen.h"
-#include "CharacterScreen.h"
 #include "DialogueScreen.h"
 #include "GameOverScreen.h"
 #include "JailScreen.h"
@@ -58,7 +53,6 @@
 #include "TrainingScreen.h"
 #include "TransportScreen.h"
 #include "WeaponShopScreen.h"
-
 
 std::vector<HouseNpcDesc> houseNpcs;
 int currentHouseNpc;
@@ -278,25 +272,6 @@ const IndexedArray<int, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_DARK_GUILD> itemAmoun
     {HOUSE_TYPE_BODY_GUILD,   12},
     {HOUSE_TYPE_LIGHT_GUILD,  12},
     {HOUSE_TYPE_DARK_GUILD,   12}
-}};
-
-static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_MIRRORED_PATH_GUILD> shopBackgroundNames = {{
-    {HOUSE_TYPE_WEAPON_SHOP,           "WEPNTABL"},
-    {HOUSE_TYPE_ARMOR_SHOP,            "ARMORY"},
-    {HOUSE_TYPE_MAGIC_SHOP,            "MAGSHELF"},
-    {HOUSE_TYPE_ALCHEMY_SHOP,          "MAGSHELF"},
-    {HOUSE_TYPE_FIRE_GUILD,            "MAGSHELF"},
-    {HOUSE_TYPE_AIR_GUILD,             "MAGSHELF"},
-    {HOUSE_TYPE_WATER_GUILD,           "MAGSHELF"},
-    {HOUSE_TYPE_EARTH_GUILD,           "MAGSHELF"},
-    {HOUSE_TYPE_SPIRIT_GUILD,          "MAGSHELF"},
-    {HOUSE_TYPE_MIND_GUILD,            "MAGSHELF"},
-    {HOUSE_TYPE_BODY_GUILD,            "MAGSHELF"},
-    {HOUSE_TYPE_LIGHT_GUILD,           "MAGSHELF"},
-    {HOUSE_TYPE_DARK_GUILD,            "MAGSHELF"},
-    {HOUSE_TYPE_ELEMENTAL_GUILD,       "MAGSHELF"},
-    {HOUSE_TYPE_SELF_GUILD,            "MAGSHELF"},
-    {HOUSE_TYPE_MIRRORED_PATH_GUILD,   "MAGSHELF"}
 }};
 
 static void showGameOverScreen() {
@@ -901,8 +876,6 @@ HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
     gameTimer->setPaused(true);  // pause timer so not attacked
 
     setScreenType(SCREEN_HOUSE);
-    if (buildingType() >= HOUSE_TYPE_WEAPON_SHOP && buildingType() <= HOUSE_TYPE_MIRRORED_PATH_GUILD)
-        _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
     view()->setFixedSize(VIEW_OPENING_SIZE);
     viewPanel()->setFrameStyle(VIEW_FRAME_STONE);
@@ -912,7 +885,7 @@ HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
         if (isTransitionPicked()) {
             confirmTransition();
         } else {
-            houseScreenClick();
+            _viewClicked.emit();
         }
     });
     view()->addChild(&_viewButton, {0, 0});

@@ -1,7 +1,6 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "GUI/Toolkit/Button.h"
-#include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/FloatingWidget.h"
 
 #include "GuiInput.h"

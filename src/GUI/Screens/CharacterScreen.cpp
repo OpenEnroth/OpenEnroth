@@ -14,7 +14,6 @@
 #include "Engine/Data/AwardEnumFunctions.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"

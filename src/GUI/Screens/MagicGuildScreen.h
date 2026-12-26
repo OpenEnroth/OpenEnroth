@@ -2,7 +2,6 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Data/HouseEnums.h"
 
@@ -26,10 +25,11 @@ class MagicGuildScreen : public HouseScreen {
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
-    virtual void houseScreenClick() override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
 
  private:
+    void clickView();
+
     /**
      * @offset 0x4BC8D5
      */

@@ -10,6 +10,7 @@ set(GUI_SCREENS_SOURCES
         CalendarBookScreen.cpp
         CharacterScreen.cpp
         ChestScreen.cpp
+        CopyrightScreen.cpp
         CreditsScreen.cpp
         DialogueScreen.cpp
         EntryExitScreen.cpp
@@ -70,13 +71,13 @@ set(GUI_SCREENS_HEADERS
         CalendarBookScreen.h
         CharacterScreen.h
         ChestScreen.h
+        CopyrightScreen.h
         CreditsScreen.h
         DialogueScreen.h
         EntryExitScreen.h
         GameMenuScreen.h
         GameOverScreen.h
         GameScreen.h
-        HouseEnums.h
         HouseScreen.h
         InGameScreen.h
         ItemTargetScreen.h

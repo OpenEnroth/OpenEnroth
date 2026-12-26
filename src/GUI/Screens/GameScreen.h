@@ -1,9 +1,7 @@
 #pragma once
 
 #include <array>
-#include <memory>
 #include <optional>
-#include <string>
 #include <vector>
 
 #include "GUI/Toolkit/Button.h"
@@ -23,8 +21,6 @@
 #include "GUI/Widgets/MinimapIconsWidget.h"
 #include "GUI/Widgets/MinimapWidget.h"
 #include "GUI/Widgets/PartyBuffsWidget.h"
-#include "GUI/Widgets/RightColumnWidget.h"
-#include "GUI/Widgets/ViewPanelWidget.h"
 #include "GUI/Widgets/ViewportClickWidget.h"
 #include "GUI/Widgets/ViewportIconsWidget.h"
 #include "GUI/Widgets/ViewportWidget.h"

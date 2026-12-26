@@ -4,7 +4,6 @@
 #include <memory>
 
 #include "Library/Signals/Signal.h"
-#include "Library/Signals/SignalEndpoint.h"
 
 #include "GuiTimer.h"
 #include "Widget.h"

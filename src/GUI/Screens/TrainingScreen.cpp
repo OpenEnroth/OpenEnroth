@@ -87,9 +87,9 @@ TrainingScreen::TrainingScreen(HouseId houseId) : HouseScreen(houseId) {
     std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
 }
 
-TopicResult TrainingScreen::houseDialogueOptionSelected(DialogueId option) {
-    if (option != DIALOGUE_TRAINING_HALL_TRAIN)
-        return HouseScreen::houseDialogueOptionSelected(option);
+TopicResult TrainingScreen::houseDialogueOptionSelected(DialogueId topic) {
+    if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
+        return HouseScreen::houseDialogueOptionSelected(topic);
     train();
     return TOPIC_ACTED;
 }

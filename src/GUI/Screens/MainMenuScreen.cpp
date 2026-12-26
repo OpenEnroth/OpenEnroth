@@ -5,26 +5,20 @@
 #include <cmath>
 #include <memory>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Localization.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/Toolkit/FrameArt.h"
 #include "GUI/Toolkit/Gui.h"
 #include "GUI/Toolkit/Widget.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/PaintingPlacement.h"
 
 #include "Io/InputEnums.h"
 #include "Io/Mouse.h"
-
-#include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
@@ -135,9 +129,9 @@ MainMenuScreen::MainMenuScreen() {
 
     RgbaImage sword = cutOutSword(_title->rgba(), _painting->rgba());
     _swordRect = opaqueBounds(sword);
-    _sword = GraphicsImage::Create(cropImage(sword, _swordRect));
-
+    _sword.setImage(GraphicsImage::Create(cropImage(sword, _swordRect)));
     _swordPanel.setFixedSize(_swordRect.size());
+    _swordPanel.addChild(&_sword, {0, 0});
 
     struct ButtonSpec {
         Button *button;
@@ -159,6 +153,8 @@ MainMenuScreen::MainMenuScreen() {
     }
 
     _overArt.addChild(&_swordPanel, [this](Sizei, Sizei area) { return panelOverPainting(area, _painting->size(), _swordRect); });
+    _background.setImage(_painting);
+    page()->addChild(&_background, 0, 0);
     page()->addChild(&_overArt, 0, 0);
 
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
@@ -167,13 +163,9 @@ MainMenuScreen::MainMenuScreen() {
 
 MainMenuScreen::~MainMenuScreen() = default;
 
-void MainMenuScreen::paint(Renderer *renderer) {
-    // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
-    PaintingPlacement placement = placePainting(page()->rect(), _painting->size());
-    if (placement.factor == 1.0f) {
-        renderer->DrawPainting(_title, placement.rect);
-    } else {
-        renderer->DrawPainting(_painting, placement.rect);
-        renderer->DrawQuad2D(_sword, _swordPanel.rect());
-    }
+void MainMenuScreen::updateWidgets() {
+    gui()->layoutIfDirty(); // The size of the window decides the painting's factor.
+    bool isUnscaled = _background.placement().factor == 1.0f;
+    _background.setImage(isUnscaled ? _title : _painting);
+    _sword.setVisible(!isUnscaled); // It only approximates its soft shadow, the title has the real one.
 }

@@ -15,7 +15,6 @@
 #include "GUI/Widgets/SpellbookWidget.h"
 
 #include "Library/Geometry/Point.h"
-#include "Library/Signals/Signal.h"
 
 #include "Utility/IndexedArray.h"
 

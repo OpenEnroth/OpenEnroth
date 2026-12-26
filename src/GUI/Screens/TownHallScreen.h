@@ -2,14 +2,12 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Objects/MonsterEnums.h"
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/GUIDialogues.h"
 
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class TownHallScreen : public HouseScreen {
@@ -30,7 +28,7 @@ class TownHallScreen : public HouseScreen {
         return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
     virtual void amountEntered(int amount) override;
 

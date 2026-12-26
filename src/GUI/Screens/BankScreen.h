@@ -2,13 +2,11 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/GUIDialogues.h"
 
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class BankScreen : public HouseScreen {

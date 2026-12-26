@@ -2,13 +2,11 @@
 
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/GUIDialogues.h"
 
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class TavernScreen : public HouseScreen {
@@ -19,7 +17,7 @@ class TavernScreen : public HouseScreen {
  protected:
     virtual void buildPage(HousePageWidget *page) override;
     [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
     [[nodiscard]] virtual std::string spokenText() const override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;

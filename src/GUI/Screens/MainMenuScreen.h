@@ -1,12 +1,13 @@
 #pragma once
 
 #include <memory>
-#include <utility>
 
 #include "GUI/Toolkit/Button.h"
 #include "GUI/Toolkit/CanvasWidget.h"
 #include "GUI/Toolkit/FloatingWidget.h"
+#include "GUI/Toolkit/ImageWidget.h"
 #include "GUI/Toolkit/Shortcut.h"
+#include "GUI/Widgets/FullScreenImageWidget.h"
 
 #include "Library/Geometry/Rect.h"
 #include "Library/Signals/Signal.h"
@@ -22,7 +23,7 @@ class MainMenuScreen : public Screen {
     MainMenuScreen();
     virtual ~MainMenuScreen() override;
 
-    virtual void paint(Renderer *renderer) override;
+    virtual void updateWidgets() override;
 
     [[nodiscard]] Button *newGameButton() {
         return &_newGame;
@@ -50,10 +51,11 @@ class MainMenuScreen : public Screen {
  private:
     std::shared_ptr<GraphicsImage> _title; // The painting with the sword and the buttons, as vanilla shows it.
     std::shared_ptr<GraphicsImage> _painting; // The same painting without them.
-    std::unique_ptr<GraphicsImage> _sword; // The difference of the two, cropped to `_swordRect`.
     Recti _swordRect; // Where the sword is in the title, in title pixels.
+    FullScreenImageWidget _background; // One of the two.
     FloatingWidget _overArt;
     CanvasWidget _swordPanel; // The sword, with the buttons where they are painted on it.
+    ImageWidget _sword; // The difference of the two, cropped to `_swordRect`.
     Button _newGame;
     Button _loadGame;
     Button _credits;

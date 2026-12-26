@@ -16,10 +16,6 @@ void ScreenPageWidget::paint(Renderer *renderer) {
     renderer->flush2D();
 }
 
-void ScreenPageWidget::paintBackground(Renderer *renderer) {
-    _screen->paint(renderer);
-}
-
 bool ScreenPageWidget::wheelEvent(const PlatformWheelEvent *event) {
     return _screen->wheelEvent(event);
 }

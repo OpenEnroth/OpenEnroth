@@ -20,9 +20,6 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Widgets/StatusBar.h"
-
-#include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Geometry/Rect.h"
 

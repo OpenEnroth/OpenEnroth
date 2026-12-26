@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "Engine/Data/HouseEnums.h"
-#include "Engine/MapEnums.h"
 #include "Engine/Tables/HouseTable.h"
 
 #include "GUI/GUIDialogues.h"
@@ -25,11 +24,33 @@
 #include "Utility/IndexedArray.h"
 
 #include "Library/Geometry/Size.h"
+#include "Library/Signals/Signal.h"
 
-#include "HouseEnums.h"
 #include "InGameScreen.h"
 
 struct NPCData;
+
+enum class HouseSoundType : uint32_t {
+    HOUSE_SOUND_GENERAL_GREETING = 1,
+    HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD = 2,
+
+    HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY = 3,
+    HOUSE_SOUND_SHOP_GOODBYE_RUDE = 3,
+    HOUSE_SOUND_SHOP_GOODBYE_POLITE = 4,
+    HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_REGULAR = 3,
+    HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_BOUGHT = 4,
+    HOUSE_SOUND_TEMPLE_GOODBYE = 3,
+    HOUSE_SOUND_BANK_GOODBYE = 3,
+    HOUSE_SOUND_TAVERN_RENT_ROOM = 2,
+    HOUSE_SOUND_TAVERN_BUY_FOOD = 3,
+    HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD = 4,
+    HOUSE_SOUND_TRAINING_TRAIN = 2,
+    HOUSE_SOUND_TRAINING_CANT_TRAIN = 3,
+    HOUSE_SOUND_TRAINING_NOT_ENOUGH_GOLD = 4,
+    HOUSE_SOUND_TRANSPORT_TRAVEL = 2,
+    HOUSE_SOUND_TRANSPORT_NOT_ENOUGH_GOLD = 3
+};
+using enum HouseSoundType;
 
 void BackToHouseMenu();
 
@@ -183,7 +204,6 @@ class HouseScreen : public InGameScreen {
      */
     virtual void amountEntered(int amount) {}
 
-    virtual void houseScreenClick() {}
     virtual void playHouseGoodbyeSpeech() {}
 
     /**
@@ -247,6 +267,14 @@ class HouseScreen : public InGameScreen {
     }
 
     /**
+     * @return                          Emitted for a click on the 3D view that doesn't answer whether to go through a
+     *                                  way into another map.
+     */
+    [[nodiscard]] SignalView<> &viewClicked() {
+        return _viewClicked;
+    }
+
+    /**
      * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
      *                                  picture, what the speaker says and the click area of the 3D view hide under it.
      *                                  Empty gives them back, at `VIEW_OPENING_SIZE`.
@@ -255,7 +283,6 @@ class HouseScreen : public InGameScreen {
 
  protected:
     HouseId _houseId = HOUSE_INVALID;
-    std::shared_ptr<GraphicsImage> _shopBackground; // Only shops and guilds have one.
     bool _transactionPerformed = false;
 
  private:
@@ -351,6 +378,7 @@ class HouseScreen : public InGameScreen {
     Button _exit;
     YesNoWidget _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
     Button _viewButton; // The 3D view, which a page can take clicks on.
+    Signal<> _viewClicked;
     HouseMovieWidget _movie;
     CanvasWidget _scene;
     DialogueTextWidget _dialogueText;

@@ -8,7 +8,6 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Party.h"
-#include "Engine/Tables/PortraitFrameTable.h"
 
 #include "Library/Geometry/Point.h"
 

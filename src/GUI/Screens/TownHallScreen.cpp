@@ -60,10 +60,10 @@ void TownHallScreen::payFine(int amount) {
         pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
 }
 
-TopicResult TownHallScreen::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
+TopicResult TownHallScreen::houseDialogueOptionSelected(DialogueId topic) {
+    if (topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT)
         bountyHuntingDialogueOptionClicked();
-    return HouseScreen::houseDialogueOptionSelected(option);
+    return HouseScreen::houseDialogueOptionSelected(topic);
 }
 
 void TownHallScreen::amountEntered(int amount) {

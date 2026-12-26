@@ -8,8 +8,8 @@
 class Screen;
 
 /**
- * Page of a `Screen` that stands for it in the widget tree, see `Screen::page()`. What its widgets don't do, the screen
- * does: it paints under them, and takes the wheel and the right presses that they leave.
+ * Page of a `Screen` that stands for it in the widget tree, see `Screen::page()`. The screen takes the
+ * wheel and the right presses that its widgets leave.
  */
 class ScreenPageWidget : public GridWidget, public PopupSource {
  public:
@@ -23,7 +23,6 @@ class ScreenPageWidget : public GridWidget, public PopupSource {
     virtual void paint(Renderer *renderer) override;
 
  protected:
-    virtual void paintBackground(Renderer *renderer) override;
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
 
  private:

@@ -4,7 +4,6 @@
 
 #include "GUI/GUIDialogues.h"
 
-#include "HouseEnums.h"
 #include "HouseScreen.h"
 
 class MercenaryGuildScreen : public HouseScreen {
@@ -21,7 +20,7 @@ class MercenaryGuildScreen : public HouseScreen {
      *
      * @brief Mercenary guild in MM6.
      */
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic) override;
 
  private:
     /**

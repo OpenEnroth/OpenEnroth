@@ -1,7 +1,6 @@
 #pragma once
 
 #include <optional>
-#include <string>
 
 #include "GUI/Toolkit/ImageWidget.h"
 #include "GUI/Toolkit/Label.h"

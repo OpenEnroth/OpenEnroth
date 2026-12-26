@@ -7,15 +7,10 @@
 #include <vector>
 
 #include "Engine/ArenaEnumFunctions.h"
-#include "Engine/AssetsManager.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Engine.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Sprites.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
@@ -26,8 +21,6 @@
 #include "Engine/Tables/ItemTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Toolkit/Gui.h"
-#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"

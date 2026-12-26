@@ -32,6 +32,6 @@ class IMovie {
     /**
      * @return                          Frame that `decodeFrame()` decoded last, or a blank one before the first.
      */
-    [[nodiscard]] virtual GraphicsImage *frame() const = 0;
+    [[nodiscard]] virtual std::shared_ptr<GraphicsImage> frame() const = 0;
 };
 typedef std::shared_ptr<IMovie> PMovie;
