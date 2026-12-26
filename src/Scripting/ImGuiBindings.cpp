@@ -112,7 +112,7 @@ struct ImGuiInputTextUserData {
     }
 
     std::string *string = nullptr;
-    sol::function *callback = nullptr;
+    sol::unsafe_function *callback = nullptr; // Passes Lua errors on to the overlay's error handler.
 };
 
 int inputTextCallback(ImGuiInputTextCallbackData *data) {
@@ -138,7 +138,7 @@ std::tuple<std::string, bool> imGuiInputTextWithHint(const std::string &label, c
     return { text, selected };
 }
 
-std::tuple<std::string, bool> imGuiInputTextWithHintEx(const std::string &label, const std::string &hint, std::string text, ImGuiInputTextFlags flags, sol::function callback) {
+std::tuple<std::string, bool> imGuiInputTextWithHintEx(const std::string &label, const std::string &hint, std::string text, ImGuiInputTextFlags flags, sol::unsafe_function callback) {
     ImGuiInputTextUserData userData{ &text, callback.valid() ? &callback : nullptr };
     bool selected = ImGui::InputTextWithHint(label.c_str(), hint.c_str(), text.data(), text.capacity() + 1, flags | ImGuiInputTextFlags_CallbackResize, inputTextCallback, &userData);
     return { text, selected };
