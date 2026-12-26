@@ -889,7 +889,7 @@ GAME_TEST(Issues, Issue742) {
         game.tick(2);
         test.startTaping();
         if (clear) {
-            press("PartyCreation_Clear"); // Resets stats and skills. The game doesn't start until all points are spent and everyone has four skills.
+            press("PartyCreation_Clear"); // Takes back the spent points and the picked skills. The game doesn't start until all points are spent and everyone has four skills.
             game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Selects intellect. Might can't take all of the points.
             game.tick();
             for (int i = 0; i < 4; i++) {

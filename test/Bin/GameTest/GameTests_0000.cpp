@@ -418,11 +418,11 @@ GAME_TEST(Prs, Pr314a) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Wraps around from the first stat to the last one, luck. Luck stays selected when the character changes.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Wraps around from the first character's might to the last character's luck. Luck stays selected when the character changes.
     game.tick();
-    press("PartyCreation_FaceLeft1"); // The second character gets another face. This gives back the points spent on their stats.
+    press("PartyCreation_FaceLeft1"); // The second character gets another face, which gives back the points spent on their stats.
     press("PartyCreation_VoiceLeft1"); // And another voice.
-    press("PartyCreation_FaceRight0"); // The first character gets another face too, and is now the selected one.
+    press("PartyCreation_FaceRight0"); // The first character gets another face and their points back too, and is now the selected one.
     press("PartyCreation_VoiceRight0"); // And another voice.
     for (int i = 0; i < 11; i++)
         press("PartyCreation_Plus"); // Raises the first character's luck to the maximum.
@@ -451,7 +451,7 @@ GAME_TEST(Prs, Pr314a) {
     EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
     EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
     EXPECT_CONTAINS(luckTape, tape(19, 16, 7, 7)); // The minus button took one point.
-    EXPECT_EQ(monkSwordTape, tape(true, false, true, false)); // The first character had it as a knight, lost it as a monk, picked it and gave it up again.
+    EXPECT_EQ(monkSwordTape, tape(true, false, true, false)); // The first character has the sword skill as a knight, loses it on becoming a monk, picks it and gives it up again.
     EXPECT_EQ(swordTape.back(), tape(false, true, false, true)); // The ranger picked it, and every knight has it.
     EXPECT_EQ(daggerTape.back(), tape(true, true, true, false)); // The monk and the ranger picked it, and every druid has it.
 }
@@ -466,7 +466,7 @@ GAME_TEST(Prs, Pr314b) {
     for (auto [id, text] : {std::pair("PartyCreation_Class0", localization->classDescription(CLASS_KNIGHT)),
                             std::pair("PartyCreation_Class5", localization->classDescription(CLASS_SORCERER)),
                             std::pair("PartyCreation_Class8", localization->classDescription(CLASS_THIEF)),
-                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)), // The selected character is a knight.
+                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)), // The selected character is a knight, so the list has a knight's skills.
                             std::pair("PartyCreation_AvailableSkill4", localization->skillDescription(SKILL_SHIELD)),
                             std::pair("PartyCreation_AvailableSkill8", localization->skillDescription(SKILL_ARMSMASTER)),
                             std::pair("PartyCreation_Minus", localization->str(LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED)),
