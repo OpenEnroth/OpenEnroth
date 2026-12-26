@@ -705,3 +705,48 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3352a) {
+    // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay
+    // for it with its mana.
+    for (bool isLoading : {false, true}) {
+        test.prepareForNextTest();
+        auto manaTape = charTapes.mp(3);
+        auto torchTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active(); });
+        game.startNewGame();
+        test.startTaping();
+        pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_TORCH_LIGHT;
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the sorcerer.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Saves with full mana.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_S); // The spell goes off in the frame after this one.
+        game.tick();
+        if (isLoading)
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick();
+        EXPECT_EQ(manaTape, isLoading ? tape(36) : tape(36, 35));
+        EXPECT_EQ(torchTape, isLoading ? tape(false) : tape(false, true));
+    }
+}
+
+GAME_TEST(Issues, Issue3352b) {
+    // An attack in the frame of a quick load was made by the first character from the save, who had to recover from it.
+    for (bool isLoading : {false, true}) {
+        test.prepareForNextTest();
+        auto recoveringTape = charTapes.areRecovering();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        if (isLoading)
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        if (isLoading) {
+            EXPECT_EQ(recoveringTape, tape({false, false, false, false}));
+        } else {
+            EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {true, false, false, false}));
+        }
+    }
+}

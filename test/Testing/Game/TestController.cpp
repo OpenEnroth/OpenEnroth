@@ -137,7 +137,7 @@ void TestController::prepareForNextTestInternal() {
     ::application->component<KeyboardController>()->reset();
 
     // Clear the message queue, otherwise spells can roll over between test runs.
-    // TODO(captainurist): this should really happen somewhere in the main loop. When new game is started, or a save is loaded.
+    // TODO(captainurist): this should really happen somewhere in the main loop, when a new game is started.
     engine->_messageQueue->clear();
 
     _controller->goToMainMenu();
