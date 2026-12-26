@@ -47,7 +47,22 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnDeactivated();
     void OnToggleWindowMode();
 
-    void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
+    /**
+     * Handles the keys for a screenshot and for the window mode.
+     *
+     * @param key                       Key that was pressed.
+     * @param isAutoRepeat              Whether the press comes from a held key.
+     * @return                          Whether the key is one of them.
+     */
+    bool handleGlobalKey(PlatformKey key, bool isAutoRepeat);
+
+    /**
+     * @param key                       Key or gamepad button that was pressed.
+     * @param mods                      Modifiers that were held down.
+     * @param isAutoRepeat              Whether the press comes from a held key.
+     * @return                          Whether nothing else should see the press.
+     */
+    bool handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
     void handleKeyRelease(PlatformKey key);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
