@@ -68,9 +68,8 @@ GAME_TEST(Issues, Issue125) {
     game.castQuickSpellAtActor(3, SPELL_FIRE_FIREBALL, goblinId);
     game.tick(5); // The fireball flies to the goblin and explodes.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
-    EXPECT_LT(goblinHpTape.delta(), 0);
-    for (int i = 0; i < 4; i++)
-        EXPECT_LT(hpsTape.slice(i).delta(), 0);
+    EXPECT_LT(goblinHpTape.delta(), 0); // The fireball hit the goblin.
+    EXPECT_LT(hpsTape.delta().max(), 0); // And hurt everyone in the party.
 }
 
 GAME_TEST(Issues, Issue159) {
@@ -897,7 +896,7 @@ GAME_TEST(Issues, Issue416) {
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.NoDamage.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270);
+    game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270); // North of the narrow part, facing it.
     engine->config->debug.NoActors.setValue(false);
     int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is some 950 units wide here, and the dragon takes 1300.
     auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
@@ -1021,7 +1020,6 @@ GAME_TEST(Issues, Issue492) {
     EXPECT_LT(actorHpsTape.slice(0).delta(), 0);
     EXPECT_LT(actorHpsTape.slice(1).delta(), 0);
     EXPECT_EQ(actorHpsTape.slice(2).delta(), 0); // Out of sight.
-    for (int i = 0; i < 4; i++)
-        EXPECT_EQ(experiencesTape.slice(i).delta(), 4); // 2 for each of the two dead peasants.
+    EXPECT_EQ(experiencesTape.delta(), tape(4, 4, 4, 4)); // 2 for each of the two dead peasants.
     EXPECT_EQ(hpsTape, tape({1, 1, 1, 1}, {45, 39, 35, 22})); // The party drinks the souls and is back at full health.
 }
