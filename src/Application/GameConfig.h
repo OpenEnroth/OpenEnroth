@@ -357,7 +357,7 @@ class GameConfig : public Config {
         Key FlyUp = {this, INPUT_ACTION_FLY_UP, "fly_up", PlatformKey::KEY_GAMEPAD_R2, "Fly up key."};
         Key Forward = {this, INPUT_ACTION_MOVE_FORWARD, "forward", PlatformKey::KEY_GAMEPAD_LEFTSTICK_UP, "Move forward key."};
         Key Jump = {this, INPUT_ACTION_JUMP, "jump", PlatformKey::KEY_GAMEPAD_Y, "Jump key."};
-        Key Land = {this, INPUT_ACTION_FLY_LAND, "land", PlatformKey::KEY_GAMEPAD_R3, "Land key."};
+        Key Land = {this, INPUT_ACTION_FLY_LAND, "land", PlatformKey::KEY_NONE, "Land key."};
         Key Left = {this, INPUT_ACTION_TURN_LEFT, "left", PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT, "Turn left key."};
         Key LookDown = {this, INPUT_ACTION_LOOK_DOWN, "look_down", PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN, "Look down key."};
         Key LookUp = {this, INPUT_ACTION_LOOK_UP, "look_up", PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP, "Look up key."};
@@ -370,6 +370,7 @@ class GameConfig : public Config {
         Key StepLeft = {this, INPUT_ACTION_STRAFE_LEFT, "step_left", PlatformKey::KEY_GAMEPAD_LEFTSTICK_LEFT, "Strafe left key."};
         Key StepRight = {this, INPUT_ACTION_STRAFE_RIGHT, "step_right", PlatformKey::KEY_GAMEPAD_LEFTSTICK_RIGHT, "Strafe right key."};
         Key TimeCalendar = {this, INPUT_ACTION_OPEN_CALENDAR, "time_calendar", PlatformKey::KEY_NONE, "Open calendar key."};
+        Key ToggleMouseLook = {this, INPUT_ACTION_TOGGLE_MOUSE_LOOK, "toggle_mouse_look", PlatformKey::KEY_GAMEPAD_R3, "Toggle mouse look key."};
         Key Yell = {this, INPUT_ACTION_YELL, "yell", PlatformKey::KEY_GAMEPAD_X, "Yell key."};
         Key ZoomIn = {this, INPUT_ACTION_ZOOM_IN, "zoom_in", PlatformKey::KEY_NONE, "Zoom in automap key."};
         Key ZoomOut = {this, INPUT_ACTION_ZOOM_OUT, "zoom_out", PlatformKey::KEY_NONE, "Zoom out automap key."};

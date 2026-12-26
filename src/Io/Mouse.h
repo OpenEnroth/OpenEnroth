@@ -54,9 +54,13 @@ class Mouse {
     using enum MouseLookState;
     void SetMouseLook(MouseLookState look);
     void ToggleMouseLook();
-    void DoMouseLook(Pointi relChange);
+    void DoMouseLook(Vec2f relChange);
     void RestoreMouseLook();
     MouseLookState _mouseLook = MouseLookState::Disabled;
+
+ private:
+    float _mouseLookRemainderX = 0.0f;
+    float _mouseLookRemainderY = 0.0f;
 };
 } // namespace Io
 

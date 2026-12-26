@@ -4,6 +4,7 @@
 #include <string>
 
 #include "Io/KeyboardController.h"
+#include "Io/GamepadController.h"
 #include "Io/KeyboardActionMapping.h"
 
 #include "Core/Time/Duration.h"
@@ -20,12 +21,14 @@ enum class WindowInputStatus : int32_t {
 using enum WindowInputStatus;
 
 namespace Io {
-    // Handles events from OSWindow through GameWindowHandler/IKeyboardController
-    //      and maps it to game actions/events using KeyboardActionMapping
+    // TODO(pskelton): Move action mapping and keyboard/gamepad state polling into a dedicated input-action dispatcher?
+    // Maps keyboard and joystick controller state to game actions using KeyboardActionMapping.
 class KeyboardInputHandler {
  public:
-    KeyboardInputHandler(KeyboardController *controller, std::shared_ptr<KeyboardActionMapping> actionMapping) {
-        this->controller = controller;
+    KeyboardInputHandler(KeyboardController *keyboardController, GamepadController *gamepadController,
+                         std::shared_ptr<KeyboardActionMapping> actionMapping) {
+        this->keyboardController = keyboardController;
+        this->gamepadController = gamepadController;
         this->actionMapping = actionMapping;
 
         lastKeyPressed = PlatformKey::KEY_NONE;
@@ -71,7 +74,8 @@ class KeyboardInputHandler {
     void ProcessPausedAction(InputAction action);
     void ProcessGameplayAction(InputAction action);
 
-    KeyboardController *controller = nullptr;
+    KeyboardController *keyboardController = nullptr;
+    GamepadController *gamepadController = nullptr;
     std::shared_ptr<KeyboardActionMapping> actionMapping;
 
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;

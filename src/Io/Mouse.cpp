@@ -296,6 +296,8 @@ void Io::Mouse::SetMouseLook(MouseLookState look) {
         _position = pViewport.center();
         warpMouse(_position);
         window->setMouseRelative(look == MouseLookState::Enabled);
+        _mouseLookRemainderX = 0.0f;
+        _mouseLookRemainderY = 0.0f;
     }
     _mouseLook = look;
 }
@@ -310,15 +312,20 @@ void Io::Mouse::ToggleMouseLook() {
     engine->config->settings.MouseLookEnabled.setValue(_mouseLook == MouseLookState::Enabled);
 }
 
-void Io::Mouse::DoMouseLook(Pointi relChange) {
+void Io::Mouse::DoMouseLook(Vec2f relChange) {
     if (_mouseLook != MouseLookState::Enabled)
         return;
 
-    float modX = relChange.x * engine->config->settings.MouseLookSensitivity.value();
-    float modY = relChange.y * engine->config->settings.MouseLookSensitivity.value();
-    pParty->_viewPitch -= modY;
+    float modX = relChange.x * engine->config->settings.MouseLookSensitivity.value() + _mouseLookRemainderX;
+    float modY = relChange.y * engine->config->settings.MouseLookSensitivity.value() + _mouseLookRemainderY;
+    int deltaX = static_cast<int>(modX);
+    int deltaY = static_cast<int>(modY);
+    _mouseLookRemainderX = modX - deltaX;
+    _mouseLookRemainderY = modY - deltaY;
+
+    pParty->_viewPitch -= deltaY;
     pParty->_viewPitch = std::clamp(pParty->_viewPitch, -320, 320);
-    pParty->_viewYaw -= modX;
+    pParty->_viewYaw -= deltaX;
     pParty->_viewYaw &= TrigLUT.uDoublePiMask;
 }
 
