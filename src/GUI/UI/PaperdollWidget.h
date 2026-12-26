@@ -20,8 +20,8 @@ extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 void CharacterUI_DrawPaperdoll(Character *player);
 
 /**
- * Draws the picture of an item. An item that was just enchanted, recharged or hardened glows. Otherwise a broken item is
- * red, and an unidentified one is green. Also counts down the time of the glow, and ends it.
+ * Draws the picture of an item. An item that was just enchanted, recharged or hardened glows. Otherwise a broken item
+ * is red, and an unidentified one is green. Also counts down the time of the glow, and ends it.
  *
  * @param x                             Left edge of the picture on the screen.
  * @param y                             Top edge.
