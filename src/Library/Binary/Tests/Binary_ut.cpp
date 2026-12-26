@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -6,7 +7,6 @@
 
 #include "Library/Binary/CommonSerialization.h"
 
-#include "Utility/Exception.h"
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/Streams/FileInputStream.h"
@@ -18,7 +18,7 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
     // This should throw a descriptive serialization error, not std::bad_alloc.
     Blob blob;
     BlobOutputStream out(&blob);
-    uint32_t garbageSize = 2'000'000'000; // Claims 2B ints, but stream only has 4+4=8 bytes total.
+    uint32_t garbageSize = std::numeric_limits<int32_t>::max(); // Claims 2B ints, but the stream only has 8 bytes.
     int oneElement = 42;
     out.write(&garbageSize, sizeof(garbageSize));
     out.write(&oneElement, sizeof(oneElement));
@@ -26,7 +26,7 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
 
     BlobInputStream input(std::move(blob));
     std::vector<int> dst;
-    EXPECT_THROW_MESSAGE(deserialize(input, &dst), "expected");
+    EXPECT_THROW_MESSAGE(deserialize(input, &dst), "expected 2147483647"); // And not the 4 bytes of a missing element.
 }
 
 UNIT_TEST(Binary, VectorFromUnsizedStream) {
@@ -44,20 +44,23 @@ UNIT_TEST(Binary, VectorFromUnsizedStream) {
 }
 
 UNIT_TEST(Binary, VectorPastStreamSize) {
-    // The serialization framework trusts stream sizes, so deserializing a vector should throw when the stream is
-    // already past its size, even if there's more data to read.
-    Path tmpfile = Path("tmp_vector_past_size_test.bin");
-    ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream(tmpfile).close();
-    FileInputStream input(tmpfile);
-    ASSERT_EQ(input.size(), 0);
-
-    FileOutputStream output(tmpfile);
+    // The serialization framework trusts stream sizes, so deserializing a vector should throw when its elements are
+    // past the stream's size, even if they're there to read.
+    Blob blob;
+    BlobOutputStream output(&blob);
     serialize(std::vector<uint32_t>{1, 2, 3}, &output);
     output.close();
 
-    std::vector<uint32_t> dst;
-    EXPECT_THROW(deserialize(input, &dst), Exception);
+    Path tmpfile = Path("tmp_vector_past_size_test.bin");
+    ScopedTestFileSlot tmp(tmpfile);
+    for (size_t openedSize : {4, 0}) { // The record count is inside the stream's size, or past it too.
+        FileOutputStream(tmpfile).write(blob.str().substr(0, openedSize));
+        FileInputStream input(tmpfile);
+        FileOutputStream(tmpfile).write(blob);
+
+        std::vector<uint32_t> dst;
+        EXPECT_THROW_MESSAGE(deserialize(input, &dst), "expected 3 bytes, got only 0"); // The count was read, and then rejected.
+    }
 }
 
 UNIT_TEST(Binary, EmptyVectorAtStreamEnd) {
