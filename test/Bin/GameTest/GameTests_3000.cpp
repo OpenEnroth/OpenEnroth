@@ -22,7 +22,6 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
-#include "Engine/Objects/SpriteEnums.h"
 #include "Engine/Objects/SpriteObject.h"
 
 #include "GUI/GUIProgressBar.h"
