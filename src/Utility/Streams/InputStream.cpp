@@ -19,8 +19,10 @@ size_t InputStream::readAll(std::string *dst) {
     dst->clear();
 
     int64_t bytesLeft = _size - position(); // Negative if the stream is unsized, or already past its size.
-    constexpr int64_t maxStringSize = std::numeric_limits<ptrdiff_t>::max() - 1; // `end() - begin()` has to fit into `ptrdiff_t`, and there's also the terminating zero.
-    if (bytesLeft > maxStringSize)
+
+    // Best-effort check, to get a readable error for sizes that can't work. Anything just under the limit passes it,
+    // and will most likely fail to allocate below.
+    if (bytesLeft >= std::numeric_limits<ptrdiff_t>::max())
         throw Exception("Stream '{}' doesn't fit into a string, it has {} bytes left", _displayPath, bytesLeft);
 
     try {
