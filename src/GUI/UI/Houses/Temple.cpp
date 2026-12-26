@@ -22,7 +22,7 @@
 
 #include "Library/Color/ColorTable.h"
 
-std::optional<HouseNotice> TempleScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> TempleScreen::proprietorNotice(const HousePageWidget &page) const {
     if (page.dialogue() == DIALOGUE_MAIN)
         return std::nullopt; // The temple also heals those who can't act.
     return HouseScreen::proprietorNotice(page);
@@ -112,7 +112,7 @@ TopicResult TempleScreen::houseDialogueOptionSelected(DialogueId option) {
     return TOPIC_ACTED;
 }
 
-void TempleScreen::buildPage(HousePage *page) {
+void TempleScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TEMPLE_HEAL, DIALOGUE_TEMPLE_DONATE, DIALOGUE_LEARN_SKILLS}, colorTable.PaleCanary);
     } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {

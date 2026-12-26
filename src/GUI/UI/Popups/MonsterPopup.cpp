@@ -18,7 +18,7 @@
 #include "Engine/Spells/Spells.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UI/MonsterDoll.h"
+#include "GUI/UI/MonsterDollWidget.h"
 #include "GUI/UI/MonsterHealthBar.h"
 #include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UiPresentation.h"
@@ -135,12 +135,12 @@ namespace {
  */
 class DetailTable {
  public:
-    explicit DetailTable(PopupBox *box) : _box(box), _grid(box->make<GridPanel>()) {
+    explicit DetailTable(Popup *popup) : _popup(popup), _grid(popup->make<GridWidget>()) {
         _grid->grid()->setColumn(0, {.minSize = DETAIL_INDENT, .maxSize = DETAIL_INDENT});
         _grid->grid()->setColumn(1, {.minSize = DETAIL_NAME_WIDTH - DETAIL_INDENT});
     }
 
-    [[nodiscard]] GridPanel *grid() {
+    [[nodiscard]] GridWidget *grid() {
         return _grid;
     }
 
@@ -183,12 +183,12 @@ class DetailTable {
 
  private:
     void addLabel(std::string text, Color color, int column, int columnSpan) {
-        _grid->addChild(_box->makeLabel(assets->pFontSmallnum.get(), color, std::move(text)), _row, column, 1, columnSpan);
+        _grid->addChild(_popup->makeLabel(assets->pFontSmallnum.get(), color, std::move(text)), _row, column, 1, columnSpan);
     }
 
  private:
-    PopupBox *_box;
-    GridPanel *_grid;
+    Popup *_popup;
+    GridWidget *_grid;
     int _row = 0;
 };
 } // namespace
@@ -271,7 +271,7 @@ static void addResistances(DetailTable *table, const MonsterInfo &monster, const
         table->addDetail(name, knowledge.resistances ? resistanceText(resistance, extended) : localization->str(LSTR_UNKNOWN_VALUE));
 }
 
-MonsterPopup::MonsterPopup(int actorId) : PopupBox(POPUP_BESIDE_MOUSE) {
+MonsterPopup::MonsterPopup(int actorId) : Popup(POPUP_BESIDE_MOUSE) {
     const Actor &actor = pActors[actorId];
     MonsterKnowledge knowledge = knowledgeOf(actor.monsterInfo);
     bool extended = engine->config->settings.ExtendedMonsterInfo.value();
@@ -286,7 +286,7 @@ MonsterPopup::MonsterPopup(int actorId) : PopupBox(POPUP_BESIDE_MOUSE) {
     addChild(healthBar, 1, 0, 1, 2);
     setAlignment(healthBar, CELL_CENTER, CELL_CENTER);
 
-    GridPanel *effects = makeEffects(actor, knowledge.spells);
+    GridWidget *effects = makeEffects(actor, knowledge.spells);
     addChild(effects, 2, 0);
     setAlignment(effects, CELL_FILL, CELL_START);
 
@@ -307,11 +307,11 @@ MonsterPopup::MonsterPopup(int actorId) : PopupBox(POPUP_BESIDE_MOUSE) {
 
 MonsterPopup::~MonsterPopup() = default;
 
-GridPanel *MonsterPopup::makeEffects(const Actor &actor, bool showsEffects) {
+GridWidget *MonsterPopup::makeEffects(const Actor &actor, bool showsEffects) {
     GUIFont *font = assets->pFontSmallnum.get();
-    GridPanel *result = make<GridPanel>();
+    GridWidget *result = make<GridWidget>();
 
-    MonsterDoll *doll = make<MonsterDoll>(actor.id);
+    MonsterDollWidget *doll = make<MonsterDollWidget>(actor.id);
     result->grid()->setColumn(0, {.minSize = EFFECT_INDENT, .maxSize = EFFECT_INDENT});
     result->grid()->setColumn(1, {.stretch = 1});
     result->addChild(doll, 0, 0, 1, 2);

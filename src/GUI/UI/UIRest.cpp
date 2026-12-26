@@ -251,7 +251,7 @@ RestScreen::~RestScreen() {
 void RestScreen::close() {
     remainingRestTime = Duration();
     currentRestType = REST_NONE;
-    GameScreenOverlay::close();
+    InGameScreen::close();
 }
 
 void RestScreen::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {

@@ -3,20 +3,20 @@
 #include <array>
 
 #include "GUI/Screen.h"
-#include "GUI/UI/GameScreen/CharacterPortrait.h"
-#include "GUI/UI/GameScreen/HirelingsRow.h"
-#include "GUI/UI/GameScreen/WorldButton.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/CharacterButton.h"
+#include "GUI/UI/GameScreen/HirelingsWidget.h"
+#include "GUI/UI/GameScreen/ViewportClickWidget.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
+#include "GUI/Widgets/GridWidget.h"
 
 struct CastSpellInfo;
 
 /**
  * Screen that waits for the target of a spell, over the game screen or a screen on it.
  */
-class SpellTargetScreen : public GameScreenOverlay {
+class SpellTargetScreen : public InGameScreen {
  public:
     /**
      * @param spellInfo                 The spell that waits for its target.
@@ -62,10 +62,10 @@ class WorldTargetScreen : public SpellTargetScreen {
     void targetHirelings();
 
  private:
-    WorldButton _view;
-    CanvasPanel _band; // Over the status bar and the portraits.
-    std::array<CharacterPortrait, 4> _characters = {CharacterPortrait(0), CharacterPortrait(1), CharacterPortrait(2), CharacterPortrait(3)};
-    GridPanel _rows; // The rows of the default column, with the hirelings where the game screen has them.
-    CanvasPanel _infoPanel;
-    HirelingsRow _hirelings;
+    ViewportClickWidget _view;
+    CanvasWidget _band; // Over the status bar and the portraits.
+    std::array<CharacterButton, 4> _characters = {CharacterButton(0), CharacterButton(1), CharacterButton(2), CharacterButton(3)};
+    GridWidget _rows; // The rows of the default column, with the hirelings where the game screen has them.
+    CanvasWidget _infoPanel;
+    HirelingsWidget _hirelings;
 };

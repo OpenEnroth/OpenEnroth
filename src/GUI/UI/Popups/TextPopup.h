@@ -4,13 +4,13 @@
 
 #include "Engine/Objects/ItemEnums.h"
 
-#include "GUI/UI/Popups/PopupBox.h"
+#include "GUI/UI/Popups/Popup.h"
 #include "GUI/UI/Popups/PopupSource.h"
 
 /**
  * Popup with a title and a text under it.
  */
-class TextPopup : public PopupBox {
+class TextPopup : public Popup {
  public:
     static constexpr int DEFAULT_WIDTH = 384;
 
@@ -35,7 +35,7 @@ class TextPopup : public PopupBox {
  * @param hint                          Text of the popup, which names the subject too.
  * @param width                         Width of the popup in art pixels.
  * @param placement                     Where it opens.
- * @return                              Subject with a `ParchmentBox`.
+ * @return                              Subject with a `MessagePopup`.
  */
 [[nodiscard]] PopupSubject hintSubject(std::string hint, int width, PopupPlacement placement);
 

@@ -192,7 +192,7 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
     _column.bottom()->addChild(&_exit, {3, 93});
 
-    aroundView()->addChild(&_panel, 0, 0);
+    aroundView()->addChild(&_dialogueText, 0, 0);
 
     _arenaTimer.timeout().connect(this, [this] {
         prepareArenaFight(_arenaLevel);
@@ -200,13 +200,13 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     });
 
     NPCData *speakingNPC = getNPCData(speakingNpcId);
-    std::vector<DialogueId> optionList;
+    std::vector<DialogueId> topics;
 
     if (type == DIALOG_WINDOW_FULL) {
         if (getNPCType(speakingNpcId) == NPC_TYPE_QUEST) {
-            optionList = prepareScriptedNPCDialogueTopics(speakingNPC);
+            topics = prepareScriptedNPCDialogueTopics(speakingNPC);
         } else if (speakingNPC->canJoin) {
-            optionList = {DIALOGUE_PROFESSION_DETAILS, DIALOGUE_HIRE_FIRE};
+            topics = {DIALOGUE_PROFESSION_DETAILS, DIALOGUE_HIRE_FIRE};
         }
         if (speakingNPC->Hired() && !speakingNPC->hasUsedAbility) {
             if (speakingNPC->profession == NPC_PROFESSION_HEALER || speakingNPC->profession == NPC_PROFESSION_EXPERT_HEALER ||
@@ -215,22 +215,22 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
                 speakingNPC->profession == NPC_PROFESSION_WATER_MASTER || speakingNPC->profession == NPC_PROFESSION_GATE_MASTER ||
                 speakingNPC->profession == NPC_PROFESSION_CHAPLAIN ||
                 speakingNPC->profession == NPC_PROFESSION_PIPER || speakingNPC->profession == NPC_PROFESSION_FALLEN_WIZARD) {
-                optionList.push_back(DIALOGUE_USE_HIRED_NPC_ABILITY);
+                topics.push_back(DIALOGUE_USE_HIRED_NPC_ABILITY);
             }
         }
     } else {
         assert(type == DIALOG_WINDOW_HIRE_FIRE_SHORT);
         if (!pNPCStats->pProfessions[speakingNPC->profession].pBenefits.empty())
-            optionList.push_back(DIALOGUE_PROFESSION_DETAILS);
-        optionList.push_back(DIALOGUE_HIRE_FIRE);
+            topics.push_back(DIALOGUE_PROFESSION_DETAILS);
+        topics.push_back(DIALOGUE_HIRE_FIRE);
     }
-    setTopics(optionList);
+    setTopics(topics);
 }
 
 DialogueScreen::~DialogueScreen() = default;
 
 void DialogueScreen::close() {
-    GameScreenOverlay::close();
+    InGameScreen::close();
     houseNpcs.clear();
 
     currentSpeakingActor = nullptr;
@@ -255,7 +255,7 @@ void DialogueScreen::startArenaFight(ArenaLevel level) {
 void DialogueScreen::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _conversation.name()->setText(NameAndTitle(pNPC));
-    _panel.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
+    _dialogueText.setText(_arenaTimer.isActive() ? std::string(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS))
                                           : spokenText(pNPC), gameScreen()->viewSlot()->artSize());
 
     bool arenaWon = false;

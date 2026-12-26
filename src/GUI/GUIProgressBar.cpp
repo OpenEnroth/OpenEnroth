@@ -17,11 +17,11 @@
 #include "GUI/FullScreenLoadingBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/LoadingBar.h"
-#include "GUI/UI/FullScreenPicture.h"
+#include "GUI/UI/FullScreenImageWidget.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -104,8 +104,8 @@ void GUIProgressBar::drawFullScreen() {
     render->ClearTarget(); // The picture can leave bars at the sides of the window.
     render->BeginScene2D();
 
-    FullScreenPicture picture(loading_bg);
-    picture.layoutBox()->layout(Recti(Pointi(), render->GetPresentDimensions()));
+    FullScreenImageWidget picture(loading_bg);
+    picture.layout()->layout(Recti(Pointi(), render->GetPresentDimensions()));
     FullScreenLoadingBar bar(&picture, progressbar_loading, static_cast<float>(uProgressCurrent) / uProgressMax);
     picture.paint(render);
     bar.paint(render);
@@ -115,15 +115,15 @@ void GUIProgressBar::drawFullScreen() {
 
 void GUIProgressBar::drawBox() {
     presentOverLastFrame([this] {
-        CanvasPanel box;
+        CanvasWidget box;
         box.setBackground(progressbar_dungeon);
-        Picture icon(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks));
+        ImageWidget icon(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks));
         box.addChild(&icon, Pointi(20, 24));
         LoadingBar bar(static_cast<int>(std::lround(113.0 * uProgressCurrent / uProgressMax)));
         box.addChild(&bar, Pointi(94, 42));
-        box.layoutBox()->setScale(gui()->scaleFactor());
+        box.layout()->setScale(gui()->scaleFactor());
         Sizei size = box.minSize();
-        box.layoutBox()->layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
+        box.layout()->layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
         box.paint(render);
     });
 }

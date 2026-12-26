@@ -49,7 +49,7 @@ std::optional<std::string> TavernScreen::proprietorTopicText(DialogueId topic) c
     }
 }
 
-std::optional<HouseNotice> TavernScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> TavernScreen::proprietorNotice(const HousePageWidget &page) const {
     switch (page.dialogue()) {
       case DIALOGUE_TAVERN_ARCOMAGE_RULES:
       case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
@@ -161,7 +161,7 @@ TopicResult TavernScreen::houseDialogueOptionSelected(DialogueId option) {
     return result;
 }
 
-void TavernScreen::buildPage(HousePage *page) {
+void TavernScreen::buildPage(HousePageWidget *page) {
     switch (page->dialogue()) {
       case DIALOGUE_MAIN:
         if (houseId() == HOUSE_TAVERN_EMERALD_ISLAND) {

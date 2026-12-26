@@ -34,7 +34,7 @@ static std::string spellText(const SpellInfo &info) {
     return result;
 }
 
-SpellPopup::SpellPopup(SpellId spell, Mastery mastery) : PopupBox(POPUP_BELOW_MOUSE) {
+SpellPopup::SpellPopup(SpellId spell, Mastery mastery) : Popup(POPUP_BELOW_MOUSE) {
     setFixedWidth(460);
     setMinSize({460, 150});
     grid()->setColumn(0, {.minSize = 96, .maxSize = 96});

@@ -94,7 +94,7 @@ TopicResult TrainingScreen::houseDialogueOptionSelected(DialogueId option) {
     return TOPIC_ACTED;
 }
 
-void TrainingScreen::buildPage(HousePage *page) {
+void TrainingScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TRAINING_HALL_TRAIN, DIALOGUE_LEARN_SKILLS}, colorTable.Sunflower);
     } else if (page->dialogue() == DIALOGUE_LEARN_SKILLS) {

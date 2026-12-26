@@ -125,7 +125,7 @@ static std::string_view idPrefix(ScreenType type) {
 }
 
 SaveLoadScreen::SaveLoadScreen(ScreenType type, bool inGame) :
-    GameMenuPage(inGame ? GAME_MENU_OVER_GAME : GAME_MENU_ALONE), _slotList(idPrefix(type)) {
+    MenuScreen(inGame ? GAME_MENU_OVER_GAME : GAME_MENU_ALONE), _slotList(idPrefix(type)) {
     setScreenType(type);
     bool save = type == SCREEN_SAVEGAME;
 

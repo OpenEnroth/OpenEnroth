@@ -3,8 +3,8 @@
 #include <memory>
 
 #include "GUI/Screen.h"
-#include "GUI/UI/CreditsText.h"
-#include "GUI/Widgets/FloatingPanel.h"
+#include "GUI/UI/CreditsWidget.h"
+#include "GUI/Widgets/FloatingWidget.h"
 #include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Signals/Signal.h"
@@ -46,8 +46,8 @@ class CreditsScreen : public Screen {
     std::unique_ptr<GUIFont> _fontQuick;
     std::unique_ptr<GUIFont> _fontCChar;
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
-    FloatingPanel _overArt;
-    std::unique_ptr<CreditsText> _text;
+    FloatingWidget _overArt;
+    std::unique_ptr<CreditsWidget> _text;
     GuiTimer _scrollTimer{page()};
     Signal<> _finished;
     Signal<> _closeRequested;

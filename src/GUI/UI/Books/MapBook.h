@@ -3,10 +3,10 @@
 #include <optional>
 #include <string>
 
-#include "GUI/UI/Books/BookMapView.h"
+#include "GUI/UI/Books/MapBookWidget.h"
 #include "GUI/UI/UIBooks.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 #include "Library/Geometry/Point.h"
 
@@ -34,7 +34,7 @@ struct MapBookScreen : public BookScreen {
     Button *_down = nullptr;
     Button *_right = nullptr;
     Button *_left = nullptr;
-    Picture _frame;
-    BookMapView _map;
+    ImageWidget _frame;
+    MapBookWidget _map;
     Label _coordinates;
 };

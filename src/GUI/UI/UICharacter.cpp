@@ -278,7 +278,7 @@ CharacterScreen::CharacterScreen(ScreenType screen, std::optional<CharacterPage>
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
 
     if (screen != SCREEN_SHOP_INVENTORY)
-        _sharedHotkeys.emplace(columnPage());
+        _sharedShortcuts.emplace(columnPage());
 
     setPage(page.value_or(reopenPage));
     fillAwardsData();
@@ -317,13 +317,13 @@ void CharacterScreen::setUpStatsPage() {
 
     // Each box is a grid of rows on the font's pitch, centered between two rows that stretch. The values, the slashes
     // and the maximums are in columns as wide as their widest text, so that the slashes line up.
-    auto setUpGrid = [&](GridPanel *grid, const Recti &box, int rows) {
-        grid->layoutBox()->setMargins({TEXT_INSET, 0, TEXT_INSET, 0});
+    auto setUpGrid = [&](GridWidget *grid, const Recti &box, int rows) {
+        grid->layout()->setMargins({TEXT_INSET, 0, TEXT_INSET, 0});
         grid->grid()->setRow(0, {.stretch = 1});
         grid->grid()->setRow(rows + 1, {.stretch = 1});
         _statsPage.addChild(grid, box);
     };
-    auto setUpRows = [&](GridPanel *grid, const Recti &box, std::span<StatRow> rows) {
+    auto setUpRows = [&](GridWidget *grid, const Recti &box, std::span<StatRow> rows) {
         setUpGrid(grid, box, rows.size());
         grid->grid()->setColumn(0, {.stretch = 1});
         for (int i = 0; i < rows.size(); i++) {
@@ -418,23 +418,23 @@ void CharacterScreen::setUpSkillsPage() {
     std::array<std::initializer_list<Skill>, 4> skillsInGroups = {allWeaponSkills(), allMagicSkills(), allArmorSkills(), allMiscSkills()};
     for (int i = 0; i < 4; i++) {
         const Recti &box = i < 2 ? SKILLS_LEFT_BOX : SKILLS_RIGHT_BOX;
-        GridPanel &panel = _skillsGrids[i / 2];
+        GridWidget &skills = _skillsGrids[i / 2];
         if (i % 2 == 0) {
-            panel.setFixedWidth(box.w - 2 * TEXT_INSET);
-            panel.grid()->setColumn(0, {.stretch = 1});
-            _skillsPage.addChild(&panel, {box.x + TEXT_INSET, 2 * assets->pFontLucida->GetHeight() + 5});
+            skills.setFixedWidth(box.w - 2 * TEXT_INSET);
+            skills.grid()->setColumn(0, {.stretch = 1});
+            _skillsPage.addChild(&skills, {box.x + TEXT_INSET, 2 * assets->pFontLucida->GetHeight() + 5});
         } else {
-            panel.grid()->setRow(panel.grid()->rowCount(), {.minSize = assets->pFontLucida->GetHeight() - 7}); // Between the two groups.
+            skills.grid()->setRow(skills.grid()->rowCount(), {.minSize = assets->pFontLucida->GetHeight() - 7}); // Between the two groups.
         }
 
         // A row for each skill of the group, or one for "None". A row takes no room while it's hidden.
-        auto addCell = [&panel](Label *label, GUIFont *font, LabelAlignment alignment, int row) {
+        auto addCell = [&skills](Label *label, GUIFont *font, LabelAlignment alignment, int row) {
             label->setFont(font);
             label->setAlignment(alignment);
             label->setStacked(true);
-            panel.addChild(label, row, 0);
+            skills.addChild(label, row, 0);
         };
-        int row = panel.grid()->rowCount();
+        int row = skills.grid()->rowCount();
         addCell(&_skillGroupNames[i], font, LABEL_ALIGN_LEFT, row);
         addCell(&_skillGroupLevels[i], font, LABEL_ALIGN_RIGHT, row);
         addCell(&_noSkills[i], assets->pFontLucida.get(), LABEL_ALIGN_LEFT, row + 1);
@@ -450,8 +450,8 @@ void CharacterScreen::setUpSkillsPage() {
             skillRow.button.setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
             skillRow.button.clicked().connect(this, [skill] { raiseSkill(skill); });
             skillRow.button.setHintFunction([skill] { return skillUpHint(skill); });
-            row = panel.grid()->rowCount();
-            panel.addChild(&skillRow.button, row, 0);
+            row = skills.grid()->rowCount();
+            skills.addChild(&skillRow.button, row, 0);
             addCell(&skillRow.name, assets->pFontLucida.get(), LABEL_ALIGN_LEFT, row);
             addCell(&skillRow.level, assets->pFontLucida.get(), LABEL_ALIGN_RIGHT, row);
         }
@@ -707,12 +707,12 @@ Skill CharacterScreen::skillAt(Pointi point) const {
 }
 
 int CharacterScreen::statAt(Pointi point) const {
-    auto rowContains = [&](const GridPanel &grid, const Label &name) {
+    auto rowContains = [&](const GridWidget &grid, const Label &name) {
         return Recti(grid.rect().x, name.rect().y, grid.rect().w, name.rect().h).contains(point);
     };
 
     int index = 0;
-    auto find = [&](const GridPanel &grid, std::span<const StatRow> rows) {
+    auto find = [&](const GridWidget &grid, std::span<const StatRow> rows) {
         for (const StatRow &row : rows) {
             if (rowContains(grid, row.name))
                 return true;
@@ -1070,7 +1070,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
                 // dagger at expert or sword at master in left hand
                 if (pSkillType == SKILL_DAGGER && (pParty->activeCharacter().getActualSkillValue(SKILL_DAGGER).mastery() >= MASTERY_EXPERT)
                     || pSkillType == SKILL_SWORD && (pParty->activeCharacter().getActualSkillValue(SKILL_SWORD).mastery() >= MASTERY_MASTER)) {
-                    if (Paperdoll::isOverOffHand(point)) {
+                    if (PaperdollWidget::isOverOffHand(point)) {
                         if (!twohandedequip) {
                             if (shieldequip) {
                                 Item tmp = pParty->activeCharacter().inventory.take(shieldequip);

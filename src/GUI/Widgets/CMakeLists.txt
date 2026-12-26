@@ -3,37 +3,37 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(GUI_WIDGETS_SOURCES
         AbstractSlider.cpp
         Button.cpp
-        CanvasPanel.cpp
-        ComposedPicture.cpp
-        FloatingPanel.cpp
+        CanvasWidget.cpp
+        ComposedImageWidget.cpp
+        FloatingWidget.cpp
         FrameArt.cpp
-        GridPanel.cpp
+        GridWidget.cpp
         Gui.cpp
         GuiTimer.cpp
         HintArea.cpp
         Label.cpp
         LineEdit.cpp
         ListEntryButton.cpp
-        ListPanel.cpp
+        ListWidget.cpp
         OvalButton.cpp
-        Panel.cpp
-        Picture.cpp
+        ContainerWidget.cpp
+        ImageWidget.cpp
         ScrollBar.cpp
         Shortcut.cpp
         Slider.cpp
-        StackPanel.cpp
+        StackWidget.cpp
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
         AbstractSlider.h
         AutoRepeat.h
         Button.h
-        CanvasPanel.h
+        CanvasWidget.h
         Clock.h
-        ComposedPicture.h
-        FloatingPanel.h
+        ComposedImageWidget.h
+        FloatingWidget.h
         FrameArt.h
-        GridPanel.h
+        GridWidget.h
         Gui.h
         GuiTimer.h
         HintArea.h
@@ -41,14 +41,14 @@ set(GUI_WIDGETS_HEADERS
         Label.h
         LineEdit.h
         ListEntryButton.h
-        ListPanel.h
+        ListWidget.h
         OvalButton.h
-        Panel.h
-        Picture.h
+        ContainerWidget.h
+        ImageWidget.h
         ScrollBar.h
         Shortcut.h
         Slider.h
-        StackPanel.h
+        StackWidget.h
         WheelNotches.h
         Widget.h)
 
@@ -61,18 +61,18 @@ if(OE_BUILD_TESTS)
     set(TEST_GUI_WIDGETS_SOURCES
             Tests/AbstractSlider_ut.cpp
             Tests/Button_ut.cpp
-            Tests/FloatingPanel_ut.cpp
+            Tests/FloatingWidget_ut.cpp
             Tests/Gui_ut.cpp
             Tests/GuiTimer_ut.cpp
             Tests/HintArea_ut.cpp
             Tests/Label_ut.cpp
             Tests/LineEdit_ut.cpp
-            Tests/ListPanel_ut.cpp
+            Tests/ListWidget_ut.cpp
             Tests/OvalButton_ut.cpp
-            Tests/Panel_ut.cpp
+            Tests/ContainerWidget_ut.cpp
             Tests/ScrollBar_ut.cpp
             Tests/Slider_ut.cpp
-            Tests/StackPanel_ut.cpp)
+            Tests/StackWidget_ut.cpp)
 
     set(TEST_GUI_WIDGETS_HEADERS
             Tests/GuiInput.h)

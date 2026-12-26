@@ -10,7 +10,7 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/UI/Popups/ParchmentBox.h"
+#include "GUI/UI/Popups/MessagePopup.h"
 #include "GUI/UI/Popups/PopupFilter.h"
 
 #include "Library/Color/ColorTable.h"
@@ -18,7 +18,7 @@
 #include "Utility/String/Format.h"
 
 //----- (004179BC) --------------------------------------------------------
-TextPopup::TextPopup(std::string title, std::string text, int width, PopupPlacement placement) : PopupBox(placement) {
+TextPopup::TextPopup(std::string title, std::string text, int width, PopupPlacement placement) : Popup(placement) {
     setFixedWidth(width);
     addChild(makeTitle(assets->pFontCreate.get(), colorTable.PaleCanary, std::move(title)), 0, 0);
     addChild(makeText(assets->pFontSmallnum.get(), colorTable.White, std::move(text)), 1, 0);
@@ -32,9 +32,9 @@ PopupSubject textSubject(std::string title, std::string text) {
 
 PopupSubject hintSubject(std::string hint, int width, PopupPlacement placement) {
     return {hint, [=] {
-        auto box = std::make_unique<ParchmentBox>(placement);
-        box->setText(hint, width);
-        return box;
+        auto popup = std::make_unique<MessagePopup>(placement);
+        popup->setText(hint, width);
+        return popup;
     }};
 }
 

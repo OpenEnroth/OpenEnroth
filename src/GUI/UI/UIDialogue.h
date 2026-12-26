@@ -8,14 +8,14 @@
 #include "Engine/PartyEnums.h"
 
 #include "GUI/Screen.h"
-#include "GUI/UI/ColumnPage.h"
-#include "GUI/UI/DialogueOptionList.h"
-#include "GUI/UI/DialoguePanel.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
-#include "GUI/UI/GameScreen/ScreenColumn.h"
+#include "GUI/UI/ColumnPageWidget.h"
+#include "GUI/UI/TopicListWidget.h"
+#include "GUI/UI/DialogueTextWidget.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
+#include "GUI/UI/GameScreen/RightColumnWidget.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 #include "GUI/GUIDialogues.h"
 
 class Actor;
@@ -34,7 +34,7 @@ using enum DialogWindowType;
  * Conversation with an NPC outside a house: the NPC's portrait and topics in the right column, and what the NPC says
  * at the bottom of the 3D view, over the world.
  */
-class DialogueScreen : public GameScreenOverlay {
+class DialogueScreen : public InGameScreen {
  public:
     explicit DialogueScreen(DialogWindowType type);
     virtual ~DialogueScreen() override;
@@ -76,11 +76,11 @@ class DialogueScreen : public GameScreenOverlay {
 
  private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
-    ColumnPage _conversation;
-    DialogueOptionList _options;
-    ScreenColumn _column;
+    ColumnPageWidget _conversation;
+    TopicListWidget _options;
+    RightColumnWidget _column;
     Button _exit;
-    DialoguePanel _panel;
+    DialogueTextWidget _dialogueText;
     ArenaLevel _arenaLevel = ARENA_LEVEL_PAGE;
     GuiTimer _arenaTimer{page()};
 };

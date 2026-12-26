@@ -2,19 +2,19 @@
 
 #include <memory>
 
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 #include "Core/Time/Time.h"
 
 /**
  * The rest screen over the 3D view, with the sky, the hourglass and the time.
  */
-class RestScreen : public GameScreenOverlay {
+class RestScreen : public InGameScreen {
  public:
     /**
      * @offset 0x41F6C1
@@ -65,8 +65,8 @@ class RestScreen : public GameScreenOverlay {
  private:
     Duration _openTime; // When the screen opened, in `animTimer`'s time.
     GuiTimer _frameTimer{page()};
-    Picture _sky;
-    Picture _hourglass;
+    ImageWidget _sky;
+    ImageWidget _hourglass;
     Button _restAndHeal;
     Button _waitUntilDawn;
     Button _wait1Hour;
@@ -75,7 +75,7 @@ class RestScreen : public GameScreenOverlay {
     Label _restAndHealLabel;
     Label _foodLabel;
     Label _waitWithoutHealingLabel;
-    GridPanel _date; // The time, the day, the month and the year.
+    GridWidget _date; // The time, the day, the month and the year.
     Label _timeLabel;
     Label _dayLabel;
     Label _monthLabel;

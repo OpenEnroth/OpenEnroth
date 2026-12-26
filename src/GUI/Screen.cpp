@@ -8,7 +8,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/UI/UIGameScreen.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -75,7 +75,7 @@ void Screen::takeEscape() {
 
 void Screen::Page::paint(Renderer *renderer) {
     renderer->flush2D(); // The text of the screens under this one, which would go over its pictures.
-    GridPanel::paint(renderer);
+    GridWidget::paint(renderer);
     renderer->flush2D();
 }
 
@@ -88,7 +88,7 @@ static Screen *findScreen(Predicate predicate) {
     for (Widget *page : gui()->root()->children() | std::views::reverse) {
         Screen *screen = Screen::forPage(page);
         if (screen && screen == gameScreen())
-            for (GameScreenOverlay *overlay : gameScreen()->overlays())
+            for (InGameScreen *overlay : gameScreen()->overlays())
                 if (predicate(overlay))
                     return overlay;
         if (screen && predicate(screen))
@@ -103,7 +103,7 @@ Screen *activeScreen() {
 
 Screen *baseScreen() {
     return findScreen([](const Screen *screen) {
-        const GridPanel *page = screen->page();
+        const GridWidget *page = screen->page();
         return page->parent() == gui()->root() && page->isVisible() && gui()->root()->isOpaque(page);
     });
 }

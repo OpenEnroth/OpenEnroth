@@ -10,15 +10,15 @@
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/Screen.h"
-#include "GUI/UI/ColumnPage.h"
-#include "GUI/UI/HouseMovieView.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
-#include "GUI/UI/GameScreen/ScreenColumn.h"
+#include "GUI/UI/ColumnPageWidget.h"
+#include "GUI/UI/HouseMovieWidget.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
+#include "GUI/UI/GameScreen/RightColumnWidget.h"
 #include "GUI/UI/UIHouseEnums.h"
-#include "GUI/UI/YesNoButtons.h"
+#include "GUI/UI/YesNoWidget.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 /**
  * Whether the picture of a place is in a portrait frame.
@@ -33,7 +33,7 @@ using enum TransitionIconFrame;
  * Question whether to leave for another place: the place's picture and the question in the right column, Yes and No
  * over the four buttons, and the place's movie or the world in the 3D view, where a click says yes too.
  */
-class TransitionScreen : public GameScreenOverlay {
+class TransitionScreen : public InGameScreen {
  public:
     explicit TransitionScreen(ScreenType screenType);
     virtual ~TransitionScreen() override;
@@ -64,12 +64,12 @@ class TransitionScreen : public GameScreenOverlay {
     virtual void confirm() = 0;
 
  private:
-    ScreenColumn _column;
-    ColumnPage _question;
+    RightColumnWidget _column;
+    ColumnPageWidget _question;
     Label _text;
-    YesNoButtons _answers{"Transition"};
+    YesNoWidget _answers{"Transition"};
     Button _viewButton; // The 3D view, which says yes too.
-    HouseMovieView _movie;
+    HouseMovieWidget _movie;
 };
 
 class TravelScreen : public TransitionScreen {

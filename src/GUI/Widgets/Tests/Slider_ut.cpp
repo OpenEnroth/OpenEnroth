@@ -1,6 +1,6 @@
 #include "Testing/Unit/UnitTest.h"
 
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/Slider.h"
 
 #include "GuiInput.h"
@@ -9,10 +9,10 @@ UNIT_TEST(Slider, Mouse) {
     // A press on the track should set the step under the mouse, and the value should follow the mouse until the button
     // is let go or the window loses the focus, also past the ends of the track.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     Slider slider;
-    gui.root()->addChild(&panel);
-    panel.addChild(&slider, {100, 100});
+    gui.root()->addChild(&canvas);
+    canvas.addChild(&slider, {100, 100});
     slider.setMaximum(4);
     slider.setStepWidth(10);
     slider.setTrack({0, 0, 50, 10});
@@ -41,10 +41,10 @@ UNIT_TEST(Slider, Mouse) {
 UNIT_TEST(Slider, Wheel) {
     // A notch of the wheel away from the player should step the slider right.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     Slider slider;
-    gui.root()->addChild(&panel);
-    panel.addChild(&slider, {0, 0});
+    gui.root()->addChild(&canvas);
+    canvas.addChild(&slider, {0, 0});
     slider.setMaximum(4);
     slider.setValue(2);
     slider.setTrack({0, 0, 50, 50});

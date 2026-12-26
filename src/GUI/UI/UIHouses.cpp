@@ -571,7 +571,7 @@ void HouseScreen::pickSpeaker(int speaker) {
 }
 
 void HouseScreen::openPage(DialogueId dialogue, const std::vector<DialogueId> &npcTopics) {
-    HousePage *page = _pages.emplace_back(std::make_unique<HousePage>(dialogue)).get();
+    HousePageWidget *page = _pages.emplace_back(std::make_unique<HousePageWidget>(dialogue)).get();
     _pageStack->addChild(page);
     _pageStack->setModal(page, true);
     _pageStack->setOpaque(page, true); // Shown in place of the ones under it.
@@ -609,7 +609,7 @@ void HouseScreen::openPage(DialogueId dialogue, const std::vector<DialogueId> &n
 }
 
 void HouseScreen::closePage() {
-    std::unique_ptr<HousePage> page = std::move(_pages.back());
+    std::unique_ptr<HousePageWidget> page = std::move(_pages.back());
     _pages.pop_back();
     takeOut(page.get());
     gui()->deleteLater(std::move(page));
@@ -769,7 +769,7 @@ bool HouseScreen::canCharacterAct() {
     return pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct();
 }
 
-void HouseScreen::buildPage(HousePage *page) {
+void HouseScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_NULL) {
         _speakers.setSpeakers(houseNpcs);
         page->addStretchingPart(&_speakers);
@@ -789,7 +789,7 @@ std::string HouseScreen::spokenText() const {
     return npc.flags & NPC_GREETED_SECOND ? greeting.pGreeting2 : greeting.pGreeting1;
 }
 
-std::optional<HouseNotice> HouseScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> HouseScreen::proprietorNotice(const HousePageWidget &page) const {
     if (!pParty->hasActiveCharacter())
         return HouseNotice();
     const Character &character = pParty->activeCharacter();
@@ -814,27 +814,27 @@ std::string HouseScreen::skillCostText() const {
     return localization->format(LSTR_SKILL_COST_LU, PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
 }
 
-bool HouseScreen::offersTopics(const HousePage &page) const {
-    const DialogueOptionList *topics = page.topics();
+bool HouseScreen::offersTopics(const HousePageWidget &page) const {
+    const TopicListWidget *topics = page.topics();
     for (int i = 0; i < topics->count(); i++)
         if (proprietorTopicText(topics->topic(i)))
             return true;
     return false;
 }
 
-void HouseScreen::addTopics(HousePage *page, const std::vector<DialogueId> &topics, Color currentColor, DialogueOptionSpacing spacing) {
-    DialogueOptionList *list = page->addTopics(isProprietorPicked() ? "HouseDialogue_Option" : NPC_TOPIC_ID_PREFIX, topics, spacing);
+void HouseScreen::addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor, DialogueOptionSpacing spacing) {
+    TopicListWidget *list = page->addTopics(isProprietorPicked() ? "HouseDialogue_Option" : NPC_TOPIC_ID_PREFIX, topics, spacing);
     list->setColors(colorTable.White, currentColor);
     list->setTextAsHint(!isProprietorPicked());
     list->topicClicked().connect(this, &HouseScreen::selectTopic);
 }
 
-void HouseScreen::addSkills(HousePage *page, const std::vector<DialogueId> &skills, Color currentColor) {
+void HouseScreen::addSkills(HousePageWidget *page, const std::vector<DialogueId> &skills, Color currentColor) {
     page->addText([this] { return skillCostText(); }, colorTable.White);
     addTopics(page, skills, currentColor);
 }
 
-void HouseScreen::addAmount(HousePage *page) {
+void HouseScreen::addAmount(HousePageWidget *page) {
     LineEdit *amount = page->addAmount();
     amount->accepted().connect(this, [this, amount] {
         amountEntered(std::strtol(amount->text().c_str(), nullptr, 10));
@@ -861,7 +861,7 @@ void HouseScreen::setCoveringScene(std::optional<Sizei> size) {
     _scene.setFixedSize(size.value_or(VIEW_OPENING_SIZE));
     _movie.setVisible(!size);
     _viewButton.setVisible(!size);
-    _panel.setVisible(!size);
+    _dialogueText.setVisible(!size);
 }
 
 std::optional<std::string> HouseScreen::topicText(DialogueId topic) const {
@@ -917,7 +917,7 @@ HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
     _scene.setBackgroundTransparentForMouseEvents(true);
     _scene.setFixedSize(VIEW_OPENING_SIZE);
     view()->addChild(&_scene, {0, 0});
-    view()->addChild(&_panel, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
+    view()->addChild(&_dialogueText, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
 
     setColumn(&_column);
     _pageStack = _column.showTablet();
@@ -937,19 +937,19 @@ HouseScreen::HouseScreen(HouseId houseId) : _houseId(houseId) {
 void HouseScreen::updateWidgets() {
     viewPanel()->setBackdrop(pMediaPlayer->houseMovieStill());
 
-    HousePage *page = _pages.back().get();
+    HousePageWidget *page = _pages.back().get();
     std::optional<HouseNotice> pageNotice = notice();
     page->setNotice(pageNotice);
     if (!pageNotice) {
         page->updateTexts();
-        if (DialogueOptionList *topics = page->topics()) {
+        if (TopicListWidget *topics = page->topics()) {
             std::vector<std::string> texts;
             for (int i = 0; i < topics->count(); i++)
                 texts.push_back(topicText(topics->topic(i)).value_or(""));
             topics->setTexts(texts);
         }
     }
-    _panel.setText(spokenText(), VIEW_OPENING_SIZE);
+    _dialogueText.setText(spokenText(), VIEW_OPENING_SIZE);
 }
 
 void HouseScreen::escape() {
@@ -972,7 +972,7 @@ void HouseScreen::goBack() {
 HouseScreen::~HouseScreen() = default;
 
 void HouseScreen::close() {
-    GameScreenOverlay::close();
+    InGameScreen::close();
     pMediaPlayer->Unload();
 
     houseNpcs.clear();

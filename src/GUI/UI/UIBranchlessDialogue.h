@@ -7,8 +7,8 @@
 #include "Engine/Evt/EvtEnums.h"
 
 #include "GUI/Screen.h"
-#include "GUI/UI/DialoguePanel.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/DialogueTextWidget.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/Widgets/Button.h"
 
 /**
@@ -25,7 +25,7 @@ class AnyKeyButton : public Button {
  * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by the keys of `AnyKeyButton`.
  * The status bar is empty while it's shown.
  */
-class BranchlessDialogueScreen : public GameScreenOverlay {
+class BranchlessDialogueScreen : public InGameScreen {
  public:
     BranchlessDialogueScreen(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
     virtual ~BranchlessDialogueScreen() override;
@@ -47,7 +47,7 @@ class BranchlessDialogueScreen : public GameScreenOverlay {
 
  private:
     std::optional<EvtContinuation> _continuation;
-    DialoguePanel _panel;
+    DialogueTextWidget _dialogueText;
     AnyKeyButton _closeButton; // Over the whole screen for `EVENT_PressAnyKey`. Otherwise only the keys click it.
 };
 

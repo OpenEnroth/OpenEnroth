@@ -7,8 +7,8 @@
 
 #include "Engine/Data/HouseEnums.h"
 
-#include "GUI/UI/Houses/ShopShelves.h"
-#include "GUI/UI/InventoryView.h"
+#include "GUI/UI/Houses/ShopShelvesWidget.h"
+#include "GUI/UI/InventoryWidget.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -16,10 +16,10 @@
 
 #include "Library/Geometry/Point.h"
 
-class ShopHouseScreen : public HouseScreen {
+class ShopScreen : public HouseScreen {
  public:
-    explicit ShopHouseScreen(HouseId houseId);
-    virtual ~ShopHouseScreen() override;
+    explicit ShopScreen(HouseId houseId);
+    virtual ~ShopScreen() override;
 
     virtual void updateWidgets() override;
     [[nodiscard]] virtual std::optional<std::string> statusPrompt() const override;
@@ -31,8 +31,8 @@ class ShopHouseScreen : public HouseScreen {
     void processStealingResult(int stealingResult, int fineToAdd);
 
  protected:
-    virtual void buildPage(HousePage *page) override;
-    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+    virtual void buildPage(HousePageWidget *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseScreenClick() override;
@@ -79,14 +79,14 @@ class ShopHouseScreen : public HouseScreen {
     }
 
  private:
-    ShopShelves _shelves;
-    InventoryView _inventory;
+    ShopShelvesWidget _shelves;
+    InventoryWidget _inventory;
     GuiTimer _throwOutTimer{page()}; // Started when the shopkeeper bans the party.
 };
 
-class WeaponShopScreen : public ShopHouseScreen {
+class WeaponShopScreen : public ShopScreen {
  public:
-    explicit WeaponShopScreen(HouseId houseId) : ShopHouseScreen(houseId) {}
+    explicit WeaponShopScreen(HouseId houseId) : ShopScreen(houseId) {}
     virtual ~WeaponShopScreen() {}
 
  private:
@@ -95,9 +95,9 @@ class WeaponShopScreen : public ShopHouseScreen {
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
 };
 
-class ArmorShopScreen : public ShopHouseScreen {
+class ArmorShopScreen : public ShopScreen {
  public:
-    explicit ArmorShopScreen(HouseId houseId) : ShopHouseScreen(houseId) {}
+    explicit ArmorShopScreen(HouseId houseId) : ShopScreen(houseId) {}
     virtual ~ArmorShopScreen() {}
 
  private:
@@ -106,9 +106,9 @@ class ArmorShopScreen : public ShopHouseScreen {
     virtual std::vector<DialogueId> listShopLearnableSkills() override;
 };
 
-class MagicAlchemyShopScreen : public ShopHouseScreen {
+class MagicAlchemyShopScreen : public ShopScreen {
  public:
-    explicit MagicAlchemyShopScreen(HouseId houseId) : ShopHouseScreen(houseId) {}
+    explicit MagicAlchemyShopScreen(HouseId houseId) : ShopScreen(houseId) {}
     virtual ~MagicAlchemyShopScreen() {}
 
  private:

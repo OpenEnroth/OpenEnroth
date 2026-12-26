@@ -13,7 +13,7 @@
 
 std::array<AwardId, 49> word_4F0754;
 
-void MercenaryGuildScreen::buildPage(HousePage *page) {
+void MercenaryGuildScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addSkills(page, {}, colorTable.PaleCanary);
     } else {
@@ -21,7 +21,7 @@ void MercenaryGuildScreen::buildPage(HousePage *page) {
     }
 }
 
-std::optional<HouseNotice> MercenaryGuildScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> MercenaryGuildScreen::proprietorNotice(const HousePageWidget &page) const {
     if (pParty->hasActiveCharacter() && !isMember())
         return HouseNotice(pNPCTopics[171].pText, colorTable.PaleCanary); // 171 looks like Mercenary Stronghold message from NPCNews.txt in MM6
     if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))

@@ -8,7 +8,7 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/UI/Popups/PopupSource.h"
-#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Shortcut.h"
 
 #include "Library/Geometry/Point.h"
@@ -53,13 +53,13 @@ class Screen : public SignalEndpoint {
 
     /**
      * @return                          Page that stands for the screen: it takes input and is drawn with it. The
-     *                                  screen's hotkeys belong to it.
+     *                                  screen's shortcuts belong to it.
      */
-    [[nodiscard]] GridPanel *page() {
+    [[nodiscard]] GridWidget *page() {
         return &_page;
     }
 
-    [[nodiscard]] const GridPanel *page() const {
+    [[nodiscard]] const GridWidget *page() const {
         return &_page;
     }
 
@@ -150,14 +150,14 @@ class Screen : public SignalEndpoint {
     void takeEscape();
 
     /**
-     * Takes one of the screen's widgets out of the panel it's in, if any, for `close()`.
+     * Takes one of the screen's widgets out of the container it's in, if any, for `close()`.
      *
      * @param widget                    Widget to take out.
      */
     static void takeOut(Widget *widget);
 
  private:
-    class Page : public GridPanel, public PopupSource {
+    class Page : public GridWidget, public PopupSource {
      public:
         explicit Page(Screen *screen) : _screen(screen) {}
 

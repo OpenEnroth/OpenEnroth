@@ -147,22 +147,22 @@ PartyCreationScreen::PartyCreationScreen() {
         _canvas.addChild(&select, {selectX[i], 21});
     }
 
-    auto cell = [&](GridPanel *panel, Label *label, Color color, LabelAlignment alignment, int row, int column, int columnSpan = 1) {
+    auto cell = [&](GridWidget *container, Label *label, Color color, LabelAlignment alignment, int row, int column, int columnSpan = 1) {
         label->setFont(font);
         label->setLineSpacing(2);
         label->setStacked(true);
         label->setColor(color);
         label->setAlignment(alignment);
         label->setTruncated(true);
-        panel->addChild(label, row, column, 1, columnSpan);
+        container->addChild(label, row, column, 1, columnSpan);
     };
-    auto table = [&](GridPanel *panel, const Recti &rect, int columns, int headerHeight) {
-        panel->setBackgroundTransparentForMouseEvents(true);
-        panel->setFixedWidth(rect.w);
-        panel->grid()->setRow(0, {.minSize = headerHeight});
+    auto table = [&](GridWidget *container, const Recti &rect, int columns, int headerHeight) {
+        container->setBackgroundTransparentForMouseEvents(true);
+        container->setFixedWidth(rect.w);
+        container->grid()->setRow(0, {.minSize = headerHeight});
         for (int column = 0; column < columns; ++column)
-            panel->grid()->setColumn(column, {.stretch = 1});
-        _canvas.addChild(panel, rect.topLeft());
+            container->grid()->setColumn(column, {.stretch = 1});
+        _canvas.addChild(container, rect.topLeft());
     };
     table(&_skillsTable, {8, 291, 4 * 150 + 3 * 8, 0}, 4, 20);
     _skillsTable.grid()->setColumnSpacing(8);
@@ -211,10 +211,10 @@ PartyCreationScreen::PartyCreationScreen() {
             _stats.addChild(&button, k, i);
             _stats.setEntryButton(7 * i + k, &button);
             cell(&_stats, &_columns[i].statNames[k], colorTable.White, LABEL_ALIGN_LEFT, k, i);
-            _columns[i].statNames[k].layoutBox()->setMargins({9, 0, 0, 0});
+            _columns[i].statNames[k].layout()->setMargins({9, 0, 0, 0});
             _columns[i].statNames[k].setText(std::string(localization->attributeName(statsInRows[k])));
             cell(&_stats, &_columns[i].statValues[k], colorTable.White, LABEL_ALIGN_RIGHT, k, i);
-            _columns[i].statValues[k].layoutBox()->setMargins({0, 0, 5, 0});
+            _columns[i].statValues[k].layout()->setMargins({0, 0, 5, 0});
         }
     }
     std::shared_ptr<GraphicsImage> left = assets->getIcon("presleft");
@@ -425,7 +425,7 @@ void PartyCreationScreen::updateColumn(int i) {
 
 bool PartyCreationScreen::StatList::keyPressEvent(const PlatformKeyEvent *event) {
     int column = currentIndex() / columnRows();
-    if (!ListPanel::keyPressEvent(event))
+    if (!ListWidget::keyPressEvent(event))
         return false;
     if (currentIndex() / columnRows() != column)
         pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);

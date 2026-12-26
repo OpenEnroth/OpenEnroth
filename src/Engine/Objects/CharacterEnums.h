@@ -379,7 +379,7 @@ enum class Sex : uint8_t {
 using enum Sex;
 
 /**
- * Paperdoll body shape. Elves and goblins use the human bodies.
+ * PaperdollWidget body shape. Elves and goblins use the human bodies.
  *
  * Values are the body number in paperdoll texture names, e.g. `pc23v1Bod`.
  */

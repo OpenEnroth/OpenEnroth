@@ -12,15 +12,15 @@
 #include "Library/Signals/Signal.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/UI/SaveSlotList.h"
+#include "GUI/UI/SaveSlotListWidget.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
-#include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/CanvasWidget.h"
+#include "GUI/Widgets/ImageWidget.h"
 #include "GUI/Widgets/WheelNotches.h"
 
 struct SavegameSlot {
@@ -33,7 +33,7 @@ struct SavegameSlot {
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
  * in the middle of the window. Up and down select a slot, and Enter presses the menu's Save or Load button.
  */
-class SaveLoadScreen : public GameMenuPage {
+class SaveLoadScreen : public MenuScreen {
  public:
     /**
      * @param type                      `SCREEN_SAVEGAME` or `SCREEN_LOADGAME`.
@@ -87,20 +87,20 @@ class SaveLoadScreen : public GameMenuPage {
     void setSlots(std::vector<SavegameSlot> slots);
 
  protected:
-    CanvasPanel _dialog;
-    SaveSlotList _slotList; // With an item for each of `slots()`.
+    CanvasWidget _dialog;
+    SaveSlotListWidget _slotList; // With an item for each of `slots()`.
     Button _saveLoad;
 
  private:
     std::vector<SavegameSlot> _slots;
     WheelNotches _wheelNotches;
-    Picture _title;
+    ImageWidget _title;
     Button _cancel;
-    Picture _thumbnail;
+    ImageWidget _thumbnail;
     Label _location;
     Label _time;
 
-    CanvasPanel _mainMenuFrame; // In the main menu.
+    CanvasWidget _mainMenuFrame; // In the main menu.
 };
 
 class SaveGameScreen : public SaveLoadScreen {

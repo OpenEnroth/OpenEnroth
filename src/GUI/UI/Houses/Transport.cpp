@@ -115,7 +115,7 @@ std::optional<std::string> TransportScreen::proprietorTopicText(DialogueId topic
     return localization->format(LSTR_D_DAYS_TO_S, getTravelTimeTransportDays(routes[slot]), pMapTable->pInfos[route.uMapInfoID].name);
 }
 
-std::optional<HouseNotice> TransportScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> TransportScreen::proprietorNotice(const HousePageWidget &page) const {
     if (page.dialogue() != DIALOGUE_MAIN)
         return std::nullopt;
     if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
@@ -183,7 +183,7 @@ void TransportScreen::depart() {
     goBack();
 }
 
-void TransportScreen::buildPage(HousePage *page) {
+void TransportScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         page->addText([this] {
             return localization->format(LSTR_TRAVEL_COST_D_GOLD, PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));

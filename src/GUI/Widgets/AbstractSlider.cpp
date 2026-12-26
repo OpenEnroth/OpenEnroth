@@ -155,7 +155,7 @@ void AbstractSlider::updateSize() {
             size.h = std::max(size.h, position.y + _arrowSize.h);
         }
     }
-    box()->setContentSizes(size, size);
+    leafLayout()->setContentSizes(size, size);
 }
 
 void AbstractSlider::repeatHeldArrow() {

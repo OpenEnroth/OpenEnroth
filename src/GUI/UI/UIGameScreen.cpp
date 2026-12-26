@@ -270,15 +270,15 @@ GameScreen::GameScreen() :
     // The minimap under the frame, with torchlight and wizard eye in the frame's top corners.
     _minimapFrame.setComposer([](Sizei size) { return composeMinimapRow(game_ui_minimap_frame->rgba(), size); });
     _minimapFrame.setTransparentForMouseEvents(true);
-    _minimap.grid()->setColumn(0, {.minSize = 20});
-    _minimap.grid()->setColumn(1, {.stretch = 1});
-    _minimap.grid()->setColumn(2, {.minSize = 15});
-    _minimap.grid()->setRow(0, {.minSize = 18});
-    _minimap.grid()->setRow(1, {.stretch = 1});
-    _minimap.addChild(&_minimapView, 1, 1);
-    _minimap.addChild(&_minimapFrame, 0, 0, 2, 3);
-    _minimap.addChild(&_dateTime, 1, 1);
-    _minimap.addChild(&_minimapIcons, 0, 0, 2, 3);
+    _minimapPanel.grid()->setColumn(0, {.minSize = 20});
+    _minimapPanel.grid()->setColumn(1, {.stretch = 1});
+    _minimapPanel.grid()->setColumn(2, {.minSize = 15});
+    _minimapPanel.grid()->setRow(0, {.minSize = 18});
+    _minimapPanel.grid()->setRow(1, {.stretch = 1});
+    _minimapPanel.addChild(&_minimap, 1, 1);
+    _minimapPanel.addChild(&_minimapFrame, 0, 0, 2, 3);
+    _minimapPanel.addChild(&_dateTime, 1, 1);
+    _minimapPanel.addChild(&_minimapIcons, 0, 0, 2, 3);
 
     // The compass in its opening in the end of the minimap's frame, and the party buff icons, with the zoom buttons and
     // the hirelings.
@@ -287,14 +287,14 @@ GameScreen::GameScreen() :
     _minimapFrameEnd.setTransparentForMouseEvents(true);
     _info.addChild(&_compass, {73, 6});
     _info.addChild(&_minimapFrameEnd, {0, 0});
-    _buffIcons.setFixedSize({COLUMN_WIDTH, INFO_ROW.minSize});
-    _info.addChild(&_buffIcons, {0, 0});
+    _buffs.setFixedSize({COLUMN_WIDTH, INFO_ROW.minSize});
+    _info.addChild(&_buffs, {0, 0});
     setUpButton(&_zoomIn, "Game_ZoomIn", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_IN));
     setUpButton(&_zoomOut, "Game_ZoomOut", INPUT_ACTION_INVALID, localization->str(LSTR_ZOOM_OUT));
     _zoomIn.clicked().connect(this, &GameScreen::zoomIn);
     _zoomOut.clicked().connect(this, &GameScreen::zoomOut);
     for (int i = 0; i < 2; i++)
-        _hirelings.portrait(i)->clicked().connect(this, [i] { startHirelingDialogue(i); });
+        _hirelings.button(i)->clicked().connect(this, [i] { startHirelingDialogue(i); });
     _zoomRow.setFixedSize({172, 19});
     _zoomRow.addChild(&_zoomIn, {51, 6});
     _zoomRow.addChild(&_zoomOut, {106, 6});
@@ -302,7 +302,7 @@ GameScreen::GameScreen() :
     _info.addChild(&_hirelings, HIRELINGS_POSITION);
 
     // Food and gold, the bookshelf and the four buttons.
-    _lower.addChild(&_counters, {0, 8});
+    _lower.addChild(&_foodAndGold, {0, 8});
     _lower.addChild(&_foodHint, {8, 8});
     _lower.addChild(&_goldHint, {87, 8});
 
@@ -360,8 +360,8 @@ GameScreen::GameScreen() :
     _status.setFixedWidth(450);
     _bandPanel.addChild(&_status, {11, 5});
     for (int i = 0; i < _characters.size(); i++) {
-        _bandPanel.addChild(&_characters[i], CHARACTER_SLOT_POSITIONS[i]);
-        _characters[i].portrait()->clicked().connect(this, [i] {
+        _bandPanel.addChild(&_characters[i], CHARACTER_POSITIONS[i]);
+        _characters[i].button()->clicked().connect(this, [i] {
             GameUI_OnPlayerPortraitLeftClick(i);
         });
     }
@@ -407,7 +407,7 @@ GameScreen::GameScreen() :
     _column.addChild(&_infoArt, 1, 0);
     _column.addChild(&_stones, 2, 0);
     _column.addChild(&_lowerArt, 3, 0);
-    _column.addChild(&_minimap, 0, 0);
+    _column.addChild(&_minimapPanel, 0, 0);
     _column.addChild(&_info, 1, 0);
     _column.addChild(&_lower, 3, 0);
     _columnSlot.addChild(&_column);
@@ -442,7 +442,7 @@ void GameScreen::setShown(bool shown) {
 
 void GameScreen::updateWidgets() {
     _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
-    _counters.setFont(assets->pFontSmallnum.get());
+    _foodAndGold.setFont(assets->pFontSmallnum.get());
     if (std::optional<std::string> prompt = activeScreen()->statusPrompt()) {
         _status.setText(*prompt);
         _status.setColor(colorTable.White);
@@ -466,7 +466,7 @@ void GameScreen::updateWidgets() {
     }
 
     bool showsMap = !pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION;
-    for (Widget *widget : std::initializer_list<Widget *>{&_minimapView, &_compass, &_minimapFrame, &_minimapFrameEnd})
+    for (Widget *widget : std::initializer_list<Widget *>{&_minimap, &_compass, &_minimapFrame, &_minimapFrameEnd})
         widget->setVisible(showsMap);
 
     updateOverlays();
@@ -474,8 +474,8 @@ void GameScreen::updateWidgets() {
 
 void GameScreen::updateOverlays() {
     bool dimmed = false;
-    for (GameScreenOverlay *overlay : std::views::reverse(overlays())) {
-        ViewPanel *panel = overlay->viewPanel();
+    for (InGameScreen *overlay : std::views::reverse(overlays())) {
+        ViewPanelWidget *panel = overlay->viewPanel();
         panel->setDimsWorld(!dimmed);
         dimmed = dimmed || panel->hasCenter();
         _viewSlot.setOpaque(overlay->page(), panel->coversWorld(_viewSlot.rect().size()));
@@ -491,10 +491,10 @@ void GameScreen::escape() {
 }
 
 void GameScreen::applySkin() {
-    for (ComposedPicture *picture : {&_topStrip, &_leftStrip, &_bandLeft, &_bandCenter, &_bandRight, &_bandLeftEnd, &_bandRightEnd, &_minimapArt, &_infoArt, &_stones, &_lowerArt,
+    for (ComposedImageWidget *picture : {&_topStrip, &_leftStrip, &_bandLeft, &_bandCenter, &_bandRight, &_bandLeftEnd, &_bandRightEnd, &_minimapArt, &_infoArt, &_stones, &_lowerArt,
                                      &_minimapFrame, &_minimapFrameEnd})
         picture->recompose();
-    _counters.applySkin();
+    _foodAndGold.applySkin();
     _hirelings.applySkin();
 
     auto setArt = [](Button *button, const std::shared_ptr<GraphicsImage> &pressed) {
@@ -515,31 +515,31 @@ bool GameScreen::isWorldShown() const {
 }
 
 const Widget *GameScreen::viewCenter() const {
-    for (const GameScreenOverlay *overlay : overlays())
+    for (const InGameScreen *overlay : overlays())
         if (overlay->viewPanel()->hasCenter())
             return overlay->viewPanel()->center();
     return &_viewport;
 }
 
 std::optional<PopupSubject> GameScreen::popupSubjectAt(Pointi point) {
-    std::string hint = gui()->hoverWidget()->isInside(&_minimap) ? _minimapView.hintAt(point) : std::string();
+    std::string hint = gui()->hoverWidget()->isInside(&_minimapPanel) ? _minimap.hintAt(point) : std::string();
     return !hint.empty() ? std::optional(hintSubject(std::move(hint), 256, POPUP_OVER_VIEW)) : std::nullopt;
 }
 
 bool GameScreen::wheelEvent(const PlatformWheelEvent *event) {
     const Widget *hovered = gui()->hoverWidget();
-    if (hovered->isInside(&_minimap) || hovered->isInside(&_zoomRow)) {
+    if (hovered->isInside(&_minimapPanel) || hovered->isInside(&_zoomRow)) {
         _wheelNotches.turn(event, [this] { zoomIn(); }, [this] { zoomOut(); });
         return true;
     }
     return false;
 }
 
-std::vector<GameScreenOverlay *> GameScreen::overlays() const {
-    std::vector<GameScreenOverlay *> result;
+std::vector<InGameScreen *> GameScreen::overlays() const {
+    std::vector<InGameScreen *> result;
     for (Widget *page : _viewSlot.children() | std::views::reverse)
         if (Screen *screen = Screen::forPage(page))
-            result.push_back(static_cast<GameScreenOverlay *>(screen)); // No other screen goes into the slot.
+            result.push_back(static_cast<InGameScreen *>(screen)); // No other screen goes into the slot.
     return result;
 }
 

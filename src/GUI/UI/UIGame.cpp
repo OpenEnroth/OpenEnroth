@@ -128,7 +128,7 @@ bool bFlashQuestBook;
  *
  * @param page                          Page of the menu that's open.
  */
-static void quickLoadFromGameMenu(GameMenuPage *page) {
+static void quickLoadFromGameMenu(MenuScreen *page) {
     if (findQuickSave()) {
         page->leaveMenu(quickLoadGame);
     } else {
@@ -155,7 +155,7 @@ static void leaveForMainMenu() {
 /**
  * Shows a page of the Esc menu in place of the one that's open.
  *
- * @tparam Page                         Class of the page, a `GameMenuPage`.
+ * @tparam Page                         Class of the page, a `MenuScreen`.
  * @return                              The page.
  */
 template<class Page>
@@ -227,7 +227,7 @@ static void bindSlider(Screen *screen, Slider *slider, ConfigEntry<int> &option)
     slider->valueEdited().connect(screen, [slider, &option] { option.setValue(slider->value()); });
 }
 
-GameMenuPage::GameMenuPage(GameMenuPlace place) {
+MenuScreen::MenuScreen(GameMenuPlace place) {
     if (place == GAME_MENU_ALONE) {
         showAsRootPage();
     } else {
@@ -244,13 +244,13 @@ GameMenuPage::GameMenuPage(GameMenuPlace place) {
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
-GameMenuPage::~GameMenuPage() = default;
+MenuScreen::~MenuScreen() = default;
 
-void GameMenuPage::escape() {
+void MenuScreen::escape() {
     showGameMenu();
 }
 
-void GameMenuPage::leaveMenu(const std::function<void()> &action) {
+void MenuScreen::leaveMenu(const std::function<void()> &action) {
     action();
     pGUIWindow_CurrentMenu = nullptr;
 }
@@ -444,7 +444,7 @@ KeyBindingsScreen::KeyBindingsScreen() {
 
         for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
             label->setFont(assets->pFontLucida.get());
-            label->layoutBox()->setMargins({4, 0, 0, 0});
+            label->layout()->setMargins({4, 0, 0, 0});
         }
         _table.addChild(&_actionNames[i], row, column);
         _table.addChild(&_keyNames[i], row, column + 1);

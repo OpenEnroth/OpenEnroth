@@ -11,15 +11,15 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/Screen.h"
-#include "GUI/UI/GameScreen/SharedHotkeys.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
-#include "GUI/UI/GameScreen/ScreenColumn.h"
+#include "GUI/UI/GameScreen/SharedShortcuts.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
+#include "GUI/UI/GameScreen/RightColumnWidget.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/UI/InventoryGrid.h"
-#include "GUI/UI/Paperdoll.h"
+#include "GUI/UI/InventoryGridWidget.h"
+#include "GUI/UI/PaperdollWidget.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
+#include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/ScrollBar.h"
 #include "GUI/Widgets/WheelNotches.h"
 
@@ -29,7 +29,7 @@
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
  * view, and the paperdoll in the right column. It also shows the inventory over shops.
  */
-class CharacterScreen : public GameScreenOverlay {
+class CharacterScreen : public InGameScreen {
  public:
     /**
      * @param screen                    `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
@@ -145,15 +145,15 @@ class CharacterScreen : public GameScreenOverlay {
     Button _awardsTab;
     Button _exit;
 
-    CanvasPanel _statsPage;
+    CanvasWidget _statsPage;
     Label _statsTitle;
     Label _statsSkillPoints;
-    GridPanel _attributesGrid;
-    GridPanel _vitalsGrid;
-    GridPanel _conditionGrid;
-    GridPanel _levelGrid;
-    GridPanel _combatGrid;
-    GridPanel _resistancesGrid;
+    GridWidget _attributesGrid;
+    GridWidget _vitalsGrid;
+    GridWidget _conditionGrid;
+    GridWidget _levelGrid;
+    GridWidget _combatGrid;
+    GridWidget _resistancesGrid;
     std::array<StatRow, 7> _attributes;
     std::array<StatRow, 3> _vitals;
     Label _condition;
@@ -162,26 +162,26 @@ class CharacterScreen : public GameScreenOverlay {
     std::array<StatRow, 4> _combat;
     std::array<StatRow, 6> _resistances;
 
-    CanvasPanel _skillsPage;
+    CanvasWidget _skillsPage;
     Label _skillsTitle;
     Label _skillsSkillPoints;
     std::array<Label, 4> _skillGroupNames;
     std::array<Label, 4> _skillGroupLevels;
     std::array<Label, 4> _noSkills;
-    std::array<GridPanel, 2> _skillsGrids; // Weapons and magic, armor and misc.
+    std::array<GridWidget, 2> _skillsGrids; // Weapons and magic, armor and misc.
     std::deque<SkillRow> _skillRows; // Of every skill, the widgets in it can't move.
 
     WheelNotches _wheelNotches; // Over the awards page.
-    CanvasPanel _awardsPage;
+    CanvasWidget _awardsPage;
     Label _awardsTitle;
     std::vector<std::unique_ptr<Label>> _awardLabels;
     ScrollBar _awardsScroll;
 
-    InventoryGrid _inventory;
-    ScreenColumn _column;
-    Paperdoll _paperdoll;
+    InventoryGridWidget _inventory;
+    RightColumnWidget _column;
+    PaperdollWidget _paperdoll;
     Button _detail;
-    std::optional<SharedHotkeys> _sharedHotkeys; // None over a shop, the party has to leave it first.
+    std::optional<SharedShortcuts> _sharedShortcuts; // None over a shop, the party has to leave it first.
 };
 
 /**
@@ -207,7 +207,7 @@ void openInventory();
  * closes the character screen.
  *
  * @param point                         Mouse position in art pixels from the paperdoll's top left corner.
- * @param clickedSlot                   Slot the paperdoll shows at the point, see `Paperdoll::slotAt()`.
+ * @param clickedSlot                   Slot the paperdoll shows at the point, see `PaperdollWidget::slotAt()`.
  * @param ringViewShown                 Whether the paperdoll shows the close-up of the hands.
  */
 void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown);

@@ -1,13 +1,13 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/CanvasLayout.h"
-#include "Library/Layout/LeafBox.h"
+#include "Library/Layout/LeafLayout.h"
 
 UNIT_TEST(CanvasLayout, Sizes) {
     // A canvas should be exactly its size plus its margins, whatever its children report.
     CanvasLayout canvas({100, 50});
     canvas.setMargins({1, 2, 3, 4});
-    LeafBox child;
+    LeafLayout child;
     child.setMinSize({500, 500});
     canvas.addChild(&child, {0, 0});
 
@@ -20,9 +20,9 @@ UNIT_TEST(CanvasLayout, Placement) {
     // points for when they are shown.
     CanvasLayout canvas({200, 100});
     canvas.setMargins({5, 6, 0, 0});
-    LeafBox a;
+    LeafLayout a;
     a.setMinSize({10, 20});
-    LeafBox b;
+    LeafLayout b;
     b.setMinSize({30, 5});
     canvas.addChild(&a, {11, 12});
     canvas.addChild(&b, {40, 50});
@@ -39,30 +39,30 @@ UNIT_TEST(CanvasLayout, Placement) {
 }
 
 UNIT_TEST(CanvasLayout, FractionalScale) {
-    // Boxes that touch on the canvas should touch at a scale that rounds their edges too.
+    // Layouts that touch on the canvas should touch at a scale that rounds their edges too.
     CanvasLayout canvas;
-    LeafBox boxes[3];
+    LeafLayout layouts[3];
     for (int i = 0; i < 3; i++) {
-        boxes[i].setFixedSize({17, 10});
-        canvas.addChild(&boxes[i], {17 * i, 0});
+        layouts[i].setFixedSize({17, 10});
+        canvas.addChild(&layouts[i], {17 * i, 0});
     }
     canvas.setScale(1.25f);
 
     canvas.layout(Recti(0, 0, 100, 20));
-    EXPECT_EQ(boxes[0].geometry(), Recti(0, 0, 21, 12));
-    EXPECT_EQ(boxes[1].geometry(), Recti(21, 0, 21, 12));
-    EXPECT_EQ(boxes[2].geometry(), Recti(42, 0, 22, 12));
+    EXPECT_EQ(layouts[0].geometry(), Recti(0, 0, 21, 12));
+    EXPECT_EQ(layouts[1].geometry(), Recti(21, 0, 21, 12));
+    EXPECT_EQ(layouts[2].geometry(), Recti(42, 0, 22, 12));
 }
 
 UNIT_TEST(CanvasLayout, Rectangle) {
     // A child added with a rectangle should fill it, and get its minimum size where that's bigger.
     CanvasLayout canvas({200, 100});
     canvas.setMargins({5, 6, 0, 0});
-    LeafBox a;
+    LeafLayout a;
     a.setMinSize({10, 20});
-    LeafBox b;
+    LeafLayout b;
     b.setMinSize({30, 5});
-    LeafBox c;
+    LeafLayout c;
     c.setMinSize({10, 7});
     canvas.addChild(&a, Recti(11, 12, 50, 10));
     canvas.addChild(&b, Pointi(40, 50));
@@ -77,8 +77,8 @@ UNIT_TEST(CanvasLayout, Rectangle) {
 UNIT_TEST(CanvasLayout, RemoveChild) {
     // Removing a child should keep the points of the others.
     CanvasLayout canvas({100, 100});
-    LeafBox a;
-    LeafBox b;
+    LeafLayout a;
+    LeafLayout b;
     canvas.addChild(&a, {1, 1});
     canvas.addChild(&b, {2, 2});
     canvas.removeChild(&a);

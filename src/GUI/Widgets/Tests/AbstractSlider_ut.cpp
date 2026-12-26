@@ -5,7 +5,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "GUI/Widgets/AbstractSlider.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 
 #include "GuiInput.h"
 
@@ -44,11 +44,11 @@ UNIT_TEST(AbstractSlider, HeldArrow) {
     // An arrow should step the value when it's pressed, and after a delay at a steady rate, up to the end of the range.
     // It should stop while the mouse is off it, and wait again once the mouse is back.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     AbstractSlider slider;
     int actions = 0;
-    gui.root()->addChild(&panel);
-    panel.addChild(&slider, {0, 0});
+    gui.root()->addChild(&canvas);
+    canvas.addChild(&slider, {0, 0});
     slider.setMaximum(6);
     slider.setTrack({20, 0, 60, 10});
     slider.setArrows({10, 10}, nullptr, {-20, 0}, nullptr, {70, 0});
@@ -80,10 +80,10 @@ UNIT_TEST(AbstractSlider, HeldArrow) {
 UNIT_TEST(AbstractSlider, MouseThrough) {
     // The slider should cover its track and its arrows, and the mouse should go through it between them.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     AbstractSlider slider;
-    gui.root()->addChild(&panel);
-    panel.addChild(&slider, {100, 50});
+    gui.root()->addChild(&canvas);
+    canvas.addChild(&slider, {100, 50});
     slider.setTrack({20, 5, 60, 10});
     EXPECT_EQ(slider.minSize(), Sizei(80, 15));
     slider.setArrows({15, 20}, nullptr, {-20, -5}, nullptr, {70, -5});
@@ -96,5 +96,5 @@ UNIT_TEST(AbstractSlider, MouseThrough) {
     for (int x : {107, 150, 197})
         EXPECT_EQ(gui.widgetAt({x, 60}), &slider);
     for (Pointi point : {Pointi(117, 60), Pointi(185, 60), Pointi(150, 52)}) // Beside the arrows and above the track.
-        EXPECT_EQ(gui.widgetAt(point), &panel);
+        EXPECT_EQ(gui.widgetAt(point), &canvas);
 }

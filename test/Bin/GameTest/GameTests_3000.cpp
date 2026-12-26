@@ -74,7 +74,7 @@
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/Widgets/AbstractSlider.h"
 #include "GUI/Widgets/LineEdit.h"
-#include "GUI/Widgets/ListPanel.h"
+#include "GUI/Widgets/ListWidget.h"
 #include "GUI/Widgets/ScrollBar.h"
 
 #include "Io/InputEnumFunctions.h"
@@ -324,7 +324,7 @@ static std::string currentEntryId() {
     // Id of the button of the current entry in the list that has the focus, like the highlighted topic of a
     // conversation. Empty when no list has the focus, and for the list of saves, whose rows show different saves as it
     // scrolls.
-    auto *list = dynamic_cast<ListPanel *>(gui()->focusWidget());
+    auto *list = dynamic_cast<ListWidget *>(gui()->focusWidget());
     const Button *button = list && list->currentIndex() >= 0 ? list->entryButton(list->currentIndex()) : nullptr;
     return button ? button->id() : std::string();
 }

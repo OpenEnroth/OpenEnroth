@@ -252,18 +252,18 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
     }
 }
 
-ShopHouseScreen::ShopHouseScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
-    _inventory.grid()->clicked().connect(this, &ShopHouseScreen::houseScreenClick);
+ShopScreen::ShopScreen(HouseId houseId) : HouseScreen(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
+    _inventory.grid()->clicked().connect(this, &ShopScreen::houseScreenClick);
     _shelves.setVisible(false);
     _inventory.setVisible(false);
     scene()->addChild(&_shelves, {0, 0});
     scene()->addChild(&_inventory, {0, 0});
-    _throwOutTimer.timeout().connect(this, &ShopHouseScreen::goBack);
+    _throwOutTimer.timeout().connect(this, &ShopScreen::goBack);
 }
 
-ShopHouseScreen::~ShopHouseScreen() = default;
+ShopScreen::~ShopScreen() = default;
 
-TopicResult ShopHouseScreen::houseDialogueOptionSelected(DialogueId option) {
+TopicResult ShopScreen::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_SHOP_BUY_STANDARD || option == DIALOGUE_SHOP_BUY_SPECIAL) {
         if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
             generateShopItems(false);
@@ -289,7 +289,7 @@ TopicResult ShopHouseScreen::houseDialogueOptionSelected(DialogueId option) {
     return HouseScreen::houseDialogueOptionSelected(option);
 }
 
-void ShopHouseScreen::buildPage(HousePage *page) {
+void ShopScreen::buildPage(HousePageWidget *page) {
     switch (page->dialogue()) {
       case DIALOGUE_MAIN:
         if (listShopLearnableSkills().empty()) { // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
@@ -310,7 +310,7 @@ void ShopHouseScreen::buildPage(HousePage *page) {
     }
 }
 
-void ShopHouseScreen::houseScreenClick() {
+void ShopScreen::houseScreenClick() {
     if (!canCharacterAct()) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -465,7 +465,7 @@ void ShopHouseScreen::houseScreenClick() {
     }
 }
 
-void ShopHouseScreen::playHouseGoodbyeSpeech() {
+void ShopScreen::playHouseGoodbyeSpeech() {
     bool rudeReaction = true;
 
     if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
@@ -487,12 +487,12 @@ void ShopHouseScreen::playHouseGoodbyeSpeech() {
     }
 }
 
-std::optional<PopupSubject> ShopHouseScreen::popupSubjectAt(Pointi point) {
+std::optional<PopupSubject> ShopScreen::popupSubjectAt(Pointi point) {
     int slot = _shelves.itemAt(point);
     return slot >= 0 ? itemSubject(shopItem(slot)) : std::nullopt;
 }
 
-void ShopHouseScreen::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
+void ShopScreen::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
     int reputationDelta = 0;
 
     if (stealingResult == 0 || stealingResult == 1) {  // got caught
@@ -522,7 +522,7 @@ void ShopHouseScreen::processStealingResult(int stealingResult, int fineToAdd) {
         loc.reputation = 10000;
 }
 
-std::optional<HouseNotice> ShopHouseScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> ShopScreen::proprietorNotice(const HousePageWidget &page) const {
     if (page.dialogue() == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
         return std::nullopt;
     if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
@@ -541,7 +541,7 @@ std::optional<HouseNotice> ShopHouseScreen::proprietorNotice(const HousePage &pa
     }
 }
 
-std::optional<std::string> ShopHouseScreen::proprietorTopicText(DialogueId topic) const {
+std::optional<std::string> ShopScreen::proprietorTopicText(DialogueId topic) const {
     switch (topic) {
       case DIALOGUE_SHOP_BUY_STANDARD:
         return localization->str(LSTR_STANDARD);
@@ -580,7 +580,7 @@ static std::optional<LstrId> promptForTopic(DialogueId topic) {
     }
 }
 
-void ShopHouseScreen::updateWidgets() {
+void ShopScreen::updateWidgets() {
     DialogueId dialogue = gui()->isLive(page()) ? currentDialogue() : DIALOGUE_NULL; // The character screen can be over the wares.
     _shelves.setVisible(dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL);
     if (_shelves.isVisible()) {
@@ -596,13 +596,13 @@ void ShopHouseScreen::updateWidgets() {
     _inventory.setVisible(showsInventory);
     if (showsInventory) {
         _inventory.setInventory(&pParty->activeCharacter().inventory);
-        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, gameScreen()->viewSlot()));
+        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryWidget::TRIMMED_SIZE, gameScreen()->viewSlot()));
     }
     setCoveringScene(showsInventory ? std::optional(_inventory.artSize()) : std::nullopt);
     HouseScreen::updateWidgets();
 }
 
-std::optional<std::string> ShopHouseScreen::statusPrompt() const {
+std::optional<std::string> ShopScreen::statusPrompt() const {
     std::optional<LstrId> prompt = canCharacterAct() ? promptForTopic(currentDialogue()) : std::nullopt;
     return prompt ? std::optional<std::string>(localization->str(*prompt)) : std::nullopt;
 }
@@ -745,31 +745,31 @@ std::vector<DialogueId> AlchemyShopScreen::listShopLearnableSkills() {
     return {DIALOGUE_LEARN_ALCHEMY, DIALOGUE_LEARN_MONSTER_ID};
 }
 
-std::optional<HouseNotice> ShopHouseScreen::serviceNotice() const {
+std::optional<HouseNotice> ShopScreen::serviceNotice() const {
     InventoryEntry entry = inventoryEntryUnderMouse();
     if (!entry)
         return std::nullopt;
 
     Item *item = entry.get();
-    auto say = [&](std::string_view phrase, ShopScreen screen) {
+    auto say = [&](std::string_view phrase, ShopAction screen) {
         return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), screen), colorTable.White);
     };
-    auto phraseFor = [&](ShopScreen screen) {
+    auto phraseFor = [&](ShopAction screen) {
         return pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), screen);
     };
     switch (currentDialogue()) {
       case DIALOGUE_SHOP_SELL:
-        return say(pMerchantsSellPhrases[phraseFor(SHOP_SCREEN_SELL)], SHOP_SCREEN_SELL);
+        return say(pMerchantsSellPhrases[phraseFor(SHOP_ACTION_SELL)], SHOP_ACTION_SELL);
       case DIALOGUE_SHOP_IDENTIFY:
-        return say(item->IsIdentified() ? "%24" : pMerchantsIdentifyPhrases[phraseFor(SHOP_SCREEN_IDENTIFY)], SHOP_SCREEN_IDENTIFY);
+        return say(item->IsIdentified() ? "%24" : pMerchantsIdentifyPhrases[phraseFor(SHOP_ACTION_IDENTIFY)], SHOP_ACTION_IDENTIFY);
       case DIALOGUE_SHOP_REPAIR:
-        return item->flags & ITEM_BROKEN ? std::optional(say(pMerchantsRepairPhrases[phraseFor(SHOP_SCREEN_REPAIR)], SHOP_SCREEN_REPAIR)) : std::nullopt;
+        return item->flags & ITEM_BROKEN ? std::optional(say(pMerchantsRepairPhrases[phraseFor(SHOP_ACTION_REPAIR)], SHOP_ACTION_REPAIR)) : std::nullopt;
       default:
         return std::nullopt;
     }
 }
 
-std::optional<HouseNotice> ShopHouseScreen::waresNotice() const {
+std::optional<HouseNotice> ShopScreen::waresNotice() const {
     bool isSoldOut = true;
     for (int slot = 0; slot < itemAmountInShop[buildingType()]; slot++)
         isSoldOut = isSoldOut && shopItem(slot)->itemId == ITEM_NULL;
@@ -785,8 +785,8 @@ std::optional<HouseNotice> ShopHouseScreen::waresNotice() const {
     Item *item = shopItem(slot);
     std::string phrase = localization->str(LSTR_STEAL_24);
     if (!isStealingModeActive())
-        phrase = pMerchantsBuyPhrases[pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_BUY)];
-    return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY), colorTable.White);
+        phrase = pMerchantsBuyPhrases[pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_ACTION_BUY)];
+    return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_ACTION_BUY), colorTable.White);
 }
 
 // Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
@@ -802,10 +802,10 @@ void AlchemyShopScreen::playHouseGoodbyeSpeech() {
     }
 }
 
-InventoryEntry ShopHouseScreen::inventoryEntryUnderMouse() const {
+InventoryEntry ShopScreen::inventoryEntryUnderMouse() const {
     return pParty->activeCharacter().inventory.entry(mapToInventoryGrid(_inventory.mousePoint(), Pointi(0, 0))); // Another character can be active since the last frame.
 }
 
-Item *ShopHouseScreen::shopItem(int slot) const {
+Item *ShopScreen::shopItem(int slot) const {
     return currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL ? &pParty->specialItemsInShops[houseId()][slot] : &pParty->standartItemsInShops[houseId()][slot];
 }

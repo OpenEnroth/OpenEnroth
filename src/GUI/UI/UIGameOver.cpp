@@ -111,8 +111,8 @@ void GameOverScreen::saveCertificate() {
     art.factor = std::min({1.0f, static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h});
     render->BeginScene2D();
     render->DrawQuad2D(_art, art.rect(Pointi(), LEGACY_SCREEN_SIZE));
-    _text.layoutBox()->setScale(art.factor);
-    _text.layoutBox()->layout(Recti(art.point(TEXT_POSITION), _text.minSize()));
+    _text.layout()->setScale(art.factor);
+    _text.layout()->layout(Recti(art.point(TEXT_POSITION), _text.minSize()));
     _text.paint(render);
     render->flush2D();
 

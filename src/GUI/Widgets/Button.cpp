@@ -75,5 +75,5 @@ bool Button::mousePressEvent(const PlatformMouseEvent *event) {
 void Button::updateSize() {
     const std::shared_ptr<GraphicsImage> &image = _image ? _image : _pressedImage;
     Sizei size = image ? image->size() : Sizei();
-    box()->setContentSizes(size, size);
+    leafLayout()->setContentSizes(size, size);
 }

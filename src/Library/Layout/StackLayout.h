@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <vector>
 
-#include "LayoutBox.h"
+#include "Layout.h"
 
 enum class StackFit {
     STACK_FIT_FILL,   // The child gets the whole rectangle.
@@ -15,13 +15,13 @@ using enum StackFit;
  * Layout that puts every child over the same rectangle, the last one on top. It's as large as its largest child needs
  * and can grow without limit.
  */
-class StackLayout : public LayoutBox {
+class StackLayout : public Layout {
  public:
     /**
-     * @param child                     Box to add on top of the others. Must have no parent.
+     * @param child                     Layout to add on top of the others. Must have no parent.
      * @param fit                       How the child takes the rectangle.
      */
-    void addChild(LayoutBox *child, StackFit fit = STACK_FIT_FILL);
+    void addChild(Layout *child, StackFit fit = STACK_FIT_FILL);
 
  protected:
     [[nodiscard]] virtual bool hasHeightForWidth() const override;

@@ -12,16 +12,16 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/Screen.h"
-#include "GUI/UI/Popups/ParchmentBox.h"
-#include "GUI/UI/ScrollingSky.h"
+#include "GUI/UI/Popups/MessagePopup.h"
+#include "GUI/UI/ScrollingSkyWidget.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
+#include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/LineEdit.h"
 #include "GUI/Widgets/ListEntryButton.h"
-#include "GUI/Widgets/ListPanel.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ListWidget.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 #include "Library/Signals/Signal.h"
 #include "Library/Geometry/Point.h"
@@ -111,14 +111,14 @@ class PartyCreationScreen : public Screen {
      * The stats of the characters side by side. Left and right select another character with the sound of a click on
      * it.
      */
-    class StatList : public ListPanel {
+    class StatList : public ListWidget {
      protected:
         virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     };
 
     struct Column {
-        Picture portrait;
-        Picture classIcon;
+        ImageWidget portrait;
+        ImageWidget classIcon;
         Label className;
         Label race;
         Label name;
@@ -149,22 +149,22 @@ class PartyCreationScreen : public Screen {
     std::array<std::shared_ptr<GraphicsImage>, 19> _arrowrFrames;
     std::unique_ptr<GUIFont> _titleFont;
 
-    Picture _background;
-    ScrollingSky _sky;
-    CanvasPanel _canvas;
-    Picture _top;
+    ImageWidget _background;
+    ScrollingSkyWidget _sky;
+    CanvasWidget _canvas;
+    ImageWidget _top;
     Label _title;
     StatList _stats; // Seven of each character.
     std::array<Column, 4> _columns;
-    Picture _frame;
-    Picture _arrowLeft;
-    Picture _arrowRight;
-    GridPanel _skillsTable; // A column for each character.
-    GridPanel _availableSkillsTable;
+    ImageWidget _frame;
+    ImageWidget _arrowLeft;
+    ImageWidget _arrowRight;
+    GridWidget _skillsTable; // A column for each character.
+    GridWidget _availableSkillsTable;
     Label _availableSkillsHeader;
     std::array<Label, 9> _availableSkills;
     std::array<Button, 9> _availableSkillButtons;
-    GridPanel _classTable;
+    GridWidget _classTable;
     Label _classHeader;
     std::array<Label, 9> _classNames;
     std::array<Button, 9> _classButtons;
@@ -174,5 +174,5 @@ class PartyCreationScreen : public Screen {
     Button _clear;
     Button _minus;
     Button _plus;
-    ParchmentBox _error;
+    MessagePopup _error;
 };

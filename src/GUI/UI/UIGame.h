@@ -12,11 +12,11 @@
 #include "GUI/Screen.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/GridWidget.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/ListEntryButton.h"
-#include "GUI/Widgets/ListPanel.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ListWidget.h"
+#include "GUI/Widgets/ImageWidget.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Slider.h"
 #include "GUI/Widgets/WheelNotches.h"
@@ -46,13 +46,13 @@ using enum GameMenuPlace;
  * The Esc menu or one of its pages, or the main menu's load menu. It's modal over the whole game screen, so nothing of
  * that acts under it, and the world waits while it's open, see `PlayingState::update()`.
  */
-class GameMenuPage : public Screen {
+class MenuScreen : public Screen {
  public:
     /**
      * @param place                     Where the page shows.
      */
-    explicit GameMenuPage(GameMenuPlace place = GAME_MENU_OVER_GAME);
-    virtual ~GameMenuPage() override;
+    explicit MenuScreen(GameMenuPlace place = GAME_MENU_OVER_GAME);
+    virtual ~MenuScreen() override;
 
     /**
      * Goes back to the menu itself.
@@ -76,15 +76,15 @@ class GameMenuPage : public Screen {
 
  protected:
     /**
-     * @return                          Panel of the page in the middle of the 3D view, see `ViewPanel::center()`, for a
-     *                                  page over the game.
+     * @return                          Panel of the page in the middle of the 3D view, see `ViewPanelWidget::center()`,
+     *                                  for a page over the game.
      */
-    [[nodiscard]] CanvasPanel *view() {
+    [[nodiscard]] CanvasWidget *view() {
         return _viewPanel.center();
     }
 
  private:
-    ViewPanel _viewPanel;
+    ViewPanelWidget _viewPanel;
     Shortcut _quickLoad{page()};
     Signal<> _quickLoadRequested;
 };
@@ -92,7 +92,7 @@ class GameMenuPage : public Screen {
 /**
  * The menu that Esc opens over the game.
  */
-class GameMenuScreen : public GameMenuPage {
+class GameMenuScreen : public MenuScreen {
  public:
     GameMenuScreen();
     virtual ~GameMenuScreen() override;
@@ -146,7 +146,7 @@ class GameMenuScreen : public GameMenuPage {
 
  private:
     Confirmation _confirmation = CONFIRM_NONE;
-    ListPanel _buttons;
+    ListWidget _buttons;
     ListEntryButton _newGame;
     ListEntryButton _saveGame;
     ListEntryButton _loadGame;
@@ -161,7 +161,7 @@ class GameMenuScreen : public GameMenuPage {
 /**
  * The game's sound, turning and walking options.
  */
-class OptionsScreen : public GameMenuPage {
+class OptionsScreen : public MenuScreen {
  public:
     OptionsScreen();
     virtual ~OptionsScreen() override;
@@ -169,7 +169,7 @@ class OptionsScreen : public GameMenuPage {
     virtual void updateWidgets() override;
 
  private:
-    Picture _background;
+    ImageWidget _background;
     std::array<Button, 3> _turnSpeeds; // 16x, 32x and smooth.
     Button _walkSound;
     Button _showDamage;
@@ -217,7 +217,7 @@ class KeyBindingButton : public Button {
 /**
  * The key bindings, on two pages.
  */
-class KeyBindingsScreen : public GameMenuPage {
+class KeyBindingsScreen : public MenuScreen {
  public:
     KeyBindingsScreen();
     virtual ~KeyBindingsScreen() override;
@@ -267,7 +267,7 @@ class KeyBindingsScreen : public GameMenuPage {
     Button _page2;
     Button _default;
     Button _options;
-    GridPanel _table; // Two halves, each with a column for the actions and one for their keys.
+    GridWidget _table; // Two halves, each with a column for the actions and one for their keys.
     std::array<KeyBindingButton, 2 * ROWS> _keys;
     std::array<Label, 2 * ROWS> _actionNames;
     std::array<Label, 2 * ROWS> _keyNames;
@@ -276,7 +276,7 @@ class KeyBindingsScreen : public GameMenuPage {
 /**
  * Gamma and the 3D view's effects.
  */
-class VideoOptionsScreen : public GameMenuPage {
+class VideoOptionsScreen : public MenuScreen {
  public:
     VideoOptionsScreen();
     virtual ~VideoOptionsScreen() override;
@@ -295,7 +295,7 @@ class VideoOptionsScreen : public GameMenuPage {
     Button _bloodSplats;
     Button _coloredLights;
     Button _tinting;
-    Picture _gammaPreview;
+    ImageWidget _gammaPreview;
     Label _gammaText;
 };
 

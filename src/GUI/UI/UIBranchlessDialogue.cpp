@@ -55,7 +55,7 @@ BranchlessDialogueScreen::BranchlessDialogueScreen(EvtOpcode opcode, std::option
     if (branchless_dialogue_str.empty())
         branchless_dialogue_str = current_npc_text;
     updateWidgets();
-    aroundView()->addChild(&_panel, 0, 0);
+    aroundView()->addChild(&_dialogueText, 0, 0);
     _closeButton.clicked().connect(this, &BranchlessDialogueScreen::escape);
     if (opcode == EVENT_PressAnyKey) {
         gui()->root()->addChild(&_closeButton);
@@ -72,11 +72,11 @@ BranchlessDialogueScreen::BranchlessDialogueScreen(EvtOpcode opcode, std::option
 BranchlessDialogueScreen::~BranchlessDialogueScreen() = default;
 
 void BranchlessDialogueScreen::updateWidgets() {
-    _panel.setText(branchless_dialogue_str, gameScreen()->viewSlot()->artSize());
+    _dialogueText.setText(branchless_dialogue_str, gameScreen()->viewSlot()->artSize());
 }
 
 void BranchlessDialogueScreen::close() {
-    GameScreenOverlay::close();
+    InGameScreen::close();
     takeOut(&_closeButton);
 }
 

@@ -2,7 +2,7 @@
 
 #include <optional>
 
-#include "GUI/UI/Popups/PopupBox.h"
+#include "GUI/UI/Popups/Popup.h"
 #include "GUI/UI/Popups/PopupSource.h"
 
 struct Item;
@@ -11,7 +11,7 @@ struct Item;
  * Popup of an item with what the party knows about it. A broken or an unidentified item shows only its name and
  * picture.
  */
-class ItemPopup : public PopupBox {
+class ItemPopup : public Popup {
  public:
     explicit ItemPopup(const Item &item);
     virtual ~ItemPopup() override;

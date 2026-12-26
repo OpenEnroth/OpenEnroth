@@ -121,7 +121,7 @@ TopicResult MagicGuildScreen::houseDialogueOptionSelected(DialogueId option) {
     return HouseScreen::houseDialogueOptionSelected(option);
 }
 
-void MagicGuildScreen::buildPage(HousePage *page) {
+void MagicGuildScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() != DIALOGUE_MAIN) {
         HouseScreen::buildPage(page);
         return;
@@ -185,7 +185,7 @@ std::optional<PopupSubject> MagicGuildScreen::popupSubjectAt(Pointi point) {
     return spellSubject(spellForSpellbook(pParty->spellBooksInGuilds[houseId()][slot].itemId), MASTERY_NOVICE);
 }
 
-std::optional<HouseNotice> MagicGuildScreen::proprietorNotice(const HousePage &page) const {
+std::optional<HouseNotice> MagicGuildScreen::proprietorNotice(const HousePageWidget &page) const {
     if (page.dialogue() == DIALOGUE_MAIN && pParty->hasActiveCharacter() && !isMember())
         return HouseNotice(pNPCTopics[121].pText, colorTable.PaleCanary); // You must be a member.
     if (std::optional<HouseNotice> result = HouseScreen::proprietorNotice(page))
@@ -253,8 +253,8 @@ std::optional<HouseNotice> MagicGuildScreen::booksNotice() const {
         return std::nullopt;
 
     Item *item = &pParty->spellBooksInGuilds[houseId()][slot];
-    MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, HOUSE_TYPE_MAGIC_SHOP, houseId(), SHOP_SCREEN_BUY);
-    return HouseNotice(BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY),
+    MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, HOUSE_TYPE_MAGIC_SHOP, houseId(), SHOP_ACTION_BUY);
+    return HouseNotice(BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_ACTION_BUY),
                        colorTable.White);
 }
 

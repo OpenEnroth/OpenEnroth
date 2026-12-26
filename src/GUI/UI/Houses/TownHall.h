@@ -24,8 +24,8 @@ class TownHallScreen : public HouseScreen {
     static MonsterId randomMonsterForHunting(HouseId townhall);
 
  protected:
-    virtual void buildPage(HousePage *page) override;
-    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override {
+    virtual void buildPage(HousePageWidget *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override {
         return std::nullopt;
     }
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;

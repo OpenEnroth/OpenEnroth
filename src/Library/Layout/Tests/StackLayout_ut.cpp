@@ -2,14 +2,14 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Library/Layout/LeafBox.h"
+#include "Library/Layout/LeafLayout.h"
 #include "Library/Layout/StackLayout.h"
 
 UNIT_TEST(StackLayout, Sizes) {
     // A stack should need what its largest shown children need plus its margins, and have no maximum.
     StackLayout stack;
     stack.setMargins({1, 2, 3, 4});
-    LeafBox wide, tall, hidden;
+    LeafLayout wide, tall, hidden;
     wide.setFixedSize({100, 10});
     tall.setFixedSize({20, 50});
     hidden.setFixedSize({500, 500});
@@ -27,7 +27,7 @@ UNIT_TEST(StackLayout, Placement) {
     // larger than the rectangle should start at the rectangle's corner.
     StackLayout stack;
     stack.setMargins({5, 6, 0, 0});
-    LeafBox filling, centered, large;
+    LeafLayout filling, centered, large;
     filling.setMinSize({10, 10});
     centered.setMinSize({30, 20});
     large.setMinSize({300, 20});
@@ -46,9 +46,9 @@ UNIT_TEST(StackLayout, HeightForWidth) {
     // smallest width.
     StackLayout stack;
     stack.setMargins({0, 5, 0, 0});
-    LeafBox filling, centered;
-    for (LeafBox *box : {&filling, &centered})
-        box->setHeightForWidth([](int width) { return 2000 / std::max(width, 1); });
+    LeafLayout filling, centered;
+    for (LeafLayout *layout : {&filling, &centered})
+        layout->setHeightForWidth([](int width) { return 2000 / std::max(width, 1); });
     centered.setMinSize({20, 0});
     stack.addChild(&filling);
     EXPECT_EQ(stack.heightForWidth(50), 45);
@@ -63,19 +63,19 @@ UNIT_TEST(StackLayout, HeightForWidth) {
 UNIT_TEST(StackLayout, FractionalScale) {
     // A centered child should be in the middle of a stack at its scaled size.
     StackLayout stack;
-    LeafBox box;
-    box.setFixedSize({40, 20});
-    stack.addChild(&box, STACK_FIT_CENTER);
+    LeafLayout layout;
+    layout.setFixedSize({40, 20});
+    stack.addChild(&layout, STACK_FIT_CENTER);
     stack.setScale(1.25f);
 
     stack.layout(Recti(0, 0, 100, 65));
-    EXPECT_EQ(box.geometry(), Recti(25, 20, 50, 25));
+    EXPECT_EQ(layout.geometry(), Recti(25, 20, 50, 25));
 }
 
 UNIT_TEST(StackLayout, RemoveChild) {
     // Taking a child out should leave the others the way they take the rectangle.
     StackLayout stack;
-    LeafBox filling, centered;
+    LeafLayout filling, centered;
     centered.setMinSize({20, 20});
     stack.addChild(&filling);
     stack.addChild(&centered, STACK_FIT_CENTER);

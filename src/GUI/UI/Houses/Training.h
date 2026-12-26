@@ -18,7 +18,7 @@ class TrainingScreen : public HouseScreen {
     virtual ~TrainingScreen() {}
 
  protected:
-    virtual void buildPage(HousePage *page) override;
+    virtual void buildPage(HousePageWidget *page) override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;

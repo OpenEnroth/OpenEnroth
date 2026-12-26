@@ -49,7 +49,7 @@ static bool setTrack(std::vector<LayoutTrack> *tracks, int index, LayoutTrack tr
     return true;
 }
 
-void GridLayout::addChild(LayoutBox *child, int row, int column, int rowSpan, int columnSpan) {
+void GridLayout::addChild(Layout *child, int row, int column, int rowSpan, int columnSpan) {
     assert(row >= 0 && column >= 0 && rowSpan >= 1 && columnSpan >= 1);
 
     if (rowCount() < row + rowSpan)
@@ -61,7 +61,7 @@ void GridLayout::addChild(LayoutBox *child, int row, int column, int rowSpan, in
     appendChild(child);
 }
 
-void GridLayout::setAlignment(const LayoutBox *child, CellAlignment horizontal, CellAlignment vertical) {
+void GridLayout::setAlignment(const Layout *child, CellAlignment horizontal, CellAlignment vertical) {
     auto pos = std::ranges::find(children(), child);
     assert(pos != children().end());
 
@@ -74,7 +74,7 @@ void GridLayout::setAlignment(const LayoutBox *child, CellAlignment horizontal, 
     invalidate();
 }
 
-std::pair<CellAlignment, CellAlignment> GridLayout::alignment(const LayoutBox *child) const {
+std::pair<CellAlignment, CellAlignment> GridLayout::alignment(const Layout *child) const {
     auto pos = std::ranges::find(children(), child);
     assert(pos != children().end());
     const Cell &cell = _cells[pos - children().begin()];
@@ -119,12 +119,12 @@ void GridLayout::setColumnSpacing(int spacing) {
 }
 
 bool GridLayout::hasHeightForWidth() const {
-    return std::ranges::any_of(children(), [](LayoutBox *child) {
+    return std::ranges::any_of(children(), [](Layout *child) {
         return child->isVisible() && child->hasHeightForWidth();
     });
 }
 
-LayoutBox::Sizes GridLayout::calculateSizes() const {
+Layout::Sizes GridLayout::calculateSizes() const {
     Tracks columns = tracks(AXIS_COLUMNS, nullptr);
     Tracks rows = tracks(AXIS_ROWS, nullptr);
 
@@ -148,7 +148,7 @@ void GridLayout::layoutChildren() {
     Placement rows = place(tracks(AXIS_ROWS, &columns), rect.y, rect.h);
 
     for (size_t i = 0; i < children().size(); i++) {
-        LayoutBox *child = children()[i];
+        Layout *child = children()[i];
         if (!child->isVisible())
             continue;
 
@@ -204,7 +204,7 @@ GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const
     std::vector<bool> hasSingleChild(count, false);
 
     for (size_t i = 0; i < children().size(); i++) {
-        LayoutBox *child = children()[i];
+        Layout *child = children()[i];
         if (!child->isVisible())
             continue;
 

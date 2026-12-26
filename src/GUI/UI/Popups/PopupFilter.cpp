@@ -10,7 +10,7 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Popups/PopupBox.h"
+#include "GUI/UI/Popups/Popup.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -70,7 +70,7 @@ PopupFilter::PopupFilter(Gui *gui) : PlatformEventFilter({EVENT_MOUSE_BUTTON_PRE
 
 PopupFilter::~PopupFilter() = default;
 
-void PopupFilter::show(std::unique_ptr<PopupBox> popup) {
+void PopupFilter::show(std::unique_ptr<Popup> popup) {
     closePopup();
 
     _popup = std::move(popup);

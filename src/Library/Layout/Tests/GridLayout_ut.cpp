@@ -3,11 +3,11 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/GridLayout.h"
-#include "Library/Layout/LeafBox.h"
+#include "Library/Layout/LeafLayout.h"
 
-static void setSizes(LeafBox *box, Sizei minSize, Sizei maxSize) {
-    box->setMinSize(minSize);
-    box->setMaxSize(maxSize);
+static void setSizes(LeafLayout *layout, Sizei minSize, Sizei maxSize) {
+    layout->setMinSize(minSize);
+    layout->setMaxSize(maxSize);
 }
 
 static int wrappedTextHeight(int width) {
@@ -16,7 +16,7 @@ static int wrappedTextHeight(int width) {
 
 UNIT_TEST(GridLayout, TrackLimits) {
     // A track should be as large as the largest minimum of its children and at most as large as their smallest maximum.
-    LeafBox a, b;
+    LeafLayout a, b;
     setSizes(&a, {10, 5}, {50, 5});
     setSizes(&b, {20, 5}, {30, 5});
     GridLayout grid;
@@ -36,7 +36,7 @@ UNIT_TEST(GridLayout, TrackLimits) {
 UNIT_TEST(GridLayout, MinimumWins) {
     // When a child needs more than another child in the same track allows, the track should take the minimum, and
     // both children should fill it.
-    LeafBox a, b;
+    LeafLayout a, b;
     setSizes(&a, {40, 0}, {40, 10});
     setSizes(&b, {0, 0}, {30, 10});
     GridLayout grid;
@@ -52,7 +52,7 @@ UNIT_TEST(GridLayout, MinimumWins) {
 
 UNIT_TEST(GridLayout, TrackSettings) {
     // The settings of a track should narrow the limits that come from its children.
-    LeafBox a;
+    LeafLayout a;
     setSizes(&a, {10, 10}, {100, 100});
     GridLayout grid;
     grid.addChild(&a, 0, 0);
@@ -66,7 +66,7 @@ UNIT_TEST(GridLayout, TrackSettings) {
 UNIT_TEST(GridLayout, Stretch) {
     // The tracks with a stretch should divide the width in proportion to it, up to their maximums, and the others
     // should grow once those are full.
-    LeafBox a, b, c;
+    LeafLayout a, b, c;
     setSizes(&a, {10, 10}, {MAX_LAYOUT_SIZE, 10});
     setSizes(&b, {10, 10}, {50, 10});
     setSizes(&c, {20, 10}, {MAX_LAYOUT_SIZE, 10});
@@ -92,7 +92,7 @@ UNIT_TEST(GridLayout, Stretch) {
 UNIT_TEST(GridLayout, EmptyTracks) {
     // A track with nothing in it should collapse with no spacing around it, keep its minimum when it has one, and
     // take free space only when it stretches.
-    LeafBox a, b;
+    LeafLayout a, b;
     setSizes(&a, {10, 10}, {10, 10});
     setSizes(&b, {10, 10}, {10, 10});
     GridLayout grid;
@@ -119,7 +119,7 @@ UNIT_TEST(GridLayout, EmptyTracks) {
 UNIT_TEST(GridLayout, CenterMiddleCell) {
     // A child of a fixed size in the middle cell should stay in the middle of the grid at any size, and the grid should
     // stretch before the child is in it.
-    LeafBox a;
+    LeafLayout a;
     setSizes(&a, {20, 20}, {20, 20});
     GridLayout grid;
     grid.centerMiddleCell();
@@ -137,7 +137,7 @@ UNIT_TEST(GridLayout, CenterMiddleCell) {
 UNIT_TEST(GridLayout, Span) {
     // A child spanning several tracks should fill them and the spacing between them, and should make them grow when
     // they are too small for it.
-    LeafBox a, b, wide;
+    LeafLayout a, b, wide;
     setSizes(&a, {10, 10}, {MAX_LAYOUT_SIZE, 10});
     setSizes(&b, {10, 10}, {MAX_LAYOUT_SIZE, 10});
     setSizes(&wide, {54, 10}, {MAX_LAYOUT_SIZE, 10});
@@ -157,7 +157,7 @@ UNIT_TEST(GridLayout, Span) {
 
 UNIT_TEST(GridLayout, SpanPastMaximum) {
     // When the tracks under a span can't grow far enough for it, the last of them should grow past its maximum.
-    LeafBox a, b, wide;
+    LeafLayout a, b, wide;
     setSizes(&a, {10, 10}, {10, 10});
     setSizes(&b, {10, 10}, {10, 10});
     setSizes(&wide, {50, 10}, {50, 10});
@@ -175,7 +175,7 @@ UNIT_TEST(GridLayout, SpanPastMaximum) {
 
 UNIT_TEST(GridLayout, SharedCell) {
     // Children in the same cell should get the same rectangle.
-    LeafBox a, b;
+    LeafLayout a, b;
     setSizes(&a, {10, 10}, {20, 20});
     setSizes(&b, {15, 5}, {30, 30});
     GridLayout grid;
@@ -189,7 +189,7 @@ UNIT_TEST(GridLayout, SharedCell) {
 
 UNIT_TEST(GridLayout, HiddenChild) {
     // A hidden child should not count for the size of its track, and its track should collapse when it's alone there.
-    LeafBox a, b;
+    LeafLayout a, b;
     setSizes(&a, {10, 10}, {10, 10});
     setSizes(&b, {30, 10}, {30, 10});
     GridLayout grid;
@@ -205,7 +205,7 @@ UNIT_TEST(GridLayout, HiddenChild) {
 
 UNIT_TEST(GridLayout, Margins) {
     // The tracks should be laid out inside the margins.
-    LeafBox a, b;
+    LeafLayout a, b;
     GridLayout grid;
     grid.setMargins({1, 2, 3, 4});
     grid.setRowSpacing(10);
@@ -219,7 +219,7 @@ UNIT_TEST(GridLayout, Margins) {
 
 UNIT_TEST(GridLayout, HeightForWidth) {
     // A row should take the height its children need at the width of their columns.
-    LeafBox text, other;
+    LeafLayout text, other;
     setSizes(&text, {10, 0}, {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE});
     text.setHeightForWidth(&wrappedTextHeight);
     setSizes(&other, {30, 10}, {30, MAX_LAYOUT_SIZE});
@@ -243,7 +243,7 @@ UNIT_TEST(GridLayout, HeightForWidth) {
 
 UNIT_TEST(GridLayout, HeightForWidthPastMaximum) {
     // Text beside a picture should make their row as high as the text needs, also when the picture is lower than that.
-    LeafBox picture, text;
+    LeafLayout picture, text;
     setSizes(&picture, {20, 20}, {20, 20});
     text.setHeightForWidth(&wrappedTextHeight);
     GridLayout grid;
@@ -257,7 +257,7 @@ UNIT_TEST(GridLayout, HeightForWidthPastMaximum) {
 
 UNIT_TEST(GridLayout, Alignment) {
     // An aligned child should get the size it needs at its side of the cell, and its maximum shouldn't limit the cell.
-    LeafBox a;
+    LeafLayout a;
     a.setFixedSize({10, 20});
     GridLayout grid;
     grid.addChild(&a, 0, 0);
@@ -281,7 +281,7 @@ UNIT_TEST(GridLayout, Alignment) {
 
 UNIT_TEST(GridLayout, AlignedHeightForWidth) {
     // Wrapped text at the top of its cell should have the height for the width it gets, next to a taller child.
-    LeafBox text, picture;
+    LeafLayout text, picture;
     text.setHeightForWidth(wrappedTextHeight);
     picture.setFixedSize({30, 90});
     GridLayout grid;
@@ -305,10 +305,10 @@ UNIT_TEST(GridLayout, AlignedHeightForWidth) {
 UNIT_TEST(GridLayout, FractionalScale) {
     // Rows that fill the grid in art pixels should fill it at a scale that rounds their sizes, with no pixel left for a
     // row that takes what remains.
-    LeafBox boxes[4];
+    LeafLayout layouts[4];
     GridLayout grid;
     for (int row = 0; row < 4; row++)
-        grid.addChild(&boxes[row], row, 0);
+        grid.addChild(&layouts[row], row, 0);
     grid.setRow(0, {.minSize = 130, .maxSize = 130});
     grid.setRow(1, {.minSize = 184, .maxSize = 184});
     grid.setRow(3, {.minSize = 166, .maxSize = 166});
@@ -316,17 +316,17 @@ UNIT_TEST(GridLayout, FractionalScale) {
 
     grid.layout({0, 0, 200, 600});
     std::vector<Recti> rows;
-    for (const LeafBox &box : boxes)
-        rows.push_back(box.geometry());
+    for (const LeafLayout &layout : layouts)
+        rows.push_back(layout.geometry());
     EXPECT_EQ(rows, std::vector({Recti(0, 0, 200, 162), Recti(0, 162, 200, 230), Recti(0, 392, 200, 0), Recti(0, 392, 200, 208)}));
 }
 
 UNIT_TEST(GridLayout, RemovedChild) {
     // After a child is removed, the others should stay in their cells.
-    LeafBox b;
+    LeafLayout b;
     GridLayout grid;
     {
-        LeafBox a;
+        LeafLayout a;
         grid.addChild(&a, 0, 0);
         grid.addChild(&b, 1, 1);
     }

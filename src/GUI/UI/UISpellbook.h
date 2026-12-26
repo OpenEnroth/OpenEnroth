@@ -9,12 +9,12 @@
 
 #include "Engine/Spells/SpellEnums.h"
 
-#include "GUI/UI/GameScreen/SharedHotkeys.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/SharedShortcuts.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/ListEntryButton.h"
-#include "GUI/Widgets/ListPanel.h"
+#include "GUI/Widgets/ListWidget.h"
 
 #include "Library/Signals/Signal.h"
 #include "Library/Geometry/Point.h"
@@ -25,7 +25,7 @@
  * List of the spells on a page of the spellbook, whose current item is the selected spell. While it has the focus, the
  * key that makes the next character active on other screens is for turning the page.
  */
-class SpellbookPage : public ListPanel {
+class SpellbookWidget : public ListWidget {
  public:
     /**
      * @return                          Signal for a press of that key.
@@ -48,7 +48,7 @@ class SpellbookPage : public ListPanel {
  * The arrow keys go through the spells of the open page and select them. The select key casts the selected spell, and
  * so does a click on it. A click on another spell selects that one.
  */
-class SpellbookScreen : public GameScreenOverlay {
+class SpellbookScreen : public InGameScreen {
  public:
     SpellbookScreen();
     virtual ~SpellbookScreen() override;
@@ -119,12 +119,12 @@ class SpellbookScreen : public GameScreenOverlay {
     [[nodiscard]] std::string quickSpellHint() const;
 
  private:
-    SpellbookPage _page; // With an item for each of `_spells`.
-    CanvasPanel _lower;
-    CanvasPanel _icons; // In `_page`, with the buttons at the places on the page's painting.
+    SpellbookWidget _page; // With an item for each of `_spells`.
+    CanvasWidget _lower;
+    CanvasWidget _icons; // In `_page`, with the buttons at the places on the page's painting.
     std::vector<std::pair<SpellId, std::unique_ptr<ListEntryButton>>> _spells; // Of the open page, on `_icons`.
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;
     Button _close;
-    SharedHotkeys _sharedHotkeys{columnPage()};
+    SharedShortcuts _sharedShortcuts{columnPage()};
 };

@@ -2,20 +2,20 @@
 
 #include <algorithm>
 
-void StackLayout::addChild(LayoutBox *child, StackFit fit) {
+void StackLayout::addChild(Layout *child, StackFit fit) {
     appendChild(child);
     _fits.push_back(fit);
 }
 
 bool StackLayout::hasHeightForWidth() const {
-    return std::ranges::any_of(children(), [](LayoutBox *child) {
+    return std::ranges::any_of(children(), [](Layout *child) {
         return child->isVisible() && child->hasHeightForWidth();
     });
 }
 
-LayoutBox::Sizes StackLayout::calculateSizes() const {
+Layout::Sizes StackLayout::calculateSizes() const {
     Sizei min;
-    for (const LayoutBox *child : children()) {
+    for (const Layout *child : children()) {
         if (!child->isVisible())
             continue;
         min.w = std::max(min.w, child->minSize().w);
@@ -27,7 +27,7 @@ LayoutBox::Sizes StackLayout::calculateSizes() const {
 int StackLayout::calculateHeightForWidth(int width) const {
     int result = 0;
     for (size_t i = 0; i < children().size(); i++) {
-        LayoutBox *child = children()[i];
+        Layout *child = children()[i];
         if (!child->isVisible())
             continue;
         int childWidth = _fits[i] == STACK_FIT_FILL ? width : child->minSize().w;
@@ -39,7 +39,7 @@ int StackLayout::calculateHeightForWidth(int width) const {
 void StackLayout::layoutChildren() {
     Recti rect = contentRect();
     for (size_t i = 0; i < children().size(); i++) {
-        LayoutBox *child = children()[i];
+        Layout *child = children()[i];
         if (!child->isVisible())
             continue;
         if (_fits[i] == STACK_FIT_FILL) {

@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_HOUSES_SOURCES
-        HousePage.cpp
-        HouseSpeakers.cpp
+        HousePageWidget.cpp
+        HouseSpeakersWidget.cpp
         Tavern.cpp
         Temple.cpp
         Training.cpp
@@ -13,11 +13,11 @@ set(GUI_UI_HOUSES_SOURCES
         TownHall.cpp
         MercenaryGuild.cpp
         Shops.cpp
-        ShopShelves.cpp)
+        ShopShelvesWidget.cpp)
 
 set(GUI_UI_HOUSES_HEADERS
-        HousePage.h
-        HouseSpeakers.h
+        HousePageWidget.h
+        HouseSpeakersWidget.h
         Tavern.h
         Temple.h
         Training.h
@@ -28,7 +28,7 @@ set(GUI_UI_HOUSES_HEADERS
         TownHall.h
         MercenaryGuild.h
         Shops.h
-        ShopShelves.h)
+        ShopShelvesWidget.h)
 
 add_library(gui_ui_houses STATIC ${GUI_UI_HOUSES_SOURCES} ${GUI_UI_HOUSES_HEADERS})
 target_check_style(gui_ui_houses)

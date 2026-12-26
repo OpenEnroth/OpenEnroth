@@ -5,9 +5,9 @@ set(LIBRARY_LAYOUT_SOURCES
         CanvasLayout.cpp
         FloatingLayout.cpp
         GridLayout.cpp
-        LayoutBox.cpp
+        Layout.cpp
         LayoutTrack.cpp
-        LeafBox.cpp
+        LeafLayout.cpp
         StackLayout.cpp)
 
 set(LIBRARY_LAYOUT_HEADERS
@@ -15,10 +15,10 @@ set(LIBRARY_LAYOUT_HEADERS
         CanvasLayout.h
         FloatingLayout.h
         GridLayout.h
-        LayoutBox.h
+        Layout.h
         LayoutSize.h
         LayoutTrack.h
-        LeafBox.h
+        LeafLayout.h
         StackLayout.h)
 
 add_library(library_layout STATIC ${LIBRARY_LAYOUT_SOURCES} ${LIBRARY_LAYOUT_HEADERS})
@@ -31,9 +31,9 @@ if(OE_BUILD_TESTS)
             Tests/CanvasLayout_ut.cpp
             Tests/FloatingLayout_ut.cpp
             Tests/GridLayout_ut.cpp
-            Tests/LayoutBox_ut.cpp
+            Tests/Layout_ut.cpp
             Tests/LayoutTrack_ut.cpp
-            Tests/LeafBox_ut.cpp
+            Tests/LeafLayout_ut.cpp
             Tests/StackLayout_ut.cpp)
 
     add_library(test_library_layout OBJECT ${TEST_LIBRARY_LAYOUT_SOURCES})

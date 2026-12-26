@@ -14,10 +14,10 @@
 #include "Engine/Objects/ItemEnums.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UI/Popups/ParchmentBox.h"
+#include "GUI/UI/Popups/MessagePopup.h"
 #include "GUI/UI/Popups/PopupFilter.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 #include "Library/Color/ColorTable.h"
 
@@ -108,7 +108,7 @@ static std::string enchantmentTimeText(Duration duration) {
 }
 
 //----- (0041D895) --------------------------------------------------------
-ItemPopup::ItemPopup(const Item &item) : PopupBox(POPUP_BESIDE_MOUSE) {
+ItemPopup::ItemPopup(const Item &item) : Popup(POPUP_BESIDE_MOUSE) {
     setFixedWidth(WIDTH);
     grid()->setColumn(0, {.minSize = PICTURE_CELL});
     grid()->setColumn(1, {.stretch = 1});
@@ -123,7 +123,7 @@ ItemPopup::ItemPopup(const Item &item) : PopupBox(POPUP_BESIDE_MOUSE) {
         addDetails(item);
     }
 
-    Picture *picture = make<Picture>(assets->getIcon(item.GetIconName()));
+    ImageWidget *picture = make<ImageWidget>(assets->getIcon(item.GetIconName()));
     if (item.IsBroken())
         picture->setTint(colorTable.Red);
     addChild(picture, 1, 0, grid()->rowCount() - 1, 1);
@@ -171,8 +171,8 @@ std::optional<PopupSubject> inventoryItemSubject(Item *item) {
     if (item->itemId == ITEM_NULL || !pParty->hasActiveCharacter() || pParty->activeCharacter().CanAct())
         return itemSubject(item);
     return PopupSubject{fmt::format("{} unidentified", fmt::ptr(item)), [] {
-        auto box = std::make_unique<ParchmentBox>(POPUP_BESIDE_MOUSE);
-        box->setText(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS)), WIDTH);
-        return box;
+        auto popup = std::make_unique<MessagePopup>(POPUP_BESIDE_MOUSE);
+        popup->setText(localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS)), WIDTH);
+        return popup;
     }};
 }

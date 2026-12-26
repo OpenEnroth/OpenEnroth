@@ -11,5 +11,5 @@ class JailScreen : public HouseScreen {
     virtual ~JailScreen() {}
 
  protected:
-    virtual void buildPage(HousePage *page) override;
+    virtual void buildPage(HousePageWidget *page) override;
 };

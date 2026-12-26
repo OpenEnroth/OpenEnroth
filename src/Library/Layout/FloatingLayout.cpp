@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <utility>
 
-void FloatingLayout::addChild(LayoutBox *child, Placer placer) {
+void FloatingLayout::addChild(Layout *child, Placer placer) {
     _placers.push_back(std::move(placer));
     appendChild(child);
 }
 
-LayoutBox::Sizes FloatingLayout::calculateSizes() const {
+Layout::Sizes FloatingLayout::calculateSizes() const {
     return {{0, 0}, {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE}};
 }
 
@@ -16,7 +16,7 @@ void FloatingLayout::layoutChildren() {
     Recti rect = contentRect();
     ArtScale art = contentArt();
     for (size_t i = 0; i < children().size(); i++) {
-        LayoutBox *child = children()[i];
+        Layout *child = children()[i];
         if (!child->isVisible())
             continue;
 

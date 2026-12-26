@@ -27,7 +27,7 @@ CreditsScreen::CreditsScreen() {
     _fontCChar = GUIFont::LoadFont("cchar.fnt");
     _mm6TitleTexture = assets->getIcon("mm6title.pcx");
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
-    _text = std::make_unique<CreditsText>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
+    _text = std::make_unique<CreditsWidget>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
 
     _overArt.addChild(_text.get(), [this](Sizei, Sizei area) { return panelOverPainting(area, _mm6TitleTexture->size(), creditsRect); });
     page()->addChild(&_overArt, 0, 0);

@@ -23,7 +23,7 @@
 #include "Io/Mouse.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/GameScreen/CharacterSlot.h"
+#include "GUI/UI/GameScreen/CharacterWidget.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 
@@ -86,7 +86,7 @@ SpellTargetScreen::SpellTargetScreen(CastSpellInfo *spellInfo) : _spellInfo(spel
 }
 
 void SpellTargetScreen::escape() {
-    std::vector<GameScreenOverlay *> overlays = gameScreen()->overlays();
+    std::vector<InGameScreen *> overlays = gameScreen()->overlays();
     auto below = std::next(std::ranges::find(overlays, this));
     if (below != overlays.end()) {
         (*below)->escape();
@@ -127,14 +127,14 @@ void WorldTargetScreen::targetView(void (*pickTarget)()) {
 void WorldTargetScreen::targetCharacters() {
     for (int i = 0; i < _characters.size(); i++) {
         _characters[i].clicked().connect(this, [i] { pickCharacter(i); });
-        _band.addChild(&_characters[i], CHARACTER_SLOT_POSITIONS[i] + CHARACTER_PORTRAIT_OFFSET);
+        _band.addChild(&_characters[i], CHARACTER_POSITIONS[i] + CHARACTER_PORTRAIT_OFFSET);
     }
 }
 
 void WorldTargetScreen::targetHirelings() {
     _hirelings.applySkin();
     for (int i = 0; i < 2; i++)
-        _hirelings.portrait(i)->clicked().connect(this, [i] { pickHireling(i); });
+        _hirelings.button(i)->clicked().connect(this, [i] { pickHireling(i); });
     _infoPanel.setFixedSize({VIEW_MARGINS.right, INFO_ROW.minSize});
     _infoPanel.addChild(&_hirelings, HIRELINGS_POSITION);
     for (int row = 0; row < COLUMN_ROWS.size(); row++)

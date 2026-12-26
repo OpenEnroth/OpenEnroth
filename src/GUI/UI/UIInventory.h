@@ -1,8 +1,8 @@
 #pragma once
 
-#include "GUI/UI/GameScreen/ScreenColumn.h"
-#include "GUI/UI/InventoryView.h"
-#include "GUI/UI/Paperdoll.h"
+#include "GUI/UI/GameScreen/RightColumnWidget.h"
+#include "GUI/UI/InventoryWidget.h"
+#include "GUI/UI/PaperdollWidget.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -43,10 +43,10 @@ class ItemTargetScreen : public SpellTargetScreen {
     void escapeAfter(Duration delay);
 
  private:
-    InventoryView _inventory;
+    InventoryWidget _inventory;
     Button _cancel;
-    ScreenColumn _column;
-    Paperdoll _paperdoll;
+    RightColumnWidget _column;
+    PaperdollWidget _paperdoll;
     GuiTimer _escapeTimer{page()};
 };
 

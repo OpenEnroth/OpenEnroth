@@ -20,7 +20,7 @@
 #include "Library/Color/ColorTable.h"
 
 
-void TownHallScreen::buildPage(HousePage *page) {
+void TownHallScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
     } else if (page->dialogue() == DIALOGUE_TOWNHALL_PAY_FINE) {

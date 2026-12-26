@@ -8,12 +8,12 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "GUI/UI/FullScreenPicture.h"
+#include "GUI/UI/FullScreenImageWidget.h"
 #include "GUI/UI/UIPainting.h"
 
 static constexpr Recti SLOT(172, 459, 300, 12); // In the picture's pixels.
 
-FullScreenLoadingBar::FullScreenLoadingBar(const FullScreenPicture *picture, std::shared_ptr<GraphicsImage> image, float progress)
+FullScreenLoadingBar::FullScreenLoadingBar(const FullScreenImageWidget *picture, std::shared_ptr<GraphicsImage> image, float progress)
     : _picture(picture), _image(std::move(image)), _progress(progress) {
     setTransparentForMouseEvents(true);
 }

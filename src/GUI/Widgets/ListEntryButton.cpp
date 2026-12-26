@@ -2,12 +2,12 @@
 
 #include <cassert>
 
-#include "ListPanel.h"
+#include "ListWidget.h"
 
 bool ListEntryButton::mousePressEvent(const PlatformMouseEvent *event) {
-    ListPanel *list = nullptr;
-    for (Widget *panel = parent(); panel && !list; panel = panel->parent())
-        list = dynamic_cast<ListPanel *>(panel);
+    ListWidget *list = nullptr;
+    for (Widget *container = parent(); container && !list; container = container->parent())
+        list = dynamic_cast<ListWidget *>(container);
     assert(list);
     if (event->button == BUTTON_LEFT)
         list->entryPressed(this);

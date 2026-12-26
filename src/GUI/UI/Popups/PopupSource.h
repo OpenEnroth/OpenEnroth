@@ -7,14 +7,14 @@
 
 #include "Library/Geometry/Point.h"
 
-class PopupBox;
+class Popup;
 
 /**
  * Something a popup can be about, like an item in an inventory or a skill.
  */
 struct PopupSubject {
     std::string name; // Tells it from the others that can be under the mouse.
-    std::function<std::unique_ptr<PopupBox>()> open; // Makes the popup, called once when it opens. Can act, like identifying the item.
+    std::function<std::unique_ptr<Popup>()> open; // Makes the popup, called once when it opens. Can act, like identifying the item.
 };
 
 /**

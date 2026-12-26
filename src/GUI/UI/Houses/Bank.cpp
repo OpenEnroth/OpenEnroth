@@ -14,7 +14,7 @@ std::optional<std::string> BankScreen::proprietorTopicText(DialogueId topic) con
     return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
 }
 
-void BankScreen::buildPage(HousePage *page) {
+void BankScreen::buildPage(HousePageWidget *page) {
     DialogueId dialogue = page->dialogue();
     if (dialogue == DIALOGUE_MAIN) {
         addTopics(page, {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);

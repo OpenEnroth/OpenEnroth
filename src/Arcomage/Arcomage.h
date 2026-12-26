@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-#include "ArcomageBoard.h"
+#include "ArcomageWidget.h"
 
 #include "GUI/Screen.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -163,7 +163,7 @@ class ArcomageScreen : public Screen {
     virtual void close() override;
 
  private:
-    ArcomageBoard _board;
+    ArcomageWidget _board;
     GuiTimer _stepTimer{page()};
 };
 

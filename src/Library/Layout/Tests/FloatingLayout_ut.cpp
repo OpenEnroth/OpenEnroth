@@ -1,11 +1,11 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/FloatingLayout.h"
-#include "Library/Layout/LeafBox.h"
+#include "Library/Layout/LeafLayout.h"
 
 UNIT_TEST(FloatingLayout, Placement) {
     // A child should get the size it needs where its function says, and the layout itself should need no space.
-    LeafBox a, b;
+    LeafLayout a, b;
     a.setFixedSize({10, 20});
     b.setMinSize({30, -1});
     b.setHeightForWidth([](int width) { return width < 50 ? 40 : 20; });
@@ -21,7 +21,7 @@ UNIT_TEST(FloatingLayout, Placement) {
 
 UNIT_TEST(FloatingLayout, Inside) {
     // A child should stay inside the layout, and one that's larger should be cut to it.
-    LeafBox a, b;
+    LeafLayout a, b;
     a.setFixedSize({10, 20});
     b.setFixedSize({500, 20});
     FloatingLayout layout;
@@ -42,7 +42,7 @@ UNIT_TEST(FloatingLayout, Inside) {
 
 UNIT_TEST(FloatingLayout, Scale) {
     // The functions should work in art pixels at any scale.
-    LeafBox a;
+    LeafLayout a;
     a.setFixedSize({10, 20});
     FloatingLayout layout;
     Sizei childSize, areaSize;

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "Gui.h"
-#include "Panel.h"
+#include "ContainerWidget.h"
 
 Widget::Widget() = default;
 
@@ -31,15 +31,15 @@ Gui *Widget::gui() const {
 }
 
 Recti Widget::rect() const {
-    return rootGeometry(_layoutBox);
+    return rootGeometry(_layout);
 }
 
 ArtScale Widget::art() const {
-    return {rect().topLeft(), _layoutBox->scale()};
+    return {rect().topLeft(), _layout->scale()};
 }
 
 Sizei Widget::artSize() const {
-    return _layoutBox->artSize();
+    return _layout->artSize();
 }
 
 bool Widget::isPlaced() const {
@@ -48,16 +48,16 @@ bool Widget::isPlaced() const {
 }
 
 bool Widget::isVisible() const {
-    for (const LayoutBox *box = _layoutBox; box; box = box->parent())
-        if (!box->isVisible())
+    for (const Layout *layout = _layout; layout; layout = layout->parent())
+        if (!layout->isVisible())
             return false;
     return true;
 }
 
 void Widget::setVisible(bool visible) {
-    if (_layoutBox->isVisible() == visible)
+    if (_layout->isVisible() == visible)
         return;
-    _layoutBox->setVisible(visible);
+    _layout->setVisible(visible);
     if (Gui *gui = this->gui())
         gui->liveChanged();
 }
@@ -150,8 +150,8 @@ std::vector<Widget *> Widget::widgets() {
     return result;
 }
 
-void Widget::setLayoutBox(LayoutBox *layoutBox) {
-    _layoutBox = layoutBox;
+void Widget::setLayout(Layout *layout) {
+    _layout = layout;
 }
 
 void Widget::detach() {
@@ -159,9 +159,9 @@ void Widget::detach() {
         _parent->takeChild(this);
 }
 
-Recti rootGeometry(const LayoutBox *box) {
-    Recti result = box->geometry();
-    for (const LayoutBox *parent = box->parent(); parent; parent = parent->parent()) {
+Recti rootGeometry(const Layout *layout) {
+    Recti result = layout->geometry();
+    for (const Layout *parent = layout->parent(); parent; parent = parent->parent()) {
         result.x += parent->geometry().x;
         result.y += parent->geometry().y;
     }

@@ -16,8 +16,8 @@ class TempleScreen : public HouseScreen {
     virtual ~TempleScreen() {}
 
  protected:
-    virtual void buildPage(HousePage *page) override;
-    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+    virtual void buildPage(HousePageWidget *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void playHouseGoodbyeSpeech() override;
     [[nodiscard]] virtual bool picksActiveCharacter() const override {

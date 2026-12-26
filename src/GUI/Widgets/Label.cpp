@@ -57,12 +57,12 @@ void Label::setTruncated(bool truncated) {
 }
 
 void Label::paint(Renderer *renderer) {
-    const Marginsi &margins = layoutBox()->margins();
+    const Marginsi &margins = layout()->margins();
     ArtScale art = this->art().translated({margins.left, margins.top});
     Sizei area = artSize();
     area.w -= margins.left + margins.right;
     area.h -= margins.top + margins.bottom;
-    int wrapWidth = _wordWrap ? this->wrapWidth(layoutBox()->contentRect().w) : 0;
+    int wrapWidth = _wordWrap ? this->wrapWidth(layout()->contentRect().w) : 0;
     std::vector<std::string> textLines = lines(wrapWidth);
     if (textLines.empty())
         return;
@@ -117,14 +117,14 @@ int Label::textHeight(int width) const {
 }
 
 int Label::wrapWidth(int width) const {
-    return std::max(ArtScale{.factor = layoutBox()->scale()}.toArt(Pointi(width, 0)).x, 1);
+    return std::max(ArtScale{.factor = layout()->scale()}.toArt(Pointi(width, 0)).x, 1);
 }
 
 void Label::updateSize() {
     if (_wordWrap) {
-        box()->setContentSizes({0, 0});
-        box()->setHeightForWidth([this](int width) {
-            return ArtScale{.factor = layoutBox()->scale()}.edge(textHeight(wrapWidth(width)));
+        leafLayout()->setContentSizes({0, 0});
+        leafLayout()->setHeightForWidth([this](int width) {
+            return ArtScale{.factor = layout()->scale()}.edge(textHeight(wrapWidth(width)));
         });
         return;
     }
@@ -134,8 +134,8 @@ void Label::updateSize() {
         for (const std::string &line : lines(0))
             width = std::max(width, _font->GetLineWidth(line));
     int height = _font ? std::max(textHeight(0), _font->GetHeight() - (_stacked ? _lineSpacing : 0)) : 0;
-    box()->setHeightForWidth(nullptr);
-    box()->setContentSizes({width, height});
+    leafLayout()->setHeightForWidth(nullptr);
+    leafLayout()->setContentSizes({width, height});
 }
 
 std::vector<std::string> Label::lines(int width) const {

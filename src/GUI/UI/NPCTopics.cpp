@@ -589,16 +589,16 @@ DialogueId selectableNPCTopic(DialogueId topic, NPCData *npcData) {
 }
 
 std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData) {
-    std::vector<DialogueId> optionList;
+    std::vector<DialogueId> topics;
 
     if (npcData->canJoin)
-        optionList.push_back(DIALOGUE_13_hiring_related);
+        topics.push_back(DIALOGUE_13_hiring_related);
 
     // TODO(Nik-RE-dev): place NPC events in array
 #define ADD_NPC_SCRIPTED_DIALOGUE(EVENT_ID, MSG_PARAM) \
     if (EVENT_ID) { \
-        if (optionList.size() < 4 && canShowTopic(EVENT_ID)) { \
-            optionList.push_back(MSG_PARAM); \
+        if (topics.size() < 4 && canShowTopic(EVENT_ID)) { \
+            topics.push_back(MSG_PARAM); \
         } \
     }
 
@@ -611,7 +611,7 @@ std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData) {
 
 #undef ADD_NPC_SCRIPTED_DIALOGUE
 
-    return optionList;
+    return topics;
 }
 
 DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData) {

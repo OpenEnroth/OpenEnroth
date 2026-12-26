@@ -3,10 +3,10 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(GUI_UI_POPUPS_SOURCES
         ItemPopup.cpp
         MonsterPopup.cpp
-        ParchmentBox.cpp
+        MessagePopup.cpp
         PartyPopups.cpp
         PopupBorder.cpp
-        PopupBox.cpp
+        Popup.cpp
         PopupFilter.cpp
         SkillPopup.cpp
         SpellPopup.cpp
@@ -16,10 +16,10 @@ set(GUI_UI_POPUPS_SOURCES
 set(GUI_UI_POPUPS_HEADERS
         ItemPopup.h
         MonsterPopup.h
-        ParchmentBox.h
+        MessagePopup.h
         PartyPopups.h
         PopupBorder.h
-        PopupBox.h
+        Popup.h
         PopupFilter.h
         PopupSource.h
         SkillPopup.h

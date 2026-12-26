@@ -1,0 +1,232 @@
+#pragma once
+
+#include <optional>
+#include <vector>
+
+#include "Library/Signals/Signal.h"
+
+#include "GridWidget.h"
+#include "KeyLookup.h"
+
+class ListEntryButton;
+
+/**
+ * What makes an entry of a `ListWidget` the current one, besides the arrow keys.
+ */
+enum class ListFollowMode {
+    LIST_FOLLOWS_NOTHING,       // Whoever handles the clicks calls `setCurrentIndex()`.
+    LIST_FOLLOWS_PRESS,         // A press of the left mouse button on the entry's button.
+    LIST_FOLLOWS_MOUSE,         // The mouse coming over the entry's button.
+};
+using enum ListFollowMode;
+
+/**
+ * Container with a list of entries that keeps a current entry, as `QListView` keeps its `currentIndex()`. The arrow
+ * keys move the current entry, and the select key activates it, see `NavigationAction`. A held key does nothing again,
+ * unless `setArrowsRepeat()` says otherwise.
+ *
+ * The list knows its entries only as indices from 0 to `count()`, which of them are enabled, and the button of each if
+ * it has one. What an entry is, the widgets that show it and how the current one looks are up to whoever uses the list,
+ * and so is the grid that they are in. A list with a button for each entry names the buttons with `setEntryButton()`.
+ * The mouse then makes an entry the current one through its button, and a key that activates the entry clicks it. A
+ * list that shows a part of its entries at a time, in rows that scroll, calls `setCurrentIndex()` when a row is
+ * clicked, and brings the current entry into view on `currentIndexChanged()`.
+ *
+ * The keys reach a list that has the focus, so a screen gives it to its list with `setFocus()` when it opens. The mouse
+ * goes through the list where it has no children.
+ */
+class ListWidget : public GridWidget {
+ public:
+    ListWidget();
+    virtual ~ListWidget() override;
+
+    [[nodiscard]] int count() const {
+        return static_cast<int>(_enabled.size());
+    }
+
+    /**
+     * Replaces the entries. All of them are enabled, none has a button, and the first one is the current one.
+     *
+     * @param count                     How many entries the list has.
+     */
+    void setCount(int count);
+
+    [[nodiscard]] bool isEntryEnabled(int index) const {
+        return _enabled[index];
+    }
+
+    /**
+     * @param index                     Index of the entry.
+     * @param enabled                   Whether the entry can be the current one. An entry that's hidden, or shown but
+     *                                  not offered, can't.
+     */
+    void setEntryEnabled(int index, bool enabled);
+
+    /**
+     * @return                          Index of the current entry, or -1 when the list has none. A current entry that
+     *                                  gets disabled is the current one again once it's enabled, unless another one
+     *                                  became the current one, and the arrow keys start from it.
+     */
+    [[nodiscard]] int currentIndex() const {
+        return _current >= 0 && _enabled[_current] ? _current : -1;
+    }
+
+    /**
+     * @param index                     Index of the entry to make the current one, or -1 for none.
+     */
+    void setCurrentIndex(int index);
+
+    /**
+     * @return                          Signal for each change of `currentIndex()`.
+     */
+    [[nodiscard]] SignalView<> &currentIndexChanged() {
+        return _currentIndexChanged;
+    }
+
+    /**
+     * @param index                     Index of the entry.
+     * @return                          Button that shows the entry, or null when it has none.
+     */
+    [[nodiscard]] ListEntryButton *entryButton(int index) const {
+        return _buttons[index];
+    }
+
+    /**
+     * @param index                     Index of the entry.
+     * @param button                    Button that shows the entry, inside the list. It has to stay until
+     *                                  `setCount()` replaces the entry.
+     */
+    void setEntryButton(int index, ListEntryButton *button);
+
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          Index of the entry whose button takes the mouse at the point, or -1, as
+     *                                  `QAbstractItemView::indexAt()`.
+     */
+    [[nodiscard]] int indexAt(Pointi point);
+
+    /**
+     * @param mode                      What makes an enabled entry the current one, a press by default. A list that
+     *                                  follows the mouse has to be in the tree of a `Gui`.
+     */
+    void setFollowMode(ListFollowMode mode);
+
+    [[nodiscard]] ListFollowMode followMode() const {
+        return _followMode;
+    }
+
+    /**
+     * @param activates                 Whether the select key activates the current entry. It does by default.
+     */
+    void setEnterActivates(bool activates) {
+        _enterActivates = activates;
+    }
+
+    [[nodiscard]] bool enterActivates() const {
+        return _enterActivates;
+    }
+
+    /**
+     * @param repeat                    Whether an arrow key moves the current entry again while it's held, as in
+     *                                  `QListView`. It doesn't by default.
+     */
+    void setArrowsRepeat(bool repeat) {
+        _arrowsRepeat = repeat;
+    }
+
+    [[nodiscard]] bool arrowsRepeat() const {
+        return _arrowsRepeat;
+    }
+
+    /**
+     * @param wraps                     Whether up on the first entry goes to the last one, and down on the last one to
+     *                                  the first, as with `QCompleter::setWrapAround()`. They do by default. Otherwise
+     *                                  the current entry stays there, as in `QListView`.
+     */
+    void setWrapAround(bool wraps) {
+        _wrapAround = wraps;
+    }
+
+    [[nodiscard]] bool wrapAround() const {
+        return _wrapAround;
+    }
+
+    /**
+     * @param rows                      How many entries a column has, for entries that are in columns side by side, or
+     *                                  0 for entries that left and right don't move between, as by default.
+     */
+    void setColumnRows(int rows) {
+        _columnRows = rows;
+    }
+
+    [[nodiscard]] int columnRows() const {
+        return _columnRows;
+    }
+
+    /**
+     * @return                          Signal of a key that activated the current entry, with the entry's index, as
+     *                                  `QAbstractItemView::activated()`. For an entry with a button, the button clicks
+     *                                  instead. The mouse doesn't emit it.
+     */
+    [[nodiscard]] SignalView<int> &activated() {
+        return _activated;
+    }
+
+ protected:
+    /**
+     * Moves the current entry with the arrow keys, past the disabled ones. Up and down go to the previous and the next
+     * entry, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
+     * `setColumnRows()`, and don't go past the first and the last column. The select key activates the current entry.
+     *
+     * Without a current entry, up and left go to the last one, and down and right to the first.
+     *
+     * A list without entries uses no keys. Left and right are the list's only where there's an entry to go to, and the
+     * select key only if it activates.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key is one of the list's, also when a repeated press does nothing.
+     */
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
+
+ private:
+    friend class ListEntryButton;
+
+    void entryPressed(const ListEntryButton *button);
+
+    /**
+     * Makes the entry under the mouse the current one, if it's enabled.
+     */
+    void followHover();
+
+    /**
+     * @param widget                    Widget to look for, or null.
+     * @return                          Index of the entry that has the widget as its button, or -1.
+     */
+    [[nodiscard]] int indexOf(const Widget *widget) const;
+
+    [[nodiscard]] bool takesKey(PlatformKey key) const;
+
+    /**
+     * @param key                       Key that is pressed.
+     * @return                          The arrow key that the list takes, or nothing if it's none.
+     */
+    [[nodiscard]] std::optional<NavigationAction> takenArrow(PlatformKey key) const;
+
+    /**
+     * @param arrow                     Arrow key.
+     * @return                          Index of the entry that the key goes to, or -1 when it goes nowhere.
+     */
+    [[nodiscard]] int nextIndex(NavigationAction arrow) const;
+
+ private:
+    std::vector<bool> _enabled; // For each entry.
+    std::vector<ListEntryButton *> _buttons; // For each entry, null where there's none.
+    int _current = -1; // Can be disabled, see `currentIndex()`.
+    ListFollowMode _followMode = LIST_FOLLOWS_PRESS;
+    bool _enterActivates = true;
+    bool _arrowsRepeat = false;
+    bool _wrapAround = true;
+    int _columnRows = 0;
+    Signal<> _currentIndexChanged;
+    Signal<int> _activated;
+};

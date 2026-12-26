@@ -46,7 +46,7 @@ JournalBookScreen::JournalBookScreen() :
             continue;
 
         NPCData dummyNpc;
-        std::string text = BuildDialogueString(event.pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_SCREEN_INVALID, &pParty->PartyTimes.HistoryEventTimes[i]);
+        std::string text = BuildDialogueString(event.pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_ACTION_INVALID, &pParty->PartyTimes.HistoryEventTimes[i]);
         text = font->WrapText(text, PAGE_SIZE.w, 0);
         int line = 0;
         for (std::string_view lineText : split(std::string_view(text)).by('\n')) {

@@ -80,7 +80,7 @@ void ChestScreen::updateWidgets() {
     _inventory.setVisible(inventory);
     if (inventory) {
         _inventory.setInventory(&pParty->activeCharacter().inventory);
-        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryView::TRIMMED_SIZE, gameScreen()->viewSlot()));
+        _inventory.setTrimmed(viewFrameFits(viewPanel()->frameStyle(), InventoryWidget::TRIMMED_SIZE, gameScreen()->viewSlot()));
     }
     view()->setBackground(inventory ? nullptr : _chestArt);
     view()->setFixedSize(inventory ? _inventory.artSize() : _chestArt->size());

@@ -10,12 +10,12 @@
 #include "Engine/LocalizationEnums.h"
 #include "Engine/Localization.h"
 
-#include "GUI/UI/GameScreen/SharedHotkeys.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
+#include "GUI/UI/GameScreen/SharedShortcuts.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 #include "GUI/Widgets/WheelNotches.h"
 
 #include "Io/InputEnums.h"
@@ -35,7 +35,7 @@ inline constexpr Recti BOOK_PARCHMENT(12, 0, 388, 345);
  * A book over the 3D view: the pages in the middle of the view and the exit button over the four buttons of the right
  * column.
  */
-class BookScreen : public GameScreenOverlay {
+class BookScreen : public InGameScreen {
  public:
     /**
      * @param type                      Which book it is.
@@ -150,14 +150,14 @@ class BookScreen : public GameScreenOverlay {
 
  private:
     BookType _type = BOOK_NONE;
-    CanvasPanel _lower;
+    CanvasWidget _lower;
     Button _exit;
     std::array<Button, 8> _buttons;
     int _buttonCount = 0;
     Label _title;
     std::vector<std::unique_ptr<Label>> _entries;
-    std::vector<std::unique_ptr<Picture>> _dividers;
-    SharedHotkeys _sharedHotkeys{columnPage()};
+    std::vector<std::unique_ptr<ImageWidget>> _dividers;
+    SharedShortcuts _sharedShortcuts{columnPage()};
 };
 
 /**

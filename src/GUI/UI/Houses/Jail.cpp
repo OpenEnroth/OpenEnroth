@@ -6,6 +6,6 @@
 
 #include "Library/Color/ColorTable.h"
 
-void JailScreen::buildPage(HousePage *page) {
+void JailScreen::buildPage(HousePageWidget *page) {
     page->addText([] { return std::string(localization->str(LSTR_FOR_YOUR_NUMEROUS_CRIMES_AND_EVIL_DEEDS)); }, colorTable.PaleCanary);
 }

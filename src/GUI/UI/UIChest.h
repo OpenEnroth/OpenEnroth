@@ -2,19 +2,19 @@
 
 #include <memory>
 
-#include "GUI/UI/GameScreen/SharedHotkeys.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
-#include "GUI/UI/InventoryGrid.h"
-#include "GUI/UI/InventoryView.h"
+#include "GUI/UI/GameScreen/SharedShortcuts.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
+#include "GUI/UI/InventoryGridWidget.h"
+#include "GUI/UI/InventoryWidget.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/Shortcut.h"
 
 /**
  * A chest over the 3D view, with the exit button over the four buttons of the right column. The active character's
  * inventory can take the chest's place.
  */
-class ChestScreen : public GameScreenOverlay {
+class ChestScreen : public InGameScreen {
  public:
     explicit ChestScreen(int chestId);
     virtual ~ChestScreen() override;
@@ -38,10 +38,10 @@ class ChestScreen : public GameScreenOverlay {
  private:
     int _chestId = 0;
     std::shared_ptr<GraphicsImage> _chestArt;
-    InventoryGrid _items;
-    InventoryView _inventory;
-    CanvasPanel _lower;
+    InventoryGridWidget _items;
+    InventoryWidget _inventory;
+    CanvasWidget _lower;
     Button _exit;
     Shortcut _take{&_items};
-    SharedHotkeys _sharedHotkeys{columnPage()};
+    SharedShortcuts _sharedShortcuts{columnPage()};
 };

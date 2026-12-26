@@ -48,7 +48,7 @@ BookType currentBook() {
 }
 
 void BookScreen::close() {
-    GameScreenOverlay::close();
+    InGameScreen::close();
     pAudioPlayer->playUISound(SOUND_closebook);
 }
 
@@ -127,7 +127,7 @@ void BookScreen::setTitle(std::string text, Color color, const Recti &area) {
 int BookScreen::showEntries(const std::vector<std::string> &entries, Color color) {
     for (std::unique_ptr<Label> &label : _entries)
         view()->removeChild(label.get());
-    for (std::unique_ptr<Picture> &divider : _dividers)
+    for (std::unique_ptr<ImageWidget> &divider : _dividers)
         view()->removeChild(divider.get());
     _entries.clear();
     _dividers.clear();
@@ -152,7 +152,7 @@ int BookScreen::showEntries(const std::vector<std::string> &entries, Color color
         view()->addChild(label.get(), {left, y});
         _entries.push_back(std::move(label));
 
-        std::unique_ptr<Picture> &divider = _dividers.emplace_back(std::make_unique<Picture>());
+        std::unique_ptr<ImageWidget> &divider = _dividers.emplace_back(std::make_unique<ImageWidget>());
         divider->setImage(ui_book_quest_div_bar);
         view()->addChild(divider.get(), {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - ui_book_quest_div_bar->width()) / 2, y + height + 6});
         y += height + 18;

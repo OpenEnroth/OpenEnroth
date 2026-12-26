@@ -12,14 +12,14 @@
 #include "Engine/Data/HouseEnums.h"
 
 #include "GUI/Screen.h"
-#include "GUI/UI/DialogueOptionList.h"
-#include "GUI/UI/DialoguePanel.h"
-#include "GUI/UI/HouseMovieView.h"
-#include "GUI/UI/Houses/HousePage.h"
-#include "GUI/UI/Houses/HouseSpeakers.h"
-#include "GUI/UI/GameScreen/GameScreenOverlay.h"
-#include "GUI/UI/GameScreen/ScreenColumn.h"
-#include "GUI/UI/YesNoButtons.h"
+#include "GUI/UI/TopicListWidget.h"
+#include "GUI/UI/DialogueTextWidget.h"
+#include "GUI/UI/HouseMovieWidget.h"
+#include "GUI/UI/Houses/HousePageWidget.h"
+#include "GUI/UI/Houses/HouseSpeakersWidget.h"
+#include "GUI/UI/GameScreen/InGameScreen.h"
+#include "GUI/UI/GameScreen/RightColumnWidget.h"
+#include "GUI/UI/YesNoWidget.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/GUIDialogues.h"
@@ -92,7 +92,7 @@ using enum TopicResult;
  * and a topic can open a page of its own. Escape and the exit button close the page on top, and on the first page they
  * leave the house. In a house with one person their topics are the page to leave from.
  */
-class HouseScreen : public GameScreenOverlay {
+class HouseScreen : public InGameScreen {
  public:
     /**
      * Creates the screen without pages, see `openFirstPage()`.
@@ -132,7 +132,7 @@ class HouseScreen : public GameScreenOverlay {
     }
 
     /**
-     * @return                          Topic whose page is open, see `HousePage`.
+     * @return                          Topic whose page is open, see `HousePageWidget`.
      */
     DialogueId currentDialogue() const {
         return _pages.empty() ? DIALOGUE_NULL : _pages.back()->dialogue();
@@ -151,7 +151,7 @@ class HouseScreen : public GameScreenOverlay {
      *
      * @param page                      Page of the proprietor's or the first one. It's already on the screen.
      */
-    virtual void buildPage(HousePage *page);
+    virtual void buildPage(HousePageWidget *page);
 
     /**
      * @param page                      Page of the proprietor's.
@@ -159,7 +159,7 @@ class HouseScreen : public GameScreenOverlay {
      *                                  The base class has the reasons why the house does nothing for the active
      *                                  character.
      */
-    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const;
 
     /**
      * @param topic                     Topic on a page of the proprietor's that has no notice.
@@ -220,7 +220,7 @@ class HouseScreen : public GameScreenOverlay {
      * @param currentColor              Color of the current one.
      * @param spacing                   How they are stacked.
      */
-    void addTopics(HousePage *page, const std::vector<DialogueId> &topics, Color currentColor,
+    void addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor,
                    DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
 
     /**
@@ -228,20 +228,20 @@ class HouseScreen : public GameScreenOverlay {
      * @param skills                    Topics of the skills.
      * @param currentColor              Color of the current one.
      */
-    void addSkills(HousePage *page, const std::vector<DialogueId> &skills, Color currentColor);
+    void addSkills(HousePageWidget *page, const std::vector<DialogueId> &skills, Color currentColor);
 
     /**
      * @param page                      Page to add a field to in which the player types an amount of gold. Enter gives
      *                                  it to `amountEntered()` and goes back, and so does losing the focus, without the
      *                                  amount.
      */
-    void addAmount(HousePage *page);
+    void addAmount(HousePageWidget *page);
 
     /**
      * @param page                      Page of the proprietor's.
      * @return                          Whether the proprietor offers the active character one of the topics on it.
      */
-    [[nodiscard]] bool offersTopics(const HousePage &page) const;
+    [[nodiscard]] bool offersTopics(const HousePageWidget &page) const;
 
     /**
      * @return                          Notice that the proprietor has no skill to teach the active character.
@@ -262,7 +262,7 @@ class HouseScreen : public GameScreenOverlay {
      * @return                          Panel in the 3D view, 460 by 344 art pixels unless `setCoveringScene()` changes
      *                                  it, under what the speaker says, for what a house shows there.
      */
-    [[nodiscard]] CanvasPanel *scene() {
+    [[nodiscard]] CanvasWidget *scene() {
         return &_scene;
     }
 
@@ -363,17 +363,17 @@ class HouseScreen : public GameScreenOverlay {
     void pickActiveCharacter();
 
  private:
-    StackPanel *_pageStack = nullptr; // On the column's tablet.
-    std::vector<std::unique_ptr<HousePage>> _pages; // On `_pageStack`, the one on top last.
-    HouseSpeakers _speakers; // On the first page.
+    StackWidget *_pageStack = nullptr; // On the column's tablet.
+    std::vector<std::unique_ptr<HousePageWidget>> _pages; // On `_pageStack`, the one on top last.
+    HouseSpeakersWidget _speakers; // On the first page.
     GuiTimer _frameTimer{page()}; // Runs where the proprietor needs an active character, see `picksActiveCharacter()`.
-    ScreenColumn _column;
+    RightColumnWidget _column;
     Button _exit;
-    YesNoButtons _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
+    YesNoWidget _answers{"HouseTransition"}; // In place of the exit button while a way into another map is picked.
     Button _viewButton; // The 3D view, which a page can take clicks on.
-    HouseMovieView _movie;
-    CanvasPanel _scene;
-    DialoguePanel _panel;
+    HouseMovieWidget _movie;
+    CanvasWidget _scene;
+    DialogueTextWidget _dialogueText;
 };
 
 // Originally was a packed struct.

@@ -17,8 +17,8 @@ class TransportScreen : public HouseScreen {
     virtual ~TransportScreen() {}
 
  protected:
-    virtual void buildPage(HousePage *page) override;
-    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+    virtual void buildPage(HousePageWidget *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     [[nodiscard]] virtual bool canGoBack() const override {

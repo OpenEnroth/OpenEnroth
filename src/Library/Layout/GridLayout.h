@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "LayoutBox.h"
+#include "Layout.h"
 #include "LayoutTrack.h"
 
 /**
@@ -30,7 +30,7 @@ using enum CellAlignment;
  *
  * How the length of the grid is split between its tracks is described at `distributeLayoutLength()`.
  */
-class GridLayout : public LayoutBox {
+class GridLayout : public Layout {
  public:
     [[nodiscard]] int rowCount() const {
         return _rows.size();
@@ -43,13 +43,13 @@ class GridLayout : public LayoutBox {
     /**
      * Adds a child in the given cells, growing the grid when they are outside it.
      *
-     * @param child                     Box to add. Must have no parent.
+     * @param child                     Layout to add. Must have no parent.
      * @param row                       Top row of the child, zero or more.
      * @param column                    Left column of the child, zero or more.
      * @param rowSpan                   Number of rows the child spans, one or more.
      * @param columnSpan                Number of columns the child spans, one or more.
      */
-    void addChild(LayoutBox *child, int row, int column, int rowSpan = 1, int columnSpan = 1);
+    void addChild(Layout *child, int row, int column, int rowSpan = 1, int columnSpan = 1);
 
     /**
      * @param child                     One of the children of this layout.
@@ -57,15 +57,15 @@ class GridLayout : public LayoutBox {
      *                                  minimum width.
      * @param vertical                  How the child takes the height of its cells. One that doesn't fill them gets its
      *                                  minimum height, or the one for its width if that decides, see
-     *                                  `LayoutBox::hasHeightForWidth()`.
+     *                                  `Layout::hasHeightForWidth()`.
      */
-    void setAlignment(const LayoutBox *child, CellAlignment horizontal, CellAlignment vertical);
+    void setAlignment(const Layout *child, CellAlignment horizontal, CellAlignment vertical);
 
     /**
      * @param child                     One of the children of this layout.
      * @return                          How the child takes the width and the height of its cells.
      */
-    [[nodiscard]] std::pair<CellAlignment, CellAlignment> alignment(const LayoutBox *child) const;
+    [[nodiscard]] std::pair<CellAlignment, CellAlignment> alignment(const Layout *child) const;
 
     /**
      * Makes the grid three rows and three columns whose outer ones stretch, so that a child of a fixed size in the

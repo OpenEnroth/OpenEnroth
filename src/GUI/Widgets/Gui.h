@@ -19,7 +19,7 @@
 #include "Clock.h"
 #include "GuiTimer.h"
 #include "KeyLookup.h"
-#include "StackPanel.h"
+#include "StackWidget.h"
 
 class Renderer;
 class Shortcut;
@@ -57,7 +57,7 @@ class Gui : public SignalEndpoint {
      * @return                          Root of the tree, which fills the interface. A screen that covers everything is
      *                                  a modal and opaque page of it.
      */
-    [[nodiscard]] StackPanel *root() {
+    [[nodiscard]] StackWidget *root() {
         return &_root;
     }
 
@@ -65,13 +65,13 @@ class Gui : public SignalEndpoint {
      * The one way in for input. The handlers act before it returns.
      *
      * - The mouse hits what the last layout placed, see `Widget::isPlaced()`. A press goes to the widget under it, and
-     *   then to the panels above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
+     *   then to the containers above that widget until one takes it, which grabs the mouse, see `Widget::event()`. The
      *   release of a button whose press was taken is taken too.
-     * - A key press goes to the focus widget, then to the panels above it until one takes it, and then to the first
+     * - A key press goes to the focus widget, then to the containers above it until one takes it, and then to the first
      *   live shortcut for the key in the order of the tree. Fallbacks count only when there's no other, see
      *   `Shortcut::setFallback()`. More than one that counts is a clash, which is logged. The release of a key whose
-     *   press was taken is taken too. The presses that the player's system repeats do nothing, because the `Gui` repeats
-     *   the held keys itself, see `runTimers()`.
+     *   press was taken is taken too. The presses that the player's system repeats do nothing, because the `Gui`
+     *   repeats the held keys itself, see `runTimers()`.
      * - A new size of the window and the window losing the focus are never taken. The keys held then are up, and a
      *   mouse grab ends.
      *
@@ -100,13 +100,14 @@ class Gui : public SignalEndpoint {
     /**
      * @param widget                    Widget in the tree.
      * @return                          Whether it takes input: it's shown and enabled, and no page over it blocks it,
-     *                                  see `Panel::isBlocked()`.
+     *                                  see `ContainerWidget::isBlocked()`.
      */
     [[nodiscard]] bool isLive(const Widget *widget) const;
 
     /**
      * @param widget                    Widget in the tree.
-     * @return                          Whether a page over it leaves it out of the picture, see `Panel::isCovered()`.
+     * @return                          Whether a page over it leaves it out of the picture, see
+     *                                  `ContainerWidget::isCovered()`.
      */
     [[nodiscard]] bool isCovered(const Widget *widget) const;
 
@@ -145,7 +146,7 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Status bar text of the widget under the mouse or of the first panel above it
+     * @return                          Status bar text of the widget under the mouse or of the first container above it
      *                                  that has one, or empty.
      */
     [[nodiscard]] std::string hint() const;
@@ -165,7 +166,7 @@ class Gui : public SignalEndpoint {
      * @return                          Window pixels that an art pixel takes, as of the last layout.
      */
     [[nodiscard]] float scaleFactor() const {
-        return _root.layoutBox()->scale();
+        return _root.layout()->scale();
     }
 
     /**
@@ -198,8 +199,8 @@ class Gui : public SignalEndpoint {
 
  private:
     friend class GuiTimer;
-    friend class Panel;
-    friend class StackPanel;
+    friend class ContainerWidget;
+    friend class StackWidget;
     friend class Widget;
 
     struct HeldKey {
@@ -253,7 +254,7 @@ class Gui : public SignalEndpoint {
     void updateScale();
 
     /**
-     * Gives an event to a widget, and then to the panels above it until one takes it.
+     * Gives an event to a widget, and then to the containers above it until one takes it.
      *
      * @param widget                    Widget to start with, or null for nobody.
      * @param event                     The event.
@@ -262,7 +263,7 @@ class Gui : public SignalEndpoint {
     static bool deliver(Widget *widget, const PlatformEvent *event);
 
     /**
-     * Presses a key: gives it to the focus widget, the panels above that and the shortcuts, see `event()`.
+     * Presses a key: gives it to the focus widget, the containers above that and the shortcuts, see `event()`.
      *
      * @param event                     The press.
      * @return                          Whether one of them took it.
@@ -312,7 +313,7 @@ class Gui : public SignalEndpoint {
      * Lets the shown widgets know that they were placed.
      *
      * @param widget                    Widget to start with.
-     * @param isDrawn                   Whether no page covers the widget's panel.
+     * @param isDrawn                   Whether no page covers the widget's container.
      */
     void place(Widget *widget, bool isDrawn);
 
@@ -344,5 +345,5 @@ class Gui : public SignalEndpoint {
     Signal<> _focusChanged;
     Signal<> _hoverChanged;
     Signal<> _updating;
-    StackPanel _root;
+    StackWidget _root;
 };

@@ -12,9 +12,9 @@
 #include "Engine/Graphics/Image.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/Popups/PopupBox.h"
+#include "GUI/UI/Popups/Popup.h"
 #include "GUI/UI/UIPainting.h"
-#include "GUI/Widgets/FloatingPanel.h"
+#include "GUI/Widgets/FloatingWidget.h"
 
 static constexpr Pointi BOX_BOTTOM(8, 470); // Bottom left corner of the box on the painting, in the painting's pixels.
 static constexpr int BOX_WIDTH = 624;
@@ -50,8 +50,8 @@ class CopyrightScreen : public Screen {
 
  private:
     std::shared_ptr<GraphicsImage> _painting;
-    FloatingPanel _overArt;
-    PopupBox _box;
+    FloatingWidget _overArt;
+    Popup _box;
 };
 
 FsmAction LoadStep2State::enter() {

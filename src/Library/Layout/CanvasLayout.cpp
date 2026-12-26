@@ -17,20 +17,20 @@ void CanvasLayout::setSize(Sizei size) {
     invalidate();
 }
 
-void CanvasLayout::addChild(LayoutBox *child, Pointi position) {
+void CanvasLayout::addChild(Layout *child, Pointi position) {
     appendChild(child);
     _positions.push_back(position);
     _sizes.push_back({});
 }
 
-void CanvasLayout::addChild(LayoutBox *child, const Recti &rect) {
+void CanvasLayout::addChild(Layout *child, const Recti &rect) {
     assert(rect.w >= 0 && rect.h >= 0);
     appendChild(child);
     _positions.push_back(rect.topLeft());
     _sizes.push_back(rect.size());
 }
 
-void CanvasLayout::moveChild(LayoutBox *child, Pointi position) {
+void CanvasLayout::moveChild(Layout *child, Pointi position) {
     auto pos = std::ranges::find(children(), child);
     assert(pos != children().end());
 
@@ -42,14 +42,14 @@ void CanvasLayout::moveChild(LayoutBox *child, Pointi position) {
     invalidate();
 }
 
-LayoutBox::Sizes CanvasLayout::calculateSizes() const {
+Layout::Sizes CanvasLayout::calculateSizes() const {
     return {toPixels(_size), toPixels(_size)};
 }
 
 void CanvasLayout::layoutChildren() {
     ArtScale art = contentArt();
     for (size_t i = 0; i < children().size(); i++) {
-        LayoutBox *child = children()[i];
+        Layout *child = children()[i];
         if (!child->isVisible())
             continue;
         Sizei size = art.coveringSize(child->minSize()); // The size in the art, when that's what the minimum comes from.

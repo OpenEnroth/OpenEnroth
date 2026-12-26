@@ -20,9 +20,9 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/GameScreen/CharacterFace.h"
-#include "GUI/UI/Popups/PopupBox.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/UI/GameScreen/CharacterPortraitWidget.h"
+#include "GUI/UI/Popups/Popup.h"
+#include "GUI/Widgets/ImageWidget.h"
 
 #include "Library/Color/ColorTable.h"
 
@@ -31,7 +31,7 @@ static constexpr int WIDTH = 400;
 /**
  * Popup of a character of the party: health, mana, condition, quick spell and active spells.
  */
-class CharacterPopup : public PopupBox {
+class CharacterPopup : public Popup {
  public:
     /**
      * @param index                     Index of the character.
@@ -42,7 +42,7 @@ class CharacterPopup : public PopupBox {
 /**
  * Popup of the spells on the whole party, with the time they have left.
  */
-class PartySpellsPopup : public PopupBox {
+class PartySpellsPopup : public Popup {
  public:
     PartySpellsPopup();
 };
@@ -50,7 +50,7 @@ class PartySpellsPopup : public PopupBox {
 /**
  * Popup that tells what a hireling or a follower does for the party.
  */
-class HirelingPopup : public PopupBox {
+class HirelingPopup : public Popup {
  public:
     explicit HirelingPopup(NPCData *npc);
 };
@@ -81,36 +81,36 @@ static constexpr IndexedArray<Color, PARTY_BUFF_FIRST, PARTY_BUFF_LAST> partyBuf
 /**
  * Adds a row at the bottom of a grid for a spell that's active, with a value in the second column.
  *
- * @param box                           Box that owns the row's labels.
- * @param grid                          Grid of the box, with two columns.
+ * @param popup                         Popup that owns the row's labels.
+ * @param grid                          Grid of the popup, with two columns.
  * @param name                          Name of the spell.
  * @param color                         Color of the name.
  * @param value                         Time that the spell has left, or another value.
  */
-static void addSpellRow(PopupBox *box, GridPanel *grid, std::string name, Color color, std::string value) {
+static void addSpellRow(Popup *popup, GridWidget *grid, std::string name, Color color, std::string value) {
     GUIFont *font = assets->pFontComic.get();
     int row = grid->grid()->rowCount();
-    Label *valueLabel = box->makeLabel(font, colorTable.White, std::move(value));
-    grid->addChild(box->makeLabel(font, color, std::move(name)), row, 0);
+    Label *valueLabel = popup->makeLabel(font, colorTable.White, std::move(value));
+    grid->addChild(popup->makeLabel(font, color, std::move(name)), row, 0);
     grid->addChild(valueLabel, row, 1);
     grid->setAlignment(valueLabel, CELL_END, CELL_FILL);
 }
 
 /**
- * Makes the grid of a box that `addSpellRow()` fills.
+ * Makes the grid of a popup that `addSpellRow()` fills.
  *
- * @param box                           Box that owns the grid.
+ * @param popup                         Popup that owns the grid.
  * @return                              The grid, indented on both sides.
  */
-static GridPanel *makeSpellGrid(PopupBox *box) {
-    GridPanel *result = box->make<GridPanel>();
-    result->layoutBox()->setMargins({40, 0, 8, 0});
+static GridWidget *makeSpellGrid(Popup *popup) {
+    GridWidget *result = popup->make<GridWidget>();
+    result->layout()->setMargins({40, 0, 8, 0});
     result->grid()->setColumn(1, {.stretch = 1});
     return result;
 }
 
 //----- (0041D3B7) --------------------------------------------------------
-CharacterPopup::CharacterPopup(int index) : PopupBox(POPUP_OVER_VIEW) {
+CharacterPopup::CharacterPopup(int index) : Popup(POPUP_OVER_VIEW) {
     Character &character = pParty->pCharacters[index];
     GUIFont *arrus = assets->pFontArrus.get();
 
@@ -120,7 +120,7 @@ CharacterPopup::CharacterPopup(int index) : PopupBox(POPUP_OVER_VIEW) {
     grid()->setColumnSpacing(12);
     grid()->setRowSpacing(6);
 
-    CharacterFace *face = make<CharacterFace>(index);
+    CharacterPortraitWidget *face = make<CharacterPortraitWidget>(index);
     addChild(face, 0, 0);
     setAlignment(face, CELL_CENTER, CELL_CENTER);
 
@@ -128,7 +128,7 @@ CharacterPopup::CharacterPopup(int index) : PopupBox(POPUP_OVER_VIEW) {
         return fmt::format("{} : {::}{}\f00000 / {}", localization->str(name),
                            UI_GetHealthManaAndOtherQualitiesStringColor(current, maximum).tag(), current, maximum);
     };
-    GridPanel *lines = make<GridPanel>();
+    GridWidget *lines = make<GridWidget>();
     Condition condition = character.GetMajorConditionIdx();
     for (std::string text : {
              fmt::format("{::}{}", ui_character_header_text_color.tag(), NameAndTitle(character.name, character.classType)),
@@ -139,7 +139,7 @@ CharacterPopup::CharacterPopup(int index) : PopupBox(POPUP_OVER_VIEW) {
         lines->addChild(makeText(arrus, colorTable.White, std::move(text)), lines->grid()->rowCount(), 0);
     addChild(lines, 0, 1);
 
-    GridPanel *spells = makeSpellGrid(this);
+    GridWidget *spells = makeSpellGrid(this);
     for (CharacterBuff buff : character.pCharacterBuffs.indices()) {
         if (character.pCharacterBuffs[buff].Active()) {
             addSpellRow(this, spells, localization->characterBuffName(buff), ui_game_character_record_playerbuff_colors[buff],
@@ -152,12 +152,12 @@ CharacterPopup::CharacterPopup(int index) : PopupBox(POPUP_OVER_VIEW) {
 }
 
 //----- (0041D73D) --------------------------------------------------------
-PartySpellsPopup::PartySpellsPopup() : PopupBox(POPUP_OVER_VIEW) {
+PartySpellsPopup::PartySpellsPopup() : Popup(POPUP_OVER_VIEW) {
     setFixedWidth(WIDTH);
     grid()->setRowSpacing(8);
     addChild(makeTitle(assets->pFontArrus.get(), colorTable.White, localization->str(LSTR_ACTIVE_PARTY_SPELLS)), 0, 0);
 
-    GridPanel *spells = makeSpellGrid(this);
+    GridWidget *spells = makeSpellGrid(this);
     for (PartyBuff i : pParty->pPartyBuffs.indices()) {
         SpellBuff &buff = pParty->pPartyBuffs[i];
         if (!buff.Active())
@@ -173,7 +173,7 @@ PartySpellsPopup::PartySpellsPopup() : PopupBox(POPUP_OVER_VIEW) {
     }
 }
 
-HirelingPopup::HirelingPopup(NPCData *npc) : PopupBox(POPUP_OVER_VIEW) {
+HirelingPopup::HirelingPopup(NPCData *npc) : Popup(POPUP_OVER_VIEW) {
     GUIFont *arrus = assets->pFontArrus.get();
 
     std::string text;
@@ -191,7 +191,7 @@ HirelingPopup::HirelingPopup(NPCData *npc) : PopupBox(POPUP_OVER_VIEW) {
     grid()->setColumn(1, {.stretch = 1});
     grid()->setColumnSpacing(8);
     grid()->setRowSpacing(6);
-    Picture *portrait = make<Picture>(assets->getIcon(fmt::format("NPC{:03}", npc->portraitId)));
+    ImageWidget *portrait = make<ImageWidget>(assets->getIcon(fmt::format("NPC{:03}", npc->portraitId)));
     Label *body = makeText(arrus, colorTable.White, BuildDialogueString(text, 0, npc));
     addChild(makeTitle(arrus, colorTable.PaleCanary, NameAndTitle(npc)), 0, 0, 1, 2);
     addChild(portrait, 1, 0);

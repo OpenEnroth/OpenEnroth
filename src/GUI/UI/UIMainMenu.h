@@ -5,8 +5,8 @@
 
 #include "GUI/Screen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/FloatingPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
+#include "GUI/Widgets/FloatingWidget.h"
 #include "GUI/Widgets/Shortcut.h"
 
 #include "Library/Signals/Signal.h"
@@ -51,8 +51,8 @@ class MainMenuScreen : public Screen {
     std::shared_ptr<GraphicsImage> _painting; // The same painting without them.
     std::unique_ptr<GraphicsImage> _sword; // The difference of the two, cropped to `_swordRect`.
     Recti _swordRect; // Where the sword is in the title, in title pixels.
-    FloatingPanel _overArt;
-    CanvasPanel _swordPanel; // The sword, with the buttons where they are painted on it.
+    FloatingWidget _overArt;
+    CanvasWidget _swordPanel; // The sword, with the buttons where they are painted on it.
     Button _newGame;
     Button _loadGame;
     Button _credits;

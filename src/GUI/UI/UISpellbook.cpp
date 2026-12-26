@@ -129,13 +129,13 @@ static void closeSpellbook() {
     onEscape();
 }
 
-bool SpellbookPage::keyPressEvent(const PlatformKeyEvent *event) {
+bool SpellbookWidget::keyPressEvent(const PlatformKeyEvent *event) {
     if (keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, event->key)) {
         if (!event->isAutoRepeat)
             _turned.emit();
         return true;
     }
-    return ListPanel::keyPressEvent(event) || // Left on the first spell and right on the last do nothing either.
+    return ListWidget::keyPressEvent(event) || // Left on the first spell and right on the last do nothing either.
            gui()->keyLookup()->isNavigationKey(NAVIGATION_LEFT, event->key) || gui()->keyLookup()->isNavigationKey(NAVIGATION_RIGHT, event->key);
 }
 
@@ -337,7 +337,7 @@ std::string SpellbookScreen::quickSpellHint() const {
 SpellbookScreen::~SpellbookScreen() = default;
 
 void SpellbookScreen::close() {
-    GameScreenOverlay::close();
+    InGameScreen::close();
     onCloseSpellBookPage();
     onCloseSpellBook();
 }

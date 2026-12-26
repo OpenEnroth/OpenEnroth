@@ -58,15 +58,15 @@ enum class BookType {
 };
 using enum BookType;
 
-enum class ShopScreen {
-    SHOP_SCREEN_INVALID = 0,
-    SHOP_SCREEN_BUY = 2,
-    SHOP_SCREEN_SELL = 3,
-    SHOP_SCREEN_IDENTIFY = 4,
-    SHOP_SCREEN_REPAIR = 5,
-    SHOP_SCREEN_SELL_FOR_CHEAP = 6, // Sell for half the price, was used in MM6 general store, not used in MM7.
+enum class ShopAction {
+    SHOP_ACTION_INVALID = 0,
+    SHOP_ACTION_BUY = 2,
+    SHOP_ACTION_SELL = 3,
+    SHOP_ACTION_IDENTIFY = 4,
+    SHOP_ACTION_REPAIR = 5,
+    SHOP_ACTION_SELL_FOR_CHEAP = 6, // Sell for half the price, was used in MM6 general store, not used in MM7.
 };
-using enum ShopScreen;
+using enum ShopAction;
 
 /**
  * Pages of the character screen, see `CharacterScreen`.

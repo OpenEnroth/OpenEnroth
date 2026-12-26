@@ -9,12 +9,12 @@
 
 #include "GUI/UI/UIBooks.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/ImageWidget.h"
 
-class LloydsBookScreen : public BookScreen {
+class LloydsBeaconBookScreen : public BookScreen {
  public:
-    LloydsBookScreen(Pid casterPid, SpellCastFlags castFlags);
-    virtual ~LloydsBookScreen() {}
+    LloydsBeaconBookScreen(Pid casterPid, SpellCastFlags castFlags);
+    virtual ~LloydsBeaconBookScreen() {}
 
  private:
     /**
@@ -49,8 +49,8 @@ class LloydsBookScreen : public BookScreen {
     Button _setBeacon;
     Button _recallBeacon;
     std::array<Button, 5> _slots;
-    std::array<Picture, 5> _borders;
-    std::array<Picture, 5> _previews;
+    std::array<ImageWidget, 5> _borders;
+    std::array<ImageWidget, 5> _previews;
     std::array<Label, 5> _names;
     std::array<Label, 5> _times;
     std::array<Label, 5> _available;

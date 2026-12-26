@@ -1,23 +1,23 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
-        CertificateText.cpp
-        ColumnPage.cpp
-        CreditsText.cpp
-        DialogueOptionList.cpp
-        DialoguePanel.cpp
-        FullScreenPicture.cpp
-        HouseMovieView.cpp
-        InventoryGrid.cpp
-        InventoryView.cpp
+        CertificateWidget.cpp
+        ColumnPageWidget.cpp
+        CreditsWidget.cpp
+        TopicListWidget.cpp
+        DialogueTextWidget.cpp
+        FullScreenImageWidget.cpp
+        HouseMovieWidget.cpp
+        InventoryGridWidget.cpp
+        InventoryWidget.cpp
         ItemGrid.cpp
-        MonsterDoll.cpp
+        MonsterDollWidget.cpp
         MonsterHealthBar.cpp
         NPCTopics.cpp
-        NpcPortrait.cpp
-        Paperdoll.cpp
-        SaveSlotList.cpp
-        ScrollingSky.cpp
+        NpcPortraitWidget.cpp
+        PaperdollWidget.cpp
+        SaveSlotListWidget.cpp
+        ScrollingSkyWidget.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -40,26 +40,26 @@ set(GUI_UI_SOURCES
         UIStatusBar.cpp
         UITransition.cpp
         UIMovie.cpp
-        YesNoButtons.cpp)
+        YesNoWidget.cpp)
 
 set(GUI_UI_HEADERS
-        CertificateText.h
-        ColumnPage.h
-        CreditsText.h
-        DialogueOptionList.h
-        DialoguePanel.h
-        FullScreenPicture.h
-        HouseMovieView.h
-        InventoryGrid.h
-        InventoryView.h
+        CertificateWidget.h
+        ColumnPageWidget.h
+        CreditsWidget.h
+        TopicListWidget.h
+        DialogueTextWidget.h
+        FullScreenImageWidget.h
+        HouseMovieWidget.h
+        InventoryGridWidget.h
+        InventoryWidget.h
         ItemGrid.h
-        MonsterDoll.h
+        MonsterDollWidget.h
         MonsterHealthBar.h
         NPCTopics.h
-        NpcPortrait.h
-        Paperdoll.h
-        SaveSlotList.h
-        ScrollingSky.h
+        NpcPortraitWidget.h
+        PaperdollWidget.h
+        SaveSlotListWidget.h
+        ScrollingSkyWidget.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h
@@ -83,7 +83,7 @@ set(GUI_UI_HEADERS
         UIStatusBar.h
         UITransition.h
         UIMovie.h
-        YesNoButtons.h)
+        YesNoWidget.h)
 
 add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
 target_check_style(gui_ui)

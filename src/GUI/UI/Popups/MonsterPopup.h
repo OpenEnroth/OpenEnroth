@@ -1,6 +1,6 @@
 #pragma once
 
-#include "GUI/UI/Popups/PopupBox.h"
+#include "GUI/UI/Popups/Popup.h"
 #include "GUI/UI/Popups/PopupSource.h"
 
 class Actor;
@@ -8,7 +8,7 @@ class Actor;
 /**
  * Popup of a monster, with as much about it as the active character's Monster ID skill tells.
  */
-class MonsterPopup : public PopupBox {
+class MonsterPopup : public Popup {
  public:
     /**
      * @param actorId                   Index of the monster in `pActors`.
@@ -22,7 +22,7 @@ class MonsterPopup : public PopupBox {
      * @param showsEffects              Whether the spells on the monster are known.
      * @return                          The left side: the picture and the spells on the monster.
      */
-    GridPanel *makeEffects(const Actor &actor, bool showsEffects);
+    GridWidget *makeEffects(const Actor &actor, bool showsEffects);
 };
 
 /**

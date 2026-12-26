@@ -10,7 +10,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
@@ -47,10 +47,10 @@ class RecordingSink : public LogSink {
 };
 
 UNIT_TEST(Gui, KeyPress) {
-    // A key should go to the focus widget and then to the panels above it until one takes it, and nowhere without a
+    // A key should go to the focus widget and then to the containers above it until one takes it, and nowhere without a
     // focus widget.
     TestGui gui;
-    KeyRecorder<CanvasPanel> outer, inner;
+    KeyRecorder<CanvasWidget> outer, inner;
     KeyRecorder<Widget> child;
     gui.root()->addChild(&outer);
     outer.addChild(&inner, {0, 0});
@@ -70,14 +70,15 @@ UNIT_TEST(Gui, KeyPress) {
 }
 
 UNIT_TEST(Gui, ShortcutAfterFocus) {
-    // A key should activate a shortcut wherever the focus is, unless the focus widget or a panel above it uses the key.
+    // A key should activate a shortcut wherever the focus is, unless the focus widget or a container above it uses the
+    // key.
     TestGui gui;
-    CanvasPanel screen;
-    KeyRecorder<CanvasPanel> panel;
+    CanvasWidget screen;
+    KeyRecorder<CanvasWidget> canvas;
     KeyRecorder<Widget> child;
     gui.root()->addChild(&screen);
-    screen.addChild(&panel, {0, 0});
-    panel.addChild(&child, {0, 0});
+    screen.addChild(&canvas, {0, 0});
+    canvas.addChild(&child, {0, 0});
     int activations = 0;
     Shortcut shortcut(&screen);
     shortcut.setActions({PlatformKey::KEY_Q});
@@ -87,11 +88,11 @@ UNIT_TEST(Gui, ShortcutAfterFocus) {
         return std::exchange(activations, 0);
     };
 
-    panel.takesKeys = true;
+    canvas.takesKeys = true;
     EXPECT_EQ(press(), 1);
     child.setFocus();
     EXPECT_EQ(press(), 0);
-    panel.takesKeys = false;
+    canvas.takesKeys = false;
     EXPECT_EQ(press(), 1);
     child.takesKeys = true;
     EXPECT_EQ(press(), 0);
@@ -101,7 +102,7 @@ UNIT_TEST(Gui, ShortcutsOfPages) {
     // A shortcut should act while its widget is live, so not under a modal page and not on a hidden or a disabled one.
     // Of two for the same key the first one should act.
     TestGui gui;
-    CanvasPanel game, book, menu;
+    CanvasWidget game, book, menu;
     gui.root()->addChild(&game);
     gui.root()->addChild(&book);
     gui.root()->addChild(&menu);
@@ -139,7 +140,7 @@ UNIT_TEST(Gui, SharedKey) {
     RecordingSink sink;
     Logger logger(LOG_WARNING, &sink);
     TestGui gui;
-    CanvasPanel game, book;
+    CanvasWidget game, book;
     game.setId("Game");
     book.setId("Book");
     gui.root()->addChild(&game);
@@ -171,7 +172,7 @@ UNIT_TEST(Gui, FallbackShortcut) {
     RecordingSink sink;
     Logger logger(LOG_WARNING, &sink);
     TestGui gui;
-    CanvasPanel column, page;
+    CanvasWidget column, page;
     gui.root()->addChild(&column);
     gui.root()->addChild(&page);
     std::string activated;
@@ -219,7 +220,7 @@ UNIT_TEST(Gui, FocusHistory) {
     // that widget closes, or when the widget is shown or enabled again. Each change should be told before the call that
     // made it returns, and nothing else should be.
     TestGui gui;
-    CanvasPanel house, menu;
+    CanvasWidget house, menu;
     gui.root()->addChild(&house);
     gui.root()->addChild(&menu);
     menu.setVisible(false);
@@ -251,20 +252,20 @@ UNIT_TEST(Gui, FocusHistory) {
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
-    // The focus should leave a widget that is destroyed, and one whose panel leaves the tree or is destroyed. A
+    // The focus should leave a widget that is destroyed, and one whose container leaves the tree or is destroyed. A
     // destructor should tell nothing, the change should be told with the next layout then.
     TestGui gui;
-    CanvasPanel panel;
-    gui.root()->addChild(&panel);
+    CanvasWidget canvas;
+    gui.root()->addChild(&canvas);
     Widget last;
-    panel.addChild(&last, {0, 0});
+    canvas.addChild(&last, {0, 0});
     last.setFocus();
     std::vector<Widget *> focused;
     gui.focusChanged().connect(&gui, [&] { focused.push_back(gui.focusWidget()); });
 
     {
         Widget child;
-        panel.addChild(&child, {0, 0});
+        canvas.addChild(&child, {0, 0});
         child.setFocus();
         EXPECT_EQ(gui.focusWidget(), &child);
         focused.clear();
@@ -276,8 +277,8 @@ UNIT_TEST(Gui, FocusLifetime) {
 
     Widget nested;
     {
-        CanvasPanel inner;
-        panel.addChild(&inner, {0, 0});
+        CanvasWidget inner;
+        canvas.addChild(&inner, {0, 0});
         inner.addChild(&nested, {0, 0});
         nested.setFocus();
         EXPECT_EQ(gui.focusWidget(), &nested);
@@ -286,53 +287,53 @@ UNIT_TEST(Gui, FocusLifetime) {
     gui.layoutIfDirty();
 
     focused.clear();
-    gui.root()->removeChild(&panel);
+    gui.root()->removeChild(&canvas);
     EXPECT_EQ(focused, std::vector<Widget *>({nullptr}));
-    gui.root()->addChild(&panel);
+    gui.root()->addChild(&canvas);
     EXPECT_EQ(gui.focusWidget(), nullptr);
 }
 
 UNIT_TEST(Gui, Hover) {
     // The widget under the mouse should be told as the hovered one once, however long the mouse stays there. When the
     // mouse stands still, it should be told once a layout brings another widget under it, and at once when the hovered
-    // one is hidden or taken out of its panel.
+    // one is hidden or taken out of its container.
     TestGui gui;
-    CanvasPanel panel;
-    panel.setFixedSize({200, 50});
-    gui.root()->addChild(&panel);
+    CanvasWidget canvas;
+    canvas.setFixedSize({200, 50});
+    gui.root()->addChild(&canvas);
     Button first, second;
     for (Button *button : {&first, &second})
         button->setFixedSize({20, 20});
-    panel.addChild(&first, {0, 0});
-    panel.addChild(&second, {40, 0});
+    canvas.addChild(&first, {0, 0});
+    canvas.addChild(&second, {40, 0});
     gui.layoutIfDirty();
     std::vector<Widget *> hovered;
     gui.hoverChanged().connect(&gui, [&] { hovered.push_back(gui.hoverWidget()); });
 
     for (int x : {0, 0, 40, 20, 0, 0})
         sendMouse(&gui, EVENT_MOUSE_MOVE, BUTTON_NONE, {x + 10, 10});
-    EXPECT_EQ(hovered, std::vector<Widget *>({&first, &second, &panel, &first}));
-    panel.moveChild(&first, {0, 30});
+    EXPECT_EQ(hovered, std::vector<Widget *>({&first, &second, &canvas, &first}));
+    canvas.moveChild(&first, {0, 30});
     gui.layoutIfDirty();
-    EXPECT_EQ(hovered.back(), &panel);
-    EXPECT_EQ(gui.hoverWidget(), &panel);
+    EXPECT_EQ(hovered.back(), &canvas);
+    EXPECT_EQ(gui.hoverWidget(), &canvas);
 
     sendMouse(&gui, EVENT_MOUSE_MOVE, BUTTON_NONE, {50, 10});
     hovered.clear();
     second.setVisible(false);
-    EXPECT_EQ(std::exchange(hovered, {}), std::vector<Widget *>({&panel}));
+    EXPECT_EQ(std::exchange(hovered, {}), std::vector<Widget *>({&canvas}));
     second.setVisible(true);
     gui.layoutIfDirty();
     EXPECT_EQ(std::exchange(hovered, {}), std::vector<Widget *>({&second}));
-    panel.removeChild(&second);
-    EXPECT_EQ(hovered, std::vector<Widget *>({&panel}));
+    canvas.removeChild(&second);
+    EXPECT_EQ(hovered, std::vector<Widget *>({&canvas}));
 }
 
 UNIT_TEST(Gui, Release) {
     // A release should be taken when its press was, also when the press closed the screen of its widget, and left to
     // the next handler otherwise.
     TestGui gui;
-    auto screen = std::make_unique<CanvasPanel>();
+    auto screen = std::make_unique<CanvasWidget>();
     Button close;
     screen->setBackgroundTransparentForMouseEvents(true);
     close.setFixedSize({20, 20});
@@ -353,7 +354,7 @@ UNIT_TEST(Gui, GrabWhileNotLive) {
     // A press should go to the modal page that opened while a button under it was held, also with another button still
     // down.
     TestGui gui;
-    CanvasPanel game, movie;
+    CanvasWidget game, movie;
     Button topic, skip;
     std::string clicks;
     for (auto [page, button, name] : {std::tuple(&game, &topic, 't'), std::tuple(&movie, &skip, 's')}) {
@@ -380,7 +381,7 @@ UNIT_TEST(Gui, DoubleClick) {
     // The second press of a double click should count as one only on the widget of the first press, and not on its
     // neighbor or on a page that the first one opened. The third press in a row should start over.
     TestGui gui;
-    CanvasPanel menu, list;
+    CanvasWidget menu, list;
     Button load, slot, otherSlot;
     std::string clicks;
     for (auto [page, button, x, name] : {std::tuple(&menu, &load, 0, 'm'), std::tuple(&list, &slot, 0, 's'), std::tuple(&list, &otherSlot, 20, 'o')}) {
@@ -414,7 +415,7 @@ UNIT_TEST(Gui, MouseOfPages) {
     // The mouse should go to the topmost page that has a widget there. A modal page should keep it from the pages under
     // it, also beside its own widgets, and a disabled page should give it to nobody.
     TestGui gui;
-    CanvasPanel game, conversation, menu;
+    CanvasWidget game, conversation, menu;
     Button world, topic, resume;
     gui.root()->addChild(&game);
     gui.root()->addChild(&conversation);
@@ -459,8 +460,8 @@ UNIT_TEST(Gui, LayoutIfDirty) {
     // The tree should be laid out the first time, after a page was added, removed, shown or hidden, after a widget
     // changed its size, and when the window has another size, and not otherwise.
     TestGui gui;
-    CanvasPanel base;
-    std::unique_ptr<CanvasPanel> over;
+    CanvasWidget base;
+    std::unique_ptr<CanvasWidget> over;
     Button button;
     int layouts = 0;
     LayoutCounter counter(&layouts);
@@ -476,7 +477,7 @@ UNIT_TEST(Gui, LayoutIfDirty) {
 
     EXPECT_EQ(layoutsAfter([] {}), 1);
     EXPECT_EQ(layoutsAfter([] {}), 0);
-    EXPECT_EQ(layoutsAfter([&] { over = std::make_unique<CanvasPanel>(); gui.root()->addChild(over.get()); }), 1);
+    EXPECT_EQ(layoutsAfter([&] { over = std::make_unique<CanvasWidget>(); gui.root()->addChild(over.get()); }), 1);
     EXPECT_EQ(layoutsAfter([&] { over->setVisible(false); }), 1);
     EXPECT_EQ(layoutsAfter([&] { over->setVisible(true); }), 1);
     EXPECT_EQ(layoutsAfter([&] { over.reset(); }), 1);
@@ -489,7 +490,7 @@ UNIT_TEST(Gui, Scale) {
     // The tree should be scaled by the largest step at which the given widget fits the window, and by less than the
     // smallest one in a window that's too small for it. An empty window should change nothing.
     TestGui gui;
-    CanvasPanel page;
+    CanvasWidget page;
     page.setFixedSize({640, 480});
     gui.root()->addChild(&page);
     gui.setScale(std::vector({1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f, 4.0f}), &page);
@@ -513,8 +514,8 @@ UNIT_TEST(Gui, ScaleOfPages) {
     // The scale should be the one set for the page on top that has one, also when that page is hidden, destroyed, or
     // larger than the ones under it. A page without a scale should have no say.
     TestGui gui;
-    CanvasPanel game, popup;
-    std::unique_ptr<CanvasPanel> arcomage = std::make_unique<CanvasPanel>();
+    CanvasWidget game, popup;
+    std::unique_ptr<CanvasWidget> arcomage = std::make_unique<CanvasWidget>();
     game.setFixedSize({640, 480});
     popup.setFixedSize({900, 900});
     arcomage->setFixedSize({640, 480});
@@ -539,7 +540,7 @@ UNIT_TEST(Gui, PlacedWidgets) {
     // The mouse should hit only what the last frame drew: not a widget that was added or shown since, or whose cover is
     // gone since. The keys shouldn't wait for a frame.
     TestGui gui;
-    CanvasPanel screen;
+    CanvasWidget screen;
     Button button;
     int clicks = 0;
     button.setFixedSize({20, 20});

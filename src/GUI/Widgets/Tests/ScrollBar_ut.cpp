@@ -5,7 +5,7 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/ImageLoader.h"
 
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/CanvasWidget.h"
 #include "GUI/Widgets/ScrollBar.h"
 
 #include "GuiInput.h"
@@ -25,10 +25,10 @@ class ThumbLoader : public ImageLoader {
 };
 } // namespace
 
-static void showScrollBar(TestGui *gui, CanvasPanel *panel, ScrollBar *bar) {
+static void showScrollBar(TestGui *gui, CanvasWidget *canvas, ScrollBar *bar) {
     // Shows a bar for 9 positions, 100 pixels tall with a thumb of 20 pixels that goes 10 pixels down for each.
-    gui->root()->addChild(panel);
-    panel->addChild(bar, {0, 0});
+    gui->root()->addChild(canvas);
+    canvas->addChild(bar, {0, 0});
     bar->setTrack({0, 0, 10, 100});
     bar->setThumb(GraphicsImage::Create(std::make_unique<ThumbLoader>()), {0, 0}, 80);
     bar->setMaximum(8);
@@ -40,9 +40,9 @@ UNIT_TEST(ScrollBar, Drag) {
     // The thumb should follow the mouse from where the player grabbed it until the button is let go, and stop at the
     // ends of its way.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     ScrollBar bar;
-    showScrollBar(&gui, &panel, &bar);
+    showScrollBar(&gui, &canvas, &bar);
     auto valueAfter = [&](PlatformEventType type, PlatformMouseButton button, int y) {
         sendMouse(&gui, type, button, {5, y});
         return bar.value();
@@ -61,9 +61,9 @@ UNIT_TEST(ScrollBar, Drag) {
 UNIT_TEST(ScrollBar, Track) {
     // A click on the track should go a page towards the mouse from the thumb, and one on the thumb should go nowhere.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     ScrollBar bar;
-    showScrollBar(&gui, &panel, &bar);
+    showScrollBar(&gui, &canvas, &bar);
     auto valueAfterClick = [&](int y) {
         click(&gui, BUTTON_LEFT, {5, y});
         return bar.value();
@@ -79,9 +79,9 @@ UNIT_TEST(ScrollBar, Track) {
 UNIT_TEST(ScrollBar, Wheel) {
     // A notch of the wheel towards the player should go a row down, and one away from the player a row up.
     TestGui gui;
-    CanvasPanel panel;
+    CanvasWidget canvas;
     ScrollBar bar;
-    showScrollBar(&gui, &panel, &bar);
+    showScrollBar(&gui, &canvas, &bar);
     sendMouse(&gui, EVENT_MOUSE_MOVE, BUTTON_NONE, {5, 50});
 
     EXPECT_TRUE(turnWheel(&gui, -2));

@@ -16,7 +16,7 @@
 #include "Library/Serialization/EnumSerialization.h"
 
 #include "AutoRepeat.h"
-#include "Panel.h"
+#include "ContainerWidget.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
@@ -71,7 +71,7 @@ bool Gui::route(const PlatformEvent *event) {
             return false; // Nothing shows in it, like in a window dragged up to its title bar.
         _window = static_cast<const PlatformResizeEvent *>(event)->size;
         _isScaleChosen = false;
-        _root.layoutBox()->invalidate();
+        _root.layout()->invalidate();
         return false;
     case EVENT_WINDOW_DEACTIVATE:
         _heldKeys.clear();
@@ -239,7 +239,7 @@ void Gui::setScale(std::span<const float> steps, const Widget *mustFit) {
     std::erase_if(_scaleChoices, [&](const ScaleChoice &choice) { return choice.mustFit == mustFit; });
     _scaleChoices.push_back({.steps = {steps.begin(), steps.end()}, .mustFit = mustFit});
     _isScaleChosen = false;
-    _root.layoutBox()->invalidate();
+    _root.layout()->invalidate();
 }
 
 void Gui::layoutIfDirty() {
@@ -247,14 +247,14 @@ void Gui::layoutIfDirty() {
     do {
         assert(rounds < 100);
         rounds++;
-        if (_root.layoutBox()->isDirty()) {
+        if (_root.layout()->isDirty()) {
             updateScale();
-            _root.layoutBox()->layout(Recti(Pointi(0, 0), _window));
+            _root.layout()->layout(Recti(Pointi(0, 0), _window));
             _layoutNumber++;
             place(&_root, true);
         }
         liveChanged(); // The layout moves the widgets, and a destructor leaves its change to be announced here.
-    } while (_root.layoutBox()->isDirty()); // Whoever is told that another widget is under the mouse can change the tree.
+    } while (_root.layout()->isDirty()); // Whoever is told that another widget is under the mouse can change the tree.
 }
 
 void Gui::updateScale() {
@@ -265,7 +265,7 @@ void Gui::updateScale() {
     if (_isScaleChosen && _scaledFor == choice->mustFit && _scaledSize == choice->mustFit->minSize())
         return;
 
-    _root.layoutBox()->setScale(1.0f);
+    _root.layout()->setScale(1.0f);
     Sizei size = choice->mustFit->minSize();
     auto fits = [&](float scale) {
         Sizei scaled = ArtScale{.factor = scale}.rect(Pointi(), size).size();
@@ -277,14 +277,14 @@ void Gui::updateScale() {
     } else if (_window.w > 0 && _window.h > 0) { // A minimized window can be empty.
         scale = std::min(static_cast<float>(_window.w) / std::max(size.w, 1), static_cast<float>(_window.h) / std::max(size.h, 1));
     }
-    _root.layoutBox()->setScale(scale);
+    _root.layout()->setScale(scale);
     _isScaleChosen = true;
     _scaledFor = choice->mustFit;
     _scaledSize = choice->mustFit->minSize();
 }
 
 void Gui::paint(Renderer *renderer) {
-    assert(!_root.layoutBox()->isDirty());
+    assert(!_root.layout()->isDirty());
     _root.paint(renderer);
     _paintCount++;
 }
@@ -390,7 +390,7 @@ void Gui::releaseGrab(PlatformMouseButton button) {
 }
 
 void Gui::place(Widget *widget, bool isDrawn) {
-    if (!widget->layoutBox()->isVisible())
+    if (!widget->layout()->isVisible())
         return;
     if (widget->parent() && widget->parent()->isCovered(widget))
         isDrawn = false;

@@ -6,7 +6,7 @@
 
 #include "Engine/Data/HouseEnums.h"
 
-#include "GUI/UI/Houses/ShopShelves.h"
+#include "GUI/UI/Houses/ShopShelvesWidget.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/GUIDialogues.h"
 
@@ -22,8 +22,8 @@ class MagicGuildScreen : public HouseScreen {
     [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
 
  protected:
-    virtual void buildPage(HousePage *page) override;
-    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePage &page) const override;
+    virtual void buildPage(HousePageWidget *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override;
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseScreenClick() override;
@@ -46,5 +46,5 @@ class MagicGuildScreen : public HouseScreen {
     [[nodiscard]] bool isMember() const;
 
  private:
-    ShopShelves _shelves;
+    ShopShelvesWidget _shelves;
 };

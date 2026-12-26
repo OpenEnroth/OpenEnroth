@@ -7,28 +7,28 @@
 #include <vector>
 
 #include "GUI/Screen.h"
-#include "GUI/UI/GameScreen/CharacterSlot.h"
-#include "GUI/UI/GameScreen/FoodAndGoldCounters.h"
-#include "GUI/UI/GameScreen/GameViewport.h"
-#include "GUI/UI/GameScreen/HirelingsRow.h"
-#include "GUI/UI/GameScreen/MinimapCompass.h"
-#include "GUI/UI/GameScreen/MinimapIcons.h"
-#include "GUI/UI/GameScreen/MinimapView.h"
-#include "GUI/UI/GameScreen/PartyBuffIcons.h"
-#include "GUI/UI/GameScreen/ScreenColumn.h"
-#include "GUI/UI/GameScreen/ViewPanel.h"
-#include "GUI/UI/GameScreen/ViewportIcons.h"
-#include "GUI/UI/GameScreen/WorldHotkeys.h"
+#include "GUI/UI/GameScreen/CharacterWidget.h"
+#include "GUI/UI/GameScreen/FoodAndGoldWidget.h"
+#include "GUI/UI/GameScreen/ViewportWidget.h"
+#include "GUI/UI/GameScreen/HirelingsWidget.h"
+#include "GUI/UI/GameScreen/MinimapCompassWidget.h"
+#include "GUI/UI/GameScreen/MinimapIconsWidget.h"
+#include "GUI/UI/GameScreen/MinimapWidget.h"
+#include "GUI/UI/GameScreen/PartyBuffsWidget.h"
+#include "GUI/UI/GameScreen/RightColumnWidget.h"
+#include "GUI/UI/GameScreen/ViewPanelWidget.h"
+#include "GUI/UI/GameScreen/ViewportIconsWidget.h"
+#include "GUI/UI/GameScreen/WorldShortcuts.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/ComposedPicture.h"
+#include "GUI/Widgets/ComposedImageWidget.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/HintArea.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/GridPanel.h"
-#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/CanvasWidget.h"
+#include "GUI/Widgets/GridWidget.h"
+#include "GUI/Widgets/ImageWidget.h"
 #include "GUI/Widgets/Shortcut.h"
-#include "GUI/Widgets/StackPanel.h"
+#include "GUI/Widgets/StackWidget.h"
 #include "GUI/Widgets/WheelNotches.h"
 
 #include "Core/Time/Time.h"
@@ -36,14 +36,14 @@
 #include "Library/Layout/LayoutTrack.h"
 #include "Library/Geometry/Point.h"
 
-class GameScreenOverlay;
+class InGameScreen;
 class GraphicsImage;
 
 /**
  * The game screen, with the 3D view. It's shown while a game runs, see `setShown()`.
  *
  * It has three slots, each a stack: the 3D view, the right column and the portraits' panel on the band under the view.
- * A screen over it puts pages into them, see `GameScreenOverlay`. What such a page covers takes no input when the page
+ * A screen over it puts pages into them, see `InGameScreen`. What such a page covers takes no input when the page
  * is modal, and isn't drawn when it's opaque.
  *
  * In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips repeat, the
@@ -83,12 +83,12 @@ class GameScreen : public Screen {
     /**
      * @return                          The screens over this one, topmost first.
      */
-    [[nodiscard]] std::vector<GameScreenOverlay *> overlays() const;
+    [[nodiscard]] std::vector<InGameScreen *> overlays() const;
 
     /**
      * @return                          The 3D view, its icons, and the pages of the screens over them.
      */
-    [[nodiscard]] StackPanel *viewSlot() {
+    [[nodiscard]] StackWidget *viewSlot() {
         return &_viewSlot;
     }
 
@@ -104,7 +104,7 @@ class GameScreen : public Screen {
      * @return                          The default right column with the minimap, the hirelings, food and gold, the
      *                                  bookshelf and the four buttons, and the pages of the screens over it.
      */
-    [[nodiscard]] StackPanel *columnSlot() {
+    [[nodiscard]] StackWidget *columnSlot() {
         return &_columnSlot;
     }
 
@@ -113,7 +113,7 @@ class GameScreen : public Screen {
      *                                  screens over them. A screen usually has none there, so that the portraits and
      *                                  their keys work under it.
      */
-    [[nodiscard]] StackPanel *bandSlot() {
+    [[nodiscard]] StackWidget *bandSlot() {
         return &_bandSlot;
     }
 
@@ -171,44 +171,44 @@ class GameScreen : public Screen {
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
     bool _bookFlashOn = false;
 
-    ComposedPicture _topStrip;
-    ComposedPicture _leftStrip;
+    ComposedImageWidget _topStrip;
+    ComposedImageWidget _leftStrip;
     Button _viewBorder;
 
-    StackPanel _viewSlot;
-    GameViewport _viewport;
-    ViewportIcons _viewportIcons;
+    StackWidget _viewSlot;
+    ViewportWidget _viewport;
+    ViewportIconsWidget _viewportIcons;
 
-    StackPanel _columnSlot;
-    GridPanel _column; // The default column, of the panels below.
-    ComposedPicture _minimapArt; // The column's art, a picture for each row of the grid.
-    ComposedPicture _infoArt;
-    ComposedPicture _stones;
-    ComposedPicture _lowerArt;
+    StackWidget _columnSlot;
+    GridWidget _column; // The default column, of the panels below.
+    ComposedImageWidget _minimapArt; // The column's art, a picture for each row of the grid.
+    ComposedImageWidget _infoArt;
+    ComposedImageWidget _stones;
+    ComposedImageWidget _lowerArt;
 
     WheelNotches _wheelNotches;
-    GridPanel _minimap; // The map under its frame, torchlight and wizard eye.
-    MinimapView _minimapView;
-    ComposedPicture _minimapFrame;
+    GridWidget _minimapPanel; // The map under its frame, torchlight and wizard eye.
+    MinimapWidget _minimap;
+    ComposedImageWidget _minimapFrame;
     HintArea _dateTime;
-    MinimapIcons _minimapIcons;
+    MinimapIconsWidget _minimapIcons;
 
-    CanvasPanel _info; // The compass under the end of the minimap's frame, party buff icons, zoom buttons, hirelings.
-    MinimapCompass _compass;
-    ComposedPicture _minimapFrameEnd;
-    PartyBuffIcons _buffIcons;
-    CanvasPanel _zoomRow; // The zoom buttons, where the wheel zooms the minimap.
+    CanvasWidget _info; // The compass under the end of the minimap's frame, party buff icons, zoom buttons, hirelings.
+    MinimapCompassWidget _compass;
+    ComposedImageWidget _minimapFrameEnd;
+    PartyBuffsWidget _buffs;
+    CanvasWidget _zoomRow; // The zoom buttons, where the wheel zooms the minimap.
     Button _zoomIn;
     Button _zoomOut;
-    HirelingsRow _hirelings;
+    HirelingsWidget _hirelings;
 
-    CanvasPanel _lower; // Food and gold, the bookshelf, the four buttons.
-    FoodAndGoldCounters _counters;
+    CanvasWidget _lower; // Food and gold, the bookshelf, the four buttons.
+    FoodAndGoldWidget _foodAndGold;
     HintArea _foodHint;
     HintArea _goldHint;
     struct Tome {
         Button button; // Shows the tome pulled out while it flashes.
-        Picture pulledOut; // The tome pulled out while its book is open, over the other tomes.
+        ImageWidget pulledOut; // The tome pulled out while its book is open, over the other tomes.
         const bool *flashes = nullptr; // Whether the tome flashes, or null for one that never does.
         BookType book = BOOK_NONE;
     };
@@ -218,17 +218,17 @@ class GameScreen : public Screen {
     Button _quickReference;
     Button _gameSettings;
 
-    GridPanel _band; // Keeps the portraits in its middle.
-    ComposedPicture _bandLeft;
-    ComposedPicture _bandCenter;
-    ComposedPicture _bandRight;
-    ComposedPicture _bandLeftEnd;
-    ComposedPicture _bandRightEnd;
-    StackPanel _bandSlot;
-    CanvasPanel _bandPanel; // Status bar text and the four characters.
+    GridWidget _band; // Keeps the portraits in its middle.
+    ComposedImageWidget _bandLeft;
+    ComposedImageWidget _bandCenter;
+    ComposedImageWidget _bandRight;
+    ComposedImageWidget _bandLeftEnd;
+    ComposedImageWidget _bandRightEnd;
+    StackWidget _bandSlot;
+    CanvasWidget _bandPanel; // Status bar text and the four characters.
     Label _status;
-    std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
-    WorldHotkeys _worldHotkeys{&_viewport};
+    std::array<CharacterWidget, 4> _characters = {CharacterWidget(0), CharacterWidget(1), CharacterWidget(2), CharacterWidget(3)};
+    WorldShortcuts _worldShortcuts{&_viewport};
     Shortcut _quickLoad{page()};
     Shortcut _openMenu{&_viewport};
     Shortcut _openInventory{&_viewport};

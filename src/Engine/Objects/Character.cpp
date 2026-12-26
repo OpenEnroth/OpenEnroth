@@ -4549,7 +4549,7 @@ bool Character::isClass(Class class_type, bool check_honorary) const {
 }
 
 //----- (00490EEE) --------------------------------------------------------
-MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopScreen ShopMenuType) {
+MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction ShopMenuType) {
     // TODO(_): probably move this somewhere else, not really Character:: stuff
     ItemId idemId;   // edx@1
     ItemType equipType;  // esi@1
@@ -4597,19 +4597,19 @@ MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType buildi
 
     multiplier = houseTable[houseId].fPriceMultiplier;
     switch (ShopMenuType) {
-        case SHOP_SCREEN_BUY:
+        case SHOP_ACTION_BUY:
             price = PriceCalculator::itemBuyingPriceForPlayer(this, itemValue, multiplier);
             break;
-        case SHOP_SCREEN_SELL:
+        case SHOP_ACTION_SELL:
             // if (pItem->IsBroken())
             // price = 1;
             // else
             price = PriceCalculator::itemSellingPriceForPlayer(this, *pItem, multiplier);
             break;
-        case SHOP_SCREEN_IDENTIFY:
+        case SHOP_ACTION_IDENTIFY:
             price = PriceCalculator::itemIdentificationPriceForPlayer(this, multiplier);
             break;
-        case SHOP_SCREEN_REPAIR:
+        case SHOP_ACTION_REPAIR:
             price = PriceCalculator::itemRepairPriceForPlayer(this, itemValue, multiplier);
             break;
         default:

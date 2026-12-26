@@ -9,17 +9,17 @@
 
 #include "Library/Geometry/Rect.h"
 #include "Library/Layout/ArtScale.h"
-#include "Library/Layout/LeafBox.h"
+#include "Library/Layout/LeafLayout.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 class Gui;
-class Panel;
+class ContainerWidget;
 class Renderer;
 class Shortcut;
 
 /**
- * Something drawn in the interface. A widget is placed by its layout box, which is put into the layout of its panel or
+ * Something drawn in the interface. A widget is placed by its layout, which is put into the layout of its container or
  * of its screen.
  */
 class Widget : public SignalEndpoint {
@@ -42,71 +42,71 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * @return                          Box that places this widget, the one that goes into a layout.
+     * @return                          Layout that places this widget, the one that goes into a layout.
      */
-    [[nodiscard]] LayoutBox *layoutBox() {
-        return _layoutBox;
+    [[nodiscard]] Layout *layout() {
+        return _layout;
     }
 
-    [[nodiscard]] const LayoutBox *layoutBox() const {
-        return _layoutBox;
+    [[nodiscard]] const Layout *layout() const {
+        return _layout;
     }
 
     /**
      * @return                          Smallest size of the widget in window pixels.
      */
     [[nodiscard]] Sizei minSize() const {
-        return _layoutBox->minSize();
+        return _layout->minSize();
     }
 
     /**
      * @param size                      Smallest size of the widget in place of the one its content needs, in art
-     *                                  pixels, see `LayoutBox::setMinSize()`.
+     *                                  pixels, see `Layout::setMinSize()`.
      */
     void setMinSize(Sizei size) {
-        _layoutBox->setMinSize(size);
+        _layout->setMinSize(size);
     }
 
     /**
      * @return                          Largest size of the widget in window pixels.
      */
     [[nodiscard]] Sizei maxSize() const {
-        return _layoutBox->maxSize();
+        return _layout->maxSize();
     }
 
     /**
      * @param size                      Largest size of the widget in place of the one its content allows, in art
-     *                                  pixels, see `LayoutBox::setMaxSize()`.
+     *                                  pixels, see `Layout::setMaxSize()`.
      */
     void setMaxSize(Sizei size) {
-        _layoutBox->setMaxSize(size);
+        _layout->setMaxSize(size);
     }
 
     /**
      * @param size                      The one size of the widget, in art pixels.
      */
     void setFixedSize(Sizei size) {
-        _layoutBox->setFixedSize(size);
+        _layout->setFixedSize(size);
     }
 
     void setFixedWidth(int width) {
-        _layoutBox->setFixedWidth(width);
+        _layout->setFixedWidth(width);
     }
 
     void setFixedHeight(int height) {
-        _layoutBox->setFixedHeight(height);
+        _layout->setFixedHeight(height);
     }
 
     /**
-     * @return                          Panel this widget is in, or null.
+     * @return                          Container this widget is in, or null.
      */
-    [[nodiscard]] Panel *parent() const {
+    [[nodiscard]] ContainerWidget *parent() const {
         return _parent;
     }
 
     /**
      * @param ancestor                  Widget to look for.
-     * @return                          Whether that's this widget or a panel above it.
+     * @return                          Whether that's this widget or a container above it.
      */
     [[nodiscard]] bool isInside(const Widget *ancestor) const;
 
@@ -116,7 +116,7 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] Gui *gui() const;
 
     /**
-     * @return                          Widgets in this one, in the order they were added. Only a panel has them.
+     * @return                          Widgets in this one, in the order they were added. Only a container has them.
      */
     [[nodiscard]] virtual std::span<Widget *const> children() const {
         return {};
@@ -172,14 +172,14 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] bool isPlaced() const;
 
     /**
-     * @return                          Whether the widget's box and every box above it are visible.
+     * @return                          Whether the widget's layout and every layout above it are visible.
      */
     [[nodiscard]] bool isVisible() const;
 
     void setVisible(bool visible);
 
     /**
-     * @return                          Whether the widget and every panel above it take input.
+     * @return                          Whether the widget and every container above it take input.
      */
     [[nodiscard]] bool isEnabled() const;
 
@@ -239,7 +239,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * @return                          Text for the status bar while the mouse is over the widget, or empty to look at
-     *                                  the panel's.
+     *                                  the container's.
      */
     [[nodiscard]] std::string hint() const;
 
@@ -281,9 +281,9 @@ class Widget : public SignalEndpoint {
      * The one call that the `Gui` makes on a widget for input. It calls the handler for the type of the event.
      *
      * A press, a move and a turn of the wheel go to the widget under the mouse, a key press to the focus widget. What a
-     * widget doesn't take goes to the panel it's in. A widget that takes a press grabs the mouse, as in Qt: until every
-     * button pressed since is up, the widget isn't live anymore or the window loses the focus, all presses, moves and
-     * releases go to it alone.
+     * widget doesn't take goes to the container it's in. A widget that takes a press grabs the mouse, as in Qt: until
+     * every button pressed since is up, the widget isn't live anymore or the window loses the focus, all presses, moves
+     * and releases go to it alone.
      *
      * @param event                     The event, with mouse positions in window pixels.
      * @return                          Whether the widget took it.
@@ -292,11 +292,11 @@ class Widget : public SignalEndpoint {
 
  protected:
     /**
-     * @return                          Box of a widget that has no children, for the widget to say how large what it
+     * @return                          Layout of a widget that has no children, for the widget to say how large what it
      *                                  draws is.
      */
-    [[nodiscard]] LeafBox *box() {
-        return &_box;
+    [[nodiscard]] LeafLayout *leafLayout() {
+        return &_leafLayout;
     }
 
     virtual bool mousePressEvent(const PlatformMouseEvent *event);
@@ -311,16 +311,16 @@ class Widget : public SignalEndpoint {
     virtual bool keyPressEvent(const PlatformKeyEvent *event);
 
     /**
-     * Makes a layout of the derived class the box that places this widget, for a widget with children. Call it from
-     * the constructor, once the layout is constructed.
+     * Sets the layout that places this widget and its children, for a widget that has children. Call it from the
+     * constructor, once the layout is constructed.
      *
-     * @param layoutBox                 Layout that places this widget and its children.
+     * @param layout                    A member of the derived class.
      */
-    void setLayoutBox(LayoutBox *layoutBox);
+    void setLayout(Layout *layout);
 
     /**
-     * Takes the widget out of its panel. A widget whose layout box is a member calls this in its destructor, while the
-     * box is still there.
+     * Takes the widget out of its container. A widget whose layout is a member calls this in its destructor, while the
+     * layout is still there.
      */
     void detach();
 
@@ -332,13 +332,13 @@ class Widget : public SignalEndpoint {
 
  private:
     friend class Gui;
-    friend class Panel;
+    friend class ContainerWidget;
     friend class Shortcut;
 
     std::string _id;
-    LeafBox _box;
-    LayoutBox *_layoutBox = &_box;
-    Panel *_parent = nullptr;
+    LeafLayout _leafLayout;
+    Layout *_layout = &_leafLayout;
+    ContainerWidget *_parent = nullptr;
     Gui *_gui = nullptr; // Of the root of a tree, null for the other widgets.
     bool _enabled = true;
     bool _transparentForMouseEvents = false;
@@ -349,7 +349,7 @@ class Widget : public SignalEndpoint {
 };
 
 /**
- * @param box                           Box that has been laid out.
- * @return                              The box's geometry in the coordinates of the root of its tree.
+ * @param layout                        Layout that has been laid out.
+ * @return                              The layout's geometry in the coordinates of the root of its tree.
  */
-[[nodiscard]] Recti rootGeometry(const LayoutBox *box);
+[[nodiscard]] Recti rootGeometry(const Layout *layout);

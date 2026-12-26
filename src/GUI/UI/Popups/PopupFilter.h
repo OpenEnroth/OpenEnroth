@@ -7,7 +7,7 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/UI/Popups/PopupSource.h"
-#include "GUI/Widgets/FloatingPanel.h"
+#include "GUI/Widgets/FloatingWidget.h"
 
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Signals/SignalEndpoint.h"
@@ -18,8 +18,8 @@ class Gui;
  * Shows the popups of the right mouse button. It gets the mouse events that the interface leaves, see `Gui::event()`.
  *
  * While the button is held, the popup is about what's under the mouse: the first subject that the widget there or a
- * panel above it has, see `PopupSource`. When the mouse moves to another subject, that one's popup opens in place of
- * the last one, and it closes when the window loses the focus. The mouse goes through a popup. The game stands still
+ * container above it has, see `PopupSource`. When the mouse moves to another subject, that one's popup opens in place
+ * of the last one, and it closes when the window loses the focus. The mouse goes through a popup. The game stands still
  * while the button is held on the game screen.
  */
 class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
@@ -36,7 +36,7 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
      *
      * @param popup                     Popup to show.
      */
-    void show(std::unique_ptr<PopupBox> popup);
+    void show(std::unique_ptr<Popup> popup);
 
     /**
      * Closes the open popup, if any. While the button is held, the next move of the mouse can open another one.
@@ -46,7 +46,7 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
     /**
      * @return                          The open popup, or null.
      */
-    [[nodiscard]] const PopupBox *popup() const {
+    [[nodiscard]] const Popup *popup() const {
         return _popup.get();
     }
 
@@ -98,8 +98,8 @@ class PopupFilter : public PlatformEventFilter, public SignalEndpoint {
 
  private:
     Gui *_gui;
-    FloatingPanel _page; // On top of everything while a popup is open.
-    std::unique_ptr<PopupBox> _popup;
+    FloatingWidget _page; // On top of everything while a popup is open.
+    std::unique_ptr<Popup> _popup;
     std::string _subjectName; // Of what the popup is about, or empty when it isn't about what's under the mouse.
     bool _isHeld = false; // Whether the right button is held for popups.
     bool _hasReacted = false;
