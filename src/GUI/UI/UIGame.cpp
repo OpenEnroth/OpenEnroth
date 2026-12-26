@@ -1520,10 +1520,9 @@ Color UI_GetHealthManaAndOtherQualitiesStringColor(int actual_value,
     if (actual_value == base_value) {
         return colorTable.White; // Default - white.
     } else if (actual_value < base_value) {
-        if (100 * actual_value / base_value >=
-            25) { // Yellow( current_pos > 1/4 )
+        if (4 * actual_value >= base_value) { // Yellow, at least a quarter is left.
             R = 255, G = 255, B = 100;
-        } else { // Red( current_pos < 1/4 )
+        } else { // Red, less than a quarter is left.
             R = 255, G = 0, B = 0;
         }
     } else { // Green
