@@ -705,3 +705,38 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+GAME_TEST(Issues, Issue3289a) {
+    // Moving the mouse didn't turn the party after a start of the game, although mouse look was on in the config.
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    engine->config->settings.MouseLookEnabled.setValue(true);
+    mouse->Initialize(); // As the start of the game does.
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.moveMouse(pViewport.center(), {40, 0});
+    game.tick();
+
+    EXPECT_EQ(yawTape, tape(512, 412));
+}
+
+GAME_TEST(Issues, Issue3289b) {
+    // Closing the console in the main menu turned mouse look on there, and so did the mouse look key. The mouse then
+    // stayed in the middle of the window, and no button could be reached.
+    for (auto [setting, look] : {std::pair(false, Io::Mouse::Disabled), std::pair(true, Io::Mouse::Suspended)}) {
+        SCOPED_TRACE(fmt::format("setting={}", setting));
+        test.prepareForNextTest();
+        auto lookTape = tapes.custom([] { return mouse->_mouseLook; });
+        auto settingTape = tapes.config(engine->config->settings.MouseLookEnabled);
+        engine->config->settings.MouseLookEnabled.setValue(setting);
+        mouse->Initialize();
+        test.startTaping();
+        for (PlatformKey key : {engine->config->keybindings.Console.value(), engine->config->keybindings.Console.value(), PlatformKey::KEY_F10}) {
+            game.pressAndReleaseKey(key);
+            game.tick();
+        }
+
+        EXPECT_EQ(lookTape, tape(look));
+        EXPECT_EQ(settingTape, tape(setting));
+    }
+}
