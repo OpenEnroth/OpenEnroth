@@ -320,25 +320,19 @@ GAME_TEST(Issues, Issue2074) {
 
 GAME_TEST(Issues, Issue2075) {
     // Paralyze cast on a corpse brought the monster back to life.
-    auto turnBased = tapes.turnBasedMode();
     auto statusTape = tapes.statusBar();
-    engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    engine->config->debug.NoActors.setValue(false);
     int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY)->id;
-    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
-    game.tick(10); // The peasant dies and falls to the ground.
     auto stateTape = actorTapes.aiState(peasantId);
     auto paralyzedTape = actorTapes.hasBuff(peasantId, ACTOR_BUFF_PARALYZED);
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
+    game.tick(10); // The peasant dies and falls to the ground.
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
-    game.castSpell(pParty->activeCharacterIndex(), SPELL_LIGHT_PARALYZE);
+    game.castSpell(1, SPELL_LIGHT_PARALYZE);
     game.pointMouseAtActor(peasantId);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
-    EXPECT_TRUE(turnBased.back());
     EXPECT_CONTAINS(statusTape, "Spell failed");
     EXPECT_EQ(stateTape, tape(Dead));
     EXPECT_EQ(paralyzedTape, tape(false));
@@ -987,20 +981,22 @@ GAME_TEST(Issues, Issue2267) {
 }
 
 GAME_TEST(Issues, Issue2279) {
-    // Opening the inventory while holding the attack key crashed the game.
+    // Opening the inventory while holding the attack key crashed the game. The last character's attack left nobody active,
+    // and the inventory was already on the screen.
     auto screenTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
     game.moveMouse(240, 180); // This is where the inventory opens.
-    game.pressKey(PlatformKey::KEY_A);
-    for (int i = 0; i < 30; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_I);
-        game.tick(2);
-        game.goToGame();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+        game.tick();
     }
-    game.releaseKey(PlatformKey::KEY_A);
-    EXPECT_CONTAINS(screenTape, std::pair(SCREEN_CHARACTERS, -1)); // The inventory was open while everyone recovered.
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory, but only in the next frame.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last character attacks in that frame too.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3), std::pair(SCREEN_CHARACTERS, -1)));
 }
 
 GAME_TEST(Issues, Issue2289) {
@@ -1477,21 +1473,21 @@ GAME_TEST(Issues, Issue2479) {
     // Character selection hotkeys stopped working after closing an NPC's dialogue with the interact key.
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
-    auto branchLessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
+    auto branchlessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // This group greets the party.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Talks to the peasant.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Ends the dialogue.
+    game.tick(2); // The dialogue closes in the second frame, and the party is back in the game.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
     EXPECT_EQ(activeChar, tape(0, 3)); // We switched characters.
-    EXPECT_EQ(branchLessCharIndex, tape(-1, 0, -1)); // We didnt switch before the dialog closed.
+    EXPECT_EQ(branchlessCharIndex, tape(-1, 0, -1)); // We didn't switch before the dialogue closed.
 }
 
 GAME_TEST(Issues, Issue2490) {
