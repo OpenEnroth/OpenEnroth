@@ -2,7 +2,9 @@
 #   include <unistd.h> // For pipe(), write(), close().
 #endif
 
+#include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <limits>
 #include <string>
 
@@ -245,7 +247,7 @@ UNIT_TEST(FileInputStream, DevNull) {
 #else
     FileInputStream in(Path("/dev/null"), 64);
 #endif
-    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.size(), -1);
     EXPECT_EQ(in.skip(1000), 0);
     EXPECT_EQ(in.readAll(), "");
     EXPECT_EQ(in.position(), 0);
@@ -255,7 +257,7 @@ UNIT_TEST(FileInputStream, DevNull) {
 UNIT_TEST(FileInputStream, DevZero) {
     // /dev/zero should open as an unsized stream, and a large skip should read through it.
     FileInputStream in(Path("/dev/zero"), 64);
-    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.size(), -1);
     EXPECT_EQ(in.skip(5000), 5000);
     EXPECT_EQ(in.position(), 5000);
 }
@@ -268,7 +270,7 @@ UNIT_TEST(FileInputStream, Pipe) {
     ::close(fds[1]);
 
     FileInputStream in(Path("/dev/fd/" + std::to_string(fds[0])));
-    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.size(), -1);
     EXPECT_EQ(in.readAll(), "hello");
     in.close();
     ::close(fds[0]);
@@ -279,7 +281,7 @@ UNIT_TEST(FileInputStream, Pipe) {
 UNIT_TEST(FileInputStream, ProcFile) {
     // /proc/self/status should open as an unsized stream, as it reports a size of 0 whatever it holds.
     FileInputStream in(Path("/proc/self/status"));
-    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.size(), -1);
     EXPECT_TRUE(in.readAll().starts_with("Name:"));
 }
 
@@ -287,8 +289,22 @@ UNIT_TEST(FileInputStream, SysFile) {
     // The loopback interface's address in /sys should open as an unsized stream, and a large skip should stop at its
     // 18 bytes, though it reports the size of a page.
     FileInputStream in(Path("/sys/class/net/lo/address"), 4);
-    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.size(), -1);
     EXPECT_EQ(in.skip(100), 18);
+}
+
+UNIT_TEST(FileInputStream, FileOver4GiB) {
+    // Sizes and positions past 4 GiB should be reported in full, in a 32-bit build too.
+    constexpr int64_t gib = 1024 * 1024 * 1024;
+    Path tmpfile = Path("tmp_over_4gib_test.txt");
+    ScopedTestFile tmp(tmpfile, "");
+    std::filesystem::resize_file(tmpfile.native(), 5 * gib); // Sparse on Linux, so it takes no disk space.
+
+    FileInputStream in(tmpfile);
+    EXPECT_EQ(in.size(), 5 * gib);
+    EXPECT_EQ(in.skip(3 * gib), 3 * gib); // Two skips, as a 32-bit `size_t` can't hold 5 GiB.
+    EXPECT_EQ(in.skip(3 * gib), 2 * gib); // Stops at the end of the file.
+    EXPECT_EQ(in.position(), 5 * gib);
 }
 #endif
 

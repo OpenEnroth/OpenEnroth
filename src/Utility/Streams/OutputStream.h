@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -93,7 +94,7 @@ class OutputStream {
      */
     void flush() {
         assert(isOpen());
-        size_t pos = position();
+        int64_t pos = position();
         _flush(&_buffer);
         _bufferBase = pos - _buffer.used();
     }
@@ -116,22 +117,27 @@ class OutputStream {
      */
     [[nodiscard]] bool isOpen() const { return _isOpen; }
 
-    // TODO(captainurist): make position() and size() int64_t.
     /**
      * @return                          Current position in the stream, in bytes from the beginning.
      */
-    [[nodiscard]] size_t position() const { return _bufferBase + _buffer.used(); }
+    [[nodiscard]] int64_t position() const {
+        assert(isOpen());
+        return _bufferBase + _buffer.used();
+    }
 
     /**
      * @return                          Same as `position()`, added for API symmetry with `InputStream`.
      */
-    [[nodiscard]] size_t size() const { return position(); }
+    [[nodiscard]] int64_t size() const { return position(); }
 
     /**
      * @return                          Path to the file or resource being written, to be used for debugging and error
      *                                  reporting.
      */
-    [[nodiscard]] const std::string &displayPath() const { return _displayPath; }
+    [[nodiscard]] const std::string &displayPath() const {
+        assert(isOpen());
+        return _displayPath;
+    }
 
  protected:
     OutputStream() = default;
@@ -196,7 +202,7 @@ class OutputStream {
 
  private:
     Buffer _buffer;
-    size_t _bufferBase = 0;
+    int64_t _bufferBase = 0;
     bool _isOpen = false;
     std::string _displayPath;
 };

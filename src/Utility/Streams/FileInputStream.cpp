@@ -1,6 +1,7 @@
 #include "FileInputStream.h"
 
 #include <cassert>
+#include <cstdint>
 #include <algorithm>
 #include <expected>
 #include <memory>
@@ -64,11 +65,10 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
             Exception::throwFromErrorCode(fileSize.error(), displayPath());
 
         size_t bytesSkipped = 0;
-        if (*fileSize != static_cast<size_t>(-1)) {
-            size_t offset = position(); // The buffer is drained, so this is the offset in the file.
-            size_t end = std::max(offset, *fileSize); // Keeps `end - offset` from underflowing if the offset is past the file's size.
-            size_t available = end - offset;
-            size_t seekSize = std::min(size, available); // Clamped before adding, as `offset + size` can overflow.
+        int64_t offset = position(); // The buffer is drained, so this is the offset in the file.
+        int64_t bytesLeft = *fileSize - offset; // Negative if the size is unknown, or if the offset is past it.
+        if (bytesLeft > 0) {
+            size_t seekSize = std::min<uint64_t>(size, bytesLeft); // Clamped before adding, as `offset + size` can overflow.
             if (auto moved = _handle.seek(offset + seekSize)) {
                 bytesSkipped = seekSize;
             } else if (moved.error() != std::errc::invalid_seek) { // Some FUSE files are regular but can't seek, and are read through below.

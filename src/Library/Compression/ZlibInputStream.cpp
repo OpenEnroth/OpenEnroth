@@ -37,7 +37,7 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
 
     _source = source;
     _requestedBufSize = bufferSize;
-    base_type::open({}, static_cast<size_t>(-1), source->displayPath());
+    base_type::open({}, -1, source->displayPath());
 }
 
 size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {

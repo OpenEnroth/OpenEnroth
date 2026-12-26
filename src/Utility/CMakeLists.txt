@@ -101,6 +101,7 @@ if(OE_BUILD_TESTS)
             Streams/Tests/FileInputStream_ut.cpp
             Streams/Tests/InPlaceTests.h
             Streams/Tests/InputStream_ut.cpp
+            Streams/Tests/ThrowingInputStream.h
             Streams/Tests/UnsizedInputStream.h
             Tests/Exception_ut.cpp
             Tests/IndexedArray_ut.cpp

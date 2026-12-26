@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <utility>
 #include <vector>
 #include <memory>
@@ -11,7 +12,7 @@
 namespace detail {
 struct MemoryFileData {
     Blob blob;
-    size_t flushedSize = 0; // Size that `stat` reports while the file is open for writing.
+    int64_t flushedSize = 0; // Size that `stat` reports while the file is open for writing.
     int readerCount = 0;
     int writerCount = 0;
 

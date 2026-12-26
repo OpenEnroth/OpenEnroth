@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <algorithm>
 #include <span>
 #include <array>
 #include <typeinfo>
@@ -139,10 +140,13 @@ void deserialize(InputStream &src, Dst *dst, const Tags &... tags) {
     uint32_t size = 0;
     deserialize(src, &size);
 
-    // TODO(captainurist): can we do this better?
-    // Best-effort check - number of records required can't be larger than the number of bytes in the stream.
-    if (size > src.size() - src.position())
-        throwBinarySerializationNoMoreDataError(src.size() - src.position(), size, typeid(typename Dst::value_type).name());
+    // Best-effort check, so that corrupted data doesn't make us allocate terabytes - number of records required can't
+    // be larger than the number of bytes in the stream.
+    // TODO(captainurist): this doesn't work for unsized streams, as there's no size to check against, and counts passed
+    //                     through `tags::presized` aren't checked at all, though many come from the data. Rework it.
+    int64_t bytesLeft = src.size() - src.position();
+    if (src.size() != -1 && size > bytesLeft)
+        throwBinarySerializationNoMoreDataError(std::max<int64_t>(bytesLeft, 0), size, typeid(typename Dst::value_type).name());
 
     dst->resize(size);
     std::span span(dst->data(), dst->size());

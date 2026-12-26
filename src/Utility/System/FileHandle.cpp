@@ -138,32 +138,27 @@ std::expected<void, std::error_code> FileHandle::close() noexcept {
     return {};
 }
 
-std::expected<size_t, std::error_code> FileHandle::size() const noexcept {
+std::expected<int64_t, std::error_code> FileHandle::size() const noexcept {
     assert(isOpen());
 
 #ifdef _WINDOWS
     if (GetFileType(_handle) != FILE_TYPE_DISK)
-        return static_cast<size_t>(-1);
+        return -1;
 
     LARGE_INTEGER fileSize = {};
     if (!GetFileSizeEx(_handle, &fileSize))
         return std::unexpected(lastError());
 
-    uint64_t result = static_cast<uint64_t>(fileSize.QuadPart);
+    return fileSize.QuadPart;
 #else
     struct stat info = {};
     if (fstat(_handle, &info) != 0)
         return std::unexpected(lastError());
     if (!S_ISREG(info.st_mode) || isPseudoFile(_handle)) // Files on procfs, sysfs and cgroup file systems are regular, but their sizes often don't match what they hold.
-        return static_cast<size_t>(-1);
+        return -1;
 
-    uint64_t result = static_cast<uint64_t>(info.st_size);
+    return info.st_size;
 #endif
-
-    if (result >= std::numeric_limits<size_t>::max())
-        return static_cast<size_t>(-1);
-
-    return static_cast<size_t>(result);
 }
 
 std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size) noexcept {
@@ -223,16 +218,17 @@ std::expected<void, std::error_code> FileHandle::write(const void *data, size_t 
     return {};
 }
 
-std::expected<void, std::error_code> FileHandle::seek(size_t offset) noexcept {
+std::expected<void, std::error_code> FileHandle::seek(int64_t offset) noexcept {
     assert(isOpen());
 
 #ifdef _WINDOWS
     LARGE_INTEGER distance = {};
-    distance.QuadPart = static_cast<LONGLONG>(offset);
+    distance.QuadPart = offset;
     if (!SetFilePointerEx(_handle, distance, nullptr, FILE_BEGIN))
         return std::unexpected(lastError());
 #else
-    if (lseek(_handle, static_cast<off_t>(offset), SEEK_SET) < 0)
+    static_assert(sizeof(off_t) == 8); // 32-bit Linux and Android need `_FILE_OFFSET_BITS=64` for this.
+    if (lseek(_handle, offset, SEEK_SET) < 0)
         return std::unexpected(lastError());
 #endif
 

@@ -129,6 +129,8 @@ Blob fs::read(PathView path) {
     if (FileStat stat = fs::stat(path); stat.type == FILE_REGULAR && stat.size == 0)
         return Blob().withDisplayPath(displayPath);
 
+    // TODO(captainurist): in a 32-bit build mio truncates the file size to `size_t`, so only a part of a file over
+    //                     4 GiB is returned. Throw instead.
     std::error_code ec;
     std::shared_ptr<mio::mmap_source> mmap = std::make_shared<mio::mmap_source>();
     mmap->map(path.native(), ec); // `native()` is a `wchar_t` string on Windows, so a WTF-16 name is passed as-is.

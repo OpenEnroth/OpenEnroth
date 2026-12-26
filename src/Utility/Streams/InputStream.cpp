@@ -1,6 +1,10 @@
 #include "InputStream.h"
 
 #include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <algorithm>
+#include <limits>
 #include <span>
 #include <string>
 
@@ -14,9 +18,16 @@ size_t InputStream::readAll(std::string *dst) {
     assert(dst);
     dst->clear();
 
+    int64_t bytesLeft = _size - position(); // Negative if the stream is unsized, or already past its size.
+
+    // Best-effort check, to get a readable error for sizes that can't work. Anything just under the limit passes it,
+    // and can still fail to allocate below.
+    if (bytesLeft >= std::numeric_limits<ptrdiff_t>::max())
+        throw Exception("Stream '{}' doesn't fit into a string, it has {} bytes left", _displayPath, bytesLeft);
+
     try {
         // The size is only a hint, so read one byte past it to see whether the stream goes on.
-        size_t sizeHint = _size != static_cast<size_t>(-1) && _size > position() ? _size - position() : 0;
+        size_t sizeHint = std::max<int64_t>(bytesLeft, 0);
         dst->resize_and_overwrite(sizeHint + 1, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
         dst->resize(read(dst->data(), sizeHint + 1));                                // the callback is also UB, so...
         if (dst->size() <= sizeHint)
@@ -44,7 +55,9 @@ size_t InputStream::readAll(std::string *dst) {
     }
 }
 
-void InputStream::open(Buffer buffer, size_t size, std::string_view displayPath) {
+void InputStream::open(Buffer buffer, int64_t size, std::string_view displayPath) {
+    assert(size >= -1);
+
     _buffer = buffer;
     _bufferBase = 0;
     _size = size;
@@ -61,7 +74,7 @@ void InputStream::_close(bool /*canThrow*/) {
     assert(isOpen());
     _buffer.reset(nullptr, nullptr, nullptr);
     _bufferBase = 0;
-    _size = static_cast<size_t>(-1);
+    _size = -1;
     _isOpen = false;
     _displayPath = {};
 }
@@ -69,7 +82,7 @@ void InputStream::_close(bool /*canThrow*/) {
 size_t InputStream::underflow(void *data, size_t size) {
     assert(size > _buffer.remaining() || (size == 0 && _buffer.remaining() == 0));
 
-    size_t pos = position();
+    int64_t pos = position();
 
     // Drain the buffer first.
     size_t head;

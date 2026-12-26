@@ -18,7 +18,7 @@ class UnsizedInputStream : public InputStream {
      */
     UnsizedInputStream(const void *data, size_t size, size_t chunkSize = 128) :
         _data(static_cast<const char *>(data)), _dataSize(size), _chunkSize(chunkSize) {
-        open({}, static_cast<size_t>(-1), {});
+        open({}, -1, {});
     }
 
  protected:

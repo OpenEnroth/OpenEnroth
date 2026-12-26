@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <utility>
 
 extern "C" {
@@ -24,18 +25,19 @@ int64_t ffSeek(void *opaque, int64_t offset, int whence) {
     if (whence & AVSEEK_SIZE)
         return ctx->_blob.size();
 
-    size_t pos = ctx->_stream.position();
+    int64_t pos = ctx->_stream.position();
+    int64_t size = ctx->_blob.size();
 
     whence &= ~AVSEEK_FORCE;
     switch (whence) {
     case SEEK_SET:
-        pos = std::clamp<size_t>(offset, 0, ctx->_blob.size());
+        pos = std::clamp<int64_t>(offset, 0, size);
         break;
     case SEEK_CUR:
-        pos = std::clamp<size_t>(pos + offset, 0, ctx->_blob.size());
+        pos = std::clamp<int64_t>(pos + offset, 0, size);
         break;
     case SEEK_END:
-        pos = std::clamp<size_t>(ctx->_blob.size() + offset, 0, ctx->_blob.size());
+        pos = std::clamp<int64_t>(size + offset, 0, size);
         break;
     default:
         assert(false);

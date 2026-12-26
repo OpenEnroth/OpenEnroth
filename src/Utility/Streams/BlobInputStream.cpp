@@ -32,8 +32,9 @@ Blob BlobInputStream::readAsBlob(size_t size) {
 Blob BlobInputStream::readAsBlobOrFail(size_t size) {
     assert(isOpen());
 
-    if (size > this->size() - position())
-        throwReadError(size, this->size() - position());
+    size_t bytesLeft = _blob.size() - position();
+    if (size > bytesLeft)
+        throwReadError(size, bytesLeft);
 
     return readAsBlob(size);
 }
@@ -41,7 +42,7 @@ Blob BlobInputStream::readAsBlobOrFail(size_t size) {
 Blob BlobInputStream::readAllAsBlob() {
     assert(isOpen());
 
-    size_t bytes = skip(size());
+    size_t bytes = skip(_blob.size());
     return _blob.subBlob(position() - bytes);
 }
 
