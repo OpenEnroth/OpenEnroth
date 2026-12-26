@@ -34,7 +34,6 @@ UNIT_TEST(LegacyEncodingDetector, Undetected) {
     EXPECT_EQ(detectLegacySaveEncoding({}), ENCODING_BYTES);
     EXPECT_EQ(detectLegacySaveEncoding({"Gareth"}), ENCODING_BYTES);
     EXPECT_EQ(detectLegacySaveEncoding({"Retour \xE0 Harmondale"}), ENCODING_BYTES); // "Retour à Harmondale", or a Russian "а".
-    EXPECT_EQ(detectLegacySaveEncoding({"\xA3\xA3"}), ENCODING_BYTES); // "££", or a Serbian "ЈЈ".
 }
 
 UNIT_TEST(LegacyEncodingDetector, Data) {

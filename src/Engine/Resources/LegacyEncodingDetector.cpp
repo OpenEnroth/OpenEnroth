@@ -8,9 +8,9 @@
 
 static constexpr std::u32string_view ASCII_LETTERS = U"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 static constexpr std::u32string_view RUSSIAN_LETTERS = U"АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+static constexpr std::u32string_view RUSSIAN_ONLY_LETTERS = U"ЁБГЕМНРСТУХЧШЪЭЮёбгемнрстухчшъэю"; // Read as windows-1252 they aren't German or French letters, "е" is "å".
 static constexpr std::u32string_view RUSSIAN_LOOKALIKES = U"ABCEHKMOPTXYaceopxy"; // ASCII letters that look like Russian ones.
 static constexpr std::u32string_view GERMAN_FRENCH_LETTERS = U"ÀÂÄÆÇÈÉÊËÎÏÔÖŒÙÛÜŸßàâäæçèéêëîïôöœùûüÿ"; // Non-ASCII ones.
-static constexpr std::u32string_view OTHER_LETTERS = U"¨¸ÁÃÅÌÍÐÑÒÓÕ×ØÚÝÞáãåìíðñòóõ÷øúýþ"; // Russian ones read as windows-1252, without the German and French ones.
 
 /**
  * @param names                         Names, raw bytes.
@@ -38,7 +38,7 @@ TextEncoding detectLegacySaveEncoding(const std::vector<std::string> &names) {
         if (word == "**" || (word.contains("***") && !word.contains('a')))
             return ENCODING_WINDOWS_1251;
 
-    if (letterPattern(names, ENCODING_WINDOWS_1252, OTHER_LETTERS, U"").contains('*'))
+    if (letterPattern(names, ENCODING_WINDOWS_1251, RUSSIAN_ONLY_LETTERS, U"").contains('*'))
         return ENCODING_BYTES; // Latin names with a Russian letter in them, or names in another language, like "Åsa".
 
     std::string western = letterPattern(names, ENCODING_WINDOWS_1252, GERMAN_FRENCH_LETTERS, U"");

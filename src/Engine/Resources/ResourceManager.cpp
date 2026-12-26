@@ -123,8 +123,7 @@ Blob ResourceManager::eventsData(std::string_view filename) {
 
 Blob ResourceManager::eventsText(std::string_view filename) {
     Blob data = eventsData(filename);
-    std::string_view text = data.str();
-    text = text.substr(0, text.find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
+    std::string_view text = data.str().substr(0, data.str().find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
     return Blob::fromString(txt::encodedToUtf8(text, _encoding));
 }
 
