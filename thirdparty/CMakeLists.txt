@@ -151,7 +151,7 @@ add_subdirectory(generator EXCLUDE_FROM_ALL)
 add_license(generator https://github.com/TartanLlama/generator generator COPYING)
 
 # lambda2
-add_subdirectory(lambda2) # Needs no entry, the Boost license asks for no notice in compiled code.
+add_subdirectory(lambda2) # The Boost license asks for no notice in compiled code.
 
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
@@ -168,13 +168,13 @@ add_license(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SO
 FetchContent_GetProperties(ztd.platform)
 add_license(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR} LICENSE.md)
 
-# SDL3's license texts, in the version the Flatpak builds. The prebuilt dependencies bring their own.
+# SDL3's license texts, the prebuilt dependencies bring their own.
 if(NOT OE_USE_PREBUILT_DEPENDENCIES)
     FetchContent_Declare(sdl3_source
         URL https://github.com/libsdl-org/SDL/releases/download/release-3.2.22/SDL3-3.2.22.tar.gz
         URL_HASH SHA256=f29d00cbcee273c0a54f3f32f86bf5c595e8823a96b1d92a145aac40571ebfcc
         SOURCE_SUBDIR nonexistent # Keeps FetchContent from building SDL3.
-        TIMEOUT 60)
+        INACTIVITY_TIMEOUT 60)
     FetchContent_MakeAvailable(sdl3_source)
     add_license(SDL3 https://github.com/libsdl-org/SDL ${sdl3_source_SOURCE_DIR} LICENSE.txt src/hidapi/LICENSE-orig.txt src/video/yuv2rgb/LICENSE)
 endif()
