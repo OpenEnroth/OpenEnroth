@@ -1,6 +1,10 @@
 #include "SaveLoad.h"
 
+#include <algorithm>
+#include <array>
 #include <cassert>
+#include <functional>
+#include <numeric>
 #include <unordered_map>
 #include <string>
 #include <string_view>
@@ -41,6 +45,8 @@
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"
 #include "Library/LodFormats/LodFormats.h"
+
+#include "Utility/String/Encoding.h"
 
 std::unordered_map<std::string, Blob> pMapDeltas;
 
@@ -141,9 +147,28 @@ void loadGame(std::string_view fileName) {
     bFlashHistoryBook = false;
 }
 
+/**
+ * @param save                          Save to write.
+ * @param gameEncoding                  Encoding of the game data.
+ * @return                              Encoding that keeps the most characters of the names in the save, `gameEncoding`
+ *                                      if it's one of several.
+ */
+static TextEncoding pickSaveEncoding(const SaveGame &save, TextEncoding gameEncoding) {
+    std::string utf8Names = save.header.name + save.party.pHireling1Name + save.party.pHireling2Name;
+    for (const Character &character : save.party.pCharacters)
+        utf8Names += character.name;
+    std::u32string names = txt::encodedToUtf32(utf8Names, ENCODING_UTF8);
+
+    return std::ranges::min(std::array{gameEncoding, ENCODING_WINDOWS_1251, ENCODING_WINDOWS_1252}, {}, [&] (TextEncoding encoding) {
+        std::u32string written = txt::encodedToUtf32(txt::utf32ToEncoded(names, encoding), encoding);
+        assert(written.size() == names.size());
+        return std::inner_product(names.begin(), names.end(), written.begin(), 0, std::plus(), std::not_equal_to()); // Number of lost characters.
+    });
+}
+
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title) {
     std::string currentMapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
-    TextEncoding encoding = engine->resources()->encoding(); // The original game reads saves in the game data's encoding.
+    TextEncoding gameEncoding = engine->resources()->encoding();
 
     // Populate SaveGameState from global variables.
     SaveGame state;
@@ -177,10 +202,10 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
 
         Blob uncompressed;
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>, tags::encoding(encoding));
+            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>, tags::encoding(gameEncoding));
         } else {
             assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
-            serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>, tags::encoding(encoding));
+            serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>, tags::encoding(gameEncoding));
         }
 
         std::string deltaName = currentMapName;
@@ -193,7 +218,7 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.thumbnail = pcx::encode(render->MakeViewportScreenshot(150, 112));
 
     Blob blob;
-    serialize(state, &blob, tags::via<SaveGame_MM7>, tags::encoding(encoding));
+    serialize(state, &blob, tags::via<SaveGame_MM7>, tags::encoding(pickSaveEncoding(state, gameEncoding)));
 
     // Update pMapDeltas global with new state.
     pMapDeltas = std::move(state.mapDeltas);

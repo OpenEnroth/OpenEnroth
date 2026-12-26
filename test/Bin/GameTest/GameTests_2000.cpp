@@ -46,6 +46,16 @@
 
 #include "GameTestCommon.h"
 
+template<class Edit>
+static Blob editSave(const Blob &blob, Edit edit) {
+    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // 130KB, and the test thread's stack is 512KB on macOS.
+    deserialize(blob, save.get());
+    edit(save.get());
+    Blob result;
+    serialize(*save, &result);
+    return result;
+}
+
 static void readScroll(EngineController &game, int characterIndex, ItemId scroll) {
     pParty->setHoldingItem(Item(scroll));
     game.pressGuiButton(fmt::format("Game_Character{}", characterIndex + 1), BUTTON_RIGHT);
@@ -1169,11 +1179,9 @@ GAME_TEST(Prs, Pr2338c) {
     saveGame(false, false, "saves/save000.mm7", "Сохранение");
 
     // The original game keeps `z.json` and rewrites only its own files, here with a new name in `header.bin`.
-    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // 130KB, and the test thread's stack is 512KB on macOS.
-    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
-    snapshot(std::string("Renamed"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1252));
-    Blob renamed;
-    serialize(*save, &renamed);
+    Blob renamed = editSave(ufs->read("saves/save000.mm7"), [] (SaveGame_MM7 *save) {
+        snapshot(std::string("Renamed"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251));
+    });
     ufs->write("saves/save000.mm7", renamed);
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -1238,13 +1246,11 @@ GAME_TEST(Prs, Pr2338g) {
     test.startTaping();
     saveGame(false, false, "saves/save000.mm7", "Save");
 
-    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // 130KB, and the test thread's stack is 512KB on macOS.
-    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
-    snapshot(std::string("Saveй"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251)); // Same bytes as "Saveé" in windows-1252, only the hireling's name tells them apart.
-    snapshot(std::string("Трина"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1251));
-    save->extension = Blob();
-    Blob legacy;
-    serialize(*save, &legacy);
+    Blob legacy = editSave(ufs->read("saves/save000.mm7"), [] (SaveGame_MM7 *save) {
+        snapshot(std::string("Saveй"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251)); // Same bytes as "Saveé" in windows-1252, only the hireling's name tells them apart.
+        snapshot(std::string("Трина"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1251));
+        save->extension = Blob();
+    });
     ufs->write("saves/save000.mm7", legacy);
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -1254,6 +1260,18 @@ GAME_TEST(Prs, Pr2338g) {
     game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
     game.tick(2);
     EXPECT_EQ(inputTape, tape(std::string(), std::string("Saveй")));
+}
+
+GAME_TEST(Prs, Pr2338h) {
+    // A Russian save should keep its names for the original game when it's saved again with English game data.
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name, pParty->pCharacters[3].name};
+    });
+    test.loadGameFromTestData("issue_1478.mm7");
+    game.loadGame(editSave(game.saveGame(), [] (SaveGame_MM7 *save) { save->extension = Blob(); })); // The original game doesn't read `z.json`.
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи"})); // The characters' last letters are Russian.
 }
 
 GAME_TEST(Issues, Issue2341) {
