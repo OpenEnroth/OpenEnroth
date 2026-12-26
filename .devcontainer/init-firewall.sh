@@ -65,6 +65,7 @@ ALLOWED_DOMAINS=(
     learn.microsoft.com      # Microsoft docs — the Windows API and MSVC references.
     dl.google.com            # Android SDK packages and Google's Maven repository, for the Android build.
     repo.maven.apache.org    # Maven Central, for the Android build.
+    www.apache.org           # The Apache License text that configure downloads for --license.
     services.gradle.org      # Gradle wrapper downloads, which redirect to github.com.
     fdroid.gitlab.io         # One of the mirrors sdkmanager picks its package index from at random.
 )

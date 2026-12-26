@@ -22,6 +22,7 @@ include(CppLint)
 include(ClangTidy)
 include(LlsLint)
 include(Dependencies)
+include(Licenses)
 include(CheckLinkerFlag)
 include(Assertions)
 
