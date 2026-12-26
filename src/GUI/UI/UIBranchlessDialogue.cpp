@@ -31,7 +31,6 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
 GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {
     current_screen_type = prev_screen_type;
     keyboardInputHandler->EndTextInput(this);
-    pParty->switchToNextActiveCharacter();
 }
 
 void GUIWindow_BranchlessDialogue::Update() {

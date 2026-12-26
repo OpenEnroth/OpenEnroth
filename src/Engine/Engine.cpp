@@ -1307,6 +1307,8 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     maybeWakeSoloSurvivor();
     updatePartyDeathState();
     dropFocusFromIncapacitatedCharacter();
+    if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME)
+        pParty->switchToNextActiveCharacter(); // Other screens and a loaded save can leave a recovering character active, and a rest on the road nobody.
 }
 
 void maybeWakeSoloSurvivor() {
