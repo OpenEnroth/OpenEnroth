@@ -91,3 +91,9 @@ UNIT_TEST(Compression, Detect) {
     EXPECT_FALSE(zlib::detect(Blob::fromString("\x88\x1C"))); // 64K window.
     EXPECT_FALSE(zlib::detect(Blob::fromString("\x78\x20"))); // Preset dictionary.
 }
+
+UNIT_TEST(Compression, Crc32) {
+    // The checksum should be the standard CRC-32, since it's stored in savegames.
+    EXPECT_EQ(zlib::crc32(Blob()), 0);
+    EXPECT_EQ(zlib::crc32(Blob::view("123456789")), 0xCBF43926);
+}

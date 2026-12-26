@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "Utility/Memory/Blob.h"
 
 #include "CompressionEnums.h"
@@ -44,4 +46,10 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors);
  * @return                              Whether `data` starts with a zlib header that zlib can decode.
  */
 bool detect(const Blob &data);
+
+/**
+ * @param data                          Data to get a checksum for.
+ * @return                              CRC-32 checksum of `data`, the same on all platforms.
+ */
+uint32_t crc32(const Blob &data);
 }; // namespace zlib
