@@ -709,8 +709,8 @@ GAME_TEST(Issues, Issue3276) {
 // 3300
 
 GAME_TEST(Issues, Issue3366) {
-    // The game froze when 2000000000 was typed in a bank. After an amount this wide, the text cursor ends right at the
-    // edge of the box it's drawn in.
+    // The game froze when 2000000000 was typed in a bank. The text cursor after an amount this wide ends right at the
+    // edge of its box, where a character no longer counts as fitting, so it was moved to a new line forever.
     auto textTape = tapes.allGUIWindowsText();
     auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->uNumGoldInBank); });
     game.startNewGame();
@@ -727,7 +727,6 @@ GAME_TEST(Issues, Issue3366) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_CONTAINS(textTape.flatten(), "2000000000");
-    EXPECT_CONTAINS(textTape.flatten(), "_"); // The text cursor.
+    EXPECT_TRUE(textTape.contains([] (const auto &texts) { return texts.contains("2000000000") && texts.contains("_"); })); // The cursor after the whole amount.
     EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200))); // The amount is more than the party has, so all the gold goes to the bank.
 }
