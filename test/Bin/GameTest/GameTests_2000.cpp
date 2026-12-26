@@ -1001,13 +1001,13 @@ GAME_TEST(Issues, Issue2279a) {
 
 GAME_TEST(Issues, Issue2279b) {
     // The game crashed when the inventory opened with nobody active and the mouse was over it. The status bar looked
-    // for the item under the mouse in the active character's inventory, and there was no active character.
+    // for the item under the mouse in the active character's inventory.
     auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
     auto statusTape = tapes.statusBar();
     game.startNewGame();
     pParty->pCharacters[3].inventory.clear();
     pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
-    game.moveMouse(30, 30); // Over the last character's armor once the inventory opens, so that the status bar names it.
+    game.moveMouse(30, 30); // Over the inventory once it opens, at the last character's armor, which the status bar names at the end.
     test.startTaping();
     for (int i = 0; i < 3; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
