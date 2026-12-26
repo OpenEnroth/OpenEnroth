@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Tables/NPCTable.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -34,6 +35,8 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Utility/ScopedRollback.h"
 
 #include "GameTestCommon.h"
 
@@ -704,4 +707,22 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+// 3300
+
+GAME_TEST(Issues, Issue3370) {
+    // In French, the popup of a hired pirate said "10aiais" where the game's text says "10% mais".
+    ScopedRollback<std::string> rollback(&pNPCStats->pProfessions[NPC_PROFESSION_PIRATE].pBenefits, "10% mais"); // The English text says "ten percent".
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pParty->pHirelings[0].name = "Jacques";
+    pParty->pHirelings[0].profession = NPC_PROFESSION_PIRATE;
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_CONTAINS(textTape.back(), "10% mais");
 }
