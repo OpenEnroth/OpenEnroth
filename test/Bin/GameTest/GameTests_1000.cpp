@@ -1358,8 +1358,8 @@ GAME_TEST(Issues, Issue1475) {
 
 GAME_TEST(Issues, Issue1476) {
     // A fireball that exploded next to the party didn't hurt it if there was an invisible wall in between.
-    for (auto [position, yaw, pitch] : {std::tuple(Vec3f(15997, 3528, 993), 180, 0), // In front of a house, the fireball explodes on the invisible wall around it.
-                                        std::tuple(Vec3f(15945, 3528, 993), 0, -45)}) { // Between the wall and the house, the fireball flies out through the wall and hits the ground.
+    for (auto [position, yaw, pitch] : {std::tuple(Vec3f(15997, 3528, 993), 180, 0), // The shot from the issue, at a house. The fireball explodes on the invisible wall in front of it.
+                                        std::tuple(Vec3f(15945, 3528, 993), 0, -45)}) { // From behind that wall. The fireball flies out through it and hits the ground, with the wall in between.
         SCOPED_TRACE(fmt::format("yaw={}", yaw));
         test.prepareForNextTest();
         engine->config->debug.AllMagic.setValue(true);
@@ -1374,9 +1374,9 @@ GAME_TEST(Issues, Issue1476) {
         test.startTaping();
         game.goToGame(); // Out of Archibald's dialogue.
         game.castQuickSpell(0, SPELL_FIRE_FIREBALL);
-        game.tick();
+        game.tick(); // The fireball explodes.
         EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
-        EXPECT_EQ(speechTape, tape(SPEECH_NONE, SPEECH_DAMAGED_PARTY));
+        EXPECT_EQ(speechTape, tape(SPEECH_NONE, SPEECH_DAMAGED_PARTY)); // The caster reacts to hurting the party.
         for (int i = 0; i < 4; i++)
             EXPECT_LT(hpsTape.slice(i).delta(), 0);
     }
@@ -1472,6 +1472,7 @@ GAME_TEST(Issues, Issue1489) {
         InventoryConstEntry item = pParty->pCharacters[0].inventory.entry(slot);
         return item ? item->itemId : ITEM_NULL;
     };
+    auto miscTape = charTapes.haveSkills(SKILL_MISC);
     auto bootTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_BOOTS); });
     auto helmetTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_HELMET); });
     auto beltTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_BELT); });
@@ -1492,7 +1493,7 @@ GAME_TEST(Issues, Issue1489) {
     game.goToInventory(0);
     auto takeOffAndPutOn = [&](Pointi position) {
         for (int i = 0; i < 2; i++) {
-            game.pressAndReleaseButton(BUTTON_LEFT, position);
+            game.pressAndReleaseButton(BUTTON_LEFT, position); // The first click takes the item off, the second one puts it back on.
             game.tick();
         }
     };
@@ -1505,9 +1506,8 @@ GAME_TEST(Issues, Issue1489) {
     takeOffAndPutOn({602, 120}); // Gauntlets.
     takeOffAndPutOn({509, 123}); // Amulet.
 
-    for (const auto& character : pParty->pCharacters)
-        EXPECT_TRUE(character.HasSkill(SKILL_MISC));
-    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS)); // Check items were removed and re-equipped
+    EXPECT_EQ(miscTape, tape({true, true, true, true})); // The hidden skill that all six items need.
+    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS));
     EXPECT_EQ(helmetTape, tape(ITEM_HORNED_HELM, ITEM_NULL, ITEM_HORNED_HELM));
     EXPECT_EQ(beltTape, tape(ITEM_LEATHER_BELT, ITEM_NULL, ITEM_LEATHER_BELT));
     EXPECT_EQ(cloakTape, tape(ITEM_LEATHER_CLOAK, ITEM_NULL, ITEM_LEATHER_CLOAK));
