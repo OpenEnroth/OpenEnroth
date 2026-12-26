@@ -299,7 +299,7 @@ void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, u
     for (size_t start = 0;;) {
         size_t end = text.find(U'\n', start);
         if (end == std::u32string::npos || end == start)
-            break; // Drawing stops at an empty line, and a last line without a newline isn't drawn.
+            break; // A last line without a newline isn't drawn. Blank lines in `credits.txt` hold a "\r", so they don't stop the drawing.
 
         std::u32string_view line = std::u32string_view(text).substr(start, end - start);
         start = end + 1;

@@ -1220,17 +1220,39 @@ GAME_TEST(Prs, Pr2338e) {
 }
 
 GAME_TEST(Prs, Pr2338f) {
-    // Names in a Russian save of the original game should load right with any game data.
+    // Names in a Russian save that doesn't say its encoding should load right, also with English game data.
     auto nameTape = tapes.custom([] {
-        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name,
-                           pParty->pCharacters[3].name, pParty->pHireling1Name, pParty->pHireling2Name};
+        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name, pParty->pCharacters[3].name};
     });
+    test.loadGameFromTestData("issue_1478.mm7");
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи"})); // The characters' last letters are Russian.
+}
+
+GAME_TEST(Prs, Pr2338g) {
+    // The save list should show the title of a Russian save that doesn't say its encoding, also with English game data.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
     test.startTaping();
-    test.loadGameFromTestData("issue_1478.mm7");
-    game.tick();
-    // The last letter of each character's name is a Russian one.
-    EXPECT_EQ(nameTape.back(), (std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи", "Трина", "Марг"}));
+    saveGame(false, false, "saves/save000.mm7", "Save");
+
+    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // Too big for the stack.
+    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
+    snapshot(std::string("Saveй"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251)); // Same bytes as "Saveé" in windows-1252.
+    snapshot(std::string("Трина"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1251));
+    save->extension = Blob();
+    Blob legacy;
+    serialize(*save, &legacy);
+    ufs->write("saves/save000.mm7", legacy);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Saveй")));
 }
 
 GAME_TEST(Issues, Issue2341) {

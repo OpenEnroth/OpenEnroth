@@ -80,7 +80,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         }
 
         if (slot.header.name.empty()) // Foreign saves with blank titles - fall back to the file name.
-            slot.header.name = txt::encodedToUtf8(slot.fileName.substr(0, slot.fileName.size() - 4), ENCODING_UTF8); // File names don't have to be UTF-8.
+            slot.header.name = PathView(PathView(slot.fileName).stem()).displayString();
 
         try {
             slot.thumbnail = GraphicsImage::Create(pcx::decode(save.thumbnail)); // TODO(captainurist): lazy-load.
