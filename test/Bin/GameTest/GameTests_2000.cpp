@@ -1000,30 +1000,28 @@ GAME_TEST(Issues, Issue2279a) {
 }
 
 GAME_TEST(Issues, Issue2279b) {
-    // The game crashed when the inventory opened with nobody active and the mouse was over it. The status bar names the
-    // item under the mouse, and it looked for the item in the active character's inventory.
-    for (bool isAnyoneReady : {true, false}) {
-        test.prepareForNextTest();
-        auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
-        auto statusTape = tapes.statusBar();
-        game.startNewGame();
-        pParty->pCharacters[3].inventory.clear();
-        pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
-        game.moveMouse(30, 30); // Where the inventory shows the armor.
-        test.startTaping();
-        for (int i = 0; i < 3; i++) {
-            game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
-            game.tick();
-        }
-        game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
+    // The game crashed when the inventory opened with nobody active and the mouse was over it. The status bar looked
+    // for the item under the mouse in the active character's inventory, and there was no active character.
+    auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    pParty->pCharacters[3].inventory.clear();
+    pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
+    game.moveMouse(30, 30); // Over the last character's armor once the inventory opens, so that the status bar names it.
+    test.startTaping();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
         game.tick();
-        if (!isAnyoneReady)
-            game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
-        game.tick();
-        EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
-                                       std::pair(SCREEN_CHARACTERS, isAnyoneReady ? 3 : -1)));
-        EXPECT_EQ(statusTape, isAnyoneReady ? tape<std::string>("", "Leather Armor") : tape<std::string>(""));
     }
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character again, who can be looked at while recovering.
+    game.tick();
+    EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
+                                   std::pair(SCREEN_CHARACTERS, -1), std::pair(SCREEN_CHARACTERS, 3)));
+    EXPECT_EQ(statusTape, tape<std::string>("", "Leather Armor"));
 }
 
 GAME_TEST(Issues, Issue2289) {
