@@ -436,7 +436,7 @@ void OutdoorLocation::Load(std::string_view filename, int days_played, int respa
 
     OutdoorLocation_MM7 location;
     deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(odm_filename)), &location); // read throws.
-    reconstruct(location, this);
+    reconstruct(location, this, tags::context<std::string_view>(odm_filename));
 
     // ****************.ddm file*********************//
 
@@ -1889,7 +1889,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
         for (const SpawnPoint &spawn : pOutdoor->pSpawnPoints) {
             if (spawn.type == OBJECT_Actor) {
                 SpawnEncounter(mapData, spawn);
-            } else {
+            } else if (spawn.type == OBJECT_Sprite) {
                 SpawnRandomTreasure(mapData, spawn);
             }
         }

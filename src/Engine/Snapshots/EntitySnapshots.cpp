@@ -1589,19 +1589,32 @@ void reconstruct(const ODMFace_MM7 &src, BLVFace *dst, ContextTag<int> faceIndex
     dst->faceId = *faceIndex;
 }
 
-void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
+void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst, ContextTag<std::string_view> mapFileName) {
     dst->position = src.position.toFloat();
     dst->type = static_cast<ObjectType>(src.type);
 
     if (dst->type == OBJECT_Actor) {
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->monsterIndex = src.treasureLevelOrMonsterIndex; // TODO(captainurist): Unchecked, an index outside 1 to 12 silently spawns nothing.
-    } else {
-        assert(dst->type == OBJECT_Sprite);
+
+        // 1 to 3 are the map's encounters with random tiers, 4 to 6 the same encounters at tier A, 7 to 9 at tier B
+        // and 10 to 12 at tier C.
+        int monsterIndex = src.treasureLevelOrMonsterIndex;
+        if (monsterIndex < 1 || monsterIndex > 12) {
+            MM_WARNING("Skipping actor spawn point at ({}, {}, {}) in '{}', its monster index is {}, expected 1 to 12",
+                       src.position.x, src.position.y, src.position.z, *mapFileName, monsterIndex);
+            dst->type = OBJECT_None;
+        } else {
+            dst->encounterIndex = (monsterIndex - 1) % 3;
+            dst->fixedMonsterTier = static_cast<MonsterTier>((monsterIndex - 1) / 3);
+        }
+    } else if (dst->type == OBJECT_Sprite) {
         // TODO(captainurist): Unchecked. The cast keeps the low 8 bits, so 257 to 263 become 1 to 7. Then
         // RemapTreasureLevel asserts on 0 and below, and reads past its table from 8 up.
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
-        dst->monsterIndex = 0;
+    } else {
+        MM_WARNING("Skipping spawn point at ({}, {}, {}) in '{}', its type is {}, expected 2 for an item or 3 for an actor",
+                   src.position.x, src.position.y, src.position.z, *mapFileName, src.type);
+        dst->type = OBJECT_None;
     }
 
     dst->spawnsOnAlert = src.attributes & 1;

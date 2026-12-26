@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include <tuple>
 #include <unordered_map>
@@ -47,7 +48,7 @@ struct IndoorLocation_MM7 {
     std::vector<BLVMapOutline_MM7> mapOutlines;
 };
 
-void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst);
+void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<std::string_view> mapFileName);
 void deserialize(InputStream &src, IndoorLocation_MM7 *dst);
 
 
@@ -108,7 +109,7 @@ struct OutdoorLocation_MM7 {
 };
 
 void reconstruct(const OutdoorLocation_MM7 &src, OutdoorTerrain *dst);
-void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst);
+void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst, ContextTag<std::string_view> mapFileName);
 void deserialize(InputStream &src, OutdoorLocation_MM7 *dst);
 
 struct OutdoorDelta_MM7 {
