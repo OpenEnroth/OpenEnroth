@@ -82,6 +82,7 @@
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/Widgets/MinimapWidget.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/Audio/SoundList.h"
