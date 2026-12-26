@@ -556,10 +556,9 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
             enumName += std::isupper(text[0]) ? "_CAPITALIZED" : "_LOWERCASE";
         }
 
-        std::string comment;
-        for (char32_t c : txt::encodedToUtf32(text, ENCODING_UTF8))
-            comment += c < 0x80 ? static_cast<char>(c) : ' ';
-
+        std::u32string asciiText = txt::encodedToUtf32(text, ENCODING_UTF8);
+        std::erase_if(asciiText, [] (char32_t c) { return c >= 0x80; });
+        std::string comment = txt::utf32ToEncoded(asciiText, ENCODING_ASCII);
         if (comment.size() > 80) {
             auto pos = comment.find_last_of(",. ", 80);
             if (pos != std::string_view::npos)
