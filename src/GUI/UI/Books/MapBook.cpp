@@ -16,7 +16,7 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "BookMapWidget.h"
+#include "MapBookWidget.h"
 
 std::shared_ptr<GraphicsImage> ui_book_map_background;
 
