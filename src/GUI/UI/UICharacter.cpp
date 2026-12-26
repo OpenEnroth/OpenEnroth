@@ -29,8 +29,8 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/ItemGrid.h"
-#include "GUI/UI/Character/PaperdollWidget.h"
 #include "GUI/UI/UIInventory.h"
+#include "GUI/Widgets/PaperdollWidget.h"
 
 #include "Io/Mouse.h"
 

@@ -57,7 +57,6 @@ target_check_style(gui_ui)
 target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
-        gui_ui_character
         gui_ui_houses
         gui_widgets
         arcomage
@@ -66,5 +65,4 @@ target_link_libraries(gui_ui
         utility)
 
 add_subdirectory(Books)
-add_subdirectory(Character)
 add_subdirectory(Houses)
