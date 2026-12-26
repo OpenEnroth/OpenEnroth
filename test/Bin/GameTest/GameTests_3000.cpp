@@ -735,6 +735,6 @@ GAME_TEST(Issues, Issue3356) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_CONTAINS(statusTape, "Game Saved!");
-    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(13, 19), Pointi(-1, -1))); // Same as in the inventory. The grid starts at (14, 17), and centering the sword in its cells adds (-1, 2) pixels.
+    EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(13, 19), Pointi(-1, -1))); // Same as in the inventory. The grid starts at (14, 17), and centering the sword adds (-1, 2) pixels.
     EXPECT_EQ(swordCellTape, tape(Pointi(0, 0), Pointi(-1, -1), Pointi(0, 0)));
 }
