@@ -319,7 +319,7 @@ std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool
             if (!_font.supports(c))
                 break;
 
-            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width) {
+            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width || i == lastCopyPos) { // At least one character per line.
                 if (i > newlinePos)
                     lineWidth += _font.metrics(c).leftSpacing;
                 lineWidth += _font.metrics(c).width;

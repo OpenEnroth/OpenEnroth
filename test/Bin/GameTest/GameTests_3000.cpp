@@ -705,3 +705,25 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
+
+// 3300
+
+GAME_TEST(Issues, Issue3366) {
+    // The game froze when 2000000000 was typed in a bank, because the text cursor after it didn't fit into its box.
+    auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->uNumGoldInBank); });
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9578, 10528, 256), 0); // In front of the door of the Bank of Erathia.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    for (int i = 0; i < 9; i++)
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
+    game.tick(10); // The cursor blinks once.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200))); // It's more than the party has, so all the gold goes to the bank.
+}
