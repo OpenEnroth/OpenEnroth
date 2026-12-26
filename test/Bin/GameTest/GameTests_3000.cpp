@@ -663,6 +663,54 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
+GAME_TEST(Prs, Pr3226) {
+    // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should affect the monsters in
+    // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
+
+    // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
+    AccessibleVector<bool> none = {false, false, false, false};
+    AccessibleVector<bool> all = {true, true, true, true};
+    AccessibleVector<bool> inFront = {true, true, false, false};
+    AccessibleVector<bool> behind = {false, false, true, true};
+    AccessibleVector<bool> undeadInFront = {true, false, false, false};
+    AccessibleVector<bool> livingInFront = {false, true, false, false};
+
+    for (auto [spell, wounded, afraid, hasted, healed] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all, 0),
+                                                          std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all, 0),
+                                                          std::tuple(SPELL_MIND_MASS_FEAR, none, livingInFront, all, 0),
+                                                          std::tuple(SPELL_LIGHT_DISPEL_MAGIC, none, none, behind, 0),
+                                                          std::tuple(SPELL_LIGHT_PRISMATIC_LIGHT, inFront, none, all, 0),
+                                                          std::tuple(SPELL_DARK_SOULDRINKER, inFront, none, all, 188)}) {
+        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
+        test.prepareForNextTest();
+        engine->config->debug.AllMagic.setValue(true);
+        game.startNewGame();
+        game.teleportTo(MAP_ARENA, Vec3f(3840, 4600, 1), 90); // Inferno and Prismatic Light only work indoors.
+        test.startTaping();
+        for (Character &character : pParty->pCharacters) {
+            character.uLevel = 50; // Raises maximum health, so that Souldrinker's heal isn't capped.
+            character.health = 1;
+        }
+        for (int y : {600, -600}) {
+            game.spawnMonster(pParty->pos + Vec3f(-120, y, 0), MONSTER_VAMPIRE_B, SPAWN_DUMMY);
+            game.spawnMonster(pParty->pos + Vec3f(120, y, 0), MONSTER_TROLL_B, SPAWN_DUMMY);
+        }
+        for (Actor &actor : pActors)
+            actor.buffs[ACTOR_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
+        auto woundedTape = actorTapes.custom({0, 1, 2, 3}, [](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
+        auto afraidTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_AFRAID);
+        auto hastedTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_HASTE);
+        auto partyHpTape = tapes.totalHp();
+        game.castSpell(0, spell);
+        game.tick(); // A spell picked in the spellbook goes off a frame after the book closes.
+
+        EXPECT_EQ(woundedTape, tape(none, wounded).unique());
+        EXPECT_EQ(afraidTape, tape(none, afraid).unique());
+        EXPECT_EQ(hastedTape, tape(all, hasted).unique());
+        EXPECT_EQ(partyHpTape.delta(), healed);
+    }
+}
+
 GAME_TEST(Issues, Issue3256) {
     // The game crashed when the player pressed No and Yes in the same frame while asked whether to leave a dungeon.
     auto screenTape = tapes.screen();
