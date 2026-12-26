@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <unordered_set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -179,7 +181,7 @@ GAME_TEST(Issues, Issue518) {
     engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
     test.startTaping();
-    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Outside of the full AI range, that's where actors took stops.
+    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, only those took stops.
     goblin->hp = 1000; // Survives the spell.
     auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
     auto stateTape = actorTapes.aiState(goblin->id);
@@ -189,8 +191,8 @@ GAME_TEST(Issues, Issue518) {
     game.tick(400); // And falls down.
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
-    EXPECT_GT(zTape.max(), 400);
-    EXPECT_LT(zTape.max(), 3600);
+    EXPECT_GT(zTape.max(), 400); // The goblin did take off.
+    EXPECT_LT(zTape.max(), 3600); // The bug threw it higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
     EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
@@ -250,28 +252,25 @@ GAME_TEST(Issues, Issue573a) {
     game.startNewGame();
     pParty->pCharacters[3].setSkillValue(SKILL_WATER, CombinedSkillValue(4, MASTERY_EXPERT));
     pParty->pCharacters[3].bHaveSpell[SPELL_WATER_RECHARGE_ITEM] = true;
-    pParty->pCharacters[1].inventory.clear();
-    InventoryEntry wand = pParty->pCharacters[1].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    pParty->pCharacters[3].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
     wand->numCharges = wand->maxCharges = 20;
     auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
     auto manaTape = charTapes.mp(3);
     auto statusTape = tapes.statusBar();
     test.startTaping();
-    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM);
+    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM); // Opens the caster's inventory.
     game.tick();
-    game.pressGuiButton("Game_Character2"); // The wand is in the second character's inventory.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 30, 33); // Center of the first cell of the inventory grid.
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 33); // Casts the spell on the wand.
     game.tick();
 
-    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
-    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure spell was cast
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we don't lose any charges.
+    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure the spell was cast.
     EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
 }
 
 GAME_TEST(Issues, Issue573b) {
     // Using a Recharge Item potion on a fully charged wand took charges away from it.
-    Pointi wandPos(30, 33), potionPos(62, 33); // Centers of the first two cells of the inventory grid.
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
     InventoryEntry wand = pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
@@ -282,15 +281,14 @@ GAME_TEST(Issues, Issue573b) {
     auto statusTape = tapes.statusBar();
     test.startTaping();
     game.goToInventory(0);
-    game.pressAndReleaseButton(BUTTON_LEFT, potionPos); // Pick up the potion.
+    game.pressAndReleaseButton(BUTTON_LEFT, 62, 33); // Pick up the potion.
     game.tick();
-    game.pressButton(BUTTON_RIGHT, wandPos); // Use it on the wand.
+    game.pressButton(BUTTON_RIGHT, 30, 33); // Use it on the wand.
     game.tick();
-    game.releaseButton(BUTTON_RIGHT, wandPos);
-    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
 
-    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we dont lose any charges
-    EXPECT_EQ(itemsTape.delta(), -1); // Make sure potion was used
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we don't lose any charges.
+    EXPECT_EQ(itemsTape.delta(), -1); // Make sure the potion was used.
     EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
 }
 
@@ -733,16 +731,16 @@ GAME_TEST(Issues, Issue674) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    pParty->SetFood(100);
+    pParty->SetFood(100); // Enough for a week of rests.
     pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
-    game.tick(20); // Emerald Island's timers fire once on the first visit.
+    game.tick(20); // Weekly timers fire right away on a first visit, which would refill the well after the first drink.
     for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
         for (int i = 0; i < rests; i++)
             game.restAndHeal();
         pParty->SetGold(200);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well.
         game.tick();
     }
 
@@ -823,15 +821,15 @@ GAME_TEST(Issues, Issue680) {
 }
 
 GAME_TEST(Issues, Issue681) {
-    // Collisions: You could jump through roof in Tidewater Caverns
+    // Jumping while running forward took the party through the roof in Tidewater Caverns, onto the upper level.
     auto zTape = tapes.custom([] { return pParty->pos.z; });
     auto airborneTape = tapes.custom([] { return pParty->isAirborne(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
+    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42); // Right below the upper level.
     test.startTaping();
-    game.pressKey(PlatformKey::KEY_UP);
-    game.pressAndReleaseKey(PlatformKey::KEY_X);
+    game.pressKey(PlatformKey::KEY_UP); // Run forward.
+    game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
     game.tick(20);
 
     EXPECT_CONTAINS(airborneTape, true); // The party jumped.
@@ -915,18 +913,18 @@ GAME_TEST(Issues, Issue728_746) {
     // Clicking such a wall didn't show the "Nothing here" message.
     auto statusTape = tapes.statusBar();
     game.startNewGame();
-    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333);
+    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333); // In front of a wall with an event that the map's script doesn't have.
     game.pointMouseAtFace(270);
     test.startTaping();
     game.tick();
     ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
-    ASSERT_FALSE(engine->_localEventMap.hasEvent(pIndoor->faces[270].eventId));
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    ASSERT_EQ(pIndoor->faces[270].eventId, 453); // A wall without an event says "Nothing here" too.
+    ASSERT_FALSE(engine->_localEventMap.hasEvent(453));
+    game.pressAndReleaseButton(BUTTON_LEFT); // Click the wall.
     game.tick(22); // The message goes away.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick(22);
-    // Hover, click and space
-    EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", ""));
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Try the wall with the keyboard.
+    game.tick(22); // The message goes away again.
+    EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", "")); // Hovering says nothing, the click and the key do.
 }
 
 GAME_TEST(Issues, Issue730) {
@@ -967,57 +965,61 @@ GAME_TEST(Issues, Issue741) {
     EXPECT_NE(pBLVRenderParams->uPartySectorID, 0);
 }
 
-GAME_TEST(Issues, Issue742a) {
-    // No starting Quests in Questbook
-    game.startNewGame();
-    // check all starting quests
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LUTE_ACTIVE));
-    EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_HAT_ACTIVE));
-}
+GAME_TEST(Issues, Issue742) {
+    // A party made after pressing Clear in party creation started without the six quests that a new game begins with.
+    // The default party had them.
+    auto quests = tape(QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
+                       QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE);
+    for (bool clear : {false, true}) {
+        SCOPED_TRACE(fmt::format("clear={}", clear));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto textTape = tapes.allGUIWindowsText();
+        auto goldTape = tapes.gold();
+        auto foodTape = tapes.food();
+        auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
+        auto questsTape = tapes.custom([] {
+            AccessibleVector<QuestBit> result;
+            std::ranges::copy_if(pParty->_questBits.indices(), std::back_inserter(result), [](QuestBit bit) { return pParty->_questBits[bit]; });
+            return result;
+        });
+        auto press = [&](std::string_view id) {
+            game.pressGuiButton(id);
+            game.tick();
+        };
+        game.pressGuiButton("MainMenu_NewGame");
+        game.tick(2);
+        test.startTaping();
+        if (clear) {
+            press("PartyCreation_Clear"); // Takes back the spent points and the picked skills. The game doesn't start until all points are spent and everyone has four skills.
+            game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Selects intellect. Might can't take all of the points.
+            game.tick();
+            for (int i = 0; i < 4; i++) {
+                game.pressAndReleaseKey(platformKeyForDigit(i + 1)); // Selects the character.
+                game.tick();
+                press("PartyCreation_AvailableSkill0"); // Picks the two skills that are missing.
+                press("PartyCreation_AvailableSkill1");
+                for (int j = 0; j < 14; j++)
+                    press("PartyCreation_Plus"); // Raises intellect as far as it goes, or until there are no points left.
+            }
+        }
+        game.pressGuiButton("PartyCreation_OK");
+        game.skipLoadingScreen();
+        game.pressAndReleaseKey(PlatformKey::KEY_Q); // Opens the quest book.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // To the second page.
+        game.tick();
 
-GAME_TEST(Issues, Issue742b) {
-    // A party made after pressing Clear in party creation started without the quests of Emerald Island.
-    auto screenTape = tapes.screen();
-    auto textTape = tapes.allGUIWindowsText();
-    auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
-    auto intellectTape = charTapes.stats(ATTRIBUTE_INTELLIGENCE);
-    auto press = [&](std::string_view id) {
-        game.pressGuiButton(id);
-        game.tick();
-    };
-    game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2);
-    test.startTaping();
-    game.tick();
-    press("PartyCreation_Clear");
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From might to intellect.
-    game.tick();
-    for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(platformKeyForDigit(i + 1));
-        game.tick();
-        press("PartyCreation_AvailableSkill0");
-        press("PartyCreation_AvailableSkill1");
-        for (int j = 0; j < 14; j++)
-            press("PartyCreation_Plus"); // Up to the maximum, or until there are no points left.
+        EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
+        EXPECT_EQ(luckTape.back(), clear ? tape(9, 9, 9, 9) : tape(7, 13, 7, 7)); // Clear takes back the default party's changes to luck.
+        EXPECT_EQ(goldTape, tape(200));
+        EXPECT_EQ(foodTape, tape(7));
+        EXPECT_EQ(questsTape, tape(quests)); // These six and no others.
+        auto texts = textTape.flatten();
+        for (QuestBit quest : pQuestTable.indices())
+            if (!pQuestTable[quest].empty())
+                EXPECT_EQ(texts.contains(pQuestTable[quest]), quests.contains(quest)) << pQuestTable[quest]; // The quest book shows the same six.
     }
-    game.pressGuiButton("PartyCreation_OK");
-    game.skipLoadingScreen();
-    game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // To the second page.
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME, SCREEN_BOOKS));
-    EXPECT_EQ(luckTape, tape({7, 13, 7, 7}, {9, 9, 9, 9})); // Clear puts luck back to where every race starts.
-    EXPECT_EQ(intellectTape.back(), tape(15, 25, 25, 26));
-    auto texts = textTape.flatten();
-    for (QuestBit quest : {QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE, QBIT_EMERALD_ISLAND_SEASHELL_ACTIVE, QBIT_EMERALD_ISLAND_LONGBOW_ACTIVE,
-                           QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE, QBIT_EMERALD_ISLAND_LUTE_ACTIVE, QBIT_EMERALD_ISLAND_HAT_ACTIVE})
-        EXPECT_CONTAINS(texts, pQuestTable[quest]);
 }
 
 GAME_TEST(Issues, Issue755) {
@@ -1105,7 +1107,6 @@ GAME_TEST(Issues, Issue783) {
         buffTapes.emplace_back(buff, charTapes.hasBuff(0, buff));
 
     engine->config->debug.NoActors.setValue(true);
-    engine->config->settings.AlwaysRun.setValue(false); // Running halves the recovery speed.
     game.startNewGame();
     test.startTaping();
     game.tick();
@@ -1117,10 +1118,10 @@ GAME_TEST(Issues, Issue783) {
                           ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
                           ITEM_POTION_MIND_RESISTANCE, ITEM_POTION_BODY_RESISTANCE}) {
         Item potion(itemId);
-        potion.potionPower = 75;
+        potion.potionPower = 75; // Lasts for 37.5 hours.
         pParty->setHoldingItem(potion);
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
-        game.tick(5); // Handing over a potion takes 17 frames to recover from, and the four characters take turns.
+        game.tick(10); // Whoever hands over a potion recovers for 34 frames, so the four characters take turns.
     }
 
     // All buffs should expire way in the future.
@@ -1172,7 +1173,7 @@ GAME_TEST(Issues, Issue784) {
 
 GAME_TEST(Issues, Issue790) {
     // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
-    for (bool isLoadedGame : {false, true}) {
+    for (bool isLoadedGame : {false, true}) { // A new game and a loaded one run in separate branches of the main loop.
         SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1183,12 +1184,12 @@ GAME_TEST(Issues, Issue790) {
         test.startTaping();
         game.tick();
 
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Open the game menu.
         game.tick();
-        game.pressGuiButton("GameMenu_NewGame");
+        game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
         game.tick();
         game.pressGuiButton("GameMenu_NewGame"); // Confirm.
-        game.tick(2);
+        game.tick(2); // The game menu closes, and party creation opens.
 
         EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
@@ -1253,8 +1254,8 @@ GAME_TEST(Issues, Issue815) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
-    game.tick(20); // Bracada's timers fire once on the first visit.
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180); // In front of the fountain.
+    game.tick(20); // Daily timers fire right away on a first visit, which would refill the fountain after the first drink.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.

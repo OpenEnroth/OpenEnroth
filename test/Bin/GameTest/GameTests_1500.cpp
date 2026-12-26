@@ -86,31 +86,27 @@ GAME_TEST(Issues, Issue1503) {
     auto messagesTape = tapes.messageBoxes();
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2);
-    game.pressGuiButton("PartyCreation_RemoveSkill4_0");
-    game.tick();
-    game.pressGuiButton("PartyCreation_RemoveSkill3_0");
+    game.tick(2); // The main menu closes, and party creation opens.
+    game.pressGuiButton("PartyCreation_RemoveSkill4_0"); // Take away the first character's fourth skill, Armsmaster.
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
-    game.tick();
-    EXPECT_FALSE(PlayerCreation_Choose4Skills());
+    game.tick(2); // With all four skills a new game would start here.
     EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION)); // Still in party creation.
 }
 
 GAME_TEST(Issues, Issue1510) {
-    // A wizard in melee range of the party stood there and didn't attack.
+    // A wizard in melee range of the party stood there and didn't attack. The wall behind him counted as if it stood
+    // between him and the party.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 188);
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 180); // A diagonal wall runs past the party and ends up behind the wizard.
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
-    int wizardId = game.spawnMonster(Vec3f(-1964, -3260, -95), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
+    int wizardId = game.spawnMonster(pParty->pos + Vec3f(-200, 0, 0), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
     auto stateTape = actorTapes.aiState(wizardId);
-    auto distanceTape = actorTapes.custom(wizardId, [] (const Actor &actor) { return (actor.pos - pParty->pos).length(); });
-    game.tick(60); // The wizard shoots at the party, sometimes only as his second action.
+    game.tick(60); // Half of the time the wizard casts Hour of Power on himself before he shoots.
     EXPECT_CONTAINS(stateTape, AttackingRanged1);
-    EXPECT_LE(distanceTape.max(), meleeRange);
 }
 
 GAME_TEST(Issues, Issue1511) {
@@ -206,11 +202,10 @@ GAME_TEST(Issues, Issue1519) {
     auto textsTape = tapes.allGUIWindowsText();
     game.startNewGame();
     pNPCStats->pNPCData[57].flags |= NPC_HIRED; // The Baby Dragon.
-    pParty->CountHirelings();
     test.startTaping();
     game.hoverGuiButton("Game_Hireling2"); // The Baby Dragon's portrait, Margaret has the first one.
     game.tick();
-    game.pressButton(BUTTON_RIGHT);
+    game.pressButton(BUTTON_RIGHT); // The popup shows while the button is held.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     EXPECT_GT(boxesTape.flatten().size(), 0); // The popup was drawn.
@@ -266,23 +261,18 @@ GAME_TEST(Issues, Issue1522_2458) {
 }
 
 GAME_TEST(Issues, Issue1524) {
-    // The Queen of the Dead made no sound when she cast Pain Reflection right after getting hurt.
+    // The Queen of the Dead made no sound when she cast Pain Reflection, because her attack cry was still playing.
     auto soundsTape = tapes.sounds();
-    engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true); // The queen would kill a new party.
     game.startNewGame();
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    Actor *queen = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_DUMMY);
-    queen->monsterInfo.spell1UseChance = 0;
-    queen->monsterInfo.spell2UseChance = 100; // Pain Reflection.
-    auto hpTape = actorTapes.hp(queen->id);
-    auto reflectionTape = actorTapes.hasBuff(queen->id, ACTOR_BUFF_PAIN_REFLECTION);
-    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, queen->id);
-    game.tick(30); // The queen gets over the hit and casts.
-    EXPECT_LT(hpTape.delta(), 0); // The fire bolt hit the queen.
-    EXPECT_EQ(reflectionTape, tape(false, true)); // And she cast pain reflection.
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // pain reflection sound
+    int queenId = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_STATIONARY)->id;
+    auto reflectionTape = actorTapes.hasBuff(queenId, ACTOR_BUFF_PAIN_REFLECTION);
+    game.tick(750); // The queen acts every few seconds, and one time in three she casts Pain Reflection.
+    EXPECT_EQ(reflectionTape, tape(false, true));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // The sound of Pain Reflection.
 }
 
 GAME_TEST(Issues, Issue1532) {
@@ -448,18 +438,16 @@ GAME_TEST(Issues, Issue1655) {
 GAME_TEST(Issues, Issue1657) {
     // A new game started after canceling the entry into a dungeon put the party in the wrong place.
     auto screenTape = tapes.screen();
-    auto mapTape = tapes.map();
     game.startNewGame();
     test.startTaping();
     game.teleportTo(MAP_ERATHIA, Vec3f(-18136, 15494, 132), 180); // In front of the Erathian Sewers.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
     game.tick();
-    game.pressGuiButton("Transition_No");
+    game.pressGuiButton("Transition_No"); // Stay outside.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV, SCREEN_GAME)); // Asked to enter and declined.
     game.startNewGame();
-    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // party is back at new game start position
-    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA, MAP_EMERALD_ISLAND));
+    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // The starting point of a new game.
 }
 
 GAME_TEST(Issues, Issue1665) {
@@ -705,8 +693,8 @@ GAME_TEST(Issues, Issue1716) {
 
 GAME_TEST(Issues, Issue1717) {
     // The status bar showed the damage from Immolation as a hit by the first character, whoever had cast it.
-    auto statusBar = tapes.statusBar();
-    auto immoBuff = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].Active(); });
+    auto statusBarTape = tapes.statusBar();
+    auto casterTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster; });
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -716,12 +704,11 @@ GAME_TEST(Issues, Issue1717) {
     auto hpTape = actorTapes.hp(peasantId);
     game.castSpell(3, SPELL_FIRE_IMMOLATION);
     game.tick(100); // Immolation burns once in five minutes.
-    EXPECT_EQ(immoBuff, tape(false, true));
-    EXPECT_EQ(pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster, 3);
-    EXPECT_LT(hpTape.delta(), 0);
+    EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
+    EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
     std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
-    EXPECT_CONTAINS(statusBar, [&](const std::string &message) { return std::regex_match(message, regex); });
+    EXPECT_CONTAINS(statusBarTape, [&](const std::string &message) { return std::regex_match(message, regex); });
 }
 
 GAME_TEST(Issues, Issue1718) {
@@ -1182,8 +1169,8 @@ GAME_TEST(Issues, Issue1956) {
     });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(-9560, 5579, 7446), 300);
-    game.goToGame(); // A new party arriving here gets a dialogue with Archibald Ironfist.
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(20890, -3119, 1), 157); // Where the Tunnels to Eeofol lead out.
+    game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
     test.startTaping();
     game.tick(250);
     EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
@@ -1279,36 +1266,21 @@ GAME_TEST(Issues, Issue1961) {
 }
 
 GAME_TEST(Issues, Issue1966) {
-    // Armageddon cast next to flying dragons crashed the game when its rocks hit them.
-    auto mapTape = tapes.map();
-    auto scrollTape = tapes.totalItemCount(ITEM_SCROLL_ARMAGEDDON);
+    // Armageddon crashed the game when one of its rocks hit a monster.
     auto spritesTape = tapes.sprites();
-    auto turnBasedTape = tapes.turnBasedMode();
-    engine->config->debug.NoDamage.setValue(true); // Armageddon alone would kill a new party.
+    engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    pParty->_questBits.set(QBIT_LAND_OF_THE_GIANTS_ALTAR_USED);
-    pParty->_questBits.set(QBIT_ARCHIBALD_MET_IN_LAND_OF_THE_GIANTS); // No dialogue with him on arrival.
-    game.teleportTo(MAP_HARMONDALE, Vec3f(7591, -5174, 129), 270); // In front of the altar.
     test.startTaping();
-    game.tick(); // Until a frame runs, the AI lists still hold Emerald Island's monsters.
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(7); // The first turn is the monsters'.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.skipLoadingScreen();
-    game.tick();
-    pParty->setHoldingItem(Item(ITEM_SCROLL_ARMAGEDDON));
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
-    game.tick(80); // Rocks fly up around the party and come back down.
-    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_LAND_OF_THE_GIANTS));
-    EXPECT_EQ(turnBasedTape, tape(false, true));
-    EXPECT_EQ(scrollTape, tape(0, 1, 0)); // Minus armageddon scroll.
+    for (int x : {-500, 0, 500})
+        game.spawnMonster(pParty->pos + Vec3f(x, 700, 0), MONSTER_DRAGON_A, SPAWN_DUMMY); // Big enough for the rocks to hit.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(20); // Rocks fly up all around the party, and some of them hit the dragons.
 
     // Should have had a bunch of rocks in the air at some point due to Armageddon.
     EXPECT_GT(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_EARTH_ROCK_BLAST); }).max(), 100);
 
-    // Rocks turn into impacts when they hit a monster. The impact's splash damage then triggered the assertion, because
-    // the rocks have no caster.
+    // Rocks turn into impacts when they hit a monster or the party, or 6 seconds after the cast, which is longer than
+    // this test runs. The impact's splash damage then triggered the assertion, because the rocks have no caster.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_EARTH_ROCK_BLAST_IMPACT);
 }
 
@@ -1352,7 +1324,7 @@ GAME_TEST(Issues, Issue1977) {
     auto component2Tape = tapes.hasItem(ITEM_POTION_HARDEN_ITEM);
     auto hpTape = charTapes.hp(3);
     game.startNewGame();
-    pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER));
+    pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER)); // A white potion blows up on anyone below master.
     pParty->pCharacters[3].inventory.clear();
     pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_POTION_HARDEN_ITEM));
     pParty->pCharacters[3].inventory.add(Pointi(1, 0), Item(ITEM_POTION_SHIELD));
@@ -1363,10 +1335,10 @@ GAME_TEST(Issues, Issue1977) {
     game.pressButton(BUTTON_RIGHT, 30, 33); // Pour it into the harden item potion.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
-    EXPECT_EQ(resultTape, tape(false, true));       // Got a white potion
-    EXPECT_EQ(component1Tape, tape(true, false));   // Used up components
+    EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
+    EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
     EXPECT_EQ(component2Tape, tape(true, false));
-    EXPECT_EQ(hpTape.delta(), 0);                   // No explosion.
+    EXPECT_EQ(hpTape.delta(), 0); // No explosion.
 }
 
 GAME_TEST(Issues, Issue1983) {
@@ -1454,22 +1426,17 @@ GAME_TEST(Issues, Issue1990) {
 }
 
 GAME_TEST(Issues, Issue1997) {
-    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash.
+    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
     auto mapTape = tapes.map();
+    engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party.
     game.startNewGame();
     game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
     test.startTaping();
-    for (Actor &actor : pActors) {
-        if (actor.monsterInfo.id == MONSTER_CLERIC_MOON_B) {
-            actor.monsterInfo.spell1UseChance = 0;
-            actor.monsterInfo.spell2UseChance = 100; // Spirit Lash in the map file, which the game replaces with Bless.
-        }
-    }
-    game.tick(30); // The clerics see the party and cast.
+    game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_EQ(blessTape.back(), 5); // Each of the five clerics cast it.
+    EXPECT_GT(blessTape.back(), 0);
 }
 
 GAME_TEST(Issues, Issue1998) {

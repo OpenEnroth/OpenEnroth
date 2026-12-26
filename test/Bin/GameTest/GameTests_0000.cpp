@@ -72,9 +72,8 @@ GAME_TEST(Issues, Issue125) {
     game.castQuickSpellAtActor(3, SPELL_FIRE_FIREBALL, goblinId);
     game.tick(5); // The fireball flies to the goblin and explodes.
     EXPECT_CONTAINS(spritesTape.flatten(), SPRITE_SPELL_FIRE_FIREBALL_IMPACT);
-    EXPECT_LT(goblinHpTape.delta(), 0);
-    for (int i = 0; i < 4; i++)
-        EXPECT_LT(hpsTape.slice(i).delta(), 0);
+    EXPECT_LT(goblinHpTape.delta(), 0); // The fireball hit the goblin.
+    EXPECT_LT(hpsTape.delta().max(), 0); // And hurt everyone in the party.
 }
 
 GAME_TEST(Issues, Issue159) {
@@ -204,8 +203,7 @@ GAME_TEST(Issues, Issue223) {
     }
     test.startTaping();
     game.startNewGame();
-    // expect normal resistances after restart 55-00-00-00.
-    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
+    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0})); // Zoltan is a goblin, all goblins have 5.
     EXPECT_EQ(airTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
 }
 
@@ -242,26 +240,26 @@ GAME_TEST(Issues, Issue272a) {
     // The Default button in the key bindings menu brought back the keys the menu was opened with, not the default ones.
     auto rightTape = tapes.config(engine->config->keybindings.Right);
     auto openKeyBindings = [&] {
-        game.pressGuiButton("GameMenu_Controls");
+        game.pressGuiButton("GameMenu_Controls"); // Open the controls menu.
         game.tick(2);
-        game.pressGuiButton("GameOptions_KeyBindings");
+        game.pressGuiButton("GameOptions_KeyBindings"); // Open the key bindings from there.
         game.tick(2);
     };
     game.startNewGame();
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Open the game menu.
     game.tick();
     openKeyBindings();
-    game.pressGuiButton("KeyBinding_Key3"); // Turning right.
+    game.pressGuiButton("KeyBinding_Key3"); // Select the key for turning right. The next key press replaces it.
     game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_H);
+    game.pressAndReleaseKey(PlatformKey::KEY_H); // Turn right with H from now on.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving for the game menu saves the new key.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Go back to the game menu, this saves the new key.
     game.tick(2);
     openKeyBindings();
-    game.pressGuiButton("KeyBinding_Default");
+    game.pressGuiButton("KeyBinding_Default"); // Bring back the default keys.
     game.tick(2);
-    EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Pressing 'default' resets keys.
+    EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Turning right is on the right arrow again.
 }
 
 GAME_TEST(Issues, Issue272b) {
@@ -440,14 +438,15 @@ GAME_TEST(Issues, Issue294b) {
 // 300
 
 GAME_TEST(Prs, Pr314a) {
-    // The buttons of party creation should make the party that the player asks for.
+    // The party should start with the faces, voices, classes, skills and stats that were picked in party creation.
     auto screenTape = tapes.screen();
     auto faceTape = charTapes.faces();
     auto voiceTape = charTapes.voices();
     auto classTape = charTapes.classes();
     auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
-    auto swordTape = charTapes.hasSkill(0, SKILL_SWORD);
-    auto daggerTape = charTapes.hasSkill(0, SKILL_DAGGER);
+    auto swordTape = charTapes.haveSkills(SKILL_SWORD);
+    auto daggerTape = charTapes.haveSkills(SKILL_DAGGER);
+    auto monkSwordTape = charTapes.hasSkill(0, SKILL_SWORD);
     auto press = [&](std::string_view id) {
         game.pressGuiButton(id);
         game.tick();
@@ -455,30 +454,30 @@ GAME_TEST(Prs, Pr314a) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first stat to the last one, luck.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Wraps around from the first character's might to the last character's luck. Luck stays selected when the character changes.
     game.tick();
-    press("PartyCreation_FaceLeft1"); // A new face gives back the points that the character has spent.
-    press("PartyCreation_VoiceLeft1");
-    press("PartyCreation_FaceRight0");
-    press("PartyCreation_VoiceRight0");
+    press("PartyCreation_FaceLeft1"); // The second character gets another face, which gives back the points spent on their stats.
+    press("PartyCreation_VoiceLeft1"); // And another voice.
+    press("PartyCreation_FaceRight0"); // The first character gets another face and their points back too, and is now the selected one.
+    press("PartyCreation_VoiceRight0"); // And another voice.
     for (int i = 0; i < 11; i++)
-        press("PartyCreation_Plus"); // Up to the maximum.
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        press("PartyCreation_Plus"); // Raises the first character's luck to the maximum.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character.
     game.tick();
     for (int i = 0; i < 7; i++)
-        press("PartyCreation_Plus"); // Until there are no points left.
+        press("PartyCreation_Plus"); // Spends the rest of the points on the second character's luck.
     int classButtons[] = {7, 2, 4, 0}; // Monk, ranger, druid and knight.
     for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(platformKeyForDigit(i + 1));
+        game.pressAndReleaseKey(platformKeyForDigit(i + 1)); // Selects the character.
         game.tick();
-        press(fmt::format("PartyCreation_Class{}", classButtons[i]));
-        press("PartyCreation_AvailableSkill0");
+        press(fmt::format("PartyCreation_Class{}", classButtons[i])); // The new class comes with two skills of its own.
+        press("PartyCreation_AvailableSkill0"); // The other two are picked from the list of nine.
         press("PartyCreation_AvailableSkill1");
     }
-    press("PartyCreation_RemoveSkill4_0");
-    press("PartyCreation_AvailableSkill2");
-    press("PartyCreation_Minus");
-    press("PartyCreation_Plus");
+    press("PartyCreation_RemoveSkill4_0"); // Takes the sword skill from the monk, who is now the selected one.
+    press("PartyCreation_AvailableSkill2"); // The monk learns the dagger instead.
+    press("PartyCreation_Minus"); // Takes a point from the monk's luck.
+    press("PartyCreation_Plus"); // Puts it back. The game doesn't start while there are points left.
     game.pressGuiButton("PartyCreation_OK");
     game.skipLoadingScreen();
 
@@ -487,20 +486,29 @@ GAME_TEST(Prs, Pr314a) {
     EXPECT_EQ(voiceTape.frontBack(), tape({17, 3, 14, 10}, {19, 1, 14, 10}));
     EXPECT_EQ(classTape.back(), tape(CLASS_MONK, CLASS_RANGER, CLASS_DRUID, CLASS_KNIGHT));
     EXPECT_EQ(luckTape.back(), tape(20, 16, 7, 7));
-    EXPECT_CONTAINS(luckTape, AccessibleVector<int>({19, 16, 7, 7})); // By the minus button.
-    EXPECT_EQ(swordTape, tape(true, false, true, false)); // The knight had it, the monk got it and lost it again.
-    EXPECT_EQ(daggerTape, tape(false, true));
+    EXPECT_CONTAINS(luckTape, tape(19, 16, 7, 7)); // The minus button took one point.
+    EXPECT_EQ(monkSwordTape, tape(true, false, true, false)); // The first character has the sword skill as a knight, loses it on becoming a monk, picks it and gives it up again.
+    EXPECT_EQ(swordTape.back(), tape(false, true, false, true)); // The ranger picked it, and every knight has it.
+    EXPECT_EQ(daggerTape.back(), tape(true, true, true, false)); // The monk and the ranger picked it, and every druid has it.
 }
 
 GAME_TEST(Prs, Pr314b) {
-    // A right click on a button of party creation should explain the button.
+    // Holding the right mouse button on a class, a skill, plus, minus, Clear or OK in party creation should show
+    // a popup that describes it.
     auto textTape = tapes.allGUIWindowsText();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
     for (auto [id, text] : {std::pair("PartyCreation_Class0", localization->classDescription(CLASS_KNIGHT)),
-                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)),
-                            std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL))}) {
+                            std::pair("PartyCreation_Class5", localization->classDescription(CLASS_SORCERER)),
+                            std::pair("PartyCreation_Class8", localization->classDescription(CLASS_THIEF)),
+                            std::pair("PartyCreation_AvailableSkill0", localization->skillDescription(SKILL_AXE)), // The selected character is a knight, so the list has a knight's skills.
+                            std::pair("PartyCreation_AvailableSkill4", localization->skillDescription(SKILL_SHIELD)),
+                            std::pair("PartyCreation_AvailableSkill8", localization->skillDescription(SKILL_ARMSMASTER)),
+                            std::pair("PartyCreation_Minus", localization->str(LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED)),
+                            std::pair("PartyCreation_Plus", localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)),
+                            std::pair("PartyCreation_Clear", localization->str(LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS)),
+                            std::pair("PartyCreation_OK", localization->str(LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND))}) {
         game.hoverGuiButton(id);
         game.tick();
         game.pressButton(BUTTON_RIGHT);
@@ -508,6 +516,7 @@ GAME_TEST(Prs, Pr314b) {
         EXPECT_CONTAINS(textTape.back(), text);
         game.releaseButton(BUTTON_RIGHT);
         game.tick();
+        EXPECT_MISSES(textTape.back(), text);
     }
 }
 
@@ -945,12 +954,14 @@ GAME_TEST(Issues, Issue416) {
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.NoDamage.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270);
+    game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270); // North of the narrow part, facing it.
     engine->config->debug.NoActors.setValue(false);
-    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id;
+    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is some 950 units wide here, and the dragon takes 1300.
     auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.aiState(dragonId);
     test.startTaping();
-    game.tick(60); // The dragon squeezes toward the party and shoots at it.
+    game.tick(60); // The dragon tries to squeeze through and shoots at the party.
+    EXPECT_CONTAINS(stateTape, Pursuing); // It didn't just stand there.
     EXPECT_GT(heightTape.min(), -5); // The floor is at 0 here, and a dragon that squeezes through can dip a few units into it.
 }
 
@@ -1063,11 +1074,10 @@ GAME_TEST(Issues, Issue492) {
     auto actorHpsTape = actorTapes.hps({leftId, rightId, behindId});
     test.startTaping();
     game.castSpell(3, SPELL_DARK_SOULDRINKER);
-    game.tick();
+    game.tick(); // The spell is cast in the frame after the spellbook closes.
     EXPECT_LT(actorHpsTape.slice(0).delta(), 0);
     EXPECT_LT(actorHpsTape.slice(1).delta(), 0);
     EXPECT_EQ(actorHpsTape.slice(2).delta(), 0); // Out of sight.
-    for (int i = 0; i < 4; i++)
-        EXPECT_EQ(experiencesTape.slice(i).delta(), 4);
+    EXPECT_EQ(experiencesTape.delta(), tape(4, 4, 4, 4)); // 2 for each of the two dead peasants.
     EXPECT_EQ(hpsTape, tape({1, 1, 1, 1}, {45, 39, 35, 22})); // The party drinks the souls and is back at full health.
 }
