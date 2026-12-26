@@ -508,7 +508,7 @@ void Party::Reset() {
     pCharacters[2].uPrevVoiceID = 14;
     pCharacters[2].uVoiceID = 14;
     pCharacters[2].SetInitialStats();
-    pCharacters[2].uSex = pCharacters[3].GetSexByVoice();
+    pCharacters[2].uSex = pCharacters[2].GetSexByVoice();
     pCharacters[2].name = localization->str(LSTR_NAME_SERENA);
 
     pCharacters[3].ChangeClass(CLASS_SORCERER);
