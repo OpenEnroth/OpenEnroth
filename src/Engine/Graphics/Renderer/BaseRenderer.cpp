@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <optional>
 #include <utility>
 
 #include "Application/GameConfig.h"
@@ -153,33 +154,16 @@ bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette,
     if (uNumBillboardsToDraw >= pBillboardRenderList.size())
         return false;
 
-    Vec3f viewspace;
-    if (pCamera3D->ViewClip(pos, &viewspace)) {
-        Vec2f projected = pCamera3D->Project(viewspace);
-        Vec2f billScale = scale * pCamera3D->ViewPlaneDistPixels / viewspace.x;
-        float billboardWidth = billScale.x * sprite->width();
-        float billboardHeight = billScale.y * sprite->height();
-        Rectf billboardRect(projected.x - billboardWidth / 2, projected.y - billboardHeight, billboardWidth, billboardHeight);
+    std::optional<RenderBillboard> billboard = pCamera3D->projectSprite(sprite, pos, scale);
+    if (!billboard)
+        return false;
 
-        if (pViewport.intersects(billboardRect)) {
-            RenderBillboard& bill = pBillboardRenderList[uNumBillboardsToDraw++];
-
-            bill.sprite = sprite;
-            bill.worldPos = pos;
-            bill.screenPos = projected;
-            bill.view_space_z = viewspace.x;
-            bill.view_space_L2 = viewspace.length();
-            bill.screenspace_projection_factor = billScale;
-            bill.uPaletteId = palette;
-            bill.flags = flags;
-            bill.uIndoorSectorID = sector;
-            bill.object_pid = id;
-            bill.dimming_level = 0;
-            bill.sTintColor = Color();
-            return true;
-        }
-    }
-    return false;
+    billboard->uPaletteId = palette;
+    billboard->flags = flags;
+    billboard->uIndoorSectorID = sector;
+    billboard->object_pid = id;
+    pBillboardRenderList[uNumBillboardsToDraw++] = *billboard;
+    return true;
 }
 
 void BaseRenderer::MakeParticleBillboardAndPush(const Particle& p) {

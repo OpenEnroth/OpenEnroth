@@ -140,16 +140,19 @@ static constexpr IndexedArray<SoundId, MAP_FIRST, MAP_LAST> pDoorSoundIDsByLocat
     {MAP_ARENA,                     SOUND_wood_door0101}
 };
 
+void updateVisibleSectors() {
+    pBLVRenderParams->Reset();
+    pBspRenderer->Render();
+}
+
 //----- (0043F39E) --------------------------------------------------------
 void PrepareDrawLists_BLV() {
-    pBLVRenderParams->Reset();
+    updateVisibleSectors();
     uNumBillboardsToDraw = 0;
 
     pMobileLightsStack->uNumLightsActive = 0;
     //pStationaryLightsStack->uNumLightsActive = 0;
     engine->StackPartyTorchLight();
-
-    pBspRenderer->Render();
 
     pOutdoor->DrawSpriteObjects();
     PrepareActorsDrawList();
