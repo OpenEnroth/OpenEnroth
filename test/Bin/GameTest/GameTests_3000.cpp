@@ -688,8 +688,8 @@ GAME_TEST(Prs, Pr3226) {
         game.teleportTo(MAP_ARENA, Vec3f(3840, 4600, 1), 90); // Inferno and Prismatic Light only work indoors.
         test.startTaping();
         for (Character &character : pParty->pCharacters) {
-            character.uLevel = 50;
-            character.health = 1; // Missing more health than Souldrinker restores.
+            character.uLevel = 50; // Raises maximum health, so that Souldrinker's heal isn't capped.
+            character.health = 1;
         }
         for (int y : {600, -600}) {
             game.spawnMonster(pParty->pos + Vec3f(-120, y, 0), MONSTER_VAMPIRE_B, SPAWN_DUMMY);
