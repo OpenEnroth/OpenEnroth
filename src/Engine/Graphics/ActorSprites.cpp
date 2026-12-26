@@ -34,6 +34,7 @@ namespace {
 struct ActorSprite {
     SpriteFrame *frame = nullptr;
     GraphicsImage *image = nullptr;
+    Vec3f pos; // Middle of the lower edge.
     Vec2f scale;
     BillboardFlags flags;
 };
@@ -91,6 +92,16 @@ static std::optional<ActorSprite> actorSprite(Actor &actor) {
     if (actor.buffs[ACTOR_BUFF_STONED].Active())
         result.flags |= BILLBOARD_STONED;
 
+    result.pos = actor.pos;
+    if (actor.aiState == Materializing) {
+        if (materializesFromGround(actor)) {
+            float depth = (1.0 - (double)actor.currentActionTime.ticks() / (double)actor.currentActionLength.ticks()) * (double)(2 * actor.height);
+            result.pos.z = std::min(result.pos.z - floorf(depth + 0.5f), actor.pos.z);
+        } else {
+            result.pos.z += floorf(actor.height * 0.5f + 0.5f);
+        }
+    }
+
     result.scale = Vec2f(result.frame->scale, result.frame->scale);
     if (actor.buffs[ACTOR_BUFF_SHRINK].Active() && actor.buffs[ACTOR_BUFF_SHRINK].power > 0) {
         result.scale.y /= actor.buffs[ACTOR_BUFF_SHRINK].power;
@@ -114,25 +125,17 @@ void PrepareActorsDrawList() {
         if (!isInView(actor))
             continue;
 
-        Vec3f position = actor.pos;
-        if (actor.aiState == Materializing) {
-            if (materializesFromGround(actor)) {
-                engine->spell_fx_renedrer->_4A7F74(actor.pos.x, actor.pos.y, position.z);
-                float depth = (1.0 - (double)actor.currentActionTime.ticks() / (double)actor.currentActionLength.ticks()) * (double)(2 * actor.height);
-                position.z = std::min(position.z - floorf(depth + 0.5f), actor.pos.z);
-            } else {
-                position.z += floorf(actor.height * 0.5f + 0.5f);
-            }
-        }
+        if (actor.aiState == Materializing && materializesFromGround(actor))
+            engine->spell_fx_renedrer->_4A7F74(actor.pos.x, actor.pos.y, actor.pos.z);
 
         std::optional<ActorSprite> sprite = actorSprite(actor);
         if (!sprite)
             continue;
 
         if (sprite->frame->glowRadius)
-            pMobileLightsStack->AddLight(position, actor.sectorId, sprite->frame->glowRadius, colorTable.White, _4E94D3_light_type);
+            pMobileLightsStack->AddLight(sprite->pos, actor.sectorId, sprite->frame->glowRadius, colorTable.White, _4E94D3_light_type);
 
-        if (render->AddBillboardIfVisible(sprite->image, sprite->frame->paletteId, position, sprite->scale, sprite->flags, Pid(OBJECT_Actor, actor.id), actor.sectorId)) {
+        if (render->AddBillboardIfVisible(sprite->image, sprite->frame->paletteId, sprite->pos, sprite->scale, sprite->flags, Pid(OBJECT_Actor, actor.id), actor.sectorId)) {
             actor.attributes |= ACTOR_VISIBLE;
             // TODO(pskelton): drop tint color anyway?
             pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
@@ -155,8 +158,8 @@ std::vector<Actor *> visibleActors(int depth) {
         std::optional<ActorSprite> sprite = actorSprite(actor);
         if (!sprite)
             continue;
-        std::optional<RenderBillboard> billboard = pCamera3D->projectSprite(sprite->image, actor.pos, sprite->scale);
-        if (billboard && billboard->view_space_z <= depth && engine->vis->DoesRayIntersectBillboard(depth, *billboard))
+        std::optional<RenderBillboard> billboard = pCamera3D->projectSprite(sprite->image, sprite->pos, sprite->scale);
+        if (billboard && engine->vis->DoesRayIntersectBillboard(depth, *billboard))
             result.emplace_back(billboard->view_space_z, &actor);
     }
 
