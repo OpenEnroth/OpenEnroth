@@ -182,7 +182,7 @@ GAME_TEST(Issues, Issue3015b) {
         SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
         test.prepareForNextTest();
         engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
-        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        auto actorCountTape = actorTapes.totalCount();
         game.startNewGame();
         test.startTaping();
         game.tick();
@@ -197,7 +197,7 @@ GAME_TEST(Issues, Issue3015c) {
         test.prepareForNextTest();
         engine->config->gameplay.MaxActors.setValue(5000);
         engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
-        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        auto actorCountTape = actorTapes.totalCount();
         game.startNewGame();
         test.startTaping();
         game.tick();
