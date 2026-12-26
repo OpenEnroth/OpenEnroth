@@ -47,7 +47,7 @@ struct BloodsplatContainer {
      *
      * Queues a bloodsplat to be applied to the world geometry on the next draw.
      *
-     * @param pos                       Splat origin, usually 30 units above ground level.
+     * @param pos                       Center of the splat sphere.
      * @param radius                    Splat radius.
      * @param color                     Splat color.
      * @return                          True if the splat was queued, false if the queue was already full.
@@ -86,7 +86,10 @@ struct DecalBuilder {
     DecalBuilder();
     virtual ~DecalBuilder() {}
 
-    bool AddBloodsplat(const Vec3f &pos, Color color, float radius);  // False if the splat queue is full.
+    /**
+     * @see BloodsplatContainer::AddBloodsplat
+     */
+    bool AddBloodsplat(const Vec3f &pos, Color color, float radius);
     void Reset();
     char BuildAndApplyDecals(int light_level, LocationFlags locationFlags, const Planef &FacePlane, int NumFaceVerts,
                              RenderVertexSoft *FaceVerts, char ClipFlags, int uSectorID);

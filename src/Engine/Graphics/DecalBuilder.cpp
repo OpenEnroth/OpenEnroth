@@ -33,7 +33,6 @@ float Decal::Fade_by_time() {
 bool BloodsplatContainer::AddBloodsplat(const Vec3f &pos, float radius, Color color) {
     assert(uNumBloodsplats <= pBloodsplats_to_apply.size());
 
-    // Consumers read uNumBloodsplats as a count, so a full queue drops the splat.
     if (uNumBloodsplats >= pBloodsplats_to_apply.size())
         return false;
 
@@ -199,7 +198,7 @@ bool DecalBuilder::ApplyBloodsplatDecalsToFace(BLVFace* pFace) {
         Bloodsplat *pBloodsplat = &bloodsplat_container->pBloodsplats_to_apply[i];
         if (pFace->boundingBox.intersectsCube(pBloodsplat->pos, pBloodsplat->radius)) {
             double dotdist = dot(pFace->facePlane.normal, pBloodsplat->pos) + pFace->facePlane.dist;
-            if (std::abs(dotdist) <= pBloodsplat->radius)  // Splat sphere has to reach the face plane.
+            if (std::abs(dotdist) <= pBloodsplat->radius) // Splat sphere has to reach the face plane.
                 WhichSplatsOnThisFace[uNumSplatsThisFace++] = i;
         }
     }
@@ -222,7 +221,7 @@ bool DecalBuilder::ApplyBloodSplatToTerrain(bool fading, const Vec3f &terrnorm, 
        *tridotdist = -dot(triverts->vWorldPosition, terrnorm);
        float planedist = dot(terrnorm, bloodsplat_container->pBloodsplats_to_apply[whichsplat].pos) + *tridotdist;
 
-        if (std::abs(planedist) <= bloodsplat_container->pBloodsplats_to_apply[whichsplat].radius) {  // Splat sphere has to reach the tri plane.
+        if (std::abs(planedist) <= bloodsplat_container->pBloodsplats_to_apply[whichsplat].radius) { // Splat sphere has to reach the tri plane.
             // blood splat hits this terrain tri
 
             // check if water or something else (maybe should be border tile or swampy?)
