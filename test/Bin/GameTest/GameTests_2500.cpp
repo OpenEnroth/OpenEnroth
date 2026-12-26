@@ -130,6 +130,15 @@ static void useMapExit(EngineController &game) {
     game.skipLoadingScreen();
 }
 
+static void walkThroughExit(EngineController &game) {
+    // Takes a step through the map edge or onto the teleporter right in front of the party, and confirms the travel.
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick();
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.pressGuiButton("Transition_Yes");
+    game.skipLoadingScreen();
+}
+
 static void enterTemple(EngineController &game, std::string_view temple) {
     // Enters the temple's building the party faces, and goes into the temple through the building's entrance.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -165,14 +174,14 @@ static void takeDarkAltarPiece(EngineController &game) {
     game.goToGame();
 }
 
-static void restUntilEvening(EngineController &game) {
-    // Rents a room in the Pit's tavern, whose guests sleep until the evening, when Castle Gloaming's throne room opens.
-    game.teleportTo(MAP_PIT, Vec3f(-1824, -5048, 65), 270); // In front of the Vampyre Lounge.
+static void takeControlCube(EngineController &game, int actorId, Vec3f nextToBody) {
+    // Kills the owner of the control cube in the house that Tolberti and Robert the Wise share, and searches his body.
+    Actor::Die(actorId);
+    game.tick(7); // He falls.
+    game.teleportTo(MAP_SMALL_HOUSE, nextToBody, 270, -15);
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressGuiButtonWithLabel("Rent Room");
-    game.tick(59); // The party sleeps.
-    ASSERT_EQ(current_screen_type, SCREEN_GAME);
+    ASSERT_TRUE(pParty->hasItem(ITEM_QUEST_CONTROL_CUBE));
 }
 
 static void fetchSoulJars(EngineController &game) {
@@ -1941,7 +1950,6 @@ GAME_TEST(Prs, Pr2979) {
             game.tick();
         }
         game.goToGame();
-        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180); // In front of Lord Markham's manor.
         talkInHouse(game, {"Congratulations", "Your ship"});
         game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(11008, 34, 192), 90); // In front of the ship.
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -1949,14 +1957,15 @@ GAME_TEST(Prs, Pr2979) {
         game.pressGuiButtonWithLabel("Cast off!");
         game.skipLoadingScreen();
 
-        // In Harmondale, the butler meets the new lords at the castle door and asks them to clean the castle out.
+        // In Harmondale, the butler meets the new lords at the castle door and asks them to clean the castle out. The
+        // dwarves' throne room stays locked until they have.
         game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // In front of Castle Harmondale.
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
         game.goToGame(); // Closes the butler's greeting.
         useMapExit(game);
         for (const Actor &actor : pActors)
-            if (actor.group == 5 && actor.CanAct()) // The castle is clean once the party leaves with these goblins dead.
+            if (actor.group == 5) // The rats, goblins and bats that have to be dead when the party leaves.
                 Actor::Die(actor.id);
         game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-5120, -2630, 0), 270); // In front of the castle's exit.
         useMapExit(game);
@@ -1983,8 +1992,8 @@ GAME_TEST(Prs, Pr2979) {
         // Harmondale's first load after the rebuild starts the clock on the arbiter's messenger, who comes 112 days
         // later. The party spends the nights in the tavern, where a rented room ends each one outside at dawn. The
         // clock starts after dawn, so the 112th day is over at the dawn after the 113th night.
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House.
         for (int night = 0; night < 113; night++) {
-            game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House.
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
             game.pressGuiButtonWithLabel("Converse with Corbie");
@@ -2013,8 +2022,10 @@ GAME_TEST(Prs, Pr2979) {
         game.goToGame();
 
         if (light) {
-            // Gavin Magnus tests the new allies in the Walls of Mist. They have to leave through the back door
-            // without killing anything.
+            // Celeste opens to those who have chosen a side. Gavin Magnus tests them in the Walls of Mist, which they
+            // have to leave through the back door without killing anything.
+            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(-9728, 10075, 2472), 90); // In front of the teleporter to Celeste.
+            walkThroughExit(game);
             goToThroneRoomDoor();
             talkInHouse(game, {"Proving Grounds"});
             game.teleportTo(MAP_CELESTE, Vec3f(1642, 3712, 97), 0); // In front of the Walls of Mist.
@@ -2064,12 +2075,7 @@ GAME_TEST(Prs, Pr2979) {
             talkInHouse(game, {"Tolberti"});
             game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
             useMapExit(game);
-            Actor::Die(1); // Tolberti.
-            game.tick(7); // He falls.
-            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15616, 812, 1), 270, -15); // Next to his body.
-            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-            game.tick();
-            ASSERT_TRUE(pParty->hasItem(ITEM_QUEST_CONTROL_CUBE));
+            takeControlCube(game, 1, Vec3f(-15616, 812, 1)); // Tolberti's.
             game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             talkInHouse(game, {"Tolberti"});
 
@@ -2080,8 +2086,17 @@ GAME_TEST(Prs, Pr2979) {
             goToThroneRoomDoor();
             talkInHouse(game, {"Converse with Resurectra", "Strike the Devils"});
         } else {
-            // Archibald sends the new allies through the Breeding Zone under the Pit.
-            restUntilEvening(game);
+            // The Pit opens to those who have chosen a side, and Archibald sends them through the Breeding Zone under
+            // it. His throne room opens in the evening, and the guests of the Pit's tavern sleep until then. That one
+            // night is long enough for every later visit to the throne room.
+            game.teleportTo(MAP_HALL_OF_THE_PIT, Vec3f(512, 16106, 161), 90); // In front of the way down to the Pit.
+            useMapExit(game);
+            game.teleportTo(MAP_PIT, Vec3f(-1824, -5048, 65), 270); // In front of the Vampyre Lounge.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.pressGuiButtonWithLabel("Rent Room");
+            game.tick(59); // The party sleeps.
+            ASSERT_EQ(current_screen_type, SCREEN_GAME);
             goToThroneRoomDoor();
             talkInHouse(game, {"Breeding Pit"});
             game.teleportTo(MAP_PIT, Vec3f(-5376, 394, -415), 90); // In front of the Breeding Zone.
@@ -2132,21 +2147,14 @@ GAME_TEST(Prs, Pr2979) {
             talkInHouse(game, {"Robert the Wise"});
             game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             useMapExit(game);
-            Actor::Die(0); // Robert the Wise.
-            game.tick(7); // He falls.
-            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(0, 940, 1), 270, -15); // Next to his body.
-            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-            game.tick();
-            ASSERT_TRUE(pParty->hasItem(ITEM_QUEST_CONTROL_CUBE));
+            takeControlCube(game, 0, Vec3f(0, 940, 1)); // Robert the Wise's.
             game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
             talkInHouse(game, {"Robert the Wise"});
 
             // With the cube delivered, Kastore waits in the castle's throne room and wants Xenofex dead.
-            restUntilEvening(game);
             goToThroneRoomDoor();
             talkInHouse(game, {"Strike the Devils"});
             killXenofex(game);
-            restUntilEvening(game);
             goToThroneRoomDoor();
             talkInHouse(game, {"Strike the Devils"});
         }
@@ -2181,11 +2189,7 @@ GAME_TEST(Prs, Pr2979) {
 
         // The Shoals are past Avlee's west edge, and only a party in wetsuits can walk there.
         game.teleportTo(MAP_AVLEE, Vec3f(-22500, 0, 0), 180); // Next to the west edge.
-        game.pressKey(PlatformKey::KEY_UP);
-        game.tick();
-        game.releaseKey(PlatformKey::KEY_UP);
-        game.pressGuiButton("Transition_Yes");
-        game.skipLoadingScreen();
+        walkThroughExit(game);
         game.teleportTo(MAP_SHOALS, Vec3f(-6850, 7920, 288), 180); // In front of the Lincoln's hatch.
         useMapExit(game);
 
@@ -2198,18 +2202,17 @@ GAME_TEST(Prs, Pr2979) {
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Into the first character's backpack.
         game.tick();
+        game.teleportTo(MAP_LINCOLN, Vec3f(560, 1386, 225), 90); // In front of the hatch, which only opens for a party in wetsuits.
+        useMapExit(game);
+        game.teleportTo(MAP_SHOALS, Vec3f(22500, -16448, 2405), 0); // Next to the east edge, the only way out of the Shoals.
+        walkThroughExit(game);
 
         // Handing the Overthruster over ends the game, and the ending's movie gives way to the winner's certificate.
+        goToThroneRoomDoor();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
         if (light) {
-            goToThroneRoomDoor();
-            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-            game.tick();
             game.pressGuiButtonWithLabel("Converse with Resurectra");
-            game.tick();
-        } else {
-            restUntilEvening(game);
-            goToThroneRoomDoor();
-            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
         }
         game.pressGuiButtonWithLabel("Final Task");

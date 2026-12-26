@@ -248,7 +248,7 @@ class EngineController {
 
     /**
      * Moves the mouse over an item in the open chest, or in the active character's backpack when their inventory
-     * screen is open. With several of them, it points at the first one in the inventory's order.
+     * screen is open. With several such items, it points at the first one in the inventory's order.
      *
      * @param item                      Item to point at.
      * @throws Exception                If neither is open, or the item isn't there.
