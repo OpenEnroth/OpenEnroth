@@ -28,7 +28,7 @@ void castSpell();
 void cancelSpellCastInProgress();
 
 /**
- * Remove all spells from spell queue, targeted or not. None of them is cast.
+ * Remove all spells from spell queue, and close the targeting window if one of them was waiting for its target.
  */
 void clearSpellQueue();
 }; // namespace CastSpellInfoHelpers
