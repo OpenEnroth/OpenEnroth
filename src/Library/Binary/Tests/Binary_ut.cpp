@@ -44,7 +44,8 @@ UNIT_TEST(Binary, VectorFromUnsizedStream) {
 }
 
 UNIT_TEST(Binary, VectorPastStreamSize) {
-    // Deserializing a vector should throw when the stream is already past its size, even if there's more data to read.
+    // The serialization framework trusts stream sizes, so deserializing a vector should throw when the stream is
+    // already past its size, even if there's more data to read.
     Path tmpfile = Path("tmp_vector_past_size_test.bin");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream(tmpfile).close();
