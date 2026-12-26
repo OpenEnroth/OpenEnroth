@@ -1,6 +1,5 @@
 #include "MonsterPopup.h"
 
-#include <array>
 #include <memory>
 #include <string>
 #include <utility>

@@ -4,7 +4,6 @@
 #include <optional>
 #include <string>
 #include <array>
-#include <vector>
 
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Engine.h"

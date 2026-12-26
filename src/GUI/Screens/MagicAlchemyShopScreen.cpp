@@ -1,7 +1,6 @@
 #include "MagicAlchemyShopScreen.h"
 
 #include <algorithm>
-#include <array>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"

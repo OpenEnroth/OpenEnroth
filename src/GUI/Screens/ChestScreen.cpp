@@ -1,7 +1,5 @@
 #include "ChestScreen.h"
 
-#include <memory>
-
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"

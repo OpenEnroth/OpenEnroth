@@ -1,27 +1,19 @@
 #include "OptionsScreen.h"
 
 #include <array>
-#include <cassert>
 #include <memory>
 #include <string>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/Widgets/ItemGrid.h"
-
-#include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "CharacterScreen.h"
 #include "GameMenuScreen.h"
-#include "GameScreen.h"
 #include "KeyBindingsScreen.h"
 #include "OptionBindings.h"
 #include "VideoOptionsScreen.h"

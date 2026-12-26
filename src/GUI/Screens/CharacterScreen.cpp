@@ -10,7 +10,6 @@
 #include <span>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Data/AwardEnumFunctions.h"

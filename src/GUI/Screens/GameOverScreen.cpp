@@ -1,8 +1,6 @@
-
 #include "GameOverScreen.h"
 
 #include <algorithm>
-#include <memory>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"

@@ -5,20 +5,15 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include <vector>
 
-#include "Engine/AssetsManager.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Engine.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 
 #include "GUI/GUIDialogues.h"
-#include "GUI/GUIFont.h"
 #include "GUI/Widgets/StatusBar.h"
 
 #include "Arcomage/Arcomage.h"

@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <memory>
-#include <optional>
 #include <string>
 
 #include "Engine/AssetsManager.h"

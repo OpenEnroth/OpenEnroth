@@ -1,9 +1,7 @@
 #include "BankScreen.h"
 
-#include <cassert>
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Localization.h"
 #include "Engine/Party.h"

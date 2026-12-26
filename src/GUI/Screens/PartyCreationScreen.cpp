@@ -1,4 +1,3 @@
-
 #include "PartyCreationScreen.h"
 
 #include <array>

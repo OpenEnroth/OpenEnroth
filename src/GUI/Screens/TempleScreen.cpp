@@ -3,7 +3,6 @@
 #include <cassert>
 #include <optional>
 #include <string>
-#include <vector>
 
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Engine.h"

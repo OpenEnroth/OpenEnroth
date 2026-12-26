@@ -1,7 +1,5 @@
 #include "AnyKeyButton.h"
 
-#include <cassert>
-
 #include "Io/KeyboardActionMapping.h"
 
 /**

@@ -1,6 +1,5 @@
 #include "LoadGameScreen.h"
 
-#include <memory>
 #include <optional>
 #include <string>
 

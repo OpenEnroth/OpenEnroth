@@ -1,8 +1,6 @@
 #include "GameMenuScreen.h"
 
 #include <array>
-#include <cassert>
-#include <functional>
 #include <memory>
 #include <string>
 #include <utility>

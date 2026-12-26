@@ -1,8 +1,5 @@
 #include "WorldTargetScreen.h"
 
-#include <cassert>
-#include <vector>
-
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Indoor.h"

@@ -1,7 +1,5 @@
 #include "OptionBindings.h"
 
-#include <cassert>
-
 #include "Engine/Objects/Actor.h"
 
 #include "GUI/Toolkit/Button.h"

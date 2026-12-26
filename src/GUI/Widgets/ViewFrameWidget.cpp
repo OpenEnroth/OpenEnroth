@@ -1,7 +1,6 @@
 #include "ViewFrameWidget.h"
 
 #include <cassert>
-#include <memory>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"

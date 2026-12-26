@@ -1,7 +1,6 @@
 #include "EntryExitScreen.h"
 
 #include <cassert>
-#include <memory>
 #include <optional>
 #include <string>
 #include <utility>

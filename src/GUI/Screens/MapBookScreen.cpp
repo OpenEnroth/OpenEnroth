@@ -1,7 +1,5 @@
 #include "MapBookScreen.h"
 
-#include <string>
-
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Viewport.h"

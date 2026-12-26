@@ -1,7 +1,5 @@
 #include "KeyBindingButton.h"
 
-#include <cassert>
-
 void KeyBindingButton::waitForKey() {
     _waiting = true;
     setFocus();

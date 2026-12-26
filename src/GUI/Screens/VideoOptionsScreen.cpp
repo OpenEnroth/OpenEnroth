@@ -1,7 +1,6 @@
 #include "VideoOptionsScreen.h"
 
 #include <array>
-#include <cassert>
 #include <memory>
 #include <string>
 
@@ -9,21 +8,14 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/Toolkit/Gui.h"
-#include "GUI/Widgets/ItemGrid.h"
-
-#include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "CharacterScreen.h"
-#include "GameScreen.h"
 #include "OptionBindings.h"
 #include "OptionsScreen.h"
 

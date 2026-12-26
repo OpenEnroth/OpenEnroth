@@ -1,6 +1,5 @@
 #include "MenuScreen.h"
 
-#include <cassert>
 #include <functional>
 
 #include "GUI/Toolkit/Gui.h"

@@ -1,6 +1,5 @@
 #include "JournalBookScreen.h"
 
-#include <memory>
 #include <string>
 #include <string_view>
 

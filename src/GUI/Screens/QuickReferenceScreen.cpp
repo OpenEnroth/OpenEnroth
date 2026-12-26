@@ -3,13 +3,11 @@
 #include <utility>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
 #include "Engine/Engine.h"
-#include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIFont.h"

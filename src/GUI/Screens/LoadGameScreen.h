@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cassert>
 #include <string>
 
 #include "Library/Signals/Signal.h"

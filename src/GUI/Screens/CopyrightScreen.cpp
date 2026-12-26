@@ -1,7 +1,5 @@
 #include "CopyrightScreen.h"
 
-#include <string>
-
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"

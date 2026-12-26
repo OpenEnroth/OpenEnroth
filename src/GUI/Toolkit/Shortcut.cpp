@@ -1,7 +1,6 @@
 #include "Shortcut.h"
 
 #include <cassert>
-#include <vector>
 
 #include "Widget.h"
 

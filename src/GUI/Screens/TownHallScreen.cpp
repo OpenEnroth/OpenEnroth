@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <optional>
-#include <vector>
 #include <string>
 
 #include "Engine/Objects/Monsters.h"

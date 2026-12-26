@@ -3,26 +3,16 @@
 #include <array>
 #include <vector>
 
-#include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Objects/Item.h"
 #include "Engine/Party.h"
-#include "Engine/PriceCalculator.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 
 #include "GUI/GUIDialogues.h"
-#include "GUI/Widgets/ItemGrid.h"
-#include "GUI/Widgets/ItemPopup.h"
-
-#include "Io/Mouse.h"
 
 #include "Utility/IndexedArray.h"
 
-#include "CharacterScreen.h"
-#include "GameScreen.h"
 #include "HouseScreen.h"
 #include "ShopItemVariation.h"
 #include "ShopScreen.h"

@@ -1,6 +1,5 @@
 #include "TransitionScreen.h"
 
-#include <cassert>
 #include <memory>
 #include <string>
 #include <utility>

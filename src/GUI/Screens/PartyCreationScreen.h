@@ -2,7 +2,6 @@
 
 #include <array>
 #include <memory>
-#include <optional>
 
 #include "Engine/Objects/CharacterEnums.h"
 
@@ -19,7 +18,6 @@
 #include "GUI/Widgets/PopupButton.h"
 #include "GUI/Widgets/ScrollingSkyWidget.h"
 
-#include "Library/Geometry/Point.h"
 #include "Library/Signals/Signal.h"
 
 #include "Screen.h"

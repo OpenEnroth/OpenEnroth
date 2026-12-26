@@ -4,7 +4,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <vector>
 
 #include "GUI/GUIEnums.h"
 #include "GUI/Toolkit/Shortcut.h"
