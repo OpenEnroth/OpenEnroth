@@ -771,13 +771,20 @@ static uint32_t legacySaveChecksum(const SaveGameHeader_MM7 &header, const Party
 }
 
 void snapshot(const SaveGame &src, SaveGame_MM7 *dst, ContextTag<TextEncoding> gameEncoding) {
-    std::vector<std::string> names = {src.header.name, src.party.pHireling1Name, src.party.pHireling2Name};
-    for (const Character &character : src.party.pCharacters)
-        names.push_back(character.name);
-    TextEncoding encoding = pickLegacySaveEncoding(names, *gameEncoding);
+    SaveGameExtension extension;
+    extension.name = src.header.name;
+    for (size_t i = 0; i < src.party.pCharacters.size(); i++)
+        extension.characterNames[i] = src.party.pCharacters[i].name;
+    extension.hirelingNames = {src.party.pHireling1Name, src.party.pHireling2Name};
 
-    snapshot(src.header, &dst->header, tags::encoding(encoding));
-    snapshot(src.party, &dst->party, tags::encoding(encoding));
+    std::string names = extension.name + extension.hirelingNames[0] + extension.hirelingNames[1];
+    for (const std::string &name : extension.characterNames)
+        names += name;
+    extension.encoding = pickLegacySaveEncoding(names, *gameEncoding);
+
+    snapshot(src.header, &dst->header, tags::encoding(extension.encoding));
+    snapshot(src.party, &dst->party, tags::encoding(extension.encoding));
+    extension.checksum = legacySaveChecksum(dst->header, dst->party);
     snapshot(src.eventTimer, &dst->eventTimer);
     snapshot(src.overlays, &dst->overlays);
     snapshot(src.npcData, &dst->npcData);
@@ -802,13 +809,6 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst, ContextTag<TextEncoding> g
 
     dst->thumbnail = Blob::share(src.thumbnail);
 
-    SaveGameExtension extension;
-    extension.checksum = legacySaveChecksum(dst->header, dst->party);
-    extension.encoding = encoding;
-    extension.name = src.header.name;
-    for (size_t i = 0; i < src.party.pCharacters.size(); i++)
-        extension.characterNames[i] = src.party.pCharacters[i].name;
-    extension.hirelingNames = {src.party.pHireling1Name, src.party.pHireling2Name};
     Json json;
     to_json(json, extension);
     dst->extension = Blob::fromString(json.dump(/*indent=*/4));
@@ -829,10 +829,11 @@ static std::vector<std::string> legacySaveNames(const SaveGameHeader_MM7 &header
  * @param extension                     Contents of the save's `z.json`, empty for a save that doesn't have one.
  * @param header                        Header of the save.
  * @param party                         Party of the save.
- * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
- * @return                              Data from `z.json`. If there is none, or if it was written for another header or
- *                                      party, then the encoding is detected, and the names are the ones in `header` and
- *                                      `party`.
+ * @param gameEncoding                  Encoding of the game data.
+ * @return                              Encoding and names to use, from `z.json` if it was written for this header and
+ *                                      party. Otherwise the names are the ones in `header` and `party`. Their encoding
+ *                                      is detected, and if they don't tell, it's the one in `z.json`, or `gameEncoding`
+ *                                      without one.
  */
 static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGameHeader_MM7 &header, const Party_MM7 &party, TextEncoding gameEncoding) {
     SaveGameExtension result;
@@ -843,8 +844,8 @@ static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGame
             return result;
     }
 
-    // The original game keeps `z.json` when it saves over our save, and rewrites only its own files. The names it didn't
-    // change are still in the encoding from `z.json`.
+    // The original game keeps `z.json` when it saves over our save, and rewrites only its own files. The names it
+    // didn't change are still in the encoding from `z.json`.
     if (TextEncoding encoding = detectLegacySaveEncoding(legacySaveNames(header, party)); encoding != ENCODING_BYTES)
         result.encoding = encoding;
     reconstruct(header.name, &result.name, tags::encoding(result.encoding));
@@ -857,7 +858,7 @@ static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGame
 
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
     SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
-    MM_INFO("Savegame's encoding is '{}'.", toString(extension.encoding));
+    MM_INFO("Reading the names in the savegame as '{}'.", toString(extension.encoding));
 
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));
@@ -896,7 +897,7 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
     lodInfo.description = "newmaps for MMVII";
 
     BlobOutputStream stream(dst);
-    LodWriter lodWriter(&stream, std::move(lodInfo)); // Sorts the files. The original game finds `npcdata.bin` and `npcgroup.bin` with a binary search.
+    LodWriter lodWriter(&stream, std::move(lodInfo));
 
     lodWriter.write("header.bin", toBlob(src.header));
     lodWriter.write("party.bin", toBlob(src.party));
@@ -919,8 +920,7 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
 }
 
 void deserialize(const Blob &src, SaveGame_MM7 *dst) {
-    // When a game was started in the original, its saves have a second `header.bin` at the end, left from the start.
-    LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES);
+    LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES); // The original game's saves can have a file twice, usually `header.bin`. The first one is current.
 
     deserialize(lodReader.read("header.bin"), &dst->header);
     deserialize(lodReader.read("party.bin"), &dst->party);

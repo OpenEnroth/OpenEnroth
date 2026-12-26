@@ -17,12 +17,12 @@
 TextEncoding detectLegacySaveEncoding(const std::vector<std::string> &names);
 
 /**
- * @param names                         Names to store in a savegame, in UTF-8.
+ * @param names                         Names to store in a savegame, in UTF-8, all in one string.
  * @param gameEncoding                  Encoding of the game data.
- * @return                              Encoding that keeps the most characters of `names`, `gameEncoding` if it's one of
- *                                      several.
+ * @return                              Encoding that keeps the most characters of `names`, `gameEncoding` if it's one
+ *                                      of several.
  */
-TextEncoding pickLegacySaveEncoding(const std::vector<std::string> &names, TextEncoding gameEncoding);
+TextEncoding pickLegacySaveEncoding(std::string_view names, TextEncoding gameEncoding);
 
 /**
  * Detects the encoding of the texts in the data of Might & Magic VII, by the word for "sword".
