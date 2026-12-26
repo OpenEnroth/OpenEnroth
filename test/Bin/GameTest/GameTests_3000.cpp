@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -704,4 +705,30 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+// 3300
+
+GAME_TEST(Issues, Issue3359) {
+    // After a turn-based fight was left with a projectile in the air, the party couldn't walk in the first round of the
+    // next one.
+    auto phaseTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode, and the bolt flies on.
+    game.tick(20); // Everyone recovers.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6);
+    for (int i = 0; i < 5; i++) { // The first character gets a second turn.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+
+    EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party walks in the last one.
 }
