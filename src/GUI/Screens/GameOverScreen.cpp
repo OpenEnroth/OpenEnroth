@@ -30,8 +30,8 @@
 #include "Library/Image/Pcx.h"
 
 static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
-static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
-static constexpr int BOX_WIDTH = 400;
+static constexpr Pointi POPUP_POSITION(120, 140); // On the certificate, in its pixels.
+static constexpr int POPUP_WIDTH = 400;
 
 static void returnToHarmondale() {
     pAudioPlayer->stopSounds();
@@ -60,18 +60,18 @@ GameOverScreen::GameOverScreen() {
     _art = assets->getIcon("winbg.pcx");
     saveCertificate();
 
-    _box.setText(fmt::format(
+    _popup.setText(fmt::format(
         "{}\n \n{}\n \n{}\n \n{}",
         localization->str(LSTR_CONGRATULATIONS_ADVENTURER),
         localization->str(LSTR_WE_HOPE_THAT_YOUVE_ENJOYED_PLAYING_MIGHT),
         localization->str(LSTR_THE_MIGHT_AND_MAGIC_VII_DEVELOPMENT_TEAM),
-        localization->str(LSTR_PRESS_ESCAPE)), BOX_WIDTH);
-    _box.setVisible(false);
+        localization->str(LSTR_PRESS_ESCAPE)), POPUP_WIDTH);
+    _popup.setVisible(false);
     auto placeAt = [this](Pointi position) {
         return [this, position](Sizei child, Sizei area) { return panelOverPainting(area, _art->size(), Recti(position, child)); };
     };
     _overArt.addChild(&_text, placeAt(TEXT_POSITION));
-    _overArt.addChild(&_box, placeAt(BOX_POSITION));
+    _overArt.addChild(&_popup, placeAt(POPUP_POSITION));
     _advanceButton.clicked().connect(this, &GameOverScreen::advance);
 
     page()->addChild(&_overArt, 0, 0);
@@ -99,7 +99,7 @@ void GameOverScreen::escape() {
 void GameOverScreen::advance() {
     if (!_showPopUp) {
         _showPopUp = true;
-        _box.setVisible(true);
+        _popup.setVisible(true);
         return;
     }
     pGameOverWindow = nullptr;

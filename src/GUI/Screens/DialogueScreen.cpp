@@ -97,17 +97,17 @@ void BuildHireableNpcDialogue() {
     pDialogueWindow = std::make_unique<DialogueScreen>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
 }
 
-static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId option) {
+static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId topic) {
     NPCData *speakingNPC = getNPCData(speakingNpcId);
-    option = selectableNPCTopic(option, speakingNPC);
+    topic = selectableNPCTopic(topic, speakingNPC);
 
-    dialogue->setDisplayedDialogueType(option);
+    dialogue->setDisplayedDialogueType(topic);
 
     if (!speakingNPC->flags)
         speakingNPC->flags = NPC_GREETED_FIRST;
 
-    if (option >= DIALOGUE_SCRIPTED_LINE_1 && option <= DIALOGUE_SCRIPTED_LINE_6) {
-        DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC);
+    if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6) {
+        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, speakingNPC);
 
         if (newTopic == DIALOGUE_NULL) {
             dialogue->escape();
@@ -118,7 +118,7 @@ static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId option)
         return;
     }
 
-    if (option == DIALOGUE_13_hiring_related) {
+    if (topic == DIALOGUE_13_hiring_related) {
         if (!speakingNPC->Hired()) {
             BuildHireableNpcDialogue();
         } else {
@@ -137,14 +137,14 @@ static void selectNPCDialogueOption(DialogueScreen *dialogue, DialogueId option)
         return;
     }
 
-    if (option >= DIALOGUE_ARENA_SELECT_PAGE && option <= DIALOGUE_ARENA_SELECT_LORD) {
-        dialogue->startArenaFight(arenaLevelForDialogue(option));
+    if (topic >= DIALOGUE_ARENA_SELECT_PAGE && topic <= DIALOGUE_ARENA_SELECT_LORD) {
+        dialogue->startArenaFight(arenaLevelForDialogue(topic));
         return;
     }
 
-    bool isOver = selectSpecialNPCTopicSelection(option, speakingNPC);
+    bool isOver = selectSpecialNPCTopicSelection(topic, speakingNPC);
 
-    if (option == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
+    if (topic == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
         currentSpeakingActor->aiState = Removed;
 
     if (isOver)
@@ -171,11 +171,11 @@ DialogueScreen::DialogueScreen(DialogWindowType type) {
     _conversation.setPortrait(assets->getIcon(fmt::format("npc{:03}", getNPCData(speakingNpcId)->portraitId)));
     _conversation.name()->setFont(assets->pFontArrus.get());
     _conversation.name()->setColor(ui_game_dialogue_npc_name_color);
-    _conversation.content()->addChild(&_options, 0, 0);
-    _options.setColors(ui_game_dialogue_option_normal_color, ui_game_dialogue_option_highlight_color);
-    _options.setTextAsHint(true);
-    _options.setFollowsMouse(true);
-    _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
+    _conversation.content()->addChild(&_topics, 0, 0);
+    _topics.setColors(ui_game_dialogue_option_normal_color, ui_game_dialogue_option_highlight_color);
+    _topics.setTextAsHint(true);
+    _topics.setFollowsMouse(true);
+    _topics.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); });
 
     _exit.setId("NpcDialogue_Exit");
     _exit.clicked().connect(this, &DialogueScreen::escape);
@@ -232,8 +232,8 @@ void DialogueScreen::escape() {
 }
 
 void DialogueScreen::setTopics(const std::vector<DialogueId> &topics) {
-    _options.setOptions("NpcDialogue_Option", topics);
-    _options.setFocus();
+    _topics.setTopics("NpcDialogue_Option", topics);
+    _topics.setFocus();
     updateWidgets();
 }
 
@@ -264,13 +264,13 @@ void DialogueScreen::updateWidgets() {
     }
 
     std::vector<std::string> texts;
-    for (int i = 0; i < _options.count(); i++) {
-        std::string text = npcDialogueOptionString(_options.topic(i), pNPC);
+    for (int i = 0; i < _topics.count(); i++) {
+        std::string text = npcDialogueOptionString(_topics.topic(i), pNPC);
         if (arenaWon)
             text = localization->str(LSTR_COLLECT_PRIZE);
         texts.push_back(std::move(text));
     }
-    _options.setTexts(texts);
+    _topics.setTexts(texts);
 }
 
 std::string DialogueScreen::spokenText(NPCData *pNPC) const {

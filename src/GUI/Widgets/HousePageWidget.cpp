@@ -53,15 +53,15 @@ void HousePageWidget::addText(std::function<std::string()> text, Color color, GU
     addPart(&result.label);
 }
 
-TopicListWidget *HousePageWidget::addTopics(std::string_view idPrefix, const std::vector<DialogueId> &topics, DialogueOptionSpacing spacing) {
+TopicListWidget *HousePageWidget::addTopics(std::string_view idPrefix, const std::vector<DialogueId> &topics, TopicSpacing spacing) {
     assert(!_topics);
     _topics = std::make_unique<TopicListWidget>(spacing);
-    if (spacing == DIALOGUE_OPTIONS_SPREAD) {
+    if (spacing == TOPICS_SPREAD) {
         addStretchingPart(_topics.get());
     } else {
         addPart(_topics.get());
     }
-    _topics->setOptions(idPrefix, topics);
+    _topics->setTopics(idPrefix, topics);
     _topics->setFollowsMouse(true);
     _topics->setFocus();
     return _topics.get();

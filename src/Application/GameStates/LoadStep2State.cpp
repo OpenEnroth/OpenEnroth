@@ -16,8 +16,8 @@
 #include "GUI/Widgets/PaintingPlacement.h"
 #include "GUI/Toolkit/FloatingWidget.h"
 
-static constexpr Pointi BOX_BOTTOM(8, 470); // Bottom left corner of the box on the painting, in the painting's pixels.
-static constexpr int BOX_WIDTH = 624;
+static constexpr Pointi POPUP_BOTTOM(8, 470); // Bottom left corner of the popup on the painting, in the painting's pixels.
+static constexpr int POPUP_WIDTH = 624;
 static constexpr int TEXT_MARGIN = 12; // Above and below the text, on top of the box's own.
 
 /**
@@ -29,13 +29,13 @@ class CopyrightScreen : public Screen {
         showAsRootPage();
         _painting = assets->getIcon("mm6title.pcx");
 
-        Label *text = _box.makeTitle(assets->pFontSmallnum.get(), ui_mainmenu_copyright_color, localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED));
+        Label *text = _popup.makeTitle(assets->pFontSmallnum.get(), ui_mainmenu_copyright_color, localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED));
         for (int row : {0, 2})
-            _box.grid()->setRow(row, {.minSize = TEXT_MARGIN});
-        _box.setFixedWidth(BOX_WIDTH);
-        _box.addChild(text, 1, 0);
-        _overArt.addChild(&_box, [this](Sizei box, Sizei area) {
-            return panelOverPainting(area, _painting->size(), Recti(BOX_BOTTOM - Pointi(0, box.h), box));
+            _popup.grid()->setRow(row, {.minSize = TEXT_MARGIN});
+        _popup.setFixedWidth(POPUP_WIDTH);
+        _popup.addChild(text, 1, 0);
+        _overArt.addChild(&_popup, [this](Sizei popup, Sizei area) {
+            return panelOverPainting(area, _painting->size(), Recti(POPUP_BOTTOM - Pointi(0, popup.h), popup));
         });
         page()->addChild(&_overArt, 0, 0);
     }
@@ -51,7 +51,7 @@ class CopyrightScreen : public Screen {
  private:
     std::shared_ptr<GraphicsImage> _painting;
     FloatingWidget _overArt;
-    Popup _box;
+    Popup _popup;
 };
 
 FsmAction LoadStep2State::enter() {

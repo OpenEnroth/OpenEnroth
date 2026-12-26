@@ -28,10 +28,10 @@ class InventoryWidget : public CanvasWidget {
     void setInventory(CharacterInventory *inventory);
 
     /**
-     * @param trimmed                   Whether the panel leaves out the top three rows of the art and all but the top
-     *                                  four rows of the strip, so that the green around the cells is about as wide on
-     *                                  every side, for a panel framed in a 3D view bigger than vanilla's. The panel is
-     *                                  then `TRIMMED_SIZE`. Art that isn't MM7's stays whole.
+     * @param trimmed                   Whether the widget leaves out the top three rows of the art and all but the
+     *                                  top four rows of the strip, so that the green around the cells is about as wide
+     *                                  on every side, for a panel framed in a 3D view bigger than vanilla's. The widget
+     *                                  is then `TRIMMED_SIZE`. Art that isn't MM7's stays whole.
      */
     void setTrimmed(bool trimmed);
 

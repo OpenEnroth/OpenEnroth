@@ -10,8 +10,8 @@
 #include "GameMenuScreen.h"
 #include "GameScreen.h"
 
-MenuScreen::MenuScreen(GameMenuPlace place) {
-    if (place == GAME_MENU_ALONE) {
+MenuScreen::MenuScreen(MenuPlace place) {
+    if (place == MENU_ALONE) {
         showAsRootPage();
     } else {
         gui()->root()->addChild(page());

@@ -77,7 +77,7 @@ class DialogueScreen : public InGameScreen {
  private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
     ColumnPageWidget _conversation;
-    TopicListWidget _options;
+    TopicListWidget _topics;
     RightColumnWidget _column;
     Button _exit;
     DialogueTextWidget _dialogueText;

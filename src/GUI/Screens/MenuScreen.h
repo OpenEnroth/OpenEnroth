@@ -9,11 +9,11 @@
 
 #include "Screen.h"
 
-enum class GameMenuPlace {
-    GAME_MENU_OVER_GAME, // In the middle of the 3D view.
-    GAME_MENU_ALONE, // Instead of the game screen, for the main menu.
+enum class MenuPlace {
+    MENU_OVER_GAME, // In the middle of the 3D view.
+    MENU_ALONE, // Instead of the game screen, for the main menu.
 };
-using enum GameMenuPlace;
+using enum MenuPlace;
 
 /**
  * The Esc menu or one of its pages, or the main menu's load menu. It's modal over the whole game screen, so nothing of
@@ -24,7 +24,7 @@ class MenuScreen : public Screen {
     /**
      * @param place                     Where the page shows.
      */
-    explicit MenuScreen(GameMenuPlace place = GAME_MENU_OVER_GAME);
+    explicit MenuScreen(MenuPlace place = MENU_OVER_GAME);
     virtual ~MenuScreen() override;
 
     /**

@@ -15,10 +15,10 @@
 #include "SkillPopup.h"
 
 
-static constexpr int TEXT_MARGIN = 3; // Of an option's button above and below its text.
-static constexpr int MAX_SPACE = 32; // Between two spread options.
+static constexpr int TEXT_MARGIN = 3; // Of a topic's button above and below its text.
+static constexpr int MAX_SPACE = 32; // Between two spread topics.
 
-TopicListWidget::TopicListWidget(DialogueOptionSpacing spacing) : _spacing(spacing) {
+TopicListWidget::TopicListWidget(TopicSpacing spacing) : _spacing(spacing) {
     grid()->setColumn(0, {.stretch = 1});
     currentIndexChanged().connect(this, &TopicListWidget::updateColors);
 }
@@ -31,41 +31,41 @@ void TopicListWidget::setColors(Color color, Color currentColor) {
     updateColors();
 }
 
-void TopicListWidget::setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
+void TopicListWidget::setTopics(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
     setCount(std::ssize(topics));
-    _options.clear();
+    _topics.clear();
     _needsCurrent = true;
     for (int i = 0; i < count(); i++) {
-        Option &option = *_options.emplace_back(std::make_unique<Option>());
-        option.button.setId(fmt::format("{}{}", idPrefix, i));
-        option.button.clicked().connect(this, [this, topic = topics[i]] { _topicClicked.emit(topic); }); // A slot can destroy this button.
-        option.topic = topics[i];
-        option.label.setFont(assets->pFontArrus.get());
-        option.label.setWordWrap(true);
-        option.label.setAlignment(LABEL_ALIGN_CENTER);
-        option.label.layout()->setMargins({0, TEXT_MARGIN, 0, TEXT_MARGIN});
-        addChild(&option.button, 2 * i + 1, 0);
-        setEntryButton(i, &option.button);
-        addChild(&option.label, 2 * i + 1, 0);
+        Topic &topic = *_topics.emplace_back(std::make_unique<Topic>());
+        topic.button.setId(fmt::format("{}{}", idPrefix, i));
+        topic.button.clicked().connect(this, [this, id = topics[i]] { _topicClicked.emit(id); }); // A slot can destroy this button.
+        topic.id = topics[i];
+        topic.label.setFont(assets->pFontArrus.get());
+        topic.label.setWordWrap(true);
+        topic.label.setAlignment(LABEL_ALIGN_CENTER);
+        topic.label.layout()->setMargins({0, TEXT_MARGIN, 0, TEXT_MARGIN});
+        addChild(&topic.button, 2 * i + 1, 0);
+        setEntryButton(i, &topic.button);
+        addChild(&topic.label, 2 * i + 1, 0);
     }
     updateRows();
     updateColors();
 }
 
 void TopicListWidget::setTexts(const std::vector<std::string> &texts) {
-    assert(texts.size() == _options.size());
+    assert(texts.size() == _topics.size());
     for (int i = 0; i < count(); i++) {
-        Option &option = *_options[i];
-        option.shown = !texts[i].empty();
-        option.label.setText(texts[i]);
-        option.button.setHint(_textAsHint ? option.label.text() : std::string());
-        option.button.setVisible(option.shown);
-        option.label.setVisible(option.shown);
-        setEntryEnabled(i, option.shown);
+        Topic &topic = *_topics[i];
+        topic.shown = !texts[i].empty();
+        topic.label.setText(texts[i]);
+        topic.button.setHint(_textAsHint ? topic.label.text() : std::string());
+        topic.button.setVisible(topic.shown);
+        topic.label.setVisible(topic.shown);
+        setEntryEnabled(i, topic.shown);
     }
-    if (auto first = std::ranges::find(_options, true, [](const auto &option) { return option->shown; }); _needsCurrent && first != _options.end()) {
+    if (auto first = std::ranges::find(_topics, true, [](const auto &topic) { return topic->shown; }); _needsCurrent && first != _topics.end()) {
         if (currentIndex() < 0)
-            setCurrentIndex(first - _options.begin());
+            setCurrentIndex(first - _topics.begin());
         _needsCurrent = false;
     }
     updateRows();
@@ -90,10 +90,10 @@ std::optional<PopupSubject> TopicListWidget::popupSubjectAt(Pointi point) {
 
 void TopicListWidget::updateRows() {
     LayoutTrack none = {.maxSize = 0};
-    LayoutTrack outside = none; // Above the first shown option and below the last one.
+    LayoutTrack outside = none; // Above the first shown topic and below the last one.
     LayoutTrack between = none;
-    if (_spacing == DIALOGUE_OPTIONS_SPREAD) {
-        outside = {.stretch = 1}; // The options get the same share of the height each, with their texts in the middle.
+    if (_spacing == TOPICS_SPREAD) {
+        outside = {.stretch = 1}; // The topics get the same share of the height each, with their texts in the middle.
         between = {.maxSize = MAX_SPACE, .stretch = 2};
     } else {
         int space = assets->pFontArrus->GetHeight() - 3 - 2 * TEXT_MARGIN;
@@ -102,7 +102,7 @@ void TopicListWidget::updateRows() {
 
     bool isFirst = true;
     for (int i = 0; i < count(); i++) {
-        bool shown = _options[i]->shown;
+        bool shown = _topics[i]->shown;
         grid()->setRow(2 * i, !shown ? none : isFirst ? outside : between);
         isFirst = isFirst && !shown;
     }
@@ -112,6 +112,6 @@ void TopicListWidget::updateRows() {
 }
 
 void TopicListWidget::updateColors() {
-    for (int i = 0; i < _options.size(); i++)
-        _options[i]->label.setColor(i == currentIndex() ? _currentColor : _color);
+    for (int i = 0; i < _topics.size(); i++)
+        _topics[i]->label.setColor(i == currentIndex() ? _currentColor : _color);
 }

@@ -106,7 +106,7 @@ WorldShortcuts::WorldShortcuts(Widget *world) {
         Spec{INPUT_ACTION_TOGGLE_MOUSE_LOOK, false, true, [] { mouse->ToggleMouseLook(); }},
         Spec{INPUT_ACTION_QUICK_SAVE, false, true, &quickSave},
     }) {
-        Shortcut *shortcut = _hotkeys.emplace_back(std::make_unique<Shortcut>(world)).get();
+        Shortcut *shortcut = _shortcuts.emplace_back(std::make_unique<Shortcut>(world)).get();
         shortcut->setActions({spec.action});
         shortcut->setRepeat(spec.repeats);
         shortcut->activated().connect(this, [spec] {

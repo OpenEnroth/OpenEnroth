@@ -4548,7 +4548,7 @@ bool Character::isClass(Class class_type, bool check_honorary) const {
 }
 
 //----- (00490EEE) --------------------------------------------------------
-MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction ShopMenuType) {
+MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction shopAction) {
     // TODO(_): probably move this somewhere else, not really Character:: stuff
     ItemId idemId;   // edx@1
     ItemType equipType;  // esi@1
@@ -4595,7 +4595,7 @@ MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType buildi
         return MERCAHNT_PHRASE_STOLEN_ITEM;
 
     multiplier = houseTable[houseId].fPriceMultiplier;
-    switch (ShopMenuType) {
+    switch (shopAction) {
         case SHOP_ACTION_BUY:
             price = PriceCalculator::itemBuyingPriceForPlayer(this, itemValue, multiplier);
             break;

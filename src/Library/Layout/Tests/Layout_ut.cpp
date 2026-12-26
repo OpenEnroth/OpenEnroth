@@ -100,7 +100,7 @@ UNIT_TEST(Layout, Invalidate) {
     EXPECT_FALSE(leaf.isDirty());
 }
 
-UNIT_TEST(Layout, CleanBoxIsSkipped) {
+UNIT_TEST(Layout, CleanLayoutIsSkipped) {
     // Laying out a tree should place the children of a layout only when the layout is dirty or got a new size.
     RecordingLayout recording;
     LeafLayout sibling;
@@ -123,7 +123,7 @@ UNIT_TEST(Layout, CleanBoxIsSkipped) {
     EXPECT_EQ(recording.layoutChildrenCount, 3);
 }
 
-UNIT_TEST(Layout, MovedBox) {
+UNIT_TEST(Layout, MovedLayout) {
     // A clean layout that is moved without getting a new size should report its new geometry, and laying it out should
     // keep it in place.
     LeafLayout layout;

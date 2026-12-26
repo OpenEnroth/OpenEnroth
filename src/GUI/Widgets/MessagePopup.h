@@ -16,8 +16,8 @@ class MessagePopup : public Popup {
     virtual ~MessagePopup() override;
 
     /**
-     * @param text                      Text of the box.
-     * @param width                     Width of the box in art pixels.
+     * @param text                      Text of the popup.
+     * @param width                     Width of the popup in art pixels.
      */
     void setText(std::string text, int width);
 

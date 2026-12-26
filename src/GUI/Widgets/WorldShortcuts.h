@@ -22,5 +22,5 @@ class WorldShortcuts : public SignalEndpoint {
     virtual ~WorldShortcuts() override;
 
  private:
-    std::vector<std::unique_ptr<Shortcut>> _hotkeys;
+    std::vector<std::unique_ptr<Shortcut>> _shortcuts;
 };

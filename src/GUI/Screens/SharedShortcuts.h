@@ -24,5 +24,5 @@ class SharedShortcuts : public SignalEndpoint {
     virtual ~SharedShortcuts() override;
 
  private:
-    std::vector<std::unique_ptr<Shortcut>> _hotkeys;
+    std::vector<std::unique_ptr<Shortcut>> _shortcuts;
 };

@@ -11,7 +11,8 @@
 class GraphicsImage;
 
 /**
- * What an NPC says, on a strip of leather along the bottom of the panel, as wide as the panel and as tall as the text.
+ * What an NPC says, on a strip of leather along the bottom of the widget. The strip is as wide as the widget and as tall
+ * as the text.
  */
 class DialogueTextWidget : public GridWidget {
  public:
@@ -31,6 +32,6 @@ class DialogueTextWidget : public GridWidget {
  private:
     Label _text;
     Sizei _room;
-    std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather at the panel's width.
-    std::unique_ptr<GraphicsImage> _endcap; // Vanilla's endcap above the leather at the panel's width.
+    std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather at the widget's width.
+    std::unique_ptr<GraphicsImage> _endcap; // Vanilla's endcap above the leather at the widget's width.
 };

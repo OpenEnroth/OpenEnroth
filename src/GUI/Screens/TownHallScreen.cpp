@@ -22,7 +22,7 @@
 
 void TownHallScreen::buildPage(HousePageWidget *page) {
     if (page->dialogue() == DIALOGUE_MAIN) {
-        addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
+        addTopics(page, {DIALOGUE_TOWNHALL_BOUNTY_HUNT, DIALOGUE_TOWNHALL_PAY_FINE}, colorTable.PaleCanary, TOPICS_DENSE);
     } else if (page->dialogue() == DIALOGUE_TOWNHALL_PAY_FINE) {
         page->addText([] { return fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
         addAmount(page);

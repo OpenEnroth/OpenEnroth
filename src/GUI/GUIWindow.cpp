@@ -424,7 +424,7 @@ Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_ma
     return ui_character_skillinfo_cant_learn;
 }
 
-std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *npc, Item *item, HouseId houseId, ShopAction shop_screen, Time *a6) {
+std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *npc, Item *item, HouseId houseId, ShopAction shopAction, Time *a6) {
     std::string v1;
     Character *pPlayer;       // ebx@3
     int v29;               // eax@68
@@ -566,7 +566,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                 break;
 
             case 25:  // base prices
-                switch (shop_screen) {
+                switch (shopAction) {
                 case SHOP_ACTION_INVALID:
                     assert(false);
                     [[fallthrough]];
@@ -592,18 +592,18 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
 
             case 27:  // actual price
                 v29 = PriceCalculator::itemBuyingPriceForPlayer(pPlayer, item->GetValue(), houseTable[houseId].fPriceMultiplier);
-                if (shop_screen == SHOP_ACTION_SELL) {
+                if (shopAction == SHOP_ACTION_SELL) {
                     v29 = PriceCalculator::itemSellingPriceForPlayer(pPlayer, *item, houseTable[houseId].fPriceMultiplier);
                     v1 = fmt::format("{}", v29);
                     result += v1;
                     break;
                 }
-                if (shop_screen != SHOP_ACTION_IDENTIFY) {
-                    if (shop_screen == SHOP_ACTION_REPAIR) {
+                if (shopAction != SHOP_ACTION_IDENTIFY) {
+                    if (shopAction == SHOP_ACTION_REPAIR) {
                     v29 = PriceCalculator::itemRepairPriceForPlayer(
                         pPlayer, item->GetValue(),
                         houseTable[houseId].fPriceMultiplier);
-                    } else if (shop_screen == SHOP_ACTION_SELL_FOR_CHEAP) {
+                    } else if (shopAction == SHOP_ACTION_SELL_FOR_CHEAP) {
                         // TODO(captainurist): encapsulate this logic in PriceCalculator
                         v29 = PriceCalculator::itemSellingPriceForPlayer(pPlayer, *item, houseTable[houseId].fPriceMultiplier) / 2;
                         if (!v29)  // cannot be 0

@@ -189,7 +189,7 @@ void TransportScreen::buildPage(HousePageWidget *page) {
             return localization->format(LSTR_TRAVEL_COST_D_GOLD, PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]));
         }, colorTable.White);
         addTopics(page, {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4},
-                  colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
+                  colorTable.PaleCanary, TOPICS_DENSE);
     } else {
         HouseScreen::buildPage(page);
     }

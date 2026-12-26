@@ -21,7 +21,7 @@ SharedShortcuts::SharedShortcuts(Widget *page) {
         Spec{INPUT_ACTION_OPEN_SPELLBOOK, [] { gameScreen()->toggleSpellbook(); }},
         Spec{INPUT_ACTION_OPEN_QUICK_REFERENCE, [] { gameScreen()->toggleQuickReference(); }},
     }) {
-        Shortcut *shortcut = _hotkeys.emplace_back(std::make_unique<Shortcut>(page)).get();
+        Shortcut *shortcut = _shortcuts.emplace_back(std::make_unique<Shortcut>(page)).get();
         shortcut->setActions({spec.action});
         shortcut->setFallback(true);
         shortcut->activated().connect(this, spec.act);

@@ -5,7 +5,7 @@
 
 /**
  * The party's food and gold, right-aligned in the boxes of the right column's art, with the column's left edge at the
- * panel's.
+ * widget's.
  */
 class FoodAndGoldWidget : public CanvasWidget {
  public:

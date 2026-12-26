@@ -12,7 +12,7 @@
 
 #include "PopupBorder.h"
 
-static constexpr int MARGIN = 12; // From the edge of the box to its content.
+static constexpr int MARGIN = 12; // From the edge of the popup to its content.
 static constexpr int STONE = 7; // Width of the border's stone.
 static constexpr int MIN_HEIGHT = 64; // Vanilla's popups are at least this tall.
 
@@ -47,7 +47,7 @@ Label *Popup::makeTitle(GUIFont *font, Color color, std::string text) {
 void Popup::paint(Renderer *renderer) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_POPUP_BOX, rect());
-    renderer->flush2D(); // Text is drawn after the quads, so the text under the box goes out before it.
+    renderer->flush2D(); // Text is drawn after the quads, so the text under the popup goes out before it.
     paintBackground(renderer);
     Sizei size = artSize();
     renderer->SetUIClipRect(art().rect(Recti(STONE, STONE, size.w - 2 * STONE, size.h - 2 * STONE))); // A tall item doesn't fit a small window.

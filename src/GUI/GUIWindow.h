@@ -97,7 +97,7 @@ void onEscape();
  * @offset 0x495461
  */
 std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *npc,
-                                Item *item = nullptr, HouseId houseId = HOUSE_INVALID, ShopAction shop_screen = SHOP_ACTION_INVALID,
+                                Item *item = nullptr, HouseId houseId = HOUSE_INVALID, ShopAction shopAction = SHOP_ACTION_INVALID,
                                 Time *a6 = nullptr);
 
 extern ScreenPtr<Screen> pPrimaryWindow;

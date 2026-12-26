@@ -9,7 +9,7 @@
 class GraphicsImage;
 
 /**
- * Image at the size of the art. The mouse goes through a picture to what's under it.
+ * Image at the size of the art. The mouse goes through it to what's under it.
  */
 class ImageWidget : public Widget {
  public:
@@ -18,7 +18,7 @@ class ImageWidget : public Widget {
     virtual ~ImageWidget() override;
 
     /**
-     * @param image                     Image to draw, or null for none. The picture has its size.
+     * @param image                     Image to draw, or null for none. The widget has its size.
      */
     void setImage(std::shared_ptr<GraphicsImage> image);
 

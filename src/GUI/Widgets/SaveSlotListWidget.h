@@ -16,7 +16,7 @@
 
 /**
  * The slots in the save or the load menu, an item for each. Seven rows show the names of the slots from the scroll
- * position on, and a scroll bar is right of them. The panel goes over that part of the menu's art.
+ * position on, and a scroll bar is right of them. The widget goes over that part of the menu's art.
  *
  * An arrow key stops at the first and the last slot, repeats while it's held, and scrolls the current slot into the
  * rows. A click on a row makes its slot the current one.

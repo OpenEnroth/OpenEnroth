@@ -409,11 +409,11 @@ std::optional<HouseNotice> ShopScreen::serviceNotice() const {
         return std::nullopt;
 
     Item *item = entry.get();
-    auto say = [&](std::string_view phrase, ShopAction screen) {
-        return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), screen), colorTable.White);
+    auto say = [&](std::string_view phrase, ShopAction action) {
+        return HouseNotice(BuildDialogueString(phrase, pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), action), colorTable.White);
     };
-    auto phraseFor = [&](ShopAction screen) {
-        return pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), screen);
+    auto phraseFor = [&](ShopAction action) {
+        return pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), action);
     };
     switch (currentDialogue()) {
       case DIALOGUE_SHOP_SELL:

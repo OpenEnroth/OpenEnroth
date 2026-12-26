@@ -10,7 +10,7 @@ class GraphicsImage;
 
 /**
  * Portrait of an NPC or a place in the right column of a dialogue, a button of 63 by 73 art pixels, with the portrait
- * frame around it when it has one. The panel's top left corner is the frame's, 4 pixels up and left of the portrait.
+ * frame around it when it has one. The widget's top left corner is the frame's, 4 pixels up and left of the portrait.
  */
 class NpcPortraitWidget : public CanvasWidget {
  public:

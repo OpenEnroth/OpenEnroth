@@ -733,7 +733,7 @@ bool HouseScreen::goBackOnePage() {
         return houseNpcs.size() > 1;
     }
     if (houseNpcs[currentHouseNpc].type == HOUSE_NPC) // What the party has done there can change what the NPC talks about.
-        _pages.back()->topics()->setOptions(NPC_TOPIC_ID_PREFIX, prepareScriptedNPCDialogueTopics(houseNpcs[currentHouseNpc].npc));
+        _pages.back()->topics()->setTopics(NPC_TOPIC_ID_PREFIX, prepareScriptedNPCDialogueTopics(houseNpcs[currentHouseNpc].npc));
     updateWidgets();
     BackToHouseMenu();
     return true;
@@ -824,7 +824,7 @@ bool HouseScreen::offersTopics(const HousePageWidget &page) const {
     return false;
 }
 
-void HouseScreen::addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor, DialogueOptionSpacing spacing) {
+void HouseScreen::addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor, TopicSpacing spacing) {
     TopicListWidget *list = page->addTopics(isProprietorPicked() ? "HouseDialogue_Option" : NPC_TOPIC_ID_PREFIX, topics, spacing);
     list->setColors(colorTable.White, currentColor);
     list->setTextAsHint(!isProprietorPicked());
@@ -985,11 +985,11 @@ void HouseScreen::close() {
     }
 }
 
-TopicResult HouseScreen::houseDialogueOptionSelected(DialogueId option) {
-    if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
+TopicResult HouseScreen::houseDialogueOptionSelected(DialogueId topic) {
+    if (IsSkillLearningDialogue(topic)) {
+        learnSelectedSkill(GetLearningDialogueSkill(topic));
         return TOPIC_ACTED;
     }
-    openPage(option);
+    openPage(topic);
     return TOPIC_OPENED;
 }

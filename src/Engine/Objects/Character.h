@@ -181,7 +181,7 @@ class Character {
     void resetTempBonuses();
     Color GetStatColor(Attribute uStat) const;
     bool DiscardConditionIfLastsLongerThan(Condition uCondition, Time time);
-    MerchantPhrase SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction ShopMenuType);
+    MerchantPhrase SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction shopAction);
     int GetBodybuilding() const;
     int GetMeditation() const;
     bool CanIdentify(const Item &item) const;

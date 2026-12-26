@@ -67,12 +67,12 @@ class HousePageWidget : public ColumnPageWidget {
     /**
      * Adds a list of topics and gives it the focus. A page can have one.
      *
-     * @param idPrefix                  Ids of the topics' buttons, see `TopicListWidget::setOptions()`.
+     * @param idPrefix                  Ids of the topics' buttons, see `TopicListWidget::setTopics()`.
      * @param topics                    The topics.
      * @param spacing                   How they are stacked. Spread ones take all the room that the other parts leave.
      * @return                          The list, which is `topics()` from now on.
      */
-    TopicListWidget *addTopics(std::string_view idPrefix, const std::vector<DialogueId> &topics, DialogueOptionSpacing spacing);
+    TopicListWidget *addTopics(std::string_view idPrefix, const std::vector<DialogueId> &topics, TopicSpacing spacing);
 
     /**
      * @return                          The page's list of topics, or null.

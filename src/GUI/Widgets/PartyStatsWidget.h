@@ -3,8 +3,8 @@
 #include "GUI/Toolkit/ListWidget.h"
 
 /**
- * The stats of the characters in party creation, side by side. Left and right select another character with the sound of
- * a click on it.
+ * The stats of the characters in party creation, side by side. Left and right select another character with the sound
+ * of a click on it.
  */
 class PartyStatsWidget : public ListWidget {
  protected:

@@ -17,7 +17,7 @@ std::optional<std::string> BankScreen::proprietorTopicText(DialogueId topic) con
 void BankScreen::buildPage(HousePageWidget *page) {
     DialogueId dialogue = page->dialogue();
     if (dialogue == DIALOGUE_MAIN) {
-        addTopics(page, {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD}, colorTable.PaleCanary, DIALOGUE_OPTIONS_DENSE);
+        addTopics(page, {DIALOGUE_BANK_PUT_GOLD, DIALOGUE_BANK_GET_GOLD}, colorTable.PaleCanary, TOPICS_DENSE);
     } else if (dialogue == DIALOGUE_BANK_PUT_GOLD || dialogue == DIALOGUE_BANK_GET_GOLD) {
         page->addText([this, dialogue] { return fmt::format("{}\n{}", *proprietorTopicText(dialogue), localization->str(LSTR_HOW_MUCH)); }, colorTable.PaleCanary);
         addAmount(page);

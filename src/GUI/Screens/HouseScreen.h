@@ -152,10 +152,10 @@ class HouseScreen : public InGameScreen {
      * Opens the page of a proprietor's topic, or acts right away if the topic has no page. The base class does the
      * latter for a skill, which the active character learns.
      *
-     * @param option                    The topic.
+     * @param topic                     The topic that the player picked.
      * @return                          What the topic did.
      */
-    virtual TopicResult houseDialogueOptionSelected(DialogueId option);
+    virtual TopicResult houseDialogueOptionSelected(DialogueId topic);
 
     /**
      * @return                          Whether the first character who can act becomes active for the proprietor when
@@ -201,7 +201,7 @@ class HouseScreen : public InGameScreen {
      * @param spacing                   How they are stacked.
      */
     void addTopics(HousePageWidget *page, const std::vector<DialogueId> &topics, Color currentColor,
-                   DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
+                   TopicSpacing spacing = TOPICS_SPREAD);
 
     /**
      * @param page                      Page to add skills to learn to, with what learning one costs above them.
