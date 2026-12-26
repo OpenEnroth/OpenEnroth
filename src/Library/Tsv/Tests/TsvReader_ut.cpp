@@ -246,7 +246,7 @@ UNIT_TEST(TsvCell, ThrowParseErrorPrefixesTheMessage) {
     // A rejected cell should report its position and then the message, and so should a cell past the end of the line.
     // A table without a name should be reported as `<tsv>`.
     TsvReader named("header\r\na\tb\r\n", "table.txt");
-    TsvLine cells = *named.drop(1).begin();
+    TsvLine cells = *++named.begin();
     EXPECT_THROW_MESSAGE(cells[1].throwParseError("bad"), "table.txt:2:2: bad");
     EXPECT_THROW_MESSAGE(cells[2].throwParseError("bad"), "table.txt:2:3: bad");
 
