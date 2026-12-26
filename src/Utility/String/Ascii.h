@@ -21,6 +21,10 @@ inline char toUpper(char c) {
     return isLower(c) ? c - 'a' + 'A' : c;
 }
 
+inline bool isDigit(char c) {
+    return c >= '0' && c <= '9';
+}
+
 inline bool isSpace(char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
 }

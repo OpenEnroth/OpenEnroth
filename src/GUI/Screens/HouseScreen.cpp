@@ -1,8 +1,11 @@
 #include "HouseScreen.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <memory>
 #include <vector>
 #include <utility>
@@ -744,7 +747,8 @@ void HouseScreen::addSkills(HousePageWidget *page, const std::vector<DialogueId>
 void HouseScreen::addAmount(HousePageWidget *page, std::function<void(int amount)> amountEntered) {
     LineEdit *amount = page->addAmount();
     amount->accepted().connect(this, [this, amount, amountEntered = std::move(amountEntered)] {
-        amountEntered(std::strtol(amount->text().c_str(), nullptr, 10));
+        int64_t value = std::strtoll(amount->text().c_str(), nullptr, 10);
+        amountEntered(static_cast<int>(std::min<int64_t>(value, std::numeric_limits<int>::max()))); // Nobody has more gold than that.
         goBack();
     });
     amount->cancelled().connect(this, &HouseScreen::goBack);

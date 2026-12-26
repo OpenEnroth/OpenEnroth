@@ -52,6 +52,7 @@
 #include "Engine/Tables/HistoryTable.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/MapTable.h"
+#include "Engine/Tables/NPCTable.h"
 #include "Engine/Tables/QuestTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
@@ -88,6 +89,7 @@
 #include "Core/Serialization/PlatformKeySerialization.h"
 
 #include "Utility/ScopeGuard.h"
+#include "Utility/ScopedRollback.h"
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Application/PlatformApplication.h"
@@ -446,6 +448,13 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static void enterThreeBillion(EngineController &game) {
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
+    for (int i = 0; i < 9; i++)
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
 }
 
 // 3000
@@ -8862,4 +8871,75 @@ GAME_TEST(Issues, Issue3366) {
 
     EXPECT_CONTAINS(textTape.flatten(), "2000000000");
     EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200))); // The amount is more than the party has, so all the gold goes to the bank.
+}
+
+GAME_TEST(Issues, Issue3368a) {
+    // Typing 3000000000 in a bank did nothing. Like every amount above what's there, it should move all of the gold.
+    auto goldTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetBankGold()); });
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-9578, 10528, 256), 0); // In front of the door of the Bank of Erathia.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (std::string_view topic : {"HouseDialogue_Option0", "HouseDialogue_Option1"}) { // Deposit, then Withdraw.
+        game.pressGuiButton(topic);
+        game.tick();
+        enterThreeBillion(game);
+        game.tick(2); // The gold moves, then the bank shows its two topics again.
+    }
+
+    EXPECT_EQ(goldTape, tape(std::pair(200, 0), std::pair(0, 200), std::pair(200, 0)));
+}
+
+GAME_TEST(Issues, Issue3368b) {
+    // Typing 3000000000 for the fine in a town hall did nothing. An amount above the fine should pay all of it.
+    auto goldAndFineTape = tapes.custom([] { return std::pair(pParty->GetGold(), pParty->GetFine()); });
+    game.startNewGame();
+    pParty->SetFine(50);
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the door of Harmondale's town hall.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
+    game.tick();
+    enterThreeBillion(game);
+    game.tick();
+
+    EXPECT_EQ(goldAndFineTape, tape(std::pair(200, 50), std::pair(150, 0)));
+}
+
+GAME_TEST(Issues, Issue3369) {
+    // Harpies attack men first, but they went for Serena of the default party too, as if she were a man.
+    auto hpsTape = charTapes.hps();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 1000; // When both men are unconscious, the harpies go for the women.
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    for (int x : {-150, -50, 50, 150})
+        game.spawnMonster(pParty->pos + Vec3f(x, 250, 0), MONSTER_HARPY_A, SPAWN_STATIONARY);
+    game.tick(100); // Each harpy strikes a few times.
+
+    auto damage = hpsTape.delta();
+    EXPECT_LT(damage[0], 0); // Zoltan.
+    EXPECT_LT(damage[1], 0); // Roderick.
+    EXPECT_EQ(damage[2], 0); // Serena.
+    EXPECT_EQ(damage[3], 0); // Alexis.
+}
+
+GAME_TEST(Issues, Issue3370) {
+    // In French, the popup of a hired pirate said "10aiais" where the game's text says "10% mais".
+    ScopedRollback<std::string> rollback(&pNPCStats->pProfessions[NPC_PROFESSION_PIRATE].pBenefits, "10% mais"); // The English text has no percent sign of its own.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pParty->pHirelings[0].name = "Jacques";
+    pParty->pHirelings[0].profession = NPC_PROFESSION_PIRATE;
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_CONTAINS(textTape.back(), "10% mais");
 }
