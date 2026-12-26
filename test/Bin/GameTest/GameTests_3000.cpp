@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -704,4 +705,35 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+// 3300
+
+GAME_TEST(Issues, Issue3361) {
+    // When the party left a turn-based fight while a monster flinched, no character got a turn in the first round of
+    // the next fight.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    const Actor *troll = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TROLL_A, SPAWN_DUMMY);
+    auto phaseAndFlinchTape = tapes.custom([troll] { return std::pair(pTurnEngine->turn_stage, troll->aiState == InPain); });
+    auto activeCharTape = tapes.activeCharacterIndex();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    game.tick(10); // The troll takes its turn.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character hits the troll, which ends the round.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
+    game.tick(18); // The monsters' phase again, then the troll's turn.
+
+    EXPECT_EQ(activeCharTape, tape(-1, 0, 1, 2, 3, -1, 0, 1, -1, 1));
+    EXPECT_EQ(phaseAndFlinchTape, tape(std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false), std::pair(TE_ATTACK, true), std::pair(TE_NONE, true),
+                                       std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false)));
 }
