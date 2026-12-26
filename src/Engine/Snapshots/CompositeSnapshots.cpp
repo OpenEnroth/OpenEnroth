@@ -889,7 +889,7 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
     lodInfo.description = "newmaps for MMVII";
 
     BlobOutputStream stream(dst);
-    LodWriter lodWriter(&stream, std::move(lodInfo));
+    LodWriter lodWriter(&stream, std::move(lodInfo)); // Sorts the files. The original game finds `npcdata.bin` and `npcgroup.bin` with a binary search.
 
     lodWriter.write("header.bin", toBlob(src.header));
     lodWriter.write("party.bin", toBlob(src.party));
@@ -905,12 +905,6 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
         lodWriter.write(fmt::format("lloyd{}{}.pcx", key.first + 1, key.second + 1), blob);
 
     lodWriter.write("image.pcx", src.thumbnail);
-
-    // Apparently vanilla had two bugs canceling each other out:
-    // 1. Broken binary search implementation when looking up LOD entries.
-    // 2. Writing additional duplicate entry at the end of a saves LOD file.
-    // Our code doesn't support duplicate entries, so we add an entry that sorts after every MM7 one, and keep
-    // OE-specific data in it.
     lodWriter.write("z.json", src.extension);
 
     lodWriter.close();
@@ -918,6 +912,7 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
 }
 
 void deserialize(const Blob &src, SaveGame_MM7 *dst) {
+    // When a game was started in the original, its saves have a second `header.bin` at the end, left from the start.
     LodReader lodReader(Blob::share(src), LOD_ALLOW_DUPLICATES);
 
     deserialize(lodReader.read("header.bin"), &dst->header);
