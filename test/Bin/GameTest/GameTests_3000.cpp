@@ -861,7 +861,7 @@ GAME_TEST(Prs, Pr3329g) {
         game.startNewGame();
         if (heldBefore) {
             game.pressKey(PlatformKey::KEY_SPACE);
-            game.tick(8); // The key starts to repeat.
+            game.tick(6); // The key starts to repeat.
         }
         game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to the chest.
         test.startTaping();
