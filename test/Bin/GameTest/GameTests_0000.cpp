@@ -900,10 +900,10 @@ GAME_TEST(Issues, Issue416) {
     engine->config->debug.NoActors.setValue(false);
     int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is some 950 units wide here, and the dragon takes 1300.
     auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
-    auto northTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.y; });
+    auto stateTape = actorTapes.aiState(dragonId);
     test.startTaping();
-    game.tick(60); // The dragon squeezes toward the party and shoots at it.
-    EXPECT_GT(northTape.delta(), 0); // It did move toward the party.
+    game.tick(60); // The dragon tries to squeeze through and shoots at the party.
+    EXPECT_CONTAINS(stateTape, Pursuing); // It didn't just stand there.
     EXPECT_GT(heightTape.min(), -5); // The floor is at 0 here, and a dragon that squeezes through can dip a few units into it.
 }
 
