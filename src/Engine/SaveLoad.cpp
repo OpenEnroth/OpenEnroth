@@ -149,6 +149,8 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.header.locationName = currentMapName;
     state.header.playingTime = pParty->GetPlayingTime();
     state.party = *pParty;
+    for (Character &character : state.party.pCharacters)
+        character.timeToRecovery += CastSpellInfoHelpers::realtimeSpellRecovery(character.owedRecovery); // A loaded save starts in realtime on the game screen.
     state.eventTimer = *gameTimer;
     state.overlays = *pActiveOverlayList;
     state.npcData = pNPCStats->pNPCData;
