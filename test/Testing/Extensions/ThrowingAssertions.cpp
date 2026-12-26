@@ -14,7 +14,7 @@ class ThrowListener : public testing::EmptyTestEventListener {
 };
 
 detail::ScopedEnableThrowingAssertions::ScopedEnableThrowingAssertions() {
-    // Totally not thread-safe, but gtest is not thread-safe on Windows anyway.
+    // Totally not thread-safe.
     if (!globalThrowListenerInstalled) {
         testing::UnitTest::GetInstance()->listeners().Append(new ThrowListener);
         globalThrowListenerInstalled = true;
