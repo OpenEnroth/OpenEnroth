@@ -384,8 +384,10 @@ std::u32string GUIFont::FitTwoFontStringInWindow(std::u32string_view chars, GUIF
 int GUIFont::GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x) {
     int result = 0;
     std::u32string text = FitTwoFontStringInWindow(txt::encodedToUtf32(text_str, TEXT_ENCODING), secondFont, width, x);
-    for (auto line : std::views::split(text, U'\n'))
-        result += (std::u32string_view(line.begin(), line.end()).starts_with(U'_') ? secondFont : this)->GetHeight() - 3;
+    for (auto part : std::views::split(text, U'\n')) {
+        std::u32string_view line(part.begin(), part.end());
+        result += (line.starts_with(U'_') ? secondFont : this)->GetHeight() - 3;
+    }
     return result;
 }
 
@@ -554,7 +556,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
 
             render->DrawTextNew(srcRect, dstRect, {draw_color, shadowColor});
             if (engine->callObserver)
-                engine->callObserver->notify(CALL_GUIFONT_DRAW_CHARACTER, c);
+                engine->callObserver->notify(CALL_GUIFONT_DRAWTEXT_CHARACTER, c);
 
             out_x += metrics.width;
             if (pos < chars.size())

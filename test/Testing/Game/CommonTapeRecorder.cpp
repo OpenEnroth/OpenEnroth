@@ -214,8 +214,8 @@ TestMultiTape<std::string> CommonTapeRecorder::allGUIWindowsText() {
     return _controller->recordFunctionTape<std::string>(CALL_GUIWINDOW_DRAWTEXT);
 }
 
-TestMultiTape<char32_t> CommonTapeRecorder::drawnCharacters() {
-    return _controller->recordFunctionTape<char32_t>(CALL_GUIFONT_DRAW_CHARACTER);
+TestMultiTape<char32_t> CommonTapeRecorder::drawnTextCharacters() {
+    return _controller->recordFunctionTape<char32_t>(CALL_GUIFONT_DRAWTEXT_CHARACTER);
 }
 
 TestMultiTape<MonsterSpecialAttack> CommonTapeRecorder::specialAttacks() {

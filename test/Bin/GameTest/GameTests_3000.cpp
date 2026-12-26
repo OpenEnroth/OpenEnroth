@@ -707,20 +707,20 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Prs, Pr3358) {
-    // The popup of a Speaker for the Dead showed its spell as "Shrapmeta", the last letter was lost.
-    auto characterTape = tapes.drawnCharacters();
+    // The popup of a Speaker for the Dead lost the last letter of its spell, "Shrapmetal". The name is wider than the
+    // popup, so it takes two lines.
+    auto textTape = tapes.drawnTextCharacters();
     engine->config->debug.NoActors.setValue(true);
     engine->config->settings.ExtendedMonsterInfo.setValue(false);
     game.startNewGame();
-    pParty->activeCharacter().setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(20, MASTERY_MASTER));
-    Actor *speaker = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_NECROMANCER_B, SPAWN_DUMMY);
     test.startTaping();
+    pParty->activeCharacter().setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue(1, MASTERY_MASTER));
+    Actor *speaker = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_NECROMANCER_B, SPAWN_DUMMY);
     game.pointMouseAtActor(speaker->id);
     game.pressButton(BUTTON_RIGHT);
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
 
-    auto characters = characterTape.flatten();
-    std::u32string text(characters.begin(), characters.end());
-    EXPECT_TRUE(text.contains(U"SpellShrapmetalResistances")); // With the labels around it.
+    auto characters = textTape.flatten();
+    EXPECT_TRUE(std::u32string(characters.begin(), characters.end()).contains(U"Shrapmetal"));
 }
