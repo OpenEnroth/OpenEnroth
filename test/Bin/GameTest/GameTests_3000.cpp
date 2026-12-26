@@ -4,6 +4,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -704,4 +705,27 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3334) {
+    // The skills page showed no skills when the player came back to it after opening a book from it.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    game.goToInventory(0);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The skills page.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("Game_Character1");
+    game.tick(2);
+
+    auto swordTape = textTape.map([](const auto &texts) {
+        return std::ranges::any_of(texts, [](std::string_view text) { return text.starts_with("Sword\r"); });
+    });
+    EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS, SCREEN_BOOKS, SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(swordTape.unique(), tape(true, false, true));
 }

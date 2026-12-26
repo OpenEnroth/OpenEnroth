@@ -543,6 +543,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
     : GUIWindow(WINDOW_CHARACTER_RECORD, {0, 0}, render->GetRenderDimensions()) {
     gameTimer->setPaused(true);
     bRingsShownInCharScreen = false;
+    dword_507CC0_activ_ch = -1; // A new window has no skill buttons yet.
     CharacterUI_LoadPaperdollTextures();
     current_screen_type = screen;
 
