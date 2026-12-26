@@ -5,7 +5,7 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Library/Binary/CommonSerialization.h"
+#include "Library/Binary/BinarySerialization.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Streams/BlobInputStream.h"
@@ -31,11 +31,7 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
 UNIT_TEST(Binary, VectorFromUnsizedStream) {
     // A vector should deserialize from a stream that doesn't know its size.
     std::vector<uint32_t> src = {1, 2, 3};
-    Blob blob;
-    BlobOutputStream output(&blob);
-    serialize(src, &output);
-    output.close();
-
+    Blob blob = toBlob(src);
     UnsizedInputStream input(blob.data(), blob.size());
     std::vector<uint32_t> dst;
     deserialize(input, &dst);
@@ -45,11 +41,7 @@ UNIT_TEST(Binary, VectorFromUnsizedStream) {
 UNIT_TEST(Binary, VectorPastStreamSize) {
     // The serialization framework trusts stream sizes, so deserializing a vector should throw when its elements are
     // past the stream's size, even if they're there to read.
-    Blob blob;
-    BlobOutputStream output(&blob);
-    serialize(std::vector<uint32_t>{1, 2, 3}, &output);
-    output.close();
-
+    Blob blob = toBlob(std::vector<uint32_t>{1, 2, 3});
     for (int64_t reportedSize : {4, 0}) { // The record count is inside the stream's size, or past it too.
         ThrowingInputStream input(blob.str(), reportedSize);
         std::vector<uint32_t> dst;
@@ -59,13 +51,7 @@ UNIT_TEST(Binary, VectorPastStreamSize) {
 
 UNIT_TEST(Binary, EmptyVectorAtStreamEnd) {
     // An empty vector should deserialize when its record count is the last thing in the stream.
-    Blob blob;
-    BlobOutputStream output(&blob);
-    serialize(std::vector<uint32_t>(), &output);
-    output.close();
-
-    BlobInputStream input(blob);
     std::vector<uint32_t> dst = {1};
-    deserialize(input, &dst);
+    deserialize(toBlob(std::vector<uint32_t>()), &dst);
     EXPECT_TRUE(dst.empty());
 }

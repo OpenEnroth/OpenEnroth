@@ -297,8 +297,7 @@ UNIT_TEST(FileInputStream, FileOver4GiB) {
     // Sizes and positions past 4 GiB should be reported in full, in a 32-bit build too.
     constexpr int64_t gib = 1024 * 1024 * 1024;
     Path tmpfile = Path("tmp_over_4gib_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream(tmpfile).close();
+    ScopedTestFile tmp(tmpfile, "");
     std::filesystem::resize_file(tmpfile.native(), 5 * gib); // Sparse on Linux, so it takes no disk space.
 
     FileInputStream in(tmpfile);
