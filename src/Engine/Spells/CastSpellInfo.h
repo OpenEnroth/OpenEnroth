@@ -26,6 +26,11 @@ void castSpell();
  * @offset 0x00427D48
  */
 void cancelSpellCastInProgress();
+
+/**
+ * Remove all spells from spell queue, targeted or not. None of them is cast.
+ */
+void clearSpellQueue();
 }; // namespace CastSpellInfoHelpers
 
 class GUIWindow;

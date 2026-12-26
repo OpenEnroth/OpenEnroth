@@ -53,7 +53,7 @@ void loadGame(std::string_view fileName) {
     engine->_lastLoadedSaveFileName = fileName;
 
     // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
-    CastSpellInfoHelpers::cancelSpellCastInProgress();
+    CastSpellInfoHelpers::clearSpellQueue();
     current_character_screen_window = WINDOW_CHARACTER_STATS;
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
