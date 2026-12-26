@@ -53,12 +53,13 @@ class KeyboardInputHandler {
 
     /**
      * Ends text input, but only if it was started for the passed window. Windows that start text input call
-     * this as they go away, so that the handler is never left pointing at a dead window.
+     * this as they go away, so that the handler is never left pointing at a dead window. A house also calls it when it
+     * leaves the page that asks for an amount.
      *
      * Passing the window matters. A window that's closing might not be the one the player is typing into, and
      * ending someone else's input session would drop the text they'd entered.
      *
-     * @param window                    Window that's going away.
+     * @param window                    Window whose input to end.
      */
     void EndTextInput(GUIWindow *window);
 
