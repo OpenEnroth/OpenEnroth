@@ -11,8 +11,7 @@
 #include "Library/Geometry/Vec.h"
 
 UNIT_TEST(BloodsplatContainer, AddBloodsplatSaturates) {
-    // uNumBloodsplats used to wrap modulo 64 while every consumer read it as a count, so exactly 64 splats in one
-    // frame reported zero, and all of them were dropped.
+    // A full queue should reject new splats and keep the ones it already holds.
     auto fill = [] (int count) {
         BloodsplatContainer container;
         int accepted = 0;
@@ -27,9 +26,9 @@ UNIT_TEST(BloodsplatContainer, AddBloodsplatSaturates) {
 }
 
 UNIT_TEST(DecalBuilder, DecalRingEvictsOldest) {
-    // DecalsCount used to double as the ring cursor and was reset to zero on reaching Decals.size(), which dropped
-    // every decal in the level at once instead of dropping just the oldest one.
-    auto builder = std::make_unique<DecalBuilder>();  // Megabytes large, don't put it on the stack.
+    // Once the decal store is full, a new decal should replace the oldest one and leave the rest alone. A decal that
+    // misses the face should replace nothing.
+    auto builder = std::make_unique<DecalBuilder>(); // Megabytes large, don't put it on the stack.
     const int ringSize = builder->Decals.size();
 
     stru314 floorPlane;
@@ -37,17 +36,15 @@ UNIT_TEST(DecalBuilder, DecalRingEvictsOldest) {
     floorPlane.dist = 0;
     floorPlane.computeBasis();
 
-    // Wide enough that none of the decals built below is clipped away.
-    RenderVertexSoft faceVerts[4];
+    RenderVertexSoft faceVerts[4]; // Wide enough for ringSize decals side by side.
     faceVerts[0].vWorldPosition = Vec3f(-100, -100, 0);
     faceVerts[1].vWorldPosition = Vec3f(1200, -100, 0);
     faceVerts[2].vWorldPosition = Vec3f(1200, 100, 0);
     faceVerts[3].vWorldPosition = Vec3f(-100, 100, 0);
 
-    // Splats march along the x axis so that DecalXPos tells which one ended up in a slot.
     auto addDecalAt = [&] (int x) {
         Bloodsplat splat;
-        splat.pos = Vec3f(x, 0, 10);
+        splat.pos = Vec3f(x, 0, 10); // DecalXPos then tells which decal ended up in a slot.
         splat.radius = 20;
         EXPECT_TRUE(builder->Build_Decal_Geometry(0, LocationIndoors, &splat, splat.radius, Color(), splat.pos.z,
                                                   &floorPlane, 4, faceVerts, 0));
@@ -63,6 +60,11 @@ UNIT_TEST(DecalBuilder, DecalRingEvictsOldest) {
 
     addDecalAt(ringSize);
     EXPECT_EQ(std::pair(builder->DecalsCount, builder->decalsCursor), (std::pair<size_t, size_t>(ringSize, 1)));
-    EXPECT_EQ(builder->Decals[0].DecalXPos, ringSize);  // Oldest was evicted.
-    EXPECT_EQ(builder->Decals[1].DecalXPos, 1);  // Everything else is still there.
+
+    addDecalAt(5000); // Way off the face.
+    EXPECT_EQ(std::pair(builder->DecalsCount, builder->decalsCursor), (std::pair<size_t, size_t>(ringSize, 1)));
+
+    EXPECT_EQ(builder->Decals[0].DecalXPos, ringSize);
+    for (int x = 1; x < ringSize; x++)
+        EXPECT_EQ(builder->Decals[x].DecalXPos, x);
 }

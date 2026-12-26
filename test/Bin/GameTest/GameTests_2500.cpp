@@ -208,32 +208,24 @@ GAME_TEST(Issues, Issue2507) {
 }
 
 GAME_TEST(Issues, Issue2549) {
-    // uNumBloodsplats used to wrap modulo 64 while every consumer read it as a count, so 70 corpses settling in one
-    // frame reported 70 % 64 == 6 queued splats and 64 of them were thrown away. A reload is what puts that many
-    // corpses on one frame, since donebloodsplat isn't serialized and every corpse re-emits at once.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+    // Most bloodsplats were lost on reload when more than 64 corpses were lying on the map.
     auto splatsTape = tapes.custom([] { return static_cast<int>(engine->decal_builder->bloodsplat_container->uNumBloodsplats); });
 
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    prepareForBattleTest();
-
-    // 70 corpses in one spot, so they all settle on the same frame.
+    test.startTaping();
     for (int i = 0; i < 70; i++)
         game.spawnMonster(pParty->pos, MONSTER_PEASANT_DWARF_FEMALE_A_A, SPAWN_DUMMY);
-    ASSERT_EQ(pActors.size(), 70);
-    ASSERT_TRUE(pMonsterStats->infos[pActors[0].monsterInfo.id].bloodSplatOnDeath);
-    for (int i = 0; i < 70; i++)
-        Actor::Die(i);
-
     engine->config->debug.NoActors.setValue(false);
-    test.startTaping();
-    game.tick(5);
-    test.stopTaping();
 
-    // The queue holds 64 and is drained every frame, so 70 corpses take two frames to drain.
-    EXPECT_EQ(splatsTape, tape(64, 6, 0));
-    EXPECT_TRUE(std::ranges::all_of(pActors, &Actor::donebloodsplat));
+    for (Actor &actor : pActors)
+        Actor::Die(actor.id);
+    game.tick(3);
+
+    game.loadGame(game.saveGame());
+    game.tick(3);
+
+    EXPECT_EQ(splatsTape, tape(0, 64, 6, 0, 64, 6, 0)); // The queue takes 64 splats per frame, 6 corpses have to wait.
 }
 
 GAME_TEST(Issues, Issue2551a) {
