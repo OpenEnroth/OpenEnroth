@@ -200,8 +200,7 @@ GAME_TEST(Issues, Issue223) {
     }
     test.startTaping();
     game.startNewGame();
-    // expect normal resistances after restart 55-00-00-00.
-    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
+    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0})); // Zoltan is a goblin, all goblins have 5.
     EXPECT_EQ(airTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
 }
 
@@ -238,26 +237,26 @@ GAME_TEST(Issues, Issue272a) {
     // The Default button in the key bindings menu brought back the keys the menu was opened with, not the default ones.
     auto rightTape = tapes.config(engine->config->keybindings.Right);
     auto openKeyBindings = [&] {
-        game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Controls.
-        game.tick(2);
-        game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Configure Keyboard.
+        game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Open the controls menu.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Open the key bindings from there.
         game.tick(2);
     };
     game.startNewGame();
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Open the game menu.
     game.tick();
     openKeyBindings();
-    game.pressAndReleaseButton(BUTTON_LEFT, 164, 214); // The key for turning right.
-    game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_H);
+    game.pressAndReleaseButton(BUTTON_LEFT, 164, 214); // Select the key for turning right. The next key press replaces it.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving for the game menu saves the new key.
-    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_H); // Turn right with H from now on.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Go back to the game menu, this saves the new key.
+    game.tick();
     openKeyBindings();
-    game.pressGuiButton("KeyBinding_Default");
+    game.pressGuiButton("KeyBinding_Default"); // Bring back the default keys.
     game.tick(2);
-    EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Pressing 'default' resets keys.
+    EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Turning right is on the right arrow again.
 }
 
 GAME_TEST(Issues, Issue272b) {
@@ -900,10 +899,12 @@ GAME_TEST(Issues, Issue416) {
     game.startNewGame();
     game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270);
     engine->config->debug.NoActors.setValue(false);
-    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id;
+    int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is some 950 units wide here, and the dragon takes 1300.
     auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
+    auto northTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.y; });
     test.startTaping();
     game.tick(60); // The dragon squeezes toward the party and shoots at it.
+    EXPECT_GT(northTape.delta(), 0); // It did move toward the party.
     EXPECT_GT(heightTape.min(), -5); // The floor is at 0 here, and a dragon that squeezes through can dip a few units into it.
 }
 
@@ -1016,11 +1017,11 @@ GAME_TEST(Issues, Issue492) {
     auto actorHpsTape = actorTapes.hps({leftId, rightId, behindId});
     test.startTaping();
     game.castSpell(3, SPELL_DARK_SOULDRINKER);
-    game.tick();
+    game.tick(); // The spell is cast in the frame after the spellbook closes.
     EXPECT_LT(actorHpsTape.slice(0).delta(), 0);
     EXPECT_LT(actorHpsTape.slice(1).delta(), 0);
     EXPECT_EQ(actorHpsTape.slice(2).delta(), 0); // Out of sight.
     for (int i = 0; i < 4; i++)
-        EXPECT_EQ(experiencesTape.slice(i).delta(), 4);
+        EXPECT_EQ(experiencesTape.slice(i).delta(), 4); // 2 for each of the two dead peasants.
     EXPECT_EQ(hpsTape, tape({1, 1, 1, 1}, {45, 39, 35, 22})); // The party drinks the souls and is back at full health.
 }
