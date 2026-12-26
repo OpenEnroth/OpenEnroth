@@ -8678,3 +8678,53 @@ GAME_TEST(Issues, Issue3356b) {
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD, ITEM_NULL, ITEM_CRUDE_LONGSWORD));
 }
+
+GAME_TEST(Issues, Issue3359a) {
+    // The party couldn't act anymore in a turn-based fight after it went to another map with a projectile in the air.
+    // The round went on forever.
+    auto mapTape = tapes.map();
+    auto phaseTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto spritesTape = tapes.sprites();
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.TownPortal.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.castSpell(1, SPELL_WATER_TOWN_PORTAL);
+    game.tick(2); // The book opens.
+    EXPECT_CONTAINS(spritesTape.back(), SPRITE_SPELL_FIRE_FIRE_BOLT); // Still in the air.
+    game.pressGuiButton("TownPortalBook_Marker2"); // Erathia.
+    game.skipLoadingScreen();
+    for (int i = 0; i < 3; i++) { // The third and the fourth character, and the first one again.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+
+    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA));
+    EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT));
+}
+
+GAME_TEST(Issues, Issue3359b) {
+    // When the party left a turn-based fight with a projectile in the air and held the Pass key at the start of the
+    // next one, the first round went on forever and nobody could act.
+    auto phaseTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto spritesTape = tapes.sprites();
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
+    game.tick();
+    EXPECT_CONTAINS(spritesTape.back(), SPRITE_SPELL_FIRE_FIRE_BOLT); // Still in the air.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
+    game.pressKey(PlatformKey::KEY_B); // Pass, held down.
+    game.tick(10); // The monsters' phase again, then the second to fourth characters pass, and the second one again.
+
+    EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
+}

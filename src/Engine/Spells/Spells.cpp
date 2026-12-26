@@ -12,7 +12,6 @@
 #include "Engine/Tables/ObjectTable.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/SpellFxRenderer.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
 #include "Library/Serialization/Serialization.h"
@@ -827,9 +826,6 @@ void armageddonProgress() {
         pParty->armageddon_timer = 0_ticks;
         return; // TODO(captainurist): wtf? Looks like a quick hack for some bug.
     }
-
-    if (pTurnEngine->pending_actions)
-        --pTurnEngine->pending_actions;
 
     pParty->_viewYaw = TrigLUT.uDoublePiMask & (pParty->_viewYaw + grng->randomInSegment(-8, 8)); // Was RandomInSegment(-8, 7)
     pParty->_viewPitch = std::clamp(pParty->_viewPitch + grng->randomInSegment(-8, 8), -128, 128); // Was RandomInSegment(-8, 7)

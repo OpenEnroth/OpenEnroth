@@ -264,10 +264,7 @@ void CastSpellInfoHelpers::castSpell() {
                     pSpellSprite.vPosition.z += 32;
                 pSpellSprite.uSectorID = pIndoor->GetSector(pSpellSprite.vPosition);
                 int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                    pParty->bTurnBasedModeOn) {
-                    ++pTurnEngine->pending_actions;
-                }
+                pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
             }
             setSpellRecovery(pCastSpell, pPlayer->GetAttackRecoveryTime(true));
         } else if (pCastSpell->uSpellID == SPELL_BLASTER_PROJECTILE) {
@@ -286,10 +283,7 @@ void CastSpellInfoHelpers::castSpell() {
             if (pParty->bTurnBasedModeOn)
                 pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
             int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-            if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                pParty->bTurnBasedModeOn) {
-                ++pTurnEngine->pending_actions;
-            }
+            pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
 
             setSpellRecovery(pCastSpell, pPlayer->GetAttackRecoveryTime(false));
         } else if (pCastSpell->uSpellID == SPELL_WATER_TOWN_PORTAL) {
@@ -386,10 +380,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(pParty->_viewYaw, pParty->_viewPitch + 10, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                        pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(pParty->_viewYaw, pParty->_viewPitch + 10, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     break;
                 }
 
@@ -485,10 +476,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                        pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     break;
                 }
 
@@ -507,10 +495,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                        pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     break;
                 }
 
@@ -532,10 +517,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                        pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     break;
                 }
 
@@ -669,10 +651,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                        pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     break;
                 }
 
@@ -987,8 +966,7 @@ void CastSpellInfoHelpers::castSpell() {
                         if (pParty->bTurnBasedModeOn)
                             pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                         int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                        if (pSpellSprite.Create(yaw, pitch, spell_speed, 0) != -1 && pParty->bTurnBasedModeOn)
-                            ++pTurnEngine->pending_actions;
+                        pSpellSprite.Create(yaw, pitch, spell_speed, 0);
                         j = grng->random(1024) - 512;
                         k = grng->random(1024) - 512;
                     }
@@ -1080,10 +1058,7 @@ void CastSpellInfoHelpers::castSpell() {
                         // vPosition is modified by Create so reset for each loop
                         pSpellSprite.vPosition = pos;
                         pSpellSprite.timeSinceCreated = Duration::randomRealtimeMilliseconds(grng, 500);
-                        if (pSpellSprite.Create(spell_spray_angle_start + target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                            pParty->bTurnBasedModeOn) {
-                            ++pTurnEngine->pending_actions;
-                        }
+                        pSpellSprite.Create(spell_spray_angle_start + target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                         spell_spray_angle_start += ONE_THIRD_PI / (sparks_number - 1);
                     }
                     break;
@@ -1181,8 +1156,7 @@ void CastSpellInfoHelpers::castSpell() {
                         if (pParty->bTurnBasedModeOn)
                             pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                         int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                        if (pSpellSprite.Create(yaw, pitch, spell_speed, 0) != -1 && pParty->bTurnBasedModeOn)
-                            ++pTurnEngine->pending_actions;
+                        pSpellSprite.Create(yaw, pitch, spell_speed, 0);
                         j = grng->random(1024) - 512;
                         k = grng->random(1024) - 512;
                     }
@@ -1255,20 +1229,14 @@ void CastSpellInfoHelpers::castSpell() {
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
                     if (shots_num == 1) {
                         pSpellSprite.vPosition = pos;
-                        if (pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                            pParty->bTurnBasedModeOn) {
-                            ++pTurnEngine->pending_actions;
-                        }
+                        pSpellSprite.Create(target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     } else {
                         int spell_spray_angle_start = ONE_THIRD_PI / -2;
                         int spell_spray_angle_end = ONE_THIRD_PI / 2;
                         do {
                             // vPosition is modified by Create so reset for each loop
                             pSpellSprite.vPosition = pos;
-                            if (pSpellSprite.Create(spell_spray_angle_start + target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                                pParty->bTurnBasedModeOn) {
-                                ++pTurnEngine->pending_actions;
-                            }
+                            pSpellSprite.Create(spell_spray_angle_start + target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                             spell_spray_angle_start += ONE_THIRD_PI / (shots_num - 1);
                         } while (spell_spray_angle_start <= spell_spray_angle_end);
                     }
@@ -1534,10 +1502,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(pParty->_viewYaw, pParty->_viewPitch, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                        pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(pParty->_viewYaw, pParty->_viewPitch, spell_speed, pCastSpell->casterCharacterIndex + 1);
                     break;
                 }
 
@@ -1556,10 +1521,7 @@ void CastSpellInfoHelpers::castSpell() {
                     if (pParty->bTurnBasedModeOn)
                         pSpellSprite.uAttributes |= SPRITE_HALT_TURN_BASED;
                     int spell_speed = pObjectTable->pObjects[pSpellSprite.uObjectDescID].uSpeed;
-                    if (pSpellSprite.Create(pParty->_viewYaw, TrigLUT.uIntegerHalfPi / 2, spell_speed, 0) != -1 &&
-                            pParty->bTurnBasedModeOn) {
-                        ++pTurnEngine->pending_actions;
-                    }
+                    pSpellSprite.Create(pParty->_viewYaw, TrigLUT.uIntegerHalfPi / 2, spell_speed, 0);
                     break;
                 }
 
@@ -2661,10 +2623,7 @@ void CastSpellInfoHelpers::castSpell() {
                     do {
                         // vPosition is modified by Create so reset for each loop
                         pSpellSprite.vPosition = pos;
-                        if (pSpellSprite.Create(spell_spray_angle_start + target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1) != -1 &&
-                            pParty->bTurnBasedModeOn) {
-                            ++pTurnEngine->pending_actions;
-                        }
+                        pSpellSprite.Create(spell_spray_angle_start + target_direction.uYawAngle, target_direction.uPitchAngle, spell_speed, pCastSpell->casterCharacterIndex + 1);
                         spell_spray_angle_start += ONE_THIRD_PI / (blades_cound - 1);
                     } while (spell_spray_angle_start <= spell_spray_angle_end);
                     break;
@@ -2842,8 +2801,6 @@ void CastSpellInfoHelpers::castSpell() {
                     pParty->armageddonDamage = spell_level;
                     pParty->armageddonForceCount = 60;
                     ++pPlayer->uNumArmageddonCasts;
-                    if (pParty->bTurnBasedModeOn)
-                        ++pTurnEngine->pending_actions;
 
                     // Some flying rocks as decoration.
                     // Vanilla code used to spawn 50 rocks in a 4096x4096 units square with speed in [500, 1000).
