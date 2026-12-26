@@ -1561,7 +1561,7 @@ GAME_TEST(Issues, Issue3111y) {
 }
 
 GAME_TEST(Issues, Issue3111z) {
-    // A potion drunk at a prompt in the frame the player pressed No should close the prompt and nothing else.
+    // A potion drunk at a prompt in the frame the player pressed No should close the prompt and not open the game menu.
     for (ScreenType screen : {SCREEN_CHANGE_LOCATION, SCREEN_INPUT_BLV}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
@@ -1586,7 +1586,11 @@ GAME_TEST(Issues, Issue3111z) {
         game.pressAndReleaseKey(PlatformKey::KEY_N);
         game.tick();
 
-        EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+        if (screen == SCREEN_CHANGE_LOCATION) {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION, SCREEN_GAME));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
+        }
         EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
     }
 }
