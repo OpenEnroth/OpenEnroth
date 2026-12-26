@@ -36,7 +36,7 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/MapBook.h"
-#include "GUI/UI/UICharacter.h"
+#include "GUI/UI/PaperdollWidget.h"
 #include "GUI/UI/UIPopup.h"
 
 #include "ItemGrid.h"

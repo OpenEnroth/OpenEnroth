@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(GUI_UI_SOURCES
         ItemGrid.cpp
         NPCTopics.cpp
+        PaperdollWidget.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -28,6 +29,7 @@ set(GUI_UI_SOURCES
 set(GUI_UI_HEADERS
         ItemGrid.h
         NPCTopics.h
+        PaperdollWidget.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h
