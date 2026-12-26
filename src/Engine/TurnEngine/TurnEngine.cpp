@@ -111,6 +111,9 @@ void stru262_TurnBased::Start() {
 
     this->flags = 0;
     this->pending_actions = 0;
+    for (SpriteObject &object : pSpriteObjects)
+        object.uAttributes &= ~SPRITE_HALT_TURN_BASED;
+
     gameTimer->setTurnBased(true);
     pAudioPlayer->playUISound(SOUND_StartTurnBasedMode);
 
@@ -207,10 +210,6 @@ void stru262_TurnBased::End(bool bPlaySound) {
     for (i = 0; i < this->pQueue.size(); ++i)
         if (pQueue[i].uPackedID.type() == OBJECT_Actor)
             pActors[pQueue[i].uPackedID.id()].ResetQueue();
-
-    for (unsigned i = 0; i < pSpriteObjects.size(); ++i)
-        if (pSpriteObjects[i].uAttributes & SPRITE_HALT_TURN_BASED)
-            pSpriteObjects[i].uAttributes &= ~SPRITE_HALT_TURN_BASED;
 
     for (i = 0; i < this->pQueue.size(); ++i) {
         objType = (ObjectType)pQueue[i].uPackedID.type();

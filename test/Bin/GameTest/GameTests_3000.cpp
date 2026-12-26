@@ -752,6 +752,43 @@ GAME_TEST(Prs, Pr3227b) {
     EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
 }
 
+GAME_TEST(Prs, Pr3227c) {
+    // Loading a save made while a bolt was in the air got the next fight stuck once the bolt landed.
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto isBoltFlying = [] {
+        return std::ranges::any_of(pSpriteObjects, [](const SpriteObject &sprite) {
+            return sprite.uObjectDescID != 0 && sprite.containing_item.itemId == ITEM_CROSSBOW;
+        });
+    };
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_BOW, Item(ITEM_CROSSBOW));
+
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The turn starts.
+    ASSERT_TRUE(isBoltFlying());
+    game.tick(4);
+    ASSERT_FALSE(isBoltFlying());
+    for (int i = 0; i < 4; i++) { // Everyone passes.
+        game.pressAndReleaseKey(PlatformKey::KEY_B);
+        game.tick();
+    }
+
+    EXPECT_EQ(turnBasedTape, tape(true, false, true));
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The party can move.
+}
+
 GAME_TEST(Issues, Issue3276) {
     // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
     // couldn't. The first one should steal, and the next one should do nothing.
