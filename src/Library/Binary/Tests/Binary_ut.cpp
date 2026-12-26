@@ -6,8 +6,11 @@
 
 #include "Library/Binary/CommonSerialization.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Streams/BlobInputStream.h"
+#include "Utility/Streams/FileInputStream.h"
+#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
 
 UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
@@ -38,4 +41,33 @@ UNIT_TEST(Binary, VectorFromUnsizedStream) {
     std::vector<uint32_t> dst;
     deserialize(input, &dst);
     EXPECT_EQ(dst, src);
+}
+
+UNIT_TEST(Binary, VectorPastStreamSize) {
+    // Deserializing a vector should throw when the stream is already past its size, even if there's more data to read.
+    Path tmpfile = Path("tmp_vector_past_size_test.bin");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).close();
+    FileInputStream input(tmpfile);
+    ASSERT_EQ(input.size(), 0);
+
+    FileOutputStream output(tmpfile);
+    serialize(std::vector<uint32_t>{1, 2, 3}, &output);
+    output.close();
+
+    std::vector<uint32_t> dst;
+    EXPECT_THROW(deserialize(input, &dst), Exception);
+}
+
+UNIT_TEST(Binary, EmptyVectorAtStreamEnd) {
+    // An empty vector should deserialize when its record count is the last thing in the stream.
+    Blob blob;
+    BlobOutputStream output(&blob);
+    serialize(std::vector<uint32_t>(), &output);
+    output.close();
+
+    BlobInputStream input(blob);
+    std::vector<uint32_t> dst = {1};
+    deserialize(input, &dst);
+    EXPECT_TRUE(dst.empty());
 }
