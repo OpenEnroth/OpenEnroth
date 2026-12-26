@@ -38,8 +38,7 @@ ScriptingSystem::~ScriptingSystem() {
 }
 
 void ScriptingSystem::executeEntryPoint() {
-    // This will throw if we have script errors. sol2's plain `script` is unprotected in release builds, and on Windows a
-    // Lua error then ends the process.
+    // This will throw if we have script errors.
     _solState->safe_script(dfs->read(fmt::format("{}/{}", _scriptFolder, _entryPointFile)).str());
 }
 
