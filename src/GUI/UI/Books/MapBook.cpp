@@ -13,10 +13,9 @@
 #include "Engine/Engine.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/Widgets/MapBookWidget.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "MapBookWidget.h"
 
 std::shared_ptr<GraphicsImage> ui_book_map_background;
 

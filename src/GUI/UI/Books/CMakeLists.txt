@@ -6,7 +6,6 @@ set(GUI_UI_BOOKS_SOURCES
         JournalBook.cpp
         LloydsBook.cpp
         MapBook.cpp
-        MapBookWidget.cpp
         QuestBook.cpp
         TownPortalBook.cpp)
 
@@ -16,11 +15,10 @@ set(GUI_UI_BOOKS_HEADERS
         JournalBook.h
         LloydsBook.h
         MapBook.h
-        MapBookWidget.h
         QuestBook.h
         TownPortalBook.h)
 
 add_library(gui_ui_books STATIC ${GUI_UI_BOOKS_SOURCES} ${GUI_UI_BOOKS_HEADERS})
 target_check_style(gui_ui_books)
 
-target_link_libraries(gui_ui_books PUBLIC utility)
+target_link_libraries(gui_ui_books PUBLIC gui_widgets utility)
