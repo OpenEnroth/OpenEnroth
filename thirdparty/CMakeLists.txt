@@ -19,7 +19,7 @@ add_subdirectory(imgui EXCLUDE_FROM_ALL)
 # sol2
 add_subdirectory(sol2 EXCLUDE_FROM_ALL)
 target_compile_definitions(sol2 INTERFACE SOL_EXCEPTIONS_ALWAYS_UNSAFE=1) # Make sure sol2 doesn't propagate C++ exceptions to luajit.
-target_compile_definitions(sol2 INTERFACE SOL_SAFE_FUNCTION_OBJECTS=1) # Make `script` throw Lua errors and `sol::function` return them in every build, by default only Debug does.
+target_compile_definitions(sol2 INTERFACE SOL_SAFE_FUNCTION_OBJECTS=1) # Make `script` a `safe_script` and `sol::function` a `safe_function` in every build, by default only Debug does.
 
 # fmt
 add_subdirectory(fmt EXCLUDE_FROM_ALL)
