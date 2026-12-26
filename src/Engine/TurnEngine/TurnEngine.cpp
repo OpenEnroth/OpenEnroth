@@ -222,7 +222,6 @@ void stru262_TurnBased::End(bool bPlaySound) {
     }
     if (bPlaySound != 0)
         pAudioPlayer->playUISound(SOUND_EndTurnBasedMode);
-    pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
     gameTimer->setTurnBased(false);
     this->pQueue.clear();
 }
