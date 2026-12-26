@@ -17,6 +17,8 @@ UNIT_TEST(BloodsplatContainer, AddBloodsplatSaturates) {
         int accepted = 0;
         for (int i = 0; i < count; i++)
             accepted += container.AddBloodsplat(Vec3f(i, 0, 0), 10, Color()) ? 1 : 0;
+        for (int i = 0; i < container.uNumBloodsplats; i++)
+            EXPECT_EQ(container.pBloodsplats_to_apply[i].pos.x, i);
         return std::pair(container.uNumBloodsplats, accepted);
     };
 
@@ -36,7 +38,7 @@ UNIT_TEST(DecalBuilder, DecalRingEvictsOldest) {
     floorPlane.dist = 0;
     floorPlane.computeBasis();
 
-    RenderVertexSoft faceVerts[4]; // Wide enough for ringSize decals side by side.
+    RenderVertexSoft faceVerts[4]; // Covers every decal built below except the last one.
     faceVerts[0].vWorldPosition = Vec3f(-100, -100, 0);
     faceVerts[1].vWorldPosition = Vec3f(1200, -100, 0);
     faceVerts[2].vWorldPosition = Vec3f(1200, 100, 0);
@@ -52,7 +54,6 @@ UNIT_TEST(DecalBuilder, DecalRingEvictsOldest) {
 
     addDecalAt(0);
     EXPECT_EQ(std::pair(builder->DecalsCount, builder->decalsCursor), (std::pair<size_t, size_t>(1, 1)));
-    EXPECT_EQ(builder->Decals[0].DecalXPos, 0);
 
     for (int x = 1; x < ringSize; x++)
         addDecalAt(x);

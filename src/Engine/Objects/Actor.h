@@ -71,8 +71,8 @@ class Actor {
     void updateBuffs(Time now);
 
     /**
-     * Queues this actor's death bloodsplat once its corpse has settled on the ground. Call this every frame.
-     * The splat queue is bounded, and a rejected splat is retried on the next frame.
+     * Queues this actor's death bloodsplat once it is dying or dead and near the ground. Call this every frame, a
+     * splat that doesn't fit into the queue waits for the next one.
      *
      * @param floorZ                    Ground level under the actor.
      */

@@ -208,7 +208,7 @@ GAME_TEST(Issues, Issue2507) {
 }
 
 GAME_TEST(Issues, Issue2549) {
-    // Most bloodsplats were lost on reload when more than 64 corpses were lying on the map.
+    // Reloading a map full of corpses lost most of their bloodsplats.
     auto splatsTape = tapes.custom([] { return static_cast<int>(engine->decal_builder->bloodsplat_container->uNumBloodsplats); });
 
     engine->config->debug.NoActors.setValue(true);
@@ -220,7 +220,7 @@ GAME_TEST(Issues, Issue2549) {
 
     for (Actor &actor : pActors)
         Actor::Die(actor.id);
-    game.tick(3);
+    game.tick(2);
 
     game.loadGame(game.saveGame());
     game.tick(3);

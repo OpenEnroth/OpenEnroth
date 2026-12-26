@@ -2469,7 +2469,7 @@ void Actor::updateBloodsplat(float floorZ) {
         float splatRadius = radius * engine->config->graphics.BloodSplatsMultiplier.value();
         splatDone = EngineIocContainer::ResolveDecalBuilder()->AddBloodsplat(Vec3f(pos.x, pos.y, floorZ + 30), colorTable.Red, splatRadius);
     }
-    donebloodsplat = splatDone; // Retry next frame if the queue was full.
+    donebloodsplat = splatDone;
 }
 
 //----- (00401A91) --------------------------------------------------------

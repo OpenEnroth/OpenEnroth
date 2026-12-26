@@ -87,6 +87,12 @@ struct DecalBuilder {
     virtual ~DecalBuilder() {}
 
     /**
+     * Queues a bloodsplat in this builder's container.
+     *
+     * @param pos                       Center of the splat sphere.
+     * @param color                     Splat color.
+     * @param radius                    Splat radius.
+     * @return                          True if the splat was queued, false if the queue was already full.
      * @see BloodsplatContainer::AddBloodsplat
      */
     bool AddBloodsplat(const Vec3f &pos, Color color, float radius);
