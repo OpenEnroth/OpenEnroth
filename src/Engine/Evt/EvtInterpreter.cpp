@@ -163,6 +163,12 @@ void EvtInterpreter::prepare(EvtContext context) {
         _instructions = program.function(context.eventId);
 }
 
+void EvtInterpreter::prepareHandler(EvtContext context) {
+    assert(context.scriptFrame != 0);
+    _context = context;
+    _instructions.clear();
+}
+
 EvtTransition EvtInterpreter::execute(int startStep) {
     assert(startStep >= 0);
 
@@ -227,15 +233,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                                                                              moveToMapDestination(ir), ir.str, continuation(ir.step + 1));
                 return {EVT_FLOW_YIELD};
             }
-
-            // TODO(pskelton): Fix #2117 this should be a data mod
-            if (engine->_indoor->filename == "d25.blv" && _context.eventId == 451 && ir.step == 1)
-                ir.str = "out06.odm";
-
-            // TODO(pskelton): Fix #2117 this should be a data mod - the RandomGoTo targets fall through into each
-            //                 other, only the first one should run.
-            if (engine->_indoor->filename == "d25.blv" && _context.eventId == 451 && engine->_pendingTransition)
-                break;
 
             MapDestination destination = moveToMapDestination(ir);
             if (destination.map() == MAP_INVALID) { // teleport within map
@@ -337,12 +334,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_Add:
             if (!validateVariableValue(ir))
                 break;
-            // TODO(captainurist): move this workaround into patched event data, and add the OnMapReload step from
-            //                     GrayFace's d27.evt that re-applies the empty cage sprite once the quest bit is set.
-            //                     The sprite isn't saved, so after a reload the cage shows Roland until the next click.
-            if (engine->_currentLoadedMapId == MAP_COLONY_ZOD && _context.eventId == 376 &&
-                ir.data.variable_descr.type == VAR_PlayerItemInHands && pParty->_questBits[QBIT_TALKED_TO_ROLAND])
-                break; // Roland's cage script adds the key on every click, it never checks the quest bit.
             for (Character &character : iterateCharacters(_who, ir.data.variable_descr.type, grng))
                 addEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value);
             break;
@@ -698,10 +689,9 @@ int EvtInterpreter::checkTopicStep(int step) {
     return step + 1;
 }
 
-EvtContinuation EvtInterpreter::continuation(int step) const {
-    EvtContext context = _context;
-    context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
-    return EvtContinuation(context, step);
+EvtContinuation EvtInterpreter::continuation(int step) {
+    _context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
+    return EvtContinuation(_context, step);
 }
 
 bool EvtInterpreter::validateVariableValue(const EvtInstruction &ir) const {
