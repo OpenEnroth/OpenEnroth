@@ -988,8 +988,9 @@ GAME_TEST(Issues, Issue742) {
             game.tick();
         };
         game.pressGuiButton("MainMenu_NewGame");
-        game.tick(2);
+        game.tick();
         test.startTaping();
+        game.tick();
         if (clear) {
             press("PartyCreation_Clear"); // Takes back the spent points and the picked skills. The game doesn't start until all points are spent and everyone has four skills.
             game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Selects intellect. Might can't take all of the points.

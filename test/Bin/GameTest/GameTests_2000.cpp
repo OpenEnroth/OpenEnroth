@@ -990,8 +990,7 @@ GAME_TEST(Issues, Issue2279) {
     for (bool attackFirst : {false, true}) {
         SCOPED_TRACE(attackFirst ? "attack first" : "inventory first");
         test.prepareForNextTest();
-        auto screenTape = tapes.screen();
-        auto activeCharTape = tapes.activeCharacterIndex();
+        auto screenCharTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
         game.startNewGame();
         test.startTaping();
         for (int i = 0; i < 3; i++) {
@@ -1001,13 +1000,8 @@ GAME_TEST(Issues, Issue2279) {
         game.pressAndReleaseKey(attackFirst ? PlatformKey::KEY_A : PlatformKey::KEY_I); // Both keys in one frame, with one character left who is ready.
         game.pressAndReleaseKey(attackFirst ? PlatformKey::KEY_I : PlatformKey::KEY_A);
         game.tick();
-        if (attackFirst) {
-            EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Nobody is active after the attack, so the inventory doesn't open.
-            EXPECT_EQ(activeCharTape, tape(1, 2, 3, -1));
-        } else {
-            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS));
-            EXPECT_EQ(activeCharTape, tape(1, 2, 3)); // Nobody attacks from the inventory.
-        }
+        EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
+                                       attackFirst ? std::pair(SCREEN_GAME, -1) : std::pair(SCREEN_CHARACTERS, 3))); // The inventory doesn't open once nobody is active, and nobody attacks from it.
     }
 }
 
