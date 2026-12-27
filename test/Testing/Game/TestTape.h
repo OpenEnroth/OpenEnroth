@@ -5,7 +5,6 @@
 #include <functional>
 #include <ostream>
 #include <memory>
-#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -59,9 +58,9 @@ struct EmptyTape {
         return {};
     }
 
-    template<std::ranges::range Range>
-    friend bool operator==(const Range &l, EmptyTape) {
-        return std::ranges::empty(l);
+    template<class T>
+    friend bool operator==(const std::vector<T> &l, EmptyTape) {
+        return l.empty();
     }
 
     friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
@@ -110,7 +109,7 @@ AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::
  *
  * Example code:
  * ```
- * EXPECT_EQ(soundsTape.flatten(), tape()); // No sounds played.
+ * EXPECT_EQ(soundsTape, tape(tape())); // No sounds played.
  * ```
  */
 inline detail::EmptyTape tape() {
