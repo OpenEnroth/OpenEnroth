@@ -5,6 +5,7 @@
 #include <functional>
 #include <ostream>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -58,9 +59,9 @@ struct EmptyTape {
         return {};
     }
 
-    template<class T>
-    friend bool operator==(const std::vector<T> &l, EmptyTape) {
-        return l.empty();
+    template<std::ranges::range Range>
+    friend bool operator==(const Range &l, EmptyTape) {
+        return std::ranges::empty(l);
     }
 
     friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
