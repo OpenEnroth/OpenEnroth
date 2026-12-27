@@ -963,14 +963,15 @@ GAME_TEST(Issues, Issue773) {
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
     int id = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
-    auto buffsTape = tapes.custom([id] {
-        const Actor &actor = pActors[id];
-        return std::pair(actor.buffs[ACTOR_BUFF_BLESS].Active(), actor.buffs[ACTOR_BUFF_STONESKIN].Active());
-    });
+    auto blessTape = actorTapes.hasBuff(id, ACTOR_BUFF_BLESS);
+    auto heroismTape = actorTapes.hasBuff(id, ACTOR_BUFF_HEROISM);
+    auto stoneSkinTape = actorTapes.hasBuff(id, ACTOR_BUFF_STONESKIN);
     test.startTaping();
     game.tick(200); // The monster casts both spells.
 
-    EXPECT_EQ(buffsTape, tape(std::pair(false, false), std::pair(true, false)));
+    EXPECT_EQ(blessTape, tape(false, true));
+    EXPECT_EQ(heroismTape, tape(false, true));
+    EXPECT_EQ(stoneSkinTape, tape(false));
 }
 
 GAME_TEST(Issues, Issue774) {
@@ -1349,11 +1350,23 @@ GAME_TEST(Issues, Issue906) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
-    int id = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
+    Vec3f startPos = pParty->pos;
+    int id = game.spawnMonster(startPos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
     auto blessTape = actorTapes.hasBuff(id, ACTOR_BUFF_BLESS);
     auto heroismTape = actorTapes.hasBuff(id, ACTOR_BUFF_HEROISM);
     test.startTaping();
-    game.tick(2000); // 100 minutes of game time, and both spells last about 80.
+    game.tick(200); // The monster casts both spells.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12600, 20224, 0), 0); // On the far shore, the party can't wait with an enemy nearby.
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    for (int i = 0; i < 2; i++) { // Both spells last about 80 minutes.
+        game.pressGuiButton("Rest_Wait1Hour");
+        game.tick(2); // An hour of waiting takes two frames.
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.teleportTo(MAP_EMERALD_ISLAND, startPos, 90); // Back to the monster.
+    game.tick(200); // It casts both spells again.
 
     EXPECT_EQ(blessTape, tape(false, true, false, true));
     EXPECT_EQ(heroismTape, tape(false, true, false, true));
