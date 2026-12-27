@@ -73,7 +73,7 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
 
 template<class T>
 static std::tuple<T, int, AccessibleVector<bool>> partyState(T context) {
-    // Who's active, -1 for nobody, and who's recovering, next to the screen, the map or the mode the party is in.
+    // Who's active, -1 for nobody, and who's recovering, next to something that changes along with them, like the screen.
     AccessibleVector<bool> recovering;
     for (const Character &character : pParty->pCharacters)
         recovering.push_back(static_cast<bool>(character.timeToRecovery));
@@ -885,7 +885,7 @@ GAME_TEST(Issues, Issue3347a) {
                               std::tuple(SCREEN_CHEST_INVENTORY, 1, tape(true, false, false, false)),
                               std::tuple(SCREEN_CHEST_INVENTORY, 0, tape(true, false, false, false)),
                               std::tuple(SCREEN_CHEST, 0, tape(true, false, false, false)),
-                              std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing the chest switches right away.
+                              std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing the chest switches right away. The second character was already picked once.
 }
 
 GAME_TEST(Issues, Issue3347b) {
@@ -935,7 +935,7 @@ GAME_TEST(Issues, Issue3347b) {
                                   std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
                                   std::tuple(screen, 1, tape(true, false, false, false)),
                                   std::tuple(screen, 0, tape(true, false, false, false)),
-                                  std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing it switches right away.
+                                  std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing it switches right away. The second character was already picked once.
     }
 }
 
@@ -970,7 +970,8 @@ GAME_TEST(Issues, Issue3347c) {
 
 GAME_TEST(Issues, Issue3347d) {
     // Travelling to another map while everyone was recovering left nobody active there, so the party couldn't attack.
-    auto stateTape = tapes.custom([] { return partyState(engine->_currentLoadedMapId); });
+    auto mapTape = tapes.map();
+    auto stateTape = tapes.custom([] { return partyState(pGameLoadingUI_ProgressBar->IsActive()); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2268), 90); // Next to the north edge, facing it.
@@ -986,14 +987,14 @@ GAME_TEST(Issues, Issue3347d) {
     game.pressAndReleaseKey(PlatformKey::KEY_Y);
     game.skipLoadingScreen(); // The rest on the road ends everyone's recovery.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(MAP_HARMONDALE, 0, tape(false, false, false, false)),
-                              std::tuple(MAP_HARMONDALE, 1, tape(true, false, false, false)),
-                              std::tuple(MAP_HARMONDALE, 2, tape(true, true, false, false)),
-                              std::tuple(MAP_HARMONDALE, 3, tape(true, true, true, false)),
-                              std::tuple(MAP_HARMONDALE, -1, tape(true, true, true, true)),
-                              std::tuple(MAP_HARMONDALE, -1, tape(false, false, false, false)),
-                              std::tuple(MAP_TULAREAN_FOREST, -1, tape(false, false, false, false)), // The loading screen.
-                              std::tuple(MAP_TULAREAN_FOREST, 0, tape(false, false, false, false))));
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+    EXPECT_EQ(stateTape, tape(std::tuple(false, 0, tape(false, false, false, false)),
+                              std::tuple(false, 1, tape(true, false, false, false)),
+                              std::tuple(false, 2, tape(true, true, false, false)),
+                              std::tuple(false, 3, tape(true, true, true, false)),
+                              std::tuple(false, -1, tape(true, true, true, true)),
+                              std::tuple(true, -1, tape(false, false, false, false)), // The loading screen, after the rest.
+                              std::tuple(false, 0, tape(false, false, false, false)))); // Somebody is active right away.
 }
 
 GAME_TEST(Issues, Issue3347e) {
@@ -1014,10 +1015,12 @@ GAME_TEST(Issues, Issue3347e) {
     test.startTaping();
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Back to real time.
-    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Nobody is ready to attack.
+    game.tick(27); // The first character recovers before the others.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)),
-                              std::tuple(false, -1, tape(true, true, true, true)))); // Everyone is still recovering, so nobody is active.
+    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)), // The party can move, and what's left of the turn isn't recovery yet.
+                              std::tuple(false, -1, tape(true, true, true, true)),
+                              std::tuple(false, 0, tape(false, true, true, true))));
 }
 
 GAME_TEST(Issues, Issue3352a) {

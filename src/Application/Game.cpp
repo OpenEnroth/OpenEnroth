@@ -1403,8 +1403,8 @@ void Game::onPressSpace() {
 }
 
 /**
- * In real time on the game screen, makes a ready character active if the active one isn't ready. If nobody is ready,
- * nobody is active afterwards.
+ * In real time on the game screen, while the game isn't paused, makes a ready character active if the active one isn't
+ * ready. If nobody is ready, nobody is active afterwards.
  */
 static void activateReadyCharacter() {
     if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
@@ -1456,7 +1456,7 @@ void Game::gameLoop() {
 
             keyboardInputHandler->GenerateInputActions();
             processQueuedMessages();
-            activateReadyCharacter(); // Before drawing, because a closed screen or the end of turn-based mode can leave a recovering character active.
+            activateReadyCharacter(); // Before drawing, because a closed screen can leave a recovering character active.
             if (pArcomageGame->_gameInProgress) {
                 ArcomageGame::Loop();
                 render->Present();
