@@ -826,23 +826,19 @@ GAME_TEST(Issues, Issue724) {
     EXPECT_EQ(hardenedTape, tape(false, true));
 }
 
-GAME_TEST(Issues, Issue728_746) {
+GAME_TEST(Issues, Issue728) {
     // Mousing over a wall with an event that isn't in the map's script crashed the game.
-    // Clicking such a wall didn't show the "Nothing here" message.
+    auto hoverTape = tapes.custom([] { return engine->PickMouseForTargeting().pid == Pid::face(270); });
     auto statusTape = tapes.statusBar();
     game.startNewGame();
     game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333); // In front of a wall with an event that the map's script doesn't have.
+    ASSERT_EQ(pIndoor->faces[270].eventId, 453);
+    ASSERT_FALSE(engine->_localEventMap.hasEvent(453));
     game.pointMouseAtFace(270);
     test.startTaping();
     game.tick();
-    ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
-    ASSERT_EQ(pIndoor->faces[270].eventId, 453); // A wall without an event says "Nothing here" too.
-    ASSERT_FALSE(engine->_localEventMap.hasEvent(453));
-    game.pressAndReleaseButton(BUTTON_LEFT); // Click the wall.
-    game.tick(22); // The message goes away.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Try the wall with the keyboard.
-    game.tick(22); // The message goes away again.
-    EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", "")); // Hovering says nothing, the click and the key do.
+    EXPECT_EQ(hoverTape, tape(true));
+    EXPECT_EQ(statusTape, tape("")); // Hovering says nothing.
 }
 
 GAME_TEST(Issues, Issue730) {
@@ -893,6 +889,24 @@ GAME_TEST(Issues, Issue742) {
     EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_FLOOR_TILE_ACTIVE));
     EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_LUTE_ACTIVE));
     EXPECT_TRUE(pParty->_questBits.test(QBIT_EMERALD_ISLAND_HAT_ACTIVE));
+}
+
+GAME_TEST(Issues, Issue746) {
+    // Clicking a wall with an event that isn't in the map's script didn't show the "Nothing here" message.
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333); // In front of a wall with an event that the map's script doesn't have.
+    ASSERT_EQ(pIndoor->faces[270].eventId, 453); // A wall without an event says "Nothing here" too.
+    ASSERT_FALSE(engine->_localEventMap.hasEvent(453));
+    game.pointMouseAtFace(270);
+    test.startTaping();
+    game.tick();
+    ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
+    game.pressAndReleaseButton(BUTTON_LEFT); // Click the wall.
+    game.tick(22); // The message goes away.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Try the wall with the keyboard.
+    game.tick(22); // The message goes away again.
+    EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", ""));
 }
 
 GAME_TEST(Issues, Issue755) {
