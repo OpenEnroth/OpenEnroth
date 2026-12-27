@@ -788,8 +788,8 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
-                    continue;
+                if (current_screen_type != SCREEN_GAME || !pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
+                    continue; // The quick spell key can be pressed in the frame in which a screen opens.
                 Pid target = uMessage == UIMSG_CastQuickSpellAtActor ? Pid(OBJECT_Actor, uMessageParam) : Pid();
                 pushSpellOrRangedAttack(pParty->activeCharacter().uQuickSpell, pParty->activeCharacterIndex(),
                                         CombinedSkillValue::none(), ON_CAST_CastViaQuickSpell, target);
@@ -828,7 +828,8 @@ void Game::processQueuedMessages() {
                 continue;
 
             case UIMSG_Attack:
-                if (!pParty->hasActiveCharacter()) continue;
+                if (current_screen_type != SCREEN_GAME || !pParty->hasActiveCharacter())
+                    continue; // The attack key can be pressed in the frame in which a screen opens.
                 if (!pParty->bTurnBasedModeOn) {
                     Character::_42ECB5_CharacterAttacksActor();
                     continue;
@@ -972,7 +973,7 @@ void Game::processQueuedMessages() {
                                 onEscape();
                                 engine->_statusBar->clearAll();
                                 if (!pParty->hasActiveCharacter())
-                                    continue; // The closed screen was opened out of turn, and nobody can cast.
+                                    continue; // The inventory also opens when nobody can act.
                             }
                             // open window
                             new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);

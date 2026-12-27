@@ -180,7 +180,7 @@ static std::shared_ptr<GraphicsImage> scrollstop;
 Recti savedInventoryLeftClickButtonRect;
 
 /**
- * Makes the first character active if nobody is, like when everyone is recovering. The page is always somebody's.
+ * Makes the first character active if nobody is, like when everyone is recovering.
  */
 static void ensureActiveCharacter() {
     if (!pParty->hasActiveCharacter())
@@ -266,7 +266,7 @@ void GUIWindow_CharacterRecord::createAwardsScrollBar() {
 }
 
 void GUIWindow_CharacterRecord::Update() {
-    ensureActiveCharacter(); // The last ready character can attack in the frame in which the screen opens.
+    ensureActiveCharacter(); // The last ready character can cast a quick spell in the frame in which the screen opens.
     auto player = &pParty->activeCharacter();
 
     switch (current_character_screen_window) {

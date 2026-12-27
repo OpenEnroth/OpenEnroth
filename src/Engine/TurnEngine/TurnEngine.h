@@ -49,8 +49,8 @@ struct stru262_TurnBased {
     void ActorAIChooseNewTargets();
 
     /**
-     * @return                          Whether it's up to the monsters to act, in their own phase or in between the
-     *                                  characters. Nobody in the party can act then.
+     * @return                          Whether it's up to the monsters to act, in their own phase or when one of them
+     *                                  is next. No character is active then.
      */
     [[nodiscard]] bool isMonstersTurn() const;
 
