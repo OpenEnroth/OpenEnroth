@@ -45,6 +45,7 @@
 #include "GUI/Widgets/MapBookWidget.h"
 #include "GUI/Widgets/MinimapWidget.h"
 #include "GUI/Widgets/MonsterHealthBar.h"
+#include "GUI/Widgets/PaperdollWidget.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
