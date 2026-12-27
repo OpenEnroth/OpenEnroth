@@ -1211,8 +1211,8 @@ GAME_TEST(Issues, Issue3354f) {
 }
 
 GAME_TEST(Issues, Issue3354g) {
-    // The Temple in a Bottle works from the inventory of a character who is still recovering. Everyone still is when the
-    // party arrives on the new map, so nobody should be active there.
+    // The Temple in a Bottle works from the inventory of a character who is still recovering. Everyone still is when
+    // the party arrives on the new map, so nobody should be active there.
     auto mapTape = tapes.custom([] { return std::tuple(engine->_currentLoadedMapId, current_screen_type, activeCharacterIndexOrNone()); });
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
