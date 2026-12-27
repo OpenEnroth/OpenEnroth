@@ -942,7 +942,7 @@ GAME_TEST(Issues, Issue3286a) {
         game.tick();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-        game.tick(5); // A load would show its loading screen by now.
+        game.tick(5); // The save is refused, and the error sound plays.
 
         EXPECT_EQ(loadingTape, tape(false));
         EXPECT_EQ(turnBasedTape, tape(true));
@@ -966,7 +966,7 @@ GAME_TEST(Issues, Issue3286b) {
         game.goToMainMenu();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-        game.tick(5); // A load would show its loading screen by now.
+        game.tick(5); // The save is refused, and the error sound plays.
 
         EXPECT_EQ(menuTape, tape(MENU_MAIN));
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
