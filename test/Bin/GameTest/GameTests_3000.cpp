@@ -707,8 +707,8 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3375) {
-    // The popup of a Speaker for the Dead lost the last letter of its spell, "Shrapmetal". The name is wider than the
-    // popup, so it takes two lines.
+    // The popup of a Speaker for the Dead lost the last letter of its spell, "Shrapmetal". The spell is wider than its
+    // column, so it takes two lines.
     auto textTape = tapes.drawnTextCharacters();
     engine->config->debug.NoActors.setValue(true);
     engine->config->settings.ExtendedMonsterInfo.setValue(false);
@@ -722,5 +722,5 @@ GAME_TEST(Issues, Issue3375) {
     game.releaseButton(BUTTON_RIGHT);
 
     auto characters = textTape.flatten();
-    EXPECT_TRUE(std::string(characters.begin(), characters.end()).contains("Shrapmetal"));
+    EXPECT_CONTAINS(std::u32string(characters.begin(), characters.end()), U"Shrapmetal");
 }

@@ -424,7 +424,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
 
             render->DrawTextNew(srcRect, dstRect, {draw_color, shadowColor});
             if (engine->callObserver)
-                engine->callObserver->notify(CALL_GUIFONT_DRAWTEXT_CHARACTER, static_cast<char>(c));
+                engine->callObserver->notify(CALL_GUIFONT_DRAWTEXT_CHARACTER, static_cast<char32_t>(c));
 
             out_x += _font.metrics(c).width;
             if (i < len - 1)
