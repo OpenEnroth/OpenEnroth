@@ -4219,9 +4219,10 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
 
 void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns) {
     // TODO(captainurist): Make this three loops: roll every spawn point and place the treasure, spawn the rolled
-    // counts, spawn the extras. Spawning makes random calls too, so this changes which monsters spawn. It needs a
-    // retrace, and new numbers in the game tests that depend on them.
-    std::vector<RolledEncounter> rolls; // Kept for the extras, which multiply the same rolled counts.
+    // counts, spawn the extras that `spawn_count_multiplier` adds. Spawning makes random calls too, so with the same
+    // seed this changes both the monsters and the treasure. It needs a retrace, and new numbers in the game tests that
+    // depend on them.
+    std::vector<RolledEncounter> rolls; // Kept because the number of extras comes from the same rolled counts.
     for (const SpawnPoint &spawn : spawns) {
         if (spawn.type == OBJECT_Actor) {
             if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
@@ -4233,8 +4234,8 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
         }
     }
 
-    // The extras that `spawn_count_multiplier` adds. Map scripts address monsters by actor id, so these come after all
-    // the monsters that spawn without it, which keep their ids that way.
+    // Map scripts address monsters by actor id, so the extras come after all the monsters that spawn at a multiplier
+    // of 1, and those keep their ids at any multiplier.
     for (const RolledEncounter &roll : rolls)
         spawnRolledEncounter(roll, multipliedSpawnCount(roll.count) - roll.count);
 }
