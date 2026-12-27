@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <set>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -208,22 +207,21 @@ GAME_TEST(Issues, Issue2507) {
 }
 
 GAME_TEST(Issues, Issue2520) {
-    // Fire bolts from the traps in the Temple of the Moon sank while they flew and hit the floor. They should fly straight
-    // ahead and hit the opposite walls.
-    using Impacts = std::set<std::pair<int, int>>;
-    auto impactsTape = tapes.custom([] {
-        Impacts result;
+    // Fire bolts from the traps in the Temple of the Moon sank while they flew and hit the floor. They should fly
+    // straight ahead and hit the opposite walls.
+    auto explosionsTape = tapes.custom([] {
+        AccessibleVector<Vec3i> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT)
-                result.insert({static_cast<int>(sprite.vPosition.y), static_cast<int>(sprite.vPosition.z)});
+                result.push_back(sprite.vPosition.toInt());
         return result;
     });
     game.startNewGame();
     game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366), 90); // At the entrance, out of the bolts' way.
     test.startTaping();
-    game.tick(60); // Two traps shoot at each other, and the bolts cross the whole hall.
+    game.tick(80); // Two traps shoot at each other, the bolts cross the whole hall, and the explosions fade.
 
-    EXPECT_EQ(impactsTape, tape(Impacts(), Impacts({{3984, -95}, {7920, -95}}))); // The walls at both ends, one unit above the floor.
+    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec3i>(), tape(Vec3i(-2619, 3984, -95), Vec3i(-2619, 7920, -95)), AccessibleVector<Vec3i>())); // At the walls at both ends, one unit above the floor.
 }
 
 GAME_TEST(Issues, Issue2551a) {

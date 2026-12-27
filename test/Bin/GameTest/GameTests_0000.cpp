@@ -558,7 +558,7 @@ GAME_TEST(Issues, Issue355) {
     // Fire bolts from the traps in the Temple of the Moon dealt 5 to 9 points of damage, and not 2 to 6.
     auto hpTape = charTapes.hps();
     game.startNewGame();
-    game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-2608, 7473, -96), 90); // Between two traps that shoot at each other.
+    game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-2608, 7473, -96), 90); // Between two traps that shoot at each other, nearer to one so that their bolts don't land in the same frame.
     for (Character &character : pParty->pCharacters) {
         character.health = 1000; // Enough to survive all the bolts.
         character._stats[ATTRIBUTE_LUCK] = 0; // We don't want luck rolls that decrease damage dealt.
