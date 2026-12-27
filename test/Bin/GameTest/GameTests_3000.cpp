@@ -724,11 +724,11 @@ GAME_TEST(Issues, Issue3363) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the stats page.
     test.startTaping();
-    for (auto [speed, withBelt, withPoison] : {std::tuple(40, 0, -10), std::tuple(30, -10, -17)}) {
+    for (auto [speed, baseSpeed, actualSpeed] : {std::tuple(40, 0, -10), std::tuple(30, -10, -17)}) {
         character._stats[ATTRIBUTE_SPEED] = speed;
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), fmt::format("Endurance{::}\r424{}\f00000 /\t185{}\n", colorTable.LaserLemon.tag(), 9, 13)); // Only the poison took some.
-        EXPECT_CONTAINS(textTape.back(), fmt::format("Speed{::}\r424{}\f00000 /\t185{}\n", colorTable.Red.tag(), withPoison, withBelt));
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Endurance{::}\r424{}\f00000 /\t185{}\n", colorTable.LaserLemon.tag(), 9, 13)); // Only the poison took some Endurance.
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Speed{::}\r424{}\f00000 /\t185{}\n", colorTable.Red.tag(), actualSpeed, baseSpeed));
     }
 }
 
