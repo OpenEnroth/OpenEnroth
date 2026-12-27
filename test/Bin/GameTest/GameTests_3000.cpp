@@ -72,9 +72,9 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
 }
 
 template<class T>
-static std::tuple<T, int, std::vector<bool>> partyState(T context) {
+static std::tuple<T, int, AccessibleVector<bool>> partyState(T context) {
     // Who's active, -1 for nobody, and who's recovering, next to the screen, the map or the mode the party is in.
-    std::vector<bool> recovering;
+    AccessibleVector<bool> recovering;
     for (const Character &character : pParty->pCharacters)
         recovering.push_back(static_cast<bool>(character.timeToRecovery));
     return {context, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering};
@@ -879,13 +879,13 @@ GAME_TEST(Issues, Issue3347a) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the chest.
     game.tick();
 
-    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, std::vector{false, false, false, false}),
-                              std::tuple(SCREEN_GAME, 1, std::vector{true, false, false, false}),
-                              std::tuple(SCREEN_CHEST, 1, std::vector{true, false, false, false}),
-                              std::tuple(SCREEN_CHEST_INVENTORY, 1, std::vector{true, false, false, false}),
-                              std::tuple(SCREEN_CHEST_INVENTORY, 0, std::vector{true, false, false, false}),
-                              std::tuple(SCREEN_CHEST, 0, std::vector{true, false, false, false}),
-                              std::tuple(SCREEN_GAME, 2, std::vector{true, false, false, false}))); // Closing the chest switches right away.
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                              std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST_INVENTORY, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST_INVENTORY, 0, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST, 0, tape(true, false, false, false)),
+                              std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing the chest switches right away.
 }
 
 GAME_TEST(Issues, Issue3347b) {
@@ -931,11 +931,11 @@ GAME_TEST(Issues, Issue3347b) {
             game.tick();
         }
 
-        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, std::vector{false, false, false, false}),
-                                  std::tuple(SCREEN_GAME, 1, std::vector{true, false, false, false}),
-                                  std::tuple(screen, 1, std::vector{true, false, false, false}),
-                                  std::tuple(screen, 0, std::vector{true, false, false, false}),
-                                  std::tuple(SCREEN_GAME, 2, std::vector{true, false, false, false}))); // Closing it switches right away.
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 0, tape(true, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing it switches right away.
     }
 }
 
@@ -960,11 +960,11 @@ GAME_TEST(Issues, Issue3347c) {
             game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character attacks once the game is loaded.
         game.skipLoadingScreen();
 
-        EXPECT_EQ(stateTape, tape(std::tuple(false, 0, std::vector{false, false, false, false}),
-                                  std::tuple(false, 1, std::vector{true, false, false, false}),
-                                  std::tuple(true, 0, std::vector{true, false, false, false}),
-                                  attack ? std::tuple(false, 2, std::vector{true, true, false, false})
-                                         : std::tuple(false, 1, std::vector{true, false, false, false})));
+        EXPECT_EQ(stateTape, tape(std::tuple(false, 0, tape(false, false, false, false)),
+                                  std::tuple(false, 1, tape(true, false, false, false)),
+                                  std::tuple(true, 0, tape(true, false, false, false)),
+                                  attack ? std::tuple(false, 2, tape(true, true, false, false))
+                                         : std::tuple(false, 1, tape(true, false, false, false))));
     }
 }
 
@@ -986,14 +986,14 @@ GAME_TEST(Issues, Issue3347d) {
     game.pressAndReleaseKey(PlatformKey::KEY_Y);
     game.skipLoadingScreen(); // The rest on the road ends everyone's recovery.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(MAP_HARMONDALE, 0, std::vector{false, false, false, false}),
-                              std::tuple(MAP_HARMONDALE, 1, std::vector{true, false, false, false}),
-                              std::tuple(MAP_HARMONDALE, 2, std::vector{true, true, false, false}),
-                              std::tuple(MAP_HARMONDALE, 3, std::vector{true, true, true, false}),
-                              std::tuple(MAP_HARMONDALE, -1, std::vector{true, true, true, true}),
-                              std::tuple(MAP_HARMONDALE, -1, std::vector{false, false, false, false}),
-                              std::tuple(MAP_TULAREAN_FOREST, -1, std::vector{false, false, false, false}), // The loading screen.
-                              std::tuple(MAP_TULAREAN_FOREST, 0, std::vector{false, false, false, false})));
+    EXPECT_EQ(stateTape, tape(std::tuple(MAP_HARMONDALE, 0, tape(false, false, false, false)),
+                              std::tuple(MAP_HARMONDALE, 1, tape(true, false, false, false)),
+                              std::tuple(MAP_HARMONDALE, 2, tape(true, true, false, false)),
+                              std::tuple(MAP_HARMONDALE, 3, tape(true, true, true, false)),
+                              std::tuple(MAP_HARMONDALE, -1, tape(true, true, true, true)),
+                              std::tuple(MAP_HARMONDALE, -1, tape(false, false, false, false)),
+                              std::tuple(MAP_TULAREAN_FOREST, -1, tape(false, false, false, false)), // The loading screen.
+                              std::tuple(MAP_TULAREAN_FOREST, 0, tape(false, false, false, false))));
 }
 
 GAME_TEST(Issues, Issue3347e) {
@@ -1016,8 +1016,8 @@ GAME_TEST(Issues, Issue3347e) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Back to real time.
     game.tick();
 
-    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, std::vector{false, false, false, false}),
-                              std::tuple(false, -1, std::vector{true, true, true, true}))); // Everyone is still recovering, so nobody is active.
+    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)),
+                              std::tuple(false, -1, tape(true, true, true, true)))); // Everyone is still recovering, so nobody is active.
 }
 
 GAME_TEST(Issues, Issue3352a) {
