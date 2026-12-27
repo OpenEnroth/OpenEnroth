@@ -1416,39 +1416,38 @@ GAME_TEST(Issues, Issue3298b) {
 
 GAME_TEST(Issues, Issue3311) {
     // A click on a worn wetsuit while a spell was waiting for an item drew the character without the suit, though it was
-    // still on.
-    auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto wornTape = tapes.custom([] { return pParty->pCharacters[0].hasUnderwaterSuitEquipped(); });
-    auto texturesTape = tapes.hudTextures();
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+    // still on. Only a click without a spell takes it off.
+    for (bool isSpellWaiting : {false, true}) {
+        SCOPED_TRACE(isSpellWaiting ? "with a waiting spell" : "without a spell");
+        test.prepareForNextTest();
+        auto suitTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].hasUnderwaterSuitEquipped(), pParty->pPickedItem.itemId); });
+        auto statusTape = tapes.statusBar();
+        auto texturesTape = tapes.hudTextures();
+        engine->config->debug.AllMagic.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+        if (isSpellWaiting) {
+            game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory and waits for an item.
+        } else {
+            game.goToInventory(0);
+        }
+        game.tick();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // Clicks the suit on the paperdoll. The spell fails, because it only works on weapons.
+        game.tick();
 
-    game.goToInventory(0);
-    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in the suit.
-    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // Without a spell the click takes the suit off, and another puts it back on.
-    game.tick();
-    EXPECT_CONTAINS(texturesTape.back(), "pc18bod"); // The body without it.
-    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_QUEST_WETSUIT, ITEM_NULL));
-    EXPECT_EQ(wornTape, tape(true, false, true));
-
-    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // The spell waits for an item.
-    game.tick();
-    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod");
-    game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // The spell has failed, and its window is still open.
-    game.tick();
-    EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING));
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_QUEST_WETSUIT, ITEM_NULL));
-    EXPECT_EQ(wornTape, tape(true, false, true));
+        EXPECT_CONTAINS(texturesTape.front(), "pc23v1bod"); // The body in the suit.
+        if (isSpellWaiting) {
+            EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in the suit.
+            EXPECT_EQ(suitTape, tape(std::pair(true, ITEM_NULL)));
+            EXPECT_EQ(statusTape, tape<std::string>("Select Target", "Spell failed"));
+        } else {
+            EXPECT_CONTAINS(texturesTape.back(), "pc18bod"); // The body without it.
+            EXPECT_EQ(suitTape, tape(std::pair(true, ITEM_NULL), std::pair(false, ITEM_QUEST_WETSUIT)));
+            EXPECT_EQ(statusTape, tape<std::string>(""));
+        }
+    }
 }
 
 GAME_TEST(Issues, Issue3316) {
