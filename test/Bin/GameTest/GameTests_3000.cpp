@@ -1688,7 +1688,7 @@ GAME_TEST(Issues, Issue3389a) {
                                          std::tuple(PlatformModifiers(MOD_SHIFT), CombinedSkillValue::none()),
                                          std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::none()),
                                          std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::novice())}) {
-        SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<int>(mods), stealing.level()));
+        SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<uint32_t>(mods), stealing.level()));
         test.prepareForNextTest();
         auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
         engine->config->debug.NoActors.setValue(true);
