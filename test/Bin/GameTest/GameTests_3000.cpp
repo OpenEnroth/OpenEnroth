@@ -26,6 +26,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Snapshots/CompositeSnapshots.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
@@ -40,6 +41,7 @@
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Serialization/Serialization.h"
+#include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -95,13 +97,17 @@ static auto phaseCharacterAndBolt() {
 static void breakQuickSave(bool damaged) {
     // Cuts the quick save in half, or moves it to a map from a mod that isn't there.
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    std::string save(ufs->read(path).str());
+    Blob original = Blob::copy(ufs->read(path)); // A file can't be written while its contents are in use.
+    Blob broken;
     if (damaged) {
-        save.resize(save.size() / 2);
+        broken = original.subBlob(0, original.size() / 2);
     } else {
-        save.replace(save.find("out01.odm"), 9, "mod01.odm");
+        SaveGame save;
+        deserialize(original, &save, tags::via<SaveGame_MM7>);
+        save.header.locationName = "mod01.odm";
+        serialize(save, &broken, tags::via<SaveGame_MM7>);
     }
-    ufs->write(path, Blob::fromString(save));
+    ufs->write(path, broken);
 }
 
 // 3000
