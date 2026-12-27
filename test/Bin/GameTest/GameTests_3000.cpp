@@ -935,7 +935,7 @@ GAME_TEST(Issues, Issue3347b) {
                                   std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
                                   std::tuple(screen, 1, tape(true, false, false, false)),
                                   std::tuple(screen, 0, tape(true, false, false, false)),
-                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)))); // Closing it hands back to the second character right away.
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)))); // Closing the screen hands back to the second character right away.
     }
 }
 
@@ -984,7 +984,7 @@ GAME_TEST(Issues, Issue3347d) {
     game.pressKey(PlatformKey::KEY_UP);
     game.tick(); // The party walks off the edge and the travel prompt opens.
     game.releaseKey(PlatformKey::KEY_UP);
-    game.pressAndReleaseKey(PlatformKey::KEY_Y);
+    game.pressAndReleaseKey(PlatformKey::KEY_Y); // Travels.
     game.skipLoadingScreen(); // The rest on the road ends everyone's recovery.
 
     EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
@@ -1018,9 +1018,53 @@ GAME_TEST(Issues, Issue3347e) {
     game.pressAndReleaseKey(PlatformKey::KEY_A); // Nobody is ready to attack.
     game.tick(27); // The first character recovers before the others.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)), // The party can move, and what's left of the turn isn't recovery yet.
+    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)), // The movement phase. The wait for the next turn becomes recovery only when the mode ends.
                               std::tuple(false, -1, tape(true, true, true, true)),
                               std::tuple(false, 0, tape(false, true, true, true))));
+}
+
+GAME_TEST(Issues, Issue3347f) {
+    // Closing the character screen or a dungeon's exit prompt on a recovering character should hand back to the one who
+    // was active before, not skip them.
+    for (ScreenType screen : {SCREEN_CHARACTERS, SCREEN_INPUT_BLV}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+        game.startNewGame();
+        game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+        game.tick();
+        game.pressAndReleaseKey(screen == SCREEN_CHARACTERS ? PlatformKey::KEY_DIGIT_2 : PlatformKey::KEY_SPACE); // Opens the screen.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+        game.tick();
+        game.pressAndReleaseKey(screen == SCREEN_CHARACTERS ? PlatformKey::KEY_ESCAPE : PlatformKey::KEY_N); // Closes the screen.
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 0, tape(true, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false))));
+    }
+}
+
+GAME_TEST(Issues, Issue3347g) {
+    // Tab stopped at an unconscious character, who can't do anything. It should pass over them.
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[1].SetCondition(CONDITION_UNCONSCIOUS, 0);
+    test.startTaping();
+    game.tick();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+        game.tick(2); // The switch shows in the frame after the press.
+    }
+
+    EXPECT_EQ(activeTape, tape(0, 2, 3, 0));
 }
 
 GAME_TEST(Issues, Issue3352a) {

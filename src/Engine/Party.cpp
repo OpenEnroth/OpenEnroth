@@ -153,6 +153,7 @@ void Party::Zero() {
     pHirelingsSacrifice.fill(NPCSacrificeStatus());
 
     playerAlreadyPicked.fill(false);
+    _gameScreenCharacterIndex = -1;
 }
 
 // inlined
@@ -201,10 +202,17 @@ Item Party::takeHoldingItem() {
     return result;
 }
 
+void Party::setActiveCharacterIndex(int index) {
+    assert(index >= -1 && index < std::ssize(pCharacters));
+    _activeCharacterIndex = index;
+    if (current_screen_type == SCREEN_GAME)
+        _gameScreenCharacterIndex = index;
+}
+
 void Party::setActiveToFirstCanAct() { // added to fix some nzi problems entering shops
     for (int i = 0; i < this->pCharacters.size(); ++i) {
         if (this->pCharacters[i].CanAct()) {
-            _activeCharacterIndex = i;
+            setActiveCharacterIndex(i);
             return;
         }
     }
@@ -223,10 +231,17 @@ void Party::switchToNextActiveCharacter() {
         // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
         if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
             !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
-            _activeCharacterIndex = -1;
+            setActiveCharacterIndex(-1);
         } else {
-            _activeCharacterIndex = pTurnEngine->pQueue[0].uPackedID.id();
+            setActiveCharacterIndex(pTurnEngine->pQueue[0].uPackedID.id());
         }
+        return;
+    }
+
+    // The player looked at somebody else on another screen, so the turn goes back to whoever had it.
+    if (_gameScreenCharacterIndex != -1 && pCharacters[_gameScreenCharacterIndex].CanAct() &&
+        !pCharacters[_gameScreenCharacterIndex].timeToRecovery) {
+        setActiveCharacterIndex(_gameScreenCharacterIndex);
         return;
     }
 
@@ -242,7 +257,7 @@ void Party::switchToNextActiveCharacter() {
             playerAlreadyPicked[i] = true;
             if (i > 0) { // TODO(_) check if this condition really should be here. it is
                 // equal to the original source but still seems kind of weird
-                _activeCharacterIndex = i;
+                setActiveCharacterIndex(i);
                 return;
             }
             break;
@@ -259,8 +274,7 @@ void Party::switchToNextActiveCharacter() {
             }
         }
     }
-    _activeCharacterIndex = selectedChar;
-    return;
+    setActiveCharacterIndex(selectedChar);
 }
 
 bool Party::hasItem(ItemId uItemID) {
@@ -485,7 +499,7 @@ void Party::Reset() {
 
     bTurnBasedModeOn = false;
 
-    _activeCharacterIndex = 0;
+    setActiveCharacterIndex(0);
 
     pCharacters[0].ChangeClass(CLASS_KNIGHT);
     pCharacters[0].uCurrentFace = 17;

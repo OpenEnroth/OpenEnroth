@@ -371,10 +371,7 @@ struct Party {
     /**
      * @param index                     0-based index of the character to make active. Pass `-1` to make no one active.
      */
-    void setActiveCharacterIndex(int index) {
-        assert(index >= -1 && index < std::ssize(pCharacters));
-        _activeCharacterIndex = index;
-    }
+    void setActiveCharacterIndex(int index);
     bool hasActiveCharacter() const {
         return _activeCharacterIndex >= 0;
     }
@@ -385,6 +382,7 @@ struct Party {
 
  private:
     int _activeCharacterIndex = -1;
+    int _gameScreenCharacterIndex = -1; // Who was active on the game screen last. On other screens the active character is the one the player looks at.
 };
 
 extern Party *pParty;

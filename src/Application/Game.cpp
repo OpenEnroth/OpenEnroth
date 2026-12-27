@@ -1405,20 +1405,10 @@ void Game::onPressSpace() {
 /**
  * In real time on the game screen, while the game isn't paused, makes a ready character active if the active one isn't
  * ready. If nobody is ready, nobody is active afterwards.
- *
- * @param[in,out] lastActiveIndex       Index of the character who was active on the game screen last, -1 if nobody was.
- *                                      They are the first choice, so that closing a screen hands back to them.
  */
-static void activateReadyCharacter(int *lastActiveIndex) {
-    if (pParty->bTurnBasedModeOn || current_screen_type != SCREEN_GAME || gameTimer->isPaused())
-        return;
-
-    auto isReady = [](const Character &character) { return character.CanAct() && !character.timeToRecovery; };
-    bool activeIsReady = pParty->hasActiveCharacter() && isReady(pParty->activeCharacter());
-    if (!activeIsReady && *lastActiveIndex != -1 && isReady(pParty->pCharacters[*lastActiveIndex]))
-        pParty->setActiveCharacterIndex(*lastActiveIndex);
-    pParty->switchToNextActiveCharacter(); // Keeps the active character if they're ready.
-    *lastActiveIndex = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
+static void activateReadyCharacter() {
+    if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
+        pParty->switchToNextActiveCharacter();
 }
 
 void Game::gameLoop() {
@@ -1454,9 +1444,8 @@ void Game::gameLoop() {
         current_screen_type = SCREEN_GAME;
 
         bool game_finished = false;
-        int lastActiveIndex = -1;
         do {
-            activateReadyCharacter(&lastActiveIndex); // Before any input, because a loaded save can have a recovering character active, and a rest on the road can leave nobody active.
+            activateReadyCharacter(); // Before any input, because a loaded save can have a recovering character active, and a rest on the road can leave nobody active.
 
             MessageLoopWithWait();
 
@@ -1467,7 +1456,7 @@ void Game::gameLoop() {
 
             keyboardInputHandler->GenerateInputActions();
             processQueuedMessages();
-            activateReadyCharacter(&lastActiveIndex); // Before drawing, because a closed screen can leave a recovering character active.
+            activateReadyCharacter(); // Before drawing, because a closed screen can leave a recovering character active.
             if (pArcomageGame->_gameInProgress) {
                 ArcomageGame::Loop();
                 render->Present();
