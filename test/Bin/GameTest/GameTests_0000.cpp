@@ -644,7 +644,6 @@ GAME_TEST(Issues, Issue403) {
     game.pressGuiButton("Transition_Yes"); // Enters the ship.
     game.tick();
     game.skipLoadingScreen();
-    game.tick();
 
     EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN));
 }
