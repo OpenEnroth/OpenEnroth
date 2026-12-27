@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <set>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -204,6 +205,25 @@ GAME_TEST(Issues, Issue2507) {
     auto damageRange = hpTape.reverse().adjacentDeltas().minMax();
     EXPECT_GE(damageRange[0], 10);
     EXPECT_LE(damageRange[1], 80); // Per-hit damage is within the 10d8 range.
+}
+
+GAME_TEST(Issues, Issue2520) {
+    // Fire bolts from the traps in the Temple of the Moon sank while they flew and hit the floor. They should fly straight
+    // ahead and hit the opposite walls.
+    using Impacts = std::set<std::pair<int, int>>;
+    auto impactsTape = tapes.custom([] {
+        Impacts result;
+        for (const SpriteObject &sprite : pSpriteObjects)
+            if (sprite.uObjectDescID != 0 && sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT)
+                result.insert({static_cast<int>(sprite.vPosition.y), static_cast<int>(sprite.vPosition.z)});
+        return result;
+    });
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366), 90); // At the entrance, out of the bolts' way.
+    test.startTaping();
+    game.tick(60); // Two traps shoot at each other, and the bolts cross the whole hall.
+
+    EXPECT_EQ(impactsTape, tape(Impacts(), Impacts({{3984, -95}, {7920, -95}}))); // The walls at both ends, one unit above the floor.
 }
 
 GAME_TEST(Issues, Issue2551a) {
