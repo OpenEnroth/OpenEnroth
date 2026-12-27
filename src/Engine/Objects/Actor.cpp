@@ -4218,13 +4218,14 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
 }
 
 void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns) {
-    // TODO(captainurist): Make this three loops: roll every spawn point, spawn the map's own monsters, spawn the extra
-    // ones. Spawning makes random calls too, so this changes their order and needs a retrace.
-    std::vector<RolledEncounter> rolls;
+    // TODO(captainurist): Make this three loops: roll every spawn point and place the treasure, spawn the rolled counts,
+    // spawn the extras. Spawning makes random calls too, so this changes which monsters spawn. It needs a retrace, and
+    // new numbers in the game tests that depend on them.
+    std::vector<RolledEncounter> rolls; // Kept for the extras, which multiply the same rolled counts.
     for (const SpawnPoint &spawn : spawns) {
         if (spawn.type == OBJECT_Actor) {
             if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
-                spawnRolledEncounter(*roll, roll->count); // Only the map's own monsters, without the multiplier.
+                spawnRolledEncounter(*roll, roll->count); // Without the extras.
                 rolls.push_back(*roll);
             }
         } else if (spawn.type == OBJECT_Sprite) {
@@ -4232,8 +4233,8 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
         }
     }
 
-    // The extra monsters that `spawn_count_multiplier` adds. They wait until every spawn point has its own monsters, so
-    // that those get the same actor ids as without the multiplier.
+    // The extras that `spawn_count_multiplier` adds. Map scripts address monsters by actor id, so these come after all the
+    // monsters that spawn without it, which keep their ids that way.
     for (const RolledEncounter &roll : rolls)
         spawnRolledEncounter(roll, multipliedSpawnCount(roll.count) - roll.count);
 }

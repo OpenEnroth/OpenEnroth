@@ -305,8 +305,8 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
 void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes = {});
 
 /**
- * Spawns the monsters and treasure of a map's spawn points. The monsters that `spawn_count_multiplier` adds come last,
- * so the map's own monsters get the same actor ids at any multiplier. Map scripts address monsters by id.
+ * Spawns the monsters and treasure of a map's spawn points. `spawn_count_multiplier` doesn't change the actor ids of
+ * the monsters that spawn without it.
  *
  * @param mapData                       Map whose encounters the spawn points refer to.
  * @param spawns                        The map's spawn points.
