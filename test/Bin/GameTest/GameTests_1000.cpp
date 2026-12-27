@@ -1507,7 +1507,7 @@ GAME_TEST(Issues, Issue1489) {
     takeOffAndPutOn({509, 123}); // Amulet.
 
     EXPECT_EQ(miscTape, tape({true, true, true, true})); // The hidden skill that all six items need.
-    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS));
+    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS)); // Check items were removed and re-equipped.
     EXPECT_EQ(helmetTape, tape(ITEM_HORNED_HELM, ITEM_NULL, ITEM_HORNED_HELM));
     EXPECT_EQ(beltTape, tape(ITEM_LEATHER_BELT, ITEM_NULL, ITEM_LEATHER_BELT));
     EXPECT_EQ(cloakTape, tape(ITEM_LEATHER_CLOAK, ITEM_NULL, ITEM_LEATHER_CLOAK));
