@@ -763,9 +763,9 @@ GAME_TEST(Prs, Pr3326a) {
         game.goToInventory(0);
         test.startTaping();
         game.pressButton(BUTTON_RIGHT, 30, 30); // Opens the popup of the first armor.
-        game.tick(25); // The comment and the message in the status bar end.
+        game.tick(21); // The comment and the message in the status bar end.
         game.moveMouse(160, 30); // Slides on to the second one.
-        game.tick(25);
+        game.tick(21);
 
         EXPECT_EQ(itemsTape, tape(std::tuple(!canRepair, true, true),
                                   std::tuple(!canRepair, true, false),
@@ -776,7 +776,8 @@ GAME_TEST(Prs, Pr3326a) {
 }
 
 GAME_TEST(Prs, Pr3326b) {
-    // While the right button is held over an item on the ground, a digit key should let another character identify it.
+    // While the right button is held over an item on the ground, a digit key should let another character identify it and
+    // comment on it.
     auto findSword = [] {
         return std::ranges::find(pSpriteObjects, ITEM_CRUDE_LONGSWORD, [](const SpriteObject &sprite) { return sprite.containing_item.itemId; });
     };
