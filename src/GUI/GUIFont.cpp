@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "Engine/Engine.h"
-#include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
@@ -423,8 +422,6 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             Recti dstRect(out_x, out_y, _font.metrics(c).width, _font.height());
 
             render->DrawTextNew(srcRect, dstRect, {draw_color, shadowColor});
-            if (engine->callObserver)
-                engine->callObserver->notify(CALL_GUIFONT_DRAWTEXT_CHARACTER, static_cast<char32_t>(c));
 
             out_x += _font.metrics(c).width;
             if (i < len - 1)

@@ -123,12 +123,6 @@ class CommonTapeRecorder {
     TestMultiTape<std::string> allGUIWindowsText();
 
     /**
-     * @return                          Tape of the characters that `GUIFont::DrawText` draws, without markup and line
-     *                                  breaks.
-     */
-    TestMultiTape<char32_t> drawnTextCharacters();
-
-    /**
      * Return a tape object of SpecialAttackTypes listing all the special attack attempts on the party.
      *
      * @return                          Tape object.
