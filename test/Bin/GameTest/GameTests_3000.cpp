@@ -1681,6 +1681,39 @@ GAME_TEST(Issues, Issue3384) {
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
+GAME_TEST(Issues, Issue3389) {
+    // Clicking a monster ends the party's movement in turn-based mode, but with Shift held it did nothing, and with Ctrl
+    // held only the click of a character who can steal did.
+    for (const auto &[key, stealing] : {std::tuple(PlatformKey::KEY_NONE, CombinedSkillValue::none()),
+                                        std::tuple(PlatformKey::KEY_SHIFT, CombinedSkillValue::none()),
+                                        std::tuple(PlatformKey::KEY_CONTROL, CombinedSkillValue::none()),
+                                        std::tuple(PlatformKey::KEY_CONTROL, CombinedSkillValue::novice())}) {
+        SCOPED_TRACE(fmt::format("key={} stealing={}", std::to_underlying(key), stealing.level()));
+        test.prepareForNextTest();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        for (Character &character : pParty->pCharacters)
+            character.setSkillValue(SKILL_STEALING, stealing);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The first character's turn comes up.
+        for (int i = 0; i < 4; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
+            game.tick();
+        }
+        Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+        test.startTaping();
+        game.tick();
+        game.pointMouseAtActor(dwarf->id);
+        if (key != PlatformKey::KEY_NONE)
+            game.pressKey(key);
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+
+        EXPECT_EQ(stageTape, tape(TE_MOVEMENT, TE_WAIT));
+    }
+}
+
 GAME_TEST(Issues, Issue3391a) {
     // The yell key did nothing and said nothing when nobody could act. In the movement stage yelling worked, although
     // only moving should.
