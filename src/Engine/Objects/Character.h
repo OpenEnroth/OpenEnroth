@@ -153,8 +153,8 @@ class Character {
     void Heal(int amount);
 
     /**
-     * Knocks out a character who has no health left, or kills the character if health and endurance together are below
-     * 1. Preservation protects from death.
+     * Knocks out a character who has no health left. The character dies instead if health and base endurance together
+     * are below 1, unless Preservation is active. Does nothing while there's health left.
      */
     void updateHealthCondition();
 

@@ -891,6 +891,26 @@ GAME_TEST(Issues, Issue3370) {
     EXPECT_CONTAINS(textTape.back(), "10% mais");
 }
 
+GAME_TEST(Issues, Issue3378) {
+    // A character who died from the drain of Ethric's Staff kept the spell points and died without a sound, unlike in
+    // any other death.
+    auto hpTape = charTapes.hp(3);
+    auto manaTape = charTapes.mp(3);
+    auto conditionTape = charTapes.condition(3);
+    auto soundTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[3].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_RELIC_ETHRICS_STAFF));
+    pParty->pCharacters[3].health = -12; // With 13 points of endurance, the next lost point of health kills.
+    test.startTaping();
+    game.tick(100); // The staff takes a point.
+
+    EXPECT_EQ(hpTape, tape(-12, -13));
+    EXPECT_EQ(manaTape, tape(36, 0));
+    EXPECT_EQ(conditionTape, tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD));
+    EXPECT_EQ(soundTape.flatten().size(), 1); // The death cry.
+}
+
 GAME_TEST(Issues, Issue3379) {
     // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should affect the monsters in
     // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
