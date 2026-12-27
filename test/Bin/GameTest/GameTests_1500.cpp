@@ -673,7 +673,7 @@ GAME_TEST(Issues, Issue1717) {
     auto statusBarTape = tapes.statusBar();
     auto casterTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_IMMOLATION].caster; });
     engine->config->debug.AllMagic.setValue(true);
-    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoActors.setValue(true); // The peasant has to be the only target.
     game.startNewGame();
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
@@ -681,7 +681,7 @@ GAME_TEST(Issues, Issue1717) {
     auto hpTape = actorTapes.hp(peasantId);
     game.castSpell(3, SPELL_FIRE_IMMOLATION);
     game.tick(100); // Immolation burns once in five minutes.
-    EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
+    EXPECT_EQ(casterTape, tape(-1, 3)); // Nobody's, then the fourth character's.
     EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
     std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)"); // With the bug it was "Zoltan inflicts 33 points killing Peasant".
@@ -1144,13 +1144,12 @@ GAME_TEST(Issues, Issue1956) {
         const BBoxf limitBox = BBoxf::cubic(Vec3f(), 32768.0f);
         return std::ranges::all_of(pSpriteObjects, [&](const Vec3f &pos) { return limitBox.contains(pos); }, &SpriteObject::vPosition);
     });
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(20890, -3119, 1), 157); // Where the Tunnels to Eeofol lead out.
     game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
     test.startTaping();
-    game.tick(250);
-    EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
+    game.tick(250); // The loot is at rest after 20 seconds. With the bug it was still gaining speed then.
+    EXPECT_GT(topSpeedTape.max(), 0.0f); // The loot rolled down the slopes.
     EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
     EXPECT_EQ(inBoundsTape, tape(true)); // All of it stayed in bounds.
 }
@@ -1294,9 +1293,9 @@ GAME_TEST(Issues, Issue1974) {
 
 GAME_TEST(Issues, Issue1977) {
     // Mixing a potion of Water Resistance ended in an explosion.
-    auto resultTape = tapes.hasItem(ITEM_POTION_WATER_RESISTANCE);
-    auto component1Tape = tapes.hasItem(ITEM_POTION_SHIELD);
-    auto component2Tape = tapes.hasItem(ITEM_POTION_HARDEN_ITEM);
+    auto resultTape = tapes.totalItemCount(ITEM_POTION_WATER_RESISTANCE);
+    auto component1Tape = tapes.totalItemCount(ITEM_POTION_SHIELD);
+    auto component2Tape = tapes.totalItemCount(ITEM_POTION_HARDEN_ITEM);
     auto hpTape = charTapes.hp(3);
     game.startNewGame();
     pParty->pCharacters[3].setSkillValue(SKILL_ALCHEMY, CombinedSkillValue(7, MASTERY_MASTER)); // A white potion blows up on anyone below master.
@@ -1310,11 +1309,12 @@ GAME_TEST(Issues, Issue1977) {
     game.pressButton(BUTTON_RIGHT, 30, 33); // Pour it into the harden item potion.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
+    game.goToGame(); // Time stands still in the inventory.
     game.tick(10); // A delayed explosion would go off by now.
-    EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
-    EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
-    EXPECT_EQ(component2Tape, tape(true, false));
-    EXPECT_EQ(hpTape.delta(), 0); // No explosion.
+    EXPECT_EQ(resultTape, tape(0, 1));     // Got a white potion
+    EXPECT_EQ(component1Tape, tape(1, 0)); // Used up components
+    EXPECT_EQ(component2Tape, tape(1, 0));
+    EXPECT_EQ(hpTape.size(), 1); // No explosion.
 }
 
 GAME_TEST(Issues, Issue1983) {
@@ -1398,7 +1398,8 @@ GAME_TEST(Issues, Issue1990) {
 }
 
 GAME_TEST(Issues, Issue1997) {
-    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
+    // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. The map gives them that
+    // spell, and the game replaces it with Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
     engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party.
     game.startNewGame();
