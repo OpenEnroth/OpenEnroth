@@ -83,7 +83,6 @@ bool PlayerCreation_Choose4Skills() {
 PartyCreationResult processPartyCreationMessages() {
     assert(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_PARTY_CREATION);
 
-    PartyCreationResult result = PARTY_CREATION_IN_PROGRESS;
     auto pPlayer = pParty->pCharacters.data();
     while (engine->_messageQueue->haveMessages()) {
         UIMessageType msg;
@@ -201,7 +200,7 @@ PartyCreationResult processPartyCreationMessages() {
             if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
                 errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
             } else {
-                result = PARTY_CREATION_ACCEPTED;
+                return PARTY_CREATION_ACCEPTED;
             }
             break;
         case UIMSG_PlayerCreationClickReset:
@@ -231,13 +230,12 @@ PartyCreationResult processPartyCreationMessages() {
             keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, pGUIWindow_CurrentMenu.get());
             break;
         case UIMSG_Escape:
-            result = PARTY_CREATION_CANCELLED;
-            break;
+            return PARTY_CREATION_CANCELLED;
         default:
             break;
         }
     }
-    return result;
+    return PARTY_CREATION_IN_PROGRESS;
 }
 
 //----- (00495B39) --------------------------------------------------------
