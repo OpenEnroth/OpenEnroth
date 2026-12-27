@@ -142,7 +142,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GUIWindow(WINDOW
         optionList.push_back(DIALOGUE_HIRE_FIRE);
     }
     for (int i = 0; i < optionList.size(); i++) {
-        CreateButton(fmt::format("NpcDialogue_Option{}", i), {480, 130 + i * text_line_height}, {140, text_line_height}, BUTTON_TYPE_NORMAL, 0,
+        CreateButton(fmt::format("NpcDialogue_Option{}", i), {480, 130 + i * text_line_height}, {140, 0}, BUTTON_TYPE_NORMAL, 0,
                      UIMSG_SelectNPCDialogueOption, std::to_underlying(optionList[i]), INPUT_ACTION_INVALID, "");
     }
     setKeyboardControlGroup(optionList.size(), false, 0, 1);
@@ -288,6 +288,13 @@ void GUIWindow_Dialogue::Update() {
             int pTextHeight = assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
             pButton->rect.h = pButton->label.empty() ? 0 : pTextHeight + 1;
             v42 = pButton->rect.y + pTextHeight - 1;
+        }
+
+        pDialogueWindow->leaveHiddenItem();
+        for (int i = pDialogueWindow->pStartingPosActiveItem; i < pDialogueWindow->pNumPresenceButton + pDialogueWindow->pStartingPosActiveItem; ++i) {
+            GUIButton *pButton = pDialogueWindow->GetControl(i);
+            if (!pButton)
+                break;
             Color pTextColor = ui_game_dialogue_option_normal_color;
             if (pDialogueWindow->pCurrentPosActiveItem == i)
                 pTextColor = ui_game_dialogue_option_highlight_color;
@@ -320,7 +327,7 @@ void selectNPCDialogueOption(DialogueId option) {
                                                             localization->str(LSTR_EXIT_DIALOGUE), {ui_exit_cancel_button_background});
 
             for (int i = 0; i < topics.size(); i++) {
-                pDialogueWindow->CreateButton(fmt::format("NpcDialogue_Option{}", i), {480, 160 + i * 30}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
+                pDialogueWindow->CreateButton(fmt::format("NpcDialogue_Option{}", i), {480, 160 + i * 30}, {140, 0}, BUTTON_TYPE_NORMAL, 0,
                                               UIMSG_SelectNPCDialogueOption, std::to_underlying(topics[i]), INPUT_ACTION_INVALID, "");
             }
             pDialogueWindow->setKeyboardControlGroup(topics.size(), false, 0, 1);

@@ -31,6 +31,14 @@ class GUIButton {
     // TODO(captainurist): Drop this once the button presses are reworked.
     void drawText(Color color, Color shadowColor = colorTable.Black) const;
 
+    /**
+     * @return                          Whether the button takes any room. A topic of a conversation gets its height when
+     *                                  the topics are laid out, and a hidden one gets none.
+     */
+    [[nodiscard]] bool isShown() const {
+        return rect.h > 0;
+    }
+
     void Release();
 
     std::string id = {}; // Button id, so that buttons can be referenced from tests.

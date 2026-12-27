@@ -181,6 +181,19 @@ void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int 
     }
 }
 
+void GUIWindow::stepCurrentItem(int step) {
+    for (int i = 0; i < pNumPresenceButton; i++) {
+        pCurrentPosActiveItem = pStartingPosActiveItem + (pCurrentPosActiveItem - pStartingPosActiveItem + step + pNumPresenceButton) % pNumPresenceButton;
+        if (GetControl(pCurrentPosActiveItem)->isShown())
+            break;
+    }
+}
+
+void GUIWindow::leaveHiddenItem() {
+    if (pNumPresenceButton > 0 && !GetControl(pCurrentPosActiveItem)->isShown())
+        stepCurrentItem(1);
+}
+
 GUIWindow::~GUIWindow() {
     DeleteButtons();
     lWindowList.remove(this);

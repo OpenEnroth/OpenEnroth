@@ -1442,7 +1442,9 @@ GAME_TEST(Issues, Issue3316) {
 }
 
 GAME_TEST(Issues, Issue3319a) {
-    // Enter picked the hidden topic for healing in a temple and opened an empty page. The arrow keys should skip it.
+    // A temple opened on its topic for healing even when the character was healthy and the topic was hidden, and Enter
+    // opened an empty page. The menu should open on the first topic it shows, and the arrow keys should skip the hidden
+    // one.
     auto dialogueTape = tapes.dialogueType();
     auto statusTape = tapes.statusBar();
     auto goldTape = tapes.gold();
@@ -1450,22 +1452,19 @@ GAME_TEST(Issues, Issue3319a) {
     game.startNewGame();
     game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the temple.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick();
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
-
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
+    game.tick(2); // The donation is taken, and the menu is back.
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Learn Skills.
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // Learn Skills.
     game.pressAndReleaseKey(PlatformKey::KEY_UP); // Donate.
-    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Learn Skills.
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(2); // The donation is taken, and the menu is back.
-    EXPECT_EQ(dialogueTape.back(), DIALOGUE_MAIN);
+    game.tick(2);
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_TEMPLE_DONATE, DIALOGUE_MAIN, DIALOGUE_TEMPLE_DONATE, DIALOGUE_MAIN));
+    EXPECT_EQ(goldTape, tape(200, 160, 120));
     EXPECT_EQ(statusTape.back(), "Thank You!");
-    EXPECT_EQ(goldTape.delta(), -40);
 }
 
 GAME_TEST(Issues, Issue3319b) {

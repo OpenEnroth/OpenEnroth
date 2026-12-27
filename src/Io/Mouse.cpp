@@ -318,26 +318,6 @@ void Io::Mouse::RestoreMouseLook() {
         SetMouseLook(MouseLookState::Enabled);
 }
 
-static bool isShown(const GUIButton *button) {
-    return button->rect.h > 0; // The hidden topics of a conversation have no height.
-}
-
-/**
- * Makes the next or the previous shown item of a window the current one, and starts over at the end of the list.
- *
- * @param window                        Window that receives keyboard input.
- * @param step                          1 for the next item, -1 for the previous one.
- */
-static void stepCurrentItem(GUIWindow *window, int step) {
-    int first = window->pStartingPosActiveItem;
-    int count = window->pNumPresenceButton;
-    for (int i = 0; i < count; i++) {
-        window->pCurrentPosActiveItem = first + (window->pCurrentPosActiveItem - first + step + count) % count;
-        if (isShown(window->GetControl(window->pCurrentPosActiveItem)))
-            break;
-    }
-}
-
 // TODO(pskelton): Move this to keyboard
 bool UI_OnKeyDown(PlatformKey key) {
     for (GUIWindow *win : lWindowList) {
@@ -368,7 +348,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             }
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)) {
-            stepCurrentItem(win, 1);
+            win->stepCurrentItem(1);
             if (win->_msgOnKeyboardSelect) {
                 GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
@@ -394,7 +374,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             }
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key)) {
-            stepCurrentItem(win, -1);
+            win->stepCurrentItem(-1);
             if (win->_msgOnKeyboardSelect) {
                 GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
@@ -402,7 +382,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             return true;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
             GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-            if (isShown(pButton)) // A menu can open on a hidden topic, like the healing one in a temple with a healthy character.
+            if (pButton->isShown()) // A menu can have no topic to show, like a teacher who has nothing for the character.
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
         } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
             if (!win->_msgOnKeyboardSelect) {
