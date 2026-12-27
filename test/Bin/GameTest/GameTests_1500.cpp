@@ -45,7 +45,7 @@
 static std::set<int> revealedSectors() {
     std::set<int> result;
     for (const BLVFace &face : pIndoor->faces)
-        if (face.attributes & FACE_SeenByParty)
+        if (!face.isPortal() && (face.attributes & FACE_SeenByParty)) // A seen portal doesn't tell which of its two sectors was revealed.
             result.insert(face.sectorId);
     return result;
 }
@@ -864,20 +864,21 @@ GAME_TEST(Issues, Issue1808) {
 GAME_TEST(Issues, Issue1831) {
     // Walking past a closed door revealed the rooms behind it on the map.
     auto sectorsTape = tapes.custom(&revealedSectors);
-    auto atDoorTape = tapes.custom([] { return pParty->pos.x > -7781 && pParty->pos.x < -7515; });
+    auto atDoorTape = tapes.custom([] { return pParty->pos.x > -7776 && pParty->pos.x < -7520; }); // The doorway's two sides.
+    engine->config->debug.NoActors.setValue(true); // A monster would step in the party's way.
     game.startNewGame();
-    game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-7300, -475, 0), 180); // In a corridor, right next to its wall.
+    game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-6800, -475, 0), 180); // Next to a corridor's wall, looking along it. The door is on the screen.
     test.startTaping();
     game.pressKey(PlatformKey::KEY_UP); // Walk along the wall.
-    game.tick(10);
+    game.tick(15);
 
-    EXPECT_EQ(atDoorTape, tape(false, true, false));
-    EXPECT_EQ(sectorsTape, tape(std::set{30, 31, 52, 56, 57})); // The corridor and what's at its end. Behind the door are 58 and 32.
+    EXPECT_EQ(atDoorTape, tape(false, true, false)); // Walked past the door.
+    EXPECT_EQ(sectorsTape, tape(std::set{30, 31})); // The corridor and the room at its end. Behind the door are 58 and 32.
 }
 
 GAME_TEST(Issues, Issue1849) {
-    // Loading a save in front of a closed door revealed the rooms behind it on the map, because the door was open for one
-    // frame.
+    // Loading a save in front of a closed door revealed the rooms behind it on the map, because the door was open in
+    // the first frame.
     auto sectorsTape = tapes.custom(&revealedSectors);
     game.startNewGame();
     game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-7650, -250, 0), 270); // In front of the closed door.
@@ -888,7 +889,7 @@ GAME_TEST(Issues, Issue1849) {
     test.startTaping();
     game.tick();
 
-    EXPECT_EQ(sectorsTape, tape(std::set{30, 31})); // The corridor. Behind the door are 58 and 32.
+    EXPECT_EQ(sectorsTape, tape(std::set{31})); // The corridor. Behind the door are 58 and 32.
 }
 
 GAME_TEST(Issues, Issue1851a) {
