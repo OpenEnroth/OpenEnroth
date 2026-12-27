@@ -1203,7 +1203,8 @@ void Game::processQueuedMessages() {
                 } else {
                     engine->_messageQueue->clear();
                     if (pParty->hasActiveCharacter()) {
-                        if (!pParty->activeCharacter().timeToRecovery) {
+                        if (!pParty->activeCharacter().timeToRecovery &&
+                            std::ranges::none_of(pParty->pCharacters, [](const Character &character) { return character.owedRecovery > 0_ticks; })) { // onEscape below can switch to the caster.
                             // toggle
                             if (current_screen_type == SCREEN_SPELL_BOOK) {
                                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
@@ -1395,6 +1396,7 @@ void Game::processQueuedMessages() {
         }
     }
     CastSpellInfoHelpers::castSpell();
+    CastSpellInfoHelpers::chargeOwedRecovery();
 }
 
 //----- (0046A14B) --------------------------------------------------------
