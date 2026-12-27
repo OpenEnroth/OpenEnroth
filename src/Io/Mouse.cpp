@@ -382,7 +382,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             return true;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
             GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-            if (pButton->isShown()) // A menu can have no topic to show, like a teacher who has nothing for the character.
+            if (pButton->isShown()) // A menu can have no topic to show, like "Learn Skills" for a character who can't learn anything there.
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
         } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
             if (!win->_msgOnKeyboardSelect) {

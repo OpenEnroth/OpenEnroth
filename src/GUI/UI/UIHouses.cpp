@@ -814,11 +814,16 @@ void GUIWindow_House::drawOptions(std::vector<std::string> &optionsText, Color s
     int allTextHeight = 0;
     int activeOptions = 0;
     for (int i = 0; i < optionsText.size(); ++i) {
+        GUIButton *button = pDialogueWindow->GetControl(i + pDialogueWindow->pStartingPosActiveItem);
+        button->rect.h = 0;
         if (!optionsText[i].empty()) {
-            allTextHeight += assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
+            int textHeight = assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
+            button->rect.h = textHeight + 6;
+            allTextHeight += textHeight;
             activeOptions++;
         }
     }
+    pDialogueWindow->leaveHiddenItem();
 
     int spacing = 0;
     int offset = topOptionShift;
@@ -834,28 +839,20 @@ void GUIWindow_House::drawOptions(std::vector<std::string> &optionsText, Color s
         GUIButton *button = pDialogueWindow->GetControl(buttonIndex);
 
         if (!optionsText[i].empty()) {
+            Color textColor = (pDialogueWindow->pCurrentPosActiveItem == buttonIndex) ? selectColor : colorTable.White;
             int textHeight = assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
             button->rect.y = spacing + offset;
-            button->rect.h = textHeight + 6;
             button->label = optionsText[i];
             if (denseSpacing) {
                 offset += assets->pFontArrus->GetHeight() - 3 + textHeight;
             } else {
                 offset = button->rect.y + textHeight - 1 + 6;
             }
-        } else if (button) {
+            DrawTitleText(assets->pFontArrus.get(), 0, button->rect.y, textColor, optionsText[i], 3, window);
+        } else {
             button->rect.y = 0;
-            button->rect.h = 0;
             button->label.clear();
         }
-    }
-
-    pDialogueWindow->leaveHiddenItem();
-    for (int i = 0; i < optionsText.size(); ++i) {
-        int buttonIndex = i + pDialogueWindow->pStartingPosActiveItem;
-        Color textColor = (pDialogueWindow->pCurrentPosActiveItem == buttonIndex) ? selectColor : colorTable.White;
-        if (!optionsText[i].empty())
-            DrawTitleText(assets->pFontArrus.get(), 0, pDialogueWindow->GetControl(buttonIndex)->rect.y, textColor, optionsText[i], 3, window);
     }
 }
 
@@ -948,7 +945,7 @@ void GUIWindow_House::initializeProprietorDialogue() {
     std::vector<DialogueId> optionList = listDialogueOptions();
 
     for (int i = 0; i < optionList.size(); i++)
-        pDialogueWindow->CreateButton(fmt::format("HouseDialogue_Option{}", i), {480, 146 + 30 * i}, {140, 0}, BUTTON_TYPE_NORMAL, 0,
+        pDialogueWindow->CreateButton(fmt::format("HouseDialogue_Option{}", i), {480, 146 + 30 * i}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
                                       UIMSG_SelectProprietorDialogueOption, std::to_underlying(optionList[i]), INPUT_ACTION_INVALID, "");
     pDialogueWindow->setKeyboardControlGroup(optionList.size(), false, 0, 2);
     _savedButtonsNum = pDialogueWindow->pNumPresenceButton;
@@ -963,7 +960,7 @@ void GUIWindow_House::initializeNPCDialogue(int npc) {
 
 void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optionList) {
     for (int i = 0; i < optionList.size(); i++)
-        pDialogueWindow->CreateButton(fmt::format("HouseNpcDialogue_Option{}", i), {480, 160 + 30 * i}, {140, 0}, BUTTON_TYPE_NORMAL, 0,
+        pDialogueWindow->CreateButton(fmt::format("HouseNpcDialogue_Option{}", i), {480, 160 + 30 * i}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
                                       UIMSG_SelectHouseNPCDialogueOption, std::to_underlying(optionList[i]), INPUT_ACTION_INVALID, "");
     pDialogueWindow->setKeyboardControlGroup(optionList.size(), false, 0, 2);
     _savedButtonsNum = pDialogueWindow->pNumPresenceButton;
