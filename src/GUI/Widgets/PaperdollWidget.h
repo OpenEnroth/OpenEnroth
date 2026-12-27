@@ -27,8 +27,6 @@ void CharacterUI_DrawPaperdoll(Character *player);
  * @param y                             Top edge.
  * @param item                          Item to draw.
  * @param id                            Value for the picture in `equipmentHitMap`, the item's index in the inventory.
- *                                      When it isn't zero, an unidentified item is always green, otherwise the config
- *                                      decides.
  * @param item_texture                  Picture to draw, or null for the item's icon.
  * @param doZDraw                       Whether to add the picture to `equipmentHitMap`.
  */
