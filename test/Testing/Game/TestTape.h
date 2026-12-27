@@ -5,7 +5,6 @@
 #include <functional>
 #include <ostream>
 #include <memory>
-#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -53,22 +52,6 @@ class TestTapeBase {
     std::shared_ptr<detail::TestTapeState<T>> _state;
 };
 
-struct EmptyTape {
-    template<class T>
-    operator AccessibleVector<T>() const {
-        return {};
-    }
-
-    template<std::ranges::range R>
-    friend bool operator==(EmptyTape, const R &r) {
-        return std::ranges::empty(r);
-    }
-
-    friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
-        *stream << "{}";
-    }
-};
-
 } // namespace detail
 
 
@@ -106,26 +89,27 @@ AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::
 }
 
 /**
- * Same as the first `tape` overload, but for an empty vector, on its own or as an entry in a tape of vectors.
+ * Same as the overload above, but for two to four entries, any of which can be `{}` as long as one isn't. A parameter
+ * pack can't deduce a type for `{}`, so there is one overload per number of entries.
  *
  * Example code:
  * ```
- * EXPECT_EQ(soundsTape, tape(tape())); // No sounds played.
+ * EXPECT_EQ(deadTape, tape({}, {18}, {})); // Alive -> Dead -> corpse picked up.
  * ```
  */
-inline detail::EmptyTape tape() {
-    return {};
+template<class T>
+AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<T> second) {
+    return std::initializer_list<AccessibleVector<T>>{first, second};
 }
 
-/**
- * Same as the first `tape` overload, but for tapes of vectors that start with an empty one.
- *
- * Example code:
- * ```
- * EXPECT_EQ(itemsTape, tape(tape(), tape(ITEM_CLUB), tape())); // Picked up the club and dropped it again.
- * ```
- */
-template<class T, class... Tail>
-AccessibleVector<AccessibleVector<T>> tape(detail::EmptyTape first, AccessibleVector<T> second, Tail... tail) {
-    return std::initializer_list<AccessibleVector<T>>{first, std::move(second), std::move(tail)...};
+template<class T>
+AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<T> second,
+                                           std::initializer_list<T> third) {
+    return std::initializer_list<AccessibleVector<T>>{first, second, third};
+}
+
+template<class T>
+AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<T> second,
+                                           std::initializer_list<T> third, std::initializer_list<T> fourth) {
+    return std::initializer_list<AccessibleVector<T>>{first, second, third, fourth};
 }

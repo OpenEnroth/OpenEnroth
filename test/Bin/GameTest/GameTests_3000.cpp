@@ -186,7 +186,7 @@ GAME_TEST(Issues, Issue3015) {
 
     EXPECT_EQ(tolbertiCountTape, tape(0, 2));
     EXPECT_EQ(cubeCarriersTape,
-              tape(tape(), tape(MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A), tape(MONSTER_BLASTERGUY_B))); // Robert the Wise and Tolberti carry one each, then the party loots Tolberti's.
+              tape({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B})); // Robert the Wise and Tolberti carry one each, then the party loots Tolberti's.
     EXPECT_EQ(cubeTape, tape(false, true));
     EXPECT_EQ(blasterTape, tape(false, true));
 }

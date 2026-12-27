@@ -916,7 +916,7 @@ GAME_TEST(Issues, Issue1338) {
     auto goldTape = tapes.gold();
     auto peasantGoldTape = tapes.custom([] { return pActors[18].items[3].goldAmount; });
     test.playTraceFromTestData("issue_1338.mm7", "issue_1338.json");
-    EXPECT_EQ(deadTape, tape(tape(), tape(18), tape())); // Alive -> Dead -> corpse picked up.
+    EXPECT_EQ(deadTape, tape({}, {18}, {})); // Alive -> Dead -> corpse picked up.
     EXPECT_GT(peasantGoldTape.max(), 0); // Peasant should have had gold generated.
     EXPECT_EQ(goldTape.delta(), peasantGoldTape.max());
     EXPECT_CONTAINS(statusTape, fmt::format("{} gold", peasantGoldTape.max())); // Telepathy status message.
