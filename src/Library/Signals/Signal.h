@@ -21,12 +21,6 @@ class SignalBase {
     SignalBase(const SignalBase &) = delete;
     SignalBase &operator=(const SignalBase &) = delete;
 
-    /**
-     * @param receiver                  Endpoint whose connections to drop. Destroying an endpoint calls this for each
-     *                                  signal connected into it.
-     */
-    virtual void disconnect(SignalEndpoint *receiver) = 0;
-
  protected:
     ~SignalBase() = default;
 
@@ -39,6 +33,11 @@ class SignalBase {
         assert(pos != receiver->_incoming.end());
         receiver->_incoming.erase(pos);
     }
+
+ private:
+    friend class SignalEndpoint; // Disconnects itself when it's destroyed.
+
+    virtual void disconnect(SignalEndpoint *receiver) = 0;
 };
 
 /**
@@ -57,8 +56,7 @@ class Signal final : public SignalBase {
     Signal() = default;
 
     ~Signal() {
-        *_alive = false;
-        for (const std::shared_ptr<Slot> &slot : _slots)
+        for (const std::shared_ptr<Slot> &slot : *_slots)
             unregisterReceiver(std::exchange(slot->receiver, nullptr)); // An emission in progress skips the slot.
     }
 
@@ -79,7 +77,9 @@ class Signal final : public SignalBase {
             function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
         }
         registerReceiver(receiver);
-        _slots.push_back(std::make_shared<Slot>(receiver, std::move(function)));
+        if (_slots.use_count() > 1)
+            _slots = std::make_shared<SlotList>(*_slots); // An emission in progress goes on with the old list.
+        _slots->push_back(std::make_shared<Slot>(receiver, std::move(function)));
     }
 
     /**
@@ -93,16 +93,19 @@ class Signal final : public SignalBase {
         connect(receiver, std::bind_front(method, receiver));
     }
 
+    /**
+     * @param receiver                  Endpoint whose connections to drop.
+     */
     virtual void disconnect(SignalEndpoint *receiver) override {
-        std::vector<std::shared_ptr<Slot>> dropped; // Dies last. What a slot captured can own this signal or another receiver of it.
-        for (std::shared_ptr<Slot> &slot : _slots) {
-            if (slot->receiver != receiver)
-                continue;
-            slot->receiver = nullptr; // An emission in progress skips it.
-            unregisterReceiver(receiver);
-            dropped.push_back(std::move(slot));
+        std::shared_ptr<SlotList> old = std::exchange(_slots, std::make_shared<SlotList>()); // Dies last. What a slot captured can own this signal or another receiver of it.
+        for (const std::shared_ptr<Slot> &slot : *old) {
+            if (slot->receiver == receiver) {
+                slot->receiver = nullptr; // An emission in progress skips the slot.
+                unregisterReceiver(receiver);
+            } else {
+                _slots->push_back(slot);
+            }
         }
-        std::erase(_slots, nullptr);
     }
 
     /**
@@ -110,14 +113,12 @@ class Signal final : public SignalBase {
      * next emission.
      *
      * @param args                      Values to call them with.
-     * @return                          Whether the signal still exists. A slot can destroy it together with its owner.
      */
-    bool emit(Args... args) {
-        std::shared_ptr<bool> alive = _alive;
-        for (const std::shared_ptr<Slot> &slot : std::vector(_slots)) // A copy, because a slot can connect, disconnect or destroy the signal.
+    void emit(Args... args) {
+        std::shared_ptr<const SlotList> slots = _slots; // A slot can connect or disconnect, which replaces the list, or destroy the signal.
+        for (const std::shared_ptr<Slot> &slot : *slots)
             if (slot->receiver)
                 slot->call(args...);
-        return *alive; // Read after the copy is gone, a slot in it can own the signal's owner.
     }
 
  private:
@@ -128,7 +129,8 @@ class Signal final : public SignalBase {
         std::function<void(Args...)> call;
     };
 
+    using SlotList = std::vector<std::shared_ptr<Slot>>;
+
  private:
-    std::vector<std::shared_ptr<Slot>> _slots;
-    std::shared_ptr<bool> _alive = std::make_shared<bool>(true); // False once destroyed, for an emission in progress.
+    std::shared_ptr<SlotList> _slots = std::make_shared<SlotList>(); // Copied on write while an emission goes through it.
 };

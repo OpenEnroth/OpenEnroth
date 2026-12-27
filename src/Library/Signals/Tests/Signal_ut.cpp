@@ -71,14 +71,13 @@ UNIT_TEST(Signal, SlotDestroysReceiver) {
 }
 
 UNIT_TEST(Signal, SlotDestroysSignal) {
-    // A slot should be able to destroy the signal. No slot after it should be called, and the emission should say that
-    // the signal is gone.
+    // A slot should be able to destroy the signal, and no slot after it should be called.
     auto signal = std::make_unique<Signal<int>>();
     SignalEndpoint receiver;
     std::vector<int> calls;
     signal->connect(&receiver, [&](int) { calls.push_back(1); signal.reset(); });
     signal->connect(&receiver, [&](int) { calls.push_back(2); });
-    EXPECT_FALSE(signal->emit(0));
+    signal->emit(0);
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
@@ -202,7 +201,8 @@ UNIT_TEST(Signal, SlotOwnsSignal) {
                 receiver.reset();
         });
         signal.reset();
-        EXPECT_EQ(signalPtr->emit(), !duringEmission);
+        signalPtr->emit();
+        EXPECT_EQ(weakSignal.expired(), duringEmission);
         receiver.reset();
         EXPECT_TRUE(weakSignal.expired());
     }
