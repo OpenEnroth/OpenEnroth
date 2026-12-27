@@ -3625,7 +3625,7 @@ static void useOtherItem(int targetCharacter) {
 }
 
 void Character::useItem(int targetCharacter, bool isPortraitClick) {
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+    if (pParty->bTurnBasedModeOn && (pTurnEngine->isMonstersTurn() || pTurnEngine->turn_stage == TE_MOVEMENT))
         return;
 
     if (pParty->pPickedItem.isReagent()) {

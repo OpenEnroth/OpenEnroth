@@ -971,6 +971,8 @@ void Game::processQueuedMessages() {
                                 back_to_game();
                                 onEscape();
                                 engine->_statusBar->clearAll();
+                                if (!pParty->hasActiveCharacter())
+                                    continue; // The closed screen was opened out of turn, and nobody can cast.
                             }
                             // open window
                             new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
@@ -1115,10 +1117,8 @@ void Game::processQueuedMessages() {
                 break;
 
             case UIMSG_OpenInventory: {
-                if (pParty->hasActiveCharacter()) {
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
-                    ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
-                }
+                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
+                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
                 break;
             }
             case UIMSG_QuickSave:

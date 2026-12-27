@@ -335,6 +335,10 @@ void stru262_TurnBased::StartTurn() {
 }
 // 4F75D8: using guessed type int ai_arrays_size;
 
+bool stru262_TurnBased::isMonstersTurn() const {
+    return turn_stage == TE_WAIT || (turn_stage == TE_ATTACK && pQueue[0].uPackedID.type() != OBJECT_Character);
+}
+
 //----- (004061CA) --------------------------------------------------------
 void stru262_TurnBased::NextTurn() {
     int v13;

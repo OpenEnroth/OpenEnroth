@@ -29,9 +29,11 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UIStatusBar.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
@@ -1012,6 +1014,146 @@ GAME_TEST(Issues, Issue3352b) {
             EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {true, false, false, false}));
         }
     }
+}
+
+GAME_TEST(Issues, Issue3354a) {
+    // The inventory key did nothing while everyone was recovering. It should open the first character's inventory.
+    using Row = std::tuple<ScreenType, int, std::string>;
+    auto screenTape = tapes.custom([] {
+        return Row(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, engine->_statusBar->get());
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
+    pParty->pCharacters[3].inventory.clear();
+    pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_CHAIN_MAIL));
+    game.moveMouse(30, 30); // Over the first item of an open inventory, which the status bar names.
+    test.startTaping();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
+    game.tick(3);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Shows the last character's inventory.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the inventory.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(Row(SCREEN_GAME, 1, ""),
+                               Row(SCREEN_GAME, 2, ""),
+                               Row(SCREEN_GAME, 3, ""),
+                               Row(SCREEN_GAME, -1, ""), // Everyone is recovering.
+                               Row(SCREEN_CHARACTERS, 0, "Leather Armor"),
+                               Row(SCREEN_CHARACTERS, 3, "Chain Mail"),
+                               Row(SCREEN_GAME, -1, ""))); // Still nobody can act.
+}
+
+GAME_TEST(Issues, Issue3354b) {
+    // When the last ready character attacked in the frame in which the inventory opened, the page was blank. The skills
+    // and awards pages and a click in the inventory crashed the game then.
+    auto pageTape = tapes.custom([] {
+        return std::tuple(current_character_screen_window, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId);
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // Opens the skills page.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Opens the awards page.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Back to the inventory.
+    game.tick(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the armor.
+    game.tick(2);
+
+    EXPECT_EQ(pageTape, tape(std::tuple(WINDOW_CHARACTER_INVENTORY, 0, ITEM_NULL),
+                             std::tuple(WINDOW_CHARACTER_SKILLS, 0, ITEM_NULL),
+                             std::tuple(WINDOW_CHARACTER_AWARDS, 0, ITEM_NULL),
+                             std::tuple(WINDOW_CHARACTER_INVENTORY, 0, ITEM_NULL),
+                             std::tuple(WINDOW_CHARACTER_INVENTORY, 0, ITEM_LEATHER_ARMOR)));
+}
+
+GAME_TEST(Issues, Issue3354c) {
+    // The inventory key did nothing in the monsters' phase of a turn-based fight. It should open the first character's
+    // inventory, and nobody should be able to act out of turn afterwards.
+    auto phaseTape = tapes.custom([] {
+        return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1);
+    });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes it.
+    game.tick(6); // The rest of the monsters' phase.
+
+    EXPECT_EQ(phaseTape, tape(std::tuple(TE_WAIT, SCREEN_GAME, -1),
+                              std::tuple(TE_WAIT, SCREEN_CHARACTERS, 0),
+                              std::tuple(TE_WAIT, SCREEN_GAME, -1),
+                              std::tuple(TE_ATTACK, SCREEN_GAME, 0))); // The first character's turn.
+}
+
+GAME_TEST(Issues, Issue3354d) {
+    // The inventory opens in a monster's turn too, but a potion can't be drunk there. That would end the monster's turn.
+    auto turnTape = tapes.custom([] {
+        return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId);
+    });
+    auto hpTape = charTapes.hp(0);
+    game.startNewGame();
+    pParty->pCharacters[0].health = 1;
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(7); // The monsters' phase.
+    test.startTaping();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Passes the active character's turn.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory in the goblin's turn.
+    game.tick(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
+    game.tick(2);
+
+    EXPECT_EQ(turnTape, tape(std::tuple(TE_ATTACK, SCREEN_GAME, 1, ITEM_NULL),
+                             std::tuple(TE_ATTACK, SCREEN_GAME, 2, ITEM_NULL),
+                             std::tuple(TE_ATTACK, SCREEN_GAME, 3, ITEM_NULL),
+                             std::tuple(TE_ATTACK, SCREEN_GAME, -1, ITEM_NULL), // The goblin's turn.
+                             std::tuple(TE_ATTACK, SCREEN_CHARACTERS, 0, ITEM_NULL),
+                             std::tuple(TE_ATTACK, SCREEN_CHARACTERS, 0, ITEM_POTION_CURE_WOUNDS))); // Still in hand.
+    EXPECT_EQ(hpTape, tape(1));
+}
+
+GAME_TEST(Issues, Issue3354e) {
+    // With the inventory open out of turn, a spell book key other than C, which opens the stats there, only closes it.
+    auto screenTape = tapes.custom([] {
+        return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1);
+    });
+    game.startNewGame();
+    engine->config->keybindings.Cast.setValue(PlatformKey::KEY_K);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode, which starts with the monsters' phase.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_K); // Would open the spell book of a character whose turn it is.
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, -1), std::pair(SCREEN_CHARACTERS, 0), std::pair(SCREEN_GAME, -1)));
 }
 
 GAME_TEST(Issues, Issue3356a) {
