@@ -45,5 +45,5 @@ extern std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 
 extern bool holdingMouseRightButton;
 extern bool rightClickItemActionPerformed;
-extern std::pair<const Item *, int> lastInspection; // Item and active character. The popup is drawn on every frame, but inspects only once.
+extern std::pair<const Item *, int> lastInspection; // Item and active character. The popup is drawn on every frame, but inspects only when these change.
 extern bool monsterIdReactionPlayed;

@@ -741,15 +741,16 @@ GAME_TEST(Issues, Issue3324) {
 
 GAME_TEST(Prs, Pr3326a) {
     // When the mouse slides over several broken items with the right button held, the character should comment on each
-    // of them once, also when they can't repair it.
+    // of them once, also when they can't repair it. The status bar should say so for two seconds then.
     for (bool canRepair : {true, false}) {
         SCOPED_TRACE(canRepair ? "can repair" : "cannot repair");
         test.prepareForNextTest();
-        PortraitId comment = canRepair ? PORTRAIT_WIDE_SMILE : PORTRAIT_SAD;
-        auto itemsTape = tapes.custom([comment] {
+        PortraitId commentFace = canRepair ? PORTRAIT_WIDE_SMILE : PORTRAIT_SAD;
+        auto itemsTape = tapes.custom([commentFace] {
             const Character &character = pParty->pCharacters[0];
-            return std::tuple(character.inventory.entry(Pointi(0, 0))->IsBroken(), character.inventory.entry(Pointi(4, 0))->IsBroken(), character.portrait == comment);
+            return std::tuple(character.inventory.entry(Pointi(0, 0))->IsBroken(), character.inventory.entry(Pointi(4, 0))->IsBroken(), character.portrait == commentFace);
         });
+        auto statusTape = tapes.statusBar();
         game.startNewGame();
         Item armor(ITEM_LEATHER_ARMOR);
         armor.SetIdentified();
@@ -762,14 +763,15 @@ GAME_TEST(Prs, Pr3326a) {
         game.goToInventory(0);
         test.startTaping();
         game.pressButton(BUTTON_RIGHT, 30, 30); // Opens the popup of the first armor.
-        game.tick(60); // The character is done with the comment.
+        game.tick(25); // The comment and the message in the status bar end.
         game.moveMouse(160, 30); // Slides on to the second one.
-        game.tick(60);
+        game.tick(25);
 
         EXPECT_EQ(itemsTape, tape(std::tuple(!canRepair, true, true),
                                   std::tuple(!canRepair, true, false),
                                   std::tuple(!canRepair, !canRepair, true),
                                   std::tuple(!canRepair, !canRepair, false)));
+        EXPECT_EQ(statusTape, canRepair ? tape<std::string>("Leather Armor") : tape<std::string>("Repair Failed", "Leather Armor", "Repair Failed", "Leather Armor"));
     }
 }
 
@@ -779,9 +781,9 @@ GAME_TEST(Prs, Pr3326b) {
         return std::ranges::find(pSpriteObjects, ITEM_CRUDE_LONGSWORD, [](const SpriteObject &sprite) { return sprite.containing_item.itemId; });
     };
     auto swordTape = tapes.custom([&] { return std::pair(pParty->activeCharacterIndex(), findSword()->containing_item.IsIdentified()); });
+    auto soundsTape = tapes.sounds();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    pParty->pCharacters[0].setSkillValue(SKILL_ITEM_ID, CombinedSkillValue::none());
     pParty->pCharacters[1].setSkillValue(SKILL_ITEM_ID, CombinedSkillValue(10, MASTERY_GRANDMASTER));
     dropSwords(game, 1);
     game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 90, -40); // Looks down at the sword.
@@ -791,9 +793,10 @@ GAME_TEST(Prs, Pr3326b) {
     game.pressButton(BUTTON_RIGHT); // Opens the popup of the sword.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character, with the popup still open.
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(swordTape, tape(std::pair(0, false), std::pair(1, true)));
+    EXPECT_CONTAINS_ANY(soundsTape.flatten(), pParty->pCharacters[1].speechSounds(SPEECH_ID_ITEM_WEAK));
 }
 
 GAME_TEST(Issues, Issue3334a) {
