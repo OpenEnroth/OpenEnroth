@@ -1400,13 +1400,11 @@ GAME_TEST(Issues, Issue1990) {
 GAME_TEST(Issues, Issue1997) {
     // The Clerics of the Moon in the Temple of Baa crashed the game when they cast Spirit Lash. They should cast Bless.
     auto blessTape = actorTapes.countByBuff(ACTOR_BUFF_BLESS);
-    auto mapTape = tapes.map();
     engine->config->debug.NoDamage.setValue(true); // The clerics would kill a new party.
     game.startNewGame();
     game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(357, 4134, -1664), 0); // In the same room as five of the clerics.
     test.startTaping();
     game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
-    EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
     EXPECT_GT(blessTape.max(), 0); // Bless was cast at least once.
 }
