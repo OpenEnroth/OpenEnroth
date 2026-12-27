@@ -34,11 +34,9 @@ void AnyConfigEntry::setValue(std::any value) {
         return;
 
     _value = std::move(value);
-    _changed.emit();
-}
 
-void AnyConfigEntry::reset() {
-    setValue(_defaultValue);
+    for (const auto &[_, listener] : _listeners)
+        listener();
 }
 
 std::string AnyConfigEntry::defaultString() const {

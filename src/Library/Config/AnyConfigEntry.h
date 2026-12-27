@@ -3,8 +3,8 @@
 #include <string>
 #include <functional>
 #include <any>
-
-#include "Library/Signals/Signal.h"
+#include <vector>
+#include <utility>
 
 #include "ConfigFwd.h"
 
@@ -30,7 +30,9 @@ class AnyConfigEntry {
 
     void setValue(std::any value);
 
-    void reset();
+    void reset() {
+        _value = _defaultValue;
+    }
 
     std::string defaultString() const;
 
@@ -50,11 +52,12 @@ class AnyConfigEntry {
         return _description;
     }
 
-    /**
-     * @return                          Signal for each change of the value.
-     */
-    [[nodiscard]] SignalView<> &changed() {
-        return _changed;
+    void addListener(void *ctx, std::function<void()> listener) {
+        _listeners.emplace_back(ctx, std::move(listener));
+    }
+
+    void removeListeners(void *ctx) {
+        std::erase_if(_listeners, [ctx] (const auto &pair) { return pair.first == ctx;});
     }
 
  protected:
@@ -70,5 +73,5 @@ class AnyConfigEntry {
     std::any _defaultValue;
     std::any _value;
     Validator _validator = nullptr;
-    Signal<> _changed;
+    std::vector<std::pair<void *, std::function<void()>>> _listeners;
 };

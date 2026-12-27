@@ -21,7 +21,6 @@ target_link_libraries(library_config
         PUBLIC
         utility
         library_serialization
-        library_signals
         PRIVATE
         inicpp::inicpp
         library_logger)
