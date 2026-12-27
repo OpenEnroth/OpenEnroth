@@ -1358,6 +1358,14 @@ void Character::Heal(int amount) {
     }
 }
 
+void Character::updateHealthCondition() {
+    if (health >= 1)
+        return;
+
+    bool survives = health + GetBaseEndurance() >= 1 || pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active();
+    SetCondition(survives ? CONDITION_UNCONSCIOUS : CONDITION_DEAD, 0);
+}
+
 int Character::receiveDamage(signed int amount, DamageType dmg_type) {
     conditions.reset(CONDITION_SLEEP); // wake up if asleep
     signed int recieved_dmg = CalculateIncommingDamage(dmg_type, amount); // get damage
@@ -1365,19 +1373,11 @@ int Character::receiveDamage(signed int amount, DamageType dmg_type) {
     if (!engine->config->debug.NoDamage.value())
         health -= recieved_dmg; // reduce health
 
-    if (health < 1) { // character unconscious or if too hurt - dead
-        if ((health + GetBaseEndurance() >= 1) ||
-            pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active()) {
-            SetCondUnconsciousWithBlockCheck(false);
-        } else {
-            SetCondDeadWithBlockCheck(false);
-        }
+    updateHealthCondition();
 
-        // break armor if health has dropped below -10 (if it's not hardened).
-        if (health <= -10) {
-            if (InventoryEntry armor = inventory.entry(ITEM_SLOT_ARMOUR); armor && !(armor->flags & ITEM_HARDENED))
-                armor->SetBroken();
-        }
+    if (health <= -10) {
+        if (InventoryEntry armor = inventory.entry(ITEM_SLOT_ARMOUR); armor && !(armor->flags & ITEM_HARDENED))
+            armor->SetBroken();
     }
 
     if (recieved_dmg && CanAct())
@@ -4206,10 +4206,6 @@ void Character::SetCondInsaneWithBlockCheck(int blockable) {
 
 void Character::SetCondDeadWithBlockCheck(int blockable) {
     SetCondition(CONDITION_DEAD, blockable);
-}
-
-void Character::SetCondUnconsciousWithBlockCheck(int blockable) {
-    SetCondition(CONDITION_UNCONSCIOUS, blockable);
 }
 
 int Character::characterIndex() {

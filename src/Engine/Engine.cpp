@@ -1263,13 +1263,7 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
         if (character.timeToRecovery && recoveryTimeDt > 0_ticks)
             character.Recover(recoveryTimeDt);
 
-        if (character.GetBaseEndurance() + character.health >= 1 ||
-            character.pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active()) {
-            if (character.health < 1)
-                character.SetCondition(CONDITION_UNCONSCIOUS, 0);
-        } else {
-            character.SetCondition(CONDITION_DEAD, 0);
-        }
+        character.updateHealthCondition();
 
         if (!character.CanAct())
             --numPlayersCouldAct;
@@ -1556,12 +1550,7 @@ void RegeneratePartyHealthMana() {
             character.conditions.reset(CONDITION_UNCONSCIOUS);
 
         // Knock out / kill chars due to hp drain.
-        if (character.health <= 0) {
-            int enduranceCheck = character.health + character.GetBaseEndurance();
-            Condition targetCondition = enduranceCheck >= 1 || character.pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active() ? CONDITION_UNCONSCIOUS : CONDITION_DEAD;
-            if (!character.conditions.has(targetCondition))
-                character.conditions.set(targetCondition, pParty->GetPlayingTime());
-        }
+        character.updateHealthCondition();
     }
 
     pParty->last_regenerated = pParty->GetPlayingTime();

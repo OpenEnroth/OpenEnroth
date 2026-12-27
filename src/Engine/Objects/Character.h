@@ -153,6 +153,15 @@ class Character {
     void Heal(int amount);
 
     /**
+     * Knocks out a character who has no health left. The character dies instead if health and endurance together are
+     * below 1, unless Preservation is active. The endurance includes worn items, but not temporary bonuses, conditions
+     * or age.
+     *
+     * TODO(captainurist): why is age not included? Unlike the other two, aging is pretty much permanent.
+     */
+    void updateHealthCondition();
+
+    /**
      * @offset 0x48DC1E
      */
     int receiveDamage(signed int amount, DamageType dmg_type);
@@ -328,7 +337,6 @@ class Character {
     void SetCondWeakWithBlockCheck(int blockable);
     void SetCondInsaneWithBlockCheck(int blockable);
     void SetCondDeadWithBlockCheck(int blockable);
-    void SetCondUnconsciousWithBlockCheck(int blockable);
 
     inline bool IsRaceHuman() const { return GetRace() == RACE_HUMAN; }
     inline bool IsRaceDwarf() const { return GetRace() == RACE_DWARF; }
