@@ -1310,6 +1310,7 @@ GAME_TEST(Issues, Issue1977) {
     game.pressButton(BUTTON_RIGHT, 30, 33); // Pour it into the harden item potion.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
+    game.tick(10); // A delayed explosion would go off by now.
     EXPECT_EQ(resultTape, tape(false, true));     // Got a white potion
     EXPECT_EQ(component1Tape, tape(true, false)); // Used up components
     EXPECT_EQ(component2Tape, tape(true, false));
