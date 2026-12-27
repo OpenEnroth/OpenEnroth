@@ -1356,14 +1356,14 @@ GAME_TEST(Issues, Issue906) {
     auto heroismTape = actorTapes.hasBuff(id, ACTOR_BUFF_HEROISM);
     test.startTaping();
     game.tick(200); // The monster casts both spells.
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12600, 20224, 0), 0); // On the far shore, the party can't wait with an enemy nearby.
-    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12600, 20224, 0), 0); // Far from the monster, because the party can't wait with an enemy nearby.
+    game.pressAndReleaseKey(PlatformKey::KEY_R); // Opens the rest menu.
     game.tick();
     for (int i = 0; i < 2; i++) { // Both spells last about 80 minutes.
         game.pressGuiButton("Rest_Wait1Hour");
         game.tick(2); // An hour of waiting takes two frames.
     }
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes it.
     game.tick();
     game.teleportTo(MAP_EMERALD_ISLAND, startPos, 90); // Back to the monster.
     game.tick(200); // It casts both spells again.
