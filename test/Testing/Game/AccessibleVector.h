@@ -37,8 +37,8 @@ auto calculateDelta(const T &l, const T &r) {
  * underlying implementation here is very dumb and doesn't even try to be fast. Every method allocates, so this class
  * isn't suitable for runtime usage - use `std::ranges` instead.
  *
- * Aside from the useful methods, `Accessible` also provides an `operator==` that makes it possible to compare
- * any two `Accessible` classes as long as their elements are comparable.
+ * Aside from the useful methods, `Accessible` also provides an `operator==` that makes it possible to compare it with
+ * any range as long as their elements are comparable.
  *
  * @see AccessibleVector
  */
@@ -203,7 +203,7 @@ class Accessible : public Base {
     }
 };
 
-template<class L, class R>
-bool operator==(const Accessible<L> &l, const Accessible<R> &r) {
-    return std::equal(l.begin(), l.end(), r.begin(), r.end());
+template<class L, std::ranges::range R>
+bool operator==(const Accessible<L> &l, const R &r) {
+    return std::equal(l.begin(), l.end(), std::ranges::begin(r), std::ranges::end(r));
 }

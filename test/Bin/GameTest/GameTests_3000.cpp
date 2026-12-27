@@ -90,7 +90,7 @@ GAME_TEST(Issues, Issue3002) {
     test.startTaping();
     pParty->_questBits.set(QBIT_EMERALD_ISLAND_MARGARET_TOUR_OFF); // Margaret's tour hints fire where the party lands.
 
-    AccessibleVector<int> expectedSpeakers = {-1};
+    std::vector<int> expectedSpeakers = {-1};
     std::set<Sex> sexes;
     for (const Actor &peasant : pActors) {
         if (peasant.npcId < 5000)
