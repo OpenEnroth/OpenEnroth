@@ -109,7 +109,7 @@ UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
 }
 
 UNIT_TEST(Signal, SlotConnectsAndDestroysOtherReceiver) {
-    // A slot that makes a connection and then destroys the receiver of a later slot should keep that one from being
+    // A slot should be able to make a connection and then destroy the receiver of a later slot, which then isn't
     // called.
     Signal<int> signal;
     SignalEndpoint first;

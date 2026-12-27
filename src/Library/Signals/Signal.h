@@ -61,9 +61,9 @@ class Signal final : public SignalBase {
     }
 
     /**
-     * @param receiver                  Endpoint that the connection ends with. What the call refers to has to live as
-     *                                  long as this does.
+     * @param receiver                  Endpoint whose destruction ends the connection.
      * @param call                      Function to call on each emission, with the signal's arguments or with none.
+     *                                  What it refers to has to live until the connection ends.
      */
     template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
     void connect(SignalEndpoint *receiver, Call &&call) {
