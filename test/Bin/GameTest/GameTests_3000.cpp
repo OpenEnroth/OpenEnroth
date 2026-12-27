@@ -1149,7 +1149,7 @@ GAME_TEST(Issues, Issue3354c) {
 }
 
 GAME_TEST(Issues, Issue3354d) {
-    // The inventory opens in a monster's turn too, but a potion can't be drunk there. That would end the monster's turn.
+    // The inventory opens in a monster's turn too, but a potion can't be drunk there. That would end the turn.
     auto turnTape = tapes.custom([] {
         return std::tuple(pTurnEngine->turn_stage, current_screen_type, activeCharacterIndexOrNone(), pParty->pPickedItem.itemId, pParty->pCharacters[0].health);
     });
