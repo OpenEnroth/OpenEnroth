@@ -32,6 +32,7 @@
 
 #include "Io/Mouse.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -710,6 +711,26 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 // 3300
+
+GAME_TEST(Issues, Issue3363) {
+    // The stats page crashed when an item took a stat to 0 and a condition took it below that. When the item alone took
+    // it below 0, the number that the condition lowered was yellow, as if a quarter of the stat was left. It should be
+    // red.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    Character &character = pParty->pCharacters[0];
+    character.inventory.equip(ITEM_SLOT_BELT, Item(ITEM_RELIC_TITANS_BELT)); // Takes 40 points of speed.
+    character.conditions.set(CONDITION_POISON_WEAK, pParty->GetPlayingTime()); // Takes a quarter of the speed without the belt.
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the stats page.
+    test.startTaping();
+    for (auto [speed, baseSpeed, actualSpeed] : {std::tuple(40, 0, -10), std::tuple(30, -10, -17)}) {
+        character._stats[ATTRIBUTE_SPEED] = speed;
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Endurance{::}\r424{}\f00000 /\t185{}\n", colorTable.LaserLemon.tag(), 9, 13)); // Only the poison took some Endurance.
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Speed{::}\r424{}\f00000 /\t185{}\n", colorTable.Red.tag(), actualSpeed, baseSpeed));
+    }
+}
 
 GAME_TEST(Issues, Issue3369) {
     // Harpies attack men first, but they went for Serena of the default party too, as if she were a man.
