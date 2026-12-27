@@ -71,7 +71,7 @@ static void prepareForShiftClickTest(EngineController &game, Skill school, Spell
 static void startGameWithCookHireling(EngineController &game) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    pNPCStats->pNPCData[3].flags &= ~NPC_HIRED; // Dismiss Lady Margaret, so that the cook is the only hireling.
+    pNPCStats->pNPCData[3].flags &= ~NPC_HIRED; // Dismiss Margaret the Docent, so that the cook is the only hireling.
     NPCData &cook = pParty->pHirelings[0];
     cook.name = "Cook";
     cook.profession = NPC_PROFESSION_COOK;
@@ -1294,14 +1294,14 @@ GAME_TEST(Issues, Issue1467) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
-    game.hoverGuiButton("Game_Hireling2"); // The empty slot, Lady Margaret is in the first one.
+    game.hoverGuiButton("Game_Hireling2"); // The empty slot, Margaret the Docent is in the first one.
     game.tick();
     game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
     game.pressAndReleaseButton(BUTTON_LEFT); // Picks the empty slot.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cancels the cast.
     game.tick();
-    EXPECT_EQ(hirelingsTape, tape(1)); // Lady Margaret is still there.
+    EXPECT_EQ(hirelingsTape, tape(1)); // Margaret the Docent is still there.
     EXPECT_CONTAINS(statusTape, "Select Target"); // Sacrifice waited for a target.
     EXPECT_MISSES(statusTape, "Spell failed"); // It was canceled, it didn't fail.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape didn't open the menu.
