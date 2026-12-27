@@ -1302,7 +1302,7 @@ GAME_TEST(Issues, Issue1467) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cancels the cast.
     game.tick();
     EXPECT_EQ(hirelingsTape, tape(1)); // Lady Margaret is still there.
-    EXPECT_CONTAINS(statusTape, "Select Target"); // Sacrifice was cast.
+    EXPECT_CONTAINS(statusTape, "Select Target"); // Sacrifice waited for a target.
     EXPECT_MISSES(statusTape, "Spell failed"); // It was canceled, it didn't fail.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Escape didn't open the menu.
 }
