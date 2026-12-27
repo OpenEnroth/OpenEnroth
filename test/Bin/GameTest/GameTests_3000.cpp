@@ -1006,7 +1006,7 @@ GAME_TEST(Issues, Issue3347e) {
         character.inventory.clear();
         character.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_CRUDE_LONGSWORD)); // Fast enough for two attacks in a turn.
     }
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
     game.tick(6); // The first character's turn comes.
     for (int i = 0; i < 8; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone attacks in turn, twice.
@@ -1018,30 +1018,51 @@ GAME_TEST(Issues, Issue3347e) {
     game.pressAndReleaseKey(PlatformKey::KEY_A); // Nobody is ready to attack.
     game.tick(27); // The first character recovers before the others.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)), // The movement phase. The wait for the next turn becomes recovery only when the mode ends.
+    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)), // The movement phase.
                               std::tuple(false, -1, tape(true, true, true, true)),
                               std::tuple(false, 0, tape(false, true, true, true))));
 }
 
 GAME_TEST(Issues, Issue3347f) {
-    // Closing the character screen or a dungeon's exit prompt on a recovering character should hand back to the one who
-    // was active before, not skip them.
-    for (ScreenType screen : {SCREEN_CHARACTERS, SCREEN_INPUT_BLV}) {
+    // Closing the character screen, a talk or a dungeon's exit prompt on a recovering character should hand back to the
+    // one who was active before, not skip them.
+    for (ScreenType screen : {SCREEN_CHARACTERS, SCREEN_NPC_DIALOGUE, SCREEN_INPUT_BLV}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+        engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
-        game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
         test.startTaping();
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
         game.tick();
-        game.pressAndReleaseKey(screen == SCREEN_CHARACTERS ? PlatformKey::KEY_DIGIT_2 : PlatformKey::KEY_SPACE); // Opens the screen.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
-        game.tick();
-        game.pressAndReleaseKey(screen == SCREEN_CHARACTERS ? PlatformKey::KEY_ESCAPE : PlatformKey::KEY_N); // Closes the screen.
-        game.tick();
+        if (screen == SCREEN_CHARACTERS) {
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Opens the second character's screen.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the screen.
+            game.tick();
+        } else if (screen == SCREEN_NPC_DIALOGUE) {
+            Actor *npc = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A,
+                                           SPAWN_FRIENDLY | SPAWN_STATIONARY);
+            npc->npcId = 19; // Margaret the Docent.
+            game.pointMouseAtActor(npc->id);
+            game.pressAndReleaseButton(BUTTON_LEFT); // Talks to Margaret.
+            game.tick();
+            game.pressGuiButton("Game_Character1"); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Ends the talk.
+            game.tick();
+        } else {
+            game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the exit prompt.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_N); // Stays in the dungeon.
+            game.tick();
+        }
 
         EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
                                   std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
@@ -1052,7 +1073,32 @@ GAME_TEST(Issues, Issue3347f) {
 }
 
 GAME_TEST(Issues, Issue3347g) {
-    // Tab stopped at an unconscious character, who can't do anything. It should pass over them.
+    // A character picked on a screen should be handed back to as well, once another screen closes.
+    auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_ESCAPE, // Picks the fourth character, who is ready.
+                            PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_ESCAPE}) { // Looks at the first one, who is recovering.
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                              std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 3, tape(true, false, false, false)),
+                              std::tuple(SCREEN_GAME, 3, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 3, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 0, tape(true, false, false, false)),
+                              std::tuple(SCREEN_GAME, 3, tape(true, false, false, false))));
+}
+
+GAME_TEST(Prs, Pr3349) {
+    // Tab could do nothing when the next character was unconscious. It should pass over them.
     auto activeTape = tapes.activeCharacterIndex();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();

@@ -96,8 +96,9 @@ struct Party {
     void setActiveToFirstCanAct();
 
     /**
-     * Picks the active character for the next action. Keeps the current one if it can act and has recovered,
-     * otherwise picks the next character that has, or no one if none has.
+     * Picks the active character for the next action. Keeps the current one if it can act and has recovered, otherwise
+     * goes back to the one who was active on the game screen last, otherwise picks the next character. Only picks
+     * characters that can act and have recovered, or no one if there are none.
      */
     void switchToNextActiveCharacter();
 
@@ -369,6 +370,8 @@ struct Party {
     }
 
     /**
+     * Makes a character active. On the game screen also remembers them for `switchToNextActiveCharacter()`.
+     *
      * @param index                     0-based index of the character to make active. Pass `-1` to make no one active.
      */
     void setActiveCharacterIndex(int index);

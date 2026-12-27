@@ -448,6 +448,9 @@ bool isBodyTypeInParty(BodyType bodyType);
 int CharacterCreation_GetUnspentAttributePointCount();
 
 /**
+ * @param backwards                     Whether to look for the previous character instead of the next one.
+ * @return                              Index of the next character who isn't recovering, and who can act if this is
+ *                                      the game screen. The active character's index if there is no other one.
  * @offset 0x49387A
  */
 int cycleCharacter(bool backwards);

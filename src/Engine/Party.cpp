@@ -224,8 +224,10 @@ void Party::setActiveToFirstCanAct() { // added to fix some nzi problems enterin
 void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act
     if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
-        this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks)
+        this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks) {
+        setActiveCharacterIndex(_activeCharacterIndex); // Remembers a character who was picked on a screen that has closed since.
         return;
+    }
 
     if (pParty->bTurnBasedModeOn) {
         // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
