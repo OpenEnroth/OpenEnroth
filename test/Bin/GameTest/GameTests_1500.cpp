@@ -684,7 +684,7 @@ GAME_TEST(Issues, Issue1717) {
     EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
     EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
-    std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)");
+    std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)"); // With the bug it was "Zoltan inflicts 33 points killing Peasant".
     EXPECT_CONTAINS(statusBarTape, [&](const std::string &message) { return std::regex_match(message, regex); });
 }
 
@@ -1152,7 +1152,7 @@ GAME_TEST(Issues, Issue1956) {
     game.tick(250);
     EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
     EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
-    EXPECT_EQ(inBoundsTape, tape(true));
+    EXPECT_EQ(inBoundsTape, tape(true)); // All of it stayed in bounds.
 }
 
 GAME_TEST(Issues, Issue1958) {
@@ -1407,7 +1407,7 @@ GAME_TEST(Issues, Issue1997) {
     game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_GT(blessTape.back(), 0);
+    EXPECT_GT(blessTape.back(), 0); // Bless was cast at least once.
 }
 
 GAME_TEST(Issues, Issue1998) {
