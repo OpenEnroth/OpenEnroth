@@ -1,4 +1,5 @@
 #include <array>
+#include <cassert>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -80,6 +81,8 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 PartyCreationResult processPartyCreationMessages() {
+    assert(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_PARTY_CREATION);
+
     PartyCreationResult result = PARTY_CREATION_IN_PROGRESS;
     auto pPlayer = pParty->pCharacters.data();
     while (engine->_messageQueue->haveMessages()) {
@@ -228,8 +231,7 @@ PartyCreationResult processPartyCreationMessages() {
             keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, pGUIWindow_CurrentMenu.get());
             break;
         case UIMSG_Escape:
-            if (engineFlags & ENGINE_ESCAPE_ENABLED)
-                result = PARTY_CREATION_CANCELLED;
+            result = PARTY_CREATION_CANCELLED;
             break;
         default:
             break;
@@ -663,7 +665,7 @@ GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
     assets->evict(std::move(main_menu_background));
 }
 
-void equipNewParty() {
+void outfitNewParty() {
     Item item;
     for (unsigned i = 0; i < 4; ++i) {
         if (pParty->pCharacters[i].classType == CLASS_KNIGHT)

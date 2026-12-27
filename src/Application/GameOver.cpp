@@ -26,7 +26,6 @@
 
 //----- (004BF91E) --------------------------------------------------------
 void GameOver_Setup() {
-    engineFlags &= ~ENGINE_ESCAPE_ENABLED;
     GameOverNoSound = true;
     pAudioPlayer->stopSounds();
 
@@ -101,7 +100,6 @@ std::unique_ptr<GraphicsImage> CreateWinnerCertificate() {
 
     GUIWindow::DrawTitleText(pFont.get(), 1, frameRect.h, colorTable.Black,
         localization->format(LSTR_YOUR_SCORE_LU, v23), 3, frameRect);
-    engineFlags |= ENGINE_ESCAPE_ENABLED;
 
     // flush draw buffer so cert is drawn
     render->DrawTwodVerts();

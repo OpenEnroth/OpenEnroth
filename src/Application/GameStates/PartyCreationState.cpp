@@ -42,7 +42,7 @@ FsmAction PartyCreationState::update() {
     if (result == PARTY_CREATION_IN_PROGRESS)
         return FsmAction::none();
 
-    GUI_UpdateWindows(); // The transition deletes the window, so this is the last chance to draw the pressed button.
+    GUI_UpdateWindows(); // A pressed button is a window that goes away once drawn, and the transition deletes its button.
 
     if (result == PARTY_CREATION_CANCELLED)
         return FsmAction::transition("cancelled");
@@ -53,5 +53,6 @@ FsmAction PartyCreationState::update() {
 
 void PartyCreationState::exit() {
     pGUIWindow_CurrentMenu = nullptr;
+    current_screen_type = SCREEN_GAME; // The right-click popup looks for the window on SCREEN_PARTY_CREATION.
     pAudioPlayer->stopSounds();
 }
