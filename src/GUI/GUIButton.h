@@ -32,8 +32,8 @@ class GUIButton {
     void drawText(Color color, Color shadowColor = colorTable.Black) const;
 
     /**
-     * @return                          Whether the button takes any room. A topic of a conversation gets its height
-     *                                  when the topics are laid out, and a hidden one gets none.
+     * @return                          Whether the button takes any room. A hidden topic of a menu loses its height
+     *                                  when the topics are laid out, and counts as shown until then.
      */
     [[nodiscard]] bool isShown() const {
         return rect.h > 0;
