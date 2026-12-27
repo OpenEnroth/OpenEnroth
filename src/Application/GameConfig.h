@@ -333,8 +333,8 @@ class GameConfig : public Config {
             if (std::isnan(multiplier))
                 return 1.0f;
 
-            return std::clamp(multiplier, 1.0f, 20.0f); // Map scripts address monsters by actor id, so going below 1
-                                                        // can't work. Huge values hang map loading.
+            // Map scripts address monsters by actor id, so going below 1 can't work. Huge values hang map loading.
+            return std::clamp(multiplier, 1.0f, 20.0f);
         }
         static int ValidateMaxActors(int num) {
             return std::clamp(num, 500, 5000);
