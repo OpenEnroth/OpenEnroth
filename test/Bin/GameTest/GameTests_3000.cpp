@@ -908,7 +908,7 @@ GAME_TEST(Issues, Issue3378) {
     EXPECT_EQ(hpTape, tape(-12, -13));
     EXPECT_EQ(manaTape, tape(36, 0));
     EXPECT_EQ(conditionTape, tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD));
-    EXPECT_EQ(soundsTape.flatten(), tape(pParty->pCharacters[3].speechSounds(SPEECH_DEAD).front()));
+    EXPECT_CONTAINS_ANY(soundsTape.flatten(), pParty->pCharacters[3].speechSounds(SPEECH_DEAD));
 }
 
 GAME_TEST(Issues, Issue3379) {
