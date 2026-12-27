@@ -1,6 +1,5 @@
 #include "PaperdollWidget.h"
 
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <memory>
@@ -18,7 +17,6 @@
 #include "Engine/Objects/ItemEnumFunctions.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/ItemTable.h"
-#include "Engine/Timer.h"
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
