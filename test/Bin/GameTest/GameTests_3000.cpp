@@ -2137,6 +2137,38 @@ GAME_TEST(Issues, Issue3384) {
 
 // 3400
 
+GAME_TEST(Prs, Pr3401) {
+    // Escape in party creation should lead to the main menu, also when party creation was opened from the game menu and
+    // when one of its buttons is clicked in the same frame. A new game should then start with a new party.
+    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, GetCurrentMenuID() == MENU_MAIN); });
+    auto itemsTape = tapes.totalItemCount();
+    auto hpTape = tapes.totalHp();
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
+    game.tick();
+    game.pressGuiButton("GameMenu_NewGame"); // Confirms.
+    game.tick(2); // The game menu closes, and party creation opens.
+    game.pressGuiButton("PartyCreation_Clear"); // The button is drawn pressed while party creation closes.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, false), std::pair(SCREEN_MENU, false), std::pair(SCREEN_PARTY_CREATION, false),
+                               std::pair(SCREEN_GAME, true), // The main menu.
+                               std::pair(SCREEN_PARTY_CREATION, false), std::pair(SCREEN_GAME, false)));
+    EXPECT_EQ(itemsTape, tape(18, 0, 18)); // The party has no items while it's being created.
+    EXPECT_EQ(hpTape, tape(141, 55, 141));
+}
+
 GAME_TEST(Issues, Issue3402) {
     // Accepting the party while a character's name was being edited left the text input on in the game. M and the other
     // book keys did nothing there, and the first Enter or Escape wrote into the deleted party creation window.
