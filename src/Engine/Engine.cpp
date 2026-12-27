@@ -1548,6 +1548,9 @@ void RegeneratePartyHealthMana() {
         // Wake up unconscious chars due to hp regen.
         if (character.health > 0 && character.conditions.has(CONDITION_UNCONSCIOUS))
             character.conditions.reset(CONDITION_UNCONSCIOUS);
+
+        // Knock out / kill chars due to hp drain.
+        character.updateHealthCondition();
     }
 
     pParty->last_regenerated = pParty->GetPlayingTime();
