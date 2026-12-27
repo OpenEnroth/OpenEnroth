@@ -402,7 +402,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             return true;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
             GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-            if (isShown(pButton))
+            if (isShown(pButton)) // A menu can open on a hidden topic, like the healing one in a temple with a healthy character.
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
         } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
             if (!win->_msgOnKeyboardSelect) {
