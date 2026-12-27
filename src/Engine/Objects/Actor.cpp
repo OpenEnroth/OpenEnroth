@@ -4142,7 +4142,7 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
 static int multipliedSpawnCount(int count) {
     float multiplier = engine->config->gameplay.SpawnCountMultiplier.value();
     assert(multiplier >= 1.0f);
-    return static_cast<int>(std::ceil(count * multiplier));
+    return static_cast<int>(std::round(count * multiplier));
 }
 
 /**
