@@ -214,7 +214,7 @@ void Party::setActiveToFirstCanAct() { // added to fix some nzi problems enterin
 
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
-    if (pParty->bTurnBasedModeOn && pTurnEngine->isMonstersTurn()) {
+    if (pTurnEngine->isMonstersTurn()) {
         _activeCharacterIndex = -1;
         return;
     }

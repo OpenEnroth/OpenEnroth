@@ -50,7 +50,7 @@ struct stru262_TurnBased {
 
     /**
      * @return                          Whether it's up to the monsters to act, in their own phase or when one of them
-     *                                  is next. No character is active then.
+     *                                  is next. No character can act then. Always false outside turn-based mode.
      */
     [[nodiscard]] bool isMonstersTurn() const;
 

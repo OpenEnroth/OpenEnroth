@@ -105,7 +105,7 @@ static void startFightWithGoblin(EngineController &game) {
 }
 
 static void passUntilGoblinsTurn(EngineController &game) {
-    game.tick(6); // The rest of the monsters' phase.
+    game.tick(5); // The rest of the monsters' phase.
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Passes the active character's turn.
         game.tick();
@@ -1106,7 +1106,6 @@ GAME_TEST(Issues, Issue3354b) {
         game.tick();
         game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the armor.
         game.tick();
-        test.stopTaping();
 
         int expected = isCastFirst ? 0 : 3; // After the spell everyone is recovering.
         EXPECT_EQ(pageTape, tape(Row(WINDOW_CHARACTER_INVENTORY, expected, "Leather Armor", ITEM_NULL),
@@ -1131,19 +1130,14 @@ GAME_TEST(Issues, Issue3354c) {
                 character.inventory.clear();
                 character.inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_PLATE_ARMOR)); // Slow enough for the goblin to be next.
             }
-            game.tick(6); // The rest of the monsters' phase.
-            for (int i = 0; i < 4; i++) {
-                game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
-                game.tick();
-            }
-            game.tick(11); // The goblin has its turn, and the round ends.
+            passUntilGoblinsTurn(game);
+            game.tick(11); // The goblin shoots, and the round ends.
         }
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory in the next frame.
         game.tick(2);
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes it.
         game.tick();
-        test.stopTaping();
         EXPECT_EQ(phaseTape, tape(std::tuple(phase, SCREEN_GAME, -1), std::tuple(phase, SCREEN_CHARACTERS, 0), std::tuple(phase, SCREEN_GAME, -1)));
     }
 }
@@ -1164,7 +1158,7 @@ GAME_TEST(Issues, Issue3354d) {
     game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
     game.tick();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(turnTape, tape(std::tuple(TE_ATTACK, SCREEN_CHARACTERS, 0, ITEM_POTION_CURE_WOUNDS, 1))); // Still in hand.
 }
@@ -1173,13 +1167,15 @@ GAME_TEST(Issues, Issue3354e) {
     // C opens the spell book and, on the character screen, the stats page. When the spell book has another key, that
     // one should only close an inventory that was opened out of turn, as nobody can cast then.
     auto screenTape = tapes.custom([] { return std::pair(current_screen_type, activeCharacterIndexOrNone()); });
-    startFightWithGoblin(game);
+    game.startNewGame();
     engine->config->keybindings.Cast.setValue(PlatformKey::KEY_K);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode, which starts with the monsters' phase.
+    game.tick();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory in the monsters' phase.
     game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_K); // The key for the spell book.
-    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_K); // The spell book key, closes the inventory.
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, -1), std::pair(SCREEN_CHARACTERS, 0), std::pair(SCREEN_GAME, -1)));
 }
@@ -1188,7 +1184,7 @@ GAME_TEST(Issues, Issue3354f) {
     // The inventory opens for a character who can't act. When the attack key is pressed in the frame in which it opens,
     // that character shouldn't shoot.
     for (bool isTurnBased : {false, true}) {
-        SCOPED_TRACE(isTurnBased ? "the goblin's turn" : "everyone recovers");
+        SCOPED_TRACE(isTurnBased ? "the goblin's turn" : "everyone is recovering");
         test.prepareForNextTest();
         auto arrowsTape = tapes.custom([] {
             return std::tuple(current_screen_type, activeCharacterIndexOrNone(), std::ranges::count(pSpriteObjects, Pid(OBJECT_Character, 0), &SpriteObject::spell_caster_pid));
@@ -1208,18 +1204,16 @@ GAME_TEST(Issues, Issue3354f) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // The attack key.
-        game.tick(2);
-        test.stopTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The attack key, does nothing because the inventory opens in this frame.
+        game.tick();
         EXPECT_EQ(arrowsTape, tape(std::tuple(SCREEN_GAME, -1, 0), std::tuple(SCREEN_CHARACTERS, 0, 0)));
     }
 }
 
 GAME_TEST(Issues, Issue3354g) {
-    // The Temple in a Bottle works from the inventory of a character who is still recovering. Nobody should be active
-    // on the new map either.
+    // The Temple in a Bottle works from the inventory of a character who is still recovering. Everyone still is when the
+    // party arrives on the new map, so nobody should be active there.
     auto mapTape = tapes.custom([] { return std::tuple(engine->_currentLoadedMapId, current_screen_type, activeCharacterIndexOrNone()); });
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
     pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_TEMPLE_IN_A_BOTTLE));
@@ -1233,9 +1227,8 @@ GAME_TEST(Issues, Issue3354g) {
     game.tick();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses it.
     game.tick();
-    game.skipLoadingScreen();
     test.startTaping();
-    game.tick();
+    game.skipLoadingScreen();
 
     EXPECT_EQ(mapTape, tape(std::tuple(MAP_STRANGE_TEMPLE, SCREEN_GAME, -1)));
 }
