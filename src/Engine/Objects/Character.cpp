@@ -1375,7 +1375,7 @@ int Character::receiveDamage(signed int amount, DamageType dmg_type) {
 
     updateHealthCondition();
 
-    // break armor if health has dropped below -10 (if it's not hardened).
+    // Break the armor at -10 health or lower, unless it's hardened.
     if (health <= -10) {
         if (InventoryEntry armor = inventory.entry(ITEM_SLOT_ARMOUR); armor && !(armor->flags & ITEM_HARDENED))
             armor->SetBroken();

@@ -897,18 +897,18 @@ GAME_TEST(Issues, Issue3378) {
     auto hpTape = charTapes.hp(3);
     auto manaTape = charTapes.mp(3);
     auto conditionTape = charTapes.condition(3);
-    auto soundTape = tapes.sounds();
+    auto soundsTape = tapes.sounds();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pParty->pCharacters[3].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_RELIC_ETHRICS_STAFF));
-    pParty->pCharacters[3].health = -12; // With 13 points of endurance, the next lost point of health kills.
+    pParty->pCharacters[3].health = -12; // Dies at -13, where health and the 13 points of endurance add up to 0.
     test.startTaping();
-    game.tick(100); // The staff takes a point.
+    game.tick(100); // The staff takes a point of health.
 
     EXPECT_EQ(hpTape, tape(-12, -13));
     EXPECT_EQ(manaTape, tape(36, 0));
     EXPECT_EQ(conditionTape, tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD));
-    EXPECT_EQ(soundTape.flatten().size(), 1); // The death cry.
+    EXPECT_EQ(soundsTape.flatten(), tape(pParty->pCharacters[3].speechSounds(SPEECH_DEAD).front()));
 }
 
 GAME_TEST(Issues, Issue3379) {
