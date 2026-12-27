@@ -956,9 +956,9 @@ GAME_TEST(Issues, Issue491) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
+    game.tick(); // The party stands in the world.
+    game.castQuickSpell(0, SPELL_WATER_LLOYDS_BEACON); // Opens Lloyd's book.
     game.tick();
-    game.castQuickSpell(0, SPELL_WATER_LLOYDS_BEACON);
-    game.tick(); // The book opens.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the book.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
