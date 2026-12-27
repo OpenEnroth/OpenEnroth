@@ -1727,6 +1727,7 @@ GAME_TEST(Issues, Issue3389b) {
     }
     Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
     dwarf->aiState = Dead;
+    dwarf->UpdateAnimation(); // Lies down.
     test.startTaping();
     game.pointMouseAtActor(dwarf->id);
     game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
