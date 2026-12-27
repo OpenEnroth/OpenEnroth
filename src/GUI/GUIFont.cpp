@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "Engine/Engine.h"
+#include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
@@ -376,7 +377,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
     Color draw_color = defaultColor;
 
     char Dest[6] = { 0 };
-    for (int i = 0, len = text.length(); i < len; i++) {
+    for (int i = 0, len = string_base.length(); i < len; i++) {
         uint8_t c = string_base[i];
         switch (c) {
         case '\t': // Move to next cell, offset from the left border.
@@ -422,6 +423,8 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             Recti dstRect(out_x, out_y, _font.metrics(c).width, _font.height());
 
             render->DrawTextNew(srcRect, dstRect, {draw_color, shadowColor});
+            if (engine->callObserver)
+                engine->callObserver->notify(CALL_GUIFONT_DRAWTEXT_CHARACTER, static_cast<char>(c));
 
             out_x += _font.metrics(c).width;
             if (i < len - 1)
