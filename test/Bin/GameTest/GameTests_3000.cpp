@@ -1423,18 +1423,17 @@ GAME_TEST(Issues, Issue3311) {
         auto suitTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].hasUnderwaterSuitEquipped(), pParty->pPickedItem.itemId); });
         auto statusTape = tapes.statusBar();
         auto texturesTape = tapes.hudTextures();
-        engine->config->debug.AllMagic.setValue(true);
         game.startNewGame();
         pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
         if (isSpellWaiting) {
+            engine->config->debug.AllMagic.setValue(true);
             game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory and waits for an item.
         } else {
             game.goToInventory(0);
         }
-        game.tick();
         test.startTaping();
         game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // Clicks the suit on the paperdoll. The spell fails, because it only works on weapons.
+        game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // Click the suit on the paperdoll. A waiting Fire Aura fails, because it only works on weapons.
         game.tick();
 
         EXPECT_CONTAINS(texturesTape.front(), "pc23v1bod"); // The body in the suit.
