@@ -11,7 +11,6 @@
 
 #include "Engine/Data/SoundEnums.h"
 
-#include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Vec.h"
 
 #include "Utility/IndexedArray.h"
@@ -47,8 +46,6 @@ struct ActorJob {
     uint8_t uDay = 0;
     uint8_t uMonth = 0;
 };
-
-class GUIWindow;
 
 class Actor {
  public:
@@ -184,7 +181,6 @@ class Actor {
      */
     static void toggleFlag(signed int uActorID, ActorAttribute uFlag, bool bToggle);
     static void ApplyFineForKillingPeasant(unsigned int uActorID);
-    static void DrawHealthBar(Actor *actor, Recti window);
     int _43B3E0_CalcDamage(ActorAbility dmgSource);
     static void AddOnDamageOverlay(unsigned int uActorID, int overlayType, int damage);
 

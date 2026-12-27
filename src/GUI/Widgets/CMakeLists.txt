@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_WIDGETS_SOURCES
-        MinimapWidget.cpp)
+        MinimapWidget.cpp
+        MonsterHealthBar.cpp)
 
 set(GUI_WIDGETS_HEADERS
-        MinimapWidget.h)
+        MinimapWidget.h
+        MonsterHealthBar.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)
