@@ -73,7 +73,7 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
 
 template<class T>
 static std::tuple<T, int, AccessibleVector<bool>> partyState(T context) {
-    // Who's active, -1 for nobody, and who's recovering, next to something that changes along with them, like the screen.
+    // Who's active, -1 for nobody, and who's recovering, next to something that changes with them, like the screen.
     AccessibleVector<bool> recovering;
     for (const Character &character : pParty->pCharacters)
         recovering.push_back(static_cast<bool>(character.timeToRecovery));
