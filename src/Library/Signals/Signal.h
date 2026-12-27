@@ -117,7 +117,7 @@ class Signal final : public SignalBase {
         for (const std::shared_ptr<Slot> &slot : std::vector(_slots)) // A copy, because a slot can connect, disconnect or destroy the signal.
             if (slot->receiver)
                 slot->call(args...);
-        return *alive;
+        return *alive; // Read after the copy is gone, a slot in it can own the signal's owner.
     }
 
  private:

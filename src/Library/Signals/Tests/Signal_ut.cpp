@@ -110,7 +110,8 @@ UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
 }
 
 UNIT_TEST(Signal, ReceiverOfSeveralSignals) {
-    // A receiver should lose only the connection of a signal that is destroyed, and destroying it should end the rest.
+    // A receiver should lose only the connection of a signal that is destroyed, and destroying the receiver should end
+    // the rest.
     auto first = std::make_unique<Signal<int>>();
     Signal<int> second, third;
     std::vector<int> calls;
