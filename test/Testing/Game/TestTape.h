@@ -5,6 +5,7 @@
 #include <functional>
 #include <ostream>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -58,9 +59,9 @@ struct EmptyTape {
         return {};
     }
 
-    template<class T>
-    friend bool operator==(const Accessible<T> &l, EmptyTape) {
-        return l.empty();
+    template<std::ranges::range Range>
+    friend bool operator==(const Range &l, EmptyTape) {
+        return std::ranges::empty(l);
     }
 
     friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
@@ -92,7 +93,7 @@ AccessibleVector<T> tape(T first, Tail... tail) {
 }
 
 /**
- * Same as the other `tape` overload, but for per-character tapes.
+ * Same as the first `tape` overload, but for per-character tapes.
  *
  * Example code:
  * ```
@@ -105,7 +106,7 @@ AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::
 }
 
 /**
- * Same as the other `tape` overloads, but for an empty vector, on its own or as an entry in a tape of vectors.
+ * Same as the first `tape` overload, but for an empty vector, on its own or as an entry in a tape of vectors.
  *
  * Example code:
  * ```
@@ -117,7 +118,7 @@ inline detail::EmptyTape tape() {
 }
 
 /**
- * Same as the other `tape` overloads, but for tapes of vectors that start with an empty one.
+ * Same as the first `tape` overload, but for tapes of vectors that start with an empty one.
  *
  * Example code:
  * ```
