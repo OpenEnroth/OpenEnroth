@@ -13,4 +13,7 @@
  */
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y);
 
-std::string GetMapBookHintText(int mouse_x, int mouse_y); // sub_444564
+/**
+ * @offset 0x444564
+ */
+std::string GetMapBookHintText(int mouse_x, int mouse_y);
