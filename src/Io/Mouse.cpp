@@ -272,16 +272,17 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
         return;
     }
 
-    Vis_PIDAndDepth picked_object = engine->PickMouseForInteraction();
-
-    ObjectType type = picked_object.pid.type();
-    if (type != OBJECT_Actor)
-        return;
-
     if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-        pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
-    } else if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() && pParty->activeCharacter().CanSteal()) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_STEALFROMACTOR, picked_object.pid.id(), 0);
+        Pid pid = engine->PickMouseForTargeting().pid;
+        if (pid.type() == OBJECT_Actor && pActors[pid.id()].aiState != Dead)
+            pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        return;
+    }
+
+    Pid pid = engine->PickMouseForInteraction().pid;
+    if (pid.type() == OBJECT_Actor && pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() &&
+        pParty->activeCharacter().CanSteal()) {
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_STEALFROMACTOR, pid.id(), 0);
     }
 }
 

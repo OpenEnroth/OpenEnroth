@@ -1681,14 +1681,14 @@ GAME_TEST(Issues, Issue3384) {
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
-GAME_TEST(Issues, Issue3389) {
-    // Clicking a monster ends the party's movement in turn-based mode, but with Shift held it did nothing, and with Ctrl
-    // held only the click of a character who can steal did.
-    for (const auto &[key, stealing] : {std::tuple(PlatformKey::KEY_NONE, CombinedSkillValue::none()),
-                                        std::tuple(PlatformKey::KEY_SHIFT, CombinedSkillValue::none()),
-                                        std::tuple(PlatformKey::KEY_CONTROL, CombinedSkillValue::none()),
-                                        std::tuple(PlatformKey::KEY_CONTROL, CombinedSkillValue::novice())}) {
-        SCOPED_TRACE(fmt::format("key={} stealing={}", std::to_underlying(key), stealing.level()));
+GAME_TEST(Issues, Issue3389a) {
+    // In turn-based mode, a click on a monster didn't end the party's movement when Shift was held. With Ctrl held it
+    // ended the movement only when the monster was close and the active character could steal.
+    for (const auto &[mods, stealing] : {std::tuple(PlatformModifiers(), CombinedSkillValue::none()),
+                                         std::tuple(PlatformModifiers(MOD_SHIFT), CombinedSkillValue::none()),
+                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::none()),
+                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::novice())}) {
+        SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<int>(mods), stealing.level()));
         test.prepareForNextTest();
         auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
         engine->config->debug.NoActors.setValue(true);
@@ -1701,17 +1701,38 @@ GAME_TEST(Issues, Issue3389) {
             game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
             game.tick();
         }
-        Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+        Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY); // Too far to steal from.
         test.startTaping();
-        game.tick();
         game.pointMouseAtActor(dwarf->id);
-        if (key != PlatformKey::KEY_NONE)
-            game.pressKey(key);
-        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.pressAndReleaseButton(BUTTON_LEFT, mods);
         game.tick();
 
         EXPECT_EQ(stageTape, tape(TE_MOVEMENT, TE_WAIT));
     }
+}
+
+GAME_TEST(Issues, Issue3389b) {
+    // Clicking a corpse with Ctrl held ended the party's movement in turn-based mode when the active character could
+    // steal.
+    auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pActors.back().aiState); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.setSkillValue(SKILL_STEALING, CombinedSkillValue::novice());
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
+        game.tick();
+    }
+    Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    dwarf->aiState = Dead;
+    test.startTaping();
+    game.pointMouseAtActor(dwarf->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_MOVEMENT, Dead)));
 }
 
 GAME_TEST(Issues, Issue3391a) {

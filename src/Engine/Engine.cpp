@@ -494,27 +494,22 @@ void Engine::onGameViewportClick() {
             } else {
                 pParty->dropHeldItem();
             }
-        } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
-            if (pActors[mon_id].GetActorsRelation(nullptr) == HOSTILITY_FRIENDLY && pActors[mon_id].ActorFriend()) {
-                if (!in_range) {
-                    pParty->dropHeldItem();
-                } else if (pActors[mon_id].CanAct()) {
-                    if (pParty->hasActiveCharacter()) {
-                        InteractWithActor(mon_id);
-                    } else {
-                        // Do not interact with actors with no active character
-                        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-                    }
-                }
-            } else {
-                if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-                    pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        } else if (!keyboardInputHandler->IsCastOnClickToggled() &&
+                   pActors[mon_id].GetActorsRelation(nullptr) == HOSTILITY_FRIENDLY && pActors[mon_id].ActorFriend()) {
+            if (!in_range) {
+                pParty->dropHeldItem();
+            } else if (pActors[mon_id].CanAct()) {
+                if (pParty->hasActiveCharacter()) {
+                    InteractWithActor(mon_id);
                 } else {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+                    // Do not interact with actors with no active character
+                    engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
                 }
             }
         } else if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
         } else if (quickSpell != SPELL_NONE && IsSpellQuickCastableOnShiftClick(quickSpell)) {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_CastQuickSpellAtActor, mon_id, 0);
         } else if (pParty->pPickedItem.itemId != ITEM_NULL) {
