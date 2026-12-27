@@ -1152,7 +1152,7 @@ GAME_TEST(Issues, Issue815) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving the screen skips to dawn.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day. The daily timer has taken away the bit that the first drink set.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day. A daily timer has refilled the fountain.
     game.tick();
 
     EXPECT_EQ(statusTape.count("+25 Intellect and Personality (Temporary)"), 2); // The first drink of each day pays.
