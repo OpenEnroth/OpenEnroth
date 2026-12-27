@@ -52,6 +52,8 @@ class AnyConfigEntry {
         return _description;
     }
 
+    // TODO(captainurist): Drop the listeners and redo this properly. Config is for saving and loading settings, not for
+    //                     notifications. OutdoorLocation is the only user, it should get the change from another place.
     void addListener(void *ctx, std::function<void()> listener) {
         _listeners.emplace_back(ctx, std::move(listener));
     }
