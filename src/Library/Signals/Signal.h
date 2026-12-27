@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -29,9 +30,11 @@ class SignalBase {
     }
 
     void unregisterReceiver(SignalEndpoint *receiver) {
-        auto pos = std::ranges::find(receiver->_incoming, this);
-        assert(pos != receiver->_incoming.end());
-        receiver->_incoming.erase(pos);
+        // The endpoint's destructor disconnects the last signal first, so searching from the back makes it linear.
+        // Signals that die in the order they were connected still take N^2 steps, which is fine for lists this short.
+        auto pos = std::ranges::find(receiver->_incoming.rbegin(), receiver->_incoming.rend(), this);
+        assert(pos != receiver->_incoming.rend());
+        receiver->_incoming.erase(std::next(pos).base());
     }
 
  private:
