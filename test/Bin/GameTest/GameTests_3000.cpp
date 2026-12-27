@@ -692,7 +692,7 @@ GAME_TEST(Issues, Issue3212) {
 
 GAME_TEST(Issues, Issue3213) {
     // A cleric who cast Resurrection right before turn-based mode got their next action in turn 2 if a monster died in
-    // the first turn. Resurrection's recovery is ten turns long, so they should wait until turn 11.
+    // the first turn. Resurrection's recovery is about ten turns long, and they should wait it out.
     auto conditionTape = charTapes.condition(3);
     auto deadActorsTape = tapes.custom([] { return std::ranges::count(pActors, Dead, &Actor::aiState); });
     auto clericTurnTape = tapes.custom([] {
@@ -704,7 +704,6 @@ GAME_TEST(Issues, Issue3213) {
     test.startTaping();
     pParty->pCharacters[3].SetCondition(CONDITION_DEAD, 0);
     int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 800, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
-    game.tick();
     game.castSpell(2, SPELL_SPIRIT_RESSURECTION);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Resurrects the fourth character.
@@ -719,7 +718,7 @@ GAME_TEST(Issues, Issue3213) {
 
     EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_WEAK));
     EXPECT_EQ(deadActorsTape, tape(0, 1));
-    EXPECT_EQ(clericTurnTape, tape(0, 11));
+    EXPECT_EQ(clericTurnTape, tape(0, 11)); // TODO(captainurist): #3397 makes the recovery too long, this should be turn 10.
 }
 
 GAME_TEST(Issues, Issue3219) {
