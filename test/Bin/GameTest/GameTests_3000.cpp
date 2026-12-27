@@ -897,7 +897,7 @@ GAME_TEST(Issues, Issue3347b) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
         game.tick();
         if (screen == SCREEN_CHANGE_LOCATION) {
-            game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2281), 90); // Next to the north edge, facing it.
+            game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2268), 90); // Next to the north edge, facing it.
             game.pressKey(PlatformKey::KEY_UP);
             game.tick(); // The party walks off the edge and the travel prompt opens.
             game.releaseKey(PlatformKey::KEY_UP);
@@ -968,7 +968,7 @@ GAME_TEST(Issues, Issue3347d) {
     auto recoveringTape = charTapes.areRecovering();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2281), 90); // Next to the north edge, facing it.
+    game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2268), 90); // Next to the north edge, facing it.
     test.startTaping();
     game.tick();
     for (int i = 0; i < 4; i++) {
@@ -988,6 +988,33 @@ GAME_TEST(Issues, Issue3347d) {
     EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {true, false, false, false},
                                    {true, true, false, false}, {true, true, true, false}, {true, true, true, true},
                                    {false, false, false, false}, {true, false, false, false}));
+}
+
+GAME_TEST(Issues, Issue3347e) {
+    // A recovering character stayed active when turn-based mode ended, and could attack again right away.
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters) {
+        character.inventory.clear();
+        character.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_CRUDE_LONGSWORD)); // Fast enough for two attacks in a turn.
+    }
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes.
+    for (int i = 0; i < 8; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone attacks in turn, twice.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Back to real time, with everyone recovering.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Nobody is ready to attack.
+    game.tick(30); // Everyone recovers, the first character before the others.
+
+    EXPECT_EQ(turnBasedTape, tape(false, true, false));
+    EXPECT_EQ(activeTape, tape(0, -1, 0, 1, 2, 3, 0, 1, 2, 3, 0, -1, 0));
 }
 
 GAME_TEST(Issues, Issue3352a) {
