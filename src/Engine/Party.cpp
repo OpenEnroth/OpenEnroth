@@ -1007,21 +1007,21 @@ void Party::giveFallDamage(int distance) {
     }
 }
 
-SpeechId Party::inspectItem(Item *item) {
+void Party::inspectItem(Item *item) {
     if (!pItemTable->items[item->itemId].identifyAndRepairDifficulty)
         item->SetIdentified();
     if (!hasActiveCharacter())
-        return SPEECH_NONE;
+        return;
 
-    const Character &character = activeCharacter();
-    SpeechId result = SPEECH_NONE;
+    Character &character = activeCharacter();
+    SpeechId speech = SPEECH_NONE;
     if (!item->IsIdentified()) {
         if (character.CanIdentify(*item)) {
             item->SetIdentified();
-            result = item->GetValue() < 100 * (character.uLevel + 5) ? SPEECH_ID_ITEM_WEAK : SPEECH_ID_ITEM_STRONG;
+            speech = item->GetValue() < 100 * (character.uLevel + 5) ? SPEECH_ID_ITEM_WEAK : SPEECH_ID_ITEM_STRONG;
         } else {
             engine->_statusBar->setEvent(LSTR_IDENTIFY_FAILED);
-            result = SPEECH_ID_ITEM_FAIL;
+            speech = SPEECH_ID_ITEM_FAIL;
         }
     }
 
@@ -1029,12 +1029,13 @@ SpeechId Party::inspectItem(Item *item) {
     if (item->IsBroken()) {
         if (character.CanRepair(*item)) {
             item->SetRepaired();
-            result = SPEECH_REPAIR_SUCCESS; // Outranks what's said about identifying it. A failure doesn't.
+            speech = SPEECH_REPAIR_SUCCESS; // Outranks what's said about identifying it. A failure doesn't.
         } else {
             engine->_statusBar->setEvent(LSTR_REPAIR_FAILED);
-            if (result == SPEECH_NONE)
-                result = SPEECH_REPAIR_FAIL;
+            if (speech == SPEECH_NONE)
+                speech = SPEECH_REPAIR_FAIL;
         }
     }
-    return result;
+    if (speech != SPEECH_NONE)
+        character.playReaction(speech);
 }

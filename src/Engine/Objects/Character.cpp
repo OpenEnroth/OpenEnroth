@@ -4481,6 +4481,9 @@ void Character::playReaction(SpeechId speech, int a3) {
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
                 pickedSoundID = speechSound(pickedVariant, uVoiceID, vrng->random(numberOfSubvariants));
+                // TODO(captainurist): The sound is skipped while an earlier one of this character still plays, like when
+                //                     the mouse slides over several items to identify. The face reacts to each of them.
+                //                     Decide whether the later comment should cut off the earlier one instead.
                 pAudioPlayer->playSound(pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
             }
         }

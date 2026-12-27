@@ -62,7 +62,7 @@ std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 
 bool holdingMouseRightButton = false;
 bool rightClickItemActionPerformed = false;
-bool identifyOrRepairReactionPlayed = false;
+std::pair<const Item *, int> lastInspection;
 bool monsterIdReactionPlayed = false;
 
 struct stat_coord {
@@ -350,11 +350,10 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     // added so window is correct size with broken items
     iteminfo_window.h = inspect_item_image->height() + itemYspacing + 54;
 
-    SpeechId speech = pParty->inspectItem(inspect_item);
-    // TODO(pskelton): replace identifyOrRepairReactionPlayed with a check that the character is already reacting.
-    if (speech != SPEECH_NONE && !identifyOrRepairReactionPlayed) {
-        pParty->activeCharacter().playReaction(speech);
-        identifyOrRepairReactionPlayed = true;
+    std::pair<const Item *, int> inspection(inspect_item, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1);
+    if (inspection != lastInspection) {
+        lastInspection = inspection;
+        pParty->inspectItem(inspect_item);
     }
 
     int GoldAmount = 0;

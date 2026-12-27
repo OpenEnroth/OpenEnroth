@@ -739,6 +739,63 @@ GAME_TEST(Issues, Issue3324) {
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
 }
 
+GAME_TEST(Prs, Pr3326a) {
+    // When the mouse slides over several broken items with the right button held, the character should comment on each
+    // of them once, also when they can't repair it.
+    for (bool canRepair : {true, false}) {
+        SCOPED_TRACE(canRepair ? "can repair" : "cannot repair");
+        test.prepareForNextTest();
+        PortraitId comment = canRepair ? PORTRAIT_WIDE_SMILE : PORTRAIT_SAD;
+        auto itemsTape = tapes.custom([comment] {
+            const Character &character = pParty->pCharacters[0];
+            return std::tuple(character.inventory.entry(Pointi(0, 0))->IsBroken(), character.inventory.entry(Pointi(4, 0))->IsBroken(), character.portrait == comment);
+        });
+        game.startNewGame();
+        Item armor(ITEM_LEATHER_ARMOR);
+        armor.SetIdentified();
+        armor.SetBroken();
+        Character &character = pParty->pCharacters[0];
+        character.setSkillValue(SKILL_REPAIR, canRepair ? CombinedSkillValue(10, MASTERY_GRANDMASTER) : CombinedSkillValue::none());
+        character.inventory.clear();
+        character.inventory.add(Pointi(0, 0), armor);
+        character.inventory.add(Pointi(4, 0), armor);
+        game.goToInventory(0);
+        test.startTaping();
+        game.pressButton(BUTTON_RIGHT, 30, 30); // Opens the popup of the first armor.
+        game.tick(60); // The character is done with the comment.
+        game.moveMouse(160, 30); // Slides on to the second one.
+        game.tick(60);
+
+        EXPECT_EQ(itemsTape, tape(std::tuple(!canRepair, true, true),
+                                  std::tuple(!canRepair, true, false),
+                                  std::tuple(!canRepair, !canRepair, true),
+                                  std::tuple(!canRepair, !canRepair, false)));
+    }
+}
+
+GAME_TEST(Prs, Pr3326b) {
+    // While the right button is held over an item on the ground, a digit key should let another character identify it.
+    auto findSword = [] {
+        return std::ranges::find(pSpriteObjects, ITEM_CRUDE_LONGSWORD, [](const SpriteObject &sprite) { return sprite.containing_item.itemId; });
+    };
+    auto swordTape = tapes.custom([&] { return std::pair(pParty->activeCharacterIndex(), findSword()->containing_item.IsIdentified()); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].setSkillValue(SKILL_ITEM_ID, CombinedSkillValue::none());
+    pParty->pCharacters[1].setSkillValue(SKILL_ITEM_ID, CombinedSkillValue(10, MASTERY_GRANDMASTER));
+    dropSwords(game, 1);
+    game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 90, -40); // Looks down at the sword.
+    game.tick(20); // The sword lands.
+    test.startTaping();
+    game.pointMouseAtSprite(findSword() - pSpriteObjects.begin());
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the sword.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character, with the popup still open.
+    game.tick(2);
+
+    EXPECT_EQ(swordTape, tape(std::pair(0, false), std::pair(1, true)));
+}
+
 GAME_TEST(Issues, Issue3334a) {
     // The skills page showed no skills when the player came back to it after opening a book from it.
     auto screenTape = tapes.screen();
