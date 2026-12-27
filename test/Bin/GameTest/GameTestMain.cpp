@@ -50,6 +50,10 @@ int platformMain(int argc, char **argv) {
 
 #ifdef _DEBUG
     // Googletest's cleanup thread can still be running here. It crashes if the Debug CRT shuts down under it.
+    //
+    // There are better ways to fix this, like explicitly waiting for that thread to end. But googletest gives us no
+    // access to it, so we'd have to go through all threads of the process to find it. That's too much code for
+    // something that a simple sleep can replace. The thread needed 74 ms at most on a busy CI runner.
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 #endif
     return exitCode;
