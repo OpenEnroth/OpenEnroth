@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <cstring>
 #include <algorithm>
 #include <array>
@@ -70,16 +71,17 @@ void reconstruct(const T1 &src, T2 *dst, CastTag<T1, T2>) {
 //
 
 template<size_t N>
-void snapshot(const std::string &src, std::array<char, N> *dst) {
+void snapshot(const std::string &src, std::array<char, N> *dst, EncodingTag encoding) {
+    std::string bytes = *encoding == ENCODING_BYTES ? src : txt::utf8ToEncoded(src, *encoding);
     memset(dst->data(), 0, N);
-    memcpy(dst->data(), src.data(), std::min(src.size(), N - 1));
+    memcpy(dst->data(), bytes.data(), std::min(bytes.size(), N - 1));
 }
 
 template<size_t N>
-void reconstruct(const std::array<char, N> &src, std::string *dst) {
+void reconstruct(const std::array<char, N> &src, std::string *dst, EncodingTag encoding) {
     const char *end = static_cast<const char *>(memchr(src.data(), 0, N));
-    size_t size = end == nullptr ? N : end - src.data();
-    *dst = std::string(src.data(), size);
+    std::string bytes(src.data(), end == nullptr ? N : end - src.data());
+    *dst = *encoding == ENCODING_BYTES ? bytes : txt::encodedToUtf8(bytes, *encoding);
 }
 
 

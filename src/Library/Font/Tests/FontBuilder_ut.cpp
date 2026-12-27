@@ -4,10 +4,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Font/FontBuilder.h"
-
-static GrayscaleImageView glyphImageView(const char *pixels, int width, int height) {
-    return GrayscaleImageView(reinterpret_cast<const uint8_t *>(pixels), width, height);
-}
+#include "Library/Font/Tests/GlyphImages.h"
 
 UNIT_TEST(FontBuilder, Empty) {
     // A builder with no glyphs should build an invalid font.

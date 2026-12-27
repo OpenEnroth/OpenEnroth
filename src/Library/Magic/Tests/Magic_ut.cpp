@@ -30,6 +30,12 @@ UNIT_TEST(Magic, Smacker) {
     EXPECT_EQ(magic(header("SMK3", 640, 480, 104)), MAGIC_UNRECOGNIZED);
 }
 
+UNIT_TEST(Magic, Bdf) {
+    // BDF fonts are recognized by the keyword they start with.
+    EXPECT_EQ(magic(Blob::fromString("STARTFONT 2.1\nFONT x\n")), MAGIC_BDF_FONT);
+    EXPECT_EQ(magic(Blob::fromString("STARTFONTS 2.1\n")), MAGIC_UNRECOGNIZED);
+}
+
 UNIT_TEST(Magic, Bink) {
     // Bink 1 and Bink 2 videos are recognized by their signature and a file size that matches the header.
     EXPECT_EQ(magic(header("BIKf", 92, 0, 100)), MAGIC_BIK);

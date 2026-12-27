@@ -13,8 +13,10 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -61,7 +63,8 @@ static std::vector<SavegameSlot> loadMenuSlots() {
 
         SaveGameLite save;
         try {
-            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
+            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>,
+                        tags::context(engine->resources()->encoding()));
         } catch (const std::exception &e) {
             MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
             continue;
@@ -77,7 +80,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         }
 
         if (slot.header.name.empty()) // Foreign saves with blank titles - fall back to the file name.
-            slot.header.name = slot.fileName.substr(0, slot.fileName.size() - 4);
+            slot.header.name = PathView(slot.fileName).withExtension("").displayString();
 
         try {
             slot.thumbnail = GraphicsImage::Create(pcx::decode(save.thumbnail)); // TODO(captainurist): lazy-load.

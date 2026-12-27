@@ -14,6 +14,8 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 
+#include "Utility/String/Encoding.h"
+
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
 
@@ -392,8 +394,9 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
             SetWindowInputStatus(WINDOW_INPUT_NONE);
         } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
             if (inputType == TEXT_INPUT_TEXT)
-                pPressedKeysBuffer.push_back(' ');
+                pPressedKeysBuffer.push_back(U' ');
         } else if (key == PlatformKey::KEY_CHAR && pPressedKeysBuffer.size() < this->max_input_string_len) {
+            assert(c > 0 && c < 0x80); // Typed text is ASCII, see `PlatformKeyToChar`.
             if (inputType == TEXT_INPUT_TEXT) {
                 pPressedKeysBuffer.push_back(c);
             } else if (inputType == TEXT_INPUT_NUMBER && isdigit(c)) {
@@ -413,12 +416,12 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
 }
 
 
-const std::string &Io::KeyboardInputHandler::GetTextInput() const {
-    return pPressedKeysBuffer;
+std::string Io::KeyboardInputHandler::GetTextInput() const {
+    return txt::utf32ToEncoded(pPressedKeysBuffer, ENCODING_UTF8);
 }
 
 void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
-    pPressedKeysBuffer = text;
+    pPressedKeysBuffer = txt::encodedToUtf32(text, ENCODING_UTF8).substr(0, max_input_string_len);
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {

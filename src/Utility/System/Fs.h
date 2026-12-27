@@ -125,4 +125,11 @@ void mkdirs(PathView path);
  */
 [[nodiscard]] Path absolute(PathView path);
 
+/**
+ * @param path                          Path to an existing file or directory.
+ * @return                              Absolute path to it, with every symlink, `.` and `..` resolved.
+ * @throws Exception                    If `path` doesn't exist, on other errors, and for an empty path.
+ */
+[[nodiscard]] Path canonical(PathView path);
+
 } // namespace fs
