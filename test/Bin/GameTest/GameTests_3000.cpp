@@ -711,6 +711,26 @@ GAME_TEST(Issues, Issue3276) {
 
 // 3300
 
+GAME_TEST(Issues, Issue3369) {
+    // Harpies attack men first, but they went for Serena of the default party too, as if she were a man.
+    auto hpsTape = charTapes.hps();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 1000; // When both men are unconscious, the harpies go for the women.
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    for (int i = 0; i < 12; i++) // A ring of harpies around the party.
+        game.spawnMonster(pParty->pos + Vec3f::fromPolar(250, 2048 * i / 12, 0), MONSTER_HARPY_A, SPAWN_STATIONARY);
+    game.tick(100); // The harpies land about 45 hits.
+
+    auto damage = hpsTape.delta();
+    EXPECT_LT(damage[0], 0); // Zoltan.
+    EXPECT_LT(damage[1], 0); // Roderick.
+    EXPECT_EQ(damage[2], 0); // Serena.
+    EXPECT_EQ(damage[3], 0); // Alexis.
+}
+
 GAME_TEST(Issues, Issue3370) {
     // In French, the popup of a hired pirate said "10aiais" where the game's text says "10% mais".
     ScopedRollback<std::string> rollback(&pNPCStats->pProfessions[NPC_PROFESSION_PIRATE].pBenefits, "10% mais"); // The English text says "ten percent".
