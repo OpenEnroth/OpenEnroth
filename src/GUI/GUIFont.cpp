@@ -366,16 +366,16 @@ int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std
     if (text.empty())
         return 0;
 
-    int lineWidth = GetLineWidth(text);
-    if (lineWidth < rect_width) {
+    unsigned int pLineWidth = GetLineWidth(text);
+    if (pLineWidth < rect_width) {
         DrawText(rect, position, color, text, 0, colorTable.Black);
-        return lineWidth;
+        return pLineWidth;
+    } else {
+        int resultWidth = 0;
+        int textLen = GetTextLenLimitedByWidth(text, rect_width, resultWidth);
+        DrawText(rect, position, color, text.substr(0, textLen), 0, colorTable.Black);
+        return rect_width;
     }
-
-    int resultWidth = 0;
-    int textLen = GetTextLenLimitedByWidth(text, rect_width, resultWidth);
-    DrawText(rect, position, color, text.substr(0, textLen), 0, colorTable.Black);
-    return rect_width;
 }
 
 void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, unsigned int w, unsigned int h,
