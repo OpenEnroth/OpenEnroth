@@ -911,8 +911,12 @@ GAME_TEST(Issues, Issue3361) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     const Actor *troll = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TROLL_A, SPAWN_DUMMY);
-    auto phaseAndFlinchTape = tapes.custom([troll] { return std::pair(pTurnEngine->turn_stage, troll->aiState == InPain); });
-    auto activeCharTape = tapes.activeCharacterIndex();
+    auto fightTape = tapes.custom([troll] {
+        int activeChar = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
+        AIState trollState = troll->aiState == Fidgeting ? Standing : troll->aiState; // It fidgets at random.
+        bool roundWaits = pParty->bTurnBasedModeOn && (pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS);
+        return std::tuple(pTurnEngine->turn_stage, activeChar, trollState, roundWaits);
+    });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
     game.tick(6); // The monsters' phase takes half a second.
@@ -921,16 +925,28 @@ GAME_TEST(Issues, Issue3361) {
         game.tick();
     }
     game.tick(10); // The troll takes its turn.
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character hits the troll, and the round can't end while it flinches.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character hits the troll.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
     game.tick(18); // The monsters' phase again, the troll's turn, and then the second character's.
 
-    EXPECT_EQ(activeCharTape, tape(-1, 0, 1, 2, 3, -1, 0, 1, -1, 1));
-    EXPECT_EQ(phaseAndFlinchTape, tape(std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false), std::pair(TE_ATTACK, true), std::pair(TE_NONE, true),
-                                       std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false)));
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, Standing, false),
+                              std::tuple(TE_ATTACK, 0, Standing, false), // All four pass.
+                              std::tuple(TE_ATTACK, 1, Standing, false),
+                              std::tuple(TE_ATTACK, 2, Standing, false),
+                              std::tuple(TE_ATTACK, 3, Standing, false),
+                              std::tuple(TE_ATTACK, -1, AttackingMelee, false),
+                              std::tuple(TE_ATTACK, -1, Standing, false),
+                              std::tuple(TE_ATTACK, 0, Standing, false),
+                              std::tuple(TE_ATTACK, 1, InPain, true), // The hit was the last action of the round, which can't end while the troll flinches.
+                              std::tuple(TE_NONE, 1, InPain, false), // The party left the fight.
+                              std::tuple(TE_WAIT, -1, Standing, false), // The next fight.
+                              std::tuple(TE_ATTACK, -1, Standing, false),
+                              std::tuple(TE_ATTACK, -1, AttackingMelee, false),
+                              std::tuple(TE_ATTACK, -1, Standing, false),
+                              std::tuple(TE_ATTACK, 1, Standing, false))); // The second character gets a turn.
 }
 
 GAME_TEST(Issues, Issue3363) {
