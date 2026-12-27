@@ -1100,9 +1100,9 @@ GAME_TEST(Issues, Issue2318) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
-    EXPECT_EQ(messagesTape.back(), tape()); // No error messages.
+    EXPECT_TRUE(messagesTape.back().empty()); // No error messages.
     game.tick(1);
-    EXPECT_EQ(messagesTape.back(), tape()); // Still no error messages.
+    EXPECT_TRUE(messagesTape.back().empty()); // Still no error messages.
 }
 
 GAME_TEST(Issues, Issue2341) {
