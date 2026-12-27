@@ -41,12 +41,16 @@
 #include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Lod/LodReader.h"
+#include "Library/Lod/LodWriter.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/ScopedRollback.h"
+#include "Utility/Memory/Blob.h"
+#include "Utility/Streams/BlobOutputStream.h"
 
 #include "GameTestCommon.h"
 
@@ -110,10 +114,20 @@ static Blob moveSaveToUnknownMap(const Blob &save) {
 
 static void damageMapsInQuickSave() {
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    std::string save(ufs->read(path).str());
-    for (size_t pos = save.find("mvii"); pos != std::string::npos; pos = save.find("mvii", pos + 1)) // In the header of every compressed map, 12 bytes before the data.
-        save.replace(pos + 12, 16, 16, '\0');
-    ufs->write(path, Blob::fromString(save));
+    LodReader reader(ufs->read(path));
+    Blob save;
+    BlobOutputStream stream(&save);
+    LodWriter writer(&stream, reader.info());
+    for (const std::string &name : reader.ls()) {
+        std::string data(reader.read(name).str());
+        if (name.ends_with(".ddm") || name.ends_with(".dlv"))
+            std::fill(data.begin() + data.size() / 2, data.end(), '\0'); // The compressed data no longer unpacks to the size it should.
+        writer.write(name, Blob::fromString(std::move(data)));
+    }
+    writer.close();
+    stream.close();
+    reader.close(); // The file can't be written while it's open.
+    ufs->write(path, save);
 }
 
 // 3000
