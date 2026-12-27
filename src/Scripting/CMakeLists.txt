@@ -5,6 +5,7 @@ set(SCRIPTING_SOURCES
         ConfigBindings.cpp
         OverlayBindings.cpp
         GameBindings.cpp
+        GlobalFunctions.cpp
         ImGuiBindings.cpp
         InputBindings.cpp
         InputScriptEventHandler.cpp
@@ -20,6 +21,7 @@ set(SCRIPTING_HEADERS
         OverlayBindings.h
         ImGuiBindings.h
         GameBindings.h
+        GlobalFunctions.h
         IBindings.h
         InputBindings.h
         InputScriptEventHandler.h
