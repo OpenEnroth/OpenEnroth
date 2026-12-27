@@ -156,6 +156,8 @@ class Character {
      * Knocks out a character who has no health left. The character dies instead if health and endurance together are
      * below 1, unless Preservation is active. The endurance includes worn items, but not temporary bonuses, conditions
      * or age.
+     *
+     * TODO(captainurist): why is age not included? Unlike the other two, aging is pretty much permanent.
      */
     void updateHealthCondition();
 
