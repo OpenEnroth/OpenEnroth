@@ -885,7 +885,7 @@ GAME_TEST(Issues, Issue3347a) {
                               std::tuple(SCREEN_CHEST_INVENTORY, 1, tape(true, false, false, false)),
                               std::tuple(SCREEN_CHEST_INVENTORY, 0, tape(true, false, false, false)),
                               std::tuple(SCREEN_CHEST, 0, tape(true, false, false, false)),
-                              std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing the chest switches right away. The second character was already picked once.
+                              std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)))); // Closing the chest hands back to the second character right away.
 }
 
 GAME_TEST(Issues, Issue3347b) {
@@ -935,7 +935,7 @@ GAME_TEST(Issues, Issue3347b) {
                                   std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
                                   std::tuple(screen, 1, tape(true, false, false, false)),
                                   std::tuple(screen, 0, tape(true, false, false, false)),
-                                  std::tuple(SCREEN_GAME, 2, tape(true, false, false, false)))); // Closing it switches right away. The second character was already picked once.
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)))); // Closing it hands back to the second character right away.
     }
 }
 
