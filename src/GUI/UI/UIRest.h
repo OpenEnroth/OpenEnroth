@@ -2,8 +2,6 @@
 
 #include <memory>
 
-#include "Engine/LocalizationEnums.h"
-
 #include "GUI/GUIWindow.h"
 
 #include "Core/Time/Time.h"
@@ -39,23 +37,15 @@ extern Duration remainingRestTime;
 extern RestType currentRestType;
 
 /**
- * Opens the rest screen, or says why the party can't rest here. Clears the message queue and closes the targeted spell
- * window. Away from the game screen it only clears the queue.
+ * Opens the rest screen, or says why the party can't rest here.
  */
 void openRest();
 
 /**
- * Heals the party for food and starts its eight hours of sleep. If monsters come, about an hour passes instead, one
- * character wakes up and the rest screen closes. Reports an error if the party already rests or waits, or if it's short
- * of food.
+ * Puts the party to sleep for eight hours, or says why it can't sleep. If monsters come, the rest screen closes.
  */
 void startRestAndHeal();
 
-/**
- * Starts to pass time without healing. Reports an error if the party is asleep.
- *
- * @param button                        Button of the rest screen to draw pressed.
- * @param label                         Text on that button.
- * @param duration                      How long to wait.
- */
-void startWait(GUIButton *button, LstrId label, Duration duration);
+void wait5Minutes();
+void wait1Hour();
+void waitTillDawn();

@@ -256,15 +256,12 @@ void OnPaperdollLeftClick();
 void DialogueEnding();
 
 /**
- * Closes the targeted spell window if there is one, and puts the normal cursor back. Over the character screen the
- * window stays open and gets its targeting cursor back.
+ * Closes the window that asks for the target of a spell. Over the character screen the window stays open.
  */
 void closeTargetedSpellWindow();
 
 /**
- * Closes the house and the menu, and returns to the game screen unpaused. Closes the targeted spell window too, except
- * over the character screen, see `closeTargetedSpellWindow()`. Picks the active character, see
- * `Party::switchToNextActiveCharacter()`.
+ * Closes the open house or menu, and returns to the game screen.
  */
 void onEscape();
 

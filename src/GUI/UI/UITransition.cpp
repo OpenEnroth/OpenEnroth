@@ -211,7 +211,7 @@ void travelByFoot() {
     if (!engine->IsUnderwater() && pParty->bFlying || travelDestination.map() == MAP_INVALID) {
         PlayButtonClickSound();
         pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-        pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+        pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);;
         DialogueEnding();
         current_screen_type = SCREEN_GAME;
     } else {

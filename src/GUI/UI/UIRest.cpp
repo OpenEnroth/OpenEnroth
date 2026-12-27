@@ -261,13 +261,38 @@ void startRestAndHeal() {
     }
 }
 
-void startWait(GUIButton *button, LstrId label, Duration duration) {
+void wait5Minutes() {
     if (currentRestType == REST_HEAL) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    new OnButtonClick(button->rect.topLeft(), {0, 0}, button, localization->str(label));
+    new OnButtonClick(pButton_RestUI_Wait5Minutes->rect.topLeft(), {0, 0}, pButton_RestUI_Wait5Minutes,
+        localization->str(LSTR_WAIT_5_MINUTES));
     currentRestType = REST_WAIT;
-    remainingRestTime = duration;
+    remainingRestTime = Duration::fromMinutes(5);
+}
+
+void wait1Hour() {
+    if (currentRestType == REST_HEAL) {
+        engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    new OnButtonClick(pButton_RestUI_Wait1Hour->rect.topLeft(), {0, 0}, pButton_RestUI_Wait1Hour,
+        localization->str(LSTR_WAIT_1_HOUR));
+    currentRestType = REST_WAIT;
+    remainingRestTime = Duration::fromHours(1);
+}
+
+void waitTillDawn() {
+    if (currentRestType == REST_HEAL) {
+        engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    new OnButtonClick(pButton_RestUI_WaitUntilDawn->rect.topLeft(), {0, 0}, pButton_RestUI_WaitUntilDawn,
+                       localization->str(LSTR_WAIT_UNTIL_DAWN));
+    currentRestType = REST_WAIT;
+    remainingRestTime = timeUntilDawn();
 }

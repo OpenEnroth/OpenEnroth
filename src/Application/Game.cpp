@@ -842,10 +842,10 @@ void Game::processQueuedMessages() {
                 new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
                 continue;
             case UIMSG_Wait5Minutes:
-                startWait(pButton_RestUI_Wait5Minutes, LSTR_WAIT_5_MINUTES, Duration::fromMinutes(5));
+                wait5Minutes();
                 continue;
             case UIMSG_Wait1Hour:
-                startWait(pButton_RestUI_Wait1Hour, LSTR_WAIT_1_HOUR, Duration::fromHours(1));
+                wait1Hour();
                 continue;
             case UIMSG_RentRoom:
                 rentRoom(static_cast<HouseId>(uMessageParam));
@@ -857,7 +857,7 @@ void Game::processQueuedMessages() {
                 startRestAndHeal();
                 continue;
             case UIMSG_WaitTillDawn:
-                startWait(pButton_RestUI_WaitUntilDawn, LSTR_WAIT_UNTIL_DAWN, timeUntilDawn());
+                waitTillDawn();
                 continue;
 
             case UIMSG_ClickInstallRemoveQuickSpellBtn: {

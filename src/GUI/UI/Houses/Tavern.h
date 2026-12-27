@@ -26,9 +26,8 @@ class GUIWindow_Tavern : public GUIWindow_House {
 };
 
 /**
- * Heals the party and leaves the tavern for the rest screen, where the party sleeps until an hour after dawn, or twelve
- * hours longer in Deyja, the Pit and Mount Nighon.
+ * Heals the party and puts it to sleep in a tavern. The room has to be paid for already.
  *
- * @param tavern                        Tavern to sleep in. The room has to be paid for already.
+ * @param tavern                        Tavern to sleep in.
  */
 void rentRoom(HouseId tavern);

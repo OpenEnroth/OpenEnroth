@@ -453,7 +453,9 @@ void closeTargetedSpellWindow() {
 void onEscape() {
     closeTargetedSpellWindow();
 
-    pParty->switchToNextActiveCharacter(); // A shop can leave a character active who can't act.
+    pParty->switchToNextActiveCharacter(); // always check this - could leave
+                                           // shops with characters who couldnt
+                                           // act sctive
 
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
