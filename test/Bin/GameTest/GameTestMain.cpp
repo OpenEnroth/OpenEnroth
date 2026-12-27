@@ -48,8 +48,9 @@ int platformMain(int argc, char **argv) {
         exitCode = 1;
     }
 
-#ifdef _DEBUG
-    // Googletest's cleanup thread can still be running here. It crashes if the Debug CRT shuts down under it.
+#if defined(_WINDOWS) && defined(_DEBUG)
+    // Googletest's cleanup thread can still be running here. It crashes if the Windows Debug CRT shuts down under it.
+    // The release CRT doesn't shut down on exit.
     //
     // There are better ways to fix this, like explicitly waiting for that thread to end. But googletest gives us no
     // access to it, so we'd have to go through all threads of the process to find it. That's too much code for
