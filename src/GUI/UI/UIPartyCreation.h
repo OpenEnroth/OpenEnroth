@@ -16,7 +16,7 @@ using enum PartyCreationResult;
 bool PlayerCreation_Choose4Skills();
 
 /**
- * Handles the queued messages of party creation.
+ * Handles the queued messages of party creation up to the player's decision. Later messages stay in the queue.
  *
  * @return                              What the player has decided.
  */

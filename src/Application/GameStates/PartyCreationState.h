@@ -3,7 +3,7 @@
 #include <Library/Fsm/FsmState.h>
 
 /**
- * Party creation, which starts from the default party and leaves the new one in `pParty`, without its items.
+ * Party creation. Starts from the default party and leaves the new one in `pParty`, for `outfitNewParty()` to finish.
  */
 class PartyCreationState : public FsmState {
  public:

@@ -42,7 +42,7 @@ FsmAction PartyCreationState::update() {
     if (result == PARTY_CREATION_IN_PROGRESS)
         return FsmAction::none();
 
-    GUI_UpdateWindows(); // A pressed button is a window that goes away once drawn, and the transition deletes its button.
+    GUI_UpdateWindows(); // Draws the pressed button now, because its window must not outlive the button.
 
     if (result == PARTY_CREATION_CANCELLED)
         return FsmAction::transition("cancelled");
