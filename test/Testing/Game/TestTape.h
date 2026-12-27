@@ -59,9 +59,9 @@ struct EmptyTape {
         return {};
     }
 
-    template<std::ranges::range Range>
-    friend bool operator==(const Range &l, EmptyTape) {
-        return std::ranges::empty(l);
+    template<std::ranges::range R>
+    friend bool operator==(EmptyTape, const R &r) {
+        return std::ranges::empty(r);
     }
 
     friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
