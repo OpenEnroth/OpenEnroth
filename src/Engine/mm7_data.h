@@ -67,7 +67,6 @@ extern int KeyboardPageNum;
 extern Color uGameUIFontShadow;
 extern Color uGameUIFontMain;
 extern SpellId dword_507B00_spell_info_to_draw_in_popup;
-extern int dword_507CC0_activ_ch;
 extern bool OpenedTelekinesis;
 extern int enchantingActiveCharacter;
 extern int uSpriteID_Spell11;
