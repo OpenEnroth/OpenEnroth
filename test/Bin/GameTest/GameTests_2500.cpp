@@ -221,7 +221,7 @@ GAME_TEST(Issues, Issue2520) {
     test.startTaping();
     game.tick(80); // Two traps shoot at each other, the bolts cross the whole hall, and the explosions fade.
 
-    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec3i>(), tape(Vec3i(-2619, 3984, -95), Vec3i(-2619, 7920, -95)), AccessibleVector<Vec3i>())); // At the walls at both ends, one unit above the floor.
+    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec3i>(), tape(Vec3i(-2619, 3984, -95), Vec3i(-2619, 7920, -95)), AccessibleVector<Vec3i>())); // The walls at both ends, one unit above the floor.
 }
 
 GAME_TEST(Issues, Issue2551a) {
