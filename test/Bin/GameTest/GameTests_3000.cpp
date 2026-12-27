@@ -814,8 +814,8 @@ GAME_TEST(Issues, Issue3363) {
 }
 
 GAME_TEST(Issues, Issue3365) {
-    // Putting on an item that takes more endurance than a character's endurance and health together kills the
-    // character, even at full health. Vanilla MM7 has the same rule.
+    // Putting on an item that takes more endurance than a character's endurance and health together killed the
+    // character, even at full health.
     auto enduranceTape = charTapes.stat(3, ATTRIBUTE_ENDURANCE);
     auto hpTape = charTapes.hp(3);
     auto conditionTape = charTapes.condition(3);
@@ -828,8 +828,8 @@ GAME_TEST(Issues, Issue3365) {
     game.goToGame();
 
     EXPECT_EQ(enduranceTape, tape(13, -37));
-    EXPECT_EQ(hpTape, tape(22, 0));
-    EXPECT_EQ(conditionTape, tape(CONDITION_GOOD, CONDITION_DEAD));
+    EXPECT_EQ(hpTape, tape(22));
+    EXPECT_EQ(conditionTape, tape(CONDITION_GOOD));
 }
 
 GAME_TEST(Issues, Issue3366) {

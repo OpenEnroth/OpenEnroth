@@ -153,6 +153,12 @@ class Character {
     void Heal(int amount);
 
     /**
+     * Knocks out a character who has no health left, or kills the character if health and endurance together are below
+     * 1. Preservation protects from death.
+     */
+    void updateHealthCondition();
+
+    /**
      * @offset 0x48DC1E
      */
     int receiveDamage(signed int amount, DamageType dmg_type);
@@ -328,7 +334,6 @@ class Character {
     void SetCondWeakWithBlockCheck(int blockable);
     void SetCondInsaneWithBlockCheck(int blockable);
     void SetCondDeadWithBlockCheck(int blockable);
-    void SetCondUnconsciousWithBlockCheck(int blockable);
 
     inline bool IsRaceHuman() const { return GetRace() == RACE_HUMAN; }
     inline bool IsRaceDwarf() const { return GetRace() == RACE_DWARF; }
