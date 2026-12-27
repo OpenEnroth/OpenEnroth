@@ -52,6 +52,25 @@ class TestTapeBase {
     std::shared_ptr<detail::TestTapeState<T>> _state;
 };
 
+/**
+ * Result of `tape()` with no arguments. Converts to an empty vector of any type, and is equal to any empty vector.
+ */
+struct EmptyTape {
+    template<class T>
+    operator AccessibleVector<T>() const {
+        return {};
+    }
+
+    template<class T>
+    friend bool operator==(const Accessible<T> &l, EmptyTape) {
+        return l.empty();
+    }
+
+    friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
+        *stream << "{}";
+    }
+};
+
 } // namespace detail
 
 
@@ -89,25 +108,6 @@ AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::
 }
 
 /**
- * Result of `tape()` with no arguments. Converts to an empty vector of any type, and is equal to any empty vector.
- */
-struct EmptyTape {
-    template<class T>
-    operator AccessibleVector<T>() const {
-        return {};
-    }
-
-    template<class T>
-    friend bool operator==(const Accessible<T> &l, EmptyTape) {
-        return l.empty();
-    }
-
-    friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
-        *stream << "{}";
-    }
-};
-
-/**
  * Same as the other `tape` overloads, but for a tape that recorded nothing, or for an empty entry in a tape of vectors.
  *
  * Example code:
@@ -115,7 +115,7 @@ struct EmptyTape {
  * EXPECT_EQ(soundsTape, tape()); // No sounds played.
  * ```
  */
-inline EmptyTape tape() {
+inline detail::EmptyTape tape() {
     return {};
 }
 
@@ -128,6 +128,6 @@ inline EmptyTape tape() {
  * ```
  */
 template<class T, class... Tail>
-AccessibleVector<AccessibleVector<T>> tape(EmptyTape first, AccessibleVector<T> second, Tail... tail) {
+AccessibleVector<AccessibleVector<T>> tape(detail::EmptyTape first, AccessibleVector<T> second, Tail... tail) {
     return std::initializer_list<AccessibleVector<T>>{first, std::move(second), std::move(tail)...};
 }
