@@ -154,7 +154,8 @@ class Character {
 
     /**
      * Knocks out a character who has no health left. The character dies instead if health and endurance together are
-     * below 1, unless Preservation is active. Items count towards the endurance, spells and conditions don't.
+     * below 1, unless Preservation is active. Worn items count towards the endurance, temporary bonuses and conditions
+     * don't.
      */
     void updateHealthCondition();
 
