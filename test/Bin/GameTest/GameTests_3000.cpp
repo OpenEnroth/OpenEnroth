@@ -929,7 +929,7 @@ GAME_TEST(Issues, Issue3361) {
     game.tick(10); // The troll takes its turn.
     game.castQuickSpell(0, SPELL_SPIRIT_SPIRIT_LASH); // Never misses, and the troll flinches.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
-    game.tick(2); // Everyone but the first character recovers.
+    game.tick(2); // The second character recovers.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
     game.tick(7); // The monsters' phase again, and the first round starts.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // The second character passes.
@@ -944,10 +944,10 @@ GAME_TEST(Issues, Issue3361) {
                               std::tuple(TE_ATTACK, -1, Standing, false),
                               std::tuple(TE_ATTACK, 0, Standing, false), // The first character casts the spell.
                               std::tuple(TE_ATTACK, 1, InPain, true), // Everyone has acted, and the round waits for the troll.
-                              std::tuple(TE_NONE, 1, InPain, true), // The party left the fight.
-                              std::tuple(TE_WAIT, -1, Standing, false), // The next fight doesn't wait for anything.
-                              std::tuple(TE_ATTACK, 1, Standing, false), // The second character's turn.
-                              std::tuple(TE_ATTACK, 2, Standing, false)));
+                              std::tuple(TE_NONE, 1, InPain, true), // The party left during that wait, and the flag stays on.
+                              std::tuple(TE_WAIT, -1, Standing, false), // The next fight starts without it.
+                              std::tuple(TE_ATTACK, 1, Standing, false),
+                              std::tuple(TE_ATTACK, 2, Standing, false))); // The second character had a turn and passed.
 }
 
 GAME_TEST(Issues, Issue3363) {
