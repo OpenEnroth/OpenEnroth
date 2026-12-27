@@ -5,20 +5,6 @@
 
 #include "Library/Signals/Signal.h"
 
-class SignalTestEmitter {
- public:
-    [[nodiscard]] SignalView<int> &valueChanged() {
-        return _valueChanged;
-    }
-
-    void setValue(int value) {
-        _valueChanged.emit(value);
-    }
-
- private:
-    Signal<int> _valueChanged;
-};
-
 class SignalTestReceiver : public SignalEndpoint {
  public:
     void add(int value) {
@@ -36,61 +22,61 @@ class SignalTestDerivedReceiver : public SignalTestReceiver {};
 
 UNIT_TEST(Signal, CallsInConnectionOrder) {
     // Every connected function should be called with the emitted value, in the order they were connected.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     SignalEndpoint receiver;
     std::vector<int> calls;
-    emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value); });
-    emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value * 10); });
-    emitter.setValue(4);
+    signal.connect(&receiver, [&](int value) { calls.push_back(value); });
+    signal.connect(&receiver, [&](int value) { calls.push_back(value * 10); });
+    signal.emit(4);
     EXPECT_EQ(calls, std::vector<int>({4, 40}));
 }
 
 UNIT_TEST(Signal, ReceiverDestroyed) {
     // A connection should end when its receiver is destroyed.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     int calls = 0;
     {
         SignalEndpoint receiver;
-        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
-        emitter.setValue(1);
+        signal.connect(&receiver, [&](int) { calls++; });
+        signal.emit(1);
     }
-    emitter.setValue(2);
+    signal.emit(2);
     EXPECT_EQ(calls, 1);
 }
 
-UNIT_TEST(Signal, EmitterDestroyed) {
-    // A receiver should survive the emitter it's connected to, and forget the connection.
+UNIT_TEST(Signal, SignalDestroyed) {
+    // A receiver should survive the signal it's connected to, and forget the connection.
     SignalEndpoint receiver;
     int calls = 0;
     {
-        SignalTestEmitter emitter;
-        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
-        emitter.setValue(1);
+        Signal<int> signal;
+        signal.connect(&receiver, [&](int) { calls++; });
+        signal.emit(1);
     }
     EXPECT_EQ(calls, 1);
 }
 
 UNIT_TEST(Signal, SlotDestroysReceiver) {
     // A slot should be able to destroy its own receiver, and the slots after it should still be called.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     auto receiver = std::make_unique<SignalEndpoint>();
     SignalEndpoint other;
     std::vector<int> calls;
-    emitter.valueChanged().connect(receiver.get(), [&](int) { calls.push_back(1); receiver.reset(); });
-    emitter.valueChanged().connect(&other, [&](int) { calls.push_back(2); });
-    emitter.setValue(0);
-    emitter.setValue(0);
+    signal.connect(receiver.get(), [&](int) { calls.push_back(1); receiver.reset(); });
+    signal.connect(&other, [&](int) { calls.push_back(2); });
+    signal.emit(0);
+    signal.emit(0);
     EXPECT_EQ(calls, std::vector<int>({1, 2, 2}));
 }
 
-UNIT_TEST(Signal, SlotDestroysEmitter) {
-    // A slot should be able to destroy the emitter, and no slot after it should be called.
-    auto emitter = std::make_unique<SignalTestEmitter>();
+UNIT_TEST(Signal, SlotDestroysSignal) {
+    // A slot should be able to destroy the signal, and no slot after it should be called.
+    auto signal = std::make_unique<Signal<int>>();
     SignalEndpoint receiver;
     std::vector<int> calls;
-    emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(1); emitter.reset(); });
-    emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(2); });
-    emitter->setValue(0);
+    signal->connect(&receiver, [&](int) { calls.push_back(1); signal.reset(); });
+    signal->connect(&receiver, [&](int) { calls.push_back(2); });
+    signal->emit(0);
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
@@ -105,80 +91,80 @@ UNIT_TEST(Signal, EmitResult) {
 
 UNIT_TEST(Signal, SlotConnects) {
     // A connection made during an emission should be called from the next emission on.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     SignalEndpoint receiver;
     std::vector<int> calls;
-    emitter.valueChanged().connect(&receiver, [&](int value) {
+    signal.connect(&receiver, [&](int value) {
         calls.push_back(value);
         if (value == 1)
-            emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value * 10); });
+            signal.connect(&receiver, [&](int value) { calls.push_back(value * 10); });
     });
-    emitter.setValue(1);
-    emitter.setValue(2);
+    signal.emit(1);
+    signal.emit(2);
     EXPECT_EQ(calls, std::vector<int>({1, 2, 20}));
 }
 
 UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
     // A slot should be able to destroy the receiver of a later slot, which then isn't called.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     SignalEndpoint first;
     auto second = std::make_unique<SignalEndpoint>();
     std::vector<int> calls;
-    emitter.valueChanged().connect(&first, [&](int) { calls.push_back(1); second.reset(); });
-    emitter.valueChanged().connect(second.get(), [&](int) { calls.push_back(2); });
-    emitter.setValue(0);
+    signal.connect(&first, [&](int) { calls.push_back(1); second.reset(); });
+    signal.connect(second.get(), [&](int) { calls.push_back(2); });
+    signal.emit(0);
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
 UNIT_TEST(Signal, ReceiverConnectedTwice) {
     // A receiver connected twice should get both calls, and destroying it should end both connections.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     int calls = 0;
     {
         SignalEndpoint receiver;
-        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
-        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
-        emitter.setValue(0);
+        signal.connect(&receiver, [&](int) { calls++; });
+        signal.connect(&receiver, [&](int) { calls++; });
+        signal.emit(0);
     }
-    emitter.setValue(0);
+    signal.emit(0);
     EXPECT_EQ(calls, 2);
 }
 
 UNIT_TEST(Signal, SlotWithoutArguments) {
     // A slot that takes none of the signal's arguments should be called on each emission.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     SignalEndpoint receiver;
     int calls = 0;
-    emitter.valueChanged().connect(&receiver, [&] { calls++; });
-    emitter.setValue(4);
-    emitter.setValue(5);
+    signal.connect(&receiver, [&] { calls++; });
+    signal.emit(4);
+    signal.emit(5);
     EXPECT_EQ(calls, 2);
 }
 
 UNIT_TEST(Signal, MemberFunction) {
     // A signal should call a member function of the receiver or of its base class, with its arguments or with none.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     SignalTestDerivedReceiver receiver;
-    emitter.valueChanged().connect(&receiver, &SignalTestDerivedReceiver::add);
-    emitter.setValue(4);
-    emitter.setValue(5);
+    signal.connect(&receiver, &SignalTestDerivedReceiver::add);
+    signal.emit(4);
+    signal.emit(5);
     EXPECT_EQ(receiver.calls, std::vector<int>({4, 5}));
 
-    emitter.valueChanged().connect(&receiver, &SignalTestDerivedReceiver::clear);
-    emitter.setValue(6);
+    signal.connect(&receiver, &SignalTestDerivedReceiver::clear);
+    signal.emit(6);
     EXPECT_EQ(receiver.calls, std::vector<int>());
 }
 
 UNIT_TEST(Signal, Disconnect) {
     // Disconnecting a receiver should end all of its connections and leave those of others.
-    SignalTestEmitter emitter;
+    Signal<int> signal;
     SignalTestReceiver receiver, other;
-    emitter.valueChanged().connect(&receiver, &SignalTestReceiver::add);
-    emitter.valueChanged().connect(&other, &SignalTestReceiver::add);
-    emitter.valueChanged().connect(&receiver, &SignalTestReceiver::add);
-    emitter.setValue(4);
-    emitter.valueChanged().disconnect(&receiver);
-    emitter.setValue(5);
+    signal.connect(&receiver, &SignalTestReceiver::add);
+    signal.connect(&other, &SignalTestReceiver::add);
+    signal.connect(&receiver, &SignalTestReceiver::add);
+    signal.emit(4);
+    signal.disconnect(&receiver);
+    signal.emit(5);
     EXPECT_EQ(receiver.calls, std::vector<int>({4, 4}));
     EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
 }
@@ -186,39 +172,39 @@ UNIT_TEST(Signal, Disconnect) {
 UNIT_TEST(Signal, SlotOwnsReceiver) {
     // A slot should be able to own another receiver of the signal, which goes away with it.
     for (bool ownerFirst : {false, true}) {
-        SignalTestEmitter emitter;
+        Signal<int> signal;
         SignalTestReceiver other;
         auto owner = std::make_unique<SignalEndpoint>();
         auto owned = std::make_shared<SignalEndpoint>();
         int calls = 0;
         if (ownerFirst)
-            emitter.valueChanged().connect(owner.get(), [owned] {});
-        emitter.valueChanged().connect(owned.get(), [&] { calls++; });
+            signal.connect(owner.get(), [owned] {});
+        signal.connect(owned.get(), [&] { calls++; });
         if (!ownerFirst)
-            emitter.valueChanged().connect(owner.get(), [owned] {});
-        emitter.valueChanged().connect(&other, &SignalTestReceiver::add);
+            signal.connect(owner.get(), [owned] {});
+        signal.connect(&other, &SignalTestReceiver::add);
         owned.reset();
-        emitter.setValue(4);
+        signal.emit(4);
         owner.reset();
-        emitter.setValue(5);
+        signal.emit(5);
         EXPECT_EQ(calls, 1);
         EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
     }
 }
 
-UNIT_TEST(Signal, SlotOwnsEmitter) {
-    // A slot should be able to own the emitter, which goes away with the connection, also in the middle of an emission.
+UNIT_TEST(Signal, SlotOwnsSignal) {
+    // A slot should be able to own the signal, which goes away with the connection, also in the middle of an emission.
     for (bool duringEmission : {false, true}) {
         auto signal = std::make_shared<Signal<>>();
         std::weak_ptr<Signal<>> weakSignal = signal;
-        Signal<> *emitter = signal.get();
+        Signal<> *signalPtr = signal.get();
         auto receiver = std::make_unique<SignalEndpoint>();
         signal->connect(receiver.get(), [signal, &receiver, duringEmission] {
             if (duringEmission)
                 receiver.reset();
         });
         signal.reset();
-        EXPECT_EQ(emitter->emit(), !duringEmission);
+        EXPECT_EQ(signalPtr->emit(), !duringEmission);
         receiver.reset();
         EXPECT_TRUE(weakSignal.expired());
     }

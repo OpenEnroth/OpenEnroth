@@ -42,11 +42,26 @@ class SignalBase {
 };
 
 /**
- * What a signal shows outside its owner: connecting and disconnecting, but not emitting.
+ * Signal in the style of Qt: a member of an object that has something to report, which calls the functions connected
+ * to it. Every connection belongs to a receiving endpoint, and ends when the receiver or the signal is destroyed. A
+ * slot may connect, disconnect, or destroy the signal's owner while it's called. Single-threaded.
+ *
+ * Owners expose a signal through an accessor:
+ * ```
+ * [[nodiscard]] Signal<int> &valueChanged() { return _valueChanged; }
+ * ```
  */
 template<class... Args>
-class SignalView : public SignalBase {
+class Signal final : public SignalBase {
  public:
+    Signal() = default;
+
+    ~Signal() {
+        *_alive = false;
+        for (const std::shared_ptr<Slot> &slot : _slots)
+            unregisterReceiver(slot->receiver);
+    }
+
     /**
      * @param receiver                  Endpoint the call belongs to. The connection ends when either the receiver or
      *                                  the signal is destroyed.
@@ -55,6 +70,8 @@ class SignalView : public SignalBase {
     template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
     void connect(SignalEndpoint *receiver, Call &&call) {
         assert(receiver);
+        if constexpr (requires { call == nullptr; })
+            assert(!(call == nullptr));
         std::function<void(Args...)> function;
         if constexpr (std::is_invocable_v<Call, Args...>) {
             function = std::forward<Call>(call);
@@ -62,7 +79,6 @@ class SignalView : public SignalBase {
             static_assert(std::is_invocable_v<Call>, "A slot takes the signal's arguments or none.");
             function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
         }
-        assert(function);
         registerReceiver(receiver);
         _slots.push_back(std::make_shared<Slot>(receiver, std::move(function)));
     }
@@ -74,6 +90,7 @@ class SignalView : public SignalBase {
      */
     template<class Receiver, class Method> requires std::is_member_function_pointer_v<Method>
     void connect(Receiver *receiver, Method method) {
+        assert(method);
         connect(receiver, std::bind_front(method, receiver));
     }
 
@@ -89,48 +106,6 @@ class SignalView : public SignalBase {
         std::erase(_slots, nullptr);
     }
 
- protected:
-    struct Slot {
-        Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
-
-        SignalEndpoint *receiver = nullptr; // Null once disconnected.
-        std::function<void(Args...)> call;
-    };
-
-    SignalView() = default;
-
-    ~SignalView() {
-        for (const std::shared_ptr<Slot> &slot : _slots)
-            unregisterReceiver(slot->receiver);
-    }
-
-    [[nodiscard]] const std::vector<std::shared_ptr<Slot>> &slots() const {
-        return _slots;
-    }
-
- private:
-    std::vector<std::shared_ptr<Slot>> _slots;
-};
-
-/**
- * Signal in the style of Qt: a member of the object that emits it, which calls the functions connected to it. Every
- * connection belongs to a receiving endpoint, and ends when the receiver or the signal is destroyed. A slot may
- * connect, disconnect, or destroy the signal's owner while it's called. Single-threaded.
- *
- * Owners expose a signal through an accessor that returns its `SignalView`, so that only the owner emits it:
- * ```
- * [[nodiscard]] SignalView<int> &valueChanged() { return _valueChanged; }
- * ```
- */
-template<class... Args>
-class Signal final : public SignalView<Args...> {
- public:
-    Signal() = default;
-
-    ~Signal() {
-        *_alive = false;
-    }
-
     /**
      * Calls the connected functions in the order they were connected. Connections made during the call wait for the
      * next emission.
@@ -140,8 +115,8 @@ class Signal final : public SignalView<Args...> {
      */
     bool emit(Args... args) {
         std::shared_ptr<bool> alive = _alive;
-        auto slots = this->slots();
-        for (const auto &slot : slots) {
+        std::vector<std::shared_ptr<Slot>> slots = _slots;
+        for (const std::shared_ptr<Slot> &slot : slots) {
             if (!slot->receiver)
                 continue;
             slot->call(args...);
@@ -153,5 +128,14 @@ class Signal final : public SignalView<Args...> {
     }
 
  private:
+    struct Slot {
+        Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
+
+        SignalEndpoint *receiver = nullptr; // Null once disconnected.
+        std::function<void(Args...)> call;
+    };
+
+ private:
+    std::vector<std::shared_ptr<Slot>> _slots;
     std::shared_ptr<bool> _alive = std::make_shared<bool>(true); // False once destroyed, for an emission in progress.
 };
