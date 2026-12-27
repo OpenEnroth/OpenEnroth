@@ -12,7 +12,6 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
-#include "Engine/Localization.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
@@ -703,7 +702,8 @@ GAME_TEST(Issues, Issue3273) {
         game.pressButton(BUTTON_RIGHT, 283, 169); // The Shoot row.
         game.tick();
 
-        EXPECT_CONTAINS(textTape.back(), fmt::format("{}\n\nRecovery time: {}", localization->rangedAttackDescription(), recovery));
+        EXPECT_CONTAINS(textTape.back(), fmt::format("Shoot Bonus is the sum of all factors (skill, spells, Accuracy, etc.) that influence your "
+                                                     "character's chance to hit monsters with an equipped bow.\n\nRecovery time: {}", recovery));
     }
 }
 
