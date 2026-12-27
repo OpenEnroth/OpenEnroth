@@ -1149,7 +1149,7 @@ GAME_TEST(Issues, Issue1956) {
     game.goToGame(); // Close the dialogue with Archibald Ironfist that a new party gets on arrival.
     test.startTaping();
     game.tick(250); // The loot is at rest after 20 seconds. With the bug it was still gaining speed then.
-    EXPECT_GT(topSpeedTape.max(), 0.0f); // The loot rolled down the slopes.
+    EXPECT_GT(topSpeedTape.max(), 1000.0f); // The loot rolled down the slopes.
     EXPECT_EQ(topSpeedTape.back(), 0.0f); // And came to rest.
     EXPECT_EQ(inBoundsTape, tape(true)); // All of it stayed in bounds.
 }
