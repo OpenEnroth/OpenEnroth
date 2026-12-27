@@ -213,26 +213,8 @@ GAME_TEST(Issues, Issue1051) {
 }
 
 GAME_TEST(Issues, Issue1068a) {
-    // An attack asserted when a hireling boosted Armsmaster and the attacker didn't have the skill.
-    auto armsmasterTape = charTapes.haveSkills(SKILL_ARMSMASTER);
-    auto recoveringTape = charTapes.areRecovering();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    engine->config->debug.NoActors.setValue(false);
-    pParty->pHirelings[0].name = "Arms Master";
-    pParty->pHirelings[0].profession = NPC_PROFESSION_ARMS_MASTER;
-    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // Strikes at the magog.
-    game.tick();
-    EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
-    EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {false, true, false, false})); // Roderick struck.
-}
-
-GAME_TEST(Issues, Issue1068b) {
-    // Killing a monster asserted when a Scholar was hired and nobody had Learning.
+    // Killing a monster asserted when a Scholar was hired and nobody had Learning, because his bonus raised their
+    // Learning level then.
     auto learningTape = charTapes.haveSkills(SKILL_LEARNING);
     auto expTape = charTapes.experiences();
     engine->config->debug.NoActors.setValue(true);
@@ -249,6 +231,25 @@ GAME_TEST(Issues, Issue1068b) {
     }
     EXPECT_EQ(learningTape, tape({false, false, false, false}));
     EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
+}
+
+GAME_TEST(Issues, Issue1068b) {
+    // An attack asserted when a hireling boosted Armsmaster and the attacker didn't have the skill.
+    auto armsmasterTape = charTapes.haveSkills(SKILL_ARMSMASTER);
+    auto recoveringTape = charTapes.areRecovering();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pHirelings[0].name = "Arms Master";
+    pParty->pHirelings[0].profession = NPC_PROFESSION_ARMS_MASTER;
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Strikes at the magog.
+    game.tick();
+    EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
+    EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {false, true, false, false})); // Roderick struck.
 }
 
 GAME_TEST(Issues, Issue1093) {
@@ -763,6 +764,7 @@ GAME_TEST(Issues, Issue1294) {
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Shoot.
         game.tick();
+        EXPECT_EQ(shooter.GetAttackRecoveryTime(slot == ITEM_SLOT_BOW), 5_ticks); // The minimum.
         EXPECT_CONTAINS(spritesTape.flatten(), projectile);
         EXPECT_EQ(activeAndRecoveringTape, tape(std::pair(0, false), std::pair(1, true))); // The shooter has to recover, so the next character takes over.
     }
