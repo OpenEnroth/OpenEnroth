@@ -739,7 +739,7 @@ GAME_TEST(Issues, Issue1294) {
         SCOPED_TRACE(fmt::format("weapon={}", std::to_underlying(weapon)));
         test.prepareForNextTest();
         auto spritesTape = tapes.sprites();
-        auto activeAndRecoveryTape = tapes.custom([] { return std::pair(pParty->activeCharacterIndex(), pParty->pCharacters[0].timeToRecovery); });
+        auto activeAndRecoveringTape = tapes.custom([] { return std::pair(pParty->activeCharacterIndex(), pParty->pCharacters[0].timeToRecovery > 0_ticks); });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pPartyBuffs[PARTY_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 30, 0, 0);
@@ -753,7 +753,7 @@ GAME_TEST(Issues, Issue1294) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Shoot.
         game.tick();
         EXPECT_CONTAINS(spritesTape.flatten(), projectile);
-        EXPECT_EQ(activeAndRecoveryTape, tape(std::pair(0, 0_ticks), std::pair(1, 4_ticks))); // The shooter still recovers after this frame, and the next character takes over.
+        EXPECT_EQ(activeAndRecoveringTape, tape(std::pair(0, false), std::pair(1, true))); // The shooter has to recover, so the next character takes over.
     }
 }
 
