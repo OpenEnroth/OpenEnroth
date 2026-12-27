@@ -448,7 +448,6 @@ GAME_TEST(Issues, Issue1657) {
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV, SCREEN_GAME)); // Asked to enter and declined.
     game.startNewGame();
-    game.tick();
     EXPECT_EQ(placeTape.back(), std::pair(MAP_EMERALD_ISLAND, Vec3i(12552, 800, 193))); // The starting point of a new game.
 }
 
