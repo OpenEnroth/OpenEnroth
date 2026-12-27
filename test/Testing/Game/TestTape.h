@@ -108,11 +108,11 @@ AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::
 }
 
 /**
- * Same as the other `tape` overloads, but for a tape that recorded nothing, or for an empty entry in a tape of vectors.
+ * Same as the other `tape` overloads, but for an empty vector, on its own or as an entry in a tape of vectors.
  *
  * Example code:
  * ```
- * EXPECT_EQ(soundsTape, tape()); // No sounds played.
+ * EXPECT_EQ(soundsTape.flatten(), tape()); // No sounds played.
  * ```
  */
 inline detail::EmptyTape tape() {
