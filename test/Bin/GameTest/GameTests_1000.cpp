@@ -68,7 +68,7 @@ static void prepareForShiftClickTest(EngineController &game, Skill school, Spell
     knight._some_attack_bonus = 100; // Melee hits almost always.
 }
 
-static void startGameWithHireling(EngineController &game) {
+static void startGameWithCookHireling(EngineController &game) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     pNPCStats->pNPCData[3].flags &= ~NPC_HIRED; // Dismiss Lady Margaret, so that the cook is the only hireling.
@@ -1237,7 +1237,7 @@ GAME_TEST(Issues, Issue1462) {
     auto hirelingsTape = tapes.totalHirelings();
     auto statusTape = tapes.statusBar();
     auto reputationTape = tapes.reputation();
-    startGameWithHireling(game);
+    startGameWithCookHireling(game);
     test.startTaping();
     game.hoverGuiButton("Game_Hireling1"); // The cook.
     game.tick();
@@ -1257,7 +1257,7 @@ GAME_TEST(Issues, Issue1464) {
     // Talking to a hireling who was being dark sacrificed crashed the game.
     auto screenTape = tapes.screen();
     auto hirelingsTape = tapes.totalHirelings();
-    startGameWithHireling(game);
+    startGameWithCookHireling(game);
     test.startTaping();
     game.hoverGuiButton("Game_Hireling1"); // The cook.
     game.tick();
