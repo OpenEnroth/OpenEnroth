@@ -1436,9 +1436,9 @@ void Game::gameLoop() {
 
         bool game_finished = false;
         do {
-            // After a screen closes or a save loads, the active character can still be recovering. After a rest on the
-            // road there can be no active character at all. Make a ready one active before handling the frame's input,
-            // because that's who acts on it.
+            // After a screen closes, a save loads or turn-based mode ends, the active character can still be
+            // recovering. After a rest on the road there can be no active character at all. Make a ready one active
+            // before handling the frame's input, because that's who acts on it.
             if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
                 pParty->switchToNextActiveCharacter();
 

@@ -869,20 +869,21 @@ GAME_TEST(Issues, Issue3347a) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the chest.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the chest.
     game.tick();
+    game.tick(); // The third character becomes active.
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The third character attacks.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST, SCREEN_GAME));
-    EXPECT_EQ(activeTape, tape(0, 1, 0, 3));
+    EXPECT_EQ(activeTape, tape(0, 1, 0, 2, 3));
     EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {true, false, false, false},
                                    {true, false, true, false}));
 }
 
 GAME_TEST(Issues, Issue3347b) {
-    // A recovering character stayed active after being picked at the travel prompt closed with No, at a dungeon's exit
-    // prompt closed with Escape or while a passerby talked, and could attack again.
+    // A recovering character picked at a prompt or while a passerby talked stayed active and could attack again. It
+    // happened after No at the travel prompt, and after Escape at a dungeon's exit prompt or in the talk.
     for (ScreenType screen : {SCREEN_CHANGE_LOCATION, SCREEN_INPUT_BLV, SCREEN_BRANCHLESS_NPC_DIALOG}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
@@ -896,13 +897,13 @@ GAME_TEST(Issues, Issue3347b) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
         game.tick();
         if (screen == SCREEN_CHANGE_LOCATION) {
-            game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22450, 2384), 90); // Next to the north edge, facing it.
+            game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2281), 90); // Next to the north edge, facing it.
             game.pressKey(PlatformKey::KEY_UP);
-            game.tick(5); // The party walks off the edge and the travel prompt opens.
+            game.tick(); // The party walks off the edge and the travel prompt opens.
             game.releaseKey(PlatformKey::KEY_UP);
             game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
             game.tick();
-            game.pressAndReleaseKey(PlatformKey::KEY_N);
+            game.pressAndReleaseKey(PlatformKey::KEY_N); // Stays on the map.
             game.tick();
         } else if (screen == SCREEN_INPUT_BLV) {
             game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
@@ -910,25 +911,26 @@ GAME_TEST(Issues, Issue3347b) {
             game.tick();
             game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
             game.tick();
-            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the prompt.
             game.tick();
         } else {
             Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A,
                                                SPAWN_FRIENDLY | SPAWN_STATIONARY);
             peasant->group = 1; // Emerald Island's peasants, who wish the party luck in the contest.
             game.pointMouseAtActor(peasant->id);
-            game.pressAndReleaseButton(BUTTON_LEFT);
+            game.pressAndReleaseButton(BUTTON_LEFT); // Talks to the peasant.
             game.tick();
-            game.pressGuiButton("Game_Character1"); // Picks the first character, any key would close the talk.
+            game.pressGuiButton("Game_Character1"); // Picks the first character. A number key would close the talk.
             game.tick();
-            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Ends the talk.
             game.tick();
         }
+        game.tick(); // The third character becomes active.
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The third character attacks.
         game.tick();
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, screen, SCREEN_GAME));
-        EXPECT_EQ(activeTape, tape(0, 1, 0, 3));
+        EXPECT_EQ(activeTape, tape(0, 1, 0, 2, 3));
         EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {true, false, false, false},
                                        {true, false, true, false}));
     }
@@ -966,7 +968,7 @@ GAME_TEST(Issues, Issue3347d) {
     auto recoveringTape = charTapes.areRecovering();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22450, 2384), 90); // Next to the north edge, facing it.
+    game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2281), 90); // Next to the north edge, facing it.
     test.startTaping();
     game.tick();
     for (int i = 0; i < 4; i++) {
@@ -974,7 +976,7 @@ GAME_TEST(Issues, Issue3347d) {
         game.tick();
     }
     game.pressKey(PlatformKey::KEY_UP);
-    game.tick(2); // The party walks off the edge and the travel prompt opens.
+    game.tick(); // The party walks off the edge and the travel prompt opens.
     game.releaseKey(PlatformKey::KEY_UP);
     game.pressAndReleaseKey(PlatformKey::KEY_Y);
     game.skipLoadingScreen(); // The rest on the road ends everyone's recovery.
