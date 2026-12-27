@@ -5,6 +5,8 @@
 #include "Library/Platform/Interface/PlatformEventLoop.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 
+#include "SdlTouchpad.h"
+
 class SdlPlatformSharedState;
 
 class SdlEventLoop: public PlatformEventLoop {
@@ -27,7 +29,6 @@ class SdlEventLoop: public PlatformEventLoop {
     void dispatchMouseMoveEvent(PlatformEventHandler *eventHandler, const SDL_MouseMotionEvent *event);
     void dispatchMouseButtonEvent(PlatformEventHandler *eventHandler, const SDL_MouseButtonEvent *event);
     void dispatchMouseWheelEvent(PlatformEventHandler *eventHandler, const SDL_MouseWheelEvent *event);
-    void dispatchTouchFingerEvent(PlatformEventHandler *eventHandler, const SDL_TouchFingerEvent *event);
     void dispatchWindowEvent(PlatformEventHandler *eventHandler, const SDL_WindowEvent *event);
     void dispatchWindowMoveEvent(PlatformEventHandler *eventHandler, const SDL_WindowEvent *event);
     void dispatchWindowResizeEvent(PlatformEventHandler *eventHandler, const SDL_WindowEvent *event);
@@ -40,4 +41,5 @@ class SdlEventLoop: public PlatformEventLoop {
  private:
     SdlPlatformSharedState *_state = nullptr;
     bool _quitRequested = false;
+    SdlTouchpad _touchpad;
 };

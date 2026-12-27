@@ -36,6 +36,10 @@ Sizei NullWindow::size() const {
     return _size;
 }
 
+Sizei NullWindow::sizeInPixels() const {
+    return _size;
+}
+
 void NullWindow::setPosition(const Pointi &pos) {
     _position = pos;
 }

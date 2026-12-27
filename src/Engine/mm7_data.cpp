@@ -24,22 +24,6 @@ std::array<float, 10> flt_4E4A80 = {{
     50.0f,        100.0f
 }};
 
-std::array<std::array<int, 6>, 6> pNPCPortraits_x = {{
-    {{521, 0, 0, 0, 0, 0}},
-    {{521, 521, 0, 0, 0, 0}},
-    {{521, 521, 521, 0, 0, 0}},
-    {{521, 486, 564, 521, 0, 0}},
-    {{521, 486, 564, 486, 564, 0}},
-    {{486, 564, 486, 564, 486, 564}}
-}};
-std::array<std::array<int, 6>, 6> pNPCPortraits_y = {{
-    {{38, 0, 0, 0, 0, 0}},
-    {{38, 165, 0, 0, 0, 0}},
-    {{38, 133, 228, 0, 0, 0}},
-    {{38, 133, 133, 228, 0, 0}},
-    {{38, 133, 133, 228, 228, 0}},
-    {{38, 38, 133, 133, 228, 228}}
-}};
 std::array<const char *, 11> pHouse_ExitPictures = {{
     "",         "ticon01", "ticon02", "ticon03", "ticon04", "ticon05",
     "istairup", "itrap",   "outside", "idoor",   "isecdoor"
@@ -334,8 +318,6 @@ IndexedArray<std::array<PortraitId, 5>, SPEECH_FIRST, SPEECH_LAST> portraitVaria
     {SPEECH_DEATH_BLOW,          {PORTRAIT_INVALID,        PORTRAIT_INVALID,           PORTRAIT_INVALID,        PORTRAIT_INVALID,      PORTRAIT_INVALID}},
     {SPEECH_110,                 {PORTRAIT_INVALID,        PORTRAIT_INVALID,           PORTRAIT_INVALID,        PORTRAIT_INVALID,      PORTRAIT_INVALID}}, // Not in the original game's table.
 }};
-
-std::array<int16_t, 4> pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing = {{34, 149, 264, 379}};
 
 IndexedArray<int, SKILL_FIRST, SKILL_LAST> skills_max_level = {
     {SKILL_STAFF, 60},        {SKILL_SWORD, 60},      {SKILL_DAGGER, 60},
@@ -2249,36 +2231,21 @@ char byte_4FAA24; // turn over break??
 
 // std::array<unsigned int, 480> pSRZBufferLineOffsets;
 
-Pid uLastPointedObjectID;
-int KeyboardPageNum;
 //int dword_506F1C;
-Color uGameUIFontShadow;
-Color uGameUIFontMain;
-SpellId dword_507B00_spell_info_to_draw_in_popup;
 bool OpenedTelekinesis;
 int enchantingActiveCharacter = -1;
 int uSpriteID_Spell11;
-bool IsEnchantingInProgress;
 Duration ItemEnchantmentTimer;
-UIMessageType AfterEnchClickEventId;
-int AfterEnchClickEventSecondParam;
-Duration AfterEnchClickEventTimeout;
 // int dword_50C9E8;
 // int dword_50C9EC[120];
 
 unsigned int uNumBlueFacesInBLVMinimap;
 std::array<uint16_t, 50> pBlueFacesInBLVMinimapIDs;
 
-std::array<std::shared_ptr<GraphicsImage>, 14> party_buff_icons;
-unsigned int uIconIdx_FlySpell;
-unsigned int uIconIdx_WaterWalk;
-
 int uCurrentHouse_Animation;
 std::string branchless_dialogue_str;
 int npcIdToDismissAfterDialogue;
 // std::array<char, 777> byte_5C3427;
-
-int bDialogueUI_InitializeActor_NPC_ID;
 
 // std::array<char, 777> byte_5C8D1A;
 
@@ -2290,9 +2257,10 @@ float fWalkSpeedMultiplier = 1.0f;
 float fBackwardWalkSpeedMultiplier = 1.0f;
 float fTurnSpeedMultiplier = 1.0f;
 
-int uPlayerCreationUI_SelectedCharacter;
-int uPlayerCreationUI_NameEditCharacter;
 // int dword_F8B144; // nexindex [-1] to the following
+bool bFlashHistoryBook = false;
+bool bFlashAutonotesBook = false;
+bool bFlashQuestBook = false;
 std::string current_npc_text; // F8B1E8
 char dialogue_show_profession_details = false; // F8B1EC
 

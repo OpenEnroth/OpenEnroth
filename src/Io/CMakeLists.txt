@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(IO_SOURCES
+        GamepadKeyFilter.cpp
         InputEnumFunctions.cpp
         InputTracker.cpp
         KeyboardActionMapping.cpp
@@ -8,6 +9,7 @@ set(IO_SOURCES
         Mouse.cpp)
 
 set(IO_HEADERS
+        GamepadKeyFilter.h
         InputEnums.h
         InputEnumFunctions.h
         InputTracker.h

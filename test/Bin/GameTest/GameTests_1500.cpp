@@ -19,6 +19,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
@@ -26,9 +27,11 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/PartyCreationScreen.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -97,13 +100,13 @@ GAME_TEST(Issues, Issue1503) {
     auto messagesTape = tapes.messageBoxes();
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick(2); // The main menu closes, and party creation opens.
+    game.tick();
     game.pressGuiButton("PartyCreation_RemoveSkill4_0"); // Take away the first character's fourth skill, Armsmaster.
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
-    game.tick(2); // With all four skills a new game would start here.
+    game.tick(); // With all four skills a new game would start here.
     EXPECT_EQ(messagesTape.flatten(), tape("Create Party cannot be completed unless you have assigned all characters 2 extra skills and have spent all of your bonus points."));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION)); // From the main menu into party creation, and no further.
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION)); // Still in party creation.
 }
 
 GAME_TEST(Issues, Issue1510) {
@@ -148,7 +151,7 @@ GAME_TEST(Issues, Issue1511) {
     game.tick(2);
     game.skipLoadingScreen();
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA, MAP_EMERALD_ISLAND));
 }
 
@@ -304,15 +307,24 @@ GAME_TEST(Issues, Issue1535) {
     // A spell that was cast in the last frame of a test crashed the game on the way to the next test.
     for (bool isLastFrame : {false, true}) {
         SCOPED_TRACE(fmt::format("isLastFrame={}", isLastFrame));
+        test.prepareForNextTest();
         auto spritesTape = tapes.sprites();
         game.startNewGame();
         engine->config->debug.AllMagic.setValue(true);
+        pParty->pCharacters[0].uQuickSpell = SPELL_FIRE_METEOR_SHOWER;
         test.startTaping();
-        game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_S); // Casts the quick spell.
         if (!isLastFrame)
             game.tick(); // The meteors appear.
         EXPECT_EQ(spritesTape.back().contains(SPRITE_SPELL_FIRE_METEOR_SHOWER), !isLastFrame);
+
         test.prepareForNextTest(); // This call used to assert when the spell hadn't gone off yet.
+        auto nextSpritesTape = tapes.sprites();
+        game.startNewGame();
+        test.startTaping();
+        game.tick(10); // Wait for a spell to go off.
+        EXPECT_EQ(nextSpritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_FIRE_METEOR_SHOWER); }), tape(0));
     }
 }
 
@@ -358,7 +370,7 @@ GAME_TEST(Issues, Issue1569) {
     game.pressGuiButton("HouseDialogue_Option1"); // Chain. Leather's topic comes before it and is hidden because Zoltan has the skill.
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA)); // Visited the shop.
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_LEARN_CHAIN));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS));
     EXPECT_EQ(chainTape, tape(false, true)); // Learned chain mail.
     EXPECT_EQ(goldTape.delta(), -500); // And paid for it.
 }
@@ -366,18 +378,16 @@ GAME_TEST(Issues, Issue1569) {
 GAME_TEST(Issues, Issue1579a) {
     // Playing a fullscreen movie leaked memory. The ASan build's leak check catches it, this test only has to play one.
     auto screenTape = tapes.screen();
-    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
     auto movieNameTape = tapes.movies();
     engine->config->debug.NoVideo.setValue(false);
     test.startTaping();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     game.pressGuiButton("PartyCreation_OK");
-    game.tick(10); // Intro Post is playing, PlayBink presents one movie frame per tick.
+    game.tick(10); // Intro Post is playing, a frame of it each tick.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.skipLoadingScreen();
-    EXPECT_CONTAINS(screenTape, SCREEN_VIDEO);
-    EXPECT_EQ(movieTape, tape(false, true, false));
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_VIDEO, SCREEN_GAME));
     EXPECT_EQ(movieNameTape.flatten(), tape("Intro Post"));
 }
 

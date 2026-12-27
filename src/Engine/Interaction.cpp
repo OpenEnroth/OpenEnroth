@@ -1,24 +1,68 @@
 #include "Interaction.h"
 
 #include <cassert>
+#include <string>
 
 #include "Engine/Engine.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Character.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Party.h"
+#include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/ItemTable.h"
+#include "Engine/Tables/ObjectTable.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIBranchlessDialogue.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/BranchlessDialogueScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
+
+std::string objectHint(const Vis_PIDAndDepth &object) {
+    bool isInReach = object.depth < engine->config->gameplay.MouseInteractionDepth.value();
+    int id = object.pid.id();
+    switch (object.pid.type()) {
+      case OBJECT_Sprite: {
+        const SpriteObject &sprite = pSpriteObjects[id];
+        if (pObjectTable->pObjects[sprite.uObjectDescID].uFlags & OBJECT_DESC_UNPICKABLE)
+            return {};
+        std::string name = sprite.containing_item.GetDisplayName();
+        return isInReach && pParty->pPickedItem.itemId == ITEM_NULL ? localization->format(LSTR_GET_S, name) : name;
+      }
+      case OBJECT_Decoration: {
+        const LevelDecoration &decoration = pLevelDecorations[id];
+        if (decoration.uEventID)
+            return getEventHintString(decoration.uEventID);
+        if (decoration.IsInteractive())
+            return pNPCTopics[engine->_persistentVariables.decorVars[decoration.eventVarId] + 380].pTopic; // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
+        return pDecorationTable->decoration(decoration.uDecorationDescID)->hint;
+      }
+      case OBJECT_Face: {
+        if (!isInReach)
+            return {};
+        int eventId = 0;
+        if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) {
+            eventId = pOutdoor->faces[id].eventId;
+        } else if (pIndoor->faces[id].attributes & FACE_INDICATE) {
+            eventId = pIndoor->faces[id].eventId;
+        }
+        return eventId ? getEventHintString(eventId) : std::string();
+      }
+      case OBJECT_Actor:
+        return pActors[id].GetDisplayName();
+      default:
+        return {};
+    }
+}
 
 void ItemInteraction(int item_id) {
     if (pItemTable->items[pSpriteObjects[item_id].containing_item.itemId].type == ITEM_TYPE_GOLD) {
@@ -51,7 +95,7 @@ void InteractWithActor(int id) {
 
     Actor::AI_FaceObject(id, Pid::character(0), 0);
     if (pActors[id].npcId) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_StartNPCDialogue, id, 0);
+        startActorDialogue(id);
     } else if (pNPCStats->pGroups[pActors[id].group]) {
         if (!pNPCStats->pCatchPhrases[pNPCStats->pGroups[pActors[id].group]].empty()) {
             branchless_dialogue_str = pNPCStats->pCatchPhrases[pNPCStats->pGroups[pActors[id].group]];
@@ -76,7 +120,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
     auto type = pid.type();
 
     // was SCREEN_BRANCHLESS_NPC_DIALOG
-    if (current_screen_type != SCREEN_GAME)
+    if (currentScreenType() != SCREEN_GAME)
         return;
 
     switch (type) {
@@ -131,5 +175,37 @@ void DoInteractionWithTopmostZObject(Pid pid) {
         default:
             MM_WARNING("Warning: Invalid ID reached!");
             break;
+    }
+}
+
+//----- (0046A14B) --------------------------------------------------------
+void interactWithPickedObject() {
+    Pid pid = engine->PickKeyboard(engine->config->gameplay.KeyboardInteractionDepth.value(),
+                                    &vis_decoration_noevent_filter, &vis_door_filter).pid;
+    if (pid)
+        DoInteractionWithTopmostZObject(pid);
+}
+
+static bool canActiveCharacterActNow() {
+    if (!pParty->hasActiveCharacter())
+        return false;
+    if (!pParty->bTurnBasedModeOn)
+        return true;
+    return pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->turn_stage != TE_MOVEMENT &&
+           !(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS);
+}
+
+void attackWithActiveCharacter() {
+    if (canActiveCharacterActNow())
+        Character::_42ECB5_CharacterAttacksActor();
+}
+
+void stealFromActor(int actorId) {
+    if (!canActiveCharacterActNow())
+        return;
+    if (pActors[actorId].aiState == AIState::Dead) {
+        pActors[actorId].LootActor();
+    } else {
+        Actor::StealFrom(actorId);
     }
 }

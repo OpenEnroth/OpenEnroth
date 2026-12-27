@@ -97,14 +97,15 @@ struct Party {
 
     /**
      * Picks the active character for the next action. Keeps the current one if it can act and has recovered,
-     * otherwise picks the next character that has, or no one if none has.
+     * otherwise picks the next character that has, or no one if none has. Picks no one in the monsters' turn.
      */
     void switchToNextActiveCharacter();
 
     /**
-     * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another
-     * one is picked on the character screen. On the monsters' turn, after the last turn of a round, and in the movement
-     * stage it's nobody. In real time it's the active one.
+     * Finds the character who can act right now, and who recovers after it. In turn-based mode that's the one whose
+     * turn it is, even if another one is picked on the character screen. On the monsters' turn, after the last turn of
+     * a round, and in the movement stage it's nobody. In real time it's the active one if they're ready, and otherwise
+     * the first one who is, see `Character::isReadyToAct()`.
      *
      * @return                          That character, or `nullptr` if nobody can act now.
      */
@@ -394,6 +395,16 @@ struct Party {
         assert(hasActiveCharacter());
         return pCharacters[_activeCharacterIndex];
     }
+
+    /**
+     * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are
+     * up to it, and comments on how that went. The status bar says so when their skills aren't up to it. An item that
+     * needs no skill is identified even when nobody is active. With an active character, a temporary enchantment that
+     * has run out is removed too.
+     *
+     * @param item                      The item.
+     */
+    void inspectItem(Item *item);
 
  private:
     int _activeCharacterIndex = -1;

@@ -330,7 +330,7 @@ bool LevelDecoration::IsObeliskChestActive() {
 }
 
 //----- (0044C2F4) --------------------------------------------------------
-bool LevelDecoration::IsInteractive() {
+bool LevelDecoration::IsInteractive() const {
     switch (uDecorationDescID) {
     case DECORATION_TRASH_HEAP_4:  // trash pile
     case DECORATION_CAMPFIRE_5:    // campfire

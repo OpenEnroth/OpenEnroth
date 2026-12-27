@@ -702,9 +702,10 @@ enum class LstrId {
     LSTR_COULDNT_LOAD_THE_QUICKSAVE     = 696, // "Couldn't load the quicksave!"
     LSTR_SAVE_IS_CORRUPTED              = 697, // "This save is corrupted"
     LSTR_ITS_NOT_S_TURN                 = 698, // "It's not %s's turn"
+    LSTR_COULDNT_SAVE_THE_GAME          = 699, // "Couldn't save the game!"
 
     LSTR_FIRST = LSTR_AC,
-    LSTR_LAST = LSTR_ITS_NOT_S_TURN,
+    LSTR_LAST = LSTR_COULDNT_SAVE_THE_GAME,
 
     LSTR_FIRST_MM7 = LSTR_AC,
     LSTR_LAST_MM7 = LSTR_EVIL_ENDING,

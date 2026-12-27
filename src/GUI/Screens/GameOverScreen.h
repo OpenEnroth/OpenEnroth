@@ -1,0 +1,45 @@
+#pragma once
+
+#include "GUI/Toolkit/Button.h"
+#include "GUI/Toolkit/FloatingWidget.h"
+#include "GUI/Widgets/CertificateWidget.h"
+#include "GUI/Widgets/FullScreenImageWidget.h"
+#include "GUI/Widgets/MessagePopup.h"
+
+#include "Screen.h"
+
+/**
+ * The winner's certificate, with its art filling the interface's area like a painting, and the text and the popup at
+ * the interface scale over the parts of it where vanilla has them.
+ */
+class GameOverScreen : public Screen {
+ public:
+    GameOverScreen();
+    virtual ~GameOverScreen() override;
+
+    virtual void close() override;
+
+    /**
+     * Shows the popup with the developers' farewell, or once it's shown, closes the certificate and sends the party
+     * back to Harmondale.
+     */
+    virtual void escape() override;
+
+ private:
+    /**
+     * Goes a step on, see `escape()`.
+     */
+    void advance();
+
+    /**
+     * Saves the certificate as vanilla does, at 640x480, to `MM7_Win.Pcx`.
+     */
+    void saveCertificate();
+
+ private:
+    FullScreenImageWidget _art;
+    FloatingWidget _overArt; // The text and the popup, at their places over the art.
+    CertificateWidget _text;
+    MessagePopup _popup;
+    Button _advanceButton; // Covers everything and advances the certificate.
+};

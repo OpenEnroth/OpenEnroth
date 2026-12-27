@@ -1,0 +1,125 @@
+#include "GameOverScreen.h"
+
+#include <algorithm>
+
+#include "Engine/AssetsManager.h"
+#include "Engine/Engine.h"
+#include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/Graphics/Viewport.h"
+#include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
+#include "Engine/Objects/Actor.h"
+#include "Engine/Party.h"
+#include "Engine/PartyPlacement.h"
+#include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/SaveLoad.h"
+#include "Engine/Timer.h"
+
+#include "GUI/GUIEnums.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/Widgets/PaintingPlacement.h"
+
+#include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Image/Pcx.h"
+
+#include "DialogueScreen.h"
+#include "HouseScreen.h"
+#include "OpenScreens.h"
+
+static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
+static constexpr Pointi POPUP_POSITION(120, 140); // On the certificate, in its pixels.
+static constexpr int POPUP_WIDTH = 400;
+
+static void returnToHarmondale() {
+    pAudioPlayer->stopSounds();
+    autoSave();
+
+    pParty->pos = Vec3f(-17331, 12547, 465); // respawn point in Harmondale
+    pParty->velocity = Vec3f();
+    pParty->_viewYaw = 0;
+    pParty->uFallStartZ = pParty->pos.z;
+    pParty->_viewPitch = 0;
+
+    engine->_pendingTransition = MapDestination(MAP_HARMONDALE, PartyPlacement(pParty->pos, pParty->_viewYaw, pParty->_viewPitch, 0));
+    PrepareWorld(1);
+    Actor::InitializeActors();
+
+    for (Character &character : pParty->pCharacters)
+        character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
+}
+
+GameOverScreen::GameOverScreen() {
+    showAsRootPage();
+    takeEscape();
+    gameTimer->setPaused(true);
+    setScreenType(SCREEN_GAMEOVER_WINDOW);
+    GameOverNoSound = true;
+    pAudioPlayer->stopSounds();
+    window_SpeakInHouse = nullptr;
+    pDialogueWindow = nullptr;
+    _art.setImage(assets->getIcon("winbg.pcx"));
+    saveCertificate();
+
+    _popup.setText(fmt::format(
+        "{}\n \n{}\n \n{}\n \n{}",
+        localization->str(LSTR_CONGRATULATIONS_ADVENTURER),
+        localization->str(LSTR_WE_HOPE_THAT_YOUVE_ENJOYED_PLAYING_MIGHT),
+        localization->str(LSTR_THE_MIGHT_AND_MAGIC_VII_DEVELOPMENT_TEAM),
+        localization->str(LSTR_PRESS_ESCAPE)), POPUP_WIDTH);
+    _popup.setVisible(false);
+    auto placeAt = [this](Pointi position) {
+        return [this, position](Sizei child, Sizei area) { return panelOverPainting(area, _art.image()->size(), Recti(position, child)); };
+    };
+    _overArt.addChild(&_text, placeAt(TEXT_POSITION));
+    _overArt.addChild(&_popup, placeAt(POPUP_POSITION));
+    _advanceButton.clicked().connect(this, &GameOverScreen::advance);
+
+    page()->addChild(&_art, 0, 0);
+    page()->addChild(&_overArt, 0, 0);
+    page()->addChild(&_advanceButton, 0, 0);
+}
+
+GameOverScreen::~GameOverScreen() = default;
+
+void GameOverScreen::close() {
+    Screen::close();
+    GameOverNoSound = false;
+    gameTimer->setPaused(false);
+}
+
+void GameOverScreen::escape() {
+    advance();
+}
+
+void GameOverScreen::advance() {
+    if (!_popup.isVisible()) {
+        _popup.setVisible(true);
+        return;
+    }
+    pGameOverWindow = nullptr;
+    returnToHarmondale();
+}
+
+void GameOverScreen::saveCertificate() {
+    Sizei window = render->GetPresentDimensions();
+    ArtScale art; // MM7_Win.Pcx has the art as it is, so it's drawn that way, or smaller in a window too small for that.
+    art.factor = std::min({1.0f, static_cast<float>(window.w) / LEGACY_SCREEN_SIZE.w, static_cast<float>(window.h) / LEGACY_SCREEN_SIZE.h});
+    render->BeginScene2D();
+    render->DrawQuad2D(_art.image(), art.rect(Pointi(), LEGACY_SCREEN_SIZE));
+    _text.layout()->setScale(art.factor);
+    _text.layout()->layout(Recti(art.point(TEXT_POSITION), _text.minSize()));
+    _text.paint(render);
+    render->flush2D();
+
+    RgbaImage screenshot = render->MakeFullScreenshot();
+    RgbaImage pixels = RgbaImage::uninitialized(LEGACY_SCREEN_SIZE);
+    for (int y = 0; y < pixels.height(); y++) {
+        for (int x = 0; x < pixels.width(); x++) {
+            Pointi pixel = art.point({x, y});
+            pixels[y][x] = screenshot[std::min(pixel.y, screenshot.height() - 1)][std::min(pixel.x, screenshot.width() - 1)];
+        }
+    }
+    ufs->write("MM7_Win.Pcx", pcx::encode(pixels));
+}

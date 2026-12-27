@@ -20,6 +20,7 @@
 #include "Core/Time/Time.h"
 
 #include "Library/Config/ConfigEntry.h"
+#include "Library/Geometry/Rect.h"
 
 #include "TestController.h"
 
@@ -60,6 +61,8 @@ class CommonTapeRecorder {
 
     TestTape<bool> hasItem(ItemId itemId);
 
+    TestTape<ItemId> heldItem(); // `ITEM_NULL` while no item is on the cursor.
+
     TestTape<int> gold();
 
     TestTape<int> food();
@@ -71,6 +74,10 @@ class CommonTapeRecorder {
     TestTape<MapId> map();
 
     TestTape<ScreenType> screen();
+
+    TestTape<BookType> book(); // `BOOK_NONE` while no book is open.
+
+    TestTape<CharacterPage> characterScreenPage(); // `CHARACTER_PAGE_NONE` while the character screen is closed.
 
     TestTape<std::string> statusBar();
 
@@ -115,7 +122,13 @@ class CommonTapeRecorder {
     TestMultiTape<std::string> messageBoxes();
 
     /**
-     * Return a tape object of strings listing all the text drawn by GUIWindow::DrawText.
+     * @return                          Tape of the parchment boxes that popups and message boxes are drawn on, in
+     *                                  window pixels.
+     */
+    TestMultiTape<Recti> popupBoxes();
+
+    /**
+     * Return a tape object of strings listing all the text passed to `GUIFont::notifyTextDrawn()`.
      * TODO(pskelton): Tape will be spammy as it is recording everything.
      * 
      * @return                          Tape object.
@@ -128,13 +141,6 @@ class CommonTapeRecorder {
      * @return                          Tape object.
      */
     TestMultiTape<MonsterSpecialAttack> specialAttacks();
-
-    /**
-     * Return a tape object of UIMessageTypes listing all the UI messages processed by the engine.
-     *
-     * @return                          Tape object.
-     */
-    TestMultiTape<UIMessageType> uiMessages();
 
  private:
     TestController *_controller = nullptr;

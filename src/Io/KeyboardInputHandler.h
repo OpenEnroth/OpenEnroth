@@ -1,39 +1,19 @@
 #pragma once
 
 #include <memory>
-#include <string>
+#include <utility>
 
 #include "Io/InputTracker.h"
 #include "Io/KeyboardActionMapping.h"
 
-#include "Core/Time/Duration.h"
-
-#include "Library/Platform/Interface/PlatformEnums.h"
-
-#include "Utility/IndexedArray.h"
-
-class GUIWindow;
-
-enum class WindowInputStatus : int32_t {
-    WINDOW_INPUT_NONE = 0,
-    WINDOW_INPUT_IN_PROGRESS = 1,
-    WINDOW_INPUT_CONFIRMED = 2,
-};
-using enum WindowInputStatus;
-
 namespace Io {
-    // TODO(pskelton): Move action mapping and keyboard/gamepad state polling into a dedicated input-action dispatcher?
-    // Maps keyboard and joystick controller state to game actions using KeyboardActionMapping.
+/**
+ * What the keys do for as long as they're held. They move the party, and Shift and Ctrl change what other input does.
+ */
 class KeyboardInputHandler {
  public:
-    KeyboardInputHandler(InputTracker *inputTracker, std::shared_ptr<KeyboardActionMapping> actionMapping) {
-        this->inputTracker = inputTracker;
-        this->actionMapping = actionMapping;
-
-        lastKeyPressed = PlatformKey::KEY_NONE;
-        inputType = TEXT_INPUT_NONE;
-        window = nullptr;
-    }
+    KeyboardInputHandler(InputTracker *inputTracker, std::shared_ptr<KeyboardActionMapping> actionMapping) :
+        inputTracker(inputTracker), actionMapping(std::move(actionMapping)) {}
 
     bool IsRunKeyToggled() const;
     bool IsTurnStrafingToggled() const;
@@ -43,50 +23,27 @@ class KeyboardInputHandler {
     bool IsSpellBackcycleToggled() const;
     bool IsCastOnClickToggled() const;
 
+    /**
+     * Moves the party while the keys for it are held, and turns the camera with the gamepad's right stick in mouse
+     * look, unless the time stands still or a screen is open.
+     */
     void GenerateInputActions();
 
-    inline PlatformKey LastPressedKey() const {
-        return lastKeyPressed;
-    }
-
-    void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
-    bool ProcessTextInput(PlatformKey key, int c);
-    void EndTextInput();
+ private:
+    /**
+     * @param action                    Action to check.
+     * @return                          Whether a key of the action is held.
+     */
+    [[nodiscard]] bool isHeld(InputAction action) const;
 
     /**
-     * Ends text input, but only if it was started for the passed window. Windows that start text input call
-     * this as they go away, so that the handler is never left pointing at a dead window.
-     *
-     * Passing the window matters. A window that's closing might not be the one the player is typing into, and
-     * ending someone else's input session would drop the text they'd entered.
-     *
-     * @param window                    Window that's going away.
+     * Turns the camera by how far the gamepad's right stick is pushed in this frame. Does nothing without mouse look.
      */
-    void EndTextInput(GUIWindow *window);
-
-    const std::string &GetTextInput() const;
-    void SetTextInput(std::string_view text);
-
- private:
-    void SetWindowInputStatus(WindowInputStatus status);
-    void GenerateActions(bool isPaused);
-    void ProcessPausedAction(InputAction action);
-    void ProcessGameplayAction(InputAction action);
+    void turnCamera();
 
     InputTracker *inputTracker = nullptr;
     std::shared_ptr<KeyboardActionMapping> actionMapping;
-
-    PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;
-    IndexedArray<Duration, INPUT_ACTION_FIRST_VALID, INPUT_ACTION_LAST_VALID> _repeatTimers;
-    int max_input_string_len = 0;
-    std::string pPressedKeysBuffer;
-    TextInputType inputType = TEXT_INPUT_NONE;
-    GUIWindow *window = nullptr;
 };
 } // namespace Io
-
-
-bool UI_OnKeyDown(PlatformKey key);
-
 
 extern std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler;

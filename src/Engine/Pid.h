@@ -43,7 +43,7 @@ class Pid {
     }
 
     static constexpr Pid character(int id) {
-        assert(id >= 0 && id <= 5); // TODO(captainurist): Should be <= 3, but 4-5 are used for hirelings in UIMSG_OnCastTownPortal.
+        assert(id >= 0 && id <= 5); // TODO(captainurist): Should be <= 3, but 4-5 are used for hirelings in `openTownPortalBook()`.
         return Pid(OBJECT_Character, id);
     }
 
@@ -53,13 +53,6 @@ class Pid {
 
     static constexpr Pid face(int id) {
         return Pid(OBJECT_Face, id);
-    }
-
-    /**
-     * @return                          A dummy `Pid` that's valid, but doesn't represent any object.
-     */
-    static constexpr Pid dummy() {
-        return Pid(OBJECT_Light, ID_MAX);
     }
 
     static constexpr Pid fromPacked(uint16_t value) {

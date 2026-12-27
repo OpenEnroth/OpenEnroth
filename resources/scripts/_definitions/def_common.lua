@@ -10,7 +10,6 @@
 --- @field PlatformKey PlatformKeyEnum
 
 --- @class MiscBindings
---- @field goToScreen fun(screenId: integer)
 --- @field canClassLearn fun(classType: ClassType, skillType: SkillType)
 
 --- @class AudioBindings

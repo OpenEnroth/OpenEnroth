@@ -1,19 +1,28 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
-/**
- * Draws the map in the map book. Shows the part that the player zoomed and scrolled to, see `viewparams`.
- *
- * @param tl_x                          Left edge of the map on the screen.
- * @param tl_y                          Top edge of the map on the screen.
- * @param br_x                          Right edge of the map on the screen.
- * @param br_y                          Bottom edge of the map on the screen.
- * @offset 0x442955
- */
-void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y);
+#include "GUI/Toolkit/Widget.h"
+
+#include "Library/Geometry/Point.h"
+
+#include "PopupSource.h"
 
 /**
- * @offset 0x444564
+ * The map on the map book's pages, the area's picture outdoors or its walls in a dungeon, with the party's arrow and
+ * the decorations the party has seen. A right press on a building opens a popup with its hint.
  */
-std::string GetMapBookHintText(int mouse_x, int mouse_y);
+class MapBookWidget : public Widget, public PopupSource {
+ public:
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
+    virtual void paint(Renderer *renderer) override;
+
+ private:
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          Hint of the building at the point of the map, or empty.
+     * @offset 0x444564
+     */
+    [[nodiscard]] std::string hintAt(Pointi point) const;
+};

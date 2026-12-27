@@ -28,6 +28,9 @@ SdlPlatform::SdlPlatform() {
 
     SDL_SetLogOutputFunction(&sdlLogCallback, _state.get());
 
+    if (!SDL_SetHint(SDL_HINT_MAC_SCROLL_MOMENTUM, "1")) // Lets a swipe on a touchpad coast, as it does on Windows.
+        _state->logSdlError("SDL_SetHint");
+
     _initialized = SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD);
     if (!_initialized) {
         _state->logSdlError("SDL_Init");
@@ -53,7 +56,7 @@ std::unique_ptr<PlatformWindow> SdlPlatform::createWindow() {
         _state->logSdlError("SDL_SetHintWithPriority");
 #endif
 
-    SDL_Window *window = SDL_CreateWindow("", 100, 100, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL);
+    SDL_Window *window = SDL_CreateWindow("", 100, 100, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!window) {
         _state->logSdlError("SDL_CreateWindow");
         return nullptr;

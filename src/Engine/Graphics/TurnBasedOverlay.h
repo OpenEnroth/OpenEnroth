@@ -7,6 +7,8 @@
 
 #include "Core/Time/Duration.h"
 
+#include "Library/Layout/ArtScale.h"
+
 class GraphicsImage;
 
 enum class TurnBasedOverlayState {
@@ -30,8 +32,10 @@ class TurnBasedOverlay {
 
     /**
      * @offset 0x00441964
+     *
+     * @param art                       Where the icon goes. Vanilla has it at (394, 288).
      */
-    void draw();
+    void draw(const ArtScale &art);
 
  private:
     const std::shared_ptr<GraphicsImage> &currentIcon() const;

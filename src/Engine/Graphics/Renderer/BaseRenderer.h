@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "Renderer.h"
 
@@ -30,20 +31,27 @@ class BaseRenderer : public Renderer {
     virtual bool Reinitialize(bool firstInit) override;
     virtual void DoRenderBillboards_D3D() override;
 
-    virtual Sizei GetRenderDimensions() override;
+    virtual void pushClipRect(const Recti &rect) override;
+    virtual void popClipRect() override;
+
     virtual Sizei GetPresentDimensions() override;
-    virtual Pointi MapToRender(Pointi position) override;
-    virtual Pointi MapToPresent(Pointi position) override;
 
  protected:
     RenderBillboardD3D *nextBillboard();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
 
+    virtual void setClipRect(const Recti &rect);
+
+    /**
+     * Clips to the whole window. Every `pushClipRect()` has to be popped by then.
+     */
+    void resetClipRect();
+
  protected:
-    Sizei outputRender = {0, 0};
-    Sizei outputPresent = {0, 0};
+    Sizei outputPresent = {0, 0}; // Window size in pixels.
+    Recti _clipRect;
 
  private:
-    void updateRenderDimensions();
+    std::vector<Recti> _outerClipRects; // That `popClipRect()` goes back to, the next one at the end.
 };

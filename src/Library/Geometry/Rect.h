@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <type_traits>
 
 #include "Point.h"
 #include "Size.h"
@@ -47,6 +48,10 @@ struct Rect {
 
     [[nodiscard]] Size<T> size() const {
         return {w, h};
+    }
+
+    [[nodiscard]] Rect<float> toFloat() const requires std::is_integral_v<T> {
+        return {static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(h)};
     }
 
     template<class U>

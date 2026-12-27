@@ -25,9 +25,10 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/ChestTable.h"
 
-#include "GUI/UI/UIChest.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/ItemGrid.h"
+#include "GUI/Screens/ChestScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Widgets/ItemGrid.h"
 
 #include "Io/Mouse.h"
 
@@ -133,25 +134,9 @@ bool Chest::open(int uChestID, Pid objectPid) {
         pParty->activeCharacter().playReaction(SPEECH_TRAP_DISARMED);
     OpenedTelekinesis = false;
 
-    pGUIWindow_CurrentChest = std::make_unique<GUIWindow_Chest>(uChestID);
+    pGUIWindow_CurrentChest = std::make_unique<ChestScreen>(uChestID);
 
     return true;
-}
-
-InventoryEntry Chest::entryAt(Pointi mousePos) {
-    Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
-    return chest.inventory.entry(mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryTopLeft));
-}
-
-bool Chest::ChestUI_WritePointedObjectStatusString() {
-    InventoryEntry entry = entryAt(mouse->position());
-    if (entry) {
-        engine->_statusBar->setPermanent(entry->GetDisplayName());
-        uLastPointedObjectID = Pid::dummy();
-        return 1;
-    } else {
-        return 0;
-    }
 }
 
 void Chest::PlaceItems(int uChestID) { // only used for setup
@@ -216,12 +201,11 @@ void Chest::toggleFlag(int uChestID, ChestFlag uFlag, bool bValue) {
     }
 }
 
-void Chest::OnChestLeftClick() {
+void Chest::OnChestLeftClick(Pointi gridPoint) {
     int uChestID = pGUIWindow_CurrentChest->chestId();
     Chest *chest = &vChests[uChestID];
 
-    Pointi mousePos = mouse->position();
-    Pointi inventoryPos = mapToInventoryGrid(mousePos + mouse->pickedItemOffset, chestTable[chest->chestTypeId].inventoryTopLeft, &pParty->pPickedItem);
+    Pointi inventoryPos = mapToInventoryGrid(gridPoint + mouse->pickedItemOffset, Pointi(0, 0), &pParty->pPickedItem);
 
     if (pParty->pPickedItem.itemId != ITEM_NULL) { // item held
         std::optional<Pointi> pos;
@@ -245,7 +229,7 @@ void Chest::OnChestLeftClick() {
             if (item.isGold()) {
                 pParty->partyFindsGold(item.goldAmount, GOLD_RECEIVE_SHARE);
             } else {
-                Pointi offset = mousePos + mouse->pickedItemOffset - chestTable[chest->chestTypeId].inventoryTopLeft - (itemCell * 32);
+                Pointi offset = gridPoint + mouse->pickedItemOffset - (itemCell * 32);
 
                 std::shared_ptr<GraphicsImage> tex = assets->getIcon(item.GetIconName());
                 offset -= Pointi(itemOffset(tex->width()), itemOffset(tex->height()));

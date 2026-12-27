@@ -109,9 +109,10 @@ class ParticleEngine {
     /**
      * Draw all active particles.
      *
+     * @param lineWidth                 Width of the particles that are lines, in window pixels.
      * @offset 0x48ABF3
      */
-    void Draw();
+    void Draw(int lineWidth);
 
     /**
      * Update all active particles based on time elapsed since previous tick.

@@ -6,8 +6,12 @@
 #include "Engine/Graphics/AtlasLayout.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Color/ColorTable.h"
 #include "Library/Font/Font.h"
 #include "Library/Geometry/Point.h"
+#include "Library/Layout/ArtScale.h"
+
+#include "Engine/Graphics/Renderer/Renderer.h"
 
 class GraphicsImage;
 
@@ -30,18 +34,17 @@ class GUIFont {
 
     static std::unique_ptr<GUIFont> LoadFont(std::string_view pFontFile);
 
+    /**
+     * Tells the engine's call observer that a text is drawn. `drawLine()` gets the text only in pieces.
+     *
+     * @param text                      The whole text.
+     */
+    static void notifyTextDrawn(std::string_view text);
+
     void CreateFontTex();
     void ReleaseFontTex();
 
     int GetHeight() const;
-
-    /**
-     * @param width                     Width of the rect to position the text in.
-     * @param str                       Text to position.
-     * @return                          X-offset for a call to `DrawTextLine` to make the text aligned, or 0 if the
-     *                                  text overflows.
-     */
-    int AlignText_Center(int width, std::string_view str);
 
     /**
      * @param str                       Text to check.
@@ -51,58 +54,45 @@ class GUIFont {
     int GetLineWidth(std::string_view str);
 
     /**
-     * @param str                       Text to check.
-     * @param width                     Width of the window that the text should fit into.
-     * @param x                         Where does the text start relative to the window's left border?
-     * @return                          Wrapped text height, in pixels.
+     * @param text                      Text to cut off. Should be a single line without tabs or right-justify.
+     * @param maxWidth                  Width in pixels that the text should fit into.
+     * @return                          Beginning of the text that fits.
      */
-    int CalcTextHeight(std::string_view str, int width, int x);
+    std::string truncateText(std::string_view text, int maxWidth);
 
     /**
-     * @param str                       Multipage text to page-wrap.
-     * @param pageSize                  Size of a single page, in pixels.
-     * @param x                         Where does the text start relative to the page's left border?
-     * @param page                      Page number to get the text for, starts at 0.
-     * @return                          Text at the given `page`. Note that this function doesn't cut the text's tail.
-     */
-    std::string GetPageText(std::string_view str, Sizei pageSize, int x, int page);
-
-    /**
-     * Draws a single line of text. If provided text has more than a single line, only the 1st line is drawn.
+     * Draws one line of text. Color tags are followed, tabs and right-justify markers are skipped, and the line ends at
+     * a line feed.
      *
-     * @param text                      Input line of text.
-     * @param startColor                Color that the text should be started to be drawn with - this allows feeding
-     *                                  in the color returned from the previous call to maintain correct color when
-     *                                  the text is split into multiple lines.
-     * @param defaultColor              The color that the text should return to on hitting a default color tag.
-     * @param position                  Position to draw the text line at.
-     * @return                          Color that was used to draw text at the end of the line.
+     * @param text                      Line of text.
+     * @param art                       Where the line goes, with its top left corner at the origin.
+     * @param startColor                Color of the text up to the first color tag.
+     * @param defaultColor              Color a default color tag switches to.
+     * @param shadowColor               Color of the shadow.
+     * @return                          Color of the text at the end of the line.
      */
-    Color DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position);
+    Color drawLine(std::string_view text, const ArtScale &art, Color startColor, Color defaultColor, Color shadowColor);
 
-    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
-    int DrawTextInRect(const Recti &rect, Pointi position,
-                       Color color, std::string_view text, int rect_width,
-                       int reverse_text);
+    void DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY = 0,
+                  Color shadowColor = colorTable.Black);
 
     std::string WrapText(std::string_view inString, int width, int uX);
 
-    void DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY,
-                          unsigned int w, unsigned int h, Color firstColor,
-                          Color secondColor, Color shadowColor, std::string_view pString,
-                          RgbaImage *image);
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
- private:
     /**
+     * Wraps text set in two fonts, like the credits. A line that starts with `_` is in the second font.
+     *
      * @param inString                  Text to wrap.
      * @param pFontSecond               Font for the lines that start with `_`. If null, `_` is a regular character.
      * @param width                     Width of the window that the text should fit into.
      * @param x                         Where does the text start relative to the window's left border?
      * @return                          Wrapped text. A text with `\r` tags is returned as is.
      */
+    std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
+
+ private:
     std::u32string FitTwoFontStringInWindow(std::u32string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width);
 
     /**
      * @param str                       Text to check. Should be a single line without tabs or right-justify.
@@ -112,13 +102,22 @@ class GUIFont {
      */
     int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
     int GetLineWidth(std::u32string_view str);
-    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view chars, int maxY, Color shadowColor);
 
     /**
      * @param c                         Character to look up.
      * @return                          Glyph index for the character, or for `?` if the font doesn't have it.
      */
     int glyphIndex(char32_t c) const;
+
+    /**
+     * Draws a glyph.
+     *
+     * @param index                     Glyph to draw, see `glyphIndex()`.
+     * @param art                       Where the text goes.
+     * @param position                  Top left corner of the glyph in the text.
+     * @param colors                    Colors of the text and of its shadow.
+     */
+    void drawGlyph(int index, const ArtScale &art, Pointi position, const TextColors &colors);
 
  private:
     Font _font;

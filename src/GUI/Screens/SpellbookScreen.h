@@ -1,0 +1,89 @@
+#pragma once
+
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "Engine/Spells/SpellEnums.h"
+
+#include "GUI/Toolkit/Button.h"
+#include "GUI/Toolkit/CanvasWidget.h"
+#include "GUI/Toolkit/ListWidget.h"
+#include "GUI/Widgets/PopupButton.h"
+#include "GUI/Widgets/SpellbookWidget.h"
+
+#include "Utility/IndexedArray.h"
+
+#include "InGameScreen.h"
+#include "SharedShortcuts.h"
+
+/**
+ * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
+ * spell and close the book over the four buttons of the right column.
+ *
+ * The arrow keys go through the spells of the open page and select them. The select key casts the selected spell, and
+ * so does a click on it. A click on another spell selects that one.
+ */
+class SpellbookScreen : public InGameScreen {
+ public:
+    SpellbookScreen();
+    virtual ~SpellbookScreen() override;
+
+    virtual void close() override;
+
+    virtual void escape() override;
+
+    virtual void characterClicked(int index) override {} // The book stays the active character's.
+
+    /**
+     * @return                          The spell selected on the open page, which a click on its icon casts, or
+     *                                  `SPELL_NONE`.
+     */
+    [[nodiscard]] SpellId selectedSpell() const;
+
+ private:
+    /**
+     * Shows the page that the active character opened last.
+     */
+    void openSpellbook();
+
+    void clearPage();
+    void openSpellbookPage(MagicSchool page);
+    void openSchool(MagicSchool school);
+
+    /**
+     * Opens the page of the next school the active character can open, or of the previous one while the key that
+     * cycles back is held.
+     */
+    void cyclePage();
+
+    /**
+     * Selects a spell of the open page, or closes the book and casts the spell if it's selected already.
+     *
+     * @param index                     Index of the clicked spell in `_spells`.
+     */
+    void clickSpell(int index);
+
+    void installOrRemoveQuickSpell();
+
+    /**
+     * Shows which spell of the open page is the selected one.
+     */
+    void updateSpellImages();
+
+    /**
+     * @return                          Status bar text of the button that sets or removes the quick spell.
+     */
+    [[nodiscard]] std::string quickSpellHint() const;
+
+ private:
+    SpellbookWidget _page; // With an item for each of `_spells`.
+    CanvasWidget _lower;
+    CanvasWidget _icons; // In `_page`, with the buttons at the places on the page's painting.
+    std::vector<std::pair<SpellId, std::unique_ptr<PopupButton>>> _spells; // Of the open page, on `_icons`.
+    IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
+    Button _quickSpell;
+    Button _close;
+    SharedShortcuts _sharedShortcuts{columnPage()};
+};

@@ -6,6 +6,8 @@ set(APPLICATION_GAME_STATES_SOURCES
         LoadSlotState.cpp
         LoadStep2State.cpp
         MainMenuState.cpp
+        PartyCreationState.cpp
+        PlayingState.cpp
         StartState.cpp
         VideoState.cpp)
 
@@ -15,6 +17,8 @@ set(APPLICATION_GAME_STATES_HEADERS
         LoadSlotState.h
         LoadStep2State.h
         MainMenuState.h
+        PartyCreationState.h
+        PlayingState.h
         StartState.h
         VideoState.h)
 

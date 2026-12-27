@@ -17,6 +17,9 @@ set(GAME_TEST_MAIN_HEADERS
 
 add_executable(OpenEnroth_GameTest ${GAME_TEST_MAIN_SOURCES} ${GAME_TEST_MAIN_HEADERS})
 target_link_libraries(OpenEnroth_GameTest PUBLIC application testing_game library_cli library_platform_main library_stack_trace)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    target_compile_options(OpenEnroth_GameTest PRIVATE /bigobj) # The files with many tests have more sections than a normal object file can hold.
+endif()
 
 target_check_style(OpenEnroth_GameTest)
 

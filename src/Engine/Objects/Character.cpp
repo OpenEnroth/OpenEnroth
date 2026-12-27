@@ -28,6 +28,7 @@
 #include "Engine/Objects/ItemEnumFunctions.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteEnumFunctions.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
 #include "Engine/SpellFxRenderer.h"
@@ -44,19 +45,23 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/UIGame.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIMessageScroll.h"
-#include "GUI/UI/UISpell.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/Books/AutonotesBook.h"
-#include "GUI/UI/ItemGrid.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/CharacterPortraitWidget.h"
+#include "GUI/Widgets/InterfaceColors.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Widgets/TextPopup.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/AutonotesBookScreen.h"
+#include "GUI/Widgets/ItemGrid.h"
 
 #include "Library/Logger/Logger.h"
 
 #include "Utility/IndexedArray.h"
+
+static constexpr Color ui_character_stat_default_color = colorTable.White;
+static constexpr Color ui_character_stat_buffed_color = colorTable.Green;
+static constexpr Color ui_character_stat_debuffed_color = colorTable.Scarlet;
 
 static SpellFxRenderer *spell_fx_renderer = EngineIocContainer::ResolveSpellFxRenderer();
 
@@ -440,6 +445,10 @@ bool Character::CanAct() const {
     } else {
         return true;
     }
+}
+
+bool Character::isReadyToAct() const {
+    return CanAct() && !timeToRecovery;
 }
 
 //----- (00492C40) --------------------------------------------------------
@@ -3141,8 +3150,8 @@ static void useReagent(int targetCharacter) {
     }
     pAudioPlayer->playUISound(SOUND_eat);
 
-    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    if (pGUIWindow_CurrentMenu)
+        escapeTopScreen();
     if (pParty->bTurnBasedModeOn) {
         pParty->pTurnBasedCharacterRecoveryTimes[pParty->getCharacterIdInParty(readyCharacter)] = 100_ticks;
         pTurnEngine->ApplyPlayerAction();
@@ -3387,8 +3396,8 @@ static void usePotion(int targetCharacter) {
     if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
         playerAffected->playReaction(SPEECH_DRINK_POTION);
     pAudioPlayer->playUISound(SOUND_drink);
-    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    if (pGUIWindow_CurrentMenu)
+        escapeTopScreen();
     if (pParty->bTurnBasedModeOn) {
         pParty->pTurnBasedCharacterRecoveryTimes[pParty->getCharacterIdInParty(readyCharacter)] = 100_ticks;
         pTurnEngine->ApplyPlayerAction();
@@ -3402,7 +3411,7 @@ static void useSpellScroll(int targetCharacter) {
     assert(pParty->pPickedItem.isSpellScroll());
 
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    if (current_screen_type == SCREEN_CASTING)
+    if (currentScreenType() == SCREEN_CASTING)
         return;
     if (!playerAffected->CanAct()) {
         engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
@@ -3435,15 +3444,12 @@ static void useSpellScroll(int targetCharacter) {
     if (isSpellTargetsItem(scrollSpellId)) {
         pParty->takeHoldingItem();
         pGUIWindow_CurrentMenu = nullptr;
-        current_screen_type = SCREEN_GAME;
-        engine->_messageQueue->clear(); // What's left was meant for the closed screen.
         pushScrollSpell(scrollSpellId, targetCharacter);
     } else {
         pParty->takeHoldingItem();
-        // Process spell on next frame after game exits inventory window.
-        engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
-        if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        if (currentScreenType() != SCREEN_GAME && pGUIWindow_CurrentMenu)
+            escapeTopScreen();
+        pushSpellUnlessPartyMoves(scrollSpellId, targetCharacter, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
     }
 }
 
@@ -3475,12 +3481,12 @@ static void useSpellbook(int targetCharacter) {
     playerAffected->bHaveSpell[bookSpellId] = true;
     playerAffected->playReaction(SPEECH_LEARN_SPELL);
 
-    // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
+    // if (pGUIWindow_CurrentMenu) {
     //     if (!v73) { // v73 is always 0 at this point
     //         mouse->RemoveHoldingItem();
     //         return;
     //     }
-    //     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    //     escapeTopScreen();
     // }
     //       if ( v73 ) // v73 is always 0 at this point
     //       {
@@ -3503,7 +3509,7 @@ static void useMessageScroll(int targetCharacter) {
 
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (playerAffected->CanAct()) {
-        CreateMsgScrollWindow(pParty->pPickedItem.itemId);
+        showMessageScroll(pParty->pPickedItem.itemId);
         playerAffected->playReaction(SPEECH_READ_SCROLL);
         return;
     }
@@ -4134,14 +4140,8 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
     }
 }
 
-void Character::OnInventoryLeftClick() {
-    if (current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
-        return;
-
-    Pointi mousePos = mouse->position();
-    Pointi mouseOffset = mouse->pickedItemOffset;
-
-    Pointi inventoryPos = mapToInventoryGrid(mousePos + mouseOffset, Pointi(14, 17), &(pParty->pPickedItem));
+void Character::OnInventoryLeftClick(Pointi gridPoint) {
+    Pointi inventoryPos = mapToInventoryGrid(gridPoint + mouse->pickedItemOffset, Pointi(0, 0), &(pParty->pPickedItem));
     // If a held item is overlapping outside the grid
     if (pParty->pPickedItem.itemId != ITEM_NULL && !inventory.gridRect().contains(Recti(inventoryPos, pParty->pPickedItem.inventorySize()))) {
         pAudioPlayer->playUISound(SOUND_error);
@@ -4149,32 +4149,6 @@ void Character::OnInventoryLeftClick() {
     }
 
     if (inventory.gridRect().contains(inventoryPos)) {
-        if (IsEnchantingInProgress) {
-            InventoryEntry enchantedItemPos = inventory.entry(inventoryPos);
-
-            if (enchantedItemPos) {
-                CastSpellInfo* pSpellInfo;
-                pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-                pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-                pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-                pSpellInfo->targetInventoryIndex = enchantedItemPos.index();
-                ptr_50C9A4_ItemToEnchant = enchantedItemPos.get();
-                IsEnchantingInProgress = false;
-
-                engine->_messageQueue->clear();
-
-                mouse->SetCursorImage("MICON1");
-                AfterEnchClickEventId = UIMSG_Escape;
-                AfterEnchClickEventSecondParam = 0;
-                AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
-            }
-
-            return;
-        }
-
-        if (ptr_50C9A4_ItemToEnchant)
-            return;
-
         InventoryEntry entry = inventory.entry(inventoryPos);
         if (!entry && pParty->pPickedItem.itemId == ITEM_NULL)
             return; // nothing to do
@@ -4182,8 +4156,8 @@ void Character::OnInventoryLeftClick() {
         // calc offsets of where on the item was clicked
         // first need index of top left corner of the item
         Pointi corner = inventory.entry(inventoryPos).geometry().topLeft();
-        int itemXOffset = mousePos.x + mouseOffset.x - 14 - (corner.x * 32);
-        int itemYOffset = mousePos.y + mouseOffset.y - 17 - (corner.y * 32);
+        int itemXOffset = gridPoint.x + mouse->pickedItemOffset.x - (corner.x * 32);
+        int itemYOffset = gridPoint.y + mouse->pickedItemOffset.y - (corner.y * 32);
 
         if (entry) {
             std::shared_ptr<GraphicsImage> tex = assets->getIcon(entry->GetIconName());
@@ -4545,6 +4519,10 @@ void Character::playReaction(SpeechId speech, int a3) {
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
                 pickedSoundID = speechSound(pickedVariant, uVoiceID, vrng->random(numberOfSubvariants));
+                // TODO(captainurist): Decide what to do about overlapping voices, like when the mouse slides on to
+                //                     the next item or monster before a comment ends. A comment makes no sound while
+                //                     an earlier one of the same character still plays, and comments of different
+                //                     characters play over each other. Should a later one cut off the earlier one?
                 pAudioPlayer->playSound(pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
             }
         }
@@ -4628,7 +4606,7 @@ bool Character::isClass(Class class_type, bool check_honorary) const {
 }
 
 //----- (00490EEE) --------------------------------------------------------
-MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopScreen ShopMenuType) {
+MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction shopAction) {
     // TODO(_): probably move this somewhere else, not really Character:: stuff
     ItemId idemId;
     ItemType equipType;
@@ -4675,20 +4653,20 @@ MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType buildi
         return MERCAHNT_PHRASE_STOLEN_ITEM;
 
     multiplier = houseTable[houseId].fPriceMultiplier;
-    switch (ShopMenuType) {
-        case SHOP_SCREEN_BUY:
+    switch (shopAction) {
+        case SHOP_ACTION_BUY:
             price = PriceCalculator::itemBuyingPriceForPlayer(this, itemValue, multiplier);
             break;
-        case SHOP_SCREEN_SELL:
+        case SHOP_ACTION_SELL:
             // if (pItem->IsBroken())
             // price = 1;
             // else
             price = PriceCalculator::itemSellingPriceForPlayer(this, *pItem, multiplier);
             break;
-        case SHOP_SCREEN_IDENTIFY:
+        case SHOP_ACTION_IDENTIFY:
             price = PriceCalculator::itemIdentificationPriceForPlayer(this, multiplier);
             break;
-        case SHOP_SCREEN_REPAIR:
+        case SHOP_ACTION_REPAIR:
             price = PriceCalculator::itemRepairPriceForPlayer(this, itemValue, multiplier);
             break;
         default:

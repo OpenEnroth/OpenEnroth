@@ -32,13 +32,15 @@
 #include "Utility/Math/TrigLut.h"
 #include "Utility/String/Transformations.h"
 
-#include "GUI/GUIProgressBar.h"
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIBranchlessDialogue.h"
-#include "GUI/UI/UITransition.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/BranchlessDialogueScreen.h"
+#include "GUI/Screens/MovieScreen.h"
+#include "GUI/Screens/EntryExitScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -223,7 +225,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 if (engine->_indoor->filename == "d20.blv" && _context.eventId == 501)
                     ir.data.move_map_descr.z = 3088;
 
-                pDialogueWindow = std::make_unique<GUIWindow_IndoorEntryExit>(ir.data.move_map_descr.house_id, ir.data.move_map_descr.exit_pic_id,
+                pDialogueWindow = std::make_unique<EntryExitScreen>(ir.data.move_map_descr.house_id, ir.data.move_map_descr.exit_pic_id,
                                                                              moveToMapDestination(ir), ir.str, continuation(ir.step + 1));
                 return {EVT_FLOW_YIELD};
             }
@@ -258,14 +260,11 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             }
 
             _transition = EVT_TRANSITION_STARTED;
-            if (current_screen_type == SCREEN_HOUSE) {
+            if (currentScreenType() == SCREEN_HOUSE) {
                 if (uGameState == GAME_STATE_CHANGE_LOCATION) {
-                    houseDialogueGoBackToTop();
+                    window_SpeakInHouse->goBackToFirstPage();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse = nullptr;
-                    engine->_messageQueue->clear();
-                    current_screen_type = SCREEN_GAME;
-                    pDialogueWindow = nullptr;
                 }
                 return {EVT_FLOW_STOP};
             }
@@ -293,33 +292,30 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_ShowMovie:
         {
             std::string movieName = trimRemoveQuotes(ir.str);
-            if (movieName.length() == 0)
+            if (movieName.empty())
                 break;
-            if (pMediaPlayer->IsMoviePlaying())
-                pMediaPlayer->Unload();
 
-            // Restore the screen type after the movie has played in case we are already in a house
-            auto saveScreenType = current_screen_type;
-            pMediaPlayer->PlayFullscreenMovie(movieName);
-            current_screen_type = saveScreenType;
-
-            if (!movieName.compare("arbiter good")) { // change alignment to good
+            if (movieName == "arbiter good") {
                 pParty->alignment = PartyAlignment::PartyAlignment_Good;
                 SetUserInterface(pParty->alignment);
-            } else if (!movieName.compare("arbiter evil")) { // change alignment to evil
+            } else if (movieName == "arbiter evil") {
                 pParty->alignment = PartyAlignment::PartyAlignment_Evil;
                 SetUserInterface(pParty->alignment);
             }
 
-            // is this block is needed anymore?
-            if (!ir.data.movie_unknown_field || current_screen_type == SCREEN_BOOKS) {
-                if (current_screen_type == SCREEN_BOOKS)
-                    pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
-
-                if (current_screen_type == SCREEN_HOUSE)
-                    pMediaPlayer->OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name);
+            if (_context.moment == EVT_MOMENT_MAP_LEAVE) { // The map change waits for the movie, see `PlayingState`.
+                playMovie(movieName, [] { pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen); });
+                break;
             }
-            break;
+
+            if (_context.moment == EVT_MOMENT_MAP_LOAD) {
+                engine->_pendingEvent = continuation(ir.step);
+                return {EVT_FLOW_YIELD};
+            }
+
+            if (!playMovie(movieName, [rest = continuation(ir.step + 1)] { runEvent(rest.context, rest.step); }))
+                break;
+            return {EVT_FLOW_YIELD};
         }
         case EVENT_SetSprite:
             setDecorationSprite(ir.data.sprite_texture_descr.cog, ir.data.sprite_texture_descr.is_visible, ir.str);
@@ -402,7 +398,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                          Vec3f(ir.data.spell_descr.tox, ir.data.spell_descr.toy, ir.data.spell_descr.toz));
             break;
         case EVENT_SpeakNPC:
-            if (!_context.duringMapLoad) {
+            if (_context.moment != EVT_MOMENT_MAP_LOAD) {
                 // TODO(pskeltonm): Fix #2223 stop tutorial message spam - should be data mod
                 if (engine->_currentLoadedMapId == MAP_EMERALD_ISLAND && _context.eventId >= 200 && _context.eventId <= 218) {
                     if (engine->_OE_transientVariables[_context.eventId - 200])
@@ -412,7 +408,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
 
                 initializeNPCDialogue(ir.data.npc_descr.npc_id, false);
             } else {
-                bDialogueUI_InitializeActor_NPC_ID = ir.data.npc_descr.npc_id;
+                engine->_pendingDialogueNpcId = ir.data.npc_descr.npc_id;
             }
             break;
         case EVENT_SetFacesBit:
@@ -441,10 +437,10 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 //                     lookups don't check at all.
                 if (!_context.objectPid) // An NPC topic.
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
-                if (!_context.duringMapLoad)
+                if (_context.moment != EVT_MOMENT_MAP_LOAD)
                     engine->_statusBar->setEvent(pNPCTopics[ir.data.text_id - 1].pText);
             } else {
-                if (!_context.duringMapLoad)
+                if (_context.moment != EVT_MOMENT_MAP_LOAD)
                     engine->_statusBar->setEvent(levelString(ir.data.text_id));
             }
             break;
@@ -491,7 +487,8 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             if (ir.data.npc_topic_descr.index == 5) npc->dialogue_6_evt_id = ir.data.npc_topic_descr.event_id;
             if (ir.data.npc_topic_descr.npc_id == 8) {
                 if (ir.data.npc_topic_descr.event_id == 78) {
-                    houseDialogueGoBack();
+                    if (window_SpeakInHouse)
+                        window_SpeakInHouse->goBackToFirstPage();
                     window_SpeakInHouse = nullptr;
                     if (enterHouse(HOUSE_DARK_GUILD_PIT)) {
                         createHouseUI(HOUSE_DARK_GUILD_PIT);
@@ -507,12 +504,12 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
 #if 0
             if (window_SpeakInHouse) {
                 if (window_SpeakInHouse->houseId() == HOUSE_BODY_GUILD_MASTER_ERATHIA) {
-                    houseDialogueGoBack();
+                    window_SpeakInHouse->goBackToFirstPage();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse->Release();
                     if (enterHouse(HOUSE_BODY_GUILD_MASTER_ERATHIA)) {
                         pAudioPlayer->playUISound(SOUND_Invalid);
-                        window_SpeakInHouse = new GUIWindow_House({0, 0}, render->GetRenderDimensions(), HOUSE_BODY_GUILD_MASTER_ERATHIA, "");
+                        window_SpeakInHouse = new HouseScreen({0, 0}, render->GetRenderDimensions(), HOUSE_BODY_GUILD_MASTER_ERATHIA, "");
                         window_SpeakInHouse->DeleteButtons();
                     }
                 }
@@ -659,7 +656,7 @@ int EvtInterpreter::executeStep(int step) {
     switch (flow.type) {
     default: assert(false); [[fallthrough]];
     case EVT_FLOW_STOP:
-    case EVT_FLOW_YIELD: return -1; // The dialogue the instruction opened holds the rest of the event.
+    case EVT_FLOW_YIELD: return -1; // The dialogue or the movie the instruction opened holds the rest of the event.
     case EVT_FLOW_NEXT: return step + 1;
     case EVT_FLOW_JUMP: return flow.target;
     }
@@ -700,7 +697,7 @@ int EvtInterpreter::checkTopicStep(int step) {
 
 EvtContinuation EvtInterpreter::continuation(int step) const {
     EvtContext context = _context;
-    context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
+    context.moment = EVT_MOMENT_GAME; // The loading screen is gone by the time the event goes on.
     return EvtContinuation(context, step);
 }
 

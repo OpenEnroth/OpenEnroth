@@ -997,3 +997,9 @@ void stru262_TurnBased::ActorAIChooseNewTargets() {
         }
     }
 }
+
+bool stru262_TurnBased::isMonstersTurn() const {
+    if (turn_stage == TE_NONE)
+        return false;
+    return turn_stage == TE_WAIT || pQueue.empty() || pQueue[0].uPackedID.type() != OBJECT_Character;
+}

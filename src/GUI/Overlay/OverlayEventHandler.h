@@ -14,8 +14,5 @@ class OverlayEventHandler : public PlatformEventFilter {
     virtual bool wheelEvent(const PlatformWheelEvent *event) override;
     virtual bool nativeEvent(const PlatformNativeEvent *event) override;
 
-    bool keyEvent(PlatformKey key, PlatformModifiers mods, bool down);
-    bool mouseEvent(PlatformMouseButton button, const Pointi &pos, bool down);
-
     struct nk_context *_context = nullptr;
 };

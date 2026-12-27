@@ -14,8 +14,11 @@
 #include "Engine/Components/Deterministic/EngineDeterministicComponent.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/GUIMessageQueue.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/Widgets/PopupFilter.h"
 
+#include "Io/GamepadKeyFilter.h"
 #include "Io/InputTracker.h"
 #include "Io/Mouse.h"
 
@@ -135,10 +138,12 @@ void TestController::prepareForNextTestInternal() {
     _tapeCallbacks.clear();
     mouse->SetMouseLook(Io::Mouse::MouseLookState::Disabled);
     ::application->component<InputTracker>()->reset();
-
-    // Clear the message queue, otherwise spells can roll over between test runs.
-    // TODO(captainurist): this should really happen somewhere in the main loop, when a new game is started.
-    engine->_messageQueue->clear();
+    PlatformWindowEvent focusLost;
+    focusLost.type = EVENT_WINDOW_DEACTIVATE;
+    focusLost.window = ::application->window();
+    gui()->event(&focusLost); // Lets go of the mouse buttons that the last test left pressed.
+    popupFilter()->event(&focusLost);
+    ::application->component<GamepadKeyFilter>()->event(&focusLost); // And of the sticks.
 
     _controller->goToMainMenu();
     adjustMaxFps(); // Set max fps AFTER going to the main menu, so that the latter one is done quickly.

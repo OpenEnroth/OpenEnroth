@@ -3,8 +3,8 @@
 #include <cassert>
 #include <unordered_set>
 #include <string>
-#include <tuple>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -12,10 +12,15 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/NPCTopics.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/NPCTopics.h"
+#include "GUI/Screens/BookScreen.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/Toolkit/LineEdit.h"
 
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/QuestTable.h"
@@ -25,6 +30,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -103,8 +109,8 @@ GAME_TEST(Issues, Issue503) {
     // Town Portal book didn't pause the game, monsters kept attacking the party while it was open.
     // A monster hits the party, then the party opens the Town Portal book. The clock and the party's hp should freeze.
     test.prepareForNextTest(200, RANDOM_ENGINE_MERSENNE_TWISTER);
-    auto timeTape = tapes.custom([] { return std::pair(current_screen_type, pParty->GetPlayingTime()); });
-    auto screenHpTape = tapes.custom([] { return std::pair(current_screen_type, pParty->pCharacters[0].health); });
+    auto timeTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->GetPlayingTime()); });
+    auto screenHpTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->pCharacters[0].health); });
     auto hpTape = charTapes.hp(0);
 
     engine->config->debug.NoActors.setValue(true);
@@ -489,16 +495,12 @@ GAME_TEST(Issues, Issue624) {
         game.tick();
     }
 
-    EXPECT_EQ(keyboardInputHandler->GetTextInput(), "aaaaa");
+    EXPECT_EQ(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->text(), "aaaaa");
 
     game.pressKey(PlatformKey::KEY_BACKSPACE);
-    game.tick();
-    for (int i = 0; i < 4; i++) {
-        game.pressAutoRepeatedKey(PlatformKey::KEY_BACKSPACE);
-        game.tick();
-    }
+    game.tick(9); // The key starts to repeat half a second after the press.
 
-    EXPECT_EQ(keyboardInputHandler->GetTextInput(), "");
+    EXPECT_EQ(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->text(), "");
 }
 
 GAME_TEST(Issues, Issue626) {
@@ -898,8 +900,8 @@ GAME_TEST(Issues, Issue700) {
 GAME_TEST(Issues, Issue720) {
     // Test that quest book is opening fine
     test.playTraceFromTestData("issue_720.mm7", "issue_720.json");
-    EXPECT_EQ(current_screen_type, SCREEN_BOOKS);
-    EXPECT_EQ(pGUIWindow_CurrentMenu->eWindowType, WINDOW_QUEST_BOOK);
+    EXPECT_EQ(currentScreenType(), SCREEN_BOOKS);
+    EXPECT_EQ(currentBook(), BOOK_QUESTS);
 }
 
 GAME_TEST(Issues, Issue724) {
@@ -983,8 +985,9 @@ GAME_TEST(Issues, Issue742) {
             game.tick();
         };
         game.pressGuiButton("MainMenu_NewGame");
-        game.tick(2);
+        game.tick();
         test.startTaping();
+        game.tick();
         if (clear) {
             press("PartyCreation_Clear"); // Takes back the spent points and the picked skills. The game doesn't start until all points are spent and everyone has four skills.
             game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Selects intellect. Might can't take all of the points.
@@ -1049,7 +1052,7 @@ GAME_TEST(Issues, Issue755) {
     auto spriteTape = tapes.custom([&] { return std::pair(pActors[goblinId].aiState, actorSpriteName(goblinId)); });
 
     game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, goblinId);
-    game.tick(10); // The goblin falls.
+    game.tick(11); // The goblin falls.
     game.castSpell(1, SPELL_DARK_REANIMATE);
     game.pointMouseAtActor(goblinId);
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -1127,7 +1130,7 @@ GAME_TEST(Issues, Issue774) {
 GAME_TEST(Issues, Issue779) {
     // Test that you can't load game from save menu
     test.playTraceFromTestData("issue_779.mm7", "issue_779.json");
-    EXPECT_EQ(current_screen_type, SCREEN_SAVEGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_SAVEGAME);
 }
 
 GAME_TEST(Issues, Issue783) {
@@ -1226,7 +1229,7 @@ GAME_TEST(Issues, Issue784) {
 
 GAME_TEST(Issues, Issue790) {
     // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
-    for (bool isLoadedGame : {false, true}) { // A new game and a loaded one run in separate branches of the main loop.
+    for (bool isLoadedGame : {false, true}) {
         SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1242,7 +1245,7 @@ GAME_TEST(Issues, Issue790) {
         game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
         game.tick();
         game.pressGuiButton("GameMenu_NewGame"); // Confirm.
-        game.tick(2); // The game menu closes, and party creation opens.
+        game.tick();
 
         EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
@@ -1681,8 +1684,8 @@ GAME_TEST(Issues, Issue987) {
         teacher.dialogue_1_evt_id = 200 + 3 * std::to_underlying(skill) + 2;
         ASSERT_EQ(handleScriptedNPCTopicSelection(DIALOGUE_SCRIPTED_LINE_1, &teacher), DIALOGUE_MASTERY_TEACHER_OFFER);
 
-        npcDialogueOptionString(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher);
-        selectSpecialNPCTopicSelection(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher);
+        npcTopicText(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher);
+        EXPECT_TRUE(selectSpecialNPCTopicSelection(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher));
 
         EXPECT_EQ(character.getSkillValue(skill).mastery(), MASTERY_GRANDMASTER);
     };

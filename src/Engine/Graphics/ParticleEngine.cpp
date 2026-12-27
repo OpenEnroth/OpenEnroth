@@ -99,7 +99,7 @@ void ParticleEngine::AddParticle(Particle_sw *particle) {
     }
 }
 
-void ParticleEngine::Draw() {
+void ParticleEngine::Draw(int lineWidth) {
     uTimeElapsed += gameTimer->dt();
     pLines.uNumLines = 0;
 
@@ -110,7 +110,7 @@ void ParticleEngine::Draw() {
             render->RasterLine2D(pLines.pLineVertices[i * 2].pos.xy().toInt(),
                                  pLines.pLineVertices[i * 2 + 1].pos.xy().toInt(),
                                  pLines.pLineVertices[i * 2].diffuse,
-                                 pLines.pLineVertices[i * 2 + 1].diffuse);
+                                 pLines.pLineVertices[i * 2 + 1].diffuse, lineWidth);
         render->EndLines2D();
     }
 }

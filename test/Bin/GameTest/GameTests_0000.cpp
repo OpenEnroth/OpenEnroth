@@ -9,11 +9,14 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/GUIProgressBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 
+#include "Engine/Localization.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/SaveLoad.h"
@@ -34,7 +37,6 @@
 #include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
-
 
 // 100
 
@@ -115,7 +117,7 @@ GAME_TEST(Issues, Issue163) {
 
     game.pressGuiButton("LoadMenu_Load");
     game.tick(10);
-    EXPECT_EQ(current_screen_type, SCREEN_LOADGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_LOADGAME);
     EXPECT_FALSE(pGameLoadingUI_ProgressBar->IsActive()); // Load button shouldn't do anything.
 }
 
@@ -251,9 +253,9 @@ GAME_TEST(Issues, Issue272a) {
     auto rightTape = tapes.config(engine->config->keybindings.Right);
     auto openKeyBindings = [&] {
         game.pressGuiButton("GameMenu_Controls"); // Open the controls menu.
-        game.tick(2); // The controls menu opens a frame after the click.
+        game.tick();
         game.pressGuiButton("GameOptions_KeyBindings"); // Open the key bindings from there.
-        game.tick(2);
+        game.tick();
     };
     game.startNewGame();
     test.startTaping();
@@ -265,17 +267,17 @@ GAME_TEST(Issues, Issue272a) {
     game.pressAndReleaseKey(PlatformKey::KEY_H); // Turn right with H from now on.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Go back to the game menu, this saves the new key.
-    game.tick(2); // The key bindings menu closes a frame after Escape is pressed.
+    game.tick();
     openKeyBindings();
     game.pressGuiButton("KeyBinding_Default"); // Bring back the default keys.
-    game.tick(2);
+    game.tick();
     EXPECT_EQ(rightTape, tape(PlatformKey::KEY_RIGHT, PlatformKey::KEY_H, PlatformKey::KEY_RIGHT)); // Turning right is on the right arrow again.
 }
 
 GAME_TEST(Issues, Issue272b) {
     // Check you cant leave menu with conflicting keys.
     test.playTraceFromTestData("issue_272b.mm7", "issue_272b.json");
-    EXPECT_EQ(current_screen_type, SCREEN_KEYBOARD_OPTIONS);
+    EXPECT_EQ(currentScreenType(), SCREEN_KEYBOARD_OPTIONS);
     EXPECT_EQ(engine->_statusBar->get(), "Please resolve all key conflicts!");
 }
 
@@ -618,7 +620,7 @@ GAME_TEST(Issues, Issue355) {
 
 GAME_TEST(Issues, Issue388) {
     // Clicking Play in a tavern's Arcomage menu crashed.
-    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
+    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->isInProgress(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
@@ -736,7 +738,7 @@ GAME_TEST(Issues, Issue408) {
     game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
     game.tick();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
-    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Brings up the congratulations.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -744,7 +746,7 @@ GAME_TEST(Issues, Issue408) {
     EXPECT_EQ(overthrusterTape, tape(true, false)); // Resurectra took it.
     EXPECT_CONTAINS(movieTape.flatten(), "Endgame 1 Good");
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME)); // Back in the game.
-    EXPECT_EQ(lWindowList.size(), 1); // Only the game's own window is left.
+    EXPECT_TRUE(gameScreen()->inGameScreens().empty()); // Only the game screen is left.
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
     EXPECT_CONTAINS(textsTape.flatten(), "Zoltan the Level 1 Knight"); // The certificate lists the party.
     EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_CASTLE_LAMBENT, MAP_HARMONDALE)); // Teleported to Harmondale.
@@ -1086,7 +1088,6 @@ GAME_TEST(Issues, Issue492) {
     auto actorHpsTape = actorTapes.hps({leftId, rightId, behindId});
     test.startTaping();
     game.castSpell(3, SPELL_DARK_SOULDRINKER);
-    game.tick(); // The spell is cast in the frame after the spellbook closes.
     EXPECT_LT(actorHpsTape.slice(0).delta(), 0);
     EXPECT_LT(actorHpsTape.slice(1).delta(), 0);
     EXPECT_EQ(actorHpsTape.slice(2).delta(), 0); // Out of sight.

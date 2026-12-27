@@ -71,11 +71,11 @@ void TurnBasedOverlay::update(Duration dt, TurnEngineStep newStep) {
     }
 }
 
-void TurnBasedOverlay::draw() {
+void TurnBasedOverlay::draw(const ArtScale &art) {
     if (_state == TURN_BASED_OVERLAY_NONE)
         return;
 
-    render->DrawQuad2D(currentIcon(), {394, 288});
+    render->DrawQuad2D(currentIcon(), art.rect(Pointi(), currentIcon()->size()));
 }
 
 const std::shared_ptr<GraphicsImage> &TurnBasedOverlay::currentIcon() const {

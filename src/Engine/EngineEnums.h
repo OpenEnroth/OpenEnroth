@@ -23,7 +23,6 @@ enum class EngineFlag : uint32_t {
     ENGINE_GAME_TIMER_PAUSED_BEFORE_MODE_SWITCH = 0x0800, // The same around a fullscreen switch in vanilla MM7. Unused in OE.
     ENGINE_ANIM_TIMER_PAUSED_BEFORE_MODE_SWITCH = 0x1000, // The same around a fullscreen switch in vanilla MM7. Unused in OE.
     ENGINE_LOADING_SAVEGAME = 0x2000,                     // The map being loaded comes from a save, don't respawn or reinitialize it.
-    ENGINE_ESCAPE_ENABLED = 0x4000,                       // Escape can leave party creation. Vanilla MM7 also gates skipping movies on it.
 };
 using enum EngineFlag;
 MM_DECLARE_FLAGS(EngineFlags, EngineFlag)

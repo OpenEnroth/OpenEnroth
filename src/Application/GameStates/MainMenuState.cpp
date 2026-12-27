@@ -3,13 +3,14 @@
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
 #include <Engine/SaveLoad.h>
-#include <GUI/GUIMessageQueue.h>
-#include <GUI/GUIWindow.h>
-#include <GUI/UI/UIBranchlessDialogue.h>
+#include <GUI/Screens/BranchlessDialogueScreen.h>
+#include <GUI/Screens/OpenScreens.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 
 MainMenuState::MainMenuState() {
 }
@@ -17,67 +18,43 @@ MainMenuState::MainMenuState() {
 FsmAction MainMenuState::enter() {
     pAudioPlayer->MusicPlayTrack(MUSIC_MAIN_MENU);
 
-    current_screen_type = SCREEN_GAME;
-
     pGUIWindow_BranchlessDialogue = nullptr;
 
-    _mainMenuUI = std::make_unique<GUIWindow_MainMenu>();
-
-    // In the future we won't need a concept of "CurrentMenuID" if all the states are managed inside an Fsm
-    SetCurrentMenuID(MENU_MAIN);
-
-    back_to_game(); // Turns popups off, the right mouse button can still be down from the menu before.
+    _mainMenuUI = std::make_unique<MainMenuScreen>();
+    auto connectChoice = [this](Button *button, std::string_view transition) {
+        button->clicked().connect(this, [this, transition] { leave(transition); });
+    };
+    MainMenuScreen &mainMenu = *_mainMenuUI;
+    connectChoice(mainMenu.newGameButton(), "newGame");
+    connectChoice(mainMenu.loadGameButton(), "loadGame");
+    connectChoice(mainMenu.creditsButton(), "credits");
+    connectChoice(mainMenu.exitButton(), "exitGame");
+    _mainMenuUI->quickLoadRequested().connect(this, &MainMenuState::quickLoad);
 
     return FsmAction::none();
 }
 
 FsmAction MainMenuState::update() {
-    std::string_view transition;
-    while (engine->_messageQueue->haveMessages()) {
-        UIMessageType messageType;
-        engine->_messageQueue->popMessage(&messageType, nullptr, nullptr);
-
-        _mainMenuUI->processMessage(messageType);
-
-        switch (messageType) {
-        case UIMSG_MainMenu_ShowPartyCreationWnd:
-            SetCurrentMenuID(MENU_NEWGAME);
-            transition = "newGame";
-            break;
-        case UIMSG_MainMenu_ShowLoadWindow:
-            SetCurrentMenuID(MENU_SAVELOAD);
-            transition = "loadGame";
-            break;
-        case UIMSG_ShowCredits:
-            SetCurrentMenuID(MENU_CREDITS);
-            transition = "credits";
-            break;
-        case UIMSG_ExitToWindows:
-            SetCurrentMenuID(MENU_EXIT_GAME);
-            transition = "exitGame";
-            break;
-        case UIMSG_QuickLoad:
-            if (loadGame(getCurrentQuickSave())) {
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-                transition = "quickLoadGame";
-            }
-            break;
-        default:
-            break;
-        }
-    }
-
-    if (!transition.empty()) {
-        // TODO(Gerark) Remove this GUI_UpdateWindows once we have a proper Retained Mode UI system.
-        // Right now we're forced to call this to cause the proper removal of temporary "buttons"
-        GUI_UpdateWindows();
-        return FsmAction::transition(std::exchange(transition, ""));
-    }
-
     return FsmAction::none();
 }
 
 void MainMenuState::exit() {
     _mainMenuUI = nullptr;
+}
+
+void MainMenuState::leave(std::string_view transition) {
+    _mainMenuUI->page()->setEnabled(false); // So that another click or key in this frame can't choose something else.
+    requestTransition(transition);
+}
+
+void MainMenuState::quickLoad() {
+    std::string fileName = getCurrentQuickSave();
+    if (!canLoadGame(fileName)) {
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    engine->_pendingLoadFileName = fileName;
+    leave("quickLoadGame");
 }

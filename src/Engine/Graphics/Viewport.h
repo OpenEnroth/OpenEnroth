@@ -10,6 +10,24 @@
 
 class GraphicsImage;
 
+/**
+ * Size of vanilla's screen in art pixels, the smallest window that a screen has to fit at a scale of 1.
+ */
+inline constexpr Sizei LEGACY_SCREEN_SIZE = {640, 480};
+
+/**
+ * Rectangle of the 3D view on vanilla's screen.
+ */
+inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
+
+/**
+ * Opening of the vanilla frame around the 3D view, `LEGACY_VIEWPORT` without its last row and column.
+ */
+inline constexpr Sizei VIEW_OPENING_SIZE = {460, 344};
+
+/**
+ * Rectangle of the 3D view in window pixels, which `ViewportWidget` keeps up to date.
+ */
 extern Recti pViewport;
 
 struct ViewingParams {

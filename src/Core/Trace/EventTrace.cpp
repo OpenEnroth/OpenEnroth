@@ -19,6 +19,11 @@ MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(Pointi, (
     (y, "y")
 ))
 
+MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(Pointf, (
+    (x, "x"),
+    (y, "y")
+))
+
 MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(Sizei, (
     (w, "w"),
     (h, "h")
@@ -91,7 +96,9 @@ MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(PlatformMouseEvent, (
 
 MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(PlatformWheelEvent, (
     (type, "type"),
-    (angleDelta, "angleDelta")
+    (angleDelta, "angleDelta"),
+    (pixelDelta, "pixelDelta"),
+    (isSwipeStart, "isSwipeStart")
 ))
 
 MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(PlatformMoveEvent, (

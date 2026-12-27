@@ -25,15 +25,14 @@ Renderer::~Renderer() {
     assert(!_solidFillTexture);
 }
 
-void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi dstPoint, Color color) {
-    Recti dstRect(dstPoint.x, dstPoint.y, srcRect.w, srcRect.h);
-    DrawQuad2D(texture, srcRect, dstRect, color);
+void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &dstRect, Color color) {
+    assert(texture);
+    DrawQuad2D(texture, Recti(Pointi(), texture->size()), dstRect, color);
 }
 
-void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color color) {
-    assert(texture);
-    Sizei size = texture->size();
-    DrawQuad2D(texture, Recti(Pointi(), size), Recti(dstPoint, size), color);
+void Renderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {
+    assert(image);
+    DrawPainting(image, pixelRect, Recti(Pointi(), image->size()));
 }
 
 const std::unique_ptr<GraphicsImage> &Renderer::solidFillTexture() {

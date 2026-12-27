@@ -88,6 +88,7 @@ bool Localization::initialize() {
     //                     LSTR_SS_JAR and LSTR_S_JAR. Do it in one place for jars and for this message, in a way that
     //                     works for other languages too.
     this->_localizationStrings[LSTR_ITS_NOT_S_TURN] = "It's not %s's turn";
+    this->_localizationStrings[LSTR_COULDNT_SAVE_THE_GAME] = "Couldn't save the game!";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
     this->_specialAttackNames[SPECIAL_ATTACK_WEAK] = "Weaken";

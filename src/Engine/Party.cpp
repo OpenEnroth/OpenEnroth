@@ -25,10 +25,11 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Tables/MapTable.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIRest.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Screens/RestScreen.h"
 
 #include "Io/Mouse.h"
 
@@ -214,6 +215,11 @@ void Party::setActiveToFirstCanAct() { // added to fix some nzi problems enterin
 
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
+    if (pTurnEngine->isMonstersTurn()) {
+        _activeCharacterIndex = -1;
+        return;
+    }
+
     // avoid switching away from char that can act
     if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
         this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks)
@@ -221,8 +227,7 @@ void Party::switchToNextActiveCharacter() {
 
     if (pParty->bTurnBasedModeOn) {
         // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
-        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
-            !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
+        if (pTurnEngine->turn_stage != TE_ATTACK || !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
             _activeCharacterIndex = -1;
         } else {
             _activeCharacterIndex = pTurnEngine->pQueue[0].uPackedID.id();
@@ -264,10 +269,12 @@ void Party::switchToNextActiveCharacter() {
 }
 
 Character *Party::readyCharacter() {
-    // TODO(captainurist): In real time the active character can still be recovering or down, for example when they were
-    //                     picked on the character screen. Use the first one who's ready instead, see #3111.
-    if (!bTurnBasedModeOn)
-        return hasActiveCharacter() ? &activeCharacter() : nullptr;
+    if (!bTurnBasedModeOn) {
+        if (hasActiveCharacter() && activeCharacter().isReadyToAct())
+            return &activeCharacter();
+        auto ready = std::ranges::find_if(pCharacters, &Character::isReadyToAct);
+        return ready == pCharacters.end() ? nullptr : &*ready;
+    }
     if (pTurnEngine->turn_stage != TE_ATTACK)
         return nullptr;
 
@@ -549,7 +556,7 @@ void Party::Reset() {
     for (SpellBuff &buff : this->pPartyBuffs)
         buff.Reset();
 
-    current_character_screen_window = WINDOW_CHARACTER_STATS; // default character ui - stats
+    setCharacterScreenPage(CHARACTER_PAGE_STATS);
     uFlags = 0;
     _autonoteBits.reset();
 
@@ -606,6 +613,22 @@ void Party::ResetPosMiscAndSpellBuffs() {
         buff.Reset();
 }
 
+/**
+ * Picks the pictures that the portraits show at the current moment of their animations.
+ *
+ * @param characters                    Characters to pick the pictures for.
+ */
+static void updatePortraitImages(std::array<Character, 4> *characters) {
+    for (Character &character : *characters) {
+        if (character.IsDead() || character.IsEradicated())
+            continue; // Their pictures aren't in the portrait table.
+        int frame = character.portrait == PORTRAIT_TALK ?
+            character.talkAnimation.currentFrameIndex() :
+            pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait), character.portraitTimePassed);
+        character.portraitImageIndex = frame - 1;
+    }
+}
+
 void Party::resetCharacterEmotions() {
     for (Character &player : this->pCharacters) {
         Condition condition = player.GetMajorConditionIdx();
@@ -618,6 +641,7 @@ void Party::resetCharacterEmotions() {
             player.portrait = portraitForCondition(condition);
         }
     }
+    updatePortraitImages(&pCharacters);
 }
 
 void Party::updateCharactersAndHirelingsEmotions() {
@@ -686,6 +710,8 @@ void Party::updateCharactersAndHirelingsEmotions() {
             player.portrait = portraitForCondition(condition);
         }
     }
+
+    updatePortraitImages(&pCharacters);
 
     for (int i = 0; i < 2; ++i) {
         if (!pHirelingsSacrifice[i].inProgress)
@@ -802,19 +828,10 @@ void Party::restOneFrame() {
         Rest(restTick);
         remainingRestTime -= restTick;
         assert(remainingRestTime >= 0_ticks);
-        OutdoorLocation::LoadActualSkyFrame();
     }
 
-    if (!remainingRestTime) {
-        if (currentRestType == REST_HEAL) {
-            // Close rest screen when healing is done.
-            // Resting type is reset on Escape processing
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        } else if (currentRestType == REST_WAIT) {
-            // Reset resting type after waiting is done.
-            currentRestType = REST_NONE;
-        }
-    }
+    if (!remainingRestTime && currentRestType == REST_WAIT)
+        currentRestType = REST_NONE; // A heal keeps its type until the rest screen closes, see `RestScreen`.
 }
 
 bool TestPartyQuestBit(QuestBit bit) {
@@ -1020,4 +1037,37 @@ void Party::giveFallDamage(int distance) {
             player.SetRecoveryTime(bonus * debug_non_combat_recovery_mul * flt_debugrecmod3);
         }
     }
+}
+
+void Party::inspectItem(Item *item) {
+    if (!pItemTable->items[item->itemId].identifyAndRepairDifficulty)
+        item->SetIdentified();
+    if (!hasActiveCharacter())
+        return;
+
+    Character &character = activeCharacter();
+    SpeechId speech = SPEECH_NONE;
+    if (!item->IsIdentified()) {
+        if (character.CanIdentify(*item)) {
+            item->SetIdentified();
+            speech = item->GetValue() < 100 * (character.uLevel + 5) ? SPEECH_ID_ITEM_WEAK : SPEECH_ID_ITEM_STRONG;
+        } else {
+            engine->_statusBar->setEvent(LSTR_IDENTIFY_FAILED);
+            speech = SPEECH_ID_ITEM_FAIL;
+        }
+    }
+
+    item->UpdateTempBonus(GetPlayingTime());
+    if (item->IsBroken()) {
+        if (character.CanRepair(*item)) {
+            item->SetRepaired();
+            speech = SPEECH_REPAIR_SUCCESS; // Outranks what's said about identifying it. A failure doesn't.
+        } else {
+            engine->_statusBar->setEvent(LSTR_REPAIR_FAILED);
+            if (speech == SPEECH_NONE)
+                speech = SPEECH_REPAIR_FAIL;
+        }
+    }
+    if (speech != SPEECH_NONE)
+        character.playReaction(speech);
 }

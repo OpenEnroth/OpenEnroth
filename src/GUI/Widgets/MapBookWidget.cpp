@@ -1,13 +1,16 @@
 #include "MapBookWidget.h"
 
+#include <algorithm>
 #include <bit>
-#include <cstdlib>
+#include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
+#include "Engine/AssetsManager.h"
+#include "Engine/Engine.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/Graphics/BSPModel.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -15,30 +18,49 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Party.h"
-#include "Engine/mm7_data.h"
 
-#include "GUI/UI/UIGame.h"
+#include "GUI/GUIFont.h"
+
+#include "Library/Color/ColorTable.h"
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 
 #include "Utility/Math/TrigLut.h"
 
-void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
-    // TODO(captainurist): this needs to be merged with GameUI_DrawMinimap
+#include "InterfaceArt.h"
+#include "TextPopup.h"
+
+static Vec2f mapBookWorldCenter() {
+    if (viewparams->uMapBookMapZoom == 384)
+        return Vec2f(viewparams->indoor_center_x, viewparams->indoor_center_y);
+    return Vec2f(viewparams->sViewCenterX, viewparams->sViewCenterY);
+}
+
+/**
+ * Draws the map in the map book. Shows the part that the player zoomed and scrolled to, see `viewparams`.
+ *
+ * @param tl_x                          Left edge of the map, in window pixels.
+ * @param tl_y                          Top edge of the map.
+ * @param br_x                          Right edge of the map.
+ * @param br_y                          Bottom edge of the map.
+ * @param scale                         Window pixels per art pixel.
+ * @offset 0x442955
+ */
+static void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y, float scale) {
+    // TODO(captainurist): this needs to be merged with `drawMinimap()` in `MinimapWidget.cpp`.
 
     Vec2i screenCenter((tl_x + br_x) / 2, (tl_y + br_y) / 2);
 
-    render->SetUIClipRect(Recti(tl_x, tl_y, br_x - tl_x, br_y - tl_y));
+    int zoom = std::lround(viewparams->uMapBookMapZoom * scale); // In window pixels.
 
-    Vec2f center(viewparams->sViewCenterX, viewparams->sViewCenterY);
-
-    if (viewparams->uMapBookMapZoom == 384)
-        center = Vec2f(viewparams->indoor_center_x, viewparams->indoor_center_y);
+    Vec2f center = mapBookWorldCenter();
 
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) { // outdoors
         int screenWidth = br_x - tl_x + 1;
         int screenHeight = br_y - tl_y + 1;
 
         int loc_power = std::countr_zero(static_cast<unsigned int>(viewparams->location_minimap->width()));
-        int scale_increment = (1 << (loc_power + 16)) / viewparams->uMapBookMapZoom;
+        int scale_increment = (1 << (loc_power + 16)) / zoom;
         double MapSizeScale = (double)(1 << (16 - loc_power));
         int stepX_r_resets =
             (unsigned int)(int64_t)
@@ -87,7 +109,7 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
         }
 
         minimaptemp = GraphicsImage::Create(std::move(minimapImage));
-        render->DrawQuad2D(minimaptemp, {tl_x, tl_y});
+        render->DrawQuad2D(minimaptemp, Recti(Pointi(tl_x, tl_y), minimaptemp->size()));
     } else { // indoors
         if (!pIndoor->mapOutlines.empty()) {
             render->BeginLines2D();
@@ -98,19 +120,16 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
                     pIndoor->faces[pOutline->uFace2ID].Visible()) {
                     if (pIndoor->faces[pOutline->uFace1ID].attributes & FACE_SeenByParty ||
                         pIndoor->faces[pOutline->uFace2ID].attributes & FACE_SeenByParty) {
-                        pOutline->uFlags = pOutline->uFlags | 1;
-                        pIndoor->_visible_outlines[i >> 3] |= 1 << (7 - i % 8);
-
                         Vec2f Vert1 = (pIndoor->vertices[pOutline->uVertex1ID].xy() - center) / 65536.0f;
                         Vec2f Vert2 = (pIndoor->vertices[pOutline->uVertex2ID].xy() - center) / 65536.0f;
 
                         Vert1.y = -Vert1.y;
                         Vert2.y = -Vert2.y;
 
-                        Vec2i linea = screenCenter + (Vert1 * viewparams->uMapBookMapZoom).toInt();
-                        Vec2i lineb = screenCenter + (Vert2 * viewparams->uMapBookMapZoom).toInt();
+                        Vec2i linea = screenCenter + (Vert1 * zoom).toInt();
+                        Vec2i lineb = screenCenter + (Vert2 * zoom).toInt();
 
-                        render->RasterLine2D(linea, lineb, colorTable.Black);
+                        render->RasterLine2D(linea, lineb, colorTable.Black, std::max(1, static_cast<int>(scale)));
                     }
                 }
             }
@@ -118,32 +137,18 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
         }
     }
 
-    // Direction arrow drawing
-    int ArrowXPos = (pParty->pos.x - center.x) * viewparams->uMapBookMapZoom / 65536.0f + screenCenter.x - 3;
-    int ArrowYPos = screenCenter.y - ((pParty->pos.y - center.y) * viewparams->uMapBookMapZoom / 65536.0f) - 3;
-    bool DrawArrow = 1;
+    auto artAt = [&](const Vec3f &pos) {
+        Vec2f offset = (pos.xy() - center) * (zoom / 65536.0f);
+        return ArtScale{screenCenter + Vec2f(offset.x, -offset.y).toInt(), scale};
+    };
 
-    if (ArrowXPos >= (signed int)tl_x) {
-        if (ArrowXPos > (signed int)br_x) {
-            if ((signed int)(ArrowXPos - 3) > (signed int)br_x) DrawArrow = 0;
-            ArrowXPos = br_x;
-        }
-    } else {
-        if ((signed int)(ArrowXPos + 3) < (signed int)tl_x) DrawArrow = 0;
-        ArrowXPos = tl_x;
-    }
-
-    if (ArrowYPos >= (signed int)tl_y) {
-        if (ArrowYPos > br_y) {
-            if ((ArrowYPos - 3) > br_y) DrawArrow = 0;
-            ArrowYPos = br_y;
-        }
-    } else {
-        if ((ArrowYPos + 3) < (signed int)tl_y) DrawArrow = 0;
-        ArrowYPos = tl_y;
-    }
-
-    if (DrawArrow == 1) {
+    // Direction arrow drawing. An arrow that reaches past an edge of the map by up to 3 art pixels is moved in.
+    ArtScale partyArt = artAt(pParty->pos);
+    Recti arrow = partyArt.rect({-3, -3}, game_ui_minimap_dirs[0]->size());
+    int slack = partyArt.edge(3);
+    if (arrow.x >= tl_x - slack && arrow.x <= br_x + slack && arrow.y >= tl_y - slack && arrow.y <= br_y + slack) {
+        arrow.x = std::clamp(arrow.x, tl_x, br_x);
+        arrow.y = std::clamp(arrow.y, tl_y, br_y);
         int ArrowOctant = 0;
         int PartyDirection = pParty->_viewYaw & TrigLUT.uDoublePiMask;
         if (PartyDirection <= 1920) ArrowOctant = 6;
@@ -155,46 +160,40 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
         if (PartyDirection <= 384) ArrowOctant = 0;
         if (PartyDirection < 128 || PartyDirection > 1920) ArrowOctant = 7;
 
-        render->DrawQuad2D(game_ui_minimap_dirs[ArrowOctant], {ArrowXPos, ArrowYPos}, colorTable.Red);
+        render->DrawQuad2D(game_ui_minimap_dirs[ArrowOctant], arrow, colorTable.Red);
     }
 
-    if (!pLevelDecorations.empty()) {
-        render->BeginLines2D();
-        for (unsigned i = 0; i < (signed int)pLevelDecorations.size(); ++i) {
-            if (pLevelDecorations[i].uFlags & LEVEL_DECORATION_VISIBLE_ON_MAP) {
-                Vec2f decPos = (pLevelDecorations[i].vPosition.xy() - center) / 65536.0f;
-                decPos.y = -decPos.y;
-
-                Vec2i screenPos = screenCenter + (decPos * viewparams->uMapBookMapZoom).toInt();
-
-                if (viewparams->uMapBookMapZoom > 512) {
-                    render->RasterLine2D(screenPos + Pointi(-1, -1), screenPos + Pointi(-1, 1), colorTable.White);
-                    render->RasterLine2D(screenPos + Pointi(0, -1), screenPos + Pointi(0, 1), colorTable.White);
-                    render->RasterLine2D(screenPos + Pointi(1, -1), screenPos + Pointi(1, 1), colorTable.White);
-                } else {
-                    render->RasterLine2D(screenPos, screenPos, colorTable.White);
-                }
-            }
+    for (const LevelDecoration &decoration : pLevelDecorations) {
+        if (decoration.uFlags & LEVEL_DECORATION_VISIBLE_ON_MAP) {
+            Recti dot = viewparams->uMapBookMapZoom > 512 ? Recti(-1, -1, 3, 3) : Recti(0, 0, 1, 1);
+            render->FillRect(artAt(decoration.vPosition).rect(dot), colorTable.White);
         }
-        render->EndLines2D();
     }
 }
 
-std::string GetMapBookHintText(int mouse_x, int mouse_y) {
-    int v20 = viewparams->sViewCenterX;
-    int v21 = viewparams->sViewCenterY;
-    if (viewparams->uMapBookMapZoom == 384) {
-        v20 = viewparams->indoor_center_x;
-        v21 = viewparams->indoor_center_y;
-    }
+std::optional<PopupSubject> MapBookWidget::popupSubjectAt(Pointi point) {
+    std::string hint = hintAt(point);
+    if (hint.empty())
+        return std::nullopt;
+    int width = assets->pFontArrus->GetLineWidth(hint) + 32;
+    return hintSubject(std::move(hint), width, POPUP_AT_MOUSE);
+}
 
-    unsigned int pX = mouse_x;
-    unsigned int pY = mouse_y;
+void MapBookWidget::paint(Renderer *renderer) {
+    Recti rect = this->rect();
+    renderer->pushClipRect(rect);
+    DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h, art().factor);
+    renderer->popClipRect();
+}
 
+std::string MapBookWidget::hintAt(Pointi point) const {
+    Vec2f worldCenter = mapBookWorldCenter();
+
+    Pointi offset = ArtScale{rect().center(), art().factor}.toArt(point);
     double v0 = 1.0 / (float)((signed int)viewparams->uMapBookMapZoom * 0.000015258789);
 
-    int global_coord_X = (int64_t)((double)(pX - 229.) * v0 + (double)v20);
-    int global_coord_Y = (int64_t)((double)v21 - (double)(pY - 181.) * v0);
+    int global_coord_X = (int64_t)((double)offset.x * v0 + (double)worldCenter.x);
+    int global_coord_Y = (int64_t)((double)worldCenter.y - (double)offset.y * v0);
 
     std::string result;
 

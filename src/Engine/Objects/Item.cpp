@@ -16,7 +16,6 @@
 
 #include "Utility/MapAccess.h"
 
-Item *ptr_50C9A4_ItemToEnchant;
 
 ItemTable *pItemTable; // 005D29E0
 

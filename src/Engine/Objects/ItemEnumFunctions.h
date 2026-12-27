@@ -111,10 +111,6 @@ inline bool isRandomItem(ItemId type) {
     return type >= ITEM_FIRST_RANDOM && type <= ITEM_LAST_RANDOM;
 }
 
-inline bool isSpellbook(ItemId item) {
-    return item >= ITEM_FIRST_SPELLBOOK && item <= ITEM_LAST_SPELLBOOK;
-}
-
 inline bool isQuestItem(ItemId item) {
     return item >= ITEM_FIRST_QUEST && item <= ITEM_LAST_QUEST;
 }

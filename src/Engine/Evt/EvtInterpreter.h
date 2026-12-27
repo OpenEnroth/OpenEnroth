@@ -17,7 +17,7 @@ enum class EvtFlowType {
     EVT_FLOW_NEXT,  // Go on with the next step.
     EVT_FLOW_JUMP,  // Go on with the step in `EvtFlow::target`.
     EVT_FLOW_STOP,  // End the event.
-    EVT_FLOW_YIELD, // The event pauses here, and the dialogue it opened resumes it at the next step if the player goes on.
+    EVT_FLOW_YIELD, // The event pauses here, and the dialogue or the movie it opened resumes it at the next step.
 };
 using enum EvtFlowType;
 
@@ -80,7 +80,7 @@ class EvtInterpreter {
 
      /**
       * @param step                     Step to resume from.
-      * @return                         Continuation for the dialogue the current instruction opens.
+      * @return                         Rest of the event, for the dialogue or the movie the current instruction opens.
       */
      [[nodiscard]] EvtContinuation continuation(int step) const;
 

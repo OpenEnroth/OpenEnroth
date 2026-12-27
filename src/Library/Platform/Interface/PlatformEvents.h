@@ -34,14 +34,29 @@ class PlatformMouseEvent: public PlatformWindowEvent {
  public:
     PlatformMouseButton button = PlatformMouseButton::BUTTON_NONE; // Button that caused this event, or BUTTON_NONE for move events.
     PlatformMouseButtons buttons; // Currently pressed mouse buttons.
-    Pointi pos; // Window-relative cursor position.
-    Pointf rel; // Mouse motion since the last mouse event.
-    bool isDoubleClick = false;
+    Pointi pos; // Cursor position in pixels from the window's top left corner.
+    Pointf rel; // Mouse motion since the last mouse event, in units of the desktop.
+    bool isDoubleClick = false; // Whether the press comes soon after another one near it. True for the third one too.
 };
+
+/**
+ * A notch of a mouse wheel in the units of `PlatformWheelEvent::angleDelta`, 15 degrees.
+ */
+inline constexpr int WHEEL_NOTCH = 120;
 
 class PlatformWheelEvent: public PlatformWindowEvent {
  public:
-    Pointi angleDelta; // 1 unit = 1/8 degree.
+    /**
+     * @return                          Whether the event comes from a touchpad, and not from the wheel of a mouse.
+     */
+    [[nodiscard]] bool isTouchpad() const {
+        return pixelDelta != Pointf();
+    }
+
+ public:
+    Pointi angleDelta; // 1 unit = 1/8 degree. A whole swipe on a touchpad counts as one notch.
+    Pointf pixelDelta; // How far a touchpad scrolls, in window pixels. Zero for a mouse.
+    bool isSwipeStart = false; // Whether a swipe on the touchpad starts. Its other events come until it stops, also while it coasts after the fingers are up.
 };
 
 class PlatformMoveEvent: public PlatformWindowEvent {
@@ -51,7 +66,7 @@ class PlatformMoveEvent: public PlatformWindowEvent {
 
 class PlatformResizeEvent: public PlatformWindowEvent {
  public:
-    Sizei size; // New size of the window.
+    Sizei size; // New size of the window in pixels, see `PlatformWindow::sizeInPixels()`.
 };
 
 class PlatformGamepadEvent: public PlatformEvent {
