@@ -733,7 +733,7 @@ GAME_TEST(Issues, Issue1293) {
 }
 
 GAME_TEST(Issues, Issue1294) {
-    // The recovery time of a fast shooter with a blaster or a bow could go below the minimum, so shots took no recovery.
+    // The recovery time of a fast shooter with a blaster or a bow went below the minimum, so shots took no recovery.
     for (auto [slot, weapon, projectile] : {std::tuple(ITEM_SLOT_MAIN_HAND, ITEM_BLASTER, SPRITE_PROJECTILE_BLASTER),
                                             std::tuple(ITEM_SLOT_BOW, ITEM_GRIFFIN_BOW, SPRITE_PROJECTILE_ARROW)}) {
         SCOPED_TRACE(fmt::format("weapon={}", std::to_underlying(weapon)));
