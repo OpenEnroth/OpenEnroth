@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <set>
 #include <unordered_set>
 #include <ranges>
 #include <string>
@@ -30,6 +31,7 @@
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "Engine/Graphics/BspRenderer.h"
+#include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Evt/EvtInterpreter.h"
@@ -39,6 +41,14 @@
 #include "Media/MediaPlayer.h"
 
 #include "GameTestCommon.h"
+
+static std::set<int> revealedSectors() {
+    std::set<int> result;
+    for (const BLVFace &face : pIndoor->faces)
+        if (face.attributes & FACE_SeenByParty)
+            result.insert(face.sectorId);
+    return result;
+}
 
 // 1500
 
@@ -851,16 +861,34 @@ GAME_TEST(Issues, Issue1808) {
     EXPECT_EQ(goldTape.delta(), +5000); // Quest reward, paid after he takes the vase.
 }
 
-GAME_TEST(Issues, Issue1849_1831) {
-    // 1849 - Sectors get seen and activated on save load despite being behind closed doors
-    // 1831 - Engine too eager to reveal indoor map
-    auto nearDoor = tapes.custom([]() {return pParty->pos.x > -7800 && pParty->pos.x < -7400 && pParty->pos.y < -470; });
-    auto sectors = tapes.custom([]() {return pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom; });
-    test.playTraceFromTestData("issue_1849.mm7", "issue_1849.json"); // this loads a save
-    auto flat = sectors.flatten();
-    EXPECT_MISSES(flat, 58); // sectors not exposed
-    EXPECT_MISSES(flat, 32);
-    EXPECT_CONTAINS(nearDoor, true); // position take us close to wall
+GAME_TEST(Issues, Issue1831) {
+    // Walking past a closed door revealed the rooms behind it on the map.
+    auto sectorsTape = tapes.custom(&revealedSectors);
+    auto atDoorTape = tapes.custom([] { return pParty->pos.x > -7781 && pParty->pos.x < -7515; });
+    game.startNewGame();
+    game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-7300, -475, 0), 180); // In a corridor, right next to its wall.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP); // Walk along the wall.
+    game.tick(10);
+
+    EXPECT_EQ(atDoorTape, tape(false, true, false));
+    EXPECT_EQ(sectorsTape, tape(std::set{30, 31, 52, 56, 57})); // The corridor and what's at its end. Behind the door are 58 and 32.
+}
+
+GAME_TEST(Issues, Issue1849) {
+    // Loading a save in front of a closed door revealed the rooms behind it on the map, because the door was open for one
+    // frame.
+    auto sectorsTape = tapes.custom(&revealedSectors);
+    game.startNewGame();
+    game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-7650, -250, 0), 270); // In front of the closed door.
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.tick();
+
+    EXPECT_EQ(sectorsTape, tape(std::set{30, 31})); // The corridor. Behind the door are 58 and 32.
 }
 
 GAME_TEST(Issues, Issue1851a) {
