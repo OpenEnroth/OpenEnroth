@@ -213,8 +213,8 @@ GAME_TEST(Issues, Issue1051) {
 }
 
 GAME_TEST(Issues, Issue1068a) {
-    // Killing a monster asserted when a Scholar was hired and nobody had Learning, because his bonus raised their
-    // Learning level then.
+    // Killing a monster asserted when a Scholar was hired and nobody had Learning. His bonus used to raise the Learning
+    // level of characters without the skill too.
     auto learningTape = charTapes.haveSkills(SKILL_LEARNING);
     auto expTape = charTapes.experiences();
     engine->config->debug.NoActors.setValue(true);
