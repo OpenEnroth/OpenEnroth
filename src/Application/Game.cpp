@@ -1402,6 +1402,15 @@ void Game::onPressSpace() {
         DoInteractionWithTopmostZObject(pid);
 }
 
+/**
+ * In real time on the game screen, makes a ready character active if the active one isn't ready. If nobody is ready,
+ * nobody is active afterwards.
+ */
+static void activateReadyCharacter() {
+    if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
+        pParty->switchToNextActiveCharacter();
+}
+
 void Game::gameLoop() {
     bool bLoading;
     MapId mapid;
@@ -1436,11 +1445,7 @@ void Game::gameLoop() {
 
         bool game_finished = false;
         do {
-            // After a screen closes, a save loads or turn-based mode ends, the active character can still be
-            // recovering. After a rest on the road there can be no active character at all. Make a ready one active
-            // before handling the frame's input, because that's who acts on it.
-            if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
-                pParty->switchToNextActiveCharacter();
+            activateReadyCharacter(); // Before any input, because a loaded save can have a recovering character active, and a rest on the road can leave nobody active.
 
             MessageLoopWithWait();
 
@@ -1451,6 +1456,7 @@ void Game::gameLoop() {
 
             keyboardInputHandler->GenerateInputActions();
             processQueuedMessages();
+            activateReadyCharacter(); // Before drawing, because a closed screen or the end of turn-based mode can leave a recovering character active.
             if (pArcomageGame->_gameInProgress) {
                 ArcomageGame::Loop();
                 render->Present();
