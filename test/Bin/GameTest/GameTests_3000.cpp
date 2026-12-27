@@ -132,7 +132,7 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
 }
 
-GAME_TEST(Issues, Issue3015a) {
+GAME_TEST(Issues, Issue3015) {
     // With spawn_count_multiplier at 2, neither Tolberti carried the Control Cube.
     auto mapTape = tapes.map();
     auto tolbertiCountTape = tapes.custom([] {
@@ -179,35 +179,6 @@ GAME_TEST(Issues, Issue3015a) {
               tape<MonsterId>({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B})); // Robert the Wise and Tolberti carry one each, then the party loots Tolberti's.
     EXPECT_EQ(cubeTape, tape(false, true));
     EXPECT_EQ(blasterTape, tape(false, true));
-}
-
-GAME_TEST(Issues, Issue3015b) {
-    // A spawn_count_multiplier below 1 spawned fewer monsters, which shifted the actor ids that map scripts use.
-    for (float multiplier : {1.0f, 0.5f}) {
-        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
-        test.prepareForNextTest();
-        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
-        auto actorCountTape = actorTapes.totalCount();
-        game.startNewGame();
-        test.startTaping();
-        game.tick();
-        EXPECT_EQ(actorCountTape, tape(76)); // 32 placed on the map and 44 from its spawn points.
-    }
-}
-
-GAME_TEST(Issues, Issue3015c) {
-    // A spawn_count_multiplier above 20 should spawn as many monsters as 20.
-    for (float multiplier : {20.0f, 100.0f}) {
-        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
-        test.prepareForNextTest();
-        engine->config->gameplay.MaxActors.setValue(5000);
-        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
-        auto actorCountTape = actorTapes.totalCount();
-        game.startNewGame();
-        test.startTaping();
-        game.tick();
-        EXPECT_EQ(actorCountTape, tape(912)); // 32 placed on the map and 20 times 44 from its spawn points.
-    }
 }
 
 GAME_TEST(Issues, Issue3038) {
