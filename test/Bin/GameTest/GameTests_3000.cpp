@@ -1333,6 +1333,27 @@ GAME_TEST(Issues, Issue3379) {
     }
 }
 
+GAME_TEST(Issues, Issue3384) {
+    // A monster in front of the party vanished while the particles of four Meteor Showers filled the billboard list.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // The default frame rate, longer frames make fewer particles.
+    auto billboardsTape = tapes.custom([] { return render->numBillboardsD3D; });
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pActors.clear(); // The first actor in view is the first in the billboard list, and it has to be the troll.
+    game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_TROLL_A, SPAWN_DUMMY | SPAWN_FRIENDLY);
+    for (int i : {0, 1, 2, 3}) {
+        pParty->pCharacters[i].mana = 100;
+        game.castSpell(i, SPELL_FIRE_METEOR_SHOWER);
+    }
+    game.pointMouseAtActor(0);
+    test.startTaping();
+    game.tick(120); // The meteors land behind the troll.
+
+    ASSERT_EQ(billboardsTape.max(), 5000); // The list is full.
+    EXPECT_EQ(statusTape, tape("Swamp Troll"));
+}
+
 // 3400
 
 GAME_TEST(Issues, Issue3402) {

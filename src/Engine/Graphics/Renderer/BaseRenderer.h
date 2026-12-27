@@ -36,7 +36,12 @@ class BaseRenderer : public Renderer {
     virtual Pointi MapToPresent(Pointi position) override;
 
  protected:
-    unsigned int NextBillboardIndex();
+    /**
+     * Takes the next free entry in the list of billboards to draw this frame.
+     *
+     * @return                          The entry, or `nullptr` if the list is full.
+     */
+    RenderBillboardD3D *nextBillboard();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
 
