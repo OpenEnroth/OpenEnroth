@@ -8,7 +8,6 @@ set(LIBRARY_SIGNALS_HEADERS
         Signal.h)
 
 add_library(library_signals STATIC ${LIBRARY_SIGNALS_SOURCES} ${LIBRARY_SIGNALS_HEADERS})
-target_link_libraries(library_signals PUBLIC utility)
 target_check_style(library_signals)
 
 if(OE_BUILD_TESTS)

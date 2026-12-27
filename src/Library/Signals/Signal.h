@@ -43,7 +43,7 @@ class SignalBase {
 /**
  * Signal in the style of Qt: a member of an object that has something to report, which calls the functions connected
  * to it. Every connection belongs to a receiving endpoint, and ends when the receiver or the signal is destroyed. A
- * slot may connect, disconnect, or destroy the signal's owner while it's called. Single-threaded.
+ * slot may connect, disconnect, or destroy the signal's owner while it's called. NOT thread-safe.
  *
  * Owners expose a signal through an accessor:
  * ```
@@ -61,7 +61,8 @@ class Signal final : public SignalBase {
     }
 
     /**
-     * @param receiver                  Endpoint the call belongs to.
+     * @param receiver                  Endpoint that the connection ends with. What the call refers to has to live as
+     *                                  long as this does.
      * @param call                      Function to call on each emission, with the signal's arguments or with none.
      */
     template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
@@ -110,7 +111,8 @@ class Signal final : public SignalBase {
 
     /**
      * Calls the connected functions in the order they were connected. Connections made during the call wait for the
-     * next emission.
+     * next emission. A slot can destroy the signal and its owner, so the owner must not use its members after the call
+     * unless it knows that no slot does.
      *
      * @param args                      Values to call them with.
      */
@@ -132,5 +134,5 @@ class Signal final : public SignalBase {
     using SlotList = std::vector<std::shared_ptr<Slot>>;
 
  private:
-    std::shared_ptr<SlotList> _slots = std::make_shared<SlotList>(); // Copied on write while an emission goes through it.
+    std::shared_ptr<SlotList> _slots = std::make_shared<SlotList>(); // Never changed while an emission goes through it.
 };
