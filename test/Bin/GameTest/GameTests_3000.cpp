@@ -1156,19 +1156,19 @@ GAME_TEST(Issues, Issue3287) {
     game.tick();
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
     auto save = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
-    deserialize(Blob::copy(ufs->read(path)), save.get(), tags::via<SaveGame_MM7>);
+    deserialize(Blob::copy(ufs->read(path)), save.get(), tags::via<SaveGame_MM7>); // A file can't be written while its contents are in use.
     save->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
-    Blob moved;
-    serialize(*save, &moved, tags::via<SaveGame_MM7>);
-    ufs->write(path, moved);
+    Blob blob;
+    serialize(*save, &blob, tags::via<SaveGame_MM7>);
+    ufs->write(path, blob);
     auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
     auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
     test.startTaping();
-    game.pressGuiButton("LoadMenu_Slot1"); // Under the autosave, where the quick save was.
+    game.pressGuiButton("LoadMenu_Slot1"); // Under the autosave, where the quick save would be.
     game.tick(2);
 
     EXPECT_EQ(slotsTape, tape(1));
