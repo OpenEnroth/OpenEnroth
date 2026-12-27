@@ -160,11 +160,12 @@ GAME_TEST(Issues, Issue3015a) {
     ASSERT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_PIT, MAP_SMALL_HOUSE));
 
     std::vector<int> tolbertiIds;
-    for (const Actor &actor : pActors)
-        if (actor.monsterInfo.id == MONSTER_BLASTERGUY_A)
+    for (const Actor &actor : pActors) {
+        if (actor.monsterInfo.id == MONSTER_BLASTERGUY_A) {
             tolbertiIds.push_back(actor.id);
-    for (int id : tolbertiIds)
-        Actor::Die(id);
+            Actor::Die(actor.id);
+        }
+    }
     game.tick(6); // Both Tolbertis fall dead.
     game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15616, 880, 0), 270); // Next to the bodies.
     for (int id : tolbertiIds) {
