@@ -466,7 +466,7 @@ GAME_TEST(Issues, Issue1251a) {
     auto hpTape = actorTapes.hp(0);
     auto chargesTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND)->numCharges; });
     auto fireballsTape = tapes.custom([] {
-        AccessibleVector<std::pair<int, Mastery>> result;
+        std::vector<std::pair<int, Mastery>> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.uSpellID == SPELL_FIRE_FIREBALL)
                 result.emplace_back(sprite.spell_level, sprite.spell_skill);
@@ -916,7 +916,7 @@ GAME_TEST(Issues, Issue1338) {
     auto goldTape = tapes.gold();
     auto peasantGoldTape = tapes.custom([] { return pActors[18].items[3].goldAmount; });
     test.playTraceFromTestData("issue_1338.mm7", "issue_1338.json");
-    EXPECT_EQ(deadTape, tape(std::initializer_list<int>{}, {18}, std::initializer_list<int>{})); // Alive -> Dead -> corpse picked up.
+    EXPECT_EQ(deadTape, tape(tape(), tape(18), tape())); // Alive -> Dead -> corpse picked up.
     EXPECT_GT(peasantGoldTape.max(), 0); // Peasant should have had gold generated.
     EXPECT_EQ(goldTape.delta(), peasantGoldTape.max());
     EXPECT_CONTAINS(statusTape, fmt::format("{} gold", peasantGoldTape.max())); // Telepathy status message.

@@ -150,7 +150,7 @@ GAME_TEST(Issues, Issue3015) {
                                   [](const Actor &actor) { return actor.monsterInfo.id; });
     });
     auto cubeCarriersTape = tapes.custom([] {
-        AccessibleVector<MonsterId> result;
+        std::vector<MonsterId> result;
         for (const Actor &actor : pActors)
             if (actor.carriedItemId == ITEM_QUEST_CONTROL_CUBE)
                 result.push_back(actor.monsterInfo.id);
@@ -1153,12 +1153,12 @@ GAME_TEST(Issues, Issue3379) {
     // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
 
     // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
-    AccessibleVector<bool> none = {false, false, false, false};
-    AccessibleVector<bool> all = {true, true, true, true};
-    AccessibleVector<bool> inFront = {true, true, false, false};
-    AccessibleVector<bool> behind = {false, false, true, true};
-    AccessibleVector<bool> undeadInFront = {true, false, false, false};
-    AccessibleVector<bool> livingInFront = {false, true, false, false};
+    std::vector<bool> none = {false, false, false, false};
+    std::vector<bool> all = {true, true, true, true};
+    std::vector<bool> inFront = {true, true, false, false};
+    std::vector<bool> behind = {false, false, true, true};
+    std::vector<bool> undeadInFront = {true, false, false, false};
+    std::vector<bool> livingInFront = {false, true, false, false};
 
     for (auto [spell, wounded, afraid, hasted, healed] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all, 0),
                                                           std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all, 0),

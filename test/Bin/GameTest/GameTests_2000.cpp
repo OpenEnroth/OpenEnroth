@@ -772,14 +772,14 @@ GAME_TEST(Issues, Issue2186b) {
     // Items thrown down the hole in the Grand Temple of the Sun upper level fell through the floor of the hall below.
     // Unlike actors, items don't recompute their sector every frame, so they kept the upper level's.
     auto armorZTape = tapes.custom([] {
-        AccessibleVector<int> result;
+        std::vector<int> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.containing_item.itemId == ITEM_LEATHER_ARMOR)
                 result.push_back(sprite.vPosition.z);
         return result;
     });
     auto armorSectorTape = tapes.custom([] {
-        AccessibleVector<int> result;
+        std::vector<int> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.containing_item.itemId == ITEM_LEATHER_ARMOR)
                 result.push_back(sprite.uSectorID);
@@ -1100,9 +1100,9 @@ GAME_TEST(Issues, Issue2318) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
-    EXPECT_TRUE(messagesTape.back().empty()); // No error messages.
+    EXPECT_EQ(messagesTape.back(), tape()); // No error messages.
     game.tick(1);
-    EXPECT_TRUE(messagesTape.back().empty()); // Still no error messages.
+    EXPECT_EQ(messagesTape.back(), tape()); // Still no error messages.
 }
 
 GAME_TEST(Issues, Issue2341) {

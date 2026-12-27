@@ -976,7 +976,7 @@ GAME_TEST(Issues, Issue742) {
         auto foodTape = tapes.food();
         auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
         auto questsTape = tapes.custom([] {
-            AccessibleVector<QuestBit> result;
+            std::vector<QuestBit> result;
             std::ranges::copy_if(pParty->_questBits.indices(), std::back_inserter(result), [](QuestBit bit) { return pParty->_questBits[bit]; });
             return result;
         });
