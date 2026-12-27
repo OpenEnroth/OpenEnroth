@@ -24,6 +24,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
 
 #include "GUI/GUIProgressBar.h"
@@ -712,6 +713,31 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 // 3300
+
+GAME_TEST(Issues, Issue3324) {
+    // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
+    // keys should do nothing there.
+    auto screenTape = tapes.screen();
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    game.startNewGame();
+    Character &sorcerer = pParty->pCharacters[3];
+    for (SpellId spell : spellsForMagicSchool(MAGIC_SCHOOL_FIRE))
+        sorcerer.bHaveSpell[spell] = true;
+    sorcerer.pActiveSkills[SKILL_WATER] = CombinedSkillValue::novice(); // Without a single spell yet.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressGuiButton("SpellBook_School2"); // Water.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_WATER));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
+}
 
 GAME_TEST(Issues, Issue3334a) {
     // The skills page showed no skills when the player came back to it after opening a book from it.
