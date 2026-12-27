@@ -4088,12 +4088,32 @@ static MonsterTier rollMonsterTier(int difficulty) {
     return MONSTER_TIER_C;
 }
 
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes) {
+/**
+ * A spawn point's encounter and its monster count. Monster tiers are picked as each monster spawns.
+ */
+struct RolledEncounter {
+    RolledEncounter(const SpawnPoint &spawn, const MapEncounter &encounter, int sectorId, int count)
+        : spawn(&spawn), encounter(&encounter), sectorId(sectorId), count(count) {}
+
+    const SpawnPoint *spawn = nullptr;
+    const MapEncounter *encounter = nullptr;
+    int sectorId = 0;
+    int count = 0; // Before `spawn_count_multiplier` applies.
+};
+
+/**
+ * @param mapData                       Map whose encounters the spawn point refers to.
+ * @param spawn                         Actor spawn point.
+ * @param countOverride                 Number of monsters before `spawn_count_multiplier` applies, -1 for no override.
+ * @return                              The spawn point's encounter with its monster count, or `std::nullopt` if no
+ *                                      monsters should spawn there now.
+ */
+static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride = -1) {
     assert(spawn.type == OBJECT_Actor);
     assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
     if (spawn.spawnsOnAlert != GetAlertStatus())
-        return;
+        return std::nullopt;
 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int monsterCount = 1;
@@ -4101,24 +4121,40 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
-        return;
+        return std::nullopt;
 
     if (countOverride != -1)
         monsterCount = countOverride;
 
     if (monsterCount <= 0)
-        return;
-
-    monsterCount = std::max(1, static_cast<int>(std::ceil(monsterCount * engine->config->gameplay.SpawnCountMultiplier.value())));
+        return std::nullopt;
 
     int sectorId = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         sectorId = pIndoor->GetSector(spawn.position);
         if (sectorId == 0)
-            return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
+            return std::nullopt; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    for (int i = 0; i < monsterCount; ++i) {
+    return RolledEncounter(spawn, encounter, sectorId, monsterCount);
+}
+
+static int multipliedSpawnCount(int count) {
+    float multiplier = engine->config->gameplay.SpawnCountMultiplier.value();
+    assert(multiplier >= 1.0f);
+    return static_cast<int>(std::round(count * multiplier));
+}
+
+/**
+ * @param roll                          Encounter returned by `rollEncounter`.
+ * @param count                         Number of monsters to spawn.
+ * @param attributes                    Attributes to add to the monsters, see `SpawnEncounter`.
+ */
+static void spawnRolledEncounter(const RolledEncounter &roll, int count, ActorAttributes attributes = {}) {
+    const SpawnPoint &spawn = *roll.spawn;
+    const MapEncounter &encounter = *roll.encounter;
+
+    for (int i = 0; i < count; ++i) {
         Actor *pMonster = AllocateActor();
         if (!pMonster)
             continue;
@@ -4135,7 +4171,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         pMonster->initialPosition = spawn.position;
         pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
-        pMonster->sectorId = sectorId;
+        pMonster->sectorId = roll.sectorId;
         pMonster->hostilityGroup = encounter.monsterType;
         pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
@@ -4156,7 +4192,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         }
 
         int newSector = pIndoor->GetSector(newPos);
-        if (newSector == sectorId) {
+        if (newSector == roll.sectorId) {
             int newFloorLevel = BLV_GetFloorLevel(newPos, newSector);
             if (newFloorLevel != -30000) {
                 if (std::abs(newFloorLevel - newPos.z) <= 1024) {
@@ -4174,6 +4210,34 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         // Actor was spawned too far away, remove it.
         //pMonster->Remove();
     }
+}
+
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes) {
+    if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn, countOverride))
+        spawnRolledEncounter(*roll, multipliedSpawnCount(roll->count), attributes);
+}
+
+void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns) {
+    // TODO(captainurist): Make this three loops: roll every spawn point and place the treasure, spawn the rolled
+    // counts, spawn the extras that `spawn_count_multiplier` adds. Spawning makes random calls too, so with the same
+    // seed this changes both the monsters and the treasure. It needs a retrace, and new numbers in the game tests that
+    // depend on them.
+    std::vector<RolledEncounter> rolls; // Kept because the number of extras comes from the same rolled counts.
+    for (const SpawnPoint &spawn : spawns) {
+        if (spawn.type == OBJECT_Actor) {
+            if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
+                spawnRolledEncounter(*roll, roll->count); // Without the extras.
+                rolls.push_back(*roll);
+            }
+        } else if (spawn.type == OBJECT_Sprite) {
+            SpawnRandomTreasure(mapData, spawn);
+        }
+    }
+
+    // Map scripts address monsters by actor id, so the extras come after all the monsters that spawn at a multiplier
+    // of 1, and those keep their ids at any multiplier.
+    for (const RolledEncounter &roll : rolls)
+        spawnRolledEncounter(roll, multipliedSpawnCount(roll.count) - roll.count);
 }
 
 void evaluateAoeDamage() {
