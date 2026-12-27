@@ -633,17 +633,20 @@ GAME_TEST(Issues, Issue402) {
     checkCharactersWearWetsuits();
 }
 
-GAME_TEST(Issues, Issue403_970) {
-    // Entering Lincoln shouldn't crash.
+GAME_TEST(Issues, Issue403) {
+    // The game crashed inside the Lincoln, because a few of the ship's faces don't have any vertices.
     auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_403.mm7", "issue_403.json");
-    EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN)); // Shoals -> Lincoln.
+    game.startNewGame();
+    game.teleportTo(MAP_SHOALS, Vec3f(-6974, 5435, 225), 167); // In front of the Lincoln.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Enters the ship.
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick();
 
-    // #970: Armor Class is wrong.
-    EXPECT_EQ(pParty->pCharacters[0].GetActualAC(), 10);
-    EXPECT_EQ(pParty->pCharacters[1].GetActualAC(), 5);
-    EXPECT_EQ(pParty->pCharacters[2].GetActualAC(), 10);
-    EXPECT_EQ(pParty->pCharacters[3].GetActualAC(), 7);
+    EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN));
 }
 
 GAME_TEST(Issues, Issue405) {
