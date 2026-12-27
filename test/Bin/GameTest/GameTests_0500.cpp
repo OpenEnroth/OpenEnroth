@@ -957,6 +957,22 @@ GAME_TEST(Issues, Issue760) {
     EXPECT_EQ(pParty->pPickedItem.itemId, ITEM_POTION_BOTTLE);
 }
 
+GAME_TEST(Issues, Issue773) {
+    // A monster that cast Bless got Stone Skin.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    int id = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
+    auto buffsTape = tapes.custom([id] {
+        const Actor &actor = pActors[id];
+        return std::pair(actor.buffs[ACTOR_BUFF_BLESS].Active(), actor.buffs[ACTOR_BUFF_STONESKIN].Active());
+    });
+    test.startTaping();
+    game.tick(200); // The monster casts both spells.
+
+    EXPECT_EQ(buffsTape, tape(std::pair(false, false), std::pair(true, false)));
+}
+
 GAME_TEST(Issues, Issue774) {
     // Background actors in pain do idle motions. Armageddon throws them up in pain, and they got up in mid-air to fidget.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
@@ -1328,14 +1344,19 @@ GAME_TEST(Issues, Issue895) {
 
 // 900
 
-GAME_TEST(Issues, Issue906_773) {
-    // Monsters should cast their buff spells again after the buffs run out.
-    // #773: AI_SpellAttack using wrong actor buff for bless.
-    auto blessTape = actorTapes.hasBuff(2, ACTOR_BUFF_BLESS);
-    auto heroismTape = actorTapes.hasBuff(2, ACTOR_BUFF_HEROISM);
-    test.playTraceFromTestData("issue_906.mm7", "issue_906.json");
-    EXPECT_EQ(blessTape, tape(true, false, true));
-    EXPECT_EQ(heroismTape, tape(true, false, true));
+GAME_TEST(Issues, Issue906) {
+    // Monsters never cast Bless or Heroism. They should cast them, and cast them again when they have run out.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    int id = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
+    auto blessTape = actorTapes.hasBuff(id, ACTOR_BUFF_BLESS);
+    auto heroismTape = actorTapes.hasBuff(id, ACTOR_BUFF_HEROISM);
+    test.startTaping();
+    game.tick(2000); // 100 minutes of game time, and both spells last about 80.
+
+    EXPECT_EQ(blessTape, tape(false, true, false, true));
+    EXPECT_EQ(heroismTape, tape(false, true, false, true));
 }
 
 GAME_TEST(Issues, Issue929) {
