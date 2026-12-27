@@ -2,6 +2,9 @@
 
 #include <memory>
 #include <string>
+#include <utility>
+
+#include "Engine/Pid.h"
 
 #include "Library/Geometry/Point.h"
 
@@ -43,4 +46,4 @@ extern std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 extern bool holdingMouseRightButton;
 extern bool rightClickItemActionPerformed;
 extern bool identifyOrRepairReactionPlayed;
-extern bool monsterIdReactionPlayed;
+extern std::pair<Pid, int> lastMonsterInspection; // Monster and active character. The popup is drawn on every frame, but the character comments only when these change.
