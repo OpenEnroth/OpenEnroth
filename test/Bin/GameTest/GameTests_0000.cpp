@@ -951,6 +951,7 @@ GAME_TEST(Issues, Issue490) {
 GAME_TEST(Issues, Issue491) {
     // Pressing Escape in the Lloyd's Beacon book crashed, because casting the spell opened the book twice.
     auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
     auto soundsTape = tapes.sounds();
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -960,8 +961,9 @@ GAME_TEST(Issues, Issue491) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
-    auto bookSounds = soundsTape.flatten().filter([](SoundId sound) { return sound == SOUND_openbook || sound == SOUND_closebook; });
-    EXPECT_EQ(bookSounds, tape(SOUND_openbook, SOUND_closebook, SOUND_openbook, SOUND_closebook)); // The spellbook, then Lloyd's book.
+    EXPECT_EQ(textTape.flatten().count(localization->str(LSTR_SET_BEACON)), 1); // The title of Lloyd's book.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_openbook), 2); // One for the spellbook, one for Lloyd's book.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_closebook), 2);
 }
 
 GAME_TEST(Issues, Issue492) {

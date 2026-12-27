@@ -286,7 +286,7 @@ GAME_TEST(Issues, Issue1535) {
             game.tick();
             EXPECT_GT(spritesTape.back().count(SPRITE_SPELL_FIRE_METEOR_SHOWER), 0);
         }
-        test.prepareForNextTest();
+        test.prepareForNextTest(); // This call used to assert when the spell hadn't gone off yet.
     }
 }
 
