@@ -1,6 +1,5 @@
 #include "GUIFont.h"
 
-#include <cstdlib>
 #include <sstream>
 #include <memory>
 #include <algorithm>
@@ -13,8 +12,12 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
 
+#include "Library/Serialization/Serialization.h"
+
 static int parseMarkupNumber(std::string_view digits) {
-    return std::strtol(std::string(digits).c_str(), nullptr, 10);
+    int result = 0;
+    (void) tryDeserialize(digits, &result);
+    return result;
 }
 
 static Color parseColorTag(std::string_view digits, const Color &defaultColor) {
