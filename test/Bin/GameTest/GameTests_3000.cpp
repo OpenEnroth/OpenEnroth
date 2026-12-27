@@ -693,31 +693,32 @@ GAME_TEST(Issues, Issue3212) {
 GAME_TEST(Issues, Issue3213) {
     // A cleric who cast Resurrection right before turn-based mode got their next action in turn 2 if a monster died in
     // the first turn. Resurrection's recovery is ten turns long, so they should wait until turn 11.
+    auto conditionTape = charTapes.condition(3);
+    auto deadActorsTape = tapes.custom([] { return std::ranges::count(pActors, Dead, &Actor::aiState); });
+    auto clericTurnTape = tapes.custom([] {
+        return pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == 2 ? pTurnEngine->turns_count : 0;
+    });
+    engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    pParty->pCharacters[2].SetCondition(CONDITION_DEAD, 0);
-    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 800, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
-    auto conditionTape = charTapes.condition(2);
-    auto monsterStateTape = actorTapes.aiState(goblinId);
-    auto clericTurnTape = tapes.custom([] {
-        bool clericsTurn = pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == 3;
-        return clericsTurn ? pTurnEngine->turns_count : 0;
-    });
     test.startTaping();
-    game.castSpell(3, SPELL_SPIRIT_RESSURECTION);
+    pParty->pCharacters[3].SetCondition(CONDITION_DEAD, 0);
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 800, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3); // Resurrects the third character.
+    game.castSpell(2, SPELL_SPIRIT_RESSURECTION);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Resurrects the fourth character.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the first character's turn.
+    game.tick(7); // The first character's turn comes up.
     game.castQuickSpellAtActor(0, SPELL_AIR_IMPLOSION, goblinId);
-    for (int i = 0; i < 200 && clericTurnTape.max() == 0; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+    for (int i = 0; i < 122; i++) { // Ten turns of twelve frames each, and two more characters.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Everyone passes.
         game.tick();
     }
 
     EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_WEAK));
-    EXPECT_CONTAINS(monsterStateTape, Dead);
+    EXPECT_EQ(deadActorsTape, tape(0, 1));
     EXPECT_EQ(clericTurnTape, tape(0, 11));
 }
 
