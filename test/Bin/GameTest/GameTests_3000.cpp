@@ -78,6 +78,17 @@ static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
 }
 
+static bool isFireBoltInAir() {
+    return std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) {
+        return object.uObjectDescID != 0 && object.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT;
+    });
+}
+
+static auto phaseCharacterAndBolt() {
+    int activeChar = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
+    return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -953,9 +964,8 @@ GAME_TEST(Issues, Issue3356b) {
 GAME_TEST(Issues, Issue3359a) {
     // The party couldn't act anymore in a turn-based fight after it went to another map with a projectile in the air.
     // The round went on forever.
-    auto mapTape = tapes.map();
-    auto phaseTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto spritesTape = tapes.sprites();
+    auto mapAndBoltTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, isFireBoltInAir()); });
+    auto fightTape = tapes.custom(phaseCharacterAndBolt);
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.TownPortal.setValue(true);
@@ -966,23 +976,30 @@ GAME_TEST(Issues, Issue3359a) {
     game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
     game.castSpell(1, SPELL_WATER_TOWN_PORTAL);
     game.tick(2); // The book opens.
-    EXPECT_CONTAINS(spritesTape.back(), SPRITE_SPELL_FIRE_FIRE_BOLT); // Still in the air.
     game.pressGuiButton("TownPortalBook_Marker2"); // Erathia.
     game.skipLoadingScreen();
-    for (int i = 0; i < 3; i++) { // The third and the fourth character, and the first one again.
+    for (int i = 0; i < 3; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
     }
 
-    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_ERATHIA));
-    EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT));
+    EXPECT_EQ(mapAndBoltTape, tape(std::pair(MAP_EMERALD_ISLAND, false),
+                                   std::pair(MAP_EMERALD_ISLAND, true),
+                                   std::pair(MAP_ERATHIA, false))); // The bolt never landed.
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
+                              std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
+                              std::tuple(TE_ATTACK, 1, true), // Casts Town Portal.
+                              std::tuple(TE_ATTACK, 2, true),
+                              std::tuple(TE_ATTACK, 2, false), // In Erathia. The rest of the party passes.
+                              std::tuple(TE_ATTACK, 3, false),
+                              std::tuple(TE_ATTACK, 0, false),
+                              std::tuple(TE_MOVEMENT, 2, false))); // The round is over. With the bug we'd stay in TE_ATTACK.
 }
 
 GAME_TEST(Issues, Issue3359b) {
-    // When the party left a turn-based fight with a projectile in the air and held the Pass key at the start of the
-    // next one, the first round went on forever and nobody could act.
-    auto phaseTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto spritesTape = tapes.sprites();
+    // When the party left a turn-based fight with a projectile in the air and passed right at the start of the next one,
+    // the first round went on forever and nobody could act.
+    auto fightTape = tapes.custom(phaseCharacterAndBolt);
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -992,12 +1009,58 @@ GAME_TEST(Issues, Issue3359b) {
     game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
     game.tick();
-    EXPECT_CONTAINS(spritesTape.back(), SPRITE_SPELL_FIRE_FIRE_BOLT); // Still in the air.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
-    game.pressKey(PlatformKey::KEY_B); // Pass, held down.
-    game.tick(10); // The monsters' phase again, then the second to fourth characters pass, and the second one again.
+    game.tick(6); // The monsters' phase again. The first pass comes right after it.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
 
-    EXPECT_EQ(phaseTape, tape(TE_WAIT, TE_ATTACK, TE_NONE, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
+                              std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_NONE, 1, true), // The party left the fight.
+                              std::tuple(TE_WAIT, -1, true), // The next fight.
+                              std::tuple(TE_ATTACK, 1, true), // The first character still recovers, the others pass.
+                              std::tuple(TE_ATTACK, 2, true),
+                              std::tuple(TE_ATTACK, 3, true),
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_MOVEMENT, 0, true))); // The round is over. With the bug we'd stay in TE_ATTACK.
+}
+
+GAME_TEST(Issues, Issue3359c) {
+    // When a game was saved in a turn-based fight with a projectile in the air, the next fight after loading it went
+    // wrong. The projectile landed, and the first round went on forever.
+    auto fightTape = tapes.custom(phaseCharacterAndBolt);
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode in the loaded game.
+    game.tick(12); // The monsters' phase again, and then the bolt lands.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
+                              std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_NONE, 0, true), // The loaded game isn't in turn-based mode, but it has the bolt.
+                              std::tuple(TE_WAIT, -1, true),
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_ATTACK, 1, false), // The bolt landed. Everyone passes.
+                              std::tuple(TE_ATTACK, 2, false),
+                              std::tuple(TE_ATTACK, 3, false),
+                              std::tuple(TE_ATTACK, 0, false),
+                              std::tuple(TE_MOVEMENT, 1, false))); // The round is over. With the bug we'd stay in TE_ATTACK.
 }
 
 GAME_TEST(Issues, Issue3361) {
