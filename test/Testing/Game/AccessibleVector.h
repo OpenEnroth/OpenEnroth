@@ -3,6 +3,7 @@
 #include <cassert>
 #include <vector>
 #include <algorithm>
+#include <functional>
 #include <iterator>
 #include <ranges>
 #include <utility>
@@ -205,5 +206,5 @@ class Accessible : public Base {
 
 template<class L, std::ranges::range R>
 bool operator==(const Accessible<L> &l, const R &r) {
-    return std::equal(l.begin(), l.end(), std::ranges::begin(r), std::ranges::end(r));
+    return std::ranges::equal(l, r, std::equal_to<>()); // The default comparator rejects nested vectors with different element types.
 }

@@ -76,7 +76,7 @@ AccessibleVector<T> tape(T first, Tail... tail) {
 }
 
 /**
- * Same as the first `tape` overload, but for per-character tapes.
+ * Same as the first `tape` overload, but for tapes of vectors, like the per-character ones.
  *
  * Example code:
  * ```
