@@ -1408,7 +1408,7 @@ GAME_TEST(Issues, Issue1997) {
     game.tick(1000); // The clerics mostly attack or cast Toxic Cloud, and cast Bless only now and then.
     EXPECT_EQ(mapTape, tape(MAP_TEMPLE_OF_BAA));
     EXPECT_EQ(blessTape.front(), 0);
-    EXPECT_GT(blessTape.back(), 0); // Bless was cast at least once.
+    EXPECT_GT(blessTape.max(), 0); // Bless was cast at least once.
 }
 
 GAME_TEST(Issues, Issue1998) {
