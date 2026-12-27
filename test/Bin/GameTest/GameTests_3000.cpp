@@ -1152,12 +1152,15 @@ GAME_TEST(Issues, Issue3287) {
     // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should
     // leave out a save that can't be loaded.
     game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
     game.tick();
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    std::string save(ufs->read(path).str());
-    save.replace(save.find("out01.odm"), 9, "mod01.odm");
-    ufs->write(path, Blob::fromString(save));
+    auto save = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
+    deserialize(Blob::copy(ufs->read(path)), save.get(), tags::via<SaveGame_MM7>);
+    save->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
+    Blob moved;
+    serialize(*save, &moved, tags::via<SaveGame_MM7>);
+    ufs->write(path, moved);
     auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
     auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
