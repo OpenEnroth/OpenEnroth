@@ -813,6 +813,25 @@ GAME_TEST(Issues, Issue3363) {
     }
 }
 
+GAME_TEST(Issues, Issue3365) {
+    // Putting on an item that takes more endurance than a character's endurance and health together kills the character,
+    // even at full health. Vanilla has the same rule.
+    auto healthAndDeadTape = charTapes.custom(3, [](const Character &character) {
+        return std::pair(character.health, character.conditions.has(CONDITION_DEAD));
+    });
+    game.startNewGame();
+    test.startTaping();
+    game.goToInventory(3); // Alexis has 13 endurance and 22 health.
+    pParty->setHoldingItem(Item(ITEM_RELIC_SCHOLARS_CAP)); // Takes 50 points of endurance.
+    game.pressAndReleaseButton(BUTTON_LEFT, 550, 100); // Puts the cap on.
+    game.tick();
+    game.goToGame();
+    game.tick();
+
+    EXPECT_TRUE(pParty->pCharacters[3].inventory.entry(ITEM_SLOT_HELMET));
+    EXPECT_EQ(healthAndDeadTape, tape(std::pair(22, false), std::pair(0, true))); // From full health to dead.
+}
+
 GAME_TEST(Issues, Issue3366) {
     // The game froze when 2000000000 was typed in a bank. The text cursor after an amount this wide ends right at the
     // edge of its box, where a character no longer counts as fitting, so it was moved to a new line forever.
