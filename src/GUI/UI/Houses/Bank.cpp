@@ -1,6 +1,6 @@
 #include "Bank.h"
 
-#include <cstdlib>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -14,6 +14,8 @@
 #include "Engine/Engine.h"
 
 #include "Io/KeyboardActionMapping.h"
+
+#include "Library/Serialization/Serialization.h"
 
 void GUIWindow_Bank::mainDialogue() {
     Recti bank_window = this->frameRect;
@@ -42,8 +44,8 @@ void GUIWindow_Bank::putGoldDialogue() {
         return;
     }
     if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-        int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
-        if (sum <= 0) {
+        int64_t sum = 0;
+        if (!tryDeserialize(keyboardInputHandler->GetTextInput(), &sum) || sum <= 0) { // The text may be empty.
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
             return;
         }
@@ -81,8 +83,8 @@ void GUIWindow_Bank::getGoldDialogue() {
         return;
     } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         keyboard_input_status = WINDOW_INPUT_NONE;
-        int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
-        if (sum <= 0) {
+        int64_t sum = 0;
+        if (!tryDeserialize(keyboardInputHandler->GetTextInput(), &sum) || sum <= 0) { // The text may be empty.
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
             return;
         }
