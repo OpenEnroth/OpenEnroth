@@ -52,6 +52,8 @@
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
 
+#include "Utility/String/Ascii.h"
+
 extern std::array<int, 4> pHealthBarPos;
 extern std::array<int, 4> pManaBarPos;
 extern const int pHealthManaBarYPos;
@@ -725,7 +727,8 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
 
     for (int i = 0, dst = 0; i < str.length(); ++i) {
         char c = str[i]; // skip through string till we find insertion point
-        if (c != '%') {
+        bool isCode = c == '%' && i + 2 < str.length() && ascii::isDigit(str[i + 1]) && ascii::isDigit(str[i + 2]);
+        if (!isCode) {
             result += c; // add char to result string
         } else {
             int mask = 10 * (int)(str[i + 1] - '0') + str[i + 2] - '0'; // mask tells what the gap needs filling with
