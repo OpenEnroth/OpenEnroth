@@ -776,8 +776,8 @@ GAME_TEST(Prs, Pr3326a) {
 }
 
 GAME_TEST(Prs, Pr3326b) {
-    // While the right button is held over an item on the ground, a digit key should let another character identify it and
-    // comment on it.
+    // While the right button is held over an item on the ground, a digit key should let another character identify it
+    // and comment on it.
     auto findSword = [] {
         return std::ranges::find(pSpriteObjects, ITEM_CRUDE_LONGSWORD, [](const SpriteObject &sprite) { return sprite.containing_item.itemId; });
     };
