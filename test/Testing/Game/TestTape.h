@@ -101,6 +101,10 @@ struct EmptyTape {
     friend bool operator==(const Accessible<T> &l, EmptyTape) {
         return l.empty();
     }
+
+    friend std::ostream &operator<<(std::ostream &os, EmptyTape) {
+        return os << "{}";
+    }
 };
 
 /**
