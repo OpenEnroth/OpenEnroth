@@ -611,7 +611,7 @@ GAME_TEST(Issues, Issue2754) {
             EXPECT_EQ(hpTape.delta(), 0);
             EXPECT_EQ(aggressorTape, tape(false));
         } else {
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01); // The unarmed swing.
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
             EXPECT_LT(hpTape.delta(), 0);
         }
     }

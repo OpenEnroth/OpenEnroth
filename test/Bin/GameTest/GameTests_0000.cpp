@@ -956,14 +956,14 @@ GAME_TEST(Issues, Issue491) {
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
-    game.castSpell(0, SPELL_WATER_LLOYDS_BEACON);
-    game.tick(2); // The book opens.
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
-    EXPECT_EQ(textTape.flatten().count(localization->str(LSTR_SET_BEACON)), 1); // The title of Lloyd's book.
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_openbook), 2); // One for the spellbook, one for Lloyd's book.
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_closebook), 2);
+    game.castQuickSpell(0, SPELL_WATER_LLOYDS_BEACON);
+    game.tick(); // The book opens.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the book.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_CONTAINS(textTape.flatten(), localization->str(LSTR_SET_BEACON)); // The title of Lloyd's book.
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_openbook, SOUND_closebook)); // The book opened once.
 }
 
 GAME_TEST(Issues, Issue492) {

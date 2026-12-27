@@ -282,10 +282,9 @@ GAME_TEST(Issues, Issue1535) {
         engine->config->debug.AllMagic.setValue(true);
         test.startTaping();
         game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
-        if (!isLastFrame) {
-            game.tick();
-            EXPECT_GT(spritesTape.back().count(SPRITE_SPELL_FIRE_METEOR_SHOWER), 0);
-        }
+        if (!isLastFrame)
+            game.tick(); // The meteors appear.
+        EXPECT_EQ(spritesTape.back().contains(SPRITE_SPELL_FIRE_METEOR_SHOWER), !isLastFrame);
         test.prepareForNextTest(); // This call used to assert when the spell hadn't gone off yet.
     }
 }
