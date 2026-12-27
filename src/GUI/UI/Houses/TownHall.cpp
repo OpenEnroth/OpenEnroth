@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <cstdint>
-#include <cstdlib>
 #include <vector>
 #include <string>
 
@@ -21,6 +20,8 @@
 #include "GUI/UI/UIHouses.h"
 
 #include "Io/KeyboardActionMapping.h"
+
+#include "Library/Serialization/Serialization.h"
 
 #include "Engine/Random/Random.h"
 
@@ -67,8 +68,8 @@ void GUIWindow_TownHall::payFineDialogue() {
         DrawFlashingInputCursor(assets->pFontArrus->GetLineWidth(keyboardInputHandler->GetTextInput()) / 2 + 80, 185, assets->pFontArrus.get(), townHall_window);
         return;
     } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-        int64_t sum = std::strtoll(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
-        if (sum > 0) {
+        int64_t sum = 0;
+        if (tryDeserialize(keyboardInputHandler->GetTextInput(), &sum) && sum > 0) { // The text may be empty.
             int party_gold = pParty->GetGold();
             if (sum > party_gold) {
                 // TODO(Nik-RE-dev): game resources does not contain such sounds for town halls
