@@ -21,7 +21,6 @@
 
 #include "Utility/Math/TrigLut.h"
 
-//----- (00442955) --------------------------------------------------------
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
     // TODO(captainurist): this needs to be merged with GameUI_DrawMinimap
 
