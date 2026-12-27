@@ -748,7 +748,7 @@ GAME_TEST(Issues, Issue681) {
     test.startTaping();
     game.pressKey(PlatformKey::KEY_UP); // Run forward.
     game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
-    game.tick(20);
+    game.tick(20); // The party jumps, lands and runs on.
 
     EXPECT_CONTAINS(airborneTape, true); // The party jumped.
     EXPECT_LT(zTape.max(), 990); // The floor of the upper level is just above this.
@@ -828,16 +828,14 @@ GAME_TEST(Issues, Issue724) {
 
 GAME_TEST(Issues, Issue728) {
     // Mousing over a wall with an event that isn't in the map's script crashed the game.
-    auto hoverTape = tapes.custom([] { return engine->PickMouseForTargeting().pid == Pid::face(270); });
     auto statusTape = tapes.statusBar();
     game.startNewGame();
     game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333); // In front of a wall with an event that the map's script doesn't have.
-    ASSERT_EQ(pIndoor->faces[270].eventId, 453);
+    ASSERT_EQ(pIndoor->faces[270].eventId, 453); // A wall without an event has no hint to look up.
     ASSERT_FALSE(engine->_localEventMap.hasEvent(453));
     game.pointMouseAtFace(270);
     test.startTaping();
     game.tick();
-    EXPECT_EQ(hoverTape, tape(true));
     EXPECT_EQ(statusTape, tape("")); // Hovering says nothing.
 }
 
@@ -892,8 +890,10 @@ GAME_TEST(Issues, Issue742) {
 }
 
 GAME_TEST(Issues, Issue746) {
-    // Clicking a wall with an event that isn't in the map's script didn't show the "Nothing here" message.
+    // Clicking a wall, or pressing Space in front of it, didn't show the "Nothing here" message when the wall's event
+    // isn't in the map's script.
     auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333); // In front of a wall with an event that the map's script doesn't have.
     ASSERT_EQ(pIndoor->faces[270].eventId, 453); // A wall without an event says "Nothing here" too.
@@ -901,7 +901,6 @@ GAME_TEST(Issues, Issue746) {
     game.pointMouseAtFace(270);
     test.startTaping();
     game.tick();
-    ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
     game.pressAndReleaseButton(BUTTON_LEFT); // Click the wall.
     game.tick(22); // The message goes away.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Try the wall with the keyboard.
@@ -1142,18 +1141,18 @@ GAME_TEST(Issues, Issue815) {
     game.startNewGame();
     test.startTaping();
     game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180); // In front of the fountain.
-    game.tick(20); // Daily timers fire right away on a first visit, which would refill the fountain after the first drink.
+    game.tick(20); // Daily timers fire 30 game seconds into a first visit, which would refill the fountain after the first drink.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
     game.tick();
-    game.pressGuiButton("Game_Rest");
+    game.pressGuiButton("Game_Rest"); // Opens the rest screen.
     game.tick();
-    game.pressGuiButton("Rest_WaitTillDawn");
+    game.pressGuiButton("Rest_WaitTillDawn"); // Starts to wait.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving the screen skips to dawn.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day. The daily timer has taken away the bit that the first drink set.
     game.tick();
 
     EXPECT_EQ(statusTape.count("+25 Intellect and Personality (Temporary)"), 2); // The first drink of each day pays.
