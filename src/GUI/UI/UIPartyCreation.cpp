@@ -15,7 +15,6 @@
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/IconFrameTable.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Timer.h"
 
@@ -67,8 +66,6 @@ static Duration errorMessageExpireTime; // expiration time (anim timer) of error
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
-bool PartyCreationUI_LoopInternal();
-
 bool PlayerCreation_Choose4Skills() {
     for (const auto& character : pParty->pCharacters) {
         int skills_count = 0;
@@ -82,7 +79,8 @@ bool PlayerCreation_Choose4Skills() {
     return true;
 }
 
-void CreateParty_EventLoop() {
+PartyCreationResult processPartyCreationMessages() {
+    PartyCreationResult result = PARTY_CREATION_IN_PROGRESS;
     auto pPlayer = pParty->pCharacters.data();
     while (engine->_messageQueue->haveMessages()) {
         UIMessageType msg;
@@ -200,7 +198,7 @@ void CreateParty_EventLoop() {
             if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
                 errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
             } else {
-                uGameState = GAME_STATE_STARTING_NEW_GAME;
+                result = PARTY_CREATION_ACCEPTED;
             }
             break;
         case UIMSG_PlayerCreationClickReset:
@@ -230,40 +228,14 @@ void CreateParty_EventLoop() {
             keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, pGUIWindow_CurrentMenu.get());
             break;
         case UIMSG_Escape:
-            if (!(engineFlags & ENGINE_ESCAPE_ENABLED)) break;
-            if (GetCurrentMenuID() == MENU_MAIN ||
-                GetCurrentMenuID() == MENU_MMT_MAIN_MENU ||
-                GetCurrentMenuID() == MENU_CREATEPARTY ||
-                GetCurrentMenuID() == MENU_NAMEPANELESC) {
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_ChangeGameState, 0, 0);
-            }
-            break;
-        case UIMSG_ChangeGameState:
-            uGameState = GAME_FINISHED;
+            if (engineFlags & ENGINE_ESCAPE_ENABLED)
+                result = PARTY_CREATION_CANCELLED;
             break;
         default:
             break;
         }
     }
-}
-
-bool PartyCreationUI_Loop() {
-    pAudioPlayer->MusicStop();
-    gameTimer->setPaused(true);
-
-    // This call is here b/c otherwise Character::timeToRecovery will be overwritten in the main loop from the
-    // turn-based queue if we're currently in turn-based combat.
-    pTurnEngine->End(false);
-
-    pParty->Reset();
-    pParty->createDefaultParty();
-
-    pNPCStats->pNPCData = pNPCStats->pOriginalNPCData;
-    pNPCStats->pGroups = pNPCStats->pOriginalGroups;
-    pNPCStats->pNPCData[3].flags |= NPC_HIRED; // Lady Margaret.
-
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_PartyCreation>();
-    return !PartyCreationUI_LoopInternal();
+    return result;
 }
 
 //----- (00495B39) --------------------------------------------------------
@@ -691,44 +663,8 @@ GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
     assets->evict(std::move(main_menu_background));
 }
 
-//----- (00497526) --------------------------------------------------------
-bool PartyCreationUI_LoopInternal() {
+void equipNewParty() {
     Item item;
-    bool party_not_creation_flag;
-
-    party_not_creation_flag = false;
-
-    pGUIWindow_CurrentMenu->keyboard_input_status = WINDOW_INPUT_NONE;
-    SetCurrentMenuID(MENU_CREATEPARTY);
-    while (GetCurrentMenuID() == MENU_CREATEPARTY) {
-        MessageLoopWithWait();
-
-        animTimer->tick(); // This one is used for animations.
-
-        // PlayerCreationUI_Draw();
-        // MainMenu_EventLoop();
-        CreateParty_EventLoop();
-        render->BeginScene2D();
-        GUI_UpdateWindows();
-        render->Present();
-        if (uGameState ==
-            GAME_FINISHED) { // if click Esc in PlayerCreation Window
-            party_not_creation_flag = true;
-            SetCurrentMenuID(MENU_MAIN);
-            continue;
-        }
-        if (uGameState ==
-            GAME_STATE_STARTING_NEW_GAME) { // if click OK in PlayerCreation
-                                            // Window
-            uGameState = GAME_STATE_PLAYING;
-            SetCurrentMenuID(MENU_NEWGAME);
-            continue;
-        }
-    }
-
-    pGUIWindow_CurrentMenu = nullptr;
-
-    item.Reset();
     for (unsigned i = 0; i < 4; ++i) {
         if (pParty->pCharacters[i].classType == CLASS_KNIGHT)
             pParty->pCharacters[i].sResMagicBase = 10;
@@ -846,7 +782,4 @@ bool PartyCreationUI_LoopInternal() {
                 entry->SetIdentified();
         }
     }
-
-    pAudioPlayer->stopSounds();
-    return party_not_creation_flag;
 }

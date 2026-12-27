@@ -22,7 +22,12 @@ class Game {
     int run();
 
  private:
-    bool loop();
+    /**
+     * Runs the game until the player goes back to the main menu, starts a new game from the game menu, or exits.
+     *
+     * @return                          Name of the state to go on with, empty to exit.
+     */
+    std::string_view loop();
     void processQueuedMessages();
     void gameLoop();
     void onPressSpace();

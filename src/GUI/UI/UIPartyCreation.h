@@ -6,8 +6,31 @@
 
 class GraphicsImage;
 
+/**
+ * What the player has decided in party creation.
+ */
+enum class PartyCreationResult {
+    PARTY_CREATION_IN_PROGRESS,
+    PARTY_CREATION_ACCEPTED,
+    PARTY_CREATION_CANCELLED
+};
+using enum PartyCreationResult;
+
 bool PlayerCreation_Choose4Skills();
-bool PartyCreationUI_Loop();
+
+/**
+ * Handles the queued messages of party creation, whose window must be `pGUIWindow_CurrentMenu`.
+ *
+ * @return                              What the player has decided.
+ */
+PartyCreationResult processPartyCreationMessages();
+
+/**
+ * Gives the characters of a new party their full health and mana, and the items and the spells of their skills.
+ *
+ * @offset 0x497526
+ */
+void equipNewParty();
 
 class GUIWindow_PartyCreation : public GUIWindow {
  public:

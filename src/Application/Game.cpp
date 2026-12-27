@@ -150,12 +150,8 @@ int Game::run() {
 
         // Here we're still running the rest of the loops as usual.
         uGameState = GAME_STATE_PLAYING;
-        if (!loop()) {
-            break;
-        } else {
-            startingState = "MainMenu";
-        }
-    } while (true);
+        startingState = loop();
+    } while (!startingState.empty());
 
     // Clean up primary window should be the only one left now
     assert(lWindowList.size() == 1);
@@ -164,25 +160,19 @@ int Game::run() {
     return 0;
 }
 
-bool Game::loop() {
+std::string_view Game::loop() {
     while (true) {
-        if (uGameState == GAME_FINISHED ||
-            GetCurrentMenuID() == MENU_EXIT_GAME) {
-            return false;
+        if (GetCurrentMenuID() == MENU_EXIT_GAME) {
+            return {};
         } else if (GetCurrentMenuID() == MENU_LoadingProcInMainMenu) {
             uGameState = GAME_STATE_PLAYING;
             gameLoop();
             if (uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU) {
-                SetCurrentMenuID(MENU_NEWGAME);
-                uGameState = GAME_STATE_PLAYING;
-                continue;
+                return "PartyCreation";
             }
             break;
         } else if (GetCurrentMenuID() == MENU_NEWGAME) {
-            pActiveOverlayList->Reset();
-            if (!PartyCreationUI_Loop())
-                break;
-
+            equipNewParty();
             pParty->pPickedItem.itemId = ITEM_NULL;
 
             engine->_pendingTransition = MapDestination(MAP_EMERALD_ISLAND, MAP_START_POINT_PARTY);
@@ -195,9 +185,7 @@ bool Game::loop() {
 
             gameLoop();
             if (uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU) {
-                SetCurrentMenuID(MENU_NEWGAME);
-                uGameState = GAME_STATE_PLAYING;
-                continue;
+                return "PartyCreation";
             } else if (uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) {
                 break;
             }
@@ -212,9 +200,7 @@ bool Game::loop() {
             continue;
         }
         if (uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU) {
-            SetCurrentMenuID(MENU_NEWGAME);
-            uGameState = GAME_STATE_PLAYING;
-            continue;
+            return "PartyCreation";
         }
         if (uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) { // from the loaded game
             uGameState = GAME_STATE_PLAYING;
@@ -222,7 +208,7 @@ bool Game::loop() {
         }
     }
 
-    return true;
+    return "MainMenu";
 }
 
 std::unique_ptr<GraphicsImage> gamma_preview_image; // 506E40
@@ -280,9 +266,6 @@ void Game::processQueuedMessages() {
         if (engine->callObserver)
             engine->callObserver->notify(CALL_PROCESS_UIMSG, uMessage);
         switch (uMessage) {
-            case UIMSG_ChangeGameState:
-                uGameState = GAME_FINISHED;
-                continue;
             case UIMSG_PlayArcomage:
                 BackToHouseMenu();
                 pArcomageGame->_gameInProgress = true;
@@ -1261,8 +1244,7 @@ void Game::gameLoop() {
             if (uGameState == GAME_STATE_LOADING_GAME ||
                 uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU ||
                 uGameState == GAME_STATE_5 ||
-                uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU ||
-                uGameState == GAME_FINISHED) {
+                uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) {
                 game_finished = true;
                 continue;
             }
