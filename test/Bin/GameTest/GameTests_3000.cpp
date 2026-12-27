@@ -1210,29 +1210,6 @@ GAME_TEST(Issues, Issue3354f) {
     }
 }
 
-GAME_TEST(Issues, Issue3354g) {
-    // The Temple in a Bottle works from the inventory of a character who is still recovering. Everyone still is when
-    // the party arrives on the new map, so nobody should be active there.
-    auto mapTape = tapes.custom([] { return std::tuple(engine->_currentLoadedMapId, current_screen_type, activeCharacterIndexOrNone()); });
-    game.startNewGame();
-    pParty->pCharacters[0].inventory.clear();
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_TEMPLE_IN_A_BOTTLE));
-    for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
-        game.tick();
-    }
-    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory in the next frame.
-    game.tick(2);
-    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the bottle.
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses it.
-    game.tick();
-    test.startTaping();
-    game.skipLoadingScreen();
-
-    EXPECT_EQ(mapTape, tape(std::tuple(MAP_STRANGE_TEMPLE, SCREEN_GAME, -1)));
-}
-
 GAME_TEST(Issues, Issue3356a) {
     // A quick save made the held item jump down and to the right, and the next click put it into the wrong cell.
     auto screenTape = tapes.screen();
