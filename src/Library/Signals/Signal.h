@@ -30,8 +30,8 @@ class SignalBase {
     }
 
     void unregisterReceiver(SignalEndpoint *receiver) {
-        // The endpoint's destructor disconnects the last signal first, so searching from the back makes it linear.
-        // Signals that die in the order they were connected still take N^2 steps, which is fine for lists this short.
+        // An endpoint's destructor disconnects its last signal first, so a search from the back finds it at once.
+        // Disconnecting N signals in another order takes N^2 steps. That's fine, a receiver has few of them.
         auto pos = std::ranges::find(receiver->_incoming.rbegin(), receiver->_incoming.rend(), this);
         assert(pos != receiver->_incoming.rend());
         receiver->_incoming.erase(std::next(pos).base());
@@ -101,6 +101,8 @@ class Signal final : public SignalBase {
      * @param receiver                  Endpoint whose connections to drop.
      */
     virtual void disconnect(SignalEndpoint *receiver) override {
+        // Every call makes a new list, so disconnecting N receivers one by one takes N^2 steps. That's fine, a signal
+        // has few of them.
         std::shared_ptr<SlotList> old = std::exchange(_slots, std::make_shared<SlotList>()); // Dies last. What a slot captured can own this signal or another receiver of it.
         for (const std::shared_ptr<Slot> &slot : *old) {
             if (slot->receiver == receiver) {
