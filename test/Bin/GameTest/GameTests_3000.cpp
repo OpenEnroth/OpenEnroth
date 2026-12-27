@@ -1011,7 +1011,7 @@ GAME_TEST(Issues, Issue3359b) {
     game.pressKey(PlatformKey::KEY_B); // Pass, held down.
     game.tick(10); // The monsters' phase again, and then the party passes until the round is over.
     game.releaseKey(PlatformKey::KEY_B);
-    game.tick(2); // The bolt lands.
+    game.tick(2); // The bolt flies out of range.
 
     EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
                               std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
@@ -1042,7 +1042,7 @@ GAME_TEST(Issues, Issue3359c) {
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
     game.skipLoadingScreen();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode in the loaded game.
-    game.tick(12); // The monsters' phase again, and then the bolt lands.
+    game.tick(12); // The monsters' phase again, and then the bolt flies out of range.
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
@@ -1054,7 +1054,7 @@ GAME_TEST(Issues, Issue3359c) {
                               std::tuple(TE_NONE, 0, true), // The loaded game isn't in turn-based mode, but it has the bolt.
                               std::tuple(TE_WAIT, -1, true),
                               std::tuple(TE_ATTACK, 1, true),
-                              std::tuple(TE_ATTACK, 1, false), // The bolt landed. Everyone passes.
+                              std::tuple(TE_ATTACK, 1, false), // The bolt flew out of range. Everyone passes.
                               std::tuple(TE_ATTACK, 2, false),
                               std::tuple(TE_ATTACK, 3, false),
                               std::tuple(TE_ATTACK, 0, false),
@@ -1062,7 +1062,7 @@ GAME_TEST(Issues, Issue3359c) {
 }
 
 GAME_TEST(Issues, Issue3359d) {
-    // A round of a turn-based fight should wait for the party's projectile to land.
+    // A round of a turn-based fight shouldn't end while the party's projectile is in the air.
     auto fightTape = tapes.custom(phaseCharacterAndBolt);
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
@@ -1075,7 +1075,7 @@ GAME_TEST(Issues, Issue3359d) {
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
     }
-    game.tick(9); // The bolt lands.
+    game.tick(9); // The bolt flies out of range.
 
     EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
                               std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
@@ -1084,7 +1084,7 @@ GAME_TEST(Issues, Issue3359d) {
                               std::tuple(TE_ATTACK, 3, true),
                               std::tuple(TE_ATTACK, 0, true), // The first character's second turn.
                               std::tuple(TE_ATTACK, 1, true), // Everyone has passed, and the round waits.
-                              std::tuple(TE_ATTACK, 1, false), // The bolt landed.
+                              std::tuple(TE_ATTACK, 1, false), // The bolt flew out of range.
                               std::tuple(TE_MOVEMENT, 1, false))); // The round is over.
 }
 
