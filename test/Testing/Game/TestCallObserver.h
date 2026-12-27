@@ -3,6 +3,7 @@
 #include <functional>
 #include <typeinfo>
 #include <memory>
+#include <vector>
 
 #include "Engine/EngineCallObserver.h"
 
@@ -29,7 +30,7 @@ class TestCallObserver : public EngineCallObserver {
     std::function<AccessibleVector<T>()> record(EngineCall call) {
         assert(!_handlers[call]); // Are you creating the same tape twice?
 
-        std::shared_ptr<AccessibleVector<T>> sharedState = std::make_shared<AccessibleVector<T>>();
+        std::shared_ptr<std::vector<T>> sharedState = std::make_shared<std::vector<T>>();
 
         // That's the push side - engine will be adding new values into the shared state using this callback.
         _handlers[call] = [sharedState] (const std::type_info &type, const void *data) {
