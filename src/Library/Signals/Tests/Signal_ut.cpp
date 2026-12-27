@@ -1,4 +1,5 @@
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
@@ -22,13 +23,13 @@ class SignalTestDerivedReceiver : public SignalTestReceiver {};
 
 UNIT_TEST(Signal, CallsInConnectionOrder) {
     // Every connected function should be called with the emitted value, in the order they were connected.
-    Signal<int> signal;
+    Signal<std::string> signal;
     SignalEndpoint receiver;
-    std::vector<int> calls;
-    signal.connect(&receiver, [&](int value) { calls.push_back(value); });
-    signal.connect(&receiver, [&](int value) { calls.push_back(value * 10); });
-    signal.emit(4);
-    EXPECT_EQ(calls, std::vector<int>({4, 40}));
+    std::vector<std::string> calls;
+    signal.connect(&receiver, [&](std::string value) { calls.push_back("first " + value); });
+    signal.connect(&receiver, [&](std::string value) { calls.push_back("second " + value); });
+    signal.emit("call");
+    EXPECT_EQ(calls, std::vector<std::string>({"first call", "second call"}));
 }
 
 UNIT_TEST(Signal, ReceiverDestroyed) {
@@ -70,23 +71,15 @@ UNIT_TEST(Signal, SlotDestroysReceiver) {
 }
 
 UNIT_TEST(Signal, SlotDestroysSignal) {
-    // A slot should be able to destroy the signal, and no slot after it should be called.
+    // A slot should be able to destroy the signal. No slot after it should be called, and the emission should say that
+    // the signal is gone.
     auto signal = std::make_unique<Signal<int>>();
     SignalEndpoint receiver;
     std::vector<int> calls;
     signal->connect(&receiver, [&](int) { calls.push_back(1); signal.reset(); });
     signal->connect(&receiver, [&](int) { calls.push_back(2); });
-    signal->emit(0);
+    EXPECT_FALSE(signal->emit(0));
     EXPECT_EQ(calls, std::vector<int>({1}));
-}
-
-UNIT_TEST(Signal, EmitResult) {
-    // An emission should tell its caller whether the signal still exists.
-    auto signal = std::make_unique<Signal<>>();
-    SignalEndpoint receiver;
-    EXPECT_TRUE(signal->emit());
-    signal->connect(&receiver, [&] { signal.reset(); });
-    EXPECT_FALSE(signal->emit());
 }
 
 UNIT_TEST(Signal, SlotConnects) {
@@ -116,18 +109,22 @@ UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
-UNIT_TEST(Signal, ReceiverConnectedTwice) {
-    // A receiver connected twice should get both calls, and destroying it should end both connections.
-    Signal<int> signal;
-    int calls = 0;
+UNIT_TEST(Signal, ReceiverOfSeveralSignals) {
+    // A receiver should lose only the connection of a signal that is destroyed, and destroying it should end the rest.
+    auto first = std::make_unique<Signal<int>>();
+    Signal<int> second, third;
+    std::vector<int> calls;
     {
         SignalEndpoint receiver;
-        signal.connect(&receiver, [&](int) { calls++; });
-        signal.connect(&receiver, [&](int) { calls++; });
-        signal.emit(0);
+        for (Signal<int> *signal : {first.get(), &second, &third})
+            signal->connect(&receiver, [&](int value) { calls.push_back(value); });
+        first.reset();
+        second.emit(2);
+        third.emit(3);
     }
-    signal.emit(0);
-    EXPECT_EQ(calls, 2);
+    second.emit(4);
+    third.emit(5);
+    EXPECT_EQ(calls, std::vector<int>({2, 3}));
 }
 
 UNIT_TEST(Signal, SlotWithoutArguments) {

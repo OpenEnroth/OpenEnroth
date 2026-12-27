@@ -59,12 +59,11 @@ class Signal final : public SignalBase {
     ~Signal() {
         *_alive = false;
         for (const std::shared_ptr<Slot> &slot : _slots)
-            unregisterReceiver(slot->receiver);
+            unregisterReceiver(std::exchange(slot->receiver, nullptr)); // An emission in progress skips the slot.
     }
 
     /**
-     * @param receiver                  Endpoint the call belongs to. The connection ends when either the receiver or
-     *                                  the signal is destroyed.
+     * @param receiver                  Endpoint the call belongs to.
      * @param call                      Function to call on each emission, with the signal's arguments or with none.
      */
     template<class Call> requires (!std::is_member_function_pointer_v<std::remove_cvref_t<Call>>)
@@ -111,19 +110,13 @@ class Signal final : public SignalBase {
      * next emission.
      *
      * @param args                      Values to call them with.
-     * @return                          Whether the signal still exists. A slot can destroy its owner.
+     * @return                          Whether the signal still exists. A slot can destroy it together with its owner.
      */
     bool emit(Args... args) {
         std::shared_ptr<bool> alive = _alive;
-        std::vector<std::shared_ptr<Slot>> slots = _slots;
-        for (const std::shared_ptr<Slot> &slot : slots) {
-            if (!slot->receiver)
-                continue;
-            slot->call(args...);
-            if (!*alive)
-                return false;
-        }
-        slots.clear(); // The last reference to a slot that was disconnected meanwhile, and that slot can own the signal's owner.
+        for (const std::shared_ptr<Slot> &slot : std::vector(_slots)) // A copy, because a slot can connect, disconnect or destroy the signal.
+            if (slot->receiver)
+                slot->call(args...);
         return *alive;
     }
 
@@ -131,7 +124,7 @@ class Signal final : public SignalBase {
     struct Slot {
         Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
 
-        SignalEndpoint *receiver = nullptr; // Null once disconnected.
+        SignalEndpoint *receiver = nullptr; // Null once disconnected or once the signal is destroyed.
         std::function<void(Args...)> call;
     };
 
