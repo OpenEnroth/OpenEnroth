@@ -87,3 +87,43 @@ template<class T, class... Tail>
 AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<Tail>... tail) {
     return std::initializer_list<AccessibleVector<T>>{first, tail...};
 }
+
+/**
+ * Result of `tape()` with no arguments. Converts to an empty vector of any type, and is equal to any empty vector.
+ */
+struct EmptyTape {
+    template<class T>
+    operator AccessibleVector<T>() const {
+        return {};
+    }
+
+    template<class T>
+    friend bool operator==(const Accessible<T> &l, EmptyTape) {
+        return l.empty();
+    }
+};
+
+/**
+ * Same as the other `tape` overloads, but for a tape that recorded nothing, or for an empty entry in a tape of vectors.
+ *
+ * Example code:
+ * ```
+ * EXPECT_EQ(soundsTape, tape()); // No sounds played.
+ * ```
+ */
+inline EmptyTape tape() {
+    return {};
+}
+
+/**
+ * Same as the other `tape` overloads, but for tapes of vectors that start with an empty one.
+ *
+ * Example code:
+ * ```
+ * EXPECT_EQ(itemsTape, tape(tape(), tape(ITEM_CLUB), tape())); // Picked up the club and dropped it again.
+ * ```
+ */
+template<class T, class... Tail>
+AccessibleVector<AccessibleVector<T>> tape(EmptyTape first, AccessibleVector<T> second, Tail... tail) {
+    return std::initializer_list<AccessibleVector<T>>{first, std::move(second), std::move(tail)...};
+}
