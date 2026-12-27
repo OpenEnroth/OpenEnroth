@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -94,20 +95,20 @@ static auto phaseCharacterAndBolt() {
     return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
 }
 
-static void breakQuickSave(bool damaged) {
-    // Cuts the quick save in half, or moves it to a map from a mod that isn't there.
+static void cutQuickSaveInHalf() {
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    Blob original = Blob::copy(ufs->read(path)); // A file can't be written while its contents are in use.
-    Blob broken;
-    if (damaged) {
-        broken = original.subBlob(0, original.size() / 2);
-    } else {
-        SaveGame save;
-        deserialize(original, &save, tags::via<SaveGame_MM7>);
-        save.header.locationName = "mod01.odm";
-        serialize(save, &broken, tags::via<SaveGame_MM7>);
-    }
-    ufs->write(path, broken);
+    Blob save = Blob::copy(ufs->read(path)); // A file can't be written while its contents are in use.
+    ufs->write(path, save.subBlob(0, save.size() / 2));
+}
+
+static void moveQuickSaveToUnknownMap() {
+    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
+    auto save = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
+    deserialize(Blob::copy(ufs->read(path)), save.get(), tags::via<SaveGame_MM7>);
+    save->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
+    Blob moved;
+    serialize(*save, &moved, tags::via<SaveGame_MM7>);
+    ufs->write(path, moved);
 }
 
 // 3000
@@ -925,23 +926,23 @@ GAME_TEST(Issues, Issue3285b) {
 GAME_TEST(Issues, Issue3286a) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
     // and the game should go on.
-    for (bool damaged : {true, false}) {
-        SCOPED_TRACE(fmt::format("damaged={}", damaged));
+    for (auto [name, breakQuickSave] : {std::pair("cut in half", &cutQuickSaveInHalf), std::pair("unknown map", &moveQuickSaveToUnknownMap)}) {
+        SCOPED_TRACE(name);
         test.prepareForNextTest();
         auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
         auto turnBasedTape = tapes.turnBasedMode();
         auto goldTape = tapes.gold();
         auto soundsTape = tapes.sounds();
         game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
-        breakQuickSave(damaged);
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turn-based mode should stay on too.
+        breakQuickSave();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on, which should stay on too.
         pParty->SetGold(1);
         game.tick();
         test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick(5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+        game.tick(5); // A load would show its loading screen by now.
 
         EXPECT_EQ(loadingTape, tape(false));
         EXPECT_EQ(turnBasedTape, tape(true));
@@ -953,19 +954,19 @@ GAME_TEST(Issues, Issue3286a) {
 GAME_TEST(Issues, Issue3286b) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program in the main menu too. The error
     // sound should play, and the main menu should stay.
-    for (bool damaged : {true, false}) {
-        SCOPED_TRACE(fmt::format("damaged={}", damaged));
+    for (auto [name, breakQuickSave] : {std::pair("cut in half", &cutQuickSaveInHalf), std::pair("unknown map", &moveQuickSaveToUnknownMap)}) {
+        SCOPED_TRACE(name);
         test.prepareForNextTest();
         auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
         auto soundsTape = tapes.sounds();
         game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
-        breakQuickSave(damaged);
+        breakQuickSave();
         game.goToMainMenu();
         test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick(5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+        game.tick(5); // A load would show its loading screen by now.
 
         EXPECT_EQ(menuTape, tape(MENU_MAIN));
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
@@ -973,22 +974,23 @@ GAME_TEST(Issues, Issue3286b) {
 }
 
 GAME_TEST(Issues, Issue3286c) {
-    // A quick load in the main menu should win over the key of a button that comes right after it.
+    // A quick load in the main menu should win over the New Game key pressed right after it.
     auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto goldTape = tapes.gold();
     game.startNewGame();
     pParty->SetGold(1);
-    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
     game.tick();
+    pParty->SetGold(2);
     game.goToMainMenu();
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_F9);
-    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.pressAndReleaseKey(PlatformKey::KEY_N); // New Game.
     game.skipLoadingScreen();
     game.tick();
 
     EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE));
-    EXPECT_EQ(goldTape.back(), 1);
+    EXPECT_EQ(goldTape, tape(1)); // What the save has, a new game has 200.
 }
 
 GAME_TEST(Issues, Issue3298a) {
