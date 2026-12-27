@@ -720,9 +720,9 @@ GAME_TEST(Issues, Issue3369) {
         character.health = 1000; // When both men are unconscious, the harpies go for the women.
     test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    for (int x : {-150, -50, 50, 150})
-        game.spawnMonster(pParty->pos + Vec3f(x, 250, 0), MONSTER_HARPY_A, SPAWN_STATIONARY);
-    game.tick(100); // Each harpy strikes a few times.
+    for (int i = 0; i < 12; i++) // A ring of harpies around the party.
+        game.spawnMonster(pParty->pos + Vec3f::fromPolar(250, 2048 * i / 12, 0), MONSTER_HARPY_A, SPAWN_STATIONARY);
+    game.tick(100); // The harpies land about 45 hits.
 
     auto damage = hpsTape.delta();
     EXPECT_LT(damage[0], 0); // Zoltan.
