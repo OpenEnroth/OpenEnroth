@@ -1342,8 +1342,7 @@ GAME_TEST(Issues, Issue3384) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
-    engine->config->debug.NoActors.setValue(false);
-    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY); // Spells don't aim at friendly actors.
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY); // Auto-aim skips friendly actors.
     for (int i : {0, 1, 2, 3})
         game.castSpell(i, SPELL_FIRE_METEOR_SHOWER);
     game.pointMouseAtActor(0);
