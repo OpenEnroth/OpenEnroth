@@ -1324,7 +1324,7 @@ GAME_TEST(Issues, Issue2452) {
     }
 
     EXPECT_GE(messageBoxesTape.flatten().size(), 1); // Some message boxes were shown.
-    EXPECT_EQ(messageBoxesTape.filter([] (auto &&boxes) { return boxes.size() > 1; }), tape()); // But no more than one at a time.
+    EXPECT_EQ(messageBoxesTape.count([] (auto &&boxes) { return boxes.size() > 1; }), 0); // But no more than one at a time.
     EXPECT_CONTAINS(guiTextTape.flatten(), [](const std::string &s) {
         return s.starts_with("The sword skill covers most types of blades longer than a knife.");
     }); // We did see a skill popup.
