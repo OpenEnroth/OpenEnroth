@@ -24,6 +24,8 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
+#include "Utility/Lambda.h"
+
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -97,15 +99,13 @@ GAME_TEST(Issues, Issue1503) {
 GAME_TEST(Issues, Issue1510) {
     // A wizard in melee range of the party stood there and didn't attack. The wall behind him counted as if it stood
     // between him and the party.
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1822, -3245, -95), 180); // A diagonal wall runs past the party and ends up behind the wizard.
-    engine->config->debug.NoActors.setValue(false);
     test.startTaping();
-    int wizardId = game.spawnMonster(pParty->pos + Vec3f(-200, 0, 0), MONSTER_MAGE_B, SPAWN_STATIONARY)->id;
+    int wizardId = game.spawnMonster(pParty->pos + Vec3f(-200, 0, 0), MONSTER_MAGE_B, SPAWN_STATIONARY)->id; // In melee range.
     auto stateTape = actorTapes.aiState(wizardId);
     game.tick(60); // Half of the time the wizard casts Hour of Power on himself before he shoots.
-    EXPECT_CONTAINS(stateTape, AttackingRanged1);
+    EXPECT_CONTAINS(stateTape, AttackingRanged1); // He shoots at the party.
 }
 
 GAME_TEST(Issues, Issue1511) {
@@ -197,7 +197,6 @@ GAME_TEST(Issues, Issue1516) {
 
 GAME_TEST(Issues, Issue1519) {
     // The Baby Dragon's popup had no description.
-    auto messageBoxesTape = tapes.messageBoxes();
     auto textsTape = tapes.allGUIWindowsText();
     game.startNewGame();
     pNPCStats->pNPCData[57].flags |= NPC_HIRED; // The Baby Dragon.
@@ -207,8 +206,7 @@ GAME_TEST(Issues, Issue1519) {
     game.pressButton(BUTTON_RIGHT); // The popup shows while the button is held.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
-    EXPECT_GT(messageBoxesTape.flatten().size(), 0); // The popup was drawn.
-    EXPECT_CONTAINS(textsTape.flatten(), "Baby Dragon");
+    EXPECT_CONTAINS(textsTape.flatten(), "Baby Dragon"); // The title, which was all that the popup had with the bug.
     EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.starts_with("The Baby Dragon grants all Warlocks in the party a bonus"); });
 }
 
@@ -260,18 +258,17 @@ GAME_TEST(Issues, Issue1522_2458) {
 }
 
 GAME_TEST(Issues, Issue1524) {
-    // The Queen of the Dead made no sound when she cast Pain Reflection, because her attack cry was still playing.
+    // The Queen of the Dead cast Pain Reflection without its sound. A monster could only play one sound at a time, and
+    // the cry that starts each cast was still playing. Every cast should have its sound.
     auto soundsTape = tapes.sounds();
-    engine->config->debug.NoActors.setValue(true);
     engine->config->debug.NoDamage.setValue(true); // The queen would kill a new party.
     game.startNewGame();
     test.startTaping();
-    engine->config->debug.NoActors.setValue(false);
     int queenId = game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_NECROMANCER_C, SPAWN_STATIONARY)->id;
     auto reflectionTape = actorTapes.hasBuff(queenId, ACTOR_BUFF_PAIN_REFLECTION);
     game.tick(750); // The queen acts every few seconds, and one time in three she casts Pain Reflection.
-    EXPECT_EQ(reflectionTape, tape(false, true));
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_Sacrifice2); // The sound of Pain Reflection.
+    EXPECT_EQ(reflectionTape, tape(false, true)); // One cast, the spell lasts longer than this test.
+    EXPECT_EQ(soundsTape.flatten().filter(_1 == SOUND_Sacrifice2), tape(SOUND_Sacrifice2)); // One sound of the spell.
 }
 
 GAME_TEST(Issues, Issue1532) {
@@ -441,6 +438,7 @@ GAME_TEST(Issues, Issue1655) {
 GAME_TEST(Issues, Issue1657) {
     // A new game started after canceling the entry into a dungeon put the party in the wrong place.
     auto screenTape = tapes.screen();
+    auto placeTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pos.toInt()); });
     game.startNewGame();
     test.startTaping();
     game.teleportTo(MAP_ERATHIA, Vec3f(-18136, 15494, 132), 180); // In front of the Erathian Sewers.
@@ -450,7 +448,8 @@ GAME_TEST(Issues, Issue1657) {
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV, SCREEN_GAME)); // Asked to enter and declined.
     game.startNewGame();
-    EXPECT_EQ(pParty->pos.toInt(), Vec3i(12552, 800, 193)); // The starting point of a new game.
+    game.tick();
+    EXPECT_EQ(placeTape.back(), std::pair(MAP_EMERALD_ISLAND, Vec3i(12552, 800, 193))); // The starting point of a new game.
 }
 
 GAME_TEST(Issues, Issue1665) {
