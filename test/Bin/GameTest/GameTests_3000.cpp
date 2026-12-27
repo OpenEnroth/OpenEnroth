@@ -1009,7 +1009,7 @@ GAME_TEST(Issues, Issue3359b) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
     game.pressKey(PlatformKey::KEY_B); // Pass, held down.
-    game.tick(10); // The monsters' phase again, and then the party passes until everyone recovers.
+    game.tick(10); // The monsters' phase again, and then the party passes until the round is over.
     game.releaseKey(PlatformKey::KEY_B);
     game.tick(2); // The bolt lands.
 
