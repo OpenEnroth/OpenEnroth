@@ -22,12 +22,13 @@
 LogCategory ScriptingSystem::ScriptingLogCategory("script");
 
 /**
- * Compiles the code of a Lua module. Throws if there's a syntax error in it.
+ * Compiles the code of a Lua module.
  *
  * @param solState                      Lua state to compile in.
  * @param code                          Lua code of the module.
  * @param module                        Name of the module, for error messages.
  * @return                              Function that runs the module.
+ * @throws Exception                    If there's a syntax error in the code.
  */
 static sol::object loadModule(sol::state &solState, std::string_view code, const std::string &module) {
     sol::load_result result = solState.load(code, module);
