@@ -4218,11 +4218,13 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
 }
 
 void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns) {
+    // TODO(captainurist): Make this three loops: roll every spawn point, spawn the map's own monsters, spawn the extra
+    // ones. Spawning makes random calls too, so this changes their order and needs a retrace.
     std::vector<RolledEncounter> rolls;
     for (const SpawnPoint &spawn : spawns) {
         if (spawn.type == OBJECT_Actor) {
             if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
-                spawnRolledEncounter(*roll, roll->count);
+                spawnRolledEncounter(*roll, roll->count); // Only the map's own monsters, without the multiplier.
                 rolls.push_back(*roll);
             }
         } else if (spawn.type == OBJECT_Sprite) {
@@ -4230,6 +4232,8 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
         }
     }
 
+    // The extra monsters that `spawn_count_multiplier` adds. They wait until every spawn point has its own monsters, so
+    // that those get the same actor ids as without the multiplier.
     for (const RolledEncounter &roll : rolls)
         spawnRolledEncounter(roll, multipliedSpawnCount(roll.count) - roll.count);
 }
