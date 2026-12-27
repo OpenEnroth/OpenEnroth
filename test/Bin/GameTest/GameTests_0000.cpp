@@ -645,7 +645,7 @@ GAME_TEST(Issues, Issue403) {
     game.tick();
     game.skipLoadingScreen();
 
-    EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN));
+    EXPECT_EQ(mapTape, tape(MAP_SHOALS, MAP_LINCOLN)); // Shoals -> Lincoln.
 }
 
 GAME_TEST(Issues, Issue405) {
