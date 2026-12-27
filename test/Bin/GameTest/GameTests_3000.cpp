@@ -814,22 +814,22 @@ GAME_TEST(Issues, Issue3363) {
 }
 
 GAME_TEST(Issues, Issue3365) {
-    // Putting on an item that takes more endurance than a character's endurance and health together kills the character,
-    // even at full health. Vanilla has the same rule.
-    auto healthAndDeadTape = charTapes.custom(3, [](const Character &character) {
-        return std::pair(character.health, character.conditions.has(CONDITION_DEAD));
-    });
+    // Putting on an item that takes more endurance than a character's endurance and health together kills the
+    // character, even at full health. Vanilla MM7 has the same rule.
+    auto enduranceTape = charTapes.stat(3, ATTRIBUTE_ENDURANCE);
+    auto hpTape = charTapes.hp(3);
+    auto conditionTape = charTapes.condition(3);
     game.startNewGame();
     test.startTaping();
-    game.goToInventory(3); // Alexis has 13 endurance and 22 health.
+    game.goToInventory(3);
     pParty->setHoldingItem(Item(ITEM_RELIC_SCHOLARS_CAP)); // Takes 50 points of endurance.
     game.pressAndReleaseButton(BUTTON_LEFT, 550, 100); // Puts the cap on.
     game.tick();
     game.goToGame();
-    game.tick();
 
-    EXPECT_TRUE(pParty->pCharacters[3].inventory.entry(ITEM_SLOT_HELMET));
-    EXPECT_EQ(healthAndDeadTape, tape(std::pair(22, false), std::pair(0, true))); // From full health to dead.
+    EXPECT_EQ(enduranceTape, tape(13, -37));
+    EXPECT_EQ(hpTape, tape(22, 0));
+    EXPECT_EQ(conditionTape, tape(CONDITION_GOOD, CONDITION_DEAD));
 }
 
 GAME_TEST(Issues, Issue3366) {
