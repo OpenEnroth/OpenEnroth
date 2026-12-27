@@ -52,9 +52,6 @@ class TestTapeBase {
     std::shared_ptr<detail::TestTapeState<T>> _state;
 };
 
-/**
- * Result of `tape()` with no arguments. Converts to an empty vector of any type, and is equal to any empty vector.
- */
 struct EmptyTape {
     template<class T>
     operator AccessibleVector<T>() const {
