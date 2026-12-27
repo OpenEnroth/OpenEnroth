@@ -4092,6 +4092,9 @@ static MonsterTier rollMonsterTier(int difficulty) {
  * A spawn point's encounter and its monster count. Monster tiers are picked as each monster spawns.
  */
 struct RolledEncounter {
+    RolledEncounter(const SpawnPoint &spawn, const MapEncounter &encounter, int sectorId, int count)
+        : spawn(&spawn), encounter(&encounter), sectorId(sectorId), count(count) {}
+
     const SpawnPoint *spawn = nullptr;
     const MapEncounter *encounter = nullptr;
     int sectorId = 0;
@@ -4133,7 +4136,7 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
             return std::nullopt; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    return RolledEncounter{&spawn, &encounter, sectorId, monsterCount};
+    return RolledEncounter(spawn, encounter, sectorId, monsterCount);
 }
 
 static int multipliedSpawnCount(int count) {
