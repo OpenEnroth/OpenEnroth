@@ -681,7 +681,7 @@ GAME_TEST(Issues, Issue1717) {
     auto hpTape = actorTapes.hp(peasantId);
     game.castSpell(3, SPELL_FIRE_IMMOLATION);
     game.tick(100); // Immolation burns once in five minutes.
-    EXPECT_EQ(casterTape, tape(-1, 3)); // Nobody's, then the fourth character's.
+    EXPECT_EQ(casterTape, tape(-1, 3)); // The fourth character's Immolation.
     EXPECT_LT(hpTape.delta(), 0); // Immolation burned the peasant.
 
     std::regex regex("Immolation deals [0-9]+ damage to 1 target\\(s\\)"); // With the bug it was "Zoltan inflicts 33 points killing Peasant".
@@ -1314,7 +1314,7 @@ GAME_TEST(Issues, Issue1977) {
     EXPECT_EQ(resultTape, tape(0, 1));     // Got a white potion
     EXPECT_EQ(component1Tape, tape(1, 0)); // Used up components
     EXPECT_EQ(component2Tape, tape(1, 0));
-    EXPECT_EQ(hpTape.size(), 1); // No explosion.
+    EXPECT_EQ(hpTape.delta(), 0); // No explosion.
 }
 
 GAME_TEST(Issues, Issue1983) {
