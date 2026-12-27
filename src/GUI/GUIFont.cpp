@@ -376,7 +376,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
     Color draw_color = defaultColor;
 
     char Dest[6] = { 0 };
-    for (int i = 0, len = text.length(); i < len; i++) {
+    for (int i = 0, len = string_base.length(); i < len; i++) {
         uint8_t c = string_base[i];
         switch (c) {
         case '\t': // Move to next cell, offset from the left border.
