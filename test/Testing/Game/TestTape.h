@@ -102,8 +102,8 @@ struct EmptyTape {
         return l.empty();
     }
 
-    friend std::ostream &operator<<(std::ostream &os, EmptyTape) {
-        return os << "{}";
+    friend void PrintTo(EmptyTape, std::ostream *stream) { // For gtest.
+        *stream << "{}";
     }
 };
 
