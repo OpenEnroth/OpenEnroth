@@ -114,7 +114,7 @@ static Blob moveSaveToUnknownMap(const Blob &save) {
 
 static void damageMapsInQuickSave() {
     std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    LodReader reader(ufs->read(path));
+    LodReader reader(Blob::copy(ufs->read(path))); // A file can't be written while its contents are in use.
     Blob save;
     BlobOutputStream stream(&save);
     LodWriter writer(&stream, reader.info());
@@ -126,7 +126,6 @@ static void damageMapsInQuickSave() {
     }
     writer.close();
     stream.close();
-    reader.close(); // The file can't be written while it's open.
     ufs->write(path, save);
 }
 
@@ -1037,13 +1036,13 @@ GAME_TEST(Issues, Issue3316) {
         if (map == MAP_TEMPLE_OF_THE_MOON)
             game.teleportTo(map, Vec3f(-1208, -4225, 366), 90);
         game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_TITAN_A, SPAWN_DUMMY);
-        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
         damageMapsInQuickSave();
         test.startTaping();
         pParty->SetGold(1);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
         game.skipLoadingScreen();
 
         EXPECT_EQ(mapTape, tape(map));
