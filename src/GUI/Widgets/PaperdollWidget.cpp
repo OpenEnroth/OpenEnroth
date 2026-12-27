@@ -361,7 +361,6 @@ std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background
 
 std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
-//----- (0043CC7C) --------------------------------------------------------
 void CharacterUI_DrawPaperdoll(Character *player) {
     int index;
     int item_X;
@@ -665,7 +664,6 @@ void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> i
         equipmentHitMap.add({x, y}, item_texture, id);
 }
 
-//----- (0043E825) --------------------------------------------------------
 void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
     CharacterUI_DrawPaperdoll(player);
 
@@ -692,7 +690,6 @@ void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
         CharacterUI_DrawItem(586, 88, entry.get(), entry.index());
 }
 
-//----- (0043BCA7) --------------------------------------------------------
 void CharacterUI_LoadPaperdollTextures() {
     ui_character_inventory_magnification_glass = assets->getIcon("MAGNIF-B");
     ui_character_inventory_paperdoll_background = assets->getIcon("BACKDOLL");

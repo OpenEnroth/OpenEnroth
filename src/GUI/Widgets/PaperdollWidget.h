@@ -17,6 +17,9 @@ extern int bRingsShownInCharScreen; // 5118E0
 
 extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
+/**
+ * @offset 0x43CC7C
+ */
 void CharacterUI_DrawPaperdoll(Character *player);
 
 /**
@@ -32,8 +35,14 @@ void CharacterUI_DrawPaperdoll(Character *player);
  */
 void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
 
+/**
+ * @offset 0x43E825
+ */
 void CharacterUI_DrawPaperdollWithRingOverlay(Character *player);
 
+/**
+ * @offset 0x43BCA7
+ */
 void CharacterUI_LoadPaperdollTextures();
 
 /**
