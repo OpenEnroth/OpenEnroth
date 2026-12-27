@@ -67,10 +67,11 @@ void travelByFoot();
 void cancelTravelByFoot();
 
 /**
- * Does what the party said yes to when asked whether to enter or leave a place.
+ * Takes the party through an entrance or exit, after the player said yes to it.
  *
- * @param destination                   Where the party goes. Can be a place on the same map, or nowhere.
- * @param continuation                  Event to go on with if the party goes nowhere.
+ * @param destination                   Where the party goes. Can be a place on the same map, or empty if the party
+ *                                      stays where it is.
+ * @param continuation                  Event to resume if the party stays where it is.
  */
 void enterOrLeave(MapDestination destination, EvtContinuation continuation);
 
