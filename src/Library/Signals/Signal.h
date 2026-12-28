@@ -152,6 +152,7 @@ class Signal final : public SignalBase {
     };
 
     static void removeEndedSlots(Connections *connections) {
+        assert(connections->emissionDepth == 0);
         std::list<Slot> ended; // Dies last. What a slot captured can own the signal or another receiver of it.
         for (auto pos = connections->slots.begin(); pos != connections->slots.end();) {
             auto slot = pos++;
