@@ -1,4 +1,5 @@
 #include <cassert>
+#include <map>
 #include <unordered_set>
 #include <string>
 #include <tuple>
@@ -1018,41 +1019,62 @@ GAME_TEST(Issues, Issue783) {
 }
 
 GAME_TEST(Issues, Issue784) {
-    // Check that buff potions actually work.
-    auto buffsTape = tapes.custom([] {
-        return AccessibleVector<CharacterBuff>(allPotionBuffs()).filter([] (CharacterBuff buff) {
-            return pParty->pCharacters[0].pCharacterBuffs[buff].Active();
+    // The Heroism potion gave Haste. Every potion should have its own effect and nothing else.
+    struct TestCase {
+        ItemId potion;
+        CharacterBuff buff;
+        std::map<Attribute, int> bonuses;
+        Duration speedup; // How much earlier the next attack comes.
+    };
+
+    for (const TestCase &testCase : std::initializer_list<TestCase>{
+             {ITEM_POTION_HASTE, CHARACTER_BUFF_HASTE, {}, 25_ticks},
+             {ITEM_POTION_HEROISM, CHARACTER_BUFF_HEROISM, {{ATTRIBUTE_MELEE_DMG_BONUS, 5}}},
+             {ITEM_POTION_BLESS, CHARACTER_BUFF_BLESS, {{ATTRIBUTE_ATTACK, 5}, {ATTRIBUTE_RANGED_ATTACK, 5}}},
+             {ITEM_POTION_PRESERVATION, CHARACTER_BUFF_PRESERVATION, {}},
+             {ITEM_POTION_SHIELD, CHARACTER_BUFF_SHIELD, {}},
+             {ITEM_POTION_STONESKIN, CHARACTER_BUFF_STONESKIN, {{ATTRIBUTE_AC_BONUS, 5}}},
+             {ITEM_POTION_WATER_BREATHING, CHARACTER_BUFF_WATER_WALK, {}},
+             {ITEM_POTION_MIGHT_BOOST, CHARACTER_BUFF_STRENGTH, {{ATTRIBUTE_MIGHT, 225}}},
+             {ITEM_POTION_INTELLECT_BOOST, CHARACTER_BUFF_INTELLIGENCE, {{ATTRIBUTE_INTELLIGENCE, 225}}},
+             {ITEM_POTION_PERSONALITY_BOOST, CHARACTER_BUFF_PERSONALITY, {{ATTRIBUTE_PERSONALITY, 225}}},
+             {ITEM_POTION_ENDURANCE_BOOST, CHARACTER_BUFF_ENDURANCE, {{ATTRIBUTE_ENDURANCE, 225}}},
+             {ITEM_POTION_SPEED_BOOST, CHARACTER_BUFF_SPEED, {{ATTRIBUTE_SPEED, 225}}, 16_ticks},
+             {ITEM_POTION_ACCURACY_BOOST, CHARACTER_BUFF_ACCURACY, {{ATTRIBUTE_ACCURACY, 225}}},
+             {ITEM_POTION_LUCK_BOOST, CHARACTER_BUFF_LUCK, {{ATTRIBUTE_LUCK, 225}}},
+             {ITEM_POTION_FIRE_RESISTANCE, CHARACTER_BUFF_RESIST_FIRE, {{ATTRIBUTE_RESIST_FIRE, 225}}},
+             {ITEM_POTION_AIR_RESISTANCE, CHARACTER_BUFF_RESIST_AIR, {{ATTRIBUTE_RESIST_AIR, 225}}},
+             {ITEM_POTION_WATER_RESISTANCE, CHARACTER_BUFF_RESIST_WATER, {{ATTRIBUTE_RESIST_WATER, 225}}},
+             {ITEM_POTION_EARTH_RESISTANCE, CHARACTER_BUFF_RESIST_EARTH, {{ATTRIBUTE_RESIST_EARTH, 225}}},
+             {ITEM_POTION_MIND_RESISTANCE, CHARACTER_BUFF_RESIST_MIND, {{ATTRIBUTE_RESIST_MIND, 225}}},
+             {ITEM_POTION_BODY_RESISTANCE, CHARACTER_BUFF_RESIST_BODY, {{ATTRIBUTE_RESIST_BODY, 225}}}}) {
+        SCOPED_TRACE(fmt::format("potion={}", std::to_underlying(testCase.potion)));
+        test.prepareForNextTest();
+        auto buffsTape = tapes.custom([] {
+            return AccessibleVector<CharacterBuff>(allPotionBuffs()).filter([] (CharacterBuff buff) {
+                return pParty->pCharacters[0].pCharacterBuffs[buff].Active();
+            });
         });
-    });
-    test.playTraceFromTestData("issue_784.mm7", "issue_784.json");
-    EXPECT_EQ(buffsTape.frontBack(), tape(std::initializer_list<CharacterBuff>(), allPotionBuffs())); // Every potion was drunk.
-
-    // Check that buffs have effect.
-    // Potions were at power 75, that's 75*3=225 points for attribute bonuses.
-    const Character &player0 = pParty->pCharacters[0];
-
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_RESIST_AIR));
-    EXPECT_EQ(5, player0.GetMagicalBonus(ATTRIBUTE_ATTACK)); // CHARACTER_BUFF_BLESS.
-    EXPECT_EQ(5, player0.GetMagicalBonus(ATTRIBUTE_RANGED_ATTACK)); // CHARACTER_BUFF_BLESS.
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_RESIST_BODY));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_RESIST_EARTH));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_RESIST_FIRE));
-    EXPECT_EQ(58_ticks, player0.GetAttackRecoveryTime(false)); // CHARACTER_BUFF_HASTE.
-    // EXPECT_EQ(59_ticks, player0.GetAttackRecoveryTime(true)); // Can't call this b/c no bow.
-    EXPECT_EQ(5, player0.GetMagicalBonus(ATTRIBUTE_MELEE_DMG_BONUS)); // CHARACTER_BUFF_HEROISM.
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_RESIST_MIND));
-    // No check for CHARACTER_BUFF_PRESERVATION.
-    // No check for CHARACTER_BUFF_SHIELD.
-    EXPECT_EQ(5, player0.GetMagicalBonus(ATTRIBUTE_AC_BONUS)); // CHARACTER_BUFF_STONESKIN.
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_ACCURACY));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_ENDURANCE));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_INTELLIGENCE));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_LUCK));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_MIGHT));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_PERSONALITY));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_SPEED));
-    EXPECT_EQ(225, player0.GetMagicalBonus(ATTRIBUTE_RESIST_WATER));
-    // No check for CHARACTER_BUFF_WATER_WALK
+        auto bonusesTape = tapes.custom([] {
+            std::map<Attribute, int> result;
+            for (Attribute attribute : Segment(ATTRIBUTE_MIGHT, ATTRIBUTE_RESIST_SPIRIT))
+                if (int bonus = pParty->pCharacters[0].GetMagicalBonus(attribute))
+                    result[attribute] = bonus;
+            return result;
+        });
+        auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].GetAttackRecoveryTime(false); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        Item potion(testCase.potion);
+        potion.potionPower = 75; // Boosts and resistances add three times this.
+        pParty->setHoldingItem(potion);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
+        game.tick();
+        EXPECT_EQ(buffsTape, tape(std::initializer_list<CharacterBuff>(), {testCase.buff}));
+        EXPECT_EQ(bonusesTape.back(), testCase.bonuses);
+        EXPECT_EQ(recoveryTape.front() - recoveryTape.back(), testCase.speedup);
+    }
 }
 
 GAME_TEST(Issues, Issue790) {
