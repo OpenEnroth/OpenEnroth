@@ -136,8 +136,8 @@ Engine *engine;
 GameState uGameState;
 
 void Engine::updateCamera() {
-    pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_cameraDistance * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.y = pParty->pos.y - pParty->_cameraDistance * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
+    pCamera3D->vCameraPos.x = pParty->pos.x - pParty->cameraDistance * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
+    pCamera3D->vCameraPos.y = pParty->pos.y - pParty->cameraDistance * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
     pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel;
 
     pCamera3D->CalculateRotations(pParty->_viewYaw, pParty->_viewPitch);

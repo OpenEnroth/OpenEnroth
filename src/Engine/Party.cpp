@@ -63,7 +63,7 @@ void Party::Zero() {
     height = engine->config->gameplay.PartyHeight.value();
     eyeLevel = engine->config->gameplay.PartyEyeLevel.value();
     radius = 37;
-    _cameraDistance = 25;
+    cameraDistance = 25;
     walkSpeed = engine->config->gameplay.PartyWalkSpeed.value();
     _yawRotationSpeed = 90;
     jump_strength = 5;
@@ -578,7 +578,7 @@ void Party::ResetPosMiscAndSpellBuffs() {
     this->_viewYaw = 0;
     this->_viewPitch = 0;
     this->radius = 37;
-    this->_cameraDistance = 25;
+    this->cameraDistance = 25;
     this->walkSpeed = engine->config->gameplay.PartyWalkSpeed.value();
     this->_yawRotationSpeed = 90;
     this->jump_strength = 5;
