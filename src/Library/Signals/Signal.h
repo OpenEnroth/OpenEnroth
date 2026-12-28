@@ -63,9 +63,9 @@ class Signal final : public SignalBase {
     Signal() = default;
 
     ~Signal() {
-        for (Slot &slot : _connections->slots)
-            if (slot.receiver)
-                unregisterReceiver(std::exchange(slot.receiver, nullptr)); // An emission in progress skips the slot.
+        for (Connection &connection : _state->connections)
+            if (connection.receiver)
+                unregisterReceiver(std::exchange(connection.receiver, nullptr)); // An emission in progress skips the connection.
     }
 
     /**
@@ -86,7 +86,7 @@ class Signal final : public SignalBase {
             function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
         }
         registerReceiver(receiver);
-        _connections->slots.emplace_back(receiver, std::move(function));
+        _state->connections.emplace_back(receiver, std::move(function));
     }
 
     /**
@@ -109,14 +109,14 @@ class Signal final : public SignalBase {
     virtual void disconnect(SignalEndpoint *receiver) override {
         assert(receiver);
         // Disconnecting N receivers one by one takes N^2 steps. That's fine, a signal has few of them.
-        for (Slot &slot : _connections->slots) {
-            if (slot.receiver == receiver) {
-                slot.receiver = nullptr; // An emission in progress skips the slot.
+        for (Connection &connection : _state->connections) {
+            if (connection.receiver == receiver) {
+                connection.receiver = nullptr; // An emission in progress skips the connection.
                 unregisterReceiver(receiver);
             }
         }
-        if (_connections->emissionDepth == 0)
-            cleanup(_connections.get()); // Otherwise the last emission to end does it.
+        if (_state->emissionDepth == 0)
+            cleanup(_state.get()); // Otherwise the last emission to end does it.
     }
 
     /**
@@ -127,40 +127,40 @@ class Signal final : public SignalBase {
      * @param args                      Values to call them with.
      */
     void emit(Args... args) {
-        std::shared_ptr<Connections> connections = _connections; // A slot can destroy the signal.
-        connections->emissionDepth++;
+        std::shared_ptr<State> state = _state; // A slot can destroy the signal.
+        state->emissionDepth++;
         MM_AT_SCOPE_EXIT({
-            if (--connections->emissionDepth == 0)
-                cleanup(connections.get());
+            if (--state->emissionDepth == 0)
+                cleanup(state.get());
         });
-        for (Slot &slot : connections->slots | std::views::take(connections->slots.size())) // Leaves out what a slot connects.
-            if (slot.receiver)
-                slot.call(args...);
+        for (Connection &connection : state->connections | std::views::take(state->connections.size())) // Leaves out what a slot connects.
+            if (connection.receiver)
+                connection.call(args...);
     }
 
  private:
-    struct Slot {
-        Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
+    struct Connection {
+        Connection(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
 
         SignalEndpoint *receiver = nullptr; // Null once disconnected or once the signal is destroyed.
         std::function<void(Args...)> call;
     };
 
-    struct Connections {
-        std::list<Slot> slots; // A list, because a slot has to stay where it is when it connects another one while it's called.
+    struct State {
+        std::list<Connection> connections; // A list, because a slot can make a connection while it's called, and that must not move the slot.
         int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
     };
 
-    static void cleanup(Connections *connections) {
-        assert(connections->emissionDepth == 0);
-        std::list<Slot> disconnected; // Dies last. What a slot captured can own the signal or another receiver of it.
-        for (auto pos = connections->slots.begin(); pos != connections->slots.end();) {
-            auto slot = pos++;
-            if (!slot->receiver)
-                disconnected.splice(disconnected.end(), connections->slots, slot);
+    static void cleanup(State *state) {
+        assert(state->emissionDepth == 0);
+        std::list<Connection> disconnected; // Dies last. What a slot captured can own the signal or another receiver of it.
+        for (auto pos = state->connections.begin(); pos != state->connections.end();) {
+            auto connection = pos++;
+            if (!connection->receiver)
+                disconnected.splice(disconnected.end(), state->connections, connection);
         }
     }
 
  private:
-    std::shared_ptr<Connections> _connections = std::make_shared<Connections>();
+    std::shared_ptr<State> _state = std::make_shared<State>();
 };
