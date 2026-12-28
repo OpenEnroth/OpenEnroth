@@ -989,7 +989,7 @@ GAME_TEST(Issues, Issue3359a) {
                               std::tuple(TE_ATTACK, 2, true),
                               std::tuple(TE_ATTACK, 3, true),
                               std::tuple(TE_ATTACK, 1, true), // The second character's second turn.
-                              std::tuple(TE_MOVEMENT, 0, true), // The round is over, it doesn't wait for a bolt from the last fight. With the bug we'd stay in TE_ATTACK.
+                              std::tuple(TE_MOVEMENT, 0, true), // The round is over. Leaving the last fight ended the wait for its bolt. With the bug we'd stay in TE_ATTACK.
                               std::tuple(TE_MOVEMENT, 0, false)));
 }
 
