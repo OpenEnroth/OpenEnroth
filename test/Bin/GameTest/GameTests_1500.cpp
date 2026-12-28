@@ -216,9 +216,9 @@ GAME_TEST(Issues, Issue1521) {
 
 GAME_TEST(Issues, Issue1522) {
     // Wizards never summoned light elementals in a dungeon. They should do it both in dungeons and outdoors.
-    std::vector<std::tuple<MapId, Vec3f, int, Vec3f>> cases = { // Map, where the party stands, where it looks, and where the wizards stand.
-        {MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 11, Vec3f(9120, -25168, -703)}, // A dungeon.
-        {MAP_TATALIA, Vec3f(-18100, 4810, 160), 0, Vec3f(-17400, 4810, 160)} // Outdoors.
+    std::vector<std::tuple<MapId, Vec3f, int, Vec3f>> cases = {
+        {MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 11, Vec3f(9120, -25168, -703)}, // A dungeon. The wizards stand where the map's own mages do.
+        {MAP_TATALIA, Vec3f(4400, 11800, 3072), 0, Vec3f(5100, 11800, 3072)} // Outdoors, in an open field.
     };
 
     for (const auto &[mapId, partyPos, yaw, wizardsPos] : cases) {

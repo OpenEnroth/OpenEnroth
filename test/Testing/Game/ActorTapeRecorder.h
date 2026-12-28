@@ -34,7 +34,7 @@ class ActorTapeRecorder {
 
     TestTape<int> totalCount(); // Includes dead bodies, those are actors too!
 
-    TestMultiTape<MonsterId> monsterIds(); // Of all monsters on the map, includes dead bodies.
+    TestMultiTape<MonsterId> monsterIds(); // Of all monsters on the map, including dead and disabled.
 
     TestTape<int> countByState(AIState state);
 
