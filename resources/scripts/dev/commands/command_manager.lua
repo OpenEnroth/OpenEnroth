@@ -104,10 +104,10 @@ local CommandManager = {
         end
 
         local message, result = "", false
-        ---@type boolean, string|nil
-        local status, err = pcall(
+        local err = ""
+        local status = xpcall(
             function ()
-                ---let's convert the params to the expected types, if we don't do this the pcall is going to fail giving us errors similar to "cannot convert string to number"
+                ---let's convert the params to the expected types, if we don't do this the call is going to fail giving us errors similar to "cannot convert string to number"
                 ---@type table<integer, any>
                 local finalParams = {}
                 if finalCommand.params ~= nil then
@@ -131,6 +131,9 @@ local CommandManager = {
                 --- Probably we're running on an older version. If that's the case we should align the linter version
                 ---@diagnostic disable-next-line: deprecated
                 message, result = finalCommand.callback(unpack(finalParams))
+            end,
+            function (errorMessage)
+                err = tostring(errorMessage) -- sol2's destructors can remove the message before xpcall returns it.
             end
         )
         if not status then

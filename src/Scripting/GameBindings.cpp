@@ -1,5 +1,7 @@
 #include "GameBindings.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <string_view>
 #include <memory>
 #include <vector>
@@ -116,7 +118,7 @@ void GameBindings::_registerPartyBindings(sol::state_view &solState, sol::table 
                 for (auto &&val : table) {
                     std::string_view key = val.first.as<std::string_view>();
                     if (key == "xp") {
-                        character->experience = val.second.as<int>();
+                        character->experience = std::max<int64_t>(0, val.second.as<int64_t>());
                     } else if (key == "sp") {
                         character->uSkillPoints = val.second.as<int>();
                     } else if (key == "hp") {
