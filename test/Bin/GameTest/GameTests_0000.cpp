@@ -261,7 +261,7 @@ GAME_TEST(Issues, Issue272a) {
     game.pressAndReleaseKey(PlatformKey::KEY_H); // Turn right with H from now on.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Go back to the game menu, this saves the new key.
-    game.tick(2); // The game menu opens a frame after the key.
+    game.tick(2); // The key bindings close a frame after the key.
     openKeyBindings();
     game.pressGuiButton("KeyBinding_Default"); // Bring back the default keys.
     game.tick(2);
