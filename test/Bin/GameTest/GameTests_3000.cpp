@@ -1360,8 +1360,7 @@ GAME_TEST(Issues, Issue3402) {
 }
 
 GAME_TEST(Issues, Issue3403) {
-    // Leaving a menu with Escape while the right mouse button was held crashed in the main menu, or showed a
-    // character's quick record there if a game had been played before.
+    // Leaving a menu with Escape while the right mouse button was held crashed in the main menu.
     for (auto [button, menu] : {std::pair("MainMenu_NewGame", MENU_CREATEPARTY), std::pair("MainMenu_LoadGame", MENU_SAVELOAD), std::pair("MainMenu_Credits", MENU_CREDITSPROC)}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
