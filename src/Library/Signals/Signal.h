@@ -116,7 +116,7 @@ class Signal final : public SignalBase {
             }
         }
         if (_connections->emissionDepth == 0)
-            removeEndedSlots(_connections.get()); // Otherwise the last emission to end removes them.
+            cleanup(_connections.get()); // Otherwise the last emission to end does it.
     }
 
     /**
@@ -131,7 +131,7 @@ class Signal final : public SignalBase {
         connections->emissionDepth++;
         MM_AT_SCOPE_EXIT({
             if (--connections->emissionDepth == 0)
-                removeEndedSlots(connections.get());
+                cleanup(connections.get());
         });
         for (Slot &slot : connections->slots | std::views::take(connections->slots.size())) // Leaves out what a slot connects.
             if (slot.receiver)
@@ -151,13 +151,13 @@ class Signal final : public SignalBase {
         int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
     };
 
-    static void removeEndedSlots(Connections *connections) {
+    static void cleanup(Connections *connections) {
         assert(connections->emissionDepth == 0);
-        std::list<Slot> ended; // Dies last. What a slot captured can own the signal or another receiver of it.
+        std::list<Slot> disconnected; // Dies last. What a slot captured can own the signal or another receiver of it.
         for (auto pos = connections->slots.begin(); pos != connections->slots.end();) {
             auto slot = pos++;
             if (!slot->receiver)
-                ended.splice(ended.end(), connections->slots, slot);
+                disconnected.splice(disconnected.end(), connections->slots, slot);
         }
     }
 
