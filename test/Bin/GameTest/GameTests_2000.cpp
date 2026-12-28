@@ -577,18 +577,21 @@ GAME_TEST(Issues, Issue2123) {
     EXPECT_GT(distTape.back(), distTape.front()); // should be further out than spawn point
 }
 
-GAME_TEST(Issues, Issue2124_1283) {
-    // Rare crash when viewing the map
-    auto screenTape = tapes.screen();
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_M); // Open map
-    game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // trigger what was an onbutton event
-    game.pressAndReleaseKey(PlatformKey::KEY_M); // and immediately close the map
-    game.tick(1);
-    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
-    EXPECT_CONTAINS(screenTape, SCREEN_BOOKS); // we did open the map
+GAME_TEST(Issues, Issue2124) {
+    // The game crashed when a book was closed in the same frame in which one of its buttons was clicked.
+    for (auto [key, button] : {std::pair(PlatformKey::KEY_Q, "QuestBook_Next"), std::pair(PlatformKey::KEY_N, "AutonotesBook_Next"), std::pair(PlatformKey::KEY_H, "JournalBook_Next")}) {
+        SCOPED_TRACE(button);
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(key); // Opens the book.
+        game.tick();
+        game.pressGuiButton(button); // Click to turn the page.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the book.
+        game.tick(5); // The bug drew the button here, after the closed book had deleted it.
+        EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+    }
 }
 
 GAME_TEST(Issues, Issue2142) {
@@ -1388,6 +1391,25 @@ GAME_TEST(Issues, Issue2453) {
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
     EXPECT_TRUE(saveLoadMenu()->selectedSlot().fileName.empty()); // The new save slot is selected.
+}
+
+GAME_TEST(Issues, Issue2458) {
+    // Archmages summoned water elementals. Every kind of mage has its own kind of light elemental.
+    for (auto [mage, elemental] : {std::pair(MONSTER_MAGE_A, MONSTER_ELEMENTAL_LIGHT_A), std::pair(MONSTER_MAGE_B, MONSTER_ELEMENTAL_LIGHT_B), std::pair(MONSTER_MAGE_C, MONSTER_ELEMENTAL_LIGHT_C)}) {
+        SCOPED_TRACE(fmt::format("mage={}", std::to_underlying(mage)));
+        test.prepareForNextTest();
+        auto monsterIdsTape = actorTapes.monsterIds();
+        engine->config->debug.NoDamage.setValue(true); // The mages would kill a new party.
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        game.tick(20); // One game minute. The dragonflies of the island come 30 game seconds into the game, and NoActors keeps them away.
+        engine->config->debug.NoActors.setValue(false);
+        test.startTaping();
+        for (int i = 0; i < 10; i++)
+            game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), mage, SPAWN_STATIONARY);
+        game.tick(300); // The mages fight, and each time they choose what to do next they have a chance of 5% to summon.
+        EXPECT_EQ(monsterIdsTape.flatten().sort().unique(), tape(elemental, mage)); // The mages' own kind of light elemental joined them, and no other monsters.
+    }
 }
 
 GAME_TEST(Issues, Issue2463a) {

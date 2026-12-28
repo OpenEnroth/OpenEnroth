@@ -5,6 +5,7 @@
 #include <unordered_set>
 #include <ranges>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <regex>
 #include <vector>
@@ -236,33 +237,28 @@ GAME_TEST(Issues, Issue1521) {
     EXPECT_GT(mobToMobDist(pActors[38], pActors[39]), 512.0f);
 }
 
-GAME_TEST(Issues, Issue1522_2458) {
-    // Wizards not summoning light elementals.
-    // Archmages summons water elemental instead of light elemental.
-    test.prepareForNextTest();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    auto actorsCount = actorTapes.totalCount();
-    auto lightElemCount = tapes.custom([] { return std::ranges::count_if(pActors, [](const Actor& actor) {
-        return pMonsterStats->infos[actor.monsterInfo.id].internalName.contains("Elemental Light"); });
-        });
-    test.startTaping();
-    prepareForBattleTest();
+GAME_TEST(Issues, Issue1522) {
+    // Wizards never summoned light elementals in a dungeon. They should do it both in dungeons and outdoors.
+    std::vector<std::tuple<MapId, Vec3f, int, Vec3f>> cases = {
+        {MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 11, Vec3f(9120, -25168, -703)}, // A dungeon. The wizards stand where the map's own mages do.
+        {MAP_TATALIA, Vec3f(4400, 11800, 3072), 0, Vec3f(5100, 11800, 3072)} // Outdoors, in an open field.
+    };
 
-    // Spawn Wizards and wait.
-    engine->config->debug.NoActors.setValue(false);
-    for (int i = 0; i < 5; i++) {
-        game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_MAGE_A);
-        game.spawnMonster(pParty->pos + Vec3f(0, 800, 0), MONSTER_MAGE_B);
-        game.spawnMonster(pParty->pos + Vec3f(0, 900, 0), MONSTER_MAGE_C);
+    for (const auto &[mapId, partyPos, yaw, wizardsPos] : cases) {
+        SCOPED_TRACE(fmt::format("mapId={}", std::to_underlying(mapId)));
+        test.prepareForNextTest();
+        auto monsterIdsTape = actorTapes.monsterIds();
+        engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(true); // Keeps the map's own monsters away, the tape should only have the wizards and what they summon.
+        game.teleportTo(mapId, partyPos, yaw);
+        engine->config->debug.NoActors.setValue(false);
+        test.startTaping();
+        for (int i = 0; i < 10; i++)
+            game.spawnMonster(wizardsPos, MONSTER_MAGE_B, SPAWN_STATIONARY);
+        game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
+        EXPECT_EQ(monsterIdsTape.flatten().sort().unique(), tape(MONSTER_ELEMENTAL_LIGHT_B, MONSTER_MAGE_B)); // Light elementals joined the wizards, and no other monsters.
     }
-    game.tick(200);
-
-    EXPECT_GT(actorsCount.back(), actorsCount.front());
-    EXPECT_GT(lightElemCount.back(), lightElemCount.front());
-    auto summoned = std::ranges::count_if(pActors, [](const Actor& a) { return a.summonerId.type() == OBJECT_Actor; });
-    EXPECT_GT(summoned, 0);
-    EXPECT_EQ(lightElemCount.back(), summoned); // All summoned monsters should be light elementals.
 }
 
 GAME_TEST(Issues, Issue1524) {

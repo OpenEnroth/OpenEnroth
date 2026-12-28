@@ -139,6 +139,12 @@ class Accessible : public Base {
         return result;
     }
 
+    AccessibleVector<value_type> sort() const {
+        AccessibleVector<value_type> result(begin(), end());
+        std::ranges::sort(result);
+        return result;
+    }
+
     AccessibleVector<value_type> unique() const {
         AccessibleVector<value_type> result;
         std::unique_copy(begin(), end(), std::back_inserter(result));

@@ -636,6 +636,23 @@ GAME_TEST(Issues, Issue1282) {
     EXPECT_EQ(totalObjectsTape.delta(), -1);
 }
 
+GAME_TEST(Issues, Issue1283) {
+    // The game crashed when the map book was closed in the same frame in which one of its buttons was clicked.
+    for (const char *button : {"MapBook_ZoomIn", "MapBook_ZoomOut", "MapBook_Up", "MapBook_Down", "MapBook_Right", "MapBook_Left"}) {
+        SCOPED_TRACE(button);
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+        game.tick();
+        game.pressGuiButton(button); // Click to zoom or scroll the map.
+        game.pressAndReleaseKey(PlatformKey::KEY_M); // Closes the book.
+        game.tick(5); // The bug drew the button here, after the closed book had deleted it.
+        EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+    }
+}
+
 GAME_TEST(Issues, Issue1290a) {
     // Can't interact with the Accuracy well in Harmondale with the mouse.
     auto statusTape = tapes.statusBar();
