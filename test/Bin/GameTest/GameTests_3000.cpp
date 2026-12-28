@@ -1539,6 +1539,40 @@ GAME_TEST(Issues, Issue3415) {
     EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // With the bug looking up skipped the frame of the first attack.
 }
 
+GAME_TEST(Issues, Issue3432) {
+    // In turn-based mode, opening a book during a spell on an item gave the caster their turn back. They could cast any
+    // number of spells after that.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_M}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::pair(current_screen_type, pParty->activeCharacterIndex()); });
+        auto manaTape = charTapes.mp(0);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        Character &caster = pParty->pCharacters[0];
+        caster.setSkillValue(SKILL_FIRE, CombinedSkillValue(4, MASTERY_EXPERT));
+        caster.bHaveSpell[SPELL_FIRE_FIRE_AURA] = true;
+        caster.mana = 100;
+        caster.setSkillValue(SKILL_SWORD, CombinedSkillValue::novice());
+        caster.inventory.clear();
+        caster.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The first character's turn comes up.
+        game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(key); // Does nothing while an item is being picked.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Picks the sword.
+        game.tick();
+        game.pressAndReleaseKey(key); // Does nothing during the animation either.
+        game.tick(20); // The animation ends.
+
+        EXPECT_EQ(stateTape, tape(std::pair(SCREEN_CASTING, 0), std::pair(SCREEN_GAME, 1)));
+        EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
+    }
+}
+
 GAME_TEST(Issues, Issue3438a) {
     // Outdoors, a big monster at the edge of the view vanished although a part of it should still have been visible.
     auto statusTape = tapes.statusBar();
