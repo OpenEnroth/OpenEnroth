@@ -609,7 +609,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
 
     int uX = 8;
     for (int characterIndex = 0; characterIndex < 4; characterIndex++) {
-        CreateButton({uX, 120}, {145, 25}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationChangeName, characterIndex);
+        CreateButton(fmt::format("PartyCreation_NameButton{}", characterIndex), {uX, 120}, {145, 25}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationChangeName, characterIndex);
         uX += 158;
     }
 

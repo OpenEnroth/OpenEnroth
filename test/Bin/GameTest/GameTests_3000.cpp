@@ -1207,7 +1207,7 @@ GAME_TEST(Issues, Issue3402) {
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
-    game.pressAndReleaseButton(BUTTON_LEFT, 90, 132); // On the first character's name.
+    game.pressGuiButton("PartyCreation_NameButton0"); // Starts editing the first character's name.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_B); // Starts a new name.
     game.tick();
