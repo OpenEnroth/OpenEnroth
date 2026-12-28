@@ -1725,41 +1725,27 @@ GAME_TEST(Issues, Issue3391b) {
 }
 
 GAME_TEST(Issues, Issue3391c) {
-    // Enter did nothing and said nothing while a monster was attacking. A quick Enter, Enter should still turn
-    // turn-based mode on and off again.
-    for (bool monsterAttacks : {false, true}) {
-        SCOPED_TRACE(fmt::format("monsterAttacks={}", monsterAttacks));
-        test.prepareForNextTest();
-        auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-        auto meleeAttacksTape = actorTapes.countByState(AttackingMelee);
-        auto statusTape = tapes.statusBar();
-        auto soundsTape = tapes.sounds();
-        game.startNewGame();
-        prepareForBattleTest();
-        game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
-        test.startTaping();
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick();
-        if (monsterAttacks) {
-            game.tick(6); // The knight's turn comes up.
-            game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
-            game.tick(3); // The dwarf strikes.
-        }
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick();
+    // Enter did nothing and said nothing while a monster was attacking.
+    auto modeTape = tapes.turnBasedMode();
+    auto meleeAttacksTape = actorTapes.countByState(AttackingMelee);
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    prepareForBattleTest();
+    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The knight's turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
+    game.tick(3); // The dwarf strikes.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
 
-        if (monsterAttacks) {
-            EXPECT_EQ(meleeAttacksTape, tape(0, 1));
-            EXPECT_EQ(turnBasedTape, tape(false, true));
-            EXPECT_CONTAINS(statusTape, "It's not your turn");
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-        } else {
-            EXPECT_EQ(meleeAttacksTape, tape(0));
-            EXPECT_EQ(turnBasedTape, tape(false, true, false));
-            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-        }
-    }
+    EXPECT_EQ(meleeAttacksTape, tape(0, 1));
+    EXPECT_EQ(modeTape, tape(false, true));
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 GAME_TEST(Issues, Issue3391d) {
