@@ -195,7 +195,7 @@ struct SpellFxRenderer {
     void addDustParticles(int x, int y, int z);
 
     /**
-     * @param actor                     Actor to look at. Its `massDistortionTime` is cleared a second after the spell hit.
+     * @param actor                     Actor to look at. Its `massDistortionTime` is cleared a second after the hit.
      * @return                          Factor for the height of the actor's sprite. Below 1 for a second after Mass
      *                                  Distortion hits, 1 otherwise.
      * @offset 0x4A806F
