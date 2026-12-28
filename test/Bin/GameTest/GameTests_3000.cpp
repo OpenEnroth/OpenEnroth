@@ -1382,7 +1382,7 @@ GAME_TEST(Issues, Issue3403) {
 }
 
 GAME_TEST(Issues, Issue3409) {
-    // Leaving the key bindings page while it waited for a new key made the game ignore Escape, M and most other keys.
+    // Leaving the key bindings page while it waited for a new key made the game ignore Escape, M and many other keys.
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
@@ -1396,9 +1396,11 @@ GAME_TEST(Issues, Issue3409) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 300, 320); // Return, without pressing a key.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the game menu.
-    game.tick(2); // The game menu has its own loop, and the game goes on a frame after it.
+    game.pressAndReleaseButton(BUTTON_LEFT, 300, 283); // Return to the game.
+    game.tick(2); // The menu takes the click in one frame and closes in the next.
     game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
     game.tick();
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the map book.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
 }
