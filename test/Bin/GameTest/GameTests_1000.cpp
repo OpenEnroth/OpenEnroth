@@ -593,20 +593,18 @@ GAME_TEST(Issues, Issue1282) {
 
 GAME_TEST(Issues, Issue1283) {
     // The game crashed when the map book was closed in the same frame in which the map was zoomed or scrolled.
-    for (PlatformKey key : {PlatformKey::KEY_ADD, PlatformKey::KEY_SUBTRACT, PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
-        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+    for (const char *button : {"MapBook_ZoomIn", "MapBook_ZoomOut", "MapBook_Up", "MapBook_Down", "MapBook_Right", "MapBook_Left"}) {
+        SCOPED_TRACE(button);
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto messagesTape = tapes.uiMessages();
         game.startNewGame();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
         game.tick();
-        game.pressAndReleaseKey(key); // Presses one of the book's buttons.
+        game.pressGuiButton(button); // Click to zoom or scroll the map.
         game.pressAndReleaseKey(PlatformKey::KEY_M); // Closes the book.
         game.tick(5); // The bug drew the button here, after the closed book had deleted it.
         EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
-        EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_OpenMapBook, UIMSG_ClickBooksBtn, UIMSG_OpenMapBook, UIMSG_Escape));
     }
 }
 

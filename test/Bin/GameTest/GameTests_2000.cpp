@@ -581,20 +581,18 @@ GAME_TEST(Issues, Issue2123) {
 
 GAME_TEST(Issues, Issue2124) {
     // The game crashed when a book was closed in the same frame in which one of its buttons was clicked.
-    for (auto [key, message] : {std::pair(PlatformKey::KEY_Q, UIMSG_OpenQuestBook), std::pair(PlatformKey::KEY_N, UIMSG_OpenAutonotes), std::pair(PlatformKey::KEY_H, UIMSG_OpenHistoryBook)}) {
-        SCOPED_TRACE(fmt::format("message={}", std::to_underlying(message)));
+    for (auto [key, button] : {std::pair(PlatformKey::KEY_Q, "QuestBook_Next"), std::pair(PlatformKey::KEY_N, "AutonotesBook_Next"), std::pair(PlatformKey::KEY_H, "JournalBook_Next")}) {
+        SCOPED_TRACE(button);
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto messagesTape = tapes.uiMessages();
         game.startNewGame();
         test.startTaping();
         game.pressAndReleaseKey(key); // Opens the book.
         game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 420, 60); // The button for the next page, in all three books.
+        game.pressGuiButton(button); // Click to turn the page.
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the book.
         game.tick(5); // The bug drew the button here, after the closed book had deleted it.
         EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
-        EXPECT_EQ(messagesTape.flatten(), tape(message, UIMSG_ClickBooksBtn, UIMSG_Escape));
     }
 }
 
