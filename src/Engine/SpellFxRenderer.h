@@ -107,10 +107,10 @@ struct SpellFxRenderer {
     void DrawProjectiles();
 
     /**
-     * Leaves particles behind a flying spell, at its place and halfway to where it left the last ones. Does nothing
-     * until it's time for the next particles, see `SpriteObject::_ticksPerParticle`.
+     * Leaves a trail of particles behind a flying spell or projectile. Can be called in every frame,
+     * `SpriteObject::_ticksPerParticle` is the time between the particles.
      *
-     * @param object                    Spell to leave particles behind.
+     * @param object                    Flying spell or projectile.
      * @param color                     Color of the particles.
      * @param texture                   Texture of the particles.
      * @offset 0x4A73AA
@@ -136,7 +136,7 @@ struct SpellFxRenderer {
     void drawFireballExplosion(SpriteObject *object);
 
     /**
-     * Draws the sphere of an Implosion spell, which shrinks until the spell is over.
+     * Draws the sphere of an Implosion spell, which shrinks down to nothing.
      *
      * @param object                    Implosion spell.
      * @offset 0x4A77FD
@@ -159,7 +159,7 @@ struct SpellFxRenderer {
      * @param object                    Object that the particles come from.
      * @param color                     Color of the particles.
      * @param texture                   Texture of the particles.
-     * @param speed                     Speed of the particles in units per second, the same outward and up.
+     * @param speed                     Speed of the particles in units per second, both away from the object and up.
      * @offset 0x4A7A66
      */
     void addRingParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture, float speed);
@@ -195,15 +195,16 @@ struct SpellFxRenderer {
     void addDustParticles(int x, int y, int z);
 
     /**
-     * @param actor                     Actor to look at. Its `massDistortionTime` is cleared once the effect is over.
-     * @return                          Factor for the height of the actor's sprite, below 1 while Mass Distortion
-     *                                  squeezes it.
+     * @param actor                     Actor to look at. Its `massDistortionTime` is cleared a second after the spell hit.
+     * @return                          Factor for the height of the actor's sprite. Below 1 for a second after Mass
+     *                                  Distortion hits, 1 otherwise.
      * @offset 0x4A806F
      */
     float massDistortionScale(Actor *actor);
+    // void _4A80DC_implosion_particle_sw(SpriteObject *a2);
 
     /**
-     * Draws the particles, lights and shapes that an object has besides its sprite, like the trail of a fire bolt.
+     * Draws the particles, lights, spheres and beams of an object, like the trail of a Fire Bolt.
      *
      * @param object                    Object to draw the effects of.
      * @return                          Whether the sprite of a spell, a projectile or a trap has to be drawn too. Says
@@ -220,7 +221,7 @@ struct SpellFxRenderer {
      * Lets a color build up over the view and fade again, like when Turn Undead is cast.
      *
      * @param color                     Color to show.
-     * @param duration                  How long it takes.
+     * @param duration                  Time until the color is gone again.
      * @offset 0x4A8BDF
      */
     void fadeScreen(Color color, Duration duration);
