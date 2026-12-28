@@ -1075,6 +1075,23 @@ GAME_TEST(Issues, Issue760) {
     EXPECT_EQ(pParty->pPickedItem.itemId, ITEM_POTION_BOTTLE);
 }
 
+GAME_TEST(Issues, Issue773) {
+    // A monster that cast Bless got Stone Skin.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    int id = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
+    auto blessTape = actorTapes.hasBuff(id, ACTOR_BUFF_BLESS);
+    auto heroismTape = actorTapes.hasBuff(id, ACTOR_BUFF_HEROISM);
+    auto stoneSkinTape = actorTapes.hasBuff(id, ACTOR_BUFF_STONESKIN);
+    test.startTaping();
+    game.tick(200); // The monster casts both spells.
+
+    EXPECT_EQ(blessTape, tape(false, true));
+    EXPECT_EQ(heroismTape, tape(false, true));
+    EXPECT_EQ(stoneSkinTape, tape(false));
+}
+
 GAME_TEST(Issues, Issue774) {
     // Background actors in pain do idle motions. Armageddon throws them up in pain, and they got up in mid-air to fidget.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
@@ -1526,14 +1543,31 @@ GAME_TEST(Issues, Issue895) {
 
 // 900
 
-GAME_TEST(Issues, Issue906_773) {
-    // Monsters should cast their buff spells again after the buffs run out.
-    // #773: AI_SpellAttack using wrong actor buff for bless.
-    auto blessTape = actorTapes.hasBuff(2, ACTOR_BUFF_BLESS);
-    auto heroismTape = actorTapes.hasBuff(2, ACTOR_BUFF_HEROISM);
-    test.playTraceFromTestData("issue_906.mm7", "issue_906.json");
-    EXPECT_EQ(blessTape, tape(true, false, true));
-    EXPECT_EQ(heroismTape, tape(true, false, true));
+GAME_TEST(Issues, Issue906) {
+    // Monsters never cast Bless or Heroism. They should cast them, and cast them again when they have run out.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    Vec3f startPos = pParty->pos;
+    int id = game.spawnMonster(startPos + Vec3f(0, 1000, 0), MONSTER_FIGHTER_PLATE_A, SPAWN_STATIONARY)->id; // Casts Bless and Heroism.
+    auto blessTape = actorTapes.hasBuff(id, ACTOR_BUFF_BLESS);
+    auto heroismTape = actorTapes.hasBuff(id, ACTOR_BUFF_HEROISM);
+    test.startTaping();
+    game.tick(200); // The monster casts both spells.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12600, 20224, 0), 0); // Far from the monster, because the party can't wait with an enemy nearby.
+    game.pressAndReleaseKey(PlatformKey::KEY_R); // Opens the rest menu.
+    game.tick();
+    for (int i = 0; i < 2; i++) { // Both spells last about 80 minutes.
+        game.pressGuiButton("Rest_Wait1Hour");
+        game.tick(2); // An hour of waiting takes two frames.
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes it.
+    game.tick();
+    game.teleportTo(MAP_EMERALD_ISLAND, startPos, 90); // Back to the monster.
+    game.tick(200); // It casts both spells again.
+
+    EXPECT_EQ(blessTape, tape(false, true, false, true));
+    EXPECT_EQ(heroismTape, tape(false, true, false, true));
 }
 
 GAME_TEST(Issues, Issue929) {
