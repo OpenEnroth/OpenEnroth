@@ -34,9 +34,11 @@ void stru262_TurnBased::SortTurnQueue() {
     for (const TurnBased_QueueElem &element : pQueue) {
         if (element.uPackedID.type() == OBJECT_Actor) {
             Actor &actor = pActors[element.uPackedID.id()];
-            actor.attributes |= ACTOR_STAND_IN_QUEUE;
-            if (!actor.CanAct())
-                actor.ResetQueue();
+            if (actor.CanAct()) {
+                actor.attributes |= ACTOR_STAND_IN_QUEUE;
+            } else {
+                actor.attributes &= ~ACTOR_STAND_IN_QUEUE;
+            }
         }
     }
     std::erase_if(pQueue, [](const TurnBased_QueueElem &element) {
