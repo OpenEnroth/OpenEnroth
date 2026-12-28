@@ -217,10 +217,10 @@ GAME_TEST(Issues, Issue2520) {
         return result;
     });
     auto explosionsTape = tapes.custom([] {
-        AccessibleVector<Vec2i> result;
+        AccessibleVector<Vec3i> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT)
-                result.push_back(sprite.vPosition.toInt().xy());
+                result.push_back(sprite.vPosition.toInt());
         return result;
     });
     game.startNewGame();
@@ -229,7 +229,7 @@ GAME_TEST(Issues, Issue2520) {
     game.tick(80); // Two traps shoot at each other, the bolts cross the whole hall, and the explosions fade.
 
     EXPECT_EQ(boltZTape.flatten().unique(), tape(-95.0f)); // The height in the map's script, right above the floor, which is at -96.
-    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec2i>(), tape(Vec2i(-2619, 3984), Vec2i(-2619, 7920)), AccessibleVector<Vec2i>())); // The walls at both ends.
+    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec3i>(), tape(Vec3i(-2619, 3984, -95), Vec3i(-2619, 7920, -95)), AccessibleVector<Vec3i>())); // The walls at both ends.
 }
 
 GAME_TEST(Issues, Issue2551a) {
