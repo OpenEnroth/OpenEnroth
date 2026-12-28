@@ -2154,7 +2154,7 @@ GAME_TEST(Prs, Pr3401a) {
     game.pressGuiButton("GameMenu_NewGame"); // Confirms.
     game.tick(2); // The game menu handles the click a frame later, then party creation opens.
     game.pressGuiButton("PartyCreation_Clear"); // Takes back the default party's spent points and picked skills.
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves in the same frame, before the pressed button is drawn.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves in the same frame, so the pressed button is never seen.
     game.tick();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick();
