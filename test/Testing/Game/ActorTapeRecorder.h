@@ -1,7 +1,6 @@
 #pragma once
 
 #include <deque>
-#include <set>
 #include <utility>
 #include <type_traits>
 #include <vector>
@@ -35,7 +34,7 @@ class ActorTapeRecorder {
 
     TestTape<int> totalCount(); // Includes dead bodies, those are actors too!
 
-    TestTape<std::set<MonsterId>> summonedByMonsters(); // Which monsters other monsters have summoned.
+    TestMultiTape<MonsterId> summonedByMonsters(); // Monsters that other monsters have summoned.
 
     TestTape<int> countByState(AIState state);
 

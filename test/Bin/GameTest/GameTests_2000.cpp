@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <array>
 #include <memory>
-#include <set>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -1408,7 +1407,7 @@ GAME_TEST(Issues, Issue2458) {
         for (int i = 0; i < 10; i++)
             game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), mage, SPAWN_STATIONARY);
         game.tick(300); // The mages fight, and each time they choose what to do next they have a chance of 5% to summon.
-        EXPECT_EQ(summonedTape, tape(std::set<MonsterId>(), std::set{elemental}));
+        EXPECT_EQ(summonedTape.flatten().unique(), tape(elemental));
     }
 }
 

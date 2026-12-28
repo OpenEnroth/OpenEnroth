@@ -3,7 +3,6 @@
 #include <cmath>
 #include <unordered_set>
 #include <ranges>
-#include <set>
 #include <string>
 #include <utility>
 #include <regex>
@@ -224,7 +223,7 @@ GAME_TEST(Issues, Issue1522) {
     for (int i = 0; i < 10; i++)
         game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.
     game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
-    EXPECT_EQ(summonedTape, tape(std::set<MonsterId>(), std::set{MONSTER_ELEMENTAL_LIGHT_B}));
+    EXPECT_EQ(summonedTape.flatten().unique(), tape(MONSTER_ELEMENTAL_LIGHT_B));
 }
 
 GAME_TEST(Issues, Issue1524) {

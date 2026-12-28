@@ -4,7 +4,6 @@
 #include <cassert>
 #include <deque>
 #include <functional>
-#include <set>
 
 #include "Utility/Lambda.h"
 
@@ -31,12 +30,12 @@ TestTape<int> ActorTapeRecorder::totalCount() {
     });
 }
 
-TestTape<std::set<MonsterId>> ActorTapeRecorder::summonedByMonsters() {
+TestMultiTape<MonsterId> ActorTapeRecorder::summonedByMonsters() {
     return _controller->recordTape([] {
-        std::set<MonsterId> result;
+        AccessibleVector<MonsterId> result;
         for (const Actor &actor : actors())
             if (actor.summonerId.type() == OBJECT_Actor)
-                result.insert(actor.monsterInfo.id);
+                result.push_back(actor.monsterInfo.id);
         return result;
     });
 }
