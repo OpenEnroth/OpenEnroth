@@ -139,17 +139,7 @@ class Signal final : public SignalBase {
     }
 
  private:
-    struct Connection {
-        Connection(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
-
-        SignalEndpoint *receiver = nullptr; // Null once disconnected or once the signal is destroyed.
-        std::function<void(Args...)> call;
-    };
-
-    struct State {
-        std::list<Connection> connections; // A list, because a slot can make a connection while it's called, and that must not move the slot.
-        int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
-    };
+    struct State;
 
     static void cleanup(State *state) {
         assert(state->emissionDepth == 0);
@@ -162,5 +152,17 @@ class Signal final : public SignalBase {
     }
 
  private:
+    struct Connection {
+        Connection(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
+
+        SignalEndpoint *receiver = nullptr; // Null once disconnected or once the signal is destroyed.
+        std::function<void(Args...)> call;
+    };
+
+    struct State {
+        std::list<Connection> connections; // A list, because a slot can make a connection while it's called, and that must not move the slot.
+        int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
+    };
+
     std::shared_ptr<State> _state = std::make_shared<State>();
 };
