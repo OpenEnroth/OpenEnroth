@@ -74,11 +74,6 @@ static void addHireling(NpcProfession profession) {
     pParty->pHireling1Name = hireling.name; // A map load takes the name from here. With no name, the hireling is gone.
 }
 
-static void checkPotionBuffs(bool haveBuffs) {
-    for (CharacterBuff buff : allPotionBuffs())
-        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
-}
-
 static std::string actorSpriteName(int actorId) {
     // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
     for (int i = 0; i < uNumBillboardsToDraw; i++)
@@ -1024,10 +1019,13 @@ GAME_TEST(Issues, Issue783) {
 
 GAME_TEST(Issues, Issue784) {
     // Check that buff potions actually work.
-    test.playTraceFromTestData("issue_784.mm7", "issue_784.json", [] {
-        checkPotionBuffs(false);
+    auto buffsTape = tapes.custom([] {
+        return AccessibleVector<CharacterBuff>(allPotionBuffs()).filter([] (CharacterBuff buff) {
+            return pParty->pCharacters[0].pCharacterBuffs[buff].Active();
+        });
     });
-    checkPotionBuffs(true);
+    test.playTraceFromTestData("issue_784.mm7", "issue_784.json");
+    EXPECT_EQ(buffsTape.frontBack(), tape(std::initializer_list<CharacterBuff>(), allPotionBuffs())); // Every potion was drunk.
 
     // Check that buffs have effect.
     // Potions were at power 75, that's 75*3=225 points for attribute bonuses.
