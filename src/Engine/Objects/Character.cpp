@@ -3093,12 +3093,10 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
 }
 
 /**
- * Has a character eat the reagent the party holds.
- *
- * @param targetCharacter               Index of the character who eats it.
- * @return                              Whether the reagent was eaten. If not, the status bar says why.
+ * @param activeCharacter               Character who pays the recovery.
+ * @param targetCharacter               Index of the character who eats the reagent.
  */
-static bool useReagent(int targetCharacter) {
+static void useReagent(Character *activeCharacter, int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
     // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
@@ -3115,25 +3113,35 @@ static bool useReagent(int targetCharacter) {
     } else {
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
         pAudioPlayer->playUISound(SOUND_error);
-        return false;
+        return;
     }
     pAudioPlayer->playUISound(SOUND_eat);
-    return true;
+
+    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    //if (v73) {
+        if (pParty->bTurnBasedModeOn) {
+            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
+            activeCharacter->SetRecoveryTime(100_ticks);
+            pTurnEngine->ApplyPlayerAction();
+        } else {
+            activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+        }
+    //}
+    pParty->takeHoldingItem();
 }
 
 /**
- * Has a character drink the potion the party holds.
- *
- * @param targetCharacter               Index of the character who drinks it.
- * @return                              Whether the potion was drunk. If not, the status bar says why.
+ * @param activeCharacter               Character who pays the recovery.
+ * @param targetCharacter               Index of the character who drinks the potion.
  */
-static bool usePotion(int targetCharacter) {
+static void usePotion(Character *activeCharacter, int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
     if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
         engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
         pAudioPlayer->playUISound(SOUND_error);
-        return false;
+        return;
     }
     // TODO(Nik-RE-dev): no CanAct check?
     int potionStrength = pParty->pPickedItem.potionPower;
@@ -3349,12 +3357,21 @@ static bool usePotion(int targetCharacter) {
         default:
             engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
             pAudioPlayer->playUISound(SOUND_error);
-            return false;
+            return;
     }
     if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
         playerAffected->playReaction(SPEECH_DRINK_POTION);
     pAudioPlayer->playUISound(SOUND_drink);
-    return true;
+    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    if (pParty->bTurnBasedModeOn) {
+        pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
+        activeCharacter->SetRecoveryTime(100_ticks);
+        pTurnEngine->ApplyPlayerAction();
+    } else {
+        activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+    }
+    pParty->takeHoldingItem();
 }
 
 static void useSpellScroll(int targetCharacter) {
@@ -3561,13 +3578,13 @@ static void useGenieLamp(int targetCharacter) {
         playerAffected->SetCondition(CONDITION_PETRIFIED, 0);
         pAudioPlayer->playUISound(SOUND_gong);
     }
+
+    pParty->takeHoldingItem();
 }
 
 static void useOtherItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
-        useGenieLamp(targetCharacter);
-    } else if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
+    if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
         pParty->GiveFood(1);
         pAudioPlayer->playUISound(SOUND_eat);
     } else if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
@@ -3607,26 +3624,18 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
     if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
         return;
 
-    if (pParty->pPickedItem.isReagent() || pParty->pPickedItem.isPotion()) {
-        bool used = pParty->pPickedItem.isReagent() ? useReagent(targetCharacter) : usePotion(targetCharacter);
-        if (!used)
-            return;
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-            this->SetRecoveryTime(100_ticks);
-            pTurnEngine->ApplyPlayerAction();
-        } else {
-            this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-        }
-        pParty->takeHoldingItem();
+    if (pParty->pPickedItem.isReagent()) {
+        useReagent(this, targetCharacter);
+    } else if (pParty->pPickedItem.isPotion()) {
+        usePotion(this, targetCharacter);
     } else if (pParty->pPickedItem.isSpellScroll()) {
         useSpellScroll(targetCharacter);
     } else if (pParty->pPickedItem.isBook()) {
         useSpellbook(targetCharacter);
     } else if (pParty->pPickedItem.isMessageScroll()) {
         useMessageScroll(targetCharacter);
+    } else if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
+        useGenieLamp(targetCharacter);
     } else {
         useOtherItem(targetCharacter);
     }
