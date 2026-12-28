@@ -26,6 +26,11 @@ void castSpell();
  * @offset 0x00427D48
  */
 void cancelSpellCastInProgress();
+
+/**
+ * Remove all spells from spell queue, and close the targeting window if one of them was waiting for its target.
+ */
+void clearSpellQueue();
 }; // namespace CastSpellInfoHelpers
 
 class GUIWindow;
