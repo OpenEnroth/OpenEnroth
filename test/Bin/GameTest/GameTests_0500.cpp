@@ -169,7 +169,7 @@ GAME_TEST(Issues, Issue506) {
     EXPECT_EQ(flyTape, tape(false, true)); // Fly was cast.
 }
 
-GAME_TEST(Issues, Issue518) {
+GAME_TEST(Issues, Issue518a) {
     // Armageddon yeeted the actors way too far into the sky, and they took stops when falling down.
     test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes the actors once a frame, so shorter frames throw them higher.
     engine->config->debug.AllMagic.setValue(true);
@@ -186,14 +186,32 @@ GAME_TEST(Issues, Issue518) {
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(65); // The goblin is thrown up.
     auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
-    game.tick(400); // And falls down.
+    game.tick(187); // And falls down.
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
     EXPECT_GT(zTape.max(), 400); // The goblin did take off.
     EXPECT_LT(zTape.max(), 3600); // Without a limit on the spell's pushes it flew higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
-    EXPECT_EQ(stateTape, tape(Standing, InPain)); // After a recovery in midair, Fidgeting or Standing followed, and each of them stopped the fall for a moment.
+    EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Got up once, on the ground. Getting up in midair stopped the fall for a moment.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
+}
+
+GAME_TEST(Issues, Issue518b) {
+    // Monsters near the party pursued and attacked it in midair after armageddon threw them, and an attack stopped their
+    // fall for a moment.
+    prepareForArmageddonTest(game, test);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
+
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(60); // The titan is thrown up.
+    auto speedTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.velocity.z; });
+    game.tick(108); // It falls down and attacks the party.
+
+    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // Went flying...
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...thrown all the way up and down...
+    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // ...falling faster and faster...
+    EXPECT_EQ(flightTape.back(), std::pair(AttackingRanged1, 0.0f)); // ...and attacked once it was back on the floor.
 }
 
 GAME_TEST(Issues, Issue520) {
