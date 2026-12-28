@@ -195,7 +195,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu()
         UIMSG_Game_OpenSaveGameDialog, 0, INPUT_ACTION_SAVE_GAME, localization->str(LSTR_SAVE_GAME), {game_ui_menu_save});
     pBtn_LoadGame = CreateButton("GameMenu_LoadGame", {19, 263}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_Game_OpenLoadGameDialog, 0, INPUT_ACTION_LOAD_GAME, localization->str(LSTR_LOAD_GAME), {game_ui_menu_load});
-    pBtn_GameControls = CreateButton({241, 155}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
+    pBtn_GameControls = CreateButton("GameMenu_Controls", {241, 155}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_OPEN_OPTIONS, localization->str(LSTR_SOUND_KEYBOARD_GAME_OPTIONS), {game_ui_menu_controls});
     pBtn_QuitGame = CreateButton("GameMenu_Quit", {241, 209}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_Quit, 0, INPUT_ACTION_EXIT_GAME, localization->str(LSTR_QUIT), {game_ui_menu_quit});
@@ -286,21 +286,21 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     CreateButton("KeyBinding_Default", {127, 324}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_ResetKeyMapping, 0);
     CreateButton({19, 324}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_Game_OpenOptionsDialog, 0);
 
-    CreateButton({129, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 0);
-    CreateButton({129, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 1);
-    CreateButton({129, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 2);
-    CreateButton({129, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 3);
-    CreateButton({129, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 4);
-    CreateButton({129, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 5);
-    CreateButton({129, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 6);
+    CreateButton("KeyBinding_Key0", {129, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 0);
+    CreateButton("KeyBinding_Key1", {129, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 1);
+    CreateButton("KeyBinding_Key2", {129, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 2);
+    CreateButton("KeyBinding_Key3", {129, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 3);
+    CreateButton("KeyBinding_Key4", {129, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 4);
+    CreateButton("KeyBinding_Key5", {129, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 5);
+    CreateButton("KeyBinding_Key6", {129, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 6);
 
-    CreateButton({350, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 7);
-    CreateButton({350, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 8);
-    CreateButton({350, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 9);
-    CreateButton({350, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 10);
-    CreateButton({350, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 11);
-    CreateButton({350, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 12);
-    CreateButton({350, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 13);
+    CreateButton("KeyBinding_Key7", {350, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 7);
+    CreateButton("KeyBinding_Key8", {350, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 8);
+    CreateButton("KeyBinding_Key9", {350, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 9);
+    CreateButton("KeyBinding_Key10", {350, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 10);
+    CreateButton("KeyBinding_Key11", {350, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 11);
+    CreateButton("KeyBinding_Key12", {350, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 12);
+    CreateButton("KeyBinding_Key13", {350, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 13);
 
     currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     KeyboardPageNum = 1;
@@ -495,7 +495,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions()
     CreateButton({263, 270}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 0);
 
     CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
-    CreateButton({19, 140}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS);
+    CreateButton("GameOptions_KeyBindings", {19, 140}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS);
     CreateButton({19, 194}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS);
 }
 

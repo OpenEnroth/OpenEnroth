@@ -236,9 +236,9 @@ GAME_TEST(Issues, Issue272a) {
     // The Default button in the key bindings menu brought back the keys the menu was opened with, not the default ones.
     auto rightTape = tapes.config(engine->config->keybindings.Right);
     auto openKeyBindings = [&] {
-        game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Open the controls menu.
-        game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Open the key bindings from there.
+        game.pressGuiButton("GameMenu_Controls"); // Open the controls menu.
+        game.tick(2); // The controls menu opens a frame after the click.
+        game.pressGuiButton("GameOptions_KeyBindings"); // Open the key bindings from there.
         game.tick(2);
     };
     game.startNewGame();
@@ -246,12 +246,12 @@ GAME_TEST(Issues, Issue272a) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Open the game menu.
     game.tick();
     openKeyBindings();
-    game.pressAndReleaseButton(BUTTON_LEFT, 164, 214); // Select the key for turning right. The next key press replaces it.
+    game.pressGuiButton("KeyBinding_Key3"); // Select the key for turning right. The next key press replaces it.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_H); // Turn right with H from now on.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Go back to the game menu, this saves the new key.
-    game.tick();
+    game.tick(2); // The game menu opens a frame after the key.
     openKeyBindings();
     game.pressGuiButton("KeyBinding_Default"); // Bring back the default keys.
     game.tick(2);
