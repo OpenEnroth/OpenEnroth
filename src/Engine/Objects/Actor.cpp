@@ -4118,7 +4118,7 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int monsterCount = 1;
     if (spawn.fixedMonsterTier == MONSTER_TIER_INVALID)
-        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
+        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter and update Issue2748.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return std::nullopt;

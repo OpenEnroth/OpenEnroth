@@ -1099,31 +1099,22 @@ GAME_TEST(Issues, Issue1370) {
     EXPECT_TRUE(fuzzyEquals(2.53f, pAudioPlayer->getSoundLength(SOUND_EndTurnBasedMode), 0.001f));
     EXPECT_TRUE(fuzzyEquals(2.49f, pAudioPlayer->getSoundLength(static_cast<SoundId>(6480)), 0.001f));
 
-    auto talkTape = tapes.custom([] { // Whose portrait talks, and for how long in total.
-        for (Character &character : pParty->pCharacters)
-            if (character.portrait == PORTRAIT_TALK)
-                return std::pair(character.characterIndex(), character.portraitTimeLength);
-        return std::pair(-1, 0_ticks);
+    auto talkTimeTape = charTapes.custom(0, [](const Character &character) { // Zero while the portrait isn't talking.
+        return character.portrait == PORTRAIT_TALK ? character.portraitTimeLength : 0_ticks;
     });
     auto soundsTape = tapes.sounds();
     engine->config->settings.VoiceLevel.setValue(1);
-    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(15783, 12185, 1133), 45); // In front of the Temple of the Moon.
+    game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(752, 2229, 1), 0); // In front of the exit.
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
-    game.tick();
-    game.pressGuiButton("Transition_Yes"); // Enter the temple. A random character says something about the dungeon.
-    game.tick();
-    game.skipLoadingScreen();
-    game.tick(60); // The character finishes speaking.
-    auto [speaker, talkTime] = talkTape.max();
-    ASSERT_EQ(talkTape, tape(std::pair(-1, 0_ticks), std::pair(speaker, talkTime), std::pair(-1, 0_ticks))); // One portrait talked and stopped again.
-    auto speechSounds = pParty->pCharacters[speaker].speechSounds(SPEECH_ENTER_DUNGEON);
+    game.tick(); // The party notices the monsters. Without any nearby nobody would speak at the exit.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to leave, and the first character wants to get out of here.
+    game.tick(15); // The character finishes speaking.
+    auto speechSounds = pParty->pCharacters[0].speechSounds(SPEECH_LEAVE_DUNGEON);
     auto playedSpeech = soundsTape.flatten().filter([&](SoundId sound) { return std::ranges::contains(speechSounds, sound); });
     ASSERT_EQ(playedSpeech.size(), 1);
-    EXPECT_GT(talkTime, 128_ticks); // More than a second.
-    EXPECT_EQ(talkTime, Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(playedSpeech[0]))); // As long as the character spoke.
+    auto speechLength = Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(playedSpeech[0]));
+    EXPECT_EQ(talkTimeTape, tape(0_ticks, speechLength, 0_ticks)); // With the bug the portrait didn't talk at all.
 }
 
 GAME_TEST(Issues, Issue1371) {

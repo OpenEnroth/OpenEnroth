@@ -484,8 +484,8 @@ GAME_TEST(Issues, Issue1665) {
 }
 
 GAME_TEST(Issues, Issue1666) {
-    // Walking up a slope under water played the splash sound over and over.
-    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // 60 fps, with the bug every fourth frame splashed.
+    // Walking up a slope with water flowing down it played the splash sound over and over.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // 60 fps. With frames of 100 ms the bug played only one more splash.
     auto soundsTape = tapes.sounds();
     auto zTape = tapes.custom([] { return pParty->pos.z; });
     game.startNewGame();
@@ -494,7 +494,7 @@ GAME_TEST(Issues, Issue1666) {
     game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
     game.tick(60); // The party lands in the water.
     EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1);
-    game.pressKey(PlatformKey::KEY_UP); // Walk out of the water, up the slope to the sewers' door.
+    game.pressKey(PlatformKey::KEY_UP); // Walk up the water that flows out of the sewers, to their door.
     game.tick(60);
     game.releaseKey(PlatformKey::KEY_UP);
     game.tick();
@@ -1440,7 +1440,7 @@ GAME_TEST(Issues, Issue1989) {
     game.pressGuiButton("Transition_Yes"); // Enter the cave.
     game.tick();
     game.skipLoadingScreen();
-    game.tick(10); // The round goes on without the troll.
+    game.tick(10); // The round goes on without the trolls.
     EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
     EXPECT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(monstersTape.back(), tape(MONSTER_DRAGON_B)); // Here be dragon.
