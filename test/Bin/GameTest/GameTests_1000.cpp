@@ -1120,6 +1120,7 @@ GAME_TEST(Issues, Issue1389) {
     game.tick();
     EXPECT_CONTAINS(textTape.back(), "Shoot Bonus is the sum of all factors (skill, spells, Accuracy, etc.) that influence your "
                                      "character's chance to hit monsters with an equipped bow.\n\nRecovery time: 30");
+    EXPECT_EQ(pParty->pCharacters[0].GetAttackRecoveryTime(false), 30_ticks); // A blaster shot really takes that long to recover from.
     game.releaseButton(BUTTON_RIGHT);
 }
 
