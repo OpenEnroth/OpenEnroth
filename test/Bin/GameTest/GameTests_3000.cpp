@@ -439,8 +439,8 @@ GAME_TEST(Issues, Issue3100a) {
             game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
             game.tick();
 
-            bool isActive = stage == TE_MOVEMENT;
-            EXPECT_EQ(stateTape, tape(std::tuple(stage, isActive, ITEM_NULL), std::tuple(stage, isActive, itemId))); // The item stays in hand.
+            bool hasActive = stage == TE_MOVEMENT;
+            EXPECT_EQ(stateTape, tape(std::tuple(stage, hasActive, ITEM_NULL), std::tuple(stage, hasActive, itemId))); // The item stays in hand.
             EXPECT_CONTAINS(statusTape, status);
             EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
         }
@@ -454,7 +454,8 @@ GAME_TEST(Issues, Issue3100b) {
         SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] {
-            return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pCharacters[0].bHaveSpell[SPELL_FIRE_TORCH_LIGHT]);
+            return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId,
+                              pParty->pCharacters[0].bHaveSpell[SPELL_FIRE_TORCH_LIGHT]);
         });
         auto soundsTape = tapes.sounds();
         engine->config->debug.NoActors.setValue(true);
@@ -467,8 +468,8 @@ GAME_TEST(Issues, Issue3100b) {
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the book.
         game.tick();
 
-        bool isActive = stage == TE_MOVEMENT;
-        EXPECT_EQ(stateTape, tape(std::tuple(stage, isActive, false), std::tuple(stage, isActive, true)));
+        bool hasActive = stage == TE_MOVEMENT;
+        EXPECT_EQ(stateTape, tape(std::tuple(stage, hasActive, ITEM_NULL, false), std::tuple(stage, hasActive, ITEM_NULL, true))); // The book is used up.
         EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
     }
 }
@@ -499,6 +500,31 @@ GAME_TEST(Issues, Issue3100c) {
                               std::tuple(-1, ITEM_NULL), std::tuple(-1, ITEM_POTION_CURE_WOUNDS)));
     EXPECT_CONTAINS(statusTape, "It's not your turn");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3100d) {
+    // On the monsters' turn, a potion for an eradicated character and a scroll for a dead one should say what's wrong
+    // with the character. "It's not your turn" would sound as if waiting helped.
+    for (const auto &[condition, itemId, status] : {std::tuple(CONDITION_ERADICATED, ITEM_POTION_CURE_WOUNDS, "That player is Eradicated"),
+                                                    std::tuple(CONDITION_DEAD, ITEM_SCROLL_TORCH_LIGHT, "That player is Dead")}) {
+        SCOPED_TRACE(fmt::format("condition={}", std::to_underlying(condition)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId); });
+        auto statusTape = tapes.statusBar();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].SetCondition(condition, 0);
+        enterStage(game, TE_WAIT);
+        test.startTaping();
+        game.tick();
+        pParty->setHoldingItem(Item(itemId));
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(TE_WAIT, false, ITEM_NULL), std::tuple(TE_WAIT, false, itemId)));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_MISSES(statusTape, "It's not your turn");
+    }
 }
 
 // 3100

@@ -3100,6 +3100,8 @@ static bool nobodyCanAct() {
  * Says on the status bar why nobody can act right now, with the error sound.
  */
 static void refuseToAct() {
+    assert(nobodyCanAct());
+
     if (!pParty->bTurnBasedModeOn) {
         engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
     } else if (pTurnEngine->turn_stage == TE_MOVEMENT) {
@@ -3125,8 +3127,8 @@ static void usePotion(int targetCharacter) {
         return;
     }
 
-    Character &activeCharacter = pParty->activeCharacter();
-    // TODO(Nik-RE-dev): no CanAct check?
+    Character *activeCharacter = &pParty->activeCharacter();
+    // TODO(Nik-RE-dev): no CanAct check for the drinker?
     int potionStrength = pParty->pPickedItem.potionPower;
     Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
     switch (pParty->pPickedItem.itemId) {
@@ -3348,10 +3350,10 @@ static void usePotion(int targetCharacter) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
     if (pParty->bTurnBasedModeOn) {
         pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-        activeCharacter.SetRecoveryTime(100_ticks);
+        activeCharacter->SetRecoveryTime(100_ticks);
         pTurnEngine->ApplyPlayerAction();
     } else {
-        activeCharacter.SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+        activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
     }
     pParty->takeHoldingItem();
 }
@@ -3607,8 +3609,9 @@ static void useOtherItem(int targetCharacter) {
         return;
     } else {
         // TODO(captainurist): #mm6 #mm8 some reagents can be eaten, which costs a potion's recovery. Poppysnaps (160 in
-        //                     MM6, 210 in MM8) cause weak poison, Phirna Root (161, 205) gives 2 spell points and
-        //                     Widoweeps Berries (162, 200) heal 2 hit points.
+        //                     MM6, Poppy Pod 210 in MM8) cause weak poison, Phirna Root (161, 205) gives 2 spell points
+        //                     and Widoweeps Berries (162, 200) heal 2 hit points. MM7 has the MM8 ids too, but nobody
+        //                     can eat them there.
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
         pAudioPlayer->playUISound(SOUND_error);
         return;
