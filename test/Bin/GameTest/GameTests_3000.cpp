@@ -1380,3 +1380,25 @@ GAME_TEST(Issues, Issue3403) {
         EXPECT_TRUE(textTape.back().empty()); // The main menu consists of pictures.
     }
 }
+
+GAME_TEST(Issues, Issue3409) {
+    // Leaving the key bindings page while it waited for a new key made the game ignore Escape, M and most other keys.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 300, 175); // Controls.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 100, 160); // Configure keyboard.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 160, 157); // The first key. The page waits for a new one.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 300, 320); // Return, without pressing a key.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the game menu.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS));
+}

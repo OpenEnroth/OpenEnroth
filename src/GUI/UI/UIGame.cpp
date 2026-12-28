@@ -305,6 +305,11 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
 }
 
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
+    keyboardInputHandler->EndTextInput(this); // The page can be left while it waits for a new key.
+    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
+}
+
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
     if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
