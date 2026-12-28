@@ -214,7 +214,7 @@ GAME_TEST(Issues, Issue1051) {
 
 GAME_TEST(Issues, Issue1068a) {
     // Killing a monster asserted when a Scholar was hired and nobody had Learning.
-    auto learningTape = charTapes.haveSkills(SKILL_LEARNING);
+    auto learningTape = charTapes.skillLevels(SKILL_LEARNING);
     auto expTape = charTapes.experiences();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -228,7 +228,7 @@ GAME_TEST(Issues, Issue1068a) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Whoever has recovered strikes.
         game.tick();
     }
-    EXPECT_EQ(learningTape, tape({false, false, false, false}));
+    EXPECT_EQ(learningTape, tape({0, 0, 0, 0})); // The Scholar adds to the experience, not to the skill.
     EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
 }
 
