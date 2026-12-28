@@ -899,12 +899,12 @@ GAME_TEST(Issues, Issue416) {
     game.teleportTo(MAP_DRAGON_CAVES, Vec3f(-1291, 663, 1), 270); // North of the narrow part, facing it.
     engine->config->debug.NoActors.setValue(false);
     int dragonId = game.spawnMonster(Vec3f(-1300, -700, 0), MONSTER_DRAGON_A)->id; // The passage is some 950 units wide here, and the dragon takes 1300.
-    auto heightTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
+    auto zTape = actorTapes.custom(dragonId, [](const Actor &actor) { return actor.pos.z; });
     auto stateTape = actorTapes.aiState(dragonId);
     test.startTaping();
     game.tick(60); // The dragon tries to squeeze through and shoots at the party.
     EXPECT_CONTAINS(stateTape, Pursuing); // It didn't just stand there.
-    EXPECT_GT(heightTape.min(), -5); // The floor is at 0 here, and a dragon that squeezes through can dip a few units into it.
+    EXPECT_GT(zTape.min(), -5); // The floor is at 0 here, and a dragon that squeezes through can dip a few units into it.
 }
 
 GAME_TEST(Issues, Issue417a) {
