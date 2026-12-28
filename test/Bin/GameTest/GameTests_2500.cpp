@@ -212,7 +212,7 @@ GAME_TEST(Issues, Issue2520) {
     auto boltZTape = tapes.custom([] {
         AccessibleVector<float> result;
         for (const SpriteObject &sprite : pSpriteObjects)
-            if (sprite.uObjectDescID != 0 && sprite.uSpellID == SPELL_FIRE_FIRE_BOLT)
+            if (sprite.uObjectDescID != 0 && (sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT || sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT))
                 result.push_back(sprite.vPosition.z);
         return result;
     });
