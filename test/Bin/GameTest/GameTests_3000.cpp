@@ -1341,17 +1341,17 @@ GAME_TEST(Issues, Issue3384) {
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    test.startTaping();
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY); // A spell's auto-aim skips friendly actors.
     for (int i : {0, 1, 2, 3})
         game.castSpell(i, SPELL_FIRE_METEOR_SHOWER);
     game.pointMouseAtActor(0);
+    test.startTaping();
     game.tick(120); // The meteors land behind the peasant.
 
     // Four grandmaster casts drop 80 meteors. Each one explodes for 8 frames and tries to add 24 particles in each of
     // them. The particle engine holds as many as the billboard list, so the list is full before the last meteor lands.
     ASSERT_EQ(billboardsTape.back(), Renderer::MAX_BILLBOARDS_D3D);
-    EXPECT_EQ(statusTape.back(), "Peasant"); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
+    EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
 // 3400
