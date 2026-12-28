@@ -147,7 +147,7 @@ GAME_TEST(Issues, Issue518) {
     EXPECT_GT(zTape.max(), 400); // The goblin did take off.
     EXPECT_LT(zTape.max(), 3600); // The bug threw it higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
-    EXPECT_EQ(stateTape, tape(Standing, InPain)); // Actors stopped in midair when they recovered there.
+    EXPECT_EQ(stateTape, tape(Standing, InPain)); // With the bug, Fidgeting and Standing followed in midair, and the goblin hung there meanwhile.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
@@ -387,7 +387,7 @@ GAME_TEST(Issues, Issue613b) {
 }
 
 GAME_TEST(Issues, Issue615a) {
-    // Clicking a character's portrait makes that character active.
+    // Clicking a character's portrait should make that character active.
     auto activeCharTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     game.startNewGame();
@@ -662,24 +662,32 @@ GAME_TEST(Issues, Issue674) {
     // Map timers didn't run, so the well on Emerald Island that gives gold once a week never gave it again.
     auto goldTape = tapes.gold();
     auto statusTape = tapes.statusBar();
+    auto drink = [&] {
+        pParty->SetGold(200);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well.
+        game.tick();
+    };
+    auto rest = [&] (int count) { // Each rest is 8 hours.
+        for (int i = 0; i < count; i++)
+            game.restAndHeal();
+    };
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
     pParty->SetFood(100); // Enough for a week of rests.
     pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
-    game.tick(20); // Weekly timers fire right away on a first visit, which would refill the well after the first drink.
-    for (int rests : {0, 20, 1}) { // Each rest is 8 hours, the last one makes it a week.
-        for (int i = 0; i < rests; i++)
-            game.restAndHeal();
-        pParty->SetGold(200);
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well.
-        game.tick();
-    }
-
-    EXPECT_EQ(goldTape, tape(200, 1200, 200, 1200)); // The first and the last drink pay.
-    EXPECT_EQ(statusTape.count("Refreshing!"), 1); // The one in between is too early.
+    game.tick(20); // One game minute. Weekly timers fire 30 game seconds into a first visit, which would refill the well after the first drink.
+    drink();
+    EXPECT_EQ(goldTape, tape(200, 1200)); // The well pays 1000 gold.
+    rest(20); // 6 days and 16 hours.
+    drink();
+    EXPECT_EQ(goldTape, tape(200, 1200, 200)); // Too early, the well is still empty.
+    EXPECT_EQ(statusTape.count("Refreshing!"), 1); // That's what an empty well says.
+    rest(1); // That makes it a week.
+    drink();
+    EXPECT_EQ(goldTape, tape(200, 1200, 200, 1200)); // The well pays again.
 }
 
 GAME_TEST(Issues, Issue675) {
