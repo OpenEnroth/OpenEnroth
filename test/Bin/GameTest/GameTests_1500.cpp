@@ -4,6 +4,7 @@
 #include <unordered_set>
 #include <ranges>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <regex>
 #include <vector>
@@ -214,18 +215,27 @@ GAME_TEST(Issues, Issue1521) {
 }
 
 GAME_TEST(Issues, Issue1522) {
-    // Wizards never summoned light elementals in a dungeon.
-    auto monsterIdsTape = actorTapes.monsterIds();
-    engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
-    game.startNewGame();
-    engine->config->debug.NoActors.setValue(true); // Keeps the map's own monsters away, the tape should only have the wizards and what they summon.
-    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 14); // A dungeon, because outdoors the wizards did summon. The party faces the spot where they will stand.
-    engine->config->debug.NoActors.setValue(false);
-    test.startTaping();
-    for (int i = 0; i < 10; i++)
-        game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.
-    game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
-    EXPECT_EQ(monsterIdsTape.flatten().sort().unique(), tape(MONSTER_ELEMENTAL_LIGHT_B, MONSTER_MAGE_B)); // Light elementals joined the wizards, and no other monsters.
+    // Wizards never summoned light elementals in a dungeon. They should do it both in dungeons and outdoors.
+    std::vector<std::tuple<MapId, Vec3f, int, Vec3f>> cases = { // Map, where the party stands, where it looks, and where the wizards stand.
+        {MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 11, Vec3f(9120, -25168, -703)}, // A dungeon.
+        {MAP_TATALIA, Vec3f(-18100, 4810, 160), 0, Vec3f(-17400, 4810, 160)} // Outdoors.
+    };
+
+    for (const auto &[mapId, partyPos, yaw, wizardsPos] : cases) {
+        SCOPED_TRACE(fmt::format("mapId={}", std::to_underlying(mapId)));
+        test.prepareForNextTest();
+        auto monsterIdsTape = actorTapes.monsterIds();
+        engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(true); // Keeps the map's own monsters away, the tape should only have the wizards and what they summon.
+        game.teleportTo(mapId, partyPos, yaw);
+        engine->config->debug.NoActors.setValue(false);
+        test.startTaping();
+        for (int i = 0; i < 10; i++)
+            game.spawnMonster(wizardsPos, MONSTER_MAGE_B, SPAWN_STATIONARY);
+        game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
+        EXPECT_EQ(monsterIdsTape.flatten().sort().unique(), tape(MONSTER_ELEMENTAL_LIGHT_B, MONSTER_MAGE_B)); // Light elementals joined the wizards, and no other monsters.
+    }
 }
 
 GAME_TEST(Issues, Issue1524) {
