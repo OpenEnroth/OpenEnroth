@@ -438,8 +438,8 @@ bool isBodyTypeInParty(BodyType bodyType);
 int CharacterCreation_GetUnspentAttributePointCount();
 
 /**
- * Uses the item the party holds on a character. This covers drinking potions, reading spell scrolls and books, and so
- * on. Potions and spell scrolls cost recovery, so they are refused while nobody can act.
+ * Uses the held item on a character, for example drinks a potion or learns from a spellbook. Potions and spell scrolls
+ * cost recovery, so they are refused while nobody can act.
  *
  * @param targetCharacter               Index of the character the item is used on.
  * @offset 0x4680ED

@@ -412,15 +412,22 @@ GAME_TEST(Issues, Issue3073b) {
 }
 
 GAME_TEST(Issues, Issue3100a) {
-    // Right-clicking a portrait with a potion or a scroll in hand crashed when nobody was active, with everyone
-    // recovering or on the monsters' turn. In the movement stage it did nothing and said nothing.
-    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
-                                        std::tuple(TE_WAIT, "It's not your turn"),
-                                        std::tuple(TE_MOVEMENT, "You can only move now")}) {
-        for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SCROLL_TORCH_LIGHT}) {
+    // Right-clicking a portrait with an item in hand crashed when nobody was active, with everyone recovering or on the
+    // monsters' turn. In the movement stage it did nothing and said nothing. A potion or a scroll should say why it
+    // can't be used now, and an item that no character can use should say that instead.
+    for (const auto &[stage, refusal] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                         std::tuple(TE_WAIT, "It's not your turn"),
+                                         std::tuple(TE_MOVEMENT, "You can only move now")}) {
+        for (const auto &[itemId, status] : {std::tuple(ITEM_POTION_CURE_WOUNDS, refusal),
+                                             std::tuple(ITEM_SCROLL_TORCH_LIGHT, refusal),
+                                             std::tuple(ITEM_POTION_BOTTLE, "Potion Bottle can not be used that way"),
+                                             std::tuple(ITEM_POTION_FLAMING, "White Potion can not be used that way"),
+                                             std::tuple(ITEM_REAGENT_PHILOSOPHERS_STONE, "Reagent can not be used that way")}) {
             SCOPED_TRACE(fmt::format("stage={} itemId={}", std::to_underlying(stage), std::to_underlying(itemId)));
             test.prepareForNextTest();
-            auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->pPickedItem.itemId); });
+            auto stateTape = tapes.custom([] {
+                return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId);
+            });
             auto statusTape = tapes.statusBar();
             auto soundsTape = tapes.sounds();
             engine->config->debug.NoActors.setValue(true);
@@ -432,7 +439,8 @@ GAME_TEST(Issues, Issue3100a) {
             game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
             game.tick();
 
-            EXPECT_EQ(stateTape, tape(std::tuple(stage, ITEM_NULL), std::tuple(stage, itemId))); // The item stays in hand.
+            bool isActive = stage == TE_MOVEMENT;
+            EXPECT_EQ(stateTape, tape(std::tuple(stage, isActive, ITEM_NULL), std::tuple(stage, isActive, itemId))); // The item stays in hand.
             EXPECT_CONTAINS(statusTape, status);
             EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
         }
@@ -440,39 +448,13 @@ GAME_TEST(Issues, Issue3100a) {
 }
 
 GAME_TEST(Issues, Issue3100b) {
-    // An item that no character can ever use should say so at any time, not whose turn it is.
-    for (TurnEngineStep stage : {TE_NONE, TE_WAIT, TE_MOVEMENT}) {
-        for (const auto &[itemId, status] : {std::tuple(ITEM_POTION_BOTTLE, "Potion Bottle can not be used that way"),
-                                             std::tuple(ITEM_POTION_FLAMING, "White Potion can not be used that way"),
-                                             std::tuple(ITEM_REAGENT_PHILOSOPHERS_STONE, "Reagent can not be used that way")}) {
-            SCOPED_TRACE(fmt::format("stage={} itemId={}", std::to_underlying(stage), std::to_underlying(itemId)));
-            test.prepareForNextTest();
-            auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->pPickedItem.itemId); });
-            auto statusTape = tapes.statusBar();
-            auto soundsTape = tapes.sounds();
-            engine->config->debug.NoActors.setValue(true);
-            game.startNewGame();
-            enterStage(game, stage);
-            test.startTaping();
-            game.tick();
-            pParty->setHoldingItem(Item(itemId));
-            game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
-            game.tick();
-
-            EXPECT_EQ(stateTape, tape(std::tuple(stage, ITEM_NULL), std::tuple(stage, itemId))); // The item stays in hand.
-            EXPECT_CONTAINS(statusTape, status);
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-        }
-    }
-}
-
-GAME_TEST(Issues, Issue3100c) {
-    // Learning a spell costs no recovery, so it should work at any time, also when nobody is active.
+    // Right-clicking a portrait with a spellbook in hand crashed when nobody was active. Learning a spell costs no
+    // recovery, so it should work at any time.
     for (TurnEngineStep stage : {TE_NONE, TE_WAIT, TE_MOVEMENT}) {
         SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] {
-            return std::tuple(pTurnEngine->turn_stage, pParty->pPickedItem.itemId, pParty->pCharacters[0].bHaveSpell[SPELL_FIRE_TORCH_LIGHT]);
+            return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pCharacters[0].bHaveSpell[SPELL_FIRE_TORCH_LIGHT]);
         });
         auto soundsTape = tapes.sounds();
         engine->config->debug.NoActors.setValue(true);
@@ -485,12 +467,13 @@ GAME_TEST(Issues, Issue3100c) {
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the book.
         game.tick();
 
-        EXPECT_EQ(stateTape, tape(std::tuple(stage, ITEM_NULL, false), std::tuple(stage, ITEM_NULL, true))); // The book is used up.
+        bool isActive = stage == TE_MOVEMENT;
+        EXPECT_EQ(stateTape, tape(std::tuple(stage, isActive, false), std::tuple(stage, isActive, true)));
         EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
     }
 }
 
-GAME_TEST(Issues, Issue3100d) {
+GAME_TEST(Issues, Issue3100c) {
     // Right-clicking a portrait with a potion in hand crashed while a monster was attacking.
     auto stateTape = tapes.custom([] {
         return std::tuple(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId);
