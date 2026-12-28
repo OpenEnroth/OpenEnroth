@@ -918,6 +918,8 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
 
     std::string spellTitleStr = localization->str(LSTR_SPELL);
     std::string spell1Str, spell2Str, spell3Str; // 1 is in-line with spellTitleStr (only non-extended), 2 and 3 own lines
+    // TODO(captainurist): The spell column is too narrow, "Shrapmetal" doesn't fit into it and takes two lines. Measure
+    //                     the spells too.
     int spellX = extended ? X_RIGHT_INDENTED : X_RIGHT_DEFAULT_SPELLS;
     if (master_level) {
         if (monsterInfo.spell1Id == SPELL_NONE && monsterInfo.spell2Id == SPELL_NONE) {
