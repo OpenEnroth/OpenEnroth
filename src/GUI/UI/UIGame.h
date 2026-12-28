@@ -31,7 +31,7 @@ class GUIWindow_GameOptions : public GUIWindow {
 class GUIWindow_GameKeyBindings : public GUIWindow {
  public:
     GUIWindow_GameKeyBindings();
-    virtual ~GUIWindow_GameKeyBindings() {}
+    virtual ~GUIWindow_GameKeyBindings();
 
     void Update() override;
 };

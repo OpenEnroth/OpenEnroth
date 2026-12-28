@@ -1482,3 +1482,27 @@ GAME_TEST(Issues, Issue3403) {
         EXPECT_TRUE(textTape.back().empty()); // The main menu consists of pictures.
     }
 }
+
+GAME_TEST(Issues, Issue3409) {
+    // Leaving the key bindings page while it waited for a new key made the game ignore Escape, M and many other keys.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls"); // Opens the controls menu.
+    game.tick(2); // The controls menu opens a frame after the click.
+    game.pressGuiButton("GameOptions_KeyBindings"); // Opens the key bindings from there.
+    game.tick(2);
+    game.pressGuiButton("KeyBinding_Key0"); // Selects the key for walking forward. The page waits for a new one.
+    game.tick();
+    game.pressGuiButton("KeyBinding_Return"); // Goes back to the game menu without pressing a key.
+    game.tick(2); // The key bindings menu closes a frame after the click.
+    game.pressGuiButton("GameMenu_Resume"); // Returns to the game.
+    game.tick(2); // The game menu closes a frame after the click.
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the map book.
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+}
