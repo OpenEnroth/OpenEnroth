@@ -241,7 +241,7 @@ GAME_TEST(Issues, Issue1068b) {
     pParty->pHirelings[0].name = "Arms Master";
     pParty->pHirelings[0].profession = NPC_PROFESSION_ARMS_MASTER;
     game.tick();
-    EXPECT_EQ(armsmasterTape, tape({1, 0, 0, 0}, {3, 2, 2, 2})); // Only Zoltan has the skill, the hireling adds 2 for everyone.
+    EXPECT_EQ(armsmasterTape, tape({1, 0, 0, 0}, {3, 2, 2, 2})); // Only Zoltan has the skill, the hireling adds 2 levels for everyone.
 }
 
 GAME_TEST(Issues, Issue1093) {
