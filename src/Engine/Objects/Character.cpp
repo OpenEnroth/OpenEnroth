@@ -3092,524 +3092,556 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-void Character::useItem(int targetCharacter, bool isPortraitClick) {
+static void useReagent(Character *activeCharacter, int targetCharacter) {
+    assert(pParty->pPickedItem.isReagent());
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+    // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
+    // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
+    if (pParty->pPickedItem.itemId == ITEM_161) {
+        playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
+    } else if (pParty->pPickedItem.itemId == ITEM_161) {
+        playerAffected->mana += 2;
+        if (playerAffected->mana > playerAffected->GetMaxMana())
+            playerAffected->mana = playerAffected->GetMaxMana();
+        playerAffected->playReaction(SPEECH_DRINK_POTION);
+    } else if (pParty->pPickedItem.itemId == ITEM_162) {
+        playerAffected->Heal(2);
+        playerAffected->playReaction(SPEECH_DRINK_POTION);
+    } else {
+        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
         return;
-    if (pParty->pPickedItem.isReagent()) {
-        // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
-        // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
-        if (pParty->pPickedItem.itemId == ITEM_161) {
+    }
+    pAudioPlayer->playUISound(SOUND_eat);
+
+    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    //if (v73) {
+        if (pParty->bTurnBasedModeOn) {
+            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
+            activeCharacter->SetRecoveryTime(100_ticks);
+            pTurnEngine->ApplyPlayerAction();
+        } else {
+            activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+        }
+    //}
+    pParty->takeHoldingItem();
+}
+
+static void usePotion(Character *activeCharacter, int targetCharacter) {
+    assert(pParty->pPickedItem.isPotion());
+
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
+    if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
+        engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    // TODO(Nik-RE-dev): no CanAct check?
+    int potionStrength = pParty->pPickedItem.potionPower;
+    Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
+    switch (pParty->pPickedItem.itemId) {
+        case ITEM_POTION_CATALYST:
             playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
-        } else if (pParty->pPickedItem.itemId == ITEM_161) {
-            playerAffected->mana += 2;
+            break;
+
+        case ITEM_POTION_CURE_WOUNDS:
+            playerAffected->Heal(potionStrength + 10);
+            break;
+
+        case ITEM_POTION_MAGIC:
+            playerAffected->mana += potionStrength + 10;
             if (playerAffected->mana > playerAffected->GetMaxMana())
                 playerAffected->mana = playerAffected->GetMaxMana();
-            playerAffected->playReaction(SPEECH_DRINK_POTION);
-        } else if (pParty->pPickedItem.itemId == ITEM_162) {
-            playerAffected->Heal(2);
-            playerAffected->playReaction(SPEECH_DRINK_POTION);
-        } else {
+            break;
+
+        case ITEM_POTION_CURE_WEAKNESS:
+            playerAffected->conditions.reset(CONDITION_WEAK);
+            break;
+
+        case ITEM_POTION_CURE_DISEASE:
+            playerAffected->conditions.reset(CONDITION_DISEASE_SEVERE);
+            playerAffected->conditions.reset(CONDITION_DISEASE_MEDIUM);
+            playerAffected->conditions.reset(CONDITION_DISEASE_WEAK);
+            break;
+
+        case ITEM_POTION_CURE_POISON:
+            playerAffected->conditions.reset(CONDITION_POISON_SEVERE);
+            playerAffected->conditions.reset(CONDITION_POISON_MEDIUM);
+            playerAffected->conditions.reset(CONDITION_POISON_WEAK);
+            break;
+
+        case ITEM_POTION_AWAKEN:
+            playerAffected->conditions.reset(CONDITION_SLEEP);
+            break;
+
+        case ITEM_POTION_HASTE:
+            if (!playerAffected->conditions.has(CONDITION_WEAK))
+                playerAffected->pCharacterBuffs[CHARACTER_BUFF_HASTE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
+            break;
+
+        case ITEM_POTION_HEROISM:
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_HEROISM].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
+            break;
+
+        case ITEM_POTION_BLESS:
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_BLESS].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
+            break;
+
+        case ITEM_POTION_PRESERVATION:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_SHIELD:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_SHIELD].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_STONESKIN:
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_STONESKIN].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
+            break;
+
+        case ITEM_POTION_WATER_BREATHING:
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_WATER_WALK].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
+            // Drink potion reaction was missing
+            break;
+
+        case ITEM_POTION_REMOVE_FEAR:
+            playerAffected->conditions.reset(CONDITION_FEAR);
+            break;
+
+        case ITEM_POTION_REMOVE_CURSE:
+            playerAffected->conditions.reset(CONDITION_CURSED);
+            break;
+
+        case ITEM_POTION_CURE_INSANITY:
+            playerAffected->conditions.reset(CONDITION_INSANE);
+            break;
+
+        case ITEM_POTION_MIGHT_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_STRENGTH].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_INTELLECT_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_INTELLIGENCE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_PERSONALITY_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_PERSONALITY].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_ENDURANCE_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_ENDURANCE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_SPEED_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_SPEED].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_ACCURACY_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_ACCURACY].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_CURE_PARALYSIS:
+            playerAffected->conditions.reset(CONDITION_PARALYZED);
+            break;
+
+        case ITEM_POTION_DIVINE_RESTORATION:
+        {
+            Time deadTime = playerAffected->conditions.get(CONDITION_DEAD);
+            Time petrifedTime = playerAffected->conditions.get(CONDITION_PETRIFIED);
+            Time eradicatedTime = playerAffected->conditions.get(CONDITION_ERADICATED);
+            playerAffected->resetAllConditions();
+            playerAffected->conditions.set(CONDITION_DEAD, deadTime);
+            playerAffected->conditions.set(CONDITION_PETRIFIED, petrifedTime);
+            playerAffected->conditions.set(CONDITION_ERADICATED, eradicatedTime);
+            break;
+        }
+
+        case ITEM_POTION_DIVINE_CURE:
+            playerAffected->Heal(5 * potionStrength);
+            break;
+
+        case ITEM_POTION_DIVINE_POWER:
+            playerAffected->mana += 5 * potionStrength;
+            if (playerAffected->mana > playerAffected->GetMaxMana())
+                playerAffected->mana = playerAffected->GetMaxMana();
+            break;
+
+        case ITEM_POTION_LUCK_BOOST:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_LUCK].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_FIRE_RESISTANCE:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_FIRE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_AIR_RESISTANCE:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_AIR].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_WATER_RESISTANCE:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_WATER].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_EARTH_RESISTANCE:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_EARTH].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_MIND_RESISTANCE:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_MIND].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_BODY_RESISTANCE:
+            // mastery was NONE
+            playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_BODY].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
+                    potionStrength * 3, 0, -1);
+            break;
+
+        case ITEM_POTION_STONE_TO_FLESH:
+            playerAffected->conditions.reset(CONDITION_PETRIFIED);
+            break;
+
+        case ITEM_POTION_PURE_LUCK:
+        case ITEM_POTION_PURE_SPEED:
+        case ITEM_POTION_PURE_INTELLECT:
+        case ITEM_POTION_PURE_ENDURANCE:
+        case ITEM_POTION_PURE_PERSONALITY:
+        case ITEM_POTION_PURE_ACCURACY:
+        case ITEM_POTION_PURE_MIGHT: {
+            Attribute stat = statForPureStatPotion(pParty->pPickedItem.itemId);
+            if (!playerAffected->_pureStatPotionUsed[stat]) {
+                playerAffected->_stats[stat] += 50;
+                playerAffected->_pureStatPotionUsed[stat] = true;
+            }
+            break;
+        }
+
+        case ITEM_POTION_REJUVENATION:
+            playerAffected->sAgeModifier = 0;
+            break;
+
+        default:
             engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
             pAudioPlayer->playUISound(SOUND_error);
             return;
-        }
-        pAudioPlayer->playUISound(SOUND_eat);
+    }
+    if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
+        playerAffected->playReaction(SPEECH_DRINK_POTION);
+    pAudioPlayer->playUISound(SOUND_drink);
+    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    if (pParty->bTurnBasedModeOn) {
+        pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
+        activeCharacter->SetRecoveryTime(100_ticks);
+        pTurnEngine->ApplyPlayerAction();
+    } else {
+        activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+    }
+    pParty->takeHoldingItem();
+}
 
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+static void useSpellScroll(int targetCharacter) {
+    assert(pParty->pPickedItem.isSpellScroll());
+
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    if (current_screen_type == SCREEN_CASTING)
+        return;
+    if (!playerAffected->CanAct()) {
+        engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (engine->IsUnderwater()) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (playerAffected->timeToRecovery) {
+        engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+
+    // TODO(Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
+    SpellId scrollSpellId = spellForScroll(pParty->pPickedItem.itemId);
+    if (isSpellTargetsItem(scrollSpellId)) {
+        pParty->takeHoldingItem();
+        pGUIWindow_CurrentMenu = nullptr;
+        current_screen_type = SCREEN_GAME;
+        pushScrollSpell(scrollSpellId, targetCharacter);
+    } else {
+        pParty->takeHoldingItem();
+        // Process spell on next frame after game exits inventory window.
+        engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
+        if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        //if (v73) {
-            if (pParty->bTurnBasedModeOn) {
-                pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-                this->SetRecoveryTime(100_ticks);
-                pTurnEngine->ApplyPlayerAction();
-            } else {
-                this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-            }
-        //}
-        pParty->takeHoldingItem();
+    }
+}
+
+static void useSpellbook(int targetCharacter) {
+    assert(pParty->pPickedItem.isBook());
+
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    SpellId bookSpellId = spellForSpellbook(pParty->pPickedItem.itemId);
+    if (playerAffected->bHaveSpell[bookSpellId]) {
+        engine->_statusBar->setEvent(LSTR_YOU_ALREADY_KNOW_THE_S_SPELL, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-
-    if (pParty->pPickedItem.isPotion()) {
-        // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
-        if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
-            engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-        // TODO(Nik-RE-dev): no CanAct check?
-        int potionStrength = pParty->pPickedItem.potionPower;
-        Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
-        switch (pParty->pPickedItem.itemId) {
-            case ITEM_POTION_CATALYST:
-                playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
-                break;
-
-            case ITEM_POTION_CURE_WOUNDS:
-                playerAffected->Heal(potionStrength + 10);
-                break;
-
-            case ITEM_POTION_MAGIC:
-                playerAffected->mana += potionStrength + 10;
-                if (playerAffected->mana > playerAffected->GetMaxMana())
-                    playerAffected->mana = playerAffected->GetMaxMana();
-                break;
-
-            case ITEM_POTION_CURE_WEAKNESS:
-                playerAffected->conditions.reset(CONDITION_WEAK);
-                break;
-
-            case ITEM_POTION_CURE_DISEASE:
-                playerAffected->conditions.reset(CONDITION_DISEASE_SEVERE);
-                playerAffected->conditions.reset(CONDITION_DISEASE_MEDIUM);
-                playerAffected->conditions.reset(CONDITION_DISEASE_WEAK);
-                break;
-
-            case ITEM_POTION_CURE_POISON:
-                playerAffected->conditions.reset(CONDITION_POISON_SEVERE);
-                playerAffected->conditions.reset(CONDITION_POISON_MEDIUM);
-                playerAffected->conditions.reset(CONDITION_POISON_WEAK);
-                break;
-
-            case ITEM_POTION_AWAKEN:
-                playerAffected->conditions.reset(CONDITION_SLEEP);
-                break;
-
-            case ITEM_POTION_HASTE:
-                if (!playerAffected->conditions.has(CONDITION_WEAK))
-                    playerAffected->pCharacterBuffs[CHARACTER_BUFF_HASTE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
-                break;
-
-            case ITEM_POTION_HEROISM:
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_HEROISM].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
-                break;
-
-            case ITEM_POTION_BLESS:
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_BLESS].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
-                break;
-
-            case ITEM_POTION_PRESERVATION:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_SHIELD:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_SHIELD].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_STONESKIN:
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_STONESKIN].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
-                break;
-
-            case ITEM_POTION_WATER_BREATHING:
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_WATER_WALK].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER, 5, 0, -1);
-                // Drink potion reaction was missing
-                break;
-
-            case ITEM_POTION_REMOVE_FEAR:
-                playerAffected->conditions.reset(CONDITION_FEAR);
-                break;
-
-            case ITEM_POTION_REMOVE_CURSE:
-                playerAffected->conditions.reset(CONDITION_CURSED);
-                break;
-
-            case ITEM_POTION_CURE_INSANITY:
-                playerAffected->conditions.reset(CONDITION_INSANE);
-                break;
-
-            case ITEM_POTION_MIGHT_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_STRENGTH].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_INTELLECT_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_INTELLIGENCE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_PERSONALITY_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_PERSONALITY].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_ENDURANCE_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_ENDURANCE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_SPEED_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_SPEED].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_ACCURACY_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_ACCURACY].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_CURE_PARALYSIS:
-                playerAffected->conditions.reset(CONDITION_PARALYZED);
-                break;
-
-            case ITEM_POTION_DIVINE_RESTORATION:
-            {
-                Time deadTime = playerAffected->conditions.get(CONDITION_DEAD);
-                Time petrifedTime = playerAffected->conditions.get(CONDITION_PETRIFIED);
-                Time eradicatedTime = playerAffected->conditions.get(CONDITION_ERADICATED);
-                playerAffected->resetAllConditions();
-                playerAffected->conditions.set(CONDITION_DEAD, deadTime);
-                playerAffected->conditions.set(CONDITION_PETRIFIED, petrifedTime);
-                playerAffected->conditions.set(CONDITION_ERADICATED, eradicatedTime);
-                break;
-            }
-
-            case ITEM_POTION_DIVINE_CURE:
-                playerAffected->Heal(5 * potionStrength);
-                break;
-
-            case ITEM_POTION_DIVINE_POWER:
-                playerAffected->mana += 5 * potionStrength;
-                if (playerAffected->mana > playerAffected->GetMaxMana())
-                    playerAffected->mana = playerAffected->GetMaxMana();
-                break;
-
-            case ITEM_POTION_LUCK_BOOST:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_LUCK].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_FIRE_RESISTANCE:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_FIRE].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_AIR_RESISTANCE:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_AIR].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_WATER_RESISTANCE:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_WATER].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_EARTH_RESISTANCE:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_EARTH].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_MIND_RESISTANCE:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_MIND].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_BODY_RESISTANCE:
-                // mastery was NONE
-                playerAffected->pCharacterBuffs[CHARACTER_BUFF_RESIST_BODY].Apply(pParty->GetPlayingTime() + buffDuration, MASTERY_MASTER,
-                        potionStrength * 3, 0, -1);
-                break;
-
-            case ITEM_POTION_STONE_TO_FLESH:
-                playerAffected->conditions.reset(CONDITION_PETRIFIED);
-                break;
-
-            case ITEM_POTION_PURE_LUCK:
-            case ITEM_POTION_PURE_SPEED:
-            case ITEM_POTION_PURE_INTELLECT:
-            case ITEM_POTION_PURE_ENDURANCE:
-            case ITEM_POTION_PURE_PERSONALITY:
-            case ITEM_POTION_PURE_ACCURACY:
-            case ITEM_POTION_PURE_MIGHT: {
-                Attribute stat = statForPureStatPotion(pParty->pPickedItem.itemId);
-                if (!playerAffected->_pureStatPotionUsed[stat]) {
-                    playerAffected->_stats[stat] += 50;
-                    playerAffected->_pureStatPotionUsed[stat] = true;
-                }
-                break;
-            }
-
-            case ITEM_POTION_REJUVENATION:
-                playerAffected->sAgeModifier = 0;
-                break;
-
-            default:
-                engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-                pAudioPlayer->playUISound(SOUND_error);
-                return;
-        }
-        if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
-            playerAffected->playReaction(SPEECH_DRINK_POTION);
-        pAudioPlayer->playUISound(SOUND_drink);
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-            this->SetRecoveryTime(100_ticks);
-            pTurnEngine->ApplyPlayerAction();
-        } else {
-            this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-        }
-        pParty->takeHoldingItem();
-        return;
-    }
-
-    if (pParty->pPickedItem.isSpellScroll()) {
-        if (current_screen_type == SCREEN_CASTING)
-            return;
-        if (!playerAffected->CanAct()) {
-            engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-        if (engine->IsUnderwater()) {
-            engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-        if (playerAffected->timeToRecovery) {
-            engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-
-        // TODO(Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
-        SpellId scrollSpellId = spellForScroll(pParty->pPickedItem.itemId);
-        if (isSpellTargetsItem(scrollSpellId)) {
-            pParty->takeHoldingItem();
-            pGUIWindow_CurrentMenu = nullptr;
-            current_screen_type = SCREEN_GAME;
-            pushScrollSpell(scrollSpellId, targetCharacter);
-        } else {
-            pParty->takeHoldingItem();
-            // Process spell on next frame after game exits inventory window.
-            engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
-            if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        }
-        return;
-    }
-
-    if (pParty->pPickedItem.isBook()) {
-        SpellId bookSpellId = spellForSpellbook(pParty->pPickedItem.itemId);
-        if (playerAffected->bHaveSpell[bookSpellId]) {
-            engine->_statusBar->setEvent(LSTR_YOU_ALREADY_KNOW_THE_S_SPELL, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-        if (!playerAffected->CanAct()) {
-            engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-
-        Mastery requiredMastery = pSpellDatas[bookSpellId].skillMastery;
-        Skill skill = skillForSpell(bookSpellId);
-        CombinedSkillValue val = playerAffected->getSkillValue(skill);
-
-        if (requiredMastery > val.mastery() || val.level() == 0) {
-            engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_THE_SKILL_TO_LEARN_S, pParty->pPickedItem.GetDisplayName());
-            playerAffected->playReaction(SPEECH_CANT_LEARN_SPELL);
-            return;
-        }
-        playerAffected->bHaveSpell[bookSpellId] = true;
-        playerAffected->playReaction(SPEECH_LEARN_SPELL);
-
-        // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
-        //     if (!v73) { // v73 is always 0 at this point
-        //         mouse->RemoveHoldingItem();
-        //         return;
-        //     }
-        //     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        // }
-        //       if ( v73 ) // v73 is always 0 at this point
-        //       {
-        //         if ( pParty->bTurnBasedModeOn )
-        //         {
-        //           pParty->pTurnBasedCharacterRecoveryTimes[player_num-1] = 100;
-        //           thisb->SetRecoveryTime(100);
-        //           pTurnEngine->ApplyPlayerAction();
-        //         }
-        //         else
-        //         {
-        //           thisb->SetRecoveryTime(flt_6BE3A4_debug_recmod1 * 213.3333333333333);
-        //         }
-        //       }
-        pParty->takeHoldingItem();
-        return;
-    }
-
-    if (pParty->pPickedItem.isMessageScroll()) {
-        if (playerAffected->CanAct()) {
-            CreateMsgScrollWindow(pParty->pPickedItem.itemId);
-            playerAffected->playReaction(SPEECH_READ_SCROLL);
-            return;
-        }
-
+    if (!playerAffected->CanAct()) {
         engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
 
-    // Everything else
-    {
-        if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
-            int value = pParty->uCurrentMonthWeek + 1;
+    Mastery requiredMastery = pSpellDatas[bookSpellId].skillMastery;
+    Skill skill = skillForSpell(bookSpellId);
+    CombinedSkillValue val = playerAffected->getSkillValue(skill);
 
-            std::string status;
-            switch (pParty->uCurrentMonth) {
-                case 0: // Jan
-                    playerAffected->_stats[ATTRIBUTE_MIGHT] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_MIGHT), localization->str(LSTR_PERMANENT));
-                    break;
-                case 1: // Feb
-                    playerAffected->_stats[ATTRIBUTE_INTELLIGENCE] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_INTELLIGENCE), localization->str(LSTR_PERMANENT));
-                    break;
-                case 2: // Mar
-                    playerAffected->_stats[ATTRIBUTE_PERSONALITY] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_PERSONALITY), localization->str(LSTR_PERMANENT));
-                    break;
-                case 3: // Apr
-                    playerAffected->_stats[ATTRIBUTE_ENDURANCE] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_ENDURANCE), localization->str(LSTR_PERMANENT));
-                    break;
-                case 4: // May
-                    playerAffected->_stats[ATTRIBUTE_ACCURACY] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_ACCURACY), localization->str(LSTR_PERMANENT));
-                    break;
-                case 5: // Jun
-                    playerAffected->_stats[ATTRIBUTE_SPEED] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_SPEED), localization->str(LSTR_PERMANENT));
-                    break;
-                case 6: // Jul
-                    playerAffected->_stats[ATTRIBUTE_LUCK] += value;
-                    status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_LUCK), localization->str(LSTR_PERMANENT));
-                    break;
-                case 7: // Aug
-                    pParty->partyFindsGold(1000 * value, GOLD_RECEIVE_SHARE);
-                    status = fmt::format("+{} {}", 1000 * value, localization->str(LSTR_GOLD));
-                    break;
-                case 8: // Sep
-                    pParty->GiveFood(5 * value);
-                    status = fmt::format("+{} {}", 5 * value, localization->str(LSTR_FOOD));
-                    break;
-                case 9: // Oct
-                    playerAffected->uSkillPoints += 2 * value;
-                    status = fmt::format("+{} {}", 2 * value, localization->str(LSTR_SKILL_POINTS));
-                    break;
-                case 10: // Nov
-                    playerAffected->experience += 2500ll * value;
-                    status = fmt::format("+{} {}", 2500ll * value, localization->str(LSTR_EXPERIENCE));
-                    break;
-                case 11: { // Dec
-                    static constexpr std::initializer_list<MagicSchool> possibleResistances = {
-                        MAGIC_SCHOOL_FIRE,
-                        MAGIC_SCHOOL_AIR,
-                        MAGIC_SCHOOL_WATER,
-                        MAGIC_SCHOOL_EARTH,
-                        MAGIC_SCHOOL_MIND,
-                        MAGIC_SCHOOL_BODY
-                        // Note: no spirit resistance.
-                    };
-                    static_assert(possibleResistances.size() == 6);
-                    MagicSchool res = grng->randomSample(possibleResistances);
+    if (requiredMastery > val.mastery() || val.level() == 0) {
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_THE_SKILL_TO_LEARN_S, pParty->pPickedItem.GetDisplayName());
+        playerAffected->playReaction(SPEECH_CANT_LEARN_SPELL);
+        return;
+    }
+    playerAffected->bHaveSpell[bookSpellId] = true;
+    playerAffected->playReaction(SPEECH_LEARN_SPELL);
 
-                    std::string spell_school_name = localization->spellSchoolName(res);
+    // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
+    //     if (!v73) { // v73 is always 0 at this point
+    //         mouse->RemoveHoldingItem();
+    //         return;
+    //     }
+    //     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    // }
+    //       if ( v73 ) // v73 is always 0 at this point
+    //       {
+    //         if ( pParty->bTurnBasedModeOn )
+    //         {
+    //           pParty->pTurnBasedCharacterRecoveryTimes[player_num-1] = 100;
+    //           thisb->SetRecoveryTime(100);
+    //           pTurnEngine->ApplyPlayerAction();
+    //         }
+    //         else
+    //         {
+    //           thisb->SetRecoveryTime(flt_6BE3A4_debug_recmod1 * 213.3333333333333);
+    //         }
+    //       }
+    pParty->takeHoldingItem();
+}
 
-                    switch (res) {
-                        case MAGIC_SCHOOL_FIRE:
-                            playerAffected->sResFireBase += value;
-                            break;
-                        case MAGIC_SCHOOL_AIR:
-                            playerAffected->sResAirBase += value;
-                            break;
-                        case MAGIC_SCHOOL_WATER:
-                            playerAffected->sResWaterBase += value;
-                            break;
-                        case MAGIC_SCHOOL_EARTH:
-                            playerAffected->sResEarthBase += value;
-                            break;
-                        case MAGIC_SCHOOL_MIND:
-                            playerAffected->sResMindBase += value;
-                            break;
-                        case MAGIC_SCHOOL_BODY:
-                            playerAffected->sResBodyBase += value;
-                            break;
-                        default:
-                            assert(false);
-                            return;
-                    }
-                    status = fmt::format("+{} {} {}", value, spell_school_name, localization->str(LSTR_PERMANENT));
+static void useMessageScroll(int targetCharacter) {
+    assert(pParty->pPickedItem.isMessageScroll());
+
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    if (playerAffected->CanAct()) {
+        CreateMsgScrollWindow(pParty->pPickedItem.itemId);
+        playerAffected->playReaction(SPEECH_READ_SCROLL);
+        return;
+    }
+
+    engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
+    pAudioPlayer->playUISound(SOUND_error);
+}
+
+static void useGenieLamp(int targetCharacter) {
+    assert(pParty->pPickedItem.itemId == ITEM_GENIE_LAMP);
+
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    int value = pParty->uCurrentMonthWeek + 1;
+
+    std::string status;
+    switch (pParty->uCurrentMonth) {
+        case 0: // Jan
+            playerAffected->_stats[ATTRIBUTE_MIGHT] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_MIGHT), localization->str(LSTR_PERMANENT));
+            break;
+        case 1: // Feb
+            playerAffected->_stats[ATTRIBUTE_INTELLIGENCE] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_INTELLIGENCE), localization->str(LSTR_PERMANENT));
+            break;
+        case 2: // Mar
+            playerAffected->_stats[ATTRIBUTE_PERSONALITY] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_PERSONALITY), localization->str(LSTR_PERMANENT));
+            break;
+        case 3: // Apr
+            playerAffected->_stats[ATTRIBUTE_ENDURANCE] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_ENDURANCE), localization->str(LSTR_PERMANENT));
+            break;
+        case 4: // May
+            playerAffected->_stats[ATTRIBUTE_ACCURACY] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_ACCURACY), localization->str(LSTR_PERMANENT));
+            break;
+        case 5: // Jun
+            playerAffected->_stats[ATTRIBUTE_SPEED] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_SPEED), localization->str(LSTR_PERMANENT));
+            break;
+        case 6: // Jul
+            playerAffected->_stats[ATTRIBUTE_LUCK] += value;
+            status = fmt::format("+{} {} {}", value, localization->attributeName(ATTRIBUTE_LUCK), localization->str(LSTR_PERMANENT));
+            break;
+        case 7: // Aug
+            pParty->partyFindsGold(1000 * value, GOLD_RECEIVE_SHARE);
+            status = fmt::format("+{} {}", 1000 * value, localization->str(LSTR_GOLD));
+            break;
+        case 8: // Sep
+            pParty->GiveFood(5 * value);
+            status = fmt::format("+{} {}", 5 * value, localization->str(LSTR_FOOD));
+            break;
+        case 9: // Oct
+            playerAffected->uSkillPoints += 2 * value;
+            status = fmt::format("+{} {}", 2 * value, localization->str(LSTR_SKILL_POINTS));
+            break;
+        case 10: // Nov
+            playerAffected->experience += 2500ll * value;
+            status = fmt::format("+{} {}", 2500ll * value, localization->str(LSTR_EXPERIENCE));
+            break;
+        case 11: { // Dec
+            static constexpr std::initializer_list<MagicSchool> possibleResistances = {
+                MAGIC_SCHOOL_FIRE,
+                MAGIC_SCHOOL_AIR,
+                MAGIC_SCHOOL_WATER,
+                MAGIC_SCHOOL_EARTH,
+                MAGIC_SCHOOL_MIND,
+                MAGIC_SCHOOL_BODY
+                // Note: no spirit resistance.
+            };
+            static_assert(possibleResistances.size() == 6);
+            MagicSchool res = grng->randomSample(possibleResistances);
+
+            std::string spell_school_name = localization->spellSchoolName(res);
+
+            switch (res) {
+                case MAGIC_SCHOOL_FIRE:
+                    playerAffected->sResFireBase += value;
                     break;
-                }
+                case MAGIC_SCHOOL_AIR:
+                    playerAffected->sResAirBase += value;
+                    break;
+                case MAGIC_SCHOOL_WATER:
+                    playerAffected->sResWaterBase += value;
+                    break;
+                case MAGIC_SCHOOL_EARTH:
+                    playerAffected->sResEarthBase += value;
+                    break;
+                case MAGIC_SCHOOL_MIND:
+                    playerAffected->sResMindBase += value;
+                    break;
+                case MAGIC_SCHOOL_BODY:
+                    playerAffected->sResBodyBase += value;
+                    break;
+                default:
+                    assert(false);
+                    return;
             }
-            engine->_statusBar->setEvent(status);
+            status = fmt::format("+{} {} {}", value, spell_school_name, localization->str(LSTR_PERMANENT));
+            break;
+        }
+    }
+    engine->_statusBar->setEvent(status);
 
-            spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
-            playerAffected->playReaction(SPEECH_QUEST_GOT);
-            pAudioPlayer->playUISound(SOUND_chimes);
-            if (pParty->uCurrentDayOfMonth == 6 || pParty->uCurrentDayOfMonth == 20) {
-                playerAffected->SetCondition(CONDITION_ERADICATED, 0);
-                pAudioPlayer->playUISound(SOUND_gong);
-            } else if (pParty->uCurrentDayOfMonth == 12 || pParty->uCurrentDayOfMonth == 26) {
-                playerAffected->SetCondition(CONDITION_DEAD, 0);
-                pAudioPlayer->playUISound(SOUND_gong);
-            } else if (pParty->uCurrentDayOfMonth == 4 || pParty->uCurrentDayOfMonth == 25) {
-                playerAffected->SetCondition(CONDITION_PETRIFIED, 0);
-                pAudioPlayer->playUISound(SOUND_gong);
-            }
-        } else if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
-            pParty->GiveFood(1);
-            pAudioPlayer->playUISound(SOUND_eat);
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
-            pAudioPlayer->playUISound(SOUND_luteguitar);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
-            pAudioPlayer->playUISound(SOUND_panflute);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
-            pAudioPlayer->playUISound(SOUND_trumpet);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_HORSESHOE) {
-            spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
-            //v5 = Pid(OBJECT_Character, player_num + 49);
-            //pAudioPlayer->playSound(SOUND_quest, v5);
-            pAudioPlayer->playUISound(SOUND_quest);
-            engine->_statusBar->setEvent(LSTR_2_SKILL_POINTS);
-            playerAffected->uSkillPoints += 2;
-        } else if (pParty->pPickedItem.itemId == ITEM_TEMPLE_IN_A_BOTTLE) {
-            if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE) {
-                engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE);
-                pAudioPlayer->playUISound(SOUND_error);
-                return;
-            }
-            TeleportToNWCDungeon();
-            return;
-        } else {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+    spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
+    playerAffected->playReaction(SPEECH_QUEST_GOT);
+    pAudioPlayer->playUISound(SOUND_chimes);
+    if (pParty->uCurrentDayOfMonth == 6 || pParty->uCurrentDayOfMonth == 20) {
+        playerAffected->SetCondition(CONDITION_ERADICATED, 0);
+        pAudioPlayer->playUISound(SOUND_gong);
+    } else if (pParty->uCurrentDayOfMonth == 12 || pParty->uCurrentDayOfMonth == 26) {
+        playerAffected->SetCondition(CONDITION_DEAD, 0);
+        pAudioPlayer->playUISound(SOUND_gong);
+    } else if (pParty->uCurrentDayOfMonth == 4 || pParty->uCurrentDayOfMonth == 25) {
+        playerAffected->SetCondition(CONDITION_PETRIFIED, 0);
+        pAudioPlayer->playUISound(SOUND_gong);
+    }
+
+    pParty->takeHoldingItem();
+}
+
+static void useOtherItem(int targetCharacter) {
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
+        pParty->GiveFood(1);
+        pAudioPlayer->playUISound(SOUND_eat);
+    } else if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
+        pAudioPlayer->playUISound(SOUND_luteguitar);
+        return;
+    } else if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
+        pAudioPlayer->playUISound(SOUND_panflute);
+        return;
+    } else if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
+        pAudioPlayer->playUISound(SOUND_trumpet);
+        return;
+    } else if (pParty->pPickedItem.itemId == ITEM_HORSESHOE) {
+        spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
+        //v5 = Pid(OBJECT_Character, player_num + 49);
+        //pAudioPlayer->playSound(SOUND_quest, v5);
+        pAudioPlayer->playUISound(SOUND_quest);
+        engine->_statusBar->setEvent(LSTR_2_SKILL_POINTS);
+        playerAffected->uSkillPoints += 2;
+    } else if (pParty->pPickedItem.itemId == ITEM_TEMPLE_IN_A_BOTTLE) {
+        if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE) {
+            engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE);
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
-
-        pParty->takeHoldingItem();
+        TeleportToNWCDungeon();
         return;
+    } else {
+        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+
+    pParty->takeHoldingItem();
+}
+
+void Character::useItem(int targetCharacter, bool isPortraitClick) {
+    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+        return;
+
+    if (pParty->pPickedItem.isReagent()) {
+        useReagent(this, targetCharacter);
+    } else if (pParty->pPickedItem.isPotion()) {
+        usePotion(this, targetCharacter);
+    } else if (pParty->pPickedItem.isSpellScroll()) {
+        useSpellScroll(targetCharacter);
+    } else if (pParty->pPickedItem.isBook()) {
+        useSpellbook(targetCharacter);
+    } else if (pParty->pPickedItem.isMessageScroll()) {
+        useMessageScroll(targetCharacter);
+    } else if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
+        useGenieLamp(targetCharacter);
+    } else {
+        useOtherItem(targetCharacter);
     }
 }
 
