@@ -20,6 +20,7 @@
 #include "Engine/Evt/EvtProgram.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/Graphics/DecalBuilder.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -204,6 +205,27 @@ GAME_TEST(Issues, Issue2507) {
     auto damageRange = hpTape.reverse().adjacentDeltas().minMax();
     EXPECT_GE(damageRange[0], 10);
     EXPECT_LE(damageRange[1], 80); // Per-hit damage is within the 10d8 range.
+}
+
+GAME_TEST(Issues, Issue2549) {
+    // Reloading a map full of corpses lost most of their bloodsplats.
+    auto splatsTape = tapes.custom([] { return static_cast<int>(engine->decal_builder->bloodsplat_container->uNumBloodsplats); });
+
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    for (int i = 0; i < 70; i++)
+        game.spawnMonster(pParty->pos, MONSTER_PEASANT_DWARF_FEMALE_A_A, SPAWN_DUMMY);
+    engine->config->debug.NoActors.setValue(false);
+
+    for (Actor &actor : pActors)
+        Actor::Die(actor.id);
+    game.tick(2);
+
+    game.loadGame(game.saveGame());
+    game.tick(3);
+
+    EXPECT_EQ(splatsTape, tape(0, 64, 6, 0, 64, 6, 0)); // The queue takes 64 splats per frame, 6 corpses have to wait.
 }
 
 GAME_TEST(Issues, Issue2551a) {
