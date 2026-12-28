@@ -1173,7 +1173,7 @@ void Game::gameLoop() {
 
     extern bool use_music_folder;
     GameUI_LoadPlayerPortraitsAndVoices();
-    engine->spell_fx_renedrer->resetPlayerBuffAnims();
+    engine->spell_fx_renderer->resetPlayerBuffAnims();
     // pAudioPlayer->SetMusicVolume(engine->config->music_level);
 
     while (true) {

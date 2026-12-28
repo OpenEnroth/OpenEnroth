@@ -37,7 +37,11 @@ struct SpellFX_Billboard {
     int SpellFXViewTransform();
     bool SpellFXViewClip();
     int SpellFXProject();
-    void _47829F_sphere_particle(Vec3f center, float scale, Color diffuse);
+
+    /**
+     * @offset 0x47829F
+     */
+    void drawSphere(Vec3f center, float radius, Color color);
 
     // billboard quad vertex
     struct local_01 {
@@ -101,20 +105,72 @@ struct SpellFxRenderer {
     void DoAddProjectile(float srcX, float srcY, float srcZ, float dstX,
                          float dstY, float dstZ, Ptr<GraphicsImage>);
     void DrawProjectiles();
-    void _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-        SpriteObject *a2, Color uDiffuse, Ptr<GraphicsImage> texture);
-    void _4A75CC_single_spell_collision_particle(SpriteObject *a1,
-                                                 Color uDiffuse,
-                                                 Ptr<GraphicsImage> texture);
-    void _4A7688_fireball_collision_particle(SpriteObject *a2);
-    void _4A77FD_implosion_particle_d3d(SpriteObject *a1);
-    void _4A7948_mind_blast_after_effect(SpriteObject *a1);
+
+    /**
+     * Leaves particles behind a flying spell, at its place and halfway to where it left the last ones. Does nothing
+     * until it's time for the next particles, see `SpriteObject::_ticksPerParticle`.
+     *
+     * @param object                    Spell to leave particles behind.
+     * @param color                     Color of the particles.
+     * @param texture                   Texture of the particles.
+     * @offset 0x4A73AA
+     */
+    void addTrailParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture);
+
+    /**
+     * Throws particles from an object in random directions, like when a Fire Bolt hits.
+     *
+     * @param object                    Object that the particles come from.
+     * @param color                     Color of the particles.
+     * @param texture                   Texture of the particles.
+     * @offset 0x4A75CC
+     */
+    void addImpactParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture);
+
+    /**
+     * Draws a sphere that grows with the age of an exploding fireball, and throws sparks from it.
+     *
+     * @param object                    Exploding fireball.
+     * @offset 0x4A7688
+     */
+    void drawFireballExplosion(SpriteObject *object);
+
+    /**
+     * Draws a sphere that shrinks with the age of an Implosion spell.
+     *
+     * @param object                    Implosion spell.
+     * @offset 0x4A77FD
+     */
+    void drawImplosion(SpriteObject *object);
+
+    /**
+     * Throws copies of an object's sprite in random directions, like when Mind Blast hits.
+     *
+     * @param object                    Object that the copies come from.
+     * @offset 0x4A7948
+     */
+    void addSpriteImpactParticles(SpriteObject *object);
     bool AddMobileLight(SpriteObject *a1, Color uDiffuse,
                         int uRadius);
-    void
-    _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-        SpriteObject *a1, Color uDiffuse, Ptr<GraphicsImage> texture, float a4);
-    void _4A7C07_stun_spell_fx(SpriteObject *a2);
+
+    /**
+     * Throws a ring of eight particles up and away from an object, like when Sparks pop.
+     *
+     * @param object                    Object that the particles come from.
+     * @param color                     Color of the particles.
+     * @param texture                   Texture of the particles.
+     * @param speed                     Speed of the particles in units per second, the same outward and up.
+     * @offset 0x4A7A66
+     */
+    void addRingParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture, float speed);
+
+    /**
+     * Leaves copies of a flying Stun spell's sprite behind it.
+     *
+     * @param object                    Stun spell.
+     * @offset 0x4A7C07
+     */
+    void addStunParticles(SpriteObject *object);
     void AddProjectile(SpriteObject *a2, int a3, Ptr<GraphicsImage>);
     void resetProjectiles();
     /**
@@ -127,15 +183,45 @@ struct SpellFxRenderer {
      * @param pos                       World position of the particle.
      */
     void addFireParticle(Vec3f pos);
-    void _4A7F74(int x, int y, int z);
-    float _4A806F_get_mass_distortion_value(Actor *pActor);
+
+    /**
+     * Throws gray dust up where a summoned actor rises from the ground.
+     *
+     * @param x                         X coordinate of the actor.
+     * @param y                         Y coordinate of the actor.
+     * @param z                         Z coordinate of the ground.
+     * @offset 0x4A7F74
+     */
+    void addDustParticles(int x, int y, int z);
+
+    /**
+     * @param actor                     Actor to look at. Its `massDistortionTime` is cleared once the effect is over.
+     * @return                          Factor for the height of the actor's sprite, below 1 while Mass Distortion
+     *                                  squeezes it.
+     * @offset 0x4A806F
+     */
+    float massDistortionScale(Actor *actor);
     // void _4A80DC_implosion_particle_sw(SpriteObject *a2);
     bool RenderAsSprite(SpriteObject *a2);
     void SetPlayerBuffAnim(SpellId uSpellID, uint16_t uPlayerID);
     void resetPlayerBuffAnims();
     void SetPartyBuffAnim(SpellId uSpellID);
-    void FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiffuseColor, Duration uFadeTime);
-    void _4A8BFC_prismatic_light();
+
+    /**
+     * Lets a color build up over the view and fade again, like when Turn Undead is cast.
+     *
+     * @param color                     Color to show.
+     * @param duration                  How long it takes.
+     * @offset 0x4A8BDF
+     */
+    void fadeScreen(Color color, Duration duration);
+
+    /**
+     * Starts the animation of Prismatic Light over the view.
+     *
+     * @offset 0x4A8BFC
+     */
+    void startPrismaticLight();
     void RenderSpecialEffects();
     void DrawPlayerBuffAnims();
     void loadEffectBitmaps();

@@ -82,7 +82,7 @@ void PrepareActorsDrawList() {
                 posMod.z += floorf(pActors[i].height * 0.5f + 0.5f);
             } else {
                 v49 = 1;
-                engine->spell_fx_renedrer->_4A7F74(pActors[i].pos.x, pActors[i].pos.y, posMod.z);
+                engine->spell_fx_renderer->addDustParticles(pActors[i].pos.x, pActors[i].pos.y, posMod.z);
                 v4 = (1.0 - (double)pActors[i].currentActionTime.ticks() /
                             (double)pActors[i].currentActionLength.ticks()) *
                      (double)(2 * pActors[i].height);
@@ -118,7 +118,7 @@ void PrepareActorsDrawList() {
         if (pActors[i].buffs[ACTOR_BUFF_SHRINK].Active() && pActors[i].buffs[ACTOR_BUFF_SHRINK].power > 0) {
             billScale.y /= pActors[i].buffs[ACTOR_BUFF_SHRINK].power;
         } else if (pActors[i].massDistortionTime) {
-            billScale.y *= engine->spell_fx_renedrer->_4A806F_get_mass_distortion_value(&pActors[i]);
+            billScale.y *= engine->spell_fx_renderer->massDistortionScale(&pActors[i]);
         }
 
         if (render->AddBillboardIfVisible(frame->sprites[Sprite_Octant], frame->paletteId, posMod, billScale, flags, Pid(OBJECT_Actor, i), pActors[i].sectorId)) {

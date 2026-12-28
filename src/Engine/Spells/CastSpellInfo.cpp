@@ -971,7 +971,7 @@ void CastSpellInfoHelpers::castSpell() {
                         Actor::DamageMonsterFromParty(Pid(OBJECT_Sprite, pSpellSprite.Create(0, 0, 0, 0)), actor->id, Vec3f());
                         spell_fx_renderer->RenderAsSprite(&pSpellSprite);
                     }
-                    spell_fx_renderer->FadeScreen__like_Turn_Undead_and_mb_Armageddon(colorTable.OrangeyRed, 64_ticks);
+                    spell_fx_renderer->fadeScreen(colorTable.OrangeyRed, 64_ticks);
                     break;
                 }
 
@@ -1673,7 +1673,7 @@ void CastSpellInfoHelpers::castSpell() {
                             actor->buffs[ACTOR_BUFF_AFRAID].Apply(pParty->GetPlayingTime() + spell_duration, spell_mastery, 0, 0, -1);
                         }
                     }
-                    spell_fx_renderer->FadeScreen__like_Turn_Undead_and_mb_Armageddon(colorTable.White, 192_ticks);
+                    spell_fx_renderer->fadeScreen(colorTable.White, 192_ticks);
                     break;
                 }
 
@@ -2023,7 +2023,7 @@ void CastSpellInfoHelpers::castSpell() {
                                 actor->buffs[ACTOR_BUFF_AFRAID].Apply(pParty->GetPlayingTime() + spell_duration, spell_mastery, 0, 0, -1);
                         }
                     }
-                    spell_fx_renderer->FadeScreen__like_Turn_Undead_and_mb_Armageddon(colorTable.Night, 192_ticks);
+                    spell_fx_renderer->fadeScreen(colorTable.Night, 192_ticks);
                     break;
                 }
 
@@ -2302,7 +2302,7 @@ void CastSpellInfoHelpers::castSpell() {
                         for (SpellBuff &buff : actor->buffs)
                             buff.Reset();
                     }
-                    spell_fx_renderer->FadeScreen__like_Turn_Undead_and_mb_Armageddon(colorTable.VibrantGreen, 192_ticks);
+                    spell_fx_renderer->fadeScreen(colorTable.VibrantGreen, 192_ticks);
                     break;
                 }
 
@@ -2389,7 +2389,7 @@ void CastSpellInfoHelpers::castSpell() {
                         pSpellSprite.spell_target_pid = Pid(OBJECT_Actor, actor->id);
                         Actor::DamageMonsterFromParty(Pid(OBJECT_Sprite, pSpellSprite.Create(0, 0, 0, 0)), actor->id, Vec3f());
                     }
-                    spell_fx_renderer->_4A8BFC_prismatic_light();
+                    spell_fx_renderer->startPrismaticLight();
                     break;
                 }
 
@@ -2764,7 +2764,7 @@ void CastSpellInfoHelpers::castSpell() {
                             spell_fx_renderer->SetPlayerBuffAnim(pCastSpell->uSpellID, i);
                         }
                     }
-                    spell_fx_renderer->FadeScreen__like_Turn_Undead_and_mb_Armageddon(colorTable.Black, 64_ticks);
+                    spell_fx_renderer->fadeScreen(colorTable.Black, 64_ticks);
                     break;
                 }
 

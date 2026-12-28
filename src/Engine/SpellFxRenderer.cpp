@@ -243,23 +243,22 @@ bool ClipProjectileToViewPlane(RenderVertexSoft *p) { // maybe near clipping on 
 //----- (004775C4) --------------------------------------------------------
 SpellFX_Billboard::~SpellFX_Billboard() {}
 
-//----- (0047829F) --------------------------------------------------------
-void SpellFX_Billboard::_47829F_sphere_particle(Vec3f center, float scale, Color diffuse) {
+void SpellFX_Billboard::drawSphere(Vec3f center, float radius, Color color) {
     for (unsigned int i = 0; i < sphereVertInd.size() / 3; ++i) {
         int ind = i * 3;
 
-        field_14[0].pos = center + scale * sphereVertPos[sphereVertInd[ind + 0]];
-        field_14[0].diffuse = diffuse;
+        field_14[0].pos = center + radius * sphereVertPos[sphereVertInd[ind + 0]];
+        field_14[0].diffuse = color;
 
-        field_14[1].pos = center + scale * sphereVertPos[sphereVertInd[ind + 1]];
-        field_14[1].diffuse = diffuse;
+        field_14[1].pos = center + radius * sphereVertPos[sphereVertInd[ind + 1]];
+        field_14[1].diffuse = color;
 
-        field_14[2].pos = center + scale * sphereVertPos[sphereVertInd[ind + 2]];
-        field_14[2].diffuse = diffuse;
+        field_14[2].pos = center + radius * sphereVertPos[sphereVertInd[ind + 2]];
+        field_14[2].diffuse = color;
 
         uNumVertices = 3;
         if (SpellFXViewTransform() && SpellFXViewClip() && SpellFXProject())
-            render->BillboardSphereSpellFX(this, diffuse);
+            render->BillboardSphereSpellFX(this, color);
     }
 }
 
@@ -308,12 +307,10 @@ void SpellFxRenderer::DrawProjectiles() {
     }
 }
 
-//----- (004A73AA) --------------------------------------------------------
-void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-        SpriteObject *a2, Color uDiffuse, Ptr<GraphicsImage> texture) {
+void SpellFxRenderer::addTrailParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture) {
     // check if enough time has passed to add particle into the trail
-    if (a2->_lastParticleTime + a2->_ticksPerParticle < animTimer->time()) {
-        a2->_lastParticleTime += a2->_ticksPerParticle;
+    if (object->_lastParticleTime + object->_ticksPerParticle < animTimer->time()) {
+        object->_lastParticleTime += object->_ticksPerParticle;
     } else {
         return;
     }
@@ -329,15 +326,15 @@ void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_bla
     float x;
 
     thisspellfxrend = this;
-    v5 = a2;
-    v6 = a2->field_54;
+    v5 = object;
+    v6 = object->field_54;
     if (v6) {
         v7 = &thisspellfxrend->array_4[v6 & 0x1F]; // v7 particle origin?
-        x = ((float)a2->vPosition.x - v7->flt_0_x) * 0.5f + v7->flt_0_x;
+        x = ((float)object->vPosition.x - v7->flt_0_x) * 0.5f + v7->flt_0_x;
         y = ((float)v5->vPosition.y - v7->flt_4_y) * 0.5f + v7->flt_4_y;
         z = ((float)v5->vPosition.z - v7->flt_8_z) * 0.5f + v7->flt_8_z;
         local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Ascending;
-        local_0.uDiffuse = uDiffuse;
+        local_0.uDiffuse = color;
         local_0.x = x + 4.0;
         local_0.y = y;
         local_0.z = z;
@@ -360,16 +357,16 @@ void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_bla
         thisspellfxrend->array_4[v5->field_54 & 0x1F].flt_4_y = (float)v5->vPosition.y;
         thisspellfxrend->array_4[v5->field_54 & 0x1F].flt_8_z = (float)v5->vPosition.z;
     } else {
-        a2->field_54 = thisspellfxrend->field_0++;
-        thisspellfxrend->array_4[a2->field_54 & 0x1F].flt_0_x = (float)a2->vPosition.x;
-        thisspellfxrend->array_4[a2->field_54 & 0x1F].flt_4_y = (float)a2->vPosition.y;
-        thisspellfxrend->array_4[a2->field_54 & 0x1F].flt_8_z = (float)a2->vPosition.z;
-        v10 = (float)a2->vPosition.x;
+        object->field_54 = thisspellfxrend->field_0++;
+        thisspellfxrend->array_4[object->field_54 & 0x1F].flt_0_x = (float)object->vPosition.x;
+        thisspellfxrend->array_4[object->field_54 & 0x1F].flt_4_y = (float)object->vPosition.y;
+        thisspellfxrend->array_4[object->field_54 & 0x1F].flt_8_z = (float)object->vPosition.z;
+        v10 = (float)object->vPosition.x;
         local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Ascending;
-        local_0.uDiffuse = uDiffuse;
+        local_0.uDiffuse = color;
         local_0.x = v10 + 4.0f;
-        local_0.y = (float)a2->vPosition.y;
-        local_0.z = (float)a2->vPosition.z;
+        local_0.y = (float)object->vPosition.y;
+        local_0.z = (float)object->vPosition.z;
         local_0.shiftX = 0.0f;
         local_0.shiftY = 0.0f;
         local_0.shiftZ = 0.0f;
@@ -377,23 +374,21 @@ void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_bla
         local_0.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
         local_0.texture = texture;
         particle_engine->AddParticle(&local_0);
-        local_0.x = (float)a2->vPosition.x - 4.0f;
+        local_0.x = (float)object->vPosition.x - 4.0f;
         particle_engine->AddParticle(&local_0);
     }
 }
 
-//----- (004A75CC) --------------------------------------------------------
-void SpellFxRenderer::_4A75CC_single_spell_collision_particle(
-    SpriteObject *a1, Color uDiffuse, Ptr<GraphicsImage> texture) {
+void SpellFxRenderer::addImpactParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture) {
     double v4;
     signed int v5;
     Particle_sw local_0;
 
     local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
-    local_0.x = (float)a1->vPosition.x;
-    local_0.y = (float)a1->vPosition.y;
-    v4 = (float)a1->vPosition.z;
-    local_0.uDiffuse = uDiffuse;
+    local_0.x = (float)object->vPosition.x;
+    local_0.y = (float)object->vPosition.y;
+    v4 = (float)object->vPosition.z;
+    local_0.uDiffuse = color;
     local_0.z = v4;
     v5 = 10;
     local_0.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
@@ -408,8 +403,8 @@ void SpellFxRenderer::_4A75CC_single_spell_collision_particle(
     } while (v5);
 }
 
-void SpellFxRenderer::_4A7688_fireball_collision_particle(SpriteObject *a2) {
-    double v3 = (double)a2->timeSinceCreated.ticks() / (double)a2->GetLifetime().ticks();
+void SpellFxRenderer::drawFireballExplosion(SpriteObject *object) {
+    double v3 = (double)object->timeSinceCreated.ticks() / (double)object->GetLifetime().ticks();
     double v4;
     if (v3 >= 0.75) {
         v4 = (1.0 - v3) * 4.0;
@@ -420,9 +415,9 @@ void SpellFxRenderer::_4A7688_fireball_collision_particle(SpriteObject *a2) {
     Particle_sw local_0 = { 0 };
     local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
     local_0.uDiffuse = colorTable.OrangeyRed;
-    local_0.x = (float)a2->vPosition.x;
-    local_0.y = (float)a2->vPosition.y;
-    local_0.z = (float)a2->vPosition.z;
+    local_0.x = (float)object->vPosition.x;
+    local_0.y = (float)object->vPosition.y;
+    local_0.z = (float)object->vPosition.z;
     local_0.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
     local_0.texture = this->effpar01.get();
     local_0.particle_size = 1.0;
@@ -435,12 +430,11 @@ void SpellFxRenderer::_4A7688_fireball_collision_particle(SpriteObject *a2) {
         particle_engine->AddParticle(&local_0);
     }
 
-    _spellFXSphereInstance->_47829F_sphere_particle(a2->vPosition, floorf(0.5f + (512.0 * v3)),
-                                    ModulateColor(colorTable.OrangeyRed, v4));
+    _spellFXSphereInstance->drawSphere(object->vPosition, floorf(0.5f + (512.0 * v3)), ModulateColor(colorTable.OrangeyRed, v4));
 }
 
-void SpellFxRenderer::_4A77FD_implosion_particle_d3d(SpriteObject *a1) {
-    double v4 = (double)a1->timeSinceCreated.ticks() / (double)a1->GetLifetime().ticks();
+void SpellFxRenderer::drawImplosion(SpriteObject *object) {
+    double v4 = (double)object->timeSinceCreated.ticks() / (double)object->GetLifetime().ticks();
     double v5;
     if (v4 >= 0.75) {
         v5 = v4 * 4.0;
@@ -448,20 +442,17 @@ void SpellFxRenderer::_4A77FD_implosion_particle_d3d(SpriteObject *a1) {
         v5 = v4 * 1.333333333333333;
     }
 
-    _spellFXSphereInstance->_47829F_sphere_particle(a1->vPosition,
-                                    floorf(0.5f + (512.f - v4 * 512.f)),
-                                    ModulateColor(colorTable.MediumGrey, v5));
+    _spellFXSphereInstance->drawSphere(object->vPosition, floorf(0.5f + (512.f - v4 * 512.f)), ModulateColor(colorTable.MediumGrey, v5));
 }
 
-//----- (004A7948) --------------------------------------------------------
-void SpellFxRenderer::_4A7948_mind_blast_after_effect(SpriteObject *a1) {
+void SpellFxRenderer::addSpriteImpactParticles(SpriteObject *object) {
     Particle_sw Dst = { 0 };
     Dst.type = ParticleType_Sprite | ParticleType_Rotating | ParticleType_Dropping;
     Dst.uDiffuse = colorTable.MediumGrey;
-    Dst.x = (float)a1->vPosition.x;
-    Dst.y = (float)a1->vPosition.y;
-    Dst.z = (float)a1->vPosition.z;
-    Dst.texture = a1->spriteFrame()->sprites[0].get();
+    Dst.x = (float)object->vPosition.x;
+    Dst.y = (float)object->vPosition.y;
+    Dst.z = (float)object->vPosition.z;
+    Dst.texture = object->spriteFrame()->sprites[0].get();
     Dst.particle_size = 1.0;
     Dst.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
     for (int i = 0; i < 10; i++) {
@@ -479,10 +470,7 @@ bool SpellFxRenderer::AddMobileLight(SpriteObject *a1, Color uDiffuse,
         uRadius, uDiffuse, _4E94D3_light_type);
 }
 
-//----- (004A7A66) --------------------------------------------------------
-void SpellFxRenderer::
-    _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-        SpriteObject *a1, Color uDiffuse, Ptr<GraphicsImage> texture, float a4) {
+void SpellFxRenderer::addRingParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture, float speed) {
     int v5;
     double v7;
     double v8;
@@ -495,101 +483,101 @@ void SpellFxRenderer::
     float uTextureIDa;
 
     local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
-    local_0.x = (float)a1->vPosition.x;
-    v5 = a1->vPosition.z;
-    local_0.y = (float)a1->vPosition.y;
-    local_0.uDiffuse = uDiffuse;
+    local_0.x = (float)object->vPosition.x;
+    v5 = object->vPosition.z;
+    local_0.y = (float)object->vPosition.y;
+    local_0.uDiffuse = color;
     local_0.z = (float)(v5 + 32);
     local_0.particle_size = 1.0;
-    v7 = 0.0 * a4;
+    v7 = 0.0 * speed;
     local_0.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
     local_0.texture = texture;
     a1a = v7;
     local_0.shiftX = v7;
-    local_0.shiftY = a4;
-    local_0.shiftZ = a4;
+    local_0.shiftY = speed;
+    local_0.shiftZ = speed;
     particle_engine->AddParticle(&local_0);
-    v8 = 0.70710677 * a4;
+    v8 = 0.70710677 * speed;
     uDiffusea = v8;
     local_0.shiftX = v8;
     local_0.shiftY = v8;
-    local_0.shiftZ = a4;
+    local_0.shiftZ = speed;
     particle_engine->AddParticle(&local_0);
     local_0.shiftY = a1a;
-    local_0.shiftX = a4;
-    local_0.shiftZ = a4;
+    local_0.shiftX = speed;
+    local_0.shiftZ = speed;
     particle_engine->AddParticle(&local_0);
     local_0.shiftX = uDiffusea;
-    local_0.shiftZ = a4;
+    local_0.shiftZ = speed;
     v9 = -uDiffusea;
     uTextureIDa = v9;
     local_0.shiftY = v9;
     particle_engine->AddParticle(&local_0);
-    v10 = -1.0 * a4;
+    v10 = -1.0 * speed;
     local_0.shiftX = a1a;
     v12 = v10;
     local_0.shiftY = v10;
-    local_0.shiftZ = a4;
+    local_0.shiftZ = speed;
     particle_engine->AddParticle(&local_0);
-    local_0.shiftZ = a4;
+    local_0.shiftZ = speed;
     local_0.shiftX = uTextureIDa;
     local_0.shiftY = uTextureIDa;
     particle_engine->AddParticle(&local_0);
     local_0.shiftX = v12;
     local_0.shiftY = a1a;
-    local_0.shiftZ = a4;
+    local_0.shiftZ = speed;
     particle_engine->AddParticle(&local_0);
     local_0.shiftX = uTextureIDa;
     local_0.shiftY = uDiffusea;
-    local_0.shiftZ = a4;
+    local_0.shiftZ = speed;
     particle_engine->AddParticle(&local_0);
 }
 
-void SpellFxRenderer::_4A7C07_stun_spell_fx(SpriteObject *a2) {
+void SpellFxRenderer::addStunParticles(SpriteObject *object) {
     Particle_sw local_0 = { 0 };
 
-    if (a2->field_54 != 0) {
-        stru6_stru2 *v6 = &array_4[a2->field_54 & 0x1F];
+    if (object->field_54 != 0) {
+        stru6_stru2 *v6 = &array_4[object->field_54 & 0x1F];
         local_0.type = ParticleType_Sprite;
         local_0.uDiffuse = colorTable.White;
-        local_0.x = ((float)a2->vPosition.x - v6->flt_0_x) * 0.5f + v6->flt_0_x;
-        local_0.y = ((float)a2->vPosition.y - v6->flt_4_y) * 0.5f + v6->flt_4_y;
-        local_0.z = ((float)a2->vPosition.z - v6->flt_8_z) * 0.5f + v6->flt_8_z;
+        local_0.x = ((float)object->vPosition.x - v6->flt_0_x) * 0.5f + v6->flt_0_x;
+        local_0.y = ((float)object->vPosition.y - v6->flt_4_y) * 0.5f + v6->flt_4_y;
+        local_0.z = ((float)object->vPosition.z - v6->flt_8_z) * 0.5f + v6->flt_8_z;
         local_0.shiftX = 0.0f;
         local_0.shiftY = 0.0f;
         local_0.shiftZ = 0.0f;
 
         local_0.particle_size = 3.0;
         local_0.timeToLive = Duration::randomRealtimeMilliseconds(vrng, 500, 1000);
-        local_0.texture = a2->spriteFrame()->sprites[0].get();
-        local_0.paletteID = a2->spriteFrame()->paletteId;
+        local_0.texture = object->spriteFrame()->sprites[0].get();
+        local_0.paletteID = object->spriteFrame()->paletteId;
         particle_engine->AddParticle(&local_0);
         local_0.particle_size = 2.0; // was 4.0 - reduce size of stun ring;
-        local_0.x = (float)a2->vPosition.x;
-        local_0.y = (float)a2->vPosition.y;
-        local_0.z = (float)a2->vPosition.z;
+        local_0.x = (float)object->vPosition.x;
+        local_0.y = (float)object->vPosition.y;
+        local_0.z = (float)object->vPosition.z;
         local_0.timeToLive = Duration::randomRealtimeMilliseconds(vrng, 500, 1000);
         particle_engine->AddParticle(&local_0);
-        v6->flt_0_x = (float)a2->vPosition.x;
-        v6->flt_4_y = (float)a2->vPosition.y;
-        v6->flt_8_z = (float)a2->vPosition.z;
+        v6->flt_0_x = (float)object->vPosition.x;
+        v6->flt_4_y = (float)object->vPosition.y;
+        v6->flt_8_z = (float)object->vPosition.z;
     } else {
-        a2->field_54 = field_0++;
-        array_4[a2->field_54 & 0x1F].flt_0_x = (float)a2->vPosition.x;
-        array_4[a2->field_54 & 0x1F].flt_4_y = (float)a2->vPosition.y;
-        array_4[a2->field_54 & 0x1F].flt_8_z = (float)a2->vPosition.z;
+        object->field_54 = field_0++;
+        array_4[object->field_54 & 0x1F].flt_0_x = (float)object->vPosition.x;
+        array_4[object->field_54 & 0x1F].flt_4_y = (float)object->vPosition.y;
+        array_4[object->field_54 & 0x1F].flt_8_z = (float)object->vPosition.z;
         local_0.type = ParticleType_Sprite;
         local_0.uDiffuse = colorTable.White;
         local_0.particle_size = 1.0; // was 2.0 - reduce size of stun ring;
-        local_0.x = (float)a2->vPosition.x;
-        local_0.y = (float)a2->vPosition.y;
-        local_0.z = (float)a2->vPosition.z;
+        local_0.x = (float)object->vPosition.x;
+        local_0.y = (float)object->vPosition.y;
+        local_0.z = (float)object->vPosition.z;
         local_0.shiftX = 0.0f;
         local_0.shiftY = 0.0f;
         local_0.shiftZ = 0.0f;
         local_0.timeToLive = Duration::randomRealtimeMilliseconds(vrng, 500, 1000);
-        local_0.texture = a2->spriteFrame()->sprites[0].get();
-        local_0.paletteID = a2->spriteFrame()->paletteId;
+        local_0.texture = object->spriteFrame()->sprites[0].get();
+        local_0.paletteID = object->spriteFrame()->paletteId;
         particle_engine->AddParticle(&local_0);
     }
 }
@@ -649,8 +637,7 @@ void SpellFxRenderer::addFireParticle(Vec3f pos) {
     particle_engine->AddParticle(&particle);
 }
 
-//----- (004A7F74) --------------------------------------------------------
-void SpellFxRenderer::_4A7F74(int x, int y, int z) {
+void SpellFxRenderer::addDustParticles(int x, int y, int z) {
     signed int v6;
     Particle_sw local_0;
     double v11;
@@ -679,15 +666,14 @@ void SpellFxRenderer::_4A7F74(int x, int y, int z) {
     } while (v6);
 }
 
-//----- (004A806F) --------------------------------------------------------
-float SpellFxRenderer::_4A806F_get_mass_distortion_value(Actor *pActor) {
-    if (!pActor->massDistortionTime)
+float SpellFxRenderer::massDistortionScale(Actor *actor) {
+    if (!actor->massDistortionTime)
         return 1.0;
 
-    assert(pActor->massDistortionTime <= animTimer->time());
+    assert(actor->massDistortionTime <= animTimer->time());
 
     // That's one hell of a weird animation curve: https://tinyurl.com/5zu7ex2p.
-    float v3 = 1.0f - (animTimer->time() - pActor->massDistortionTime).realtimeSecondsFloat();
+    float v3 = 1.0f - (animTimer->time() - actor->massDistortionTime).realtimeSecondsFloat();
     if (v3 > 0.5f) {
         float v2 = (v3 - 0.5f) * (v3 - 0.5f) / 0.25f;
         return 0.2f + v2 * 0.8f;
@@ -695,7 +681,7 @@ float SpellFxRenderer::_4A806F_get_mass_distortion_value(Actor *pActor) {
         float v2 = v3 * v3 / 0.25f;
         return 1.0f - v2 * 0.8f;
     } else {
-        pActor->massDistortionTime = 0_ticks;
+        actor->massDistortionTime = 0_ticks;
         return 1.0f;
     }
 }
@@ -712,68 +698,60 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
     switch (a2->spriteId) {
         case SPRITE_PROJECTILE_AIR_BOLT:
         case SPRITE_PROJECTILE_SPIRIT_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.Azure, effpar01);
+            addTrailParticles(a2, colorTable.Azure, effpar01);
             return false;
         case SPRITE_PROJECTILE_AIR_BOLT_IMPACT:
         case SPRITE_PROJECTILE_SPIRIT_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.Azure, effpar01);
+            addImpactParticles(a2, colorTable.Azure, effpar01);
             return true;
 
         case SPRITE_PROJECTILE_EARTH_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.CarnabyTan, effpar01);
+            addTrailParticles(a2, colorTable.CarnabyTan, effpar01);
             return false;
         case SPRITE_PROJECTILE_EARTH_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.CarnabyTan, effpar01);
+            addImpactParticles(a2, colorTable.CarnabyTan, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_FIRE_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.OrangeyRed, effpar01);
+            addTrailParticles(a2, colorTable.OrangeyRed, effpar01);
             return false;
         case SPRITE_PROJECTILE_FIRE_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_WATER_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.ScienceBlue, effpar01);
+            addTrailParticles(a2, colorTable.ScienceBlue, effpar01);
             return false;
         case SPRITE_PROJECTILE_WATER_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.ScienceBlue, effpar01);
+            addImpactParticles(a2, colorTable.ScienceBlue, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_BODY_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.GreenTeal, effpar01);
+            addTrailParticles(a2, colorTable.GreenTeal, effpar01);
             return false;
         case SPRITE_PROJECTILE_BODY_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.GreenTeal, effpar01);
+            addImpactParticles(a2, colorTable.GreenTeal, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_MIND_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.DirtyYellow, effpar01);
+            addTrailParticles(a2, colorTable.DirtyYellow, effpar01);
             return false;
         case SPRITE_PROJECTILE_MIND_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.DirtyYellow, effpar01);
+            addImpactParticles(a2, colorTable.DirtyYellow, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_LIGHT_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.White, effpar01);
+            addTrailParticles(a2, colorTable.White, effpar01);
             return false;
         case SPRITE_PROJECTILE_LIGHT_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.White, effpar01);
+            addImpactParticles(a2, colorTable.White, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_DARK_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.MediumGrey, effpar01);
+            addTrailParticles(a2, colorTable.MediumGrey, effpar01);
             return false;
         case SPRITE_PROJECTILE_DARK_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.MediumGrey, effpar01);
+            addImpactParticles(a2, colorTable.MediumGrey, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_ARROW:
@@ -841,7 +819,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_597:
         case SPRITE_598:
         case SPRITE_599:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
             return false;
 
         case SPRITE_TRAP_FIRE:
@@ -851,19 +829,17 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         case SPRITE_SPELL_FIRE_FIRE_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.OrangeyRed, effpar01);
+            addTrailParticles(a2, colorTable.OrangeyRed, effpar01);
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_FIREBALL:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(
-                a2, colorTable.OrangeyRed, effpar01);
+            addTrailParticles(a2, colorTable.OrangeyRed, effpar01);
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return false;
 
@@ -875,7 +851,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
                     a2->spell_caster_pid.type() != OBJECT_Sprite) {
                     if (field_204 != 4) {
                         field_204++;
-                        _4A7688_fireball_collision_particle(a2);
+                        drawFireballExplosion(a2);
                     }
                     return true; // sphere and sprite
                 }
@@ -885,37 +861,32 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_FIRE_FIRE_SPIKE:
             return true;
         case SPRITE_SPELL_FIRE_FIRE_SPIKE_IMPACT:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-                a2, colorTable.OrangeyRed, effpar01, 250.0);
+            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 250.0);
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_IMMOLATION:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
             return false;
 
         case SPRITE_SPELL_FIRE_METEOR_SHOWER:
             return true;
         case SPRITE_SPELL_FIRE_METEOR_SHOWER_1:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-                a2, colorTable.OrangeyRed, effpar01, 300.0);
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-                a2, colorTable.OrangeyRed, effpar01, 250.0);
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-                a2, colorTable.OrangeyRed, effpar01, 200.0);
+            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 300.0);
+            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 250.0);
+            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 200.0);
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_INFERNO:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
-                a2, colorTable.OrangeyRed, effpar01, 250.0);
+            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 250.0);
             return false;
 
         case SPRITE_SPELL_FIRE_INCINERATE:
             return true;
         case SPRITE_SPELL_FIRE_INCINERATE_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.OrangeyRed, effpar01);
-            _4A75CC_single_spell_collision_particle(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return false;
 
@@ -926,7 +897,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             //return false;
 
         case SPRITE_SPELL_AIR_SPARKS_POP:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(a2, colorTable.MustardYellow, effpar02, 200.0);
+            addRingParticles(a2, colorTable.MustardYellow, effpar02, 200.0);
             return false;
 
         case SPRITE_SPELL_AIR_LIGHTNING_BOLT:
@@ -935,40 +906,40 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             AddProjectile(a2, 100, assets->getBitmap(fmt::format("sp18h{}", vrng->randomInSegment(1, 6))));
             return false;
         case SPRITE_SPELL_AIR_LIGHTNING_BOLT_IMPACT:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(a2, colorTable.MustardYellow, effpar02, 200.0);
+            addRingParticles(a2, colorTable.MustardYellow, effpar02, 200.0);
             AddMobileLight(a2, colorTable.MustardYellow, 256);
             return false;
 
         case SPRITE_SPELL_AIR_IMPLOSION:
         case SPRITE_SPELL_AIR_IMPLOSION_IMPACT:
-            _4A77FD_implosion_particle_d3d(a2);
+            drawImplosion(a2);
             return false;
 
         case SPRITE_SPELL_AIR_STARBURST:
             return true;
         case SPRITE_SPELL_AIR_STARBURST_1:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(a2, colorTable.MustardYellow, effpar01, 200.0);
+            addRingParticles(a2, colorTable.MustardYellow, effpar01, 200.0);
             AddMobileLight(a2, colorTable.MustardYellow, 256);
             return false;
 
         case SPRITE_SPELL_WATER_POISON_SPRAY:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(a2, colorTable.GreenTeal, effpar01);
+            addTrailParticles(a2, colorTable.GreenTeal, effpar01);
             AddMobileLight(a2, colorTable.GreenTeal, 256);
             return false;
         case SPRITE_SPELL_WATER_POISON_SPRAY_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.GreenTeal, effpar01);
+            addImpactParticles(a2, colorTable.GreenTeal, effpar01);
             AddMobileLight(a2, colorTable.GreenTeal, 256);
             return false;
 
         case SPRITE_SPELL_WATER_ICE_BOLT:
             return true;
         case SPRITE_SPELL_WATER_ICE_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.CarolinaBlue, effpar01);
+            addImpactParticles(a2, colorTable.CarolinaBlue, effpar01);
             AddMobileLight(a2, colorTable.CarolinaBlue, 256);
             return false;
 
         case SPRITE_SPELL_WATER_ACID_BURST:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(a2, colorTable.GreenTeal, effpar01);
+            addTrailParticles(a2, colorTable.GreenTeal, effpar01);
             AddMobileLight(a2, colorTable.GreenTeal, 256);
             return false;
         case SPRITE_SPELL_WATER_ACID_BURST_IMPACT:
@@ -977,17 +948,17 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_WATER_ICE_BLAST:
             return true;
         case SPRITE_SPELL_WATER_ICE_BLAST_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.CarolinaBlue, effpar01);
+            addImpactParticles(a2, colorTable.CarolinaBlue, effpar01);
             AddMobileLight(a2, colorTable.CarolinaBlue, 256);
             return false;
         case SPRITE_SPELL_WATER_ICE_BLAST_FALLOUT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(a2, colorTable.CarolinaBlue, effpar01);
+            addTrailParticles(a2, colorTable.CarolinaBlue, effpar01);
             return false;
 
         case SPRITE_SPELL_EARTH_STUN:
             // if ( !render->pRenderD3D )
             //  return true;
-            _4A7C07_stun_spell_fx(a2);
+            addStunParticles(a2);
             return false;
 
         case SPRITE_SPELL_EARTH_DEADLY_SWARM:
@@ -997,7 +968,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_EARTH_ROCK_BLAST:
             return true;
         case SPRITE_SPELL_EARTH_ROCK_BLAST_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.CarnabyTan, effpar01);
+            addImpactParticles(a2, colorTable.CarnabyTan, effpar01);
             return false;
 
         case SPRITE_SPELL_EARTH_TELEKINESIS:
@@ -1006,17 +977,17 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_EARTH_BLADES:
             return true;
         case SPRITE_SPELL_EARTH_BLADES_IMPACT:
-            _4A7948_mind_blast_after_effect(a2);
+            addSpriteImpactParticles(a2);
             return false;
 
         case SPRITE_SPELL_EARTH_DEATH_BLOSSOM:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(a2, colorTable.MediumGrey, effpar01);
+            addTrailParticles(a2, colorTable.MediumGrey, effpar01);
             return true;
         case SPRITE_SPELL_EARTH_DEATH_BLOSSOM_IMPACT:
-            _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(a2, colorTable.MediumGrey, effpar01, 200.0);
+            addRingParticles(a2, colorTable.MediumGrey, effpar01, 200.0);
             return false;
         case SPRITE_SPELL_EARTH_DEATH_BLOSSOM_FALLOUT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(a2, colorTable.MediumGrey, effpar01);
+            addTrailParticles(a2, colorTable.MediumGrey, effpar01);
             return false;
 
         case SPRITE_SPELL_EARTH_MASS_DISTORTION:
@@ -1032,7 +1003,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         case SPRITE_SPELL_MIND_MIND_BLAST_IMPACT:
-            _4A7948_mind_blast_after_effect(a2);
+            addSpriteImpactParticles(a2);
             return false;
 
         case SPRITE_SPELL_BODY_HARM:
@@ -1043,22 +1014,22 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
             //return false;
         case SPRITE_SPELL_BODY_HARM_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.BloodRed, effpar01);
+            addImpactParticles(a2, colorTable.BloodRed, effpar01);
             return false;
 
         case SPRITE_SPELL_BODY_FLYING_FIST:
             return true;
         case SPRITE_SPELL_BODY_FLYING_FIST_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.BloodRed, effpar01);
+            addImpactParticles(a2, colorTable.BloodRed, effpar01);
             AddMobileLight(a2, colorTable.BloodRed, 256);
             return false;
 
         case SPRITE_SPELL_LIGHT_LIGHT_BOLT:
-            _4A73AA_hanging_trace_particles___like_fire_strike_ice_blast_etc(a2, colorTable.White, effpar03);
+            addTrailParticles(a2, colorTable.White, effpar03);
             AddMobileLight(a2, colorTable.White, 128);
             return false;
         case SPRITE_SPELL_LIGHT_LIGHT_BOLT_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.White, effpar02);
+            addImpactParticles(a2, colorTable.White, effpar02);
             AddMobileLight(a2, colorTable.White, 256);
             return false;
 
@@ -1080,7 +1051,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             AddProjectile(a2, 100, nullptr);
             return false;
         case SPRITE_SPELL_LIGHT_SUNRAY_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.White, effpar03);
+            addImpactParticles(a2, colorTable.White, effpar03);
             return false;
 
         case SPRITE_SPELL_DARK_REANIMATE:
@@ -1094,7 +1065,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_DARK_SHARPMETAL:
             return true;
         case SPRITE_SPELL_DARK_SHARPMETAL_IMPACT:
-            _4A75CC_single_spell_collision_particle(a2, colorTable.MediumGrey, effpar01);
+            addImpactParticles(a2, colorTable.MediumGrey, effpar01);
             return false;
 
         case SPRITE_SPELL_DARK_SACRIFICE:
@@ -1228,15 +1199,13 @@ void SpellFxRenderer::SetPartyBuffAnim(SpellId uSpellID) {
         SetPlayerBuffAnim(uSpellID, i);
 }
 
-//----- (004A8BDF) --------------------------------------------------------
-void SpellFxRenderer::FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiffuseColor, Duration uFadeTime) {
-    this->uFadeTime = uFadeTime;
-    this->uFadeLength = uFadeTime;
-    this->uFadeColor = uDiffuseColor;
+void SpellFxRenderer::fadeScreen(Color color, Duration duration) {
+    uFadeTime = duration;
+    uFadeLength = duration;
+    uFadeColor = color;
 }
 
-//----- (004A8BFC) --------------------------------------------------------
-void SpellFxRenderer::_4A8BFC_prismatic_light() { // for SPELL_LIGHT_PRISMATIC_LIGHT
+void SpellFxRenderer::startPrismaticLight() {
     uAnimLength =
         pSpriteFrameTable
                 ->pSpriteSFrames[pSpriteFrameTable->FastFindSprite("spell84")]

@@ -165,7 +165,7 @@ void Engine::drawWorld() {
         }
         render->DoRenderBillboards_D3D();
         draw_debug_outlines();
-        spell_fx_renedrer->RenderSpecialEffects();
+        spell_fx_renderer->RenderSpecialEffects();
     }
 }
 
@@ -213,7 +213,7 @@ void Engine::DrawGUI() {
     if (_44100D_should_alter_right_panel()) GameUI_DrawRightPanel();
 
     if (!pMovie_Track) {
-        spell_fx_renedrer->DrawPlayerBuffAnims();
+        spell_fx_renderer->DrawPlayerBuffAnims();
         turnBasedOverlay.draw();
         GameUI_DrawTorchlightAndWizardEye();
     }
@@ -399,7 +399,7 @@ Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem)
     this->config = config;
     this->bloodsplat_container = EngineIocContainer::ResolveBloodsplatContainer();
     this->decal_builder = EngineIocContainer::ResolveDecalBuilder();
-    this->spell_fx_renedrer = EngineIocContainer::ResolveSpellFxRenderer();
+    this->spell_fx_renderer = EngineIocContainer::ResolveSpellFxRenderer();
     this->mouse = EngineIocContainer::ResolveMouse();
     this->particle_engine = EngineIocContainer::ResolveParticleEngine();
     this->vis = EngineIocContainer::ResolveVis();
@@ -942,7 +942,7 @@ void Engine::SecondaryInitialization() {
     //    pUIAnims[i]->y = _4E98D0[i][2];
     //}
 
-    spell_fx_renedrer->loadEffectBitmaps();
+    spell_fx_renderer->loadEffectBitmaps();
 
     pNPCStats = new NPCStats();
     pNPCStats->Initialize(engine->resources());
@@ -1002,7 +1002,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     particle_engine->ResetParticles();
     pSpriteFrameTable->resetLoadedSprites();
     pTextureFrameTable->resetLoadedTextures();
-    spell_fx_renedrer->resetProjectiles();
+    spell_fx_renderer->resetProjectiles();
 
     pAudioPlayer->stopSounds();
     uCurrentlyLoadedLevelType = LEVEL_NULL;
