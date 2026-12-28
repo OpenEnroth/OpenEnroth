@@ -10,6 +10,8 @@
 
 #include "Library/Platform/Interface/PlatformEnums.h"
 
+#include "Utility/IndexedArray.h"
+
 class GUIWindow;
 
 enum class WindowInputStatus : int32_t {
@@ -75,7 +77,7 @@ class KeyboardInputHandler {
     std::shared_ptr<KeyboardActionMapping> actionMapping;
 
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;
-    Duration keydelaytimer;
+    IndexedArray<Duration, INPUT_ACTION_FIRST_VALID, INPUT_ACTION_LAST_VALID> _repeatTimers;
     int max_input_string_len = 0;
     std::string pPressedKeysBuffer;
     TextInputType inputType = TEXT_INPUT_NONE;

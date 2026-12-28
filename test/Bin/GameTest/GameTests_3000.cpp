@@ -1506,3 +1506,21 @@ GAME_TEST(Issues, Issue3409) {
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
 }
+
+GAME_TEST(Issues, Issue3415) {
+    // Attacking repeated without a delay while another key was held.
+    auto activeCharTape = tapes.activeCharacterIndex();
+    auto pitchTape = tapes.custom([] { return pParty->_viewPitch; });
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_PAGEDOWN); // Look up.
+    game.tick(10);
+    game.pressKey(PlatformKey::KEY_A);
+    game.tick(4);
+    game.releaseKey(PlatformKey::KEY_A);
+    game.releaseKey(PlatformKey::KEY_PAGEDOWN);
+
+    EXPECT_EQ(activeCharTape, tape(0, 1));
+    EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100, 125, 128));
+}
