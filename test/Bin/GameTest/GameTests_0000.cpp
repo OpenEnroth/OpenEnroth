@@ -30,6 +30,7 @@
 
 #include "Library/Platform/Interface/PlatformEnumFunctions.h"
 
+#include "Utility/Lambda.h"
 #include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
@@ -599,26 +600,20 @@ GAME_TEST(Prs, Pr347) {
     EXPECT_EQ(goldTape.delta(), -150); // Spent on items.
 }
 
-GAME_TEST(Issues, Issue355_2520) {
-    // EVENT_CastSpell damage to characters (fire bolts in temple of the moon for example) doesnt match GOG.
-    // GOG: 6-2. OpenEnroth: 9-5.
-    auto healthTape = charTapes.hps();
-    auto fireboltColZ = tapes.custom([]() {
-        std::vector<float> zValues;
-        for (const auto& obj : pSpriteObjects)
-            if (obj.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT)
-                zValues.push_back(obj.vPosition.z);
-        return zValues;
-    });
+GAME_TEST(Issues, Issue355) {
+    // Fire bolts from the traps in the Temple of the Moon dealt 5 to 9 points of damage, and not 2 to 6.
+    auto hpTape = charTapes.hps();
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-2608, 7473, -96), 90); // Between two traps that shoot at each other, nearer to one so that their bolts don't land in the same frame.
+    for (Character &character : pParty->pCharacters) {
+        character.health = 1000; // Enough to survive all the bolts.
+        character._stats[ATTRIBUTE_LUCK] = 0; // We don't want luck rolls that decrease damage dealt.
+    }
+    test.startTaping();
+    game.tick(2000); // Each trap hits the party about 40 times.
 
-    test.playTraceFromTestData("issue_355.mm7", "issue_355.json");
-    auto damageRange = healthTape.reverse().adjacentDeltas().flatten().filter([] (int damage) { return damage > 0; }).minMax();
-    // 2d3+0 with a sequential engine can't roll 2 or 6, so all values should be in [3, 5]. Luck roll can drop this to 1/2...
-    EXPECT_EQ(damageRange, tape(2 /*1*/, 5));
-
-    // 2520: Fire traps in Temple of the Moon aim at the floor instead of the opposite walls
-    // floor level is -96 so make sure everything is above that
-    EXPECT_GE(fireboltColZ.flatten().min(), -95);
+    auto damageTape = hpTape.reverse().adjacentDeltas().flatten().filter(_1 != 0);
+    EXPECT_EQ(damageTape.minMax(), tape(2, 6)); // Two dice with three sides each.
 }
 
 GAME_TEST(Issues, Issue388) {

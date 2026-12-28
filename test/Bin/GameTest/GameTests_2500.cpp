@@ -206,6 +206,32 @@ GAME_TEST(Issues, Issue2507) {
     EXPECT_LE(damageRange[1], 80); // Per-hit damage is within the 10d8 range.
 }
 
+GAME_TEST(Issues, Issue2520) {
+    // Fire bolts from the traps in the Temple of the Moon sank while they flew and hit the floor. They should fly
+    // straight ahead and hit the opposite walls.
+    auto boltZTape = tapes.custom([] {
+        AccessibleVector<float> result;
+        for (const SpriteObject &sprite : pSpriteObjects)
+            if (sprite.uObjectDescID != 0 && (sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT || sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT))
+                result.push_back(sprite.vPosition.z);
+        return result;
+    });
+    auto explosionsTape = tapes.custom([] {
+        AccessibleVector<Vec3i> result;
+        for (const SpriteObject &sprite : pSpriteObjects)
+            if (sprite.uObjectDescID != 0 && sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT)
+                result.push_back(sprite.vPosition.toInt());
+        return result;
+    });
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366), 90); // At the entrance, out of the bolts' way.
+    test.startTaping();
+    game.tick(80); // Two traps shoot at each other, the bolts cross the whole hall, and the explosions fade.
+
+    EXPECT_EQ(boltZTape.flatten().unique(), tape(-95.0f)); // The height in the map's script, right above the floor, which is at -96.
+    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec3i>(), tape(Vec3i(-2619, 3984, -95), Vec3i(-2619, 7920, -95)), AccessibleVector<Vec3i>())); // The walls at both ends.
+}
+
 GAME_TEST(Issues, Issue2551a) {
     // Save list was capped at 45 files, and saving past the cap produced saves that weren't listed in the load menu.
     game.startNewGame();
