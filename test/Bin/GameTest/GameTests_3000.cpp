@@ -1355,7 +1355,7 @@ GAME_TEST(Issues, Issue3384) {
     // longer. A third of the meteors is enough to fill the list.
     ASSERT_EQ(billboardsTape.back(), Renderer::MAX_BILLBOARDS_D3D);
     ASSERT_EQ(actorsTape, tape(1));
-    ASSERT_EQ(firstSpriteTape, tape(Pid::actor(0))); // The bug hid the first sprite in the list, so it has to be the peasant.
+    ASSERT_EQ(firstSpriteTape, tape(Pid::actor(0))); // The bug hid only the first sprite in the list, so it has to be the peasant.
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
