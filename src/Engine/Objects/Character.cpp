@@ -3092,10 +3092,6 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-/**
- * @param activeCharacter               Character who pays the recovery.
- * @param targetCharacter               Index of the character who eats the reagent.
- */
 static void useReagent(Character *activeCharacter, int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
@@ -3131,10 +3127,6 @@ static void useReagent(Character *activeCharacter, int targetCharacter) {
     pParty->takeHoldingItem();
 }
 
-/**
- * @param activeCharacter               Character who pays the recovery.
- * @param targetCharacter               Index of the character who drinks the potion.
- */
 static void usePotion(Character *activeCharacter, int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
