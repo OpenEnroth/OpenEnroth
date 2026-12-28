@@ -657,7 +657,7 @@ GAME_TEST(Issues, Issue2771) {
     // damage sprite built a character pid out of it.
     auto hpTape = actorTapes.hp(0);
     auto casterTape = tapes.custom([] {
-        AccessibleVector<Pid> result;
+        std::vector<Pid> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.uSpellID == SPELL_FIRE_IMMOLATION)
                 result.push_back(sprite.spell_caster_pid);
@@ -984,7 +984,7 @@ GAME_TEST(Issues, Issue2817) {
         });
     });
     auto buffAnimTape = tapes.custom([] {
-        AccessibleVector<int> result;
+        std::vector<int> result;
         for (const PlayerBuffAnim &anim : EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs)
             result.push_back(anim.uSpellIconID);
         return result;

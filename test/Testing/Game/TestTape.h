@@ -76,7 +76,7 @@ AccessibleVector<T> tape(T first, Tail... tail) {
 }
 
 /**
- * Same as the other `tape` overload, but for per-character tapes.
+ * Same as the first `tape` overload, but for tapes of vectors, like the per-character ones.
  *
  * Example code:
  * ```
@@ -86,4 +86,30 @@ AccessibleVector<T> tape(T first, Tail... tail) {
 template<class T, class... Tail>
 AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<Tail>... tail) {
     return std::initializer_list<AccessibleVector<T>>{first, tail...};
+}
+
+/**
+ * Same as the overload above, but for two to four entries, any of which can be `{}` as long as one isn't. A parameter
+ * pack can't deduce a type for `{}`, so there is one overload per number of entries.
+ *
+ * Example code:
+ * ```
+ * EXPECT_EQ(deadTape, tape({}, {18}, {})); // Alive -> Dead -> corpse picked up.
+ * ```
+ */
+template<class T>
+AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<T> second) {
+    return std::initializer_list<AccessibleVector<T>>{first, second};
+}
+
+template<class T>
+AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<T> second,
+                                           std::initializer_list<T> third) {
+    return std::initializer_list<AccessibleVector<T>>{first, second, third};
+}
+
+template<class T>
+AccessibleVector<AccessibleVector<T>> tape(std::initializer_list<T> first, std::initializer_list<T> second,
+                                           std::initializer_list<T> third, std::initializer_list<T> fourth) {
+    return std::initializer_list<AccessibleVector<T>>{first, second, third, fourth};
 }

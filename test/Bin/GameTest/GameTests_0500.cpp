@@ -976,7 +976,7 @@ GAME_TEST(Issues, Issue742) {
         auto foodTape = tapes.food();
         auto luckTape = charTapes.stats(ATTRIBUTE_LUCK);
         auto questsTape = tapes.custom([] {
-            AccessibleVector<QuestBit> result;
+            std::vector<QuestBit> result;
             std::ranges::copy_if(pParty->_questBits.indices(), std::back_inserter(result), [](QuestBit bit) { return pParty->_questBits[bit]; });
             return result;
         });
@@ -1181,7 +1181,7 @@ GAME_TEST(Issues, Issue784) {
         SCOPED_TRACE(fmt::format("potion={}", std::to_underlying(potionId)));
         test.prepareForNextTest();
         auto buffsTape = tapes.custom([] {
-            AccessibleVector<CharacterBuff> result;
+            std::vector<CharacterBuff> result;
             for (CharacterBuff buff : pParty->pCharacters[0].pCharacterBuffs.indices())
                 if (pParty->pCharacters[0].pCharacterBuffs[buff].Active())
                     result.push_back(buff);
@@ -1203,7 +1203,7 @@ GAME_TEST(Issues, Issue784) {
         pParty->setHoldingItem(potion);
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
         game.tick();
-        EXPECT_EQ(buffsTape, tape(std::initializer_list<CharacterBuff>(), {potionBuff}));
+        EXPECT_EQ(buffsTape, tape({}, {potionBuff}));
         EXPECT_EQ(bonusesTape.back(), bonuses);
         EXPECT_EQ(recoveryTape.front() - recoveryTape.back(), speedup);
     }
