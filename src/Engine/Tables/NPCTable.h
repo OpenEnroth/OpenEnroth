@@ -102,8 +102,8 @@ struct NPCStats {
      * `%13` placeholder in `BuildDialogueString` - NPC dialogue templates that address the player by a similar-
      * sounding (mispronounced) name, e.g. "O Ho! %13! Er, %13. I think. Whatever...".
      *
-     * The picked name is cached per `firstLetter`, so within a session an NPC mispronounces the player's name
-     * the same way every time, and consecutive `%13` substitutions in the same template are consistent.
+     * The picked name is cached until the next NPC dialogue opens or `firstLetter` changes, so every `%13` in a
+     * template gives the same name.
      *
      * Note: `%13` is only used by MM6's `npcbtb.txt`. MM7 has no templates that invoke this function.
      *

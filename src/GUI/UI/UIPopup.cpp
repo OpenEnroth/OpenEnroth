@@ -944,8 +944,8 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         spell1Str = localization->str(LSTR_UNKNOWN_VALUE);
         spellX = X_RIGHT_DATA;
     }
-    // TODO(captainurist): The spell column is too narrow when `extended` is off, "Shrapmetal" doesn't fit into it and
-    //                     takes two lines. `maxWidth` should count the spells too, they start at `spellX`.
+    // TODO(captainurist): The spell column can be too narrow when `extended` is off, "Shrapmetal" takes two lines for a
+    //                     Speaker for the Dead. `maxWidth` should count the spells too, they start at `spellX`.
     if (pWindow) {
         GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, spellTitleStr, *pWindow);
         if (!spell1Str.empty())

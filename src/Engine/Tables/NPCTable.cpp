@@ -284,8 +284,9 @@ const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex g
     int pickedName;
 
     // TODO(captainurist): #mm6 Caching is wrong here. In "O Ho! %13! Er, %13. I think. Whatever..." the NPC tries to
-    //                     remember a name, so these should be two different ones. The cache also ignores the gender,
-    //                     and its index can be past the end of the other gender's list.
+    //                     remember a name, so these should be two different ones. They still have to stay the same
+    //                     while the dialogue is open, its text is rebuilt every frame. The cache also ignores the
+    //                     gender, and its index can be past the end of the other gender's list.
 
     if (firstLetter == dword_AE336C_LastMispronouncedNameFirstLetter) {
         pickedName = dword_AE3370_LastMispronouncedNameResult;
