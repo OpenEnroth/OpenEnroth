@@ -594,7 +594,7 @@ GAME_TEST(Issues, Issue1282) {
 GAME_TEST(Issues, Issue1283) {
     // The game crashed when the map book was closed in the same frame in which the map was zoomed or scrolled.
     for (PlatformKey key : {PlatformKey::KEY_ADD, PlatformKey::KEY_SUBTRACT, PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
-        SCOPED_TRACE(std::to_underlying(key));
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto messagesTape = tapes.uiMessages();

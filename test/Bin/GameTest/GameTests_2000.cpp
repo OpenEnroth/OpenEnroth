@@ -580,7 +580,7 @@ GAME_TEST(Issues, Issue2123) {
 GAME_TEST(Issues, Issue2124) {
     // The game crashed when a book was closed in the same frame in which one of its buttons was clicked.
     for (auto [key, message] : {std::pair(PlatformKey::KEY_Q, UIMSG_OpenQuestBook), std::pair(PlatformKey::KEY_N, UIMSG_OpenAutonotes), std::pair(PlatformKey::KEY_H, UIMSG_OpenHistoryBook)}) {
-        SCOPED_TRACE(std::to_underlying(message));
+        SCOPED_TRACE(fmt::format("message={}", std::to_underlying(message)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto messagesTape = tapes.uiMessages();
@@ -1398,7 +1398,7 @@ GAME_TEST(Issues, Issue2453) {
 GAME_TEST(Issues, Issue2458) {
     // Archmages summoned water elementals. Every kind of mage has its own kind of light elemental.
     for (auto [mage, elemental] : {std::pair(MONSTER_MAGE_A, MONSTER_ELEMENTAL_LIGHT_A), std::pair(MONSTER_MAGE_B, MONSTER_ELEMENTAL_LIGHT_B), std::pair(MONSTER_MAGE_C, MONSTER_ELEMENTAL_LIGHT_C)}) {
-        SCOPED_TRACE(std::to_underlying(mage));
+        SCOPED_TRACE(fmt::format("mage={}", std::to_underlying(mage)));
         test.prepareForNextTest();
         auto summonedTape = actorTapes.summonedByMonsters();
         engine->config->debug.NoDamage.setValue(true); // The mages would kill a new party.
