@@ -179,7 +179,11 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         break;
 
     case INPUT_ACTION_YELL:
-        if (current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter()) {
+        if (current_screen_type != SCREEN_GAME)
+            break;
+        if (!pParty->readyCharacter()) {
+            refuseToAct();
+        } else {
             pParty->yell();
             pParty->activeCharacter().playReaction(SPEECH_YELL);
         }
@@ -208,10 +212,11 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
     case INPUT_ACTION_TOGGLE_TURN_BASED:
         if (current_screen_type == SCREEN_GAME) {
             if (pParty->bTurnBasedModeOn) {
-                if (pTurnEngine->turn_stage == TE_MOVEMENT ||
-                    pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
+                if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
                     pParty->bTurnBasedModeOn = false;
                     pTurnEngine->End(true);
+                } else {
+                    refuseToAct();
                 }
             } else {
                 pTurnEngine->Start();

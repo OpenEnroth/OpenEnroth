@@ -3096,22 +3096,6 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-/**
- * Says on the status bar why nobody can act right now, with the error sound.
- */
-static void refuseToAct() {
-    assert(!pParty->readyCharacter());
-
-    if (!pParty->bTurnBasedModeOn) {
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-    } else if (pTurnEngine->turn_stage == TE_MOVEMENT) {
-        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
-    } else {
-        engine->_statusBar->setEvent(LSTR_ITS_NOT_YOUR_TURN);
-    }
-    pAudioPlayer->playUISound(SOUND_error);
-}
-
 static void usePotion(int targetCharacter) {
     assert(isDrinkablePotion(pParty->pPickedItem.itemId));
 

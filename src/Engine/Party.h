@@ -423,3 +423,8 @@ void restAndHeal(Duration restTime);
  * @offset 0x444D80
  */
 int getTravelTime();
+
+/**
+ * Says on the status bar why `Party::readyCharacter()` finds nobody, with the error sound.
+ */
+void refuseToAct();

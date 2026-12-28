@@ -1681,6 +1681,121 @@ GAME_TEST(Issues, Issue3384) {
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
+GAME_TEST(Issues, Issue3391a) {
+    // The yell key did nothing and said nothing when nobody could act. In the movement stage yelling worked, although
+    // only moving should.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn"),
+                                        std::tuple(TE_MOVEMENT, "You can only move now")}) {
+        SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
+        test.prepareForNextTest();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        enterStage(game, stage);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_Y);
+        game.tick();
+
+        EXPECT_EQ(stageTape, tape(stage));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error)); // Nobody yells.
+    }
+}
+
+GAME_TEST(Issues, Issue3391b) {
+    // Trying to rest in turn-based mode showed a message without the error sound.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    enterStage(game, TE_WAIT);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_CONTAINS(statusTape, "You can't rest in turn-based mode!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3391c) {
+    // Enter did nothing and said nothing while a monster was attacking. A quick Enter, Enter should still turn
+    // turn-based mode on and off again.
+    for (bool monsterAttacks : {false, true}) {
+        SCOPED_TRACE(fmt::format("monsterAttacks={}", monsterAttacks));
+        test.prepareForNextTest();
+        auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+        auto meleeAttacksTape = actorTapes.countByState(AttackingMelee);
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        prepareForBattleTest();
+        game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick();
+        if (monsterAttacks) {
+            game.tick(6); // The knight's turn comes up.
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
+            game.tick(3); // The dwarf strikes.
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick();
+
+        if (monsterAttacks) {
+            EXPECT_EQ(meleeAttacksTape, tape(0, 1));
+            EXPECT_EQ(turnBasedTape, tape(false, true));
+            EXPECT_CONTAINS(statusTape, "It's not your turn");
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        } else {
+            EXPECT_EQ(meleeAttacksTape, tape(0));
+            EXPECT_EQ(turnBasedTape, tape(false, true, false));
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3391d) {
+    // Turning turn-based mode on and right off again did nothing the second time when everyone was recovering and a
+    // monster was near.
+    auto modeTape = tapes.turnBasedMode();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    enterStage(game, TE_NONE); // Everyone is recovering.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(modeTape, tape(false, true, false));
+}
+
+GAME_TEST(Issues, Issue3391e) {
+    // The yell key repeated while held. It should refuse once, not beep over and over.
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    enterStage(game, TE_MOVEMENT);
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_Y);
+    game.tick(10); // A repeating key starts to repeat after half a second.
+    game.releaseKey(PlatformKey::KEY_Y);
+
+    EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+}
+
 // 3400
 
 GAME_TEST(Issues, Issue3402) {
