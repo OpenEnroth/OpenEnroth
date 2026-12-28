@@ -1508,7 +1508,7 @@ GAME_TEST(Issues, Issue3409) {
 }
 
 GAME_TEST(Issues, Issue3415) {
-    // Attacking repeated without a delay while another key was held, and that key repeated more slowly.
+    // Attacking repeated without a delay while another key was held, and that key lost its repeats to it.
     auto activeCharTape = tapes.activeCharacterIndex();
     auto pitchTape = tapes.custom([] { return pParty->_viewPitch; });
     game.startNewGame();
