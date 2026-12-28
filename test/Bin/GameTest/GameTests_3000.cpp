@@ -1553,8 +1553,6 @@ GAME_TEST(Issues, Issue3432) {
         caster.setSkillValue(SKILL_FIRE, CombinedSkillValue(4, MASTERY_EXPERT));
         caster.bHaveSpell[SPELL_FIRE_FIRE_AURA] = true;
         caster.mana = 100;
-        caster.setSkillValue(SKILL_SWORD, CombinedSkillValue::novice());
-        caster.inventory.clear();
         caster.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(7); // The first character's turn comes up.
