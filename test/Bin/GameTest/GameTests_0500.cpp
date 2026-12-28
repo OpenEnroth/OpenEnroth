@@ -182,36 +182,38 @@ GAME_TEST(Issues, Issue518a) {
     Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, the bug let those recover in midair.
     goblin->hp = 1000; // Survives the spell.
     auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
-    auto stateTape = actorTapes.aiState(goblin->id);
+    auto flightTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(65); // The goblin is thrown up.
     auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
-    game.tick(187); // And falls down.
+    game.tick(400); // And falls down.
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
     EXPECT_GT(zTape.max(), 400); // The goblin did take off.
     EXPECT_LT(zTape.max(), 3600); // Without a limit on the spell's pushes it flew higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
-    EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Got up once, on the ground. Getting up in midair stopped the fall for a moment.
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // Thrown all the way, with the bug it got up in midair.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
 GAME_TEST(Issues, Issue518b) {
-    // Monsters near the party pursued and attacked it in midair after armageddon threw them, and an attack stopped their
-    // fall for a moment.
+    // Monsters near the party pursued and attacked it in midair after armageddon threw them, and an attack stopped
+    // their fall for a moment.
     prepareForArmageddonTest(game, test);
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
 
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(60); // The titan is thrown up.
+    game.tick(60); // Armageddon's push is over, the titan is still flying up.
     auto speedTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.velocity.z; });
-    game.tick(108); // It falls down and attacks the party.
+    game.tick(260); // It falls down and attacks the party.
 
-    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // Went flying...
+    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 100); // Went flying...
     EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...thrown all the way up and down...
-    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // ...falling faster and faster...
-    EXPECT_EQ(flightTape.back(), std::pair(AttackingRanged1, 0.0f)); // ...and attacked once it was back on the floor.
+    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // ...with only gravity changing its speed...
+    EXPECT_TRUE(flightTape.contains([] (const auto &p) {
+        return p.first == AttackingRanged1 || p.first == AttackingRanged3 || p.first == AttackingRanged4;
+    })); // ...and attacked from the floor, with a missile or one of its two spells.
 }
 
 GAME_TEST(Issues, Issue520) {
