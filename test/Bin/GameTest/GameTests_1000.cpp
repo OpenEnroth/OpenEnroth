@@ -233,22 +233,15 @@ GAME_TEST(Issues, Issue1068a) {
 }
 
 GAME_TEST(Issues, Issue1068b) {
-    // An attack asserted when a hireling boosted Armsmaster and the attacker didn't have the skill.
-    auto armsmasterTape = charTapes.haveSkills(SKILL_ARMSMASTER);
-    auto recoveringTape = charTapes.areRecovering();
-    engine->config->debug.NoActors.setValue(true);
+    // Hiring an Arms Master asserted when somebody in the party didn't have the Armsmaster skill.
+    auto armsmasterTape = charTapes.skillLevels(SKILL_ARMSMASTER);
     game.startNewGame();
     test.startTaping();
-    engine->config->debug.NoActors.setValue(false);
+    game.tick();
     pParty->pHirelings[0].name = "Arms Master";
     pParty->pHirelings[0].profession = NPC_PROFESSION_ARMS_MASTER;
-    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOG_C, SPAWN_DUMMY);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick, who doesn't have Armsmaster.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // Strikes at the magog.
-    game.tick();
-    EXPECT_EQ(armsmasterTape, tape({true, false, false, false}));
-    EXPECT_EQ(recoveringTape, tape({false, false, false, false}, {false, true, false, false})); // Roderick struck.
+    EXPECT_EQ(armsmasterTape, tape({1, 0, 0, 0}, {3, 2, 2, 2})); // Only Zoltan has the skill, the hireling adds 2 for everyone.
 }
 
 GAME_TEST(Issues, Issue1093) {
