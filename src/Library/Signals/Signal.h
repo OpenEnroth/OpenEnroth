@@ -49,7 +49,8 @@ class SignalBase {
 /**
  * Signal in the style of Qt: a member of an object that has something to report, which calls the functions connected
  * to it. Every connection belongs to a receiving endpoint, and ends when the receiver or the signal is destroyed. A
- * slot may connect, disconnect, or destroy the signal's owner while it's called. NOT thread-safe.
+ * slot may connect, disconnect, emit the signal again, or destroy the signal's owner while it's called. NOT
+ * thread-safe.
  *
  * Owners expose a signal through an accessor:
  * ```
@@ -85,7 +86,7 @@ class Signal final : public SignalBase {
             function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
         }
         registerReceiver(receiver);
-        _connections->slots.push_back({receiver, std::move(function)});
+        _connections->slots.emplace_back(receiver, std::move(function));
     }
 
     /**
@@ -106,6 +107,7 @@ class Signal final : public SignalBase {
      * @param receiver                  Endpoint whose connections to end.
      */
     virtual void disconnect(SignalEndpoint *receiver) override {
+        assert(receiver);
         // Disconnecting N receivers one by one takes N^2 steps. That's fine, a signal has few of them.
         for (Slot &slot : _connections->slots) {
             if (slot.receiver == receiver) {
@@ -113,7 +115,8 @@ class Signal final : public SignalBase {
                 unregisterReceiver(receiver);
             }
         }
-        removeEndedSlots(_connections.get());
+        if (_connections->emissionDepth == 0)
+            removeEndedSlots(_connections.get()); // Otherwise the last emission to end removes them.
     }
 
     /**
@@ -127,8 +130,8 @@ class Signal final : public SignalBase {
         std::shared_ptr<Connections> connections = _connections; // A slot can destroy the signal.
         connections->emissionDepth++;
         MM_AT_SCOPE_EXIT({
-            connections->emissionDepth--;
-            removeEndedSlots(connections.get());
+            if (--connections->emissionDepth == 0)
+                removeEndedSlots(connections.get());
         });
         for (Slot &slot : connections->slots | std::views::take(connections->slots.size())) // Leaves out what a slot connects.
             if (slot.receiver)
@@ -137,19 +140,18 @@ class Signal final : public SignalBase {
 
  private:
     struct Slot {
+        Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
+
         SignalEndpoint *receiver = nullptr; // Null once disconnected or once the signal is destroyed.
         std::function<void(Args...)> call;
     };
 
     struct Connections {
-        std::list<Slot> slots; // A list, so that a slot stays where it is while it's called and connects another one.
+        std::list<Slot> slots; // A list, because a slot has to stay where it is when it connects another one while it's called.
         int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
     };
 
     static void removeEndedSlots(Connections *connections) {
-        if (connections->emissionDepth > 0)
-            return; // The last emission to end removes them.
-
         std::list<Slot> ended; // Dies last. What a slot captured can own the signal or another receiver of it.
         for (auto pos = connections->slots.begin(); pos != connections->slots.end();) {
             auto slot = pos++;

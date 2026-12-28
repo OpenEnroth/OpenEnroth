@@ -82,6 +82,18 @@ UNIT_TEST(Signal, SlotDestroysSignal) {
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
+UNIT_TEST(Signal, SlotDisconnectsReceiverAndDestroysSignal) {
+    // A slot should be able to disconnect a later receiver and then destroy the signal, and no slot after it should be
+    // called.
+    auto signal = std::make_unique<Signal<int>>();
+    SignalEndpoint first, second;
+    std::vector<int> calls;
+    signal->connect(&first, [&](int) { calls.push_back(1); signal->disconnect(&second); signal.reset(); });
+    signal->connect(&second, [&](int) { calls.push_back(2); });
+    signal->emit(0);
+    EXPECT_EQ(calls, std::vector<int>({1}));
+}
+
 UNIT_TEST(Signal, SlotConnects) {
     // A connection made during an emission should be called from the next emission on.
     Signal<int> signal;
@@ -126,23 +138,63 @@ UNIT_TEST(Signal, SlotConnectsAndDestroysOtherReceiver) {
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
-UNIT_TEST(Signal, NestedEmissionDestroysOtherReceiver) {
-    // When a slot emits the signal again and that destroys a receiver, neither emission should call it any more.
+UNIT_TEST(Signal, SlotReconnectsOtherReceiver) {
+    // When a slot disconnects a later receiver and connects it again, only the new function should be called, from the
+    // next emission on.
+    Signal<int> signal;
+    SignalEndpoint first, second;
+    std::vector<int> calls;
+    signal.connect(&first, [&](int value) {
+        calls.push_back(value);
+        if (value == 1) {
+            signal.disconnect(&second);
+            signal.connect(&second, [&](int value) { calls.push_back(value * 100); });
+        }
+    });
+    signal.connect(&second, [&](int value) { calls.push_back(value * 10); });
+    signal.emit(1);
+    signal.emit(2);
+    EXPECT_EQ(calls, std::vector<int>({1, 2, 200}));
+}
+
+UNIT_TEST(Signal, NestedEmissionDisconnects) {
+    // When a slot emits the signal again and that disconnects a receiver, neither emission should call it any more,
+    // so it can be destroyed right away.
     Signal<int> signal;
     SignalEndpoint first, third;
     auto second = std::make_unique<SignalEndpoint>();
     std::vector<std::pair<std::string, int>> calls;
     signal.connect(&first, [&](int value) {
         calls.emplace_back("first", value);
-        if (value == 1)
+        if (value == 1) {
             signal.emit(2);
-        else
+        } else {
+            signal.disconnect(second.get());
             second.reset();
+        }
     });
     signal.connect(second.get(), [&](int value) { calls.emplace_back("second", value); });
     signal.connect(&third, [&](int value) { calls.emplace_back("third", value); });
     signal.emit(1);
     EXPECT_EQ(calls, (std::vector<std::pair<std::string, int>>({{"first", 1}, {"first", 2}, {"third", 2}, {"third", 1}})));
+}
+
+UNIT_TEST(Signal, NestedEmissionDestroysSignal) {
+    // When a slot emits the signal again and that destroys the signal, no slot should be called after that, and the
+    // slot of the outer emission should be able to finish.
+    auto signal = std::make_unique<Signal<int>>();
+    SignalEndpoint first, second;
+    std::vector<std::pair<std::string, int>> calls;
+    signal->connect(&first, [&, name = std::string("the first slot of the signal")](int value) {
+        if (value == 1)
+            signal->emit(2);
+        else
+            signal.reset();
+        calls.emplace_back(name, value); // The name belongs to the slot, so it has to outlive the signal.
+    });
+    signal->connect(&second, [&](int value) { calls.emplace_back("second", value); });
+    signal->emit(1);
+    EXPECT_EQ(calls, (std::vector<std::pair<std::string, int>>({{"the first slot of the signal", 2}, {"the first slot of the signal", 1}})));
 }
 
 UNIT_TEST(Signal, ReceiverOfSeveralSignals) {
