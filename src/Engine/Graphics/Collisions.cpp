@@ -746,7 +746,7 @@ void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying) 
 
 bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
     int actorRadius = !isFlying ? 40 : actor.radius;
-    bool bumped = false;
+    bool touchedDown = false;
 
     collision_state.total_move_distance = 0;
     collision_state.check_hi = true;
@@ -795,7 +795,6 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
         if (fuzzyEquals(collision_state.adjusted_move_distance, collision_state.move_distance))
             break; // No collision happened.
 
-        bumped = true;
         collision_state.total_move_distance += collision_state.adjusted_move_distance;
         int id = collision_state.pid.id();
         ObjectType type = collision_state.pid.type();
@@ -837,6 +836,9 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
             const BLVFace *face = &pOutdoor->face(collision_state.pid);
 
             if (!face->Ethereal()) {
+                if (face->facePlane.normal.z > 0)
+                    touchedDown = true;
+
                 if (face->polygonType == POLYGON_Floor) {
                     if (actor.velocity.z < 0) actor.velocity.z = 0;
                     actor.pos.z = newFloorZ;
@@ -861,7 +863,7 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
         actor.velocity *= 0.89263916f; // was 58500 fp
     }
-    return bumped;
+    return touchedDown;
 }
 
 /**

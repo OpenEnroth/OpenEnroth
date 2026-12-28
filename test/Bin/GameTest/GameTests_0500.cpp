@@ -1615,6 +1615,28 @@ GAME_TEST(Issues, Issue920c) {
     EXPECT_EQ(flightTape.back().first, Standing); // ...and got up.
 }
 
+GAME_TEST(Issues, Issue920d) {
+    // A monster that armageddon throws shouldn't get up in mid-air when it bumps into a hovering monster.
+    prepareForArmageddonTest(game, test);
+    for (int i = 0; i < 60; i++) {
+        Vec3f pos = pParty->pos + Vec3f(i % 6 * 90 - 225, 1200 + i / 6 * 90, 0);
+        game.spawnMonster(pos, MONSTER_TITAN_A, SPAWN_DUMMY);
+        game.spawnMonster(pos + Vec3f(0, 0, 150 + 10 * i), MONSTER_BEHOLDER_A, SPAWN_DUMMY);
+    }
+
+    auto thrownTape = actorTapes.countByState(Thrown);
+    auto upInMidairTape = tapes.custom([] {
+        return std::ranges::count_if(pActors, [] (const Actor &actor) {
+            return !actor.monsterInfo.flying && heightAboveFloor(actor) > 10 && actor.aiState != Thrown;
+        });
+    });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(75); // The titans fly up, and some bump into the hovering monsters on their way down.
+
+    EXPECT_EQ(thrownTape.max(), 60); // Armageddon threw all the titans...
+    EXPECT_EQ(upInMidairTape, tape(0)); // ...and none got up above the ground.
+}
+
 GAME_TEST(Issues, Issue929) {
     // Pointing at a blaster in a weapon shop's sell mode asserted.
     auto houseTape = tapes.house();
