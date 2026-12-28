@@ -170,17 +170,12 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
         if (visibleSectorIds.size() >= engine->config->graphics.MaxVisibleSectors.value()) {
             MM_WARNING("Hit visible sector limit but needed to add new one!");
         } else {
-            AddSector(newNode->uSectorID);
+            visibleSectorIds.push_back(newNode->uSectorID);
         }
     }
 
     AddNode(); // can recurse back to this function
 }
-
-void BspRenderer::AddSector(int sectorId) {
-    visibleSectorIds.push_back(sectorId);
-}
-
 
 void BspRenderer::Clear() {
     // reset lists
@@ -201,7 +196,7 @@ void BspRenderer::Render() {
         nodes[0].uFaceID = -1;
         nodes[0].parentNodeId = -1;
         nodes[0].SetFrustumToCamera();
-        AddSector(nodes[0].uSectorID);
+        visibleSectorIds.push_back(nodes[0].uSectorID);
 
         AddNode();
     }

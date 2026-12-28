@@ -34,7 +34,8 @@ struct BspRenderer {
 
     /**
      * @param sectorId                  Sector of an indoor location.
-     * @return                          Whether the camera is in the sector or sees it through a portal.
+     * @return                          Whether the camera is in the sector or sees it through a portal. Sectors past
+     *                                  the `MaxVisibleSectors` limit don't count.
      */
     [[nodiscard]] bool isSectorVisible(int sectorId) const {
         return std::ranges::contains(visibleSectorIds, sectorId);
@@ -47,13 +48,12 @@ struct BspRenderer {
     unsigned int num_nodes = 0;
     std::array<BspRenderer_ViewportNode, 150> nodes = { {} };
 
-    std::vector<int> visibleSectorIds; // Starts with the camera's sector, and goes up to `MaxVisibleSectors`.
+    std::vector<int> visibleSectorIds; // The camera's sector first, at most `MaxVisibleSectors` of them.
 
  private:
     void AddFace(const int node_id, const int uFaceID);
     void AddNode();
     void AddBSPFaces(const int node_id, const int bspNodeId);
-    void AddSector(int sectorId);
 };
 
 extern BspRenderer *pBspRenderer;
