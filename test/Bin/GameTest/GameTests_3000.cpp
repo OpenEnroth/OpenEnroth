@@ -1508,19 +1508,20 @@ GAME_TEST(Issues, Issue3409) {
 }
 
 GAME_TEST(Issues, Issue3415) {
-    // Attacking repeated without a delay while another key was held, and that key lost its repeats to it.
+    // All keys shared one repeat timer. Attacking repeated without a delay while another key was held, and that key lost
+    // its repeats to it.
     auto activeCharTape = tapes.activeCharacterIndex();
     auto pitchTape = tapes.custom([] { return pParty->_viewPitch; });
     game.startNewGame();
     test.startTaping();
     game.tick();
     game.pressKey(PlatformKey::KEY_PAGEDOWN); // Look up.
-    game.tick(6); // It starts repeating.
-    game.pressKey(PlatformKey::KEY_A);
-    game.tick(2);
+    game.tick(6); // A held key starts to repeat after half a second, so looking up repeats from here on.
+    game.pressKey(PlatformKey::KEY_A); // The first character attacks.
+    game.tick(2); // The second character used to attack in the second frame.
     game.releaseKey(PlatformKey::KEY_A);
     game.releaseKey(PlatformKey::KEY_PAGEDOWN);
 
-    EXPECT_EQ(activeCharTape, tape(0, 1));
-    EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100));
+    EXPECT_EQ(activeCharTape, tape(0, 1)); // One attack.
+    EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // Looking up used to skip the frame of the attack.
 }
