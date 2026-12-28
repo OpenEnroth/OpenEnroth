@@ -1252,7 +1252,8 @@ GAME_TEST(Issues, Issue3361) {
                               std::tuple(TE_ATTACK, -1, Standing, false),
                               std::tuple(TE_ATTACK, 0, Standing, false), // The first character casts the spell.
                               std::tuple(TE_ATTACK, 1, InPain, true), // Everyone has acted, and the round waits for the troll.
-                              std::tuple(TE_NONE, 1, InPain, true), // The party left during that wait, and the flag stays on.
+                              std::tuple(TE_NONE, -1, InPain, true), // The party left during that wait, and the flag stays on. Everyone is recovering.
+                              std::tuple(TE_NONE, 1, InPain, true), // The second character is ready.
                               std::tuple(TE_WAIT, -1, Standing, false), // The next fight starts without it.
                               std::tuple(TE_ATTACK, 1, Standing, false),
                               std::tuple(TE_ATTACK, 2, Standing, false))); // The second character passed. With the bug we'd be in TE_MOVEMENT at this point.
