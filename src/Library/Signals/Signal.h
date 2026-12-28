@@ -66,7 +66,7 @@ class Signal final : public SignalBase {
         for (Connection &connection : _state->connections) {
             if (connection.receiver) {
                 unregisterReceiver(connection.receiver);
-                connection.receiver = nullptr; // An emission in progress skips the connection.
+                connection.receiver = nullptr;
             }
         }
     }
@@ -114,7 +114,7 @@ class Signal final : public SignalBase {
         // Disconnecting N receivers one by one takes N^2 steps. That's fine, a signal has few of them.
         for (Connection &connection : _state->connections) {
             if (connection.receiver == receiver) {
-                connection.receiver = nullptr; // An emission in progress skips the connection.
+                connection.receiver = nullptr;
                 unregisterReceiver(receiver);
             }
         }
