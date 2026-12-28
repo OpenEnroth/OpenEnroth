@@ -218,7 +218,9 @@ GAME_TEST(Issues, Issue1522) {
     auto summonedTape = actorTapes.summonedByMonsters();
     engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
+    engine->config->debug.NoActors.setValue(true); // The map's own mages could summon other elementals.
     game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 14); // Where the party of the issue's save stands.
+    engine->config->debug.NoActors.setValue(false);
     test.startTaping();
     for (int i = 0; i < 10; i++)
         game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.

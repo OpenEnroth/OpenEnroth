@@ -34,7 +34,7 @@ class ActorTapeRecorder {
 
     TestTape<int> totalCount(); // Includes dead bodies, those are actors too!
 
-    TestMultiTape<MonsterId> summonedByMonsters(); // Monsters that other monsters have summoned.
+    TestMultiTape<MonsterId> summonedByMonsters(); // One entry per summoned monster, dead ones included.
 
     TestTape<int> countByState(AIState state);
 
