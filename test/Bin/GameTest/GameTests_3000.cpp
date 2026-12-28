@@ -1348,7 +1348,9 @@ GAME_TEST(Issues, Issue3384) {
     game.pointMouseAtActor(0);
     game.tick(120); // The meteors land behind the peasant.
 
-    ASSERT_EQ(billboardsTape.back(), 5000); // The list is full.
+    // Four grandmaster casts drop 80 meteors. Each one explodes for 8 frames and adds 24 particles in every one of them,
+    // 15360 in all. At most 5000 particles live at once, and with the sprites in view that's enough to fill the list.
+    ASSERT_EQ(billboardsTape.back(), Renderer::MAX_BILLBOARDS_D3D);
     EXPECT_EQ(statusTape.back(), "Peasant"); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
