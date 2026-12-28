@@ -78,6 +78,7 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_YOU_CAN_ONLY_MOVE_NOW] = "You can only move now";
     this->_localizationStrings[LSTR_COULDNT_LOAD_THE_QUICKSAVE] = "Couldn't load the quicksave!";
     this->_localizationStrings[LSTR_SAVE_IS_CORRUPTED] = "This save is corrupted";
+    this->_localizationStrings[LSTR_ITS_NOT_S_TURN] = "It's not %s's turn";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
     this->_specialAttackNames[SPECIAL_ATTACK_WEAK] = "Weaken";

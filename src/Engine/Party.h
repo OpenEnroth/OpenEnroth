@@ -102,6 +102,16 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
+     * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another one
+     * was picked on the character screen. In real time it's the active one, who can still be recovering if they were
+     * picked there.
+     *
+     * @return                          Character who can act, or `nullptr` if nobody can. In turn-based mode nobody can on
+     *                                  the monsters' turn, between two turns, and in the movement stage.
+     */
+    Character *readyCharacter();
+
+    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();
