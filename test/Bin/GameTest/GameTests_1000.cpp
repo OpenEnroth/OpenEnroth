@@ -860,11 +860,24 @@ GAME_TEST(Issues, Issue1301b) {
 }
 
 GAME_TEST(Issues, Issue1315) {
-    // Dying in turn-based mode asserts.
+    // The game asserted when the last character died in turn-based mode.
     auto deathsTape = tapes.deaths();
     auto mapTape = tapes.map();
     auto stateTape = tapes.custom([] { return std::tuple(pParty->bTurnBasedModeOn, uGameState); });
-    test.playTraceFromTestData("issue_1315.mm7", "issue_1315.json");
+    game.startNewGame();
+    pParty->SetGold(5000); // The well grants wishes only to a party with this much gold.
+    pParty->_questBits.set(QBIT_ESCAPED_EMERALD_ISLE); // The party comes back to life in Harmondale.
+    pParty->_questBits.set(QBIT_ARCHIBALD_MET_IN_LAND_OF_THE_GIANTS); // Otherwise he starts to talk when the party arrives.
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(14851, 3839, 993), 45); // In front of a well.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode.
+    game.tick(6); // The party's turn comes.
+    for (int i = 0; i < 100 && pParty->uNumDeaths == 0; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well. One drink in four kills or petrifies the character.
+        game.tick();
+    }
+    game.tick(10); // The game goes on in Harmondale.
     EXPECT_EQ(deathsTape.delta(), +1);
     EXPECT_EQ(mapTape, tape(MAP_LAND_OF_THE_GIANTS, MAP_HARMONDALE)); // Land of the Giants -> Harmondale.
     EXPECT_EQ(stateTape, tape(std::tuple(false, GAME_STATE_PLAYING),
@@ -1082,17 +1095,35 @@ GAME_TEST(Issues, Issue1368) {
 }
 
 GAME_TEST(Issues, Issue1370) {
-    // PORTRAIT_TALK doesn't work
+    // The portrait of a character who spoke didn't talk.
     EXPECT_TRUE(fuzzyEquals(2.53f, pAudioPlayer->getSoundLength(SOUND_EndTurnBasedMode), 0.001f));
     EXPECT_TRUE(fuzzyEquals(2.49f, pAudioPlayer->getSoundLength(static_cast<SoundId>(6480)), 0.001f));
 
-    // Can be any character selected to talk on map change
-    auto someonesTalking = tapes.custom([] { for (const auto& ch : pParty->pCharacters) if (ch.portrait == PORTRAIT_TALK) return true; return false; });
-    auto talkExprTimeTape = tapes.custom([] { for (const auto& ch : pParty->pCharacters) if (ch.portrait == PORTRAIT_TALK) return ch.portraitTimeLength; return Duration(); });
-    test.playTraceFromTestData("issue_1370.mm7", "issue_1370.json", [] { engine->config->settings.VoiceLevel.setValue(1); });
-    EXPECT_CONTAINS(someonesTalking, true);
-    EXPECT_GT(talkExprTimeTape.max(), 128_ticks); // Check that we have at least a second of speech to cover all
-    EXPECT_EQ(someonesTalking.back(), false);
+    auto talkTape = tapes.custom([] { // Whose portrait talks, and for how long in total.
+        for (Character &character : pParty->pCharacters)
+            if (character.portrait == PORTRAIT_TALK)
+                return std::pair(character.characterIndex(), character.portraitTimeLength);
+        return std::pair(-1, 0_ticks);
+    });
+    auto soundsTape = tapes.sounds();
+    engine->config->settings.VoiceLevel.setValue(1);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(15783, 12185, 1133), 45); // In front of the Temple of the Moon.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Enter the temple. A random character says something about the dungeon.
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(60); // The character finishes speaking.
+    auto [speaker, talkTime] = talkTape.max();
+    ASSERT_EQ(talkTape, tape(std::pair(-1, 0_ticks), std::pair(speaker, talkTime), std::pair(-1, 0_ticks))); // One portrait talked and stopped again.
+    auto speechSounds = pParty->pCharacters[speaker].speechSounds(SPEECH_ENTER_DUNGEON);
+    auto playedSpeech = soundsTape.flatten().filter([&](SoundId sound) { return std::ranges::contains(speechSounds, sound); });
+    ASSERT_EQ(playedSpeech.size(), 1);
+    EXPECT_GT(talkTime, 128_ticks); // More than a second.
+    EXPECT_EQ(talkTime, Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(playedSpeech[0]))); // As long as the character spoke.
 }
 
 GAME_TEST(Issues, Issue1371) {

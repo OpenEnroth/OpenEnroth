@@ -484,13 +484,22 @@ GAME_TEST(Issues, Issue1665) {
 }
 
 GAME_TEST(Issues, Issue1666) {
-    // Sound 220 'splash' getting spammed
-    auto mapTape = tapes.map();
+    // Walking up a slope under water played the splash sound over and over.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // 60 fps, with the bug every fourth frame splashed.
     auto soundsTape = tapes.sounds();
-    test.playTraceFromTestData("issue_1666.mm7", "issue_1666.json");
-    EXPECT_EQ(mapTape.size(), 2);
-    int count = soundsTape.flatten().filter([](const auto& sound) { return sound == SOUND_splash; }).size();
-    EXPECT_EQ(count, 1); // jump splash at start
+    auto zTape = tapes.custom([] { return pParty->pos.z; });
+    game.startNewGame();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-17603, 15493, 1), 180); // In the water in front of the Erathian Sewers.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
+    game.tick(60); // The party lands in the water.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1);
+    game.pressKey(PlatformKey::KEY_UP); // Walk out of the water, up the slope to the sewers' door.
+    game.tick(60);
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    EXPECT_GT(zTape.delta(), 100); // The party has walked up the slope.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the walk splashed five more times.
 }
 
 GAME_TEST(Issues, Issue1671) {
@@ -1415,19 +1424,26 @@ GAME_TEST(Issues, Issue1983) {
 }
 
 GAME_TEST(Issues, Issue1989) {
-    // Crash entering Wormthrax' cave in turn mode
+    // The game crashed when the party entered Wromthrax's Cave in turn-based mode with monsters nearby.
     auto mapTape = tapes.map();
-    auto turnTape = tapes.turnBasedMode();
-
-    test.playTraceFromTestData("issue_1989.mm7", "issue_1989.json", [] { EXPECT_TRUE([] {
-        for (const auto& act : pActors)
-            if ((pParty->pos - act.pos).lengthSqr() < 400) // troll is nearby
-                return true;
-        return false; });
-    });
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto monstersTape = actorTapes.monsterIds();
+    game.startNewGame();
+    game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
+    game.spawnMonster(pParty->pos + Vec3f(-500, 0, 0), MONSTER_TROLL_A, SPAWN_DUMMY); // Takes part in the round.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode.
+    game.tick(6); // The party's turn comes.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Enter the cave.
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(10); // The round goes on without the troll.
     EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
-    EXPECT_EQ(turnTape, tape(false, true)); // turn mode
-    EXPECT_EQ(pActors.size(), 1); // here be dragon
+    EXPECT_EQ(turnBasedTape, tape(false, true));
+    EXPECT_EQ(monstersTape.back(), tape(MONSTER_DRAGON_B)); // Here be dragon.
 }
 
 GAME_TEST(Issues, Issue1990) {
