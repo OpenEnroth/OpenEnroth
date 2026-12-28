@@ -56,17 +56,17 @@ void GUIFont::CreateFontTex() {
     ReleaseFontTex();
 
     int fontWidth = 0;
-    for (int l = 0; l < _font.size(); l++)
-        fontWidth = std::max(fontWidth, _font.metrics(l).width);
+    for (int i = 0; i < _font.size(); i++)
+        fontWidth = std::max(fontWidth, _font.metrics(i).width);
     _layout = AtlasLayout({16, 16}, {fontWidth, _font.height()});
 
     RgbaImage pixels = RgbaImage::solid(Color(), _layout.geometry().size());
 
     // Pack per-channel color weights: R is for text, G is for shadow, B & A are reserved for multi-color fonts
-    // (MM3 fonts use 4 colors and we will import them eventually).
-    for (int l = 0; l < _font.size(); l++) {
-        Recti cell = _layout[l];
-        GrayscaleImageView image = _font.image(l);
+    // (MM3 fonts use 3 colors plus the background, and we will import them eventually).
+    for (int i = 0; i < _font.size(); i++) {
+        Recti cell = _layout[i];
+        GrayscaleImageView image = _font.image(i);
 
         for (int y = 0; y < image.height(); y++)
             for (int x = 0; x < image.width(); x++)
