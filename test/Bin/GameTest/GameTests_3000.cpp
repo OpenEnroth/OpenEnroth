@@ -1508,19 +1508,19 @@ GAME_TEST(Issues, Issue3409) {
 }
 
 GAME_TEST(Issues, Issue3415) {
-    // Attacking repeated without a delay while another key was held.
+    // Attacking repeated without a delay while another key was held, and that key repeated more slowly.
     auto activeCharTape = tapes.activeCharacterIndex();
     auto pitchTape = tapes.custom([] { return pParty->_viewPitch; });
     game.startNewGame();
     test.startTaping();
     game.tick();
     game.pressKey(PlatformKey::KEY_PAGEDOWN); // Look up.
-    game.tick(10);
+    game.tick(6); // It starts repeating.
     game.pressKey(PlatformKey::KEY_A);
-    game.tick(4);
+    game.tick(2);
     game.releaseKey(PlatformKey::KEY_A);
     game.releaseKey(PlatformKey::KEY_PAGEDOWN);
 
     EXPECT_EQ(activeCharTape, tape(0, 1));
-    EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100, 125, 128));
+    EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100));
 }
