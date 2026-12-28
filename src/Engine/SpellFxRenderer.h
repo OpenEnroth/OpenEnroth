@@ -203,11 +203,11 @@ struct SpellFxRenderer {
     float massDistortionScale(Actor *actor);
 
     /**
-     * Draws the particles, lights and shapes of a spell or a projectile.
+     * Draws the particles, lights and shapes that an object has besides its sprite, like the trail of a fire bolt.
      *
-     * @param object                    Spell or projectile to draw. Nothing is drawn for any other object.
-     * @return                          Whether the sprite of the spell or projectile has to be drawn too. Always false
-     *                                  for any other object, its sprite is up to the caller.
+     * @param object                    Object to draw the effects of.
+     * @return                          Whether the sprite of a spell, a projectile or a trap has to be drawn too. Says
+     *                                  nothing about other objects, which always need their sprite.
      * @offset 0x4A81CA
      */
     bool drawEffects(SpriteObject *object);
