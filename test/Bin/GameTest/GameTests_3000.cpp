@@ -1397,7 +1397,7 @@ GAME_TEST(Issues, Issue3409) {
     game.pressAndReleaseButton(BUTTON_LEFT, 300, 320); // Return, without pressing a key.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the game menu.
-    game.tick();
+    game.tick(2); // The game menu has its own loop, and the game goes on a frame after it.
     game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS));
