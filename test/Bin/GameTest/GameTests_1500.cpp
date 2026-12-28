@@ -3,6 +3,7 @@
 #include <cmath>
 #include <unordered_set>
 #include <ranges>
+#include <set>
 #include <string>
 #include <utility>
 #include <regex>
@@ -213,33 +214,17 @@ GAME_TEST(Issues, Issue1521) {
     EXPECT_GT(mobToMobDist(pActors[38], pActors[39]), 512.0f);
 }
 
-GAME_TEST(Issues, Issue1522_2458) {
-    // Wizards not summoning light elementals.
-    // Archmages summons water elemental instead of light elemental.
-    test.prepareForNextTest();
-    engine->config->debug.NoActors.setValue(true);
+GAME_TEST(Issues, Issue1522) {
+    // Wizards never summoned light elementals in a dungeon.
+    auto summonedTape = actorTapes.summonedByMonsters();
+    engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
-    auto actorsCount = actorTapes.totalCount();
-    auto lightElemCount = tapes.custom([] { return std::ranges::count_if(pActors, [](const Actor& actor) {
-        return pMonsterStats->infos[actor.monsterInfo.id].internalName.contains("Elemental Light"); });
-        });
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 80); // Where the party of the issue's save stands.
     test.startTaping();
-    prepareForBattleTest();
-
-    // Spawn Wizards and wait.
-    engine->config->debug.NoActors.setValue(false);
-    for (int i = 0; i < 5; i++) {
-        game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_MAGE_A);
-        game.spawnMonster(pParty->pos + Vec3f(0, 800, 0), MONSTER_MAGE_B);
-        game.spawnMonster(pParty->pos + Vec3f(0, 900, 0), MONSTER_MAGE_C);
-    }
-    game.tick(200);
-
-    EXPECT_GT(actorsCount.back(), actorsCount.front());
-    EXPECT_GT(lightElemCount.back(), lightElemCount.front());
-    auto summoned = std::ranges::count_if(pActors, [](const Actor& a) { return a.summonerId.type() == OBJECT_Actor; });
-    EXPECT_GT(summoned, 0);
-    EXPECT_EQ(lightElemCount.back(), summoned); // All summoned monsters should be light elementals.
+    for (int i = 0; i < 10; i++)
+        game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY);
+    game.tick(300); // The wizards attack, and with every attack they have a chance of 5% to summon.
+    EXPECT_EQ(summonedTape, tape(std::set<MonsterId>(), std::set{MONSTER_ELEMENTAL_LIGHT_B}));
 }
 
 GAME_TEST(Issues, Issue1524) {

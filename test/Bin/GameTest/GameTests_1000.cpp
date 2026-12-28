@@ -591,6 +591,25 @@ GAME_TEST(Issues, Issue1282) {
     EXPECT_EQ(totalObjectsTape.delta(), -1);
 }
 
+GAME_TEST(Issues, Issue1283) {
+    // The game crashed when the map book was closed in the same frame in which the map was zoomed or scrolled.
+    for (PlatformKey key : {PlatformKey::KEY_ADD, PlatformKey::KEY_SUBTRACT, PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
+        SCOPED_TRACE(std::to_underlying(key));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto messagesTape = tapes.uiMessages();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+        game.tick();
+        game.pressAndReleaseKey(key); // Presses one of the book's buttons.
+        game.pressAndReleaseKey(PlatformKey::KEY_M); // Closes the book.
+        game.tick(5); // The button was drawn pressed after the book was closed.
+        EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+        EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_OpenMapBook, UIMSG_ClickBooksBtn, UIMSG_OpenMapBook, UIMSG_Escape));
+    }
+}
+
 GAME_TEST(Issues, Issue1290a) {
     // Can't interact with the Accuracy well in Harmondale with the mouse.
     auto statusTape = tapes.statusBar();

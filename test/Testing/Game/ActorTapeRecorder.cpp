@@ -4,6 +4,7 @@
 #include <cassert>
 #include <deque>
 #include <functional>
+#include <set>
 
 #include "Utility/Lambda.h"
 
@@ -27,6 +28,16 @@ TestTape<int> ActorTapeRecorder::totalHp() {
 TestTape<int> ActorTapeRecorder::totalCount() {
     return _controller->recordTape([] {
         return static_cast<int>(std::ranges::count_if(pActors, [] (AIState state) { return state != Removed; }, &Actor::aiState));
+    });
+}
+
+TestTape<std::set<MonsterId>> ActorTapeRecorder::summonedByMonsters() {
+    return _controller->recordTape([] {
+        std::set<MonsterId> result;
+        for (const Actor &actor : actors())
+            if (actor.summonerId.type() == OBJECT_Actor)
+                result.insert(actor.monsterInfo.id);
+        return result;
     });
 }
 

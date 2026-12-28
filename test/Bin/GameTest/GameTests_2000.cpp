@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <set>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -577,18 +578,23 @@ GAME_TEST(Issues, Issue2123) {
     EXPECT_GT(distTape.back(), distTape.front()); // should be further out than spawn point
 }
 
-GAME_TEST(Issues, Issue2124_1283) {
-    // Rare crash when viewing the map
-    auto screenTape = tapes.screen();
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_M); // Open map
-    game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_RIGHT); // trigger what was an onbutton event
-    game.pressAndReleaseKey(PlatformKey::KEY_M); // and immediately close the map
-    game.tick(1);
-    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
-    EXPECT_CONTAINS(screenTape, SCREEN_BOOKS); // we did open the map
+GAME_TEST(Issues, Issue2124) {
+    // The game crashed when a book was closed in the same frame in which one of its buttons was clicked.
+    for (auto [key, message] : {std::pair(PlatformKey::KEY_Q, UIMSG_OpenQuestBook), std::pair(PlatformKey::KEY_N, UIMSG_OpenAutonotes), std::pair(PlatformKey::KEY_H, UIMSG_OpenHistoryBook)}) {
+        SCOPED_TRACE(std::to_underlying(message));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto messagesTape = tapes.uiMessages();
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(key); // Opens the book.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 420, 60); // The button for the next page, in all three books.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the book.
+        game.tick(5); // The button was drawn pressed after the book was closed.
+        EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+        EXPECT_EQ(messagesTape.flatten(), tape(message, UIMSG_ClickBooksBtn, UIMSG_Escape));
+    }
 }
 
 GAME_TEST(Issues, Issue2142) {
@@ -1388,6 +1394,22 @@ GAME_TEST(Issues, Issue2453) {
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
     EXPECT_TRUE(saveLoadMenu()->selectedSlot().fileName.empty()); // The new save slot is selected.
+}
+
+GAME_TEST(Issues, Issue2458) {
+    // Archmages summoned water elementals. Every kind of mage has its own kind of light elemental.
+    for (auto [mage, elemental] : {std::pair(MONSTER_MAGE_A, MONSTER_ELEMENTAL_LIGHT_A), std::pair(MONSTER_MAGE_B, MONSTER_ELEMENTAL_LIGHT_B), std::pair(MONSTER_MAGE_C, MONSTER_ELEMENTAL_LIGHT_C)}) {
+        SCOPED_TRACE(std::to_underlying(mage));
+        test.prepareForNextTest();
+        auto summonedTape = actorTapes.summonedByMonsters();
+        engine->config->debug.NoDamage.setValue(true); // The mages would kill a new party.
+        game.startNewGame();
+        test.startTaping();
+        for (int i = 0; i < 10; i++)
+            game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), mage, SPAWN_STATIONARY);
+        game.tick(300); // The mages attack, and with every attack they have a chance of 5% to summon.
+        EXPECT_EQ(summonedTape, tape(std::set<MonsterId>(), std::set{elemental}));
+    }
 }
 
 GAME_TEST(Issues, Issue2463a) {
