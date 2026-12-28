@@ -1200,8 +1200,8 @@ GAME_TEST(Issues, Issue3379) {
 // 3400
 
 GAME_TEST(Issues, Issue3402) {
-    // Accepting the party while a character's name was being edited left the text input on in the game. It took every
-    // letter typed there, and the first Enter or Escape wrote into the deleted party creation window.
+    // Accepting the party while a character's name was being edited left the text input on in the game. M and the other
+    // book keys did nothing there, and the first Enter or Escape wrote into the deleted party creation window.
     auto screenAndInputTape = tapes.custom([] { return std::pair(current_screen_type, keyboardInputHandler->GetTextInput()); });
     auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.pressGuiButton("MainMenu_NewGame");
@@ -1213,12 +1213,12 @@ GAME_TEST(Issues, Issue3402) {
     game.tick();
     game.pressGuiButton("PartyCreation_OK"); // Accepts the party without confirming the new name.
     game.skipLoadingScreen();
-    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
-    game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the inventory.
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the map book.
     game.tick(5);
 
     EXPECT_EQ(screenAndInputTape, tape(std::pair(SCREEN_PARTY_CREATION, ""), std::pair(SCREEN_PARTY_CREATION, "b"), std::pair(SCREEN_GAME, ""),
-                                       std::pair(SCREEN_CHARACTERS, ""), std::pair(SCREEN_GAME, "")));
+                                       std::pair(SCREEN_BOOKS, ""), std::pair(SCREEN_GAME, "")));
     EXPECT_EQ(nameTape, tape("Zoltan"));
 }
