@@ -29,7 +29,7 @@ FsmAction MainMenuState::enter() {
     // In the future we won't need a concept of "CurrentMenuID" if all the states are managed inside an Fsm
     SetCurrentMenuID(MENU_MAIN);
 
-    back_to_game(); // Ends the popups of the menu before, the right mouse button can still be down.
+    back_to_game(); // Turns popups off, the right mouse button can still be down from the menu before.
 
     return FsmAction::none();
 }
