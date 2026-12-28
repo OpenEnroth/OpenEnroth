@@ -104,11 +104,10 @@ class GUIFont {
  private:
     /**
      * @param inString                  Text to wrap.
-     * @param pFontSecond               Font for the lines that start with `_`. If null, `_` is a regular character, and
-     *                                  a text with `\r` tags is returned as is.
+     * @param pFontSecond               Font for the lines that start with `_`. If null, `_` is a regular character.
      * @param width                     Width of the window that the text should fit into.
      * @param x                         Where does the text start relative to the window's left border?
-     * @return                          Wrapped text.
+     * @return                          Wrapped text. A text with `\r` tags is returned as is.
      */
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
     void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
