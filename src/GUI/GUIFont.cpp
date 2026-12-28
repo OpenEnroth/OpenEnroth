@@ -89,36 +89,6 @@ int GUIFont::GetLineWidth(std::string_view str) {
     return resultWidth;
 }
 
-int GUIFont::GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int& resultWidth) {
-    int len = str.length();
-    resultWidth = 0;
-    for (int i = 0; i < len; ++i) {
-        char c = str[i];
-        switch (c) {
-        case '\n': // New line.
-        case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Right-justify, offset from the right border.
-            return i;
-        case '\f': // Color tag.
-            i += 5;
-            break;
-        default:
-            if (!_font.supports(c))
-                break;
-            const LodFontMetrics &metrics = _font.metrics(c);
-            if (i > 0)
-                resultWidth += metrics.leftSpacing;
-            resultWidth += metrics.width;
-            if (i < len - 1)
-                resultWidth += metrics.rightSpacing;
-
-            if (resultWidth > maxWidth)
-                return i;
-        }
-    }
-    return len;
-}
-
 
 int GUIFont::CalcTextHeight(std::string_view str, int width, int x) {
     if (str.empty())
@@ -520,4 +490,34 @@ int GUIFont::GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view
     }
 
     return uAllHeght;
+}
+
+int GUIFont::GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int& resultWidth) {
+    int len = str.length();
+    resultWidth = 0;
+    for (int i = 0; i < len; ++i) {
+        char c = str[i];
+        switch (c) {
+        case '\n': // New line.
+        case '\t': // Move to next cell, offset from the left border.
+        case '\r': // Right-justify, offset from the right border.
+            return i;
+        case '\f': // Color tag.
+            i += 5;
+            break;
+        default:
+            if (!_font.supports(c))
+                break;
+            const LodFontMetrics &metrics = _font.metrics(c);
+            if (i > 0)
+                resultWidth += metrics.leftSpacing;
+            resultWidth += metrics.width;
+            if (i < len - 1)
+                resultWidth += metrics.rightSpacing;
+
+            if (resultWidth > maxWidth)
+                return i;
+        }
+    }
+    return len;
 }

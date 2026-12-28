@@ -51,14 +51,6 @@ class GUIFont {
     int GetLineWidth(std::string_view str);
 
     /**
-     * @param str                       Text to check. Should be a single line without tabs or right-justify.
-     * @param maxWidth                  Width of the window that the text should fit into.
-     * @param resultWidth               Width of the substring (in pixels) that fits into maxWidth.
-     * @return                          Length of substring that fits into maxWidth.
-     */
-    int GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int &resultWidth);
-
-    /**
      * @param str                       Text to check.
      * @param width                     Width of the window that the text should fit into.
      * @param x                         Where does the text start relative to the window's left border?
@@ -112,6 +104,14 @@ class GUIFont {
      */
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
     void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
+
+    /**
+     * @param str                       Text to check. Should be a single line without tabs or right-justify.
+     * @param maxWidth                  Width of the window that the text should fit into.
+     * @param resultWidth               Width of the substring (in pixels) that fits into maxWidth.
+     * @return                          Length of substring that fits into maxWidth.
+     */
+    int GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int &resultWidth);
 
  private:
     LodFont _font;
