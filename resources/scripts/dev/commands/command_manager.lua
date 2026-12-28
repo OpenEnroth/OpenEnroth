@@ -107,7 +107,7 @@ local CommandManager = {
         local err = ""
         local status = xpcall(
             function ()
-                ---let's convert the params to the expected types, if we don't do this the pcall is going to fail giving us errors similar to "cannot convert string to number"
+                ---let's convert the params to the expected types, if we don't do this the call is going to fail giving us errors similar to "cannot convert string to number"
                 ---@type table<integer, any>
                 local finalParams = {}
                 if finalCommand.params ~= nil then
@@ -133,7 +133,7 @@ local CommandManager = {
                 message, result = finalCommand.callback(unpack(finalParams))
             end,
             function (errorMessage)
-                err = tostring(errorMessage) -- On Windows sol2 can lose the message before xpcall returns it.
+                err = tostring(errorMessage) -- sol2's destructors can remove the message before xpcall returns it.
             end
         )
         if not status then

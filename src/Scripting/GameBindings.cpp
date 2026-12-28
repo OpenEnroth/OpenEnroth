@@ -135,7 +135,7 @@ void GameBindings::_registerPartyBindings(sol::state_view &solState, sol::table 
                         sol::table skillValueTable = val.second.as<sol::table>();
                         CombinedSkillValue current = character->getActualSkillValue(skillValueTable["id"]);
 
-                        sol::object newLevel = skillValueTable["level"]; // An `optional<int>` would be empty for a fraction.
+                        sol::object newLevel = skillValueTable["level"];
                         int level = newLevel.valid() ? newLevel.as<int>() : current.level();
 
                         auto mastery = skillValueTable.get<std::optional<Mastery>>("mastery");
