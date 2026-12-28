@@ -35,3 +35,18 @@ extern std::shared_ptr<GraphicsImage> rest_ui_sky_frame_current;
 extern int foodRequiredToRest;
 extern Duration remainingRestTime;
 extern RestType currentRestType;
+
+/**
+ * Opens the rest screen, or says why the party can't rest.
+ */
+void openRest();
+
+/**
+ * Puts the party to sleep for eight hours, or says why it can't sleep. If monsters come, the party wakes up early and
+ * the rest screen closes.
+ */
+void startRestAndHeal();
+
+void wait5Minutes();
+void wait1Hour();
+void waitTillDawn();

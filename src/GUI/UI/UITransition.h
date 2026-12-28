@@ -55,3 +55,24 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
     MapDestination _destination;
     EvtContinuation _continuation;
 };
+
+/**
+ * Takes the party to the neighboring map. If the party can't leave, moves it back inside this map's bounds.
+ */
+void travelByFoot();
+
+/**
+ * Closes the question whether to leave the map, and moves the party back inside the map's bounds.
+ */
+void cancelTravelByFoot();
+
+/**
+ * Takes the party through an entrance or exit, after the player said yes to it.
+ *
+ * @param destination                   Where the party goes. Can be a place on the same map, or empty if the party
+ *                                      stays where it is.
+ * @param continuation                  Event to resume if the party stays where it is.
+ */
+void enterOrLeave(MapDestination destination, EvtContinuation continuation);
+
+void cancelIndoorEntryExit();

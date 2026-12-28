@@ -256,6 +256,16 @@ void OnPaperdollLeftClick();
 void DialogueEnding();
 
 /**
+ * Closes the window that asks for the target of a spell. Over the character screen the window stays open.
+ */
+void closeTargetedSpellWindow();
+
+/**
+ * Closes the open house or menu, and returns to the game screen.
+ */
+void onEscape();
+
+/**
  * @offset 0x4637E0
  */
 bool isHoldingMouseRightButton();

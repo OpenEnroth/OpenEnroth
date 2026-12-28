@@ -24,3 +24,10 @@ class GUIWindow_Tavern : public GUIWindow_House {
     void restDialogue();
     void buyFoodDialogue();
 };
+
+/**
+ * Heals the party and puts it to sleep in a tavern. The room has to be paid for already.
+ *
+ * @param tavern                        Tavern to sleep in.
+ */
+void rentRoom(HouseId tavern);
