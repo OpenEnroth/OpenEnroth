@@ -85,7 +85,14 @@ class Vis {
     Vis_PIDAndDepth PickMouse(float fDepth, float fMouseX, float fMouseY,
                               Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
 
-    bool DoesRayIntersectBillboard(float fDepth, unsigned int uD3DBillboardIdx);
+    /**
+     * @param fDepth                    How far along the view to look.
+     * @param billboard                 Billboard in the view.
+     * @return                          Whether the level's geometry leaves the billboard's part on the screen in sight,
+     *                                  tested at its middle, its corners and the middle of its lower edge.
+     * @offset 0x4C091D
+     */
+    bool DoesRayIntersectBillboard(float fDepth, const RenderBillboard &billboard);
 
     Pid PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
