@@ -1360,8 +1360,8 @@ GAME_TEST(Issues, Issue3402) {
 }
 
 GAME_TEST(Issues, Issue3403) {
-    // Leaving a menu with Escape while the right mouse button was held crashed in the main menu, or showed the quick
-    // record of a character from the last game there.
+    // Leaving a menu with Escape while the right mouse button was held crashed in the main menu, or showed a
+    // character's quick record there if a game had been played before.
     for (auto [button, menu] : {std::pair("MainMenu_NewGame", MENU_CREATEPARTY), std::pair("MainMenu_LoadGame", MENU_SAVELOAD), std::pair("MainMenu_Credits", MENU_CREDITSPROC)}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
@@ -1372,7 +1372,7 @@ GAME_TEST(Issues, Issue3403) {
         test.startTaping();
         game.moveMouse(60, 420); // Where the first character's portrait is in the game.
         game.tick();
-        game.pressButton(BUTTON_RIGHT); // Turns popups on until the button is released.
+        game.pressButton(BUTTON_RIGHT); // Turns the popups on. The button stays held.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves for the main menu.
         game.tick(5);
