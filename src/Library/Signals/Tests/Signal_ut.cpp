@@ -1,5 +1,6 @@
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
@@ -123,6 +124,25 @@ UNIT_TEST(Signal, SlotConnectsAndDestroysOtherReceiver) {
     signal.connect(second.get(), [&](int) { calls.push_back(2); });
     signal.emit(0);
     EXPECT_EQ(calls, std::vector<int>({1}));
+}
+
+UNIT_TEST(Signal, NestedEmissionDestroysOtherReceiver) {
+    // When a slot emits the signal again and that destroys a receiver, neither emission should call it any more.
+    Signal<int> signal;
+    SignalEndpoint first, third;
+    auto second = std::make_unique<SignalEndpoint>();
+    std::vector<std::pair<std::string, int>> calls;
+    signal.connect(&first, [&](int value) {
+        calls.emplace_back("first", value);
+        if (value == 1)
+            signal.emit(2);
+        else
+            second.reset();
+    });
+    signal.connect(second.get(), [&](int value) { calls.emplace_back("second", value); });
+    signal.connect(&third, [&](int value) { calls.emplace_back("third", value); });
+    signal.emit(1);
+    EXPECT_EQ(calls, (std::vector<std::pair<std::string, int>>({{"first", 1}, {"first", 2}, {"third", 2}, {"third", 1}})));
 }
 
 UNIT_TEST(Signal, ReceiverOfSeveralSignals) {

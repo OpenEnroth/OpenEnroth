@@ -4,10 +4,13 @@
 #include <cassert>
 #include <functional>
 #include <iterator>
+#include <list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
-#include <vector>
+
+#include "Utility/ScopeGuard.h"
 
 #include "SignalEndpoint.h"
 
@@ -59,8 +62,9 @@ class Signal final : public SignalBase {
     Signal() = default;
 
     ~Signal() {
-        for (const std::shared_ptr<Slot> &slot : *_slots)
-            unregisterReceiver(std::exchange(slot->receiver, nullptr)); // An emission in progress skips the slot.
+        for (Slot &slot : _connections->slots)
+            if (slot.receiver)
+                unregisterReceiver(std::exchange(slot.receiver, nullptr)); // An emission in progress skips the slot.
     }
 
     /**
@@ -81,9 +85,7 @@ class Signal final : public SignalBase {
             function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
         }
         registerReceiver(receiver);
-        if (_slots.use_count() > 1)
-            _slots = std::make_shared<SlotList>(*_slots); // An emission in progress goes on with the old list.
-        _slots->push_back(std::make_shared<Slot>(receiver, std::move(function)));
+        _connections->slots.push_back({receiver, std::move(function)});
     }
 
     /**
@@ -98,20 +100,20 @@ class Signal final : public SignalBase {
     }
 
     /**
-     * @param receiver                  Endpoint whose connections to drop.
+     * Ends all connections to a receiver. None of its functions is called after that, not even by an emission that is
+     * in progress.
+     *
+     * @param receiver                  Endpoint whose connections to end.
      */
     virtual void disconnect(SignalEndpoint *receiver) override {
-        // Every call makes a new list, so disconnecting N receivers one by one takes N^2 steps. That's fine, a signal
-        // has few of them.
-        std::shared_ptr<SlotList> old = std::exchange(_slots, std::make_shared<SlotList>()); // Dies last. What a slot captured can own this signal or another receiver of it.
-        for (const std::shared_ptr<Slot> &slot : *old) {
-            if (slot->receiver == receiver) {
-                slot->receiver = nullptr; // An emission in progress skips the slot.
+        // Disconnecting N receivers one by one takes N^2 steps. That's fine, a signal has few of them.
+        for (Slot &slot : _connections->slots) {
+            if (slot.receiver == receiver) {
+                slot.receiver = nullptr; // An emission in progress skips the slot.
                 unregisterReceiver(receiver);
-            } else {
-                _slots->push_back(slot);
             }
         }
+        removeEndedSlots(_connections.get());
     }
 
     /**
@@ -122,22 +124,40 @@ class Signal final : public SignalBase {
      * @param args                      Values to call them with.
      */
     void emit(Args... args) {
-        std::shared_ptr<const SlotList> slots = _slots; // A slot can connect or disconnect, which replaces the list, or destroy the signal.
-        for (const std::shared_ptr<Slot> &slot : *slots)
-            if (slot->receiver)
-                slot->call(args...);
+        std::shared_ptr<Connections> connections = _connections; // A slot can destroy the signal.
+        connections->emissionDepth++;
+        MM_AT_SCOPE_EXIT({
+            connections->emissionDepth--;
+            removeEndedSlots(connections.get());
+        });
+        for (Slot &slot : connections->slots | std::views::take(connections->slots.size())) // Leaves out what a slot connects.
+            if (slot.receiver)
+                slot.call(args...);
     }
 
  private:
     struct Slot {
-        Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
-
         SignalEndpoint *receiver = nullptr; // Null once disconnected or once the signal is destroyed.
         std::function<void(Args...)> call;
     };
 
-    using SlotList = std::vector<std::shared_ptr<Slot>>;
+    struct Connections {
+        std::list<Slot> slots; // A list, so that a slot stays where it is while it's called and connects another one.
+        int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
+    };
+
+    static void removeEndedSlots(Connections *connections) {
+        if (connections->emissionDepth > 0)
+            return; // The last emission to end removes them.
+
+        std::list<Slot> ended; // Dies last. What a slot captured can own the signal or another receiver of it.
+        for (auto pos = connections->slots.begin(); pos != connections->slots.end();) {
+            auto slot = pos++;
+            if (!slot->receiver)
+                ended.splice(ended.end(), connections->slots, slot);
+        }
+    }
 
  private:
-    std::shared_ptr<SlotList> _slots = std::make_shared<SlotList>(); // Never changed while an emission goes through it.
+    std::shared_ptr<Connections> _connections = std::make_shared<Connections>();
 };
