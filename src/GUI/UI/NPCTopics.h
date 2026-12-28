@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "Engine/GUIDialogues.h"
 #include "Engine/Tables/NPCTable.h"
-#include "GUI/GUIDialogues.h"
 
 std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData);
 

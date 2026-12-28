@@ -10,12 +10,12 @@
 #include "Engine/Objects/ItemEnums.h"
 #include "Engine/Objects/SpriteEnums.h"
 #include "Engine/Objects/MonsterEnums.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/MapEnums.h"
 #include "Engine/PartyEnums.h"
 #include "Engine/Data/SoundEnums.h"
 #include "Engine/Graphics/FaceEnums.h"
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIDialogues.h"
 
 #include "Core/Time/Time.h"
 

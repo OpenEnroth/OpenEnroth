@@ -10,7 +10,6 @@ set(GUI_SOURCES
 
 set(GUI_HEADERS
         GUIButton.h
-        GUIDialogues.h
         GUIEnums.h
         GUIFont.h
         GUIProgressBar.h

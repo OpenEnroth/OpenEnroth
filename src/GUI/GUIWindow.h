@@ -8,13 +8,13 @@
 #include <string>
 
 #include "Engine/Data/HouseEnums.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyEnums.h"
 #include "Engine/Objects/NPCEnums.h"
 #include "Engine/Objects/ItemEnums.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/GUIDialogues.h"
 
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
