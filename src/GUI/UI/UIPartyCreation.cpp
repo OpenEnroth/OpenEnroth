@@ -693,6 +693,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
 }
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
+    keyboardInputHandler->EndTextInput(this); // Names are edited in place.
     assets->evict(std::move(main_menu_background));
 }
 
