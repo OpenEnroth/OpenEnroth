@@ -180,13 +180,13 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
         case '\r': // Right-justify, offset from the right border.
             break;
         default:
-            int glyph = glyphIndex(c);
-            const GlyphMetrics &metrics = _font.metrics(glyph);
+            int index = glyphIndex(c);
+            const GlyphMetrics &metrics = _font.metrics(index);
             int charWidth = metrics.width;
             if (i > 0)
                 x += metrics.leftSpacing;
 
-            Recti cell = _layout[glyph];
+            Recti cell = _layout[index];
             Recti srcRect(cell.x, cell.y, charWidth, _font.height());
             Recti dstRect(x, position.y, charWidth, _font.height());
 
@@ -244,13 +244,13 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
         case '_': // Use alternative font.
             break;
         default:
-            int glyph = glyphIndex(c);
-            const GlyphMetrics &metrics = _font.metrics(glyph);
+            int index = glyphIndex(c);
+            const GlyphMetrics &metrics = _font.metrics(index);
             int charWidth = metrics.width;
             if (i > 0)
                 uX_pos += metrics.leftSpacing;
 
-            const uint8_t *pCharPixels = _font.image(glyph).pixels().data();
+            const uint8_t *pCharPixels = _font.image(index).pixels().data();
             DrawCharToBuff(uX_pos, pCharPixels, charWidth, _font.height(), color, shadowColor, line_width);
             uX_pos += charWidth;
 
@@ -261,8 +261,8 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
 }
 
 std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
-    std::u32string text = txt::encodedToUtf32(inString, TEXT_ENCODING);
-    return txt::utf32ToEncoded(FitTwoFontStringInWindow(text, nullptr, width, uX), TEXT_ENCODING);
+    std::u32string chars = txt::encodedToUtf32(inString, TEXT_ENCODING);
+    return txt::utf32ToEncoded(FitTwoFontStringInWindow(chars, nullptr, width, uX), TEXT_ENCODING);
 }
 
 void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
@@ -322,12 +322,12 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             }
             break;
         default:
-            int glyph = glyphIndex(c);
-            const GlyphMetrics &metrics = _font.metrics(glyph);
+            int index = glyphIndex(c);
+            const GlyphMetrics &metrics = _font.metrics(index);
             if (i > 0)
                 out_x += metrics.leftSpacing;
 
-            Recti cell = _layout[glyph];
+            Recti cell = _layout[index];
             Recti srcRect(cell.x, cell.y, metrics.width, _font.height());
             Recti dstRect(out_x, out_y, metrics.width, _font.height());
 
@@ -364,8 +364,8 @@ int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std
 void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, unsigned int w, unsigned int h,
                                Color firstColor, Color secondColor, Color shadowColor, std::string_view pString,
                                RgbaImage *image) {
-    std::u32string text = txt::encodedToUtf32(pString, TEXT_ENCODING);
-    std::string work_string = txt::utf32ToEncoded(FitTwoFontStringInWindow(text, pSecondFont, w, 0), TEXT_ENCODING);
+    std::u32string chars = txt::encodedToUtf32(pString, TEXT_ENCODING);
+    std::string work_string = txt::utf32ToEncoded(FitTwoFontStringInWindow(chars, pSecondFont, w, 0), TEXT_ENCODING);
 
     Color *pPixels = image->pixels().data();
     Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
@@ -473,10 +473,10 @@ int GUIFont::GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view
         return 0;
 
     int uAllHeght = GetHeight() - 3;
-    std::u32string test_string = FitTwoFontStringInWindow(txt::encodedToUtf32(text_str, TEXT_ENCODING), secondFont, width, x);
-    size_t uStringLen = test_string.length();
+    std::u32string wrappedText = FitTwoFontStringInWindow(txt::encodedToUtf32(text_str, TEXT_ENCODING), secondFont, width, x);
+    size_t uStringLen = wrappedText.length();
     for (size_t i = 0; i < uStringLen; ++i) {
-        char32_t c = test_string[i];
+        char32_t c = wrappedText[i];
         switch (c) {
         case '\n': // New line.
             uAllHeght += GetHeight() - 3;
@@ -492,7 +492,7 @@ int GUIFont::GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view
     return uAllHeght;
 }
 
-int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int& resultWidth) {
+int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth) {
     int len = str.length();
     resultWidth = 0;
     for (int i = 0; i < len; ++i) {
