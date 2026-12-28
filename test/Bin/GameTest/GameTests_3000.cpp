@@ -1425,21 +1425,21 @@ GAME_TEST(Prs, Pr3315a) {
     auto yellKeyTape = tapes.config(engine->config->keybindings.Yell);
     game.startNewGame();
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
     game.tick();
     game.pressGuiButton("GameMenu_Controls"); // Opens the controls menu.
     game.tick(2); // The controls menu opens a frame after the click.
     game.pressGuiButton("GameOptions_KeyBindings"); // Opens the key bindings from there.
     game.tick(2);
-    game.pressGuiButton("KeyBinding_Key4"); // Selects the key for yelling. The page waits for a new one.
+    game.pressGuiButton("KeyBinding_Key4"); // Selects the key for yelling. The menu waits for a new one.
     game.tick();
     game.pressKey(PlatformKey::KEY_F2); // Takes a screenshot.
     game.pressAutoRepeatedKey(PlatformKey::KEY_F2); // Holding the key takes no second screenshot.
     game.releaseKey(PlatformKey::KEY_F2);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_J); // Yell with J from now on.
+    game.pressAndReleaseKey(PlatformKey::KEY_J); // Yells with J from now on.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Goes back to the game menu, this saves the new key.
     game.tick(2);
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU));
