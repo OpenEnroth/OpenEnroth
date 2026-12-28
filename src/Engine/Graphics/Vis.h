@@ -86,13 +86,14 @@ class Vis {
                               Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
 
     /**
-     * @param fDepth                    How far along the view to look.
+     * @param depth                     How far along the view to look.
      * @param billboard                 Billboard in the view.
-     * @return                          Whether the level's geometry leaves the billboard's part on the screen in sight,
-     *                                  tested at its middle, its corners and the middle of its lower edge.
+     * @return                          Whether the billboard is within `depth`, and the level's geometry leaves one of
+     *                                  these points of its part on the screen in sight: the middle, a corner or the
+     *                                  middle of the lower edge.
      * @offset 0x4C091D
      */
-    bool DoesRayIntersectBillboard(float fDepth, const RenderBillboard &billboard);
+    bool isBillboardInSight(float depth, const RenderBillboard &billboard);
 
     Pid PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);

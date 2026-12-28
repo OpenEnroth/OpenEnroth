@@ -236,7 +236,7 @@ void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
         RenderBillboardD3D *d3d_billboard = render->pSortedBillboardRenderListD3D[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
             RenderBillboard *billboard = &pBillboardRenderList[d3d_billboard->sParentBillboardID];
-            if (DoesRayIntersectBillboard(fPickDepth, *billboard)) {
+            if (isBillboardInSight(fPickDepth, *billboard)) {
                 Pid pid = billboard->object_pid;
                 if (pid.type() == OBJECT_Sprite && pSpriteObjects[pid.id()].uObjectDescID == 0)
                     continue; // Sprite object already removed.
@@ -430,7 +430,7 @@ std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
                     pActors[id].aiState != Removed &&
                     pActors[id].aiState != Disabled &&
                     pActors[id].aiState != Materializing) {
-                    if (isPickableWithoutPointing(pid) && DoesRayIntersectBillboard(pDepth, pBillboardRenderList[renderId]))
+                    if (isPickableWithoutPointing(pid) && isBillboardInSight(pDepth, pBillboardRenderList[renderId]))
                         foundActors.push_back(&pActors[id]);
                 }
             }
@@ -746,7 +746,7 @@ void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
 
         if (isBillboardPartOfSelection(i, filter)) {
             RenderBillboard *billboard = &pBillboardRenderList[billboardId];
-            if (isPickableWithoutPointing(billboard->object_pid) && DoesRayIntersectBillboard(pick_depth, *billboard))
+            if (isPickableWithoutPointing(billboard->object_pid) && isBillboardInSight(pick_depth, *billboard))
                 list->AddObject(VisObjectType_Sprite, billboard->view_space_z, billboard->object_pid);
         }
     }
@@ -830,9 +830,9 @@ bool Vis::isFacePartOfSelection(BLVFace *bvlFace, Vis_SelectionFilter *filter) {
     return face_attrib & FaceAttributes(filter->at_ai_state);
 }
 
-bool Vis::DoesRayIntersectBillboard(float fDepth, const RenderBillboard &billboard) {
+bool Vis::isBillboardInSight(float depth, const RenderBillboard &billboard) {
     // Too deep so never hit anyway
-    if (billboard.view_space_z > fDepth)
+    if (billboard.view_space_z > depth)
         return false;
 
     // billboard will be visible somewhere on screen - clamp billboard corners to screen viewport
@@ -846,18 +846,18 @@ bool Vis::DoesRayIntersectBillboard(float fDepth, const RenderBillboard &billboa
     // test visible polygon center first
     float test_x = (bbVisibleLeft + bbVisibleRight) * 0.5f;
     float test_y = (bbVisibleTop + bbVisibleBottom) * 0.5f;
-    if (DoesRayMissLevelGeom(test_x, test_y, fDepth, billboard.view_space_z))
+    if (DoesRayMissLevelGeom(test_x, test_y, depth, billboard.view_space_z))
         return true;
 
     // test visible four corners of quad
-    if (DoesRayMissLevelGeom(bbVisibleLeft, bbVisibleTop, fDepth, billboard.view_space_z) ||
-        DoesRayMissLevelGeom(bbVisibleLeft, bbVisibleBottom, fDepth, billboard.view_space_z) ||
-        DoesRayMissLevelGeom(bbVisibleRight, bbVisibleTop, fDepth, billboard.view_space_z) ||
-        DoesRayMissLevelGeom(bbVisibleRight, bbVisibleBottom, fDepth, billboard.view_space_z))
+    if (DoesRayMissLevelGeom(bbVisibleLeft, bbVisibleTop, depth, billboard.view_space_z) ||
+        DoesRayMissLevelGeom(bbVisibleLeft, bbVisibleBottom, depth, billboard.view_space_z) ||
+        DoesRayMissLevelGeom(bbVisibleRight, bbVisibleTop, depth, billboard.view_space_z) ||
+        DoesRayMissLevelGeom(bbVisibleRight, bbVisibleBottom, depth, billboard.view_space_z))
         return true;
 
     // test visible center bottom
-    return DoesRayMissLevelGeom(test_x, bbVisibleBottom, fDepth, billboard.view_space_z);
+    return DoesRayMissLevelGeom(test_x, bbVisibleBottom, depth, billboard.view_space_z);
 }
 
 bool Vis::DoesRayMissLevelGeom(float test_x, float test_y, float fDepth, float fTestDepth) {
