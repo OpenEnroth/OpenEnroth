@@ -1,5 +1,4 @@
 #include <cassert>
-#include <map>
 #include <unordered_set>
 #include <string>
 #include <tuple>
@@ -1020,38 +1019,31 @@ GAME_TEST(Issues, Issue783) {
 
 GAME_TEST(Issues, Issue784) {
     // The Heroism potion gave Haste. Every potion should have its own effect and nothing else.
-    struct TestCase {
-        ItemId potion;
-        CharacterBuff buff;
-        std::map<Attribute, int> bonuses;
-        Duration speedup; // How much earlier the next attack comes.
+    std::vector<std::tuple<ItemId, CharacterBuff, std::vector<std::pair<Attribute, int>>, Duration>> testCases = {
+        {ITEM_POTION_HASTE, CHARACTER_BUFF_HASTE, {}, 25_ticks}, // The next attack comes 25 ticks earlier.
+        {ITEM_POTION_HEROISM, CHARACTER_BUFF_HEROISM, {{ATTRIBUTE_MELEE_DMG_BONUS, 5}}, 0_ticks},
+        {ITEM_POTION_BLESS, CHARACTER_BUFF_BLESS, {{ATTRIBUTE_ATTACK, 5}, {ATTRIBUTE_RANGED_ATTACK, 5}}, 0_ticks},
+        {ITEM_POTION_PRESERVATION, CHARACTER_BUFF_PRESERVATION, {}, 0_ticks},
+        {ITEM_POTION_SHIELD, CHARACTER_BUFF_SHIELD, {}, 0_ticks},
+        {ITEM_POTION_STONESKIN, CHARACTER_BUFF_STONESKIN, {{ATTRIBUTE_AC_BONUS, 5}}, 0_ticks},
+        {ITEM_POTION_WATER_BREATHING, CHARACTER_BUFF_WATER_WALK, {}, 0_ticks},
+        {ITEM_POTION_MIGHT_BOOST, CHARACTER_BUFF_STRENGTH, {{ATTRIBUTE_MIGHT, 225}}, 0_ticks},
+        {ITEM_POTION_INTELLECT_BOOST, CHARACTER_BUFF_INTELLIGENCE, {{ATTRIBUTE_INTELLIGENCE, 225}}, 0_ticks},
+        {ITEM_POTION_PERSONALITY_BOOST, CHARACTER_BUFF_PERSONALITY, {{ATTRIBUTE_PERSONALITY, 225}}, 0_ticks},
+        {ITEM_POTION_ENDURANCE_BOOST, CHARACTER_BUFF_ENDURANCE, {{ATTRIBUTE_ENDURANCE, 225}}, 0_ticks},
+        {ITEM_POTION_SPEED_BOOST, CHARACTER_BUFF_SPEED, {{ATTRIBUTE_SPEED, 225}}, 16_ticks}, // More speed makes attacks faster too.
+        {ITEM_POTION_ACCURACY_BOOST, CHARACTER_BUFF_ACCURACY, {{ATTRIBUTE_ACCURACY, 225}}, 0_ticks},
+        {ITEM_POTION_LUCK_BOOST, CHARACTER_BUFF_LUCK, {{ATTRIBUTE_LUCK, 225}}, 0_ticks},
+        {ITEM_POTION_FIRE_RESISTANCE, CHARACTER_BUFF_RESIST_FIRE, {{ATTRIBUTE_RESIST_FIRE, 225}}, 0_ticks},
+        {ITEM_POTION_AIR_RESISTANCE, CHARACTER_BUFF_RESIST_AIR, {{ATTRIBUTE_RESIST_AIR, 225}}, 0_ticks},
+        {ITEM_POTION_WATER_RESISTANCE, CHARACTER_BUFF_RESIST_WATER, {{ATTRIBUTE_RESIST_WATER, 225}}, 0_ticks},
+        {ITEM_POTION_EARTH_RESISTANCE, CHARACTER_BUFF_RESIST_EARTH, {{ATTRIBUTE_RESIST_EARTH, 225}}, 0_ticks},
+        {ITEM_POTION_MIND_RESISTANCE, CHARACTER_BUFF_RESIST_MIND, {{ATTRIBUTE_RESIST_MIND, 225}}, 0_ticks},
+        {ITEM_POTION_BODY_RESISTANCE, CHARACTER_BUFF_RESIST_BODY, {{ATTRIBUTE_RESIST_BODY, 225}}, 0_ticks}
     };
 
-    std::vector<TestCase> testCases = {
-        {ITEM_POTION_HASTE, CHARACTER_BUFF_HASTE, {}, 25_ticks},
-        {ITEM_POTION_HEROISM, CHARACTER_BUFF_HEROISM, {{ATTRIBUTE_MELEE_DMG_BONUS, 5}}},
-        {ITEM_POTION_BLESS, CHARACTER_BUFF_BLESS, {{ATTRIBUTE_ATTACK, 5}, {ATTRIBUTE_RANGED_ATTACK, 5}}},
-        {ITEM_POTION_PRESERVATION, CHARACTER_BUFF_PRESERVATION, {}},
-        {ITEM_POTION_SHIELD, CHARACTER_BUFF_SHIELD, {}},
-        {ITEM_POTION_STONESKIN, CHARACTER_BUFF_STONESKIN, {{ATTRIBUTE_AC_BONUS, 5}}},
-        {ITEM_POTION_WATER_BREATHING, CHARACTER_BUFF_WATER_WALK, {}},
-        {ITEM_POTION_MIGHT_BOOST, CHARACTER_BUFF_STRENGTH, {{ATTRIBUTE_MIGHT, 225}}},
-        {ITEM_POTION_INTELLECT_BOOST, CHARACTER_BUFF_INTELLIGENCE, {{ATTRIBUTE_INTELLIGENCE, 225}}},
-        {ITEM_POTION_PERSONALITY_BOOST, CHARACTER_BUFF_PERSONALITY, {{ATTRIBUTE_PERSONALITY, 225}}},
-        {ITEM_POTION_ENDURANCE_BOOST, CHARACTER_BUFF_ENDURANCE, {{ATTRIBUTE_ENDURANCE, 225}}},
-        {ITEM_POTION_SPEED_BOOST, CHARACTER_BUFF_SPEED, {{ATTRIBUTE_SPEED, 225}}, 16_ticks},
-        {ITEM_POTION_ACCURACY_BOOST, CHARACTER_BUFF_ACCURACY, {{ATTRIBUTE_ACCURACY, 225}}},
-        {ITEM_POTION_LUCK_BOOST, CHARACTER_BUFF_LUCK, {{ATTRIBUTE_LUCK, 225}}},
-        {ITEM_POTION_FIRE_RESISTANCE, CHARACTER_BUFF_RESIST_FIRE, {{ATTRIBUTE_RESIST_FIRE, 225}}},
-        {ITEM_POTION_AIR_RESISTANCE, CHARACTER_BUFF_RESIST_AIR, {{ATTRIBUTE_RESIST_AIR, 225}}},
-        {ITEM_POTION_WATER_RESISTANCE, CHARACTER_BUFF_RESIST_WATER, {{ATTRIBUTE_RESIST_WATER, 225}}},
-        {ITEM_POTION_EARTH_RESISTANCE, CHARACTER_BUFF_RESIST_EARTH, {{ATTRIBUTE_RESIST_EARTH, 225}}},
-        {ITEM_POTION_MIND_RESISTANCE, CHARACTER_BUFF_RESIST_MIND, {{ATTRIBUTE_RESIST_MIND, 225}}},
-        {ITEM_POTION_BODY_RESISTANCE, CHARACTER_BUFF_RESIST_BODY, {{ATTRIBUTE_RESIST_BODY, 225}}}
-    };
-
-    for (const TestCase &testCase : testCases) {
-        SCOPED_TRACE(fmt::format("potion={}", std::to_underlying(testCase.potion)));
+    for (const auto &[potionId, potionBuff, bonuses, speedup] : testCases) {
+        SCOPED_TRACE(fmt::format("potion={}", std::to_underlying(potionId)));
         test.prepareForNextTest();
         auto buffsTape = tapes.custom([] {
             AccessibleVector<CharacterBuff> result;
@@ -1061,24 +1053,24 @@ GAME_TEST(Issues, Issue784) {
             return result;
         });
         auto bonusesTape = tapes.custom([] {
-            std::map<Attribute, int> result;
+            std::vector<std::pair<Attribute, int>> result;
             for (Attribute attribute : Segment(ATTRIBUTE_MIGHT, ATTRIBUTE_RESIST_SPIRIT))
                 if (int bonus = pParty->pCharacters[0].GetMagicalBonus(attribute))
-                    result[attribute] = bonus;
+                    result.emplace_back(attribute, bonus);
             return result;
         });
         auto recoveryTape = tapes.custom([] { return pParty->pCharacters[0].GetAttackRecoveryTime(false); });
         game.startNewGame();
         test.startTaping();
         game.tick();
-        Item potion(testCase.potion);
+        Item potion(potionId);
         potion.potionPower = 75; // Boosts and resistances add three times this.
         pParty->setHoldingItem(potion);
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
         game.tick();
-        EXPECT_EQ(buffsTape, tape(std::initializer_list<CharacterBuff>(), {testCase.buff}));
-        EXPECT_EQ(bonusesTape.back(), testCase.bonuses);
-        EXPECT_EQ(recoveryTape.front() - recoveryTape.back(), testCase.speedup);
+        EXPECT_EQ(buffsTape, tape(std::initializer_list<CharacterBuff>(), {potionBuff}));
+        EXPECT_EQ(bonusesTape.back(), bonuses);
+        EXPECT_EQ(recoveryTape.front() - recoveryTape.back(), speedup);
     }
 }
 
