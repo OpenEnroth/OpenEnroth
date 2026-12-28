@@ -112,6 +112,7 @@ class GUIFont {
      */
     int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
     int GetLineWidth(std::u32string_view str);
+    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string chars, int maxY, Color shadowColor);
 
     /**
      * @param c                         Character to look up.
