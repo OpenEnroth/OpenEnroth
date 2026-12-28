@@ -22,6 +22,14 @@ The commit message is where the reasoning lives. Say what was wrong and why this
 
 Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
 
+Start the description of every pull request you open with this line, followed by an empty one:
+
+```
+This PR was created by an agent named `$name`.
+```
+
+Put the name of your session in place of `$name`. It's the name the human sees in the list of agents. To look it up, run `claude agents --json` and find the entry whose `sessionId` equals `$CLAUDE_CODE_SESSION_ID`. Keep the line when you edit the description later. If you opened the PR, look your name up again and update the line, because your session may have been renamed.
+
 Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label says the PR is waiting on a human, not on you. When you go back to work on an agent's PR, like fixing the human's comments, take the label off before you start. Put it on again when that work is done, with no review agent, style check, test run or fix of yours still going. A running CI never holds the label back. Those are the only times you put it on, so a label a human took off stays off until the end of your next round of work on the PR. *NEVER* add or remove any other label on a pull request, and *NEVER* touch the labels of a PR no agent opened.
 
 The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. Check for it before you start work on a PR and again before every push to it, rebases included. On such a PR, push only what the human explicitly asked you for. For any other change, ask the human first and don't start until they say yes. After the push, the `🤖 Human Needed` rules above apply as usual, and `🥺 Ready for Review` stays on.
