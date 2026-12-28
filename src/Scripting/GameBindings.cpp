@@ -135,17 +135,18 @@ void GameBindings::_registerPartyBindings(sol::state_view &solState, sol::table 
                         sol::table skillValueTable = val.second.as<sol::table>();
                         CombinedSkillValue current = character->getActualSkillValue(skillValueTable["id"]);
 
-                        sol::object newLevel = skillValueTable["level"];
-                        int level = newLevel.valid() ? newLevel.as<int>() : current.level();
+                        auto level = skillValueTable.get<std::optional<int>>("level");
+                        if (!level)
+                            level = current.level();
 
                         auto mastery = skillValueTable.get<std::optional<Mastery>>("mastery");
                         if (!mastery)
                             mastery = current.mastery();
 
-                        if (!CombinedSkillValue::isValid(level, *mastery))
-                            throw Exception("Invalid skill-mastery pair '{} {}'", level, static_cast<int>(*mastery)); // TODO(captainurist): #enum need proper toDisplayString.
+                        if (!CombinedSkillValue::isValid(*level, *mastery))
+                            throw Exception("Invalid skill-mastery pair '{} {}'", *level, static_cast<int>(*mastery)); // TODO(captainurist): #enum need proper toDisplayString.
 
-                        character->setSkillValue(skillValueTable["id"], CombinedSkillValue(level, *mastery));
+                        character->setSkillValue(skillValueTable["id"], CombinedSkillValue(*level, *mastery));
                     } else {
                         throw Exception("Invalid key for set_character_info. Used key: {}", key);
                     }
