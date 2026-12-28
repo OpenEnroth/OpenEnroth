@@ -3092,45 +3092,8 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static void useReagent(Character *activeCharacter, int targetCharacter) {
-    assert(pParty->pPickedItem.isReagent());
-
-    Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
-    // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
-    if (pParty->pPickedItem.itemId == ITEM_161) {
-        playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
-    } else if (pParty->pPickedItem.itemId == ITEM_161) {
-        playerAffected->mana += 2;
-        if (playerAffected->mana > playerAffected->GetMaxMana())
-            playerAffected->mana = playerAffected->GetMaxMana();
-        playerAffected->playReaction(SPEECH_DRINK_POTION);
-    } else if (pParty->pPickedItem.itemId == ITEM_162) {
-        playerAffected->Heal(2);
-        playerAffected->playReaction(SPEECH_DRINK_POTION);
-    } else {
-        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-        pAudioPlayer->playUISound(SOUND_error);
-        return;
-    }
-    pAudioPlayer->playUISound(SOUND_eat);
-
-    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-    //if (v73) {
-        if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-            activeCharacter->SetRecoveryTime(100_ticks);
-            pTurnEngine->ApplyPlayerAction();
-        } else {
-            activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-        }
-    //}
-    pParty->takeHoldingItem();
-}
-
 static void usePotion(Character *activeCharacter, int targetCharacter) {
-    assert(pParty->pPickedItem.isPotion());
+    assert(isDrinkablePotion(pParty->pPickedItem.itemId));
 
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
@@ -3351,8 +3314,7 @@ static void usePotion(Character *activeCharacter, int targetCharacter) {
             break;
 
         default:
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
+            assert(false);
             return;
     }
     if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
@@ -3616,6 +3578,9 @@ static void useOtherItem(int targetCharacter) {
         TeleportToNWCDungeon();
         return;
     } else {
+        // TODO(captainurist): #mm6 herbs can be eaten, and MM7's exe still has the code. Poppysnaps (160) poison,
+        //                     Phirna Root (161) gives 2 spell points, Widoweeps Berries (162) heal 2 hit points. Eating
+        //                     one costs a potion's recovery.
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -3624,21 +3589,31 @@ static void useOtherItem(int targetCharacter) {
     pParty->takeHoldingItem();
 }
 
-void Character::useItem(int targetCharacter, bool isPortraitClick) {
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+void useHeldItem(int targetCharacter) {
+    const Item &item = pParty->pPickedItem;
+    bool costsRecovery = isDrinkablePotion(item.itemId) || item.isSpellScroll();
+    bool canAct = pParty->hasActiveCharacter() && pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->turn_stage != TE_MOVEMENT;
+    if (costsRecovery && !canAct) {
+        if (!pParty->bTurnBasedModeOn) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+        } else if (pTurnEngine->turn_stage == TE_MOVEMENT) {
+            engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+        } else {
+            engine->_statusBar->setEvent(LSTR_ITS_NOT_YOUR_TURN);
+        }
+        pAudioPlayer->playUISound(SOUND_error);
         return;
+    }
 
-    if (pParty->pPickedItem.isReagent()) {
-        useReagent(this, targetCharacter);
-    } else if (pParty->pPickedItem.isPotion()) {
-        usePotion(this, targetCharacter);
-    } else if (pParty->pPickedItem.isSpellScroll()) {
+    if (isDrinkablePotion(item.itemId)) {
+        usePotion(&pParty->activeCharacter(), targetCharacter);
+    } else if (item.isSpellScroll()) {
         useSpellScroll(targetCharacter);
-    } else if (pParty->pPickedItem.isBook()) {
+    } else if (item.isBook()) {
         useSpellbook(targetCharacter);
-    } else if (pParty->pPickedItem.isMessageScroll()) {
+    } else if (item.isMessageScroll()) {
         useMessageScroll(targetCharacter);
-    } else if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
+    } else if (item.itemId == ITEM_GENIE_LAMP) {
         useGenieLamp(targetCharacter);
     } else {
         useOtherItem(targetCharacter);

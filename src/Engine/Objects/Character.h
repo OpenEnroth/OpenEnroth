@@ -85,16 +85,6 @@ class Character {
      */
     void giveAutonote(int autonote);
 
-    /**
-     * Use item on character.
-     * This includes potion drinking, spell scroll/books usages and so on.
-     *
-     * @param targetCharacter     Character that uses the item.
-     * @param isPortraitClick     true if item used on character portrait, false if on character doll in inventory screen.
-     * @offset 0x4680ED
-     */
-    void useItem(int targetCharacter, bool isPortraitClick);
-
     int GetBaseMight() const;
     int GetBaseIntelligence() const;
     int GetBasePersonality() const;
@@ -446,6 +436,15 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int a
 bool IsDwarfPresentInParty(bool b);
 bool isBodyTypeInParty(BodyType bodyType);
 int CharacterCreation_GetUnspentAttributePointCount();
+
+/**
+ * Uses the item the party holds on a character. This covers drinking potions, reading spell scrolls and books, and so
+ * on. Potions and spell scrolls cost recovery, so they are refused while nobody can act.
+ *
+ * @param targetCharacter               Index of the character the item is used on.
+ * @offset 0x4680ED
+ */
+void useHeldItem(int targetCharacter);
 
 /**
  * @offset 0x49387A
