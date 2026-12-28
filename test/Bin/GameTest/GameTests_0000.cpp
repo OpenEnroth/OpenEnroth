@@ -30,6 +30,7 @@
 
 #include "Library/Platform/Interface/PlatformEnumFunctions.h"
 
+#include "Utility/Lambda.h"
 #include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
@@ -566,7 +567,7 @@ GAME_TEST(Issues, Issue355) {
     test.startTaping();
     game.tick(2000); // Each trap hits the party about 40 times.
 
-    auto damageTape = hpTape.reverse().adjacentDeltas().flatten().filter([] (int damage) { return damage != 0; });
+    auto damageTape = hpTape.reverse().adjacentDeltas().flatten().filter(_1 != 0);
     EXPECT_EQ(damageTape.minMax(), tape(2, 6)); // Two dice with three sides each.
 }
 

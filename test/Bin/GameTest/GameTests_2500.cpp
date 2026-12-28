@@ -209,11 +209,18 @@ GAME_TEST(Issues, Issue2507) {
 GAME_TEST(Issues, Issue2520) {
     // Fire bolts from the traps in the Temple of the Moon sank while they flew and hit the floor. They should fly
     // straight ahead and hit the opposite walls.
+    auto heightTape = tapes.custom([] {
+        AccessibleVector<float> result;
+        for (const SpriteObject &sprite : pSpriteObjects)
+            if (sprite.uObjectDescID != 0 && (sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT || sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT))
+                result.push_back(sprite.vPosition.z);
+        return result;
+    });
     auto explosionsTape = tapes.custom([] {
-        AccessibleVector<Vec3i> result;
+        AccessibleVector<Vec2i> result;
         for (const SpriteObject &sprite : pSpriteObjects)
             if (sprite.uObjectDescID != 0 && sprite.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT)
-                result.push_back(sprite.vPosition.toInt());
+                result.push_back(sprite.vPosition.toInt().xy());
         return result;
     });
     game.startNewGame();
@@ -221,7 +228,8 @@ GAME_TEST(Issues, Issue2520) {
     test.startTaping();
     game.tick(80); // Two traps shoot at each other, the bolts cross the whole hall, and the explosions fade.
 
-    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec3i>(), tape(Vec3i(-2619, 3984, -95), Vec3i(-2619, 7920, -95)), AccessibleVector<Vec3i>())); // The walls at both ends, one unit above the floor.
+    EXPECT_EQ(heightTape.flatten().unique(), tape(-95.0f)); // The traps shoot along the floor, which is at -96, and the bolts shouldn't sink.
+    EXPECT_EQ(explosionsTape, tape(AccessibleVector<Vec2i>(), tape(Vec2i(-2619, 3984), Vec2i(-2619, 7920)), AccessibleVector<Vec2i>())); // The walls at both ends.
 }
 
 GAME_TEST(Issues, Issue2551a) {
