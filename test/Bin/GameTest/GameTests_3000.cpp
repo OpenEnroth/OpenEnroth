@@ -1378,6 +1378,6 @@ GAME_TEST(Issues, Issue3403) {
         game.tick(5);
 
         EXPECT_EQ(menuAndPopupTape, tape(std::pair(menu, false), std::pair(menu, true), std::pair(MENU_MAIN, false)));
-        EXPECT_EQ(textTape.back(), AccessibleVector<std::string>()); // The main menu consists of pictures.
+        EXPECT_TRUE(textTape.back().empty()); // The main menu consists of pictures.
     }
 }
