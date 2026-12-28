@@ -25,7 +25,7 @@ Keep pull request descriptions short - a few sentences on what was done and how,
 Start the description of every pull request you open with this line, followed by an empty one:
 
 ```
-This PR was created by Claude agent named `$name`.
+This PR was created by an agent named `$name`.
 ```
 
 Put the name of your session in place of `$name`. It's the name the human sees in the list of agents. To look it up, run `claude agents --json` and find the entry whose `sessionId` equals `$CLAUDE_CODE_SESSION_ID`. Keep the line when you edit the description later. If you opened the PR, look your name up again and update the line, because your session may have been renamed.
