@@ -1,6 +1,5 @@
 #include "PaperdollWidget.h"
 
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <memory>
@@ -18,7 +17,6 @@
 #include "Engine/Objects/ItemEnumFunctions.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/ItemTable.h"
-#include "Engine/Timer.h"
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
@@ -642,12 +640,6 @@ void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> i
             enchantment_texture = assets->getIcon("sp91a");
         } else {
             assert(false);
-        }
-
-        ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - gameTimer->dt());
-        if (!ItemEnchantmentTimer) {
-            item->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong here, and doesn't belong in Item.
-            ptr_50C9A4_ItemToEnchant = nullptr;
         }
 
         // TODO(pskelton): #time check tickcount usage here
