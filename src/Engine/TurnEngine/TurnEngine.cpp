@@ -76,13 +76,11 @@ void stru262_TurnBased::updateTurnOrder() {
     sortQueue();
 
     if (pQueue.empty()) {
-        // A turn never ends with an empty queue, so characters who got up mid-turn, like a sleeper woken by a hit, have
-        // to join it now.
         maybeWakeSoloSurvivor();
-        queueMissingCharacters();
+        queueMissingCharacters(); // `StartTurn()` would do it, but `NextTurn()` never ends a turn on an empty queue.
 
         if (pQueue.empty()) {
-            updatePartyDeathState(); // Can't wait for the next frame, which already reads `pQueue[0]`.
+            updatePartyDeathState(); // The next frame's Enter key and `switchToNextActiveCharacter()` read `pQueue[0]`.
             return;
         }
     }

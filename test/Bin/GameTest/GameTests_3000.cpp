@@ -976,32 +976,38 @@ GAME_TEST(Issues, Issue3200c) {
         SCOPED_TRACE(fmt::format("oneAsleep={}", oneAsleep));
         test.prepareForNextTest();
         auto conditionsTape = charTapes.conditions();
-        auto turnBasedTape = tapes.turnBasedMode();
+        auto actorsTape = actorTapes.totalCount();
         auto deathsTape = tapes.deaths();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
         engine->config->debug.AllMagic.setValue(true);
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
         game.teleportTo(MAP_SCHOOL_OF_SORCERY, Vec3f(0, -824, -165), 90); // Facing a door with a trap.
         test.startTaping();
 
-        Condition lastCondition = oneAsleep ? CONDITION_SLEEP : CONDITION_DEAD;
         pParty->pCharacters[0].health = 1;
         pParty->pCharacters[1].SetCondition(CONDITION_DEAD, 0);
         pParty->pCharacters[2].SetCondition(CONDITION_DEAD, 0);
-        pParty->pCharacters[3].SetCondition(lastCondition, 0);
+        pParty->pCharacters[3].SetCondition(oneAsleep ? CONDITION_SLEEP : CONDITION_DEAD, 0);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // The first character's turn comes up.
         game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-        game.tick();
         game.pointMouseAtFace(1495); // The door.
         game.pressAndReleaseButton(BUTTON_LEFT);
         game.tick();
 
-        EXPECT_EQ(conditionsTape.front(), tape(CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, lastCondition));
-        if (oneAsleep)
-            EXPECT_EQ(conditionsTape.back(), tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD));
-        EXPECT_EQ(turnBasedTape, oneAsleep ? tape(true) : tape(true, false));
-        EXPECT_EQ(deathsTape, oneAsleep ? tape(0) : tape(0, 1));
+        EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
+        if (oneAsleep) {
+            EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_SLEEP},
+                                           {CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD}));
+            EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The turn ended, so the next one can start.
+            EXPECT_EQ(deathsTape, tape(0));
+        } else {
+            EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_DEAD},
+                                           {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD}));
+            EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE)); // The party's death ended turn-based mode.
+            EXPECT_EQ(deathsTape, tape(0, 1));
+        }
     }
 }
 

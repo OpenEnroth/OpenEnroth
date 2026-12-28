@@ -54,13 +54,17 @@ struct stru262_TurnBased {
 
     /**
      * Removes everyone who can't act from the queue, sorts the rest, and updates the active character and the
-     * characters' recovery times to match. If nobody can act, the queue ends up empty, and the active character and the
-     * recovery times stay as they were. Also updates `ACTOR_STAND_IN_QUEUE` on the monsters that were in the queue.
+     * characters' recovery times to match. If that leaves the queue empty, characters who got up during the turn, like
+     * a sleeper woken by a hit, join it. If there are none, the party's death starts and the queue stays empty, so
+     * callers have to check for that before reading `pQueue[0]`. Also updates `ACTOR_STAND_IN_QUEUE` on the monsters that were in the queue.
      *
      * @offset 0x00404544
      */
     void updateTurnOrder();
 
+    /**
+     * Adds characters who can act but aren't in the queue yet, with a whole turn to wait. Doesn't sort the queue.
+     */
     void queueMissingCharacters();
 
  public:
