@@ -1358,3 +1358,26 @@ GAME_TEST(Issues, Issue3402) {
                                        std::pair(SCREEN_BOOKS, ""), std::pair(SCREEN_GAME, "")));
     EXPECT_EQ(nameTape, tape("Zoltan"));
 }
+
+GAME_TEST(Issues, Issue3403) {
+    // Leaving a menu with Escape while the right mouse button was held crashed in the main menu, or showed the quick
+    // record of a character from the last game there.
+    for (auto [button, menu] : {std::pair("MainMenu_NewGame", MENU_CREATEPARTY), std::pair("MainMenu_LoadGame", MENU_SAVELOAD), std::pair("MainMenu_Credits", MENU_CREDITSPROC)}) {
+        SCOPED_TRACE(button);
+        test.prepareForNextTest();
+        auto menuAndPopupTape = tapes.custom([] { return std::pair(GetCurrentMenuID(), isHoldingMouseRightButton()); });
+        auto textTape = tapes.allGUIWindowsText();
+        game.pressGuiButton(button);
+        game.tick(2);
+        test.startTaping();
+        game.moveMouse(60, 420); // Where the first character's portrait is in the game.
+        game.tick();
+        game.pressButton(BUTTON_RIGHT); // Turns popups on until the button is released.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves for the main menu.
+        game.tick(5);
+
+        EXPECT_EQ(menuAndPopupTape, tape(std::pair(menu, false), std::pair(menu, true), std::pair(MENU_MAIN, false)));
+        EXPECT_EQ(textTape.back(), AccessibleVector<std::string>()); // The main menu consists of pictures.
+    }
+}
