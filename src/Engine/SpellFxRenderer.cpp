@@ -701,6 +701,8 @@ float SpellFxRenderer::_4A806F_get_mass_distortion_value(Actor *pActor) {
 }
 
 //----- (004A81CA) --------------------------------------------------------
+// TODO(captainurist): Particles are added once per drawn frame, so a spell makes twice as many of them at twice the
+//                     frame rate. Add them by game time instead.
 bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
     SpriteId result;
 
