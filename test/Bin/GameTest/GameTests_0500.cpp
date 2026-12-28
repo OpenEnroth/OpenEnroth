@@ -1020,7 +1020,7 @@ GAME_TEST(Issues, Issue783) {
 GAME_TEST(Issues, Issue784) {
     // The Heroism potion gave Haste. Every potion should have its own effect and nothing else.
     std::vector<std::tuple<ItemId, CharacterBuff, std::vector<std::pair<Attribute, int>>, Duration>> testCases = {
-        {ITEM_POTION_HASTE, CHARACTER_BUFF_HASTE, {}, 25_ticks}, // The next attack comes 25 ticks earlier.
+        {ITEM_POTION_HASTE, CHARACTER_BUFF_HASTE, {}, 25_ticks}, // Attack recovery is 25 ticks shorter.
         {ITEM_POTION_HEROISM, CHARACTER_BUFF_HEROISM, {{ATTRIBUTE_MELEE_DMG_BONUS, 5}}, 0_ticks},
         {ITEM_POTION_BLESS, CHARACTER_BUFF_BLESS, {{ATTRIBUTE_ATTACK, 5}, {ATTRIBUTE_RANGED_ATTACK, 5}}, 0_ticks},
         {ITEM_POTION_PRESERVATION, CHARACTER_BUFF_PRESERVATION, {}, 0_ticks},
@@ -1031,7 +1031,7 @@ GAME_TEST(Issues, Issue784) {
         {ITEM_POTION_INTELLECT_BOOST, CHARACTER_BUFF_INTELLIGENCE, {{ATTRIBUTE_INTELLIGENCE, 225}}, 0_ticks},
         {ITEM_POTION_PERSONALITY_BOOST, CHARACTER_BUFF_PERSONALITY, {{ATTRIBUTE_PERSONALITY, 225}}, 0_ticks},
         {ITEM_POTION_ENDURANCE_BOOST, CHARACTER_BUFF_ENDURANCE, {{ATTRIBUTE_ENDURANCE, 225}}, 0_ticks},
-        {ITEM_POTION_SPEED_BOOST, CHARACTER_BUFF_SPEED, {{ATTRIBUTE_SPEED, 225}}, 16_ticks}, // More speed makes attacks faster too.
+        {ITEM_POTION_SPEED_BOOST, CHARACTER_BUFF_SPEED, {{ATTRIBUTE_SPEED, 225}}, 16_ticks}, // More speed makes attack recovery shorter too.
         {ITEM_POTION_ACCURACY_BOOST, CHARACTER_BUFF_ACCURACY, {{ATTRIBUTE_ACCURACY, 225}}, 0_ticks},
         {ITEM_POTION_LUCK_BOOST, CHARACTER_BUFF_LUCK, {{ATTRIBUTE_LUCK, 225}}, 0_ticks},
         {ITEM_POTION_FIRE_RESISTANCE, CHARACTER_BUFF_RESIST_FIRE, {{ATTRIBUTE_RESIST_FIRE, 225}}, 0_ticks},
