@@ -1159,7 +1159,7 @@ GAME_TEST(Issues, Issue815) {
     game.startNewGame();
     test.startTaping();
     game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180); // In front of the fountain.
-    game.tick(11); // After 30 game seconds the daily timers fire for the first time. Between the two drinks that would refill the fountain.
+    game.tick(11); // The daily timers first fire after 30 game seconds, in the 11th frame. Between the two drinks that would refill the fountain.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
