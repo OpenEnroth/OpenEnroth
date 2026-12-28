@@ -746,7 +746,7 @@ void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying) 
 
 bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
     int actorRadius = !isFlying ? 40 : actor.radius;
-    bool touchedDown = false;
+    bool hitUpwardFace = false;
 
     collision_state.total_move_distance = 0;
     collision_state.check_hi = true;
@@ -837,7 +837,7 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
             if (!face->Ethereal()) {
                 if (face->facePlane.normal.z > 0)
-                    touchedDown = true;
+                    hitUpwardFace = true;
 
                 if (face->polygonType == POLYGON_Floor) {
                     if (actor.velocity.z < 0) actor.velocity.z = 0;
@@ -863,7 +863,7 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
         actor.velocity *= 0.89263916f; // was 58500 fp
     }
-    return touchedDown;
+    return hitUpwardFace;
 }
 
 /**

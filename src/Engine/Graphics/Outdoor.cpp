@@ -1703,8 +1703,8 @@ void UpdateActors_ODM() {
         // COLLISIONS
         float oldZ = actor.pos.z;
         float fall = -actor.velocity.z * gameTimer->dt().realtimeSecondsFloat();
-        bool touchedDown = ProcessActorCollisionsODM(actor, uIsFlying);
-        bool caught = touchedDown && fall > 0 && oldZ - actor.pos.z < fall / 2; // A roof or a slope stopped the actor's fall.
+        bool hitUpwardFace = ProcessActorCollisionsODM(actor, uIsFlying);
+        bool caught = hitUpwardFace && fall > 0 && oldZ - actor.pos.z < fall / 2; // A roof or another sloped face stopped the actor's fall.
         if (actor.aiState == Thrown && !pushed && (!uIsAboveFloor || caught)) {
             actor.aiState = actor.buffs[ACTOR_BUFF_PARALYZED].Active() ? InPain : Standing; // A paralyzed monster keeps its pain pose until the paralysis wears off.
             actor.currentActionTime = 0_ticks;

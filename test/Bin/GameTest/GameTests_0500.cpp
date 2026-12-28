@@ -182,6 +182,7 @@ GAME_TEST(Issues, Issue518a) {
     Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, the bug let those recover in midair.
     goblin->hp = 1000; // Survives the spell.
     auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return foldIdle(actor.aiState); });
     auto flightTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(65); // The goblin is thrown up.
@@ -192,7 +193,8 @@ GAME_TEST(Issues, Issue518a) {
     EXPECT_GT(zTape.max(), 400); // The goblin did take off.
     EXPECT_LT(zTape.max(), 3600); // Without a limit on the spell's pushes it flew higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
-    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // Thrown all the way, with the bug it got up in midair.
+    EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Got up...
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...but not in midair, as it did with the bug.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
@@ -210,7 +212,7 @@ GAME_TEST(Issues, Issue518b) {
 
     EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 100); // Went flying...
     EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...thrown all the way up and down...
-    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // ...with only gravity changing its speed...
+    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // ...nothing braked its fall...
     EXPECT_TRUE(flightTape.contains([] (const auto &p) {
         return p.first == AttackingRanged1 || p.first == AttackingRanged3 || p.first == AttackingRanged4;
     })); // ...and attacked from the floor, with a missile or one of its two spells.
@@ -1618,25 +1620,26 @@ GAME_TEST(Issues, Issue920c) {
 }
 
 GAME_TEST(Issues, Issue920d) {
-    // A monster that armageddon throws shouldn't get up in mid-air when it bumps into a hovering monster.
+    // A thrown monster shouldn't get up in mid-air when it bumps into a hovering one on its way down from armageddon.
     prepareForArmageddonTest(game, test);
-    for (int i = 0; i < 60; i++) {
-        Vec3f pos = pParty->pos + Vec3f(i % 6 * 90 - 225, 1200 + i / 6 * 90, 0);
-        game.spawnMonster(pos, MONSTER_TITAN_A, SPAWN_DUMMY);
-        game.spawnMonster(pos + Vec3f(0, 0, 150 + 10 * i), MONSTER_BEHOLDER_A, SPAWN_DUMMY);
+    for (int i = 0; i < 30; i++) { // As many hovering monsters as get full AI, nothing bumps into the others.
+        Vec3f pos = pParty->pos + Vec3f(i % 6 * 120 - 300, 1200 + i / 6 * 120, 0);
+        for (int j = 0; j < 3; j++)
+            game.spawnMonster(pos, MONSTER_TITAN_A, SPAWN_DUMMY);
+        game.spawnMonster(pos + Vec3f(0, 0, 150 + 20 * i), MONSTER_BEHOLDER_A, SPAWN_DUMMY);
     }
 
     auto thrownTape = actorTapes.countByState(Thrown);
     auto upInMidairTape = tapes.custom([] {
         return std::ranges::count_if(pActors, [] (const Actor &actor) {
-            return !actor.monsterInfo.flying && heightAboveFloor(actor) > 10 && actor.aiState != Thrown;
+            return !actor.monsterInfo.flying && actor.aiState != Thrown && heightAboveFloor(actor) > 10; // Titans still shuffle about on the ground.
         });
     });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(75); // The titans fly up, and some bump into the hovering monsters on their way down.
+    game.tick(68); // Armageddon's push ends, and the slowest titans fall into the hovering monsters.
 
-    EXPECT_EQ(thrownTape.max(), 60); // Armageddon threw all the titans...
-    EXPECT_EQ(upInMidairTape, tape(0)); // ...and none got up above the ground.
+    EXPECT_EQ(thrownTape.max(), 90); // Armageddon threw all the titans...
+    EXPECT_EQ(upInMidairTape, tape(0)); // ...and none got up in the air.
 }
 
 GAME_TEST(Issues, Issue929) {

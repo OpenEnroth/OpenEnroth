@@ -125,7 +125,7 @@ void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying);
  *
  * @param actor                         Actor to move.
  * @param isFlying                      Whether the actor is a flying creature that can fly (e.g. not paralyzed).
- * @return                              Whether the actor hit a face that points up, like a roof or a hillside.
+ * @return                              Whether the actor hit a model's face that points up, like a roof.
  */
 bool ProcessActorCollisionsODM(Actor &actor, bool isFlying);
 

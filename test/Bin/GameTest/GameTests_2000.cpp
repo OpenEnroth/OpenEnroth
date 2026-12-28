@@ -51,11 +51,6 @@ static void readScroll(EngineController &game, int characterIndex, ItemId scroll
     game.pressGuiButton(fmt::format("Game_Character{}", characterIndex + 1), BUTTON_RIGHT);
 }
 
-static AIState foldIdle(AIState state) {
-    // Idling picks standing or fidgeting at random, so the tapes treat the two as one.
-    return state == Fidgeting ? Standing : state;
-}
-
 static int prepareForRoundEndingCast(EngineController &game, TestController &test) {
     // Turn-based mode with a titan in the turn queue, and the knight's last turn of the round coming up.
     prepareForArmageddonTest(game, test);

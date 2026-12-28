@@ -72,6 +72,11 @@ void prepareForArmageddonTest(EngineController &game, TestController &test, cons
     engine->config->debug.NoActors.setValue(false);
 }
 
+AIState foldIdle(AIState state) {
+    // Idling picks standing or fidgeting at random, so the tapes treat the two as one.
+    return state == Fidgeting ? Standing : state;
+}
+
 float heightAboveFloor(const Actor &actor) {
     bool onWater = false;
     int faceId = -1;

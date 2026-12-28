@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "Engine/Objects/ActorEnums.h"
 #include "Engine/Objects/CharacterEnums.h"
 
 class Actor;
@@ -33,6 +34,12 @@ void prepareForBattleTest(const std::vector<CharacterPreset> &presets = {{CLASS_
  * @param presets                       Characters to set up, see `prepareForBattleTest`.
  */
 void prepareForArmageddonTest(EngineController &game, TestController &test, const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
+
+/**
+ * @param state                         AI state to look at.
+ * @return                              `Standing` for `Fidgeting`, every other state as is.
+ */
+AIState foldIdle(AIState state);
 
 /**
  * @param actor                         Actor on an outdoor map.
