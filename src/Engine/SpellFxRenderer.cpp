@@ -701,8 +701,8 @@ float SpellFxRenderer::_4A806F_get_mass_distortion_value(Actor *pActor) {
 }
 
 //----- (004A81CA) --------------------------------------------------------
-// TODO(captainurist): Except for the trails, particles are added once per drawn frame, so an explosion makes twice as
-//                     many at twice the frame rate. Add them by game time, like the trails.
+// TODO(captainurist): Particles are added once per drawn frame, so a spell makes more of them at a higher frame rate.
+//                     Add them by elapsed time instead.
 bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
     SpriteId result;
 

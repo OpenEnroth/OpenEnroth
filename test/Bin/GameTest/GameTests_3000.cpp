@@ -1339,17 +1339,18 @@ GAME_TEST(Issues, Issue3384) {
     auto billboardsTape = tapes.custom([] { return render->numBillboardsD3D; });
     auto statusTape = tapes.statusBar();
     engine->config->debug.AllMagic.setValue(true);
-    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoActors.setValue(true); // The bug hid the first sprite in the list, so no other actor can be ahead of the peasant.
     game.startNewGame();
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY); // A spell's auto-aim skips friendly actors.
     for (int i : {0, 1, 2, 3})
         game.castSpell(i, SPELL_FIRE_METEOR_SHOWER);
     game.pointMouseAtActor(0);
     test.startTaping();
-    game.tick(120); // The meteors land behind the peasant.
+    game.tick(120); // The first meteors land behind the peasant.
 
-    // Four grandmaster casts drop 80 meteors. Each one explodes for 8 frames and tries to add 24 particles in each of
-    // them. The particle engine holds as many as the billboard list, so the list is full before the last meteor lands.
+    // Every sprite in view and every live particle takes a slot in the list. Four grandmaster casts drop 80 meteors.
+    // Each one explodes for 8 frames and adds 24 particles in every frame, and a particle lives for a second or longer.
+    // A third of the meteors is enough to fill the list.
     ASSERT_EQ(billboardsTape.back(), Renderer::MAX_BILLBOARDS_D3D);
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
