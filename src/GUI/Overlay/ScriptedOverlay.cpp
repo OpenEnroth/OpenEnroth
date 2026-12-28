@@ -45,7 +45,7 @@ sol::protected_function ScriptedOverlay::_prepareFunction(sol::reference &functi
 }
 
 void ScriptedOverlay::_setErrorHandler(sol::protected_function &function) {
-    sol::protected_function errorHandler = findGlobalFunction(_solState, "_globalErrorHandler");
+    sol::function errorHandler = findGlobalFunction(_solState, "_globalErrorHandler");
     if (errorHandler.valid())
         function.set_error_handler(errorHandler);
 }
