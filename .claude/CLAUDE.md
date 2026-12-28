@@ -28,7 +28,7 @@ Start the description of every pull request you open with this line, followed by
 This PR was created by Claude agent named `$name`.
 ```
 
-Put the name of your session in place of `$name`. It's the name the human sees in the list of agents. Look it up with `claude agents --json`, your session ID is in `$CLAUDE_CODE_SESSION_ID`. Keep the line when you edit the description later.
+Put the name of your session in place of `$name`. It's the name the human sees in the list of agents. To look it up, run `claude agents --json` and find the entry whose `sessionId` equals `$CLAUDE_CODE_SESSION_ID`. When you edit the description later, keep the line and look the name up again, because it may have changed.
 
 Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label says the PR is waiting on a human, not on you. When you go back to work on an agent's PR, like fixing the human's comments, take the label off before you start. Put it on again when that work is done, with no review agent, style check, test run or fix of yours still going. A running CI never holds the label back. Those are the only times you put it on, so a label a human took off stays off until the end of your next round of work on the PR. *NEVER* add or remove any other label on a pull request, and *NEVER* touch the labels of a PR no agent opened.
 
