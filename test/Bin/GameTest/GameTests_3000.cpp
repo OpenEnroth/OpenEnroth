@@ -1048,8 +1048,11 @@ GAME_TEST(Issues, Issue3359c) {
     }
     game.tick(5); // The bolt flies out of range.
 
-    EXPECT_EQ(stageAndBoltTape, tape(std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false), std::pair(TE_ATTACK, true),
-                                     std::pair(TE_ATTACK, false), std::pair(TE_MOVEMENT, false))); // The round ends only after the bolt is gone.
+    EXPECT_EQ(stageAndBoltTape, tape(std::pair(TE_WAIT, false),
+                                     std::pair(TE_ATTACK, false),
+                                     std::pair(TE_ATTACK, true),
+                                     std::pair(TE_ATTACK, false),
+                                     std::pair(TE_MOVEMENT, false))); // The round ends only after the bolt is gone.
 }
 
 GAME_TEST(Issues, Issue3361) {
