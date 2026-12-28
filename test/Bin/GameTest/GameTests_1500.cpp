@@ -219,7 +219,7 @@ GAME_TEST(Issues, Issue1522) {
     engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
     engine->config->debug.NoActors.setValue(true); // Keeps the map's own monsters away, the tape should only have the wizards and what they summon.
-    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 14); // Where the party of the issue's save stands.
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 14); // A dungeon, because outdoors the wizards did summon. The party faces the spot where they will stand.
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
     for (int i = 0; i < 10; i++)
