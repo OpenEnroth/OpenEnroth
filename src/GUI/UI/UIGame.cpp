@@ -195,7 +195,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu()
         UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_OPEN_OPTIONS, localization->str(LSTR_SOUND_KEYBOARD_GAME_OPTIONS), {game_ui_menu_controls});
     pBtn_QuitGame = CreateButton("GameMenu_Quit", {241, 209}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_Quit, 0, INPUT_ACTION_EXIT_GAME, localization->str(LSTR_QUIT), {game_ui_menu_quit});
-    pBtn_Resume = CreateButton({241, 263}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
+    pBtn_Resume = CreateButton("GameMenu_Resume", {241, 263}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
         UIMSG_GameMenu_ReturnToGame, 0, INPUT_ACTION_BACK_TO_GAME, localization->str(LSTR_RETURN_TO_GAME), {game_ui_menu_resume});
 
     setKeyboardControlGroup(6, false, 0, 0);
@@ -275,7 +275,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     game_ui_options_controls[3] = assets->getIcon("optkb_1");
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
 
-    CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0);
+    CreateButton("KeyBinding_Return", {241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0);
 
     CreateButton({19, 302}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectKeyPage1, 0);
     CreateButton({127, 302}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectKeyPage2, 0);
