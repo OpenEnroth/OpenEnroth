@@ -4,6 +4,9 @@
 #include <cassert>
 #include <cmath>
 #include <optional>
+#include <ranges>
+#include <utility>
+#include <vector>
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -20,11 +23,13 @@
 
 #include "BspRenderer.h"
 #include "Camera.h"
+#include "Indoor.h"
 #include "Lighting.h"
 #include "LightsStack.h"
 #include "LocationFunctions.h"
 #include "SpriteEnumFunctions.h"
 #include "Sprites.h"
+#include "Vis.h"
 
 struct ActorSprite {
     SpriteFrame *frame = nullptr;
@@ -142,4 +147,30 @@ void PrepareActorsDrawList() {
             pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
         }
     }
+}
+
+std::vector<Actor *> visibleActors(int depth) {
+    engine->updateCamera();
+    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
+        updateVisibleSectors();
+
+    std::vector<std::pair<int, Actor *>> result; // With the distance along the view.
+    for (Actor &actor : pActors) {
+        if (actor.aiState == Dead || actor.aiState == Dying || actor.aiState == Removed || actor.aiState == Disabled || actor.aiState == Materializing)
+            continue;
+        if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && !pBspRenderer->isSectorVisible(actor.sectorId))
+            continue;
+        if (!isPickableWithoutPointing(Pid(OBJECT_Actor, actor.id)))
+            continue;
+
+        std::optional<ActorSprite> sprite = actorSprite(actor);
+        if (!sprite)
+            continue;
+        std::optional<RenderBillboard> billboard = pCamera3D->projectSprite(sprite->image, sprite->pos, sprite->scale);
+        if (billboard && engine->vis->isBillboardInSight(depth, *billboard))
+            result.emplace_back(billboard->view_space_z, &actor);
+    }
+
+    std::ranges::stable_sort(result, {}, &std::pair<int, Actor *>::first);
+    return result | std::views::values | std::ranges::to<std::vector>();
 }

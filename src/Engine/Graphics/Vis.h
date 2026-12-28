@@ -1,7 +1,5 @@
 #pragma once
 
-#include <vector>
-
 #include "Engine/Graphics/RenderEntities.h"
 #include "Engine/Pid.h"
 
@@ -9,7 +7,6 @@
 
 #include "Utility/Flags.h"
 
-class Actor;
 class BSPModel;
 struct BLVFace;
 struct RenderVertexD3D3;
@@ -98,8 +95,6 @@ class Vis {
     Pid PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
 
-    std::vector<Actor *> getActorsInViewport(int pDepth);
-
  private:
     void PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                  Vis_SelectionFilter *filter);
@@ -187,3 +182,19 @@ bool IsSphereInFrustum(Vec3f center, float radius, Planef *frustum = nullptr);
  * @return                              Whether the cylinder is visible within the L/R camera frustum planes.
  */
 bool IsCylinderInFrustum(Vec3f center, float radius);
+
+/**
+ * Outdoors, a monster is drawn when any part of its picture is in the view. It used to be drawn only when its body was,
+ * and that was a bug, because big monsters vanished at the edge of the view. Picking without pointing still goes by the
+ * body, so that Space, the attack key and spells pick the same targets as before the fix. This also keeps them from
+ * picking a monster beside the view that has only transparent pixels in it.
+ *
+ * TODO(captainurist): do we want to change picking too? If only a dragon's wing is in the view, the player can attack
+ *                     the dragon with the mouse on the wing. With the mouse elsewhere the attack key doesn't reach it,
+ *                     and mass spells never do. Not sure what a better rule is. Maybe at least one opaque pixel in the
+ *                     view? That would also work indoors, where a monster can be picked by its transparent pixels.
+ *
+ * @param pid                           Object that has a picture in the view.
+ * @return                              Whether it can be picked without pointing at it.
+ */
+bool isPickableWithoutPointing(Pid pid);

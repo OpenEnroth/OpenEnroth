@@ -2,7 +2,6 @@
 
 #include <cstdlib>
 #include <algorithm>
-#include <vector>
 #include <utility>
 
 #include "Engine/Engine.h"
@@ -112,21 +111,7 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
 // F91E08: using guessed type char
 // static_DetermineFacetIntersection_byte_F91E08__init_flags;
 
-/**
- * Outdoors, a monster is drawn when any part of its picture is in the view. It used to be drawn only when its body was,
- * and that was a bug, because big monsters vanished at the edge of the view. Picking without pointing still goes by the
- * body, so that Space, the attack key and spells pick the same targets as before the fix. This also keeps them from
- * picking a monster beside the view that has only transparent pixels in it.
- *
- * TODO(captainurist): do we want to change picking too? If only a dragon's wing is in the view, the player can attack
- *                     the dragon with the mouse on the wing. With the mouse elsewhere the attack key doesn't reach it,
- *                     and mass spells never do. Not sure what a better rule is. Maybe at least one opaque pixel in the
- *                     view? That would also work indoors, where a monster can be picked by its transparent pixels.
- *
- * @param pid                           Object that has a picture in the view.
- * @return                              Whether it can be picked without pointing at it.
- */
-static bool isPickableWithoutPointing(Pid pid) {
+bool isPickableWithoutPointing(Pid pid) {
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
         return true; // Only monsters outdoors are checked by their body. For everything else a picture in the view is enough.
     const Actor &actor = pActors[pid.id()];
@@ -411,32 +396,6 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
 
     if (!Vis_static_sub_4C1944_stru_F8BDE8.uSize) return Pid();
     return Vis_static_sub_4C1944_stru_F8BDE8.object_pointers[0]->object_pid;
-}
-
-std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
-    std::vector<Actor *> foundActors;
-
-    for (int i = 0; i < render->numBillboardsD3D; i++) {
-        int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
-        if(renderId == -1)
-            continue; // E.g. spell particle.
-
-        Pid pid = pBillboardRenderList[renderId].object_pid;
-        if (pid.type() == OBJECT_Actor) {
-            if (pBillboardRenderList[renderId].view_space_z <= pDepth) {
-                int id = pid.id();
-                if (pActors[id].aiState != Dead &&
-                    pActors[id].aiState != Dying &&
-                    pActors[id].aiState != Removed &&
-                    pActors[id].aiState != Disabled &&
-                    pActors[id].aiState != Materializing) {
-                    if (isPickableWithoutPointing(pid) && isBillboardInSight(pDepth, pBillboardRenderList[renderId]))
-                        foundActors.push_back(&pActors[id]);
-                }
-            }
-        }
-    }
-    return foundActors;
 }
 
 // depth sort
