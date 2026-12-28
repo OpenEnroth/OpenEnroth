@@ -20,6 +20,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -1054,7 +1055,7 @@ GAME_TEST(Issues, Issue784) {
         });
         auto bonusesTape = tapes.custom([] {
             std::vector<std::pair<Attribute, int>> result;
-            for (Attribute attribute : Segment(ATTRIBUTE_MIGHT, ATTRIBUTE_RESIST_SPIRIT))
+            for (Attribute attribute : allAttributes())
                 if (int bonus = pParty->pCharacters[0].GetMagicalBonus(attribute))
                     result.emplace_back(attribute, bonus);
             return result;
