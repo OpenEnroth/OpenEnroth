@@ -205,12 +205,12 @@ GAME_TEST(Issues, Issue223) {
     }
     test.startTaping();
     game.startNewGame();
-    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0})); // Zoltan is a goblin, all goblins have 5.
+    EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0})); // Zoltan is a goblin, goblins get +5 to fire and air resistance.
     EXPECT_EQ(airTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
-    EXPECT_EQ(waterTape, tape({30, 30, 35, 30}, {0, 0, 5, 0})); // Serena is a dwarf.
+    EXPECT_EQ(waterTape, tape({30, 30, 35, 30}, {0, 0, 5, 0})); // Serena is a dwarf, dwarves get +5 to water and earth resistance.
     EXPECT_EQ(earthTape, tape({30, 30, 35, 30}, {0, 0, 5, 0}));
-    EXPECT_EQ(mindTape, tape({30, 30, 30, 40}, {0, 0, 0, 10})); // Alexis is an elf.
-    EXPECT_EQ(bodyTape, tape({30, 35, 30, 30}, {0, 5, 0, 0})); // Roderick is a human.
+    EXPECT_EQ(mindTape, tape({30, 30, 30, 40}, {0, 0, 0, 10})); // Alexis is an elf, elves get +10 to mind resistance.
+    EXPECT_EQ(bodyTape, tape({30, 35, 30, 30}, {0, 5, 0, 0})); // Roderick is a human, humans get +5 to body resistance.
 }
 
 GAME_TEST(Issues, Issue238) {
