@@ -1369,7 +1369,7 @@ GAME_TEST(Issues, Issue3403) {
         game.pressGuiButton(button);
         game.tick(2);
         test.startTaping();
-        game.moveMouse(60, 420); // Where the first character's portrait is in the game.
+        game.moveMouse(60, 420); // Where the first character's portrait is in the game. The bug drew their quick record in the main menu, that was the crash.
         game.tick();
         game.pressButton(BUTTON_RIGHT); // Turns the popups on. The button stays held.
         game.tick();
