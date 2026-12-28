@@ -1030,8 +1030,7 @@ GAME_TEST(Issues, Issue3359b) {
 
 GAME_TEST(Issues, Issue3359c) {
     // A round of a turn-based fight shouldn't end while the party's projectile is in the air.
-    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto boltTape = tapes.custom(isFireBoltInAir);
+    auto stageAndBoltTape = tapes.custom([] { return std::pair(pTurnEngine->turn_stage, isFireBoltInAir()); });
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -1043,15 +1042,14 @@ GAME_TEST(Issues, Issue3359c) {
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
     }
-    EXPECT_TRUE(boltTape.back()); // Everyone has passed, and the bolt is still flying.
-    for (int i = 0; i < 20 && boltTape.back(); i++) {
-        EXPECT_EQ(stageTape.back(), TE_ATTACK); // The round waits for the bolt.
+    for (int i = 0; i < 5; i++) {
+        EXPECT_EQ(stageAndBoltTape.back(), std::pair(TE_ATTACK, true)); // Everyone has passed, and the round waits for the bolt.
         game.tick();
     }
-    game.tick(); // The round ends a frame after the bolt is gone.
+    game.tick(5); // The bolt flies out of range.
 
-    EXPECT_EQ(boltTape, tape(false, true, false)); // Flew out of range.
-    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The round is over.
+    EXPECT_EQ(stageAndBoltTape, tape(std::pair(TE_WAIT, false), std::pair(TE_ATTACK, false), std::pair(TE_ATTACK, true),
+                                     std::pair(TE_ATTACK, false), std::pair(TE_MOVEMENT, false))); // The round ends only after the bolt is gone.
 }
 
 GAME_TEST(Issues, Issue3361) {
