@@ -922,9 +922,9 @@ GAME_TEST(Issues, Issue1340) {
     game.startNewGame();
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(10, MASTERY_GRANDMASTER)); // The chests are trapped.
     test.startTaping();
-    for (float x : {-5824, -5456, -5040}) { // Three chests stand in a row upstairs, a single one may come without gold.
+    for (Vec3f pos : {Vec3f(-5824, 4250, 896), Vec3f(-5456, 4250, 896), Vec3f(-5040, 4250, 896)}) { // In front of three chests upstairs, a single one may come without gold.
         pParty->pCharacters[0].inventory.clear(); // Makes room for what's in the chest.
-        game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(x, 4250, 896), 90);
+        game.teleportTo(MAP_CASTLE_HARMONDALE, pos, 90);
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
         game.tick();
         for (int i = 0; i < 20; i++) {
