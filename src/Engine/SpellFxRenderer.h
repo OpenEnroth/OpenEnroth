@@ -202,7 +202,16 @@ struct SpellFxRenderer {
      */
     float massDistortionScale(Actor *actor);
     // void _4A80DC_implosion_particle_sw(SpriteObject *a2);
-    bool RenderAsSprite(SpriteObject *a2);
+
+    /**
+     * Draws the particles, lights and shapes of a spell or a projectile.
+     *
+     * @param object                    Spell or projectile to draw. Nothing is drawn for any other object.
+     * @return                          Whether its sprite has to be drawn too.
+     * @offset 0x4A81CA
+     */
+    bool drawEffects(SpriteObject *object);
+
     void SetPlayerBuffAnim(SpellId uSpellID, uint16_t uPlayerID);
     void resetPlayerBuffAnims();
     void SetPartyBuffAnim(SpellId uSpellID);

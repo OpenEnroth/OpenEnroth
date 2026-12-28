@@ -686,72 +686,71 @@ float SpellFxRenderer::massDistortionScale(Actor *actor) {
     }
 }
 
-//----- (004A81CA) --------------------------------------------------------
 // TODO(captainurist): Particles are added at most once per drawn frame, so a spell makes more of them at a higher frame
 //                     rate. Add them by elapsed time instead.
-bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
+bool SpellFxRenderer::drawEffects(SpriteObject *object) {
     SpriteId result;
 
     // assert(false); // need to refactor carefully & collect data
-    result = a2->spriteId;
+    result = object->spriteId;
 
-    switch (a2->spriteId) {
+    switch (object->spriteId) {
         case SPRITE_PROJECTILE_AIR_BOLT:
         case SPRITE_PROJECTILE_SPIRIT_BOLT:
-            addTrailParticles(a2, colorTable.Azure, effpar01);
+            addTrailParticles(object, colorTable.Azure, effpar01);
             return false;
         case SPRITE_PROJECTILE_AIR_BOLT_IMPACT:
         case SPRITE_PROJECTILE_SPIRIT_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.Azure, effpar01);
+            addImpactParticles(object, colorTable.Azure, effpar01);
             return true;
 
         case SPRITE_PROJECTILE_EARTH_BOLT:
-            addTrailParticles(a2, colorTable.CarnabyTan, effpar01);
+            addTrailParticles(object, colorTable.CarnabyTan, effpar01);
             return false;
         case SPRITE_PROJECTILE_EARTH_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.CarnabyTan, effpar01);
+            addImpactParticles(object, colorTable.CarnabyTan, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_FIRE_BOLT:
-            addTrailParticles(a2, colorTable.OrangeyRed, effpar01);
+            addTrailParticles(object, colorTable.OrangeyRed, effpar01);
             return false;
         case SPRITE_PROJECTILE_FIRE_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(object, colorTable.OrangeyRed, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_WATER_BOLT:
-            addTrailParticles(a2, colorTable.ScienceBlue, effpar01);
+            addTrailParticles(object, colorTable.ScienceBlue, effpar01);
             return false;
         case SPRITE_PROJECTILE_WATER_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.ScienceBlue, effpar01);
+            addImpactParticles(object, colorTable.ScienceBlue, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_BODY_BOLT:
-            addTrailParticles(a2, colorTable.GreenTeal, effpar01);
+            addTrailParticles(object, colorTable.GreenTeal, effpar01);
             return false;
         case SPRITE_PROJECTILE_BODY_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.GreenTeal, effpar01);
+            addImpactParticles(object, colorTable.GreenTeal, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_MIND_BOLT:
-            addTrailParticles(a2, colorTable.DirtyYellow, effpar01);
+            addTrailParticles(object, colorTable.DirtyYellow, effpar01);
             return false;
         case SPRITE_PROJECTILE_MIND_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.DirtyYellow, effpar01);
+            addImpactParticles(object, colorTable.DirtyYellow, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_LIGHT_BOLT:
-            addTrailParticles(a2, colorTable.White, effpar01);
+            addTrailParticles(object, colorTable.White, effpar01);
             return false;
         case SPRITE_PROJECTILE_LIGHT_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.White, effpar01);
+            addImpactParticles(object, colorTable.White, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_DARK_BOLT:
-            addTrailParticles(a2, colorTable.MediumGrey, effpar01);
+            addTrailParticles(object, colorTable.MediumGrey, effpar01);
             return false;
         case SPRITE_PROJECTILE_DARK_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.MediumGrey, effpar01);
+            addImpactParticles(object, colorTable.MediumGrey, effpar01);
             return false;
 
         case SPRITE_PROJECTILE_ARROW:
@@ -760,12 +759,12 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         case SPRITE_PROJECTILE_BLASTER_IMPACT:
-            AddMobileLight(a2, colorTable.Red, 256);
+            AddMobileLight(object, colorTable.Red, 256);
             return false;
 
         case SPRITE_OBJECT_EXPLODE_IMPACT:
             // assert(false); // what kind of effect is this?
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return true;
 
         case SPRITE_546:
@@ -819,7 +818,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_597:
         case SPRITE_598:
         case SPRITE_599:
-            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(object, colorTable.OrangeyRed, effpar01);
             return false;
 
         case SPRITE_TRAP_FIRE:
@@ -829,29 +828,29 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         case SPRITE_SPELL_FIRE_FIRE_BOLT:
-            addTrailParticles(a2, colorTable.OrangeyRed, effpar01);
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            addTrailParticles(object, colorTable.OrangeyRed, effpar01);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            addImpactParticles(object, colorTable.OrangeyRed, effpar01);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_FIREBALL:
-            addTrailParticles(a2, colorTable.OrangeyRed, effpar01);
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            addTrailParticles(object, colorTable.OrangeyRed, effpar01);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_FIREBALL_IMPACT:
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             // if (render->pRenderD3D)
             {
-                if (/*a2->spell_caster_pid.type() != OBJECT_Actor &&*/
-                    a2->spell_caster_pid.type() != OBJECT_Sprite) {
+                if (/*object->spell_caster_pid.type() != OBJECT_Actor &&*/
+                    object->spell_caster_pid.type() != OBJECT_Sprite) {
                     if (field_204 != 4) {
                         field_204++;
-                        drawFireballExplosion(a2);
+                        drawFireballExplosion(object);
                     }
                     return true; // sphere and sprite
                 }
@@ -861,86 +860,86 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_FIRE_FIRE_SPIKE:
             return true;
         case SPRITE_SPELL_FIRE_FIRE_SPIKE_IMPACT:
-            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 250.0);
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            addRingParticles(object, colorTable.OrangeyRed, effpar01, 250.0);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_IMMOLATION:
-            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(object, colorTable.OrangeyRed, effpar01);
             return false;
 
         case SPRITE_SPELL_FIRE_METEOR_SHOWER:
             return true;
         case SPRITE_SPELL_FIRE_METEOR_SHOWER_1:
-            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 300.0);
-            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 250.0);
-            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 200.0);
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            addRingParticles(object, colorTable.OrangeyRed, effpar01, 300.0);
+            addRingParticles(object, colorTable.OrangeyRed, effpar01, 250.0);
+            addRingParticles(object, colorTable.OrangeyRed, effpar01, 200.0);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_FIRE_INFERNO:
-            addRingParticles(a2, colorTable.OrangeyRed, effpar01, 250.0);
+            addRingParticles(object, colorTable.OrangeyRed, effpar01, 250.0);
             return false;
 
         case SPRITE_SPELL_FIRE_INCINERATE:
             return true;
         case SPRITE_SPELL_FIRE_INCINERATE_IMPACT:
-            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
-            addImpactParticles(a2, colorTable.OrangeyRed, effpar01);
-            AddMobileLight(a2, colorTable.OrangeyRed, 256);
+            addImpactParticles(object, colorTable.OrangeyRed, effpar01);
+            addImpactParticles(object, colorTable.OrangeyRed, effpar01);
+            AddMobileLight(object, colorTable.OrangeyRed, 256);
             return false;
 
         case SPRITE_SPELL_AIR_SPARKS:
-            //_4A78AE_sparks_spell(a2);
-            //AddMobileLight(a2, 0x2F3351, 128);
+            //_4A78AE_sparks_spell(object);
+            //AddMobileLight(object, 0x2F3351, 128);
             return true;
             //return false;
 
         case SPRITE_SPELL_AIR_SPARKS_POP:
-            addRingParticles(a2, colorTable.MustardYellow, effpar02, 200.0);
+            addRingParticles(object, colorTable.MustardYellow, effpar02, 200.0);
             return false;
 
         case SPRITE_SPELL_AIR_LIGHTNING_BOLT:
             // if ( !render->pRenderD3D )
             //  return true;
-            AddProjectile(a2, 100, assets->getBitmap(fmt::format("sp18h{}", vrng->randomInSegment(1, 6))));
+            AddProjectile(object, 100, assets->getBitmap(fmt::format("sp18h{}", vrng->randomInSegment(1, 6))));
             return false;
         case SPRITE_SPELL_AIR_LIGHTNING_BOLT_IMPACT:
-            addRingParticles(a2, colorTable.MustardYellow, effpar02, 200.0);
-            AddMobileLight(a2, colorTable.MustardYellow, 256);
+            addRingParticles(object, colorTable.MustardYellow, effpar02, 200.0);
+            AddMobileLight(object, colorTable.MustardYellow, 256);
             return false;
 
         case SPRITE_SPELL_AIR_IMPLOSION:
         case SPRITE_SPELL_AIR_IMPLOSION_IMPACT:
-            drawImplosion(a2);
+            drawImplosion(object);
             return false;
 
         case SPRITE_SPELL_AIR_STARBURST:
             return true;
         case SPRITE_SPELL_AIR_STARBURST_1:
-            addRingParticles(a2, colorTable.MustardYellow, effpar01, 200.0);
-            AddMobileLight(a2, colorTable.MustardYellow, 256);
+            addRingParticles(object, colorTable.MustardYellow, effpar01, 200.0);
+            AddMobileLight(object, colorTable.MustardYellow, 256);
             return false;
 
         case SPRITE_SPELL_WATER_POISON_SPRAY:
-            addTrailParticles(a2, colorTable.GreenTeal, effpar01);
-            AddMobileLight(a2, colorTable.GreenTeal, 256);
+            addTrailParticles(object, colorTable.GreenTeal, effpar01);
+            AddMobileLight(object, colorTable.GreenTeal, 256);
             return false;
         case SPRITE_SPELL_WATER_POISON_SPRAY_IMPACT:
-            addImpactParticles(a2, colorTable.GreenTeal, effpar01);
-            AddMobileLight(a2, colorTable.GreenTeal, 256);
+            addImpactParticles(object, colorTable.GreenTeal, effpar01);
+            AddMobileLight(object, colorTable.GreenTeal, 256);
             return false;
 
         case SPRITE_SPELL_WATER_ICE_BOLT:
             return true;
         case SPRITE_SPELL_WATER_ICE_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.CarolinaBlue, effpar01);
-            AddMobileLight(a2, colorTable.CarolinaBlue, 256);
+            addImpactParticles(object, colorTable.CarolinaBlue, effpar01);
+            AddMobileLight(object, colorTable.CarolinaBlue, 256);
             return false;
 
         case SPRITE_SPELL_WATER_ACID_BURST:
-            addTrailParticles(a2, colorTable.GreenTeal, effpar01);
-            AddMobileLight(a2, colorTable.GreenTeal, 256);
+            addTrailParticles(object, colorTable.GreenTeal, effpar01);
+            AddMobileLight(object, colorTable.GreenTeal, 256);
             return false;
         case SPRITE_SPELL_WATER_ACID_BURST_IMPACT:
             return true;
@@ -948,17 +947,17 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_WATER_ICE_BLAST:
             return true;
         case SPRITE_SPELL_WATER_ICE_BLAST_IMPACT:
-            addImpactParticles(a2, colorTable.CarolinaBlue, effpar01);
-            AddMobileLight(a2, colorTable.CarolinaBlue, 256);
+            addImpactParticles(object, colorTable.CarolinaBlue, effpar01);
+            AddMobileLight(object, colorTable.CarolinaBlue, 256);
             return false;
         case SPRITE_SPELL_WATER_ICE_BLAST_FALLOUT:
-            addTrailParticles(a2, colorTable.CarolinaBlue, effpar01);
+            addTrailParticles(object, colorTable.CarolinaBlue, effpar01);
             return false;
 
         case SPRITE_SPELL_EARTH_STUN:
             // if ( !render->pRenderD3D )
             //  return true;
-            addStunParticles(a2);
+            addStunParticles(object);
             return false;
 
         case SPRITE_SPELL_EARTH_DEADLY_SWARM:
@@ -968,7 +967,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_EARTH_ROCK_BLAST:
             return true;
         case SPRITE_SPELL_EARTH_ROCK_BLAST_IMPACT:
-            addImpactParticles(a2, colorTable.CarnabyTan, effpar01);
+            addImpactParticles(object, colorTable.CarnabyTan, effpar01);
             return false;
 
         case SPRITE_SPELL_EARTH_TELEKINESIS:
@@ -977,17 +976,17 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_EARTH_BLADES:
             return true;
         case SPRITE_SPELL_EARTH_BLADES_IMPACT:
-            addSpriteImpactParticles(a2);
+            addSpriteImpactParticles(object);
             return false;
 
         case SPRITE_SPELL_EARTH_DEATH_BLOSSOM:
-            addTrailParticles(a2, colorTable.MediumGrey, effpar01);
+            addTrailParticles(object, colorTable.MediumGrey, effpar01);
             return true;
         case SPRITE_SPELL_EARTH_DEATH_BLOSSOM_IMPACT:
-            addRingParticles(a2, colorTable.MediumGrey, effpar01, 200.0);
+            addRingParticles(object, colorTable.MediumGrey, effpar01, 200.0);
             return false;
         case SPRITE_SPELL_EARTH_DEATH_BLOSSOM_FALLOUT:
-            addTrailParticles(a2, colorTable.MediumGrey, effpar01);
+            addTrailParticles(object, colorTable.MediumGrey, effpar01);
             return false;
 
         case SPRITE_SPELL_EARTH_MASS_DISTORTION:
@@ -1003,38 +1002,38 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         case SPRITE_SPELL_MIND_MIND_BLAST_IMPACT:
-            addSpriteImpactParticles(a2);
+            addSpriteImpactParticles(object);
             return false;
 
         case SPRITE_SPELL_BODY_HARM:
             // if ( !render->pRenderD3D )
             //  return true;
-            //_4A78AE_sparks_spell(a2);
-            AddMobileLight(a2, colorTable.GreenishBrown, 128);
+            //_4A78AE_sparks_spell(object);
+            AddMobileLight(object, colorTable.GreenishBrown, 128);
             return true;
             //return false;
         case SPRITE_SPELL_BODY_HARM_IMPACT:
-            addImpactParticles(a2, colorTable.BloodRed, effpar01);
+            addImpactParticles(object, colorTable.BloodRed, effpar01);
             return false;
 
         case SPRITE_SPELL_BODY_FLYING_FIST:
             return true;
         case SPRITE_SPELL_BODY_FLYING_FIST_IMPACT:
-            addImpactParticles(a2, colorTable.BloodRed, effpar01);
-            AddMobileLight(a2, colorTable.BloodRed, 256);
+            addImpactParticles(object, colorTable.BloodRed, effpar01);
+            AddMobileLight(object, colorTable.BloodRed, 256);
             return false;
 
         case SPRITE_SPELL_LIGHT_LIGHT_BOLT:
-            addTrailParticles(a2, colorTable.White, effpar03);
-            AddMobileLight(a2, colorTable.White, 128);
+            addTrailParticles(object, colorTable.White, effpar03);
+            AddMobileLight(object, colorTable.White, 128);
             return false;
         case SPRITE_SPELL_LIGHT_LIGHT_BOLT_IMPACT:
-            addImpactParticles(a2, colorTable.White, effpar02);
-            AddMobileLight(a2, colorTable.White, 256);
+            addImpactParticles(object, colorTable.White, effpar02);
+            AddMobileLight(object, colorTable.White, 256);
             return false;
 
         case SPRITE_SPELL_LIGHT_DESTROY_UNDEAD:
-            AddMobileLight(a2, colorTable.White, 64);
+            AddMobileLight(object, colorTable.White, 64);
             return false;
 
         case SPRITE_SPELL_LIGHT_PARALYZE:
@@ -1045,13 +1044,13 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         case SPRITE_SPELL_LIGHT_SUNRAY:
-            AddMobileLight(a2, colorTable.White, 128);
+            AddMobileLight(object, colorTable.White, 128);
             // if ( !render->pRenderD3D )
             //  return true;
-            AddProjectile(a2, 100, nullptr);
+            AddProjectile(object, 100, nullptr);
             return false;
         case SPRITE_SPELL_LIGHT_SUNRAY_IMPACT:
-            addImpactParticles(a2, colorTable.White, effpar03);
+            addImpactParticles(object, colorTable.White, effpar03);
             return false;
 
         case SPRITE_SPELL_DARK_REANIMATE:
@@ -1065,7 +1064,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
         case SPRITE_SPELL_DARK_SHARPMETAL:
             return true;
         case SPRITE_SPELL_DARK_SHARPMETAL_IMPACT:
-            addImpactParticles(a2, colorTable.MediumGrey, effpar01);
+            addImpactParticles(object, colorTable.MediumGrey, effpar01);
             return false;
 
         case SPRITE_SPELL_DARK_SACRIFICE:
@@ -1074,7 +1073,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return true;
 
         default:
-            //logger->Info("sprite spell {}", a2->uType);
+            //logger->Info("sprite spell {}", object->uType);
             return false;
     }
 }

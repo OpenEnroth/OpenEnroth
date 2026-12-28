@@ -969,7 +969,7 @@ void CastSpellInfoHelpers::castSpell() {
                         pSpellSprite.vPosition = actor->pos - Vec3f(0, 0, actor->height * -0.8);
                         pSpellSprite.spell_target_pid = Pid(OBJECT_Actor, actor->id);
                         Actor::DamageMonsterFromParty(Pid(OBJECT_Sprite, pSpellSprite.Create(0, 0, 0, 0)), actor->id, Vec3f());
-                        spell_fx_renderer->RenderAsSprite(&pSpellSprite);
+                        spell_fx_renderer->drawEffects(&pSpellSprite);
                     }
                     spell_fx_renderer->fadeScreen(colorTable.OrangeyRed, 64_ticks);
                     break;

@@ -772,8 +772,7 @@ void OutdoorLocation::DrawSpriteObjects() {
             if (!IsCylinderInFrustum(object->vPosition, 512.0f)) continue;
         }
 
-        // render as sprte 500 - 9081
-        if (spell_fx_renderer->RenderAsSprite(object) ||
+        if (spell_fx_renderer->drawEffects(object) ||
             ((object->spriteId < SPRITE_SPELL_FIRE_TORCH_LIGHT || object->spriteId >= SPRITE_10000) && // Not a spell sprite.
              (object->spriteId < SPRITE_PROJECTILE_AIR_BOLT || object->spriteId >= SPRITE_OBJECT_EXPLODE) && // Not a projectile.
              (object->spriteId < SPRITE_TRAP_FIRE || object->spriteId > SPRITE_TRAP_BODY))) { // Not a trap.
