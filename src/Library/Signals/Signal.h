@@ -143,7 +143,7 @@ class Signal final : public SignalBase {
 
     static void cleanup(State *state) {
         assert(state->emissionDepth == 0);
-        std::list<Connection> disconnected; // Dies last. What a slot captured can own the signal or another receiver of it.
+        std::list<Connection> disconnected; // Destroyed after the loop. A slot can own the signal or another receiver, and destroying the slot destroys that too.
         for (auto pos = state->connections.begin(); pos != state->connections.end();) {
             auto connection = pos++;
             if (!connection->receiver)
