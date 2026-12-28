@@ -85,16 +85,6 @@ class Character {
      */
     void giveAutonote(int autonote);
 
-    /**
-     * Use item on character.
-     * This includes potion drinking, spell scroll/books usages and so on.
-     *
-     * @param targetCharacter     Character that uses the item.
-     * @param isPortraitClick     true if item used on character portrait, false if on character doll in inventory screen.
-     * @offset 0x4680ED
-     */
-    void useItem(int targetCharacter, bool isPortraitClick);
-
     int GetBaseMight() const;
     int GetBaseIntelligence() const;
     int GetBasePersonality() const;
@@ -221,6 +211,13 @@ class Character {
 
     bool HasSkill(Skill skill) const;
     bool CanAct() const;
+
+    /**
+     * This is for real time. In turn-based mode the recovery time is out of date, ask `Party::canActNow()` there.
+     *
+     * @return                          Whether the character can act and has recovered.
+     */
+    bool isReady() const;
     bool CanSteal() const;
     bool CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const;
 
@@ -446,6 +443,16 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int a
 bool IsDwarfPresentInParty(bool b);
 bool isBodyTypeInParty(BodyType bodyType);
 int CharacterCreation_GetUnspentAttributePointCount();
+
+/**
+ * Uses the held item on a character, for example drinks a potion or learns from a spellbook. Potions and spell scrolls
+ * cost recovery, so they are refused while nobody can act, see `Party::readyCharacter()`. In turn-based mode only that
+ * character can read a scroll.
+ *
+ * @param targetCharacter               Index of the character the item is used on.
+ * @offset 0x4680ED
+ */
+void useHeldItem(int targetCharacter);
 
 /**
  * @offset 0x49387A

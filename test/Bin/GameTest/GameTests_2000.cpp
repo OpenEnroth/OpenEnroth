@@ -143,7 +143,7 @@ GAME_TEST(Issues, Issue2003b) {
     auto paralyzedInPainTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == InPain); });
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+    game.tick(7); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     for (int i = 0; i < 42; i++) { // Armageddon hits, the paralysis wears off over the next turns, and the angel gets up.
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.

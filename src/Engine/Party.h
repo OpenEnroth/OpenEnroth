@@ -102,6 +102,23 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
+     * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another one
+     * was picked on the character screen. In real time it's the active one if they're ready, and otherwise the first
+     * one who is, see `Character::isReady()`.
+     *
+     * @return                          Character who can act, or `nullptr` if nobody can. In turn-based mode nobody can on
+     *                                  the monsters' turn, between two turns, and in the movement stage.
+     */
+    Character *readyCharacter();
+
+    /**
+     * @param character                 Character in the party.
+     * @return                          Whether it's the character's turn, or in real time whether they're ready, see
+     *                                  `Character::isReady()`.
+     */
+    bool canActNow(const Character &character);
+
+    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();
@@ -413,3 +430,15 @@ void restAndHeal(Duration restTime);
  * @offset 0x444D80
  */
 int getTravelTime();
+
+/**
+ * Says on the status bar why `Party::readyCharacter()` finds nobody, with the error sound.
+ */
+void refuseToAct();
+
+/**
+ * Says on the status bar why a character can't act right now, with the error sound.
+ *
+ * @param character                     Character for whom `Party::canActNow()` is false.
+ */
+void refuseToAct(const Character &character);

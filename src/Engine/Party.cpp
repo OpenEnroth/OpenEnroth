@@ -263,6 +263,31 @@ void Party::switchToNextActiveCharacter() {
     return;
 }
 
+Character *Party::readyCharacter() {
+    if (!hasActiveCharacter())
+        return nullptr;
+    if (!bTurnBasedModeOn) {
+        if (activeCharacter().isReady())
+            return &activeCharacter();
+        auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
+        return ready == pCharacters.end() ? nullptr : &*ready;
+    }
+    if (pTurnEngine->turn_stage != TE_ATTACK)
+        return nullptr;
+
+    // The head can have fallen unconscious since the queue was sorted.
+    const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0 || !pCharacters[head.uPackedID.id()].CanAct())
+        return nullptr;
+    return &pCharacters[head.uPackedID.id()];
+}
+
+bool Party::canActNow(const Character &character) {
+    if (bTurnBasedModeOn)
+        return readyCharacter() == &character;
+    return hasActiveCharacter() && character.isReady();
+}
+
 bool Party::hasItem(ItemId uItemID) {
     for (Character &player : this->pCharacters)
         if (player.inventory.find(uItemID))
@@ -1005,4 +1030,33 @@ void Party::giveFallDamage(int distance) {
             player.SetRecoveryTime(bonus * debug_non_combat_recovery_mul * flt_debugrecmod3);
         }
     }
+}
+
+void refuseToAct() {
+    assert(!pParty->readyCharacter());
+
+    if (!pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+    } else if (pTurnEngine->turn_stage == TE_MOVEMENT) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+    } else {
+        engine->_statusBar->setEvent(LSTR_ITS_NOT_YOUR_TURN);
+    }
+    pAudioPlayer->playUISound(SOUND_error);
+}
+
+void refuseToAct(const Character &character) {
+    assert(!pParty->canActNow(character));
+
+    if (!character.CanAct()) {
+        engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(character.GetMajorConditionIdx()));
+    } else if (!pParty->readyCharacter()) {
+        refuseToAct();
+        return;
+    } else if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_ITS_NOT_S_TURN, character.name);
+    } else {
+        engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
+    }
+    pAudioPlayer->playUISound(SOUND_error);
 }
