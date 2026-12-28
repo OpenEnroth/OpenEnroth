@@ -1427,11 +1427,11 @@ GAME_TEST(Prs, Pr3315a) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Controls.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Configure keyboard.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 164, 233); // The key of the fifth action, Yell.
+    game.pressGuiButton("GameMenu_Controls"); // Opens the controls menu.
+    game.tick(2); // The controls menu opens a frame after the click.
+    game.pressGuiButton("GameOptions_KeyBindings"); // Opens the key bindings from there.
+    game.tick(2);
+    game.pressGuiButton("KeyBinding_Key4"); // Selects the key for yelling. The next key press replaces it.
     game.tick();
     game.pressKey(PlatformKey::KEY_F2);
     game.pressAutoRepeatedKey(PlatformKey::KEY_F2); // A held key takes only one.
