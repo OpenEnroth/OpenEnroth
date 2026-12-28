@@ -819,20 +819,20 @@ GAME_TEST(Issues, Issue3298a) {
     });
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
-    for (int column : {0, 3})
-        pParty->pCharacters[0].inventory.add(Pointi(column, 0), Item(ITEM_CRUDE_LONGSWORD));
+    for (Pointi cell : {Pointi(0, 0), Pointi(3, 0)})
+        pParty->pCharacters[0].inventory.add(cell, Item(ITEM_CRUDE_LONGSWORD));
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_I);
     game.tick();
-    for (int x : {30, 126}) { // One sword, then the other.
+    for (Pointi swordPos : {Pointi(30, 30), Pointi(126, 30)}) { // One sword, then the other.
         pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
-        game.pressButton(BUTTON_RIGHT, Pointi(x, 30));
+        game.pressButton(BUTTON_RIGHT, swordPos);
         game.tick();
-        game.releaseButton(BUTTON_RIGHT, Pointi(x, 30));
+        game.releaseButton(BUTTON_RIGHT, swordPos);
         game.tick();
     }
     game.tick(19); // Two seconds after the frame of the second potion.
-    EXPECT_EQ(glowTape, tape(0, 1, 2));
+    EXPECT_EQ(glowTape, tape(0, 1, 2)); // With the bug both swords stopped glowing after one second.
     game.tick();
     EXPECT_EQ(glowTape, tape(0, 1, 2, 0));
 }
@@ -860,7 +860,7 @@ GAME_TEST(Issues, Issue3298b) {
     game.tick(2);
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
-    EXPECT_EQ(glowTape, tape(false, true, false));
+    EXPECT_EQ(glowTape, tape(false, true, false)); // With the bug the sword was still glowing at the end.
 }
 
 // 3300
