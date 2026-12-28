@@ -26,6 +26,7 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
@@ -902,6 +903,51 @@ GAME_TEST(Issues, Issue3356b) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD, ITEM_NULL, ITEM_CRUDE_LONGSWORD));
+}
+
+GAME_TEST(Issues, Issue3361) {
+    // When the party left a turn-based fight while the end of a round waited for a flinching monster, no character got
+    // a turn in the first round of the next fight.
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0]._stats[ATTRIBUTE_SPEED] = 100; // Fast enough to act twice in a round.
+    const Actor *troll = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_TROLL_A, SPAWN_DUMMY);
+    auto fightTape = tapes.custom([troll] {
+        int activeChar = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
+        AIState trollState = troll->aiState == Fidgeting ? Standing : troll->aiState; // It fidgets at random.
+        bool waitingForAnimations = pTurnEngine->flags & TE_WAITING_FOR_ANIMATIONS;
+        return std::tuple(pTurnEngine->turn_stage, activeChar, trollState, waitingForAnimations);
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    game.tick(10); // The troll takes its turn.
+    game.castQuickSpell(0, SPELL_SPIRIT_SPIRIT_LASH); // Never misses, and the troll flinches.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
+    game.tick(2); // The second character recovers.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
+    game.tick(7); // The monsters' phase again, and the first round starts.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The second character passes.
+    game.tick();
+
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, Standing, false),
+                              std::tuple(TE_ATTACK, 0, Standing, false), // All four pass.
+                              std::tuple(TE_ATTACK, 1, Standing, false),
+                              std::tuple(TE_ATTACK, 2, Standing, false),
+                              std::tuple(TE_ATTACK, 3, Standing, false),
+                              std::tuple(TE_ATTACK, -1, AttackingMelee, false),
+                              std::tuple(TE_ATTACK, -1, Standing, false),
+                              std::tuple(TE_ATTACK, 0, Standing, false), // The first character casts the spell.
+                              std::tuple(TE_ATTACK, 1, InPain, true), // Everyone has acted, and the round waits for the troll.
+                              std::tuple(TE_NONE, 1, InPain, true), // The party left during that wait, and the flag stays on.
+                              std::tuple(TE_WAIT, -1, Standing, false), // The next fight starts without it.
+                              std::tuple(TE_ATTACK, 1, Standing, false),
+                              std::tuple(TE_ATTACK, 2, Standing, false))); // The second character passed. With the bug we'd be in TE_MOVEMENT at this point.
 }
 
 GAME_TEST(Issues, Issue3363) {
