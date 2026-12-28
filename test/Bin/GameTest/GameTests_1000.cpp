@@ -877,6 +877,7 @@ GAME_TEST(Issues, Issue1315) {
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well. One drink in four kills or petrifies the character.
         game.tick();
     }
+    game.skipLoadingScreen();
     game.tick(10); // The game goes on in Harmondale.
     EXPECT_EQ(deathsTape.delta(), +1);
     EXPECT_EQ(mapTape, tape(MAP_LAND_OF_THE_GIANTS, MAP_HARMONDALE)); // Land of the Giants -> Harmondale.
@@ -1103,13 +1104,14 @@ GAME_TEST(Issues, Issue1370) {
         return character.portrait == PORTRAIT_TALK ? character.portraitTimeLength : 0_ticks;
     });
     auto soundsTape = tapes.sounds();
-    engine->config->settings.VoiceLevel.setValue(1);
     game.startNewGame();
     game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(752, 2229, 1), 0); // In front of the exit.
     test.startTaping();
     game.tick(); // The party notices the monsters. Without any nearby nobody would speak at the exit.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to leave, and the first character wants to get out of here.
-    game.tick(15); // The character finishes speaking.
+    game.tick(8);
+    EXPECT_GT(talkTimeTape.back(), 0_ticks); // The line takes 0.9 seconds, and the portrait still talks after 0.7 seconds.
+    game.tick(7); // The character finishes speaking.
     auto speechSounds = pParty->pCharacters[0].speechSounds(SPEECH_LEAVE_DUNGEON);
     auto playedSpeech = soundsTape.flatten().filter([&](SoundId sound) { return std::ranges::contains(speechSounds, sound); });
     ASSERT_EQ(playedSpeech.size(), 1);

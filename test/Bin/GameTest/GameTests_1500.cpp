@@ -36,6 +36,7 @@
 #include "Engine/Evt/EvtInterpreter.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Snapshots/EntitySnapshots.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Media/MediaPlayer.h"
 
@@ -484,7 +485,7 @@ GAME_TEST(Issues, Issue1665) {
 }
 
 GAME_TEST(Issues, Issue1666) {
-    // Walking up a slope with water flowing down it played the splash sound over and over.
+    // Going up a slope with water flowing down it played the splash sound over and over.
     test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // 60 fps. With frames of 100 ms the bug played only one more splash.
     auto soundsTape = tapes.sounds();
     auto zTape = tapes.custom([] { return pParty->pos.z; });
@@ -494,12 +495,12 @@ GAME_TEST(Issues, Issue1666) {
     game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
     game.tick(60); // The party lands in the water.
     EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1);
-    game.pressKey(PlatformKey::KEY_UP); // Walk up the water that flows out of the sewers, to their door.
+    game.pressKey(PlatformKey::KEY_UP); // Run up the water that flows out of the sewers, to their door.
     game.tick(60);
     game.releaseKey(PlatformKey::KEY_UP);
     game.tick();
-    EXPECT_GT(zTape.delta(), 100); // The party has walked up the slope.
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the walk splashed five more times.
+    EXPECT_GT(zTape.delta(), 100); // The party has run up the slope.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the run splashed five more times.
 }
 
 GAME_TEST(Issues, Issue1671) {
@@ -1425,12 +1426,14 @@ GAME_TEST(Issues, Issue1983) {
 
 GAME_TEST(Issues, Issue1989) {
     // The game crashed when the party entered Wromthrax's Cave in turn-based mode with monsters nearby.
-    auto mapTape = tapes.map();
     auto turnBasedTape = tapes.turnBasedMode();
     auto monstersTape = actorTapes.monsterIds();
     game.startNewGame();
     game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
-    game.spawnMonster(pParty->pos + Vec3f(-500, 0, 0), MONSTER_TROLL_A, SPAWN_DUMMY); // Takes part in the round.
+    int trollId = game.spawnMonster(pParty->pos + Vec3f(-500, 0, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->id;
+    auto trollTape = tapes.custom([&] { // The map, and whether the troll takes part in the round.
+        return std::pair(engine->_currentLoadedMapId, std::ranges::contains(pTurnEngine->pQueue, Pid::actor(trollId), &TurnBased_QueueElem::uPackedID));
+    });
     test.startTaping();
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode.
@@ -1441,7 +1444,9 @@ GAME_TEST(Issues, Issue1989) {
     game.tick();
     game.skipLoadingScreen();
     game.tick(10); // The round goes on without the trolls.
-    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
+    EXPECT_EQ(trollTape, tape(std::pair(MAP_TATALIA, false),
+                              std::pair(MAP_TATALIA, true),
+                              std::pair(MAP_WROMTHRAXS_CAVE, false))); // The troll stayed outside. With the bug it was still in the round in the cave.
     EXPECT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(monstersTape.back(), tape(MONSTER_DRAGON_B)); // Here be dragon.
 }
