@@ -13,8 +13,6 @@
 
 #include "Library/Serialization/Serialization.h"
 
-#include "Utility/String/Split.h"
-
 static int parseMarkupNumber(std::string_view digits) {
     int result = 0;
     (void) tryDeserialize(digits, &result);
@@ -390,7 +388,8 @@ void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, u
     Color *pPixels = image->pixels().data();
     Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
     int half_frameX = uFrameX >> 1;
-    for (std::string_view line : split(work_string).by('\n')) {
+    for (auto part : std::views::split(work_string, '\n')) {
+        std::string_view line(part);
         GUIFont *currentFont = this;
         int start_str_pos = 0;
         Color currentColor = firstColor;
