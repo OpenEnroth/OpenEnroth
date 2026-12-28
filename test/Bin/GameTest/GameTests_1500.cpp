@@ -24,8 +24,6 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
-#include "Utility/Lambda.h"
-
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -268,7 +266,7 @@ GAME_TEST(Issues, Issue1524) {
     auto reflectionTape = actorTapes.hasBuff(queenId, ACTOR_BUFF_PAIN_REFLECTION);
     game.tick(750); // The queen acts every few seconds, and one time in three she casts Pain Reflection.
     EXPECT_EQ(reflectionTape, tape(false, true)); // One cast, the spell lasts longer than this test.
-    EXPECT_EQ(soundsTape.flatten().filter(_1 == SOUND_Sacrifice2), tape(SOUND_Sacrifice2)); // One sound of the spell.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_Sacrifice2), 1); // One sound of the spell.
 }
 
 GAME_TEST(Issues, Issue1532) {
