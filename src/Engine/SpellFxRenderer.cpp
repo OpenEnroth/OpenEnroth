@@ -638,52 +638,37 @@ void SpellFxRenderer::addFireParticle(Vec3f pos) {
 }
 
 void SpellFxRenderer::addDustParticles(int x, int y, int z) {
-    signed int v6;
-    Particle_sw local_0;
-    double v11;
-    double v12;
-    float z1;
+    Particle_sw particle;
+    particle.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
+    particle.uDiffuse = colorTable.MediumGrey;
+    particle.particle_size = 1.0f;
+    particle.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
+    particle.texture = effpar01.get();
 
-    local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
-    local_0.uDiffuse = colorTable.MediumGrey;
-    local_0.particle_size = 1.0;
-    v6 = 8;
-    local_0.timeToLive = Duration::randomRealtimeSeconds(vrng, 1, 2);
-
-    v12 = (float)x;
-    local_0.texture = this->effpar01.get();
-    v11 = (float)y;
-    do {
-        local_0.x = vrng->randomFloat() * 40.0f - 20.0f + v12;
-        z1 = (float)z;
-        local_0.z = z1;
-        local_0.y = vrng->randomFloat() * 40.0f - 20.0f + v11;
-        local_0.shiftX = vrng->randomFloat() * 400.0f - 200.0f;
-        local_0.shiftY = vrng->randomFloat() * 400.0f - 200.0f;
-        local_0.shiftZ = vrng->randomFloat() * 150.0f + 50.0f;
-        particle_engine->AddParticle(&local_0);
-        --v6;
-    } while (v6);
+    for (int i = 0; i < 8; i++) {
+        particle.x = vrng->randomFloat() * 40.0f - 20.0f + x;
+        particle.y = vrng->randomFloat() * 40.0f - 20.0f + y;
+        particle.z = z;
+        particle.shiftX = vrng->randomFloat() * 400.0f - 200.0f;
+        particle.shiftY = vrng->randomFloat() * 400.0f - 200.0f;
+        particle.shiftZ = vrng->randomFloat() * 150.0f + 50.0f;
+        particle_engine->AddParticle(&particle);
+    }
 }
 
-float SpellFxRenderer::massDistortionScale(Actor *actor) {
-    if (!actor->massDistortionTime)
+float SpellFxRenderer::massDistortionScale(const Actor &actor) {
+    if (!actor.massDistortionTime)
         return 1.0;
 
-    assert(actor->massDistortionTime <= animTimer->time());
+    assert(actor.massDistortionTime <= animTimer->time());
 
     // That's one hell of a weird animation curve: https://tinyurl.com/5zu7ex2p.
-    float v3 = 1.0f - (animTimer->time() - actor->massDistortionTime).realtimeSecondsFloat();
-    if (v3 > 0.5f) {
-        float v2 = (v3 - 0.5f) * (v3 - 0.5f) / 0.25f;
-        return 0.2f + v2 * 0.8f;
-    } else if (v3 > 0) {
-        float v2 = v3 * v3 / 0.25f;
-        return 1.0f - v2 * 0.8f;
-    } else {
-        actor->massDistortionTime = 0_ticks;
-        return 1.0f;
-    }
+    float timeLeft = 1.0f - (animTimer->time() - actor.massDistortionTime).realtimeSecondsFloat();
+    if (timeLeft > 0.5f)
+        return 0.2f + (timeLeft - 0.5f) * (timeLeft - 0.5f) / 0.25f * 0.8f; // Down to a fifth of the height.
+    if (timeLeft > 0)
+        return 1.0f - timeLeft * timeLeft / 0.25f * 0.8f; // And back up.
+    return 1.0f;
 }
 
 // TODO(captainurist): Particles are added at most once per drawn frame, so a spell makes more of them at a higher frame

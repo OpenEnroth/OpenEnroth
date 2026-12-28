@@ -1,6 +1,8 @@
 #include "ActorSprites.h"
 
+#include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -23,15 +25,74 @@
 #include "SpriteEnumFunctions.h"
 #include "Sprites.h"
 
-void PrepareActorsDrawList() {
-    unsigned int Angle_To_Cam;
-    Duration Cur_Action_Time;
-    SpriteFrame *frame;
-    int Sprite_Octant;
+struct ActorSprite {
+    SpriteFrame *frame = nullptr;
+    GraphicsImage *image = nullptr;
+    Vec3f pos; // Middle of the lower edge.
+    Vec2f scale;
+    BillboardFlags flags;
+};
 
-    for (int i = 0; i < pActors.size(); ++i) {
-        pActors[i].attributes &= ~ACTOR_VISIBLE;
-        if (pActors[i].aiState == Removed || pActors[i].aiState == Disabled)
+/**
+ * @param actor                         Summoned actor that is still materializing.
+ * @return                              Whether it rises from the ground, instead of showing the summoning effect.
+ */
+static bool materializesFromGround(const Actor &actor) {
+    // TODO(captainurist): Needs a flag of its own. This is 1 if the summoner's monsters come out of the ground.
+    return actor.summonerId.type() == OBJECT_Actor && pActors[actor.summonerId.id()].monsterInfo.specialAbilityDamageDiceSides == 1;
+}
+
+/**
+ * @param actor                         Actor to look at.
+ * @return                              Sprite that the actor shows to the camera, or an empty result if its current
+ *                                      frame has no picture.
+ */
+static std::optional<ActorSprite> actorSprite(const Actor &actor) {
+    Duration time = actor.currentActionTime;
+    if (actor.currentActionAnimation == ANIM_Walking)
+        time = actor.id * 32_ticks + (pParty->bTurnBasedModeOn ? animTimer : gameTimer)->time();
+    if (actor.buffs[ACTOR_BUFF_STONED].Active() || actor.buffs[ACTOR_BUFF_PARALYZED].Active())
+        time = 0_ticks;
+
+    ActorSprite result;
+    result.pos = actor.pos;
+    int spriteId = actor.spriteIds[actor.currentActionAnimation];
+    if (actor.aiState == Materializing && materializesFromGround(actor)) {
+        float depth = (1.0 - (double)actor.currentActionTime.ticks() / (double)actor.currentActionLength.ticks()) * (double)(2 * actor.height);
+        result.frame = pSpriteFrameTable->GetFrame(spriteId, time);
+        result.pos.z = std::min(result.pos.z - floorf(depth + 0.5f), actor.pos.z);
+    } else if (actor.aiState == Materializing) {
+        result.frame = pSpriteFrameTable->GetFrame(uSpriteID_Spell11, time); // The ball of fire of Incinerate, which is spell number 11.
+        result.pos.z += floorf(actor.height * 0.5f + 0.5f);
+    } else if (actor.aiState == Rising) {
+        result.frame = pSpriteFrameTable->GetFrameReversed(spriteId, time);
+    } else {
+        result.frame = pSpriteFrameTable->GetFrame(spriteId, time);
+    }
+    if (result.frame->spriteName == "null")
+        return {};
+
+    int angleToCamera = TrigLUT.atan2(actor.pos.x - pCamera3D->vCameraPos.x, actor.pos.y - pCamera3D->vCameraPos.y);
+    int octant = ((TrigLUT.uIntegerPi + (TrigLUT.uIntegerPi >> 3) + actor.yawAngle - angleToCamera) >> 8) & 7;
+    result.image = result.frame->sprites[octant].get();
+
+    result.flags = billboardFlagsForSprite(result.frame->flags, octant);
+    if (actor.buffs[ACTOR_BUFF_STONED].Active())
+        result.flags |= BILLBOARD_STONED;
+
+    result.scale = Vec2f(result.frame->scale, result.frame->scale);
+    if (actor.buffs[ACTOR_BUFF_SHRINK].Active() && actor.buffs[ACTOR_BUFF_SHRINK].power > 0) {
+        result.scale.y /= actor.buffs[ACTOR_BUFF_SHRINK].power;
+    } else if (actor.massDistortionTime) {
+        result.scale.y *= engine->spell_fx_renderer->massDistortionScale(actor);
+    }
+    return result;
+}
+
+void PrepareActorsDrawList() {
+    for (Actor &actor : pActors) {
+        actor.attributes &= ~ACTOR_VISIBLE;
+        if (actor.aiState == Removed || actor.aiState == Disabled)
             continue;
 
         if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
@@ -39,82 +100,23 @@ void PrepareActorsDrawList() {
             return;
         }
 
-        // view culling
-        if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            if (!pBspRenderer->isSectorVisible(pActors[i].sectorId)) continue;
-        }
+        if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && !pBspRenderer->isSectorVisible(actor.sectorId))
+            continue;
 
-        Angle_To_Cam = TrigLUT.atan2(pActors[i].pos.x - pCamera3D->vCameraPos.x, pActors[i].pos.y - pCamera3D->vCameraPos.y);
-        Sprite_Octant = ((signed int)(TrigLUT.uIntegerPi +
-                                      ((signed int)TrigLUT.uIntegerPi >> 3) + pActors[i].yawAngle -
-                                      Angle_To_Cam) >> 8) & 7;
+        if (actor.aiState == Materializing && materializesFromGround(actor))
+            engine->spell_fx_renderer->addDustParticles(actor.pos.x, actor.pos.y, actor.pos.z);
 
-        Cur_Action_Time = pActors[i].currentActionTime;
-        if (pParty->bTurnBasedModeOn) {
-            if (pActors[i].currentActionAnimation == ANIM_Walking)
-                Cur_Action_Time = i * 32_ticks + animTimer->time();
-        } else {
-            if (pActors[i].currentActionAnimation == ANIM_Walking)
-                Cur_Action_Time = i * 32_ticks + gameTimer->time();
-        }
+        std::optional<ActorSprite> sprite = actorSprite(actor);
+        if (!sprite)
+            continue;
 
-        if (pActors[i].buffs[ACTOR_BUFF_STONED].Active() ||
-            pActors[i].buffs[ACTOR_BUFF_PARALYZED].Active())
-            Cur_Action_Time = 0_ticks;
+        if (sprite->frame->glowRadius)
+            pMobileLightsStack->AddLight(sprite->pos, actor.sectorId, sprite->frame->glowRadius, colorTable.White, _4E94D3_light_type);
 
-        Vec3f posMod = pActors[i].pos;
-        int v49 = 0;
-        float v4 = 0.0f;
-        if (pActors[i].aiState == Materializing) {
-            if (pActors[i].summonerId.type() != OBJECT_Actor ||
-                pActors[pActors[i].summonerId.id()]
-                .monsterInfo.specialAbilityDamageDiceSides != 1) {
-                posMod.z += floorf(pActors[i].height * 0.5f + 0.5f);
-            } else {
-                v49 = 1;
-                engine->spell_fx_renderer->addDustParticles(pActors[i].pos.x, pActors[i].pos.y, posMod.z);
-                v4 = (1.0 - (double)pActors[i].currentActionTime.ticks() /
-                            (double)pActors[i].currentActionLength.ticks()) *
-                     (double)(2 * pActors[i].height);
-                posMod.z -= floorf(v4 + 0.5f);
-                if (posMod.z > pActors[i].pos.z) posMod.z = pActors[i].pos.z;
-            }
-        }
-
-
-        if (pActors[i].aiState == Materializing && !v49) {
-            frame = pSpriteFrameTable->GetFrame(uSpriteID_Spell11, Cur_Action_Time);
-        } else if (pActors[i].aiState == Rising) {
-            frame = pSpriteFrameTable->GetFrameReversed(pActors[i].spriteIds[pActors[i].currentActionAnimation], Cur_Action_Time);
-        } else {
-            frame = pSpriteFrameTable->GetFrame(
-                pActors[i].spriteIds[pActors[i].currentActionAnimation], Cur_Action_Time);
-        }
-
-        // no sprite frame to draw
-        if (frame->spriteName == "null") continue;
-
-
-        if (frame->glowRadius) {
-            pMobileLightsStack->AddLight(posMod, pActors[i].sectorId, frame->glowRadius, colorTable.White,
-                                         _4E94D3_light_type);
-        }
-
-        BillboardFlags flags = billboardFlagsForSprite(frame->flags, Sprite_Octant);
-        if (pActors[i].buffs[ACTOR_BUFF_STONED].Active())
-            flags |= BILLBOARD_STONED;
-
-        Vec2f billScale = { frame->scale, frame->scale };
-        if (pActors[i].buffs[ACTOR_BUFF_SHRINK].Active() && pActors[i].buffs[ACTOR_BUFF_SHRINK].power > 0) {
-            billScale.y /= pActors[i].buffs[ACTOR_BUFF_SHRINK].power;
-        } else if (pActors[i].massDistortionTime) {
-            billScale.y *= engine->spell_fx_renderer->massDistortionScale(&pActors[i]);
-        }
-
-        if (render->AddBillboardIfVisible(frame->sprites[Sprite_Octant], frame->paletteId, posMod, billScale, flags, Pid(OBJECT_Actor, i), pActors[i].sectorId)) {
-            pActors[i].attributes |= ACTOR_VISIBLE;
+        if (render->AddBillboardIfVisible(sprite->image, sprite->frame->paletteId, sprite->pos, sprite->scale, sprite->flags, Pid(OBJECT_Actor, actor.id), actor.sectorId)) {
+            actor.attributes |= ACTOR_VISIBLE;
             // TODO(pskelton): drop tint color anyway?
-            pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[pActors[i].monsterInfo.id].tintColor;
+            pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
         }
     }
 }
