@@ -1349,7 +1349,7 @@ GAME_TEST(Issues, Issue3384) {
     game.tick(120); // The meteors land behind the peasant.
 
     ASSERT_EQ(billboardsTape.back(), 5000); // The list is full.
-    EXPECT_EQ(statusTape.back(), "Peasant");
+    EXPECT_EQ(statusTape.back(), "Peasant"); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
 // 3400
