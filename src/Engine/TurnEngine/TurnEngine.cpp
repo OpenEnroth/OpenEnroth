@@ -90,7 +90,8 @@ void stru262_TurnBased::updateTurnOrder() {
     }
 
     if (pQueue.empty()) {
-        // The whole party is down. Drawing the portraits reads `pQueue[0]`, so the death can't wait for the next frame.
+        // The whole party is down. The death can't wait for the next frame, where the Enter key and
+        // `Party::switchToNextActiveCharacter()` read `pQueue[0]`.
         updatePartyDeathState();
         return;
     }
@@ -363,10 +364,8 @@ void stru262_TurnBased::NextTurn() {
 
     updateTurnOrder();
 
-    if (pQueue.empty()) {
-        flags &= ~TE_WAITING_FOR_ANIMATIONS; // No queued monster is left to wait for.
+    if (pQueue.empty())
         return;
-    }
 
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
