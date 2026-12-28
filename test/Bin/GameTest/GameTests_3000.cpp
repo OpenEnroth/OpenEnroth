@@ -697,6 +697,37 @@ GAME_TEST(Issues, Issue3212) {
     EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }
 
+GAME_TEST(Issues, Issue3213) {
+    // A cleric who cast Resurrection right before turn-based mode got their next action in turn 2 if a monster died in
+    // the first turn. Resurrection's recovery is about ten turns long, and they should wait it out.
+    auto conditionTape = charTapes.condition(3);
+    auto deadActorsTape = tapes.custom([] { return std::ranges::count(pActors, Dead, &Actor::aiState); });
+    auto clericTurnTape = tapes.custom([] {
+        return pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == 2 ? pTurnEngine->turns_count : 0;
+    });
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[3].SetCondition(CONDITION_DEAD, 0);
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 800, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    game.castSpell(2, SPELL_SPIRIT_RESSURECTION);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Resurrects the fourth character.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    game.castQuickSpellAtActor(0, SPELL_AIR_IMPLOSION, goblinId);
+    for (int i = 0; i < 122; i++) { // Ten turns of twelve frames each, and two more characters.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Everyone passes.
+        game.tick();
+    }
+
+    EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_WEAK));
+    EXPECT_EQ(deadActorsTape, tape(0, 1));
+    EXPECT_EQ(clericTurnTape, tape(0, 11)); // TODO(captainurist): #3397 makes the recovery too long, this should be turn 10.
+}
+
 GAME_TEST(Issues, Issue3219) {
     // An item picked up from a chest by any cell but its top left one jumped down and to the right.
     auto screenTape = tapes.screen();
