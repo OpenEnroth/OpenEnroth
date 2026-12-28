@@ -134,7 +134,7 @@ GAME_TEST(Issues, Issue518) {
     engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
     test.startTaping();
-    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, only those took stops.
+    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, the bug let those recover in midair.
     goblin->hp = 1000; // Survives the spell.
     auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
     auto stateTape = actorTapes.aiState(goblin->id);
@@ -145,9 +145,9 @@ GAME_TEST(Issues, Issue518) {
 
     EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
     EXPECT_GT(zTape.max(), 400); // The goblin did take off.
-    EXPECT_LT(zTape.max(), 3600); // The bug threw it higher than 3700.
+    EXPECT_LT(zTape.max(), 3600); // Without a limit on the spell's pushes it flew higher than 3700.
     EXPECT_EQ(zTape.back(), 96); // Back on the ground.
-    EXPECT_EQ(stateTape, tape(Standing, InPain)); // With the bug, Fidgeting and Standing followed in midair, and the goblin hung there meanwhile.
+    EXPECT_EQ(stateTape, tape(Standing, InPain)); // After a recovery in midair, Fidgeting or Standing followed, and each of them stopped the fall for a moment.
     EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
@@ -394,7 +394,7 @@ GAME_TEST(Issues, Issue615a) {
     test.startTaping();
     game.tick();
     for (int portrait : {4, 2, 3, 1}) {
-        game.pressGuiButton(fmt::format("Game_Character{}", portrait));
+        game.pressGuiButton(fmt::format("Game_Character{}", portrait)); // Click on a character who isn't active.
         game.tick();
     }
     EXPECT_EQ(activeCharTape, tape(0, 3, 1, 2, 0));
@@ -663,7 +663,7 @@ GAME_TEST(Issues, Issue674) {
     auto goldTape = tapes.gold();
     auto statusTape = tapes.statusBar();
     auto drink = [&] {
-        pParty->SetGold(200);
+        pParty->SetGold(200); // The well only pays when the party has no more than this.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well.
         game.tick();
@@ -676,7 +676,7 @@ GAME_TEST(Issues, Issue674) {
     game.startNewGame();
     test.startTaping();
     pParty->SetFood(100); // Enough for a week of rests.
-    pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character, and only if the party has at most 200 gold.
+    pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character.
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
     game.tick(20); // One game minute. Weekly timers fire 30 game seconds into a first visit, which would refill the well after the first drink.
     drink();
