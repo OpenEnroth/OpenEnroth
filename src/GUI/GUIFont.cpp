@@ -1,6 +1,5 @@
 #include "GUIFont.h"
 
-#include <cstdlib>
 #include <sstream>
 #include <memory>
 #include <algorithm>
@@ -13,11 +12,16 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
 
-static Color parseColorTag(const char *tag, const Color &defaultColor) {
-    char color_code[20];
-    strncpy(color_code, tag, 5);
-    color_code[5] = 0;
-    int color16 = std::strtol(color_code, nullptr, 10);
+#include "Library/Serialization/Serialization.h"
+
+static int parseMarkupNumber(std::string_view digits) {
+    int result = 0;
+    (void) tryDeserialize(digits, &result);
+    return result;
+}
+
+static Color parseColorTag(std::string_view digits, const Color &defaultColor) {
+    int color16 = parseMarkupNumber(digits);
     if (color16 == 0) {
         return defaultColor; // Back to default color.
     } else {
@@ -101,11 +105,12 @@ int GUIFont::GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int& r
         default:
             if (!_font.supports(c))
                 break;
+            const LodFontMetrics &metrics = _font.metrics(c);
             if (i > 0)
-                resultWidth += _font.metrics(c).leftSpacing;
-            resultWidth += _font.metrics(c).width;
+                resultWidth += metrics.leftSpacing;
+            resultWidth += metrics.width;
             if (i < len - 1)
-                resultWidth += _font.metrics(c).rightSpacing;
+                resultWidth += metrics.rightSpacing;
 
             if (resultWidth > maxWidth)
                 return i;
@@ -186,19 +191,20 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
         case '\n': // New line.
             return color;
         case '\f': // Color tag.
-            color = parseColorTag(&text[i + 1], defaultColor);
+            color = parseColorTag(text.substr(i + 1, 5), defaultColor);
             i += 5;
             break;
         case '\t': // Move to next cell, offset from the left border.
         case '\r': // Right-justify, offset from the right border.
             break;
         default:
-            int charWidth = _font.metrics(c).width;
+            const LodFontMetrics &metrics = _font.metrics(c);
+            int charWidth = metrics.width;
             if (charWidth == 0)
                 break; // Non-supported chars have width == 0.
 
             if (i > 0)
-                x += _font.metrics(c).leftSpacing;
+                x += metrics.leftSpacing;
 
             Recti cell = _layout[static_cast<uint8_t>(c)];
             Recti srcRect(cell.x, cell.y, charWidth, _font.height());
@@ -208,7 +214,7 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
 
             x += charWidth;
             if (i < len - 1)
-                x += _font.metrics(c).rightSpacing;
+                x += metrics.rightSpacing;
         }
     }
     return color;
@@ -249,104 +255,33 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
         case '\n': // New line.
             return;
         case '\f': // Color tag.
-            color = parseColorTag(&text[i + 1], startColor);
+            color = parseColorTag(text.substr(i + 1, 5), startColor);
             i += 5;
             break;
         case '\t': // Move to next cell, offset from the left border.
         case '_': // Use alternative font.
             break;
         default:
-            int charWidth = _font.metrics(c).width;
+            const LodFontMetrics &metrics = _font.metrics(c);
+            int charWidth = metrics.width;
             if (charWidth == 0)
                 break; // Non-supported chars have width == 0.
 
             if (i > 0)
-                uX_pos += _font.metrics(c).leftSpacing;
+                uX_pos += metrics.leftSpacing;
 
             const uint8_t *pCharPixels = _font.image(c).pixels().data();
             DrawCharToBuff(uX_pos, pCharPixels, charWidth, _font.height(), color, shadowColor, line_width);
             uX_pos += charWidth;
 
             if (i < len - 1)
-                uX_pos += _font.metrics(c).rightSpacing;
+                uX_pos += metrics.rightSpacing;
         }
     }
 }
 
-std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool return_on_carriage) {
-    assert(uX < width);
-
-    if (inString.empty())
-        return {};
-
-    int lineWidth = uX;
-    int newlinePos = -1;
-    int lastCopyPos = 0;
-    std::string out;
-
-    for (int i = 0; i < inString.length(); i++) {
-        char c = inString[i];
-
-        switch (c) {
-        case '\t': // Move to next cell, offset from the left border.
-            {
-                char digits[4];
-                strncpy(digits, &inString[i + 1], 3);
-                digits[3] = 0;
-                lineWidth = std::strtol(digits, nullptr, 10) + uX;
-                i += 3;
-                break;
-            }
-        case '\n': // New line.
-            lineWidth = uX;
-            newlinePos = -1;
-            out += inString.substr(lastCopyPos, i - lastCopyPos);
-            out += "\n";
-            lastCopyPos = i + 1;
-            break;
-        case '\f': // Color tag.
-            i += 5;
-            break;
-        case '\r': // Right-justify, offset from the right border.
-            if (!return_on_carriage)
-                return std::string(inString); // TODO(captainurist): this return is very sus.
-            break;
-        case ' ':
-            lineWidth += _font.metrics(c).width;
-            newlinePos = i;
-            break;
-        default:
-            if (!_font.supports(c))
-                break;
-
-            if ((lineWidth + _font.metrics(c).width + _font.metrics(c).leftSpacing + _font.metrics(c).rightSpacing) < width || i == lastCopyPos) { // A line always takes its first character.
-                if (i > newlinePos)
-                    lineWidth += _font.metrics(c).leftSpacing;
-                lineWidth += _font.metrics(c).width;
-                if (i < inString.length() - 1)
-                    lineWidth += _font.metrics(c).rightSpacing;
-            } else {
-                lineWidth = uX;
-                if (newlinePos >= 0) {
-                    out += inString.substr(lastCopyPos, newlinePos - lastCopyPos);
-                    out += "\n";
-                    i = newlinePos;
-                    lastCopyPos = i + 1;
-                } else {
-                    out += inString.substr(lastCopyPos, i - lastCopyPos);
-                    out += "\n";
-                    lastCopyPos = i;
-                    i--;
-                }
-                newlinePos = -1;
-            }
-        }
-    }
-
-    if (lastCopyPos < inString.length())
-        out += inString.substr(lastCopyPos, inString.length() - lastCopyPos);
-
-    return out;
+std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
+    return FitTwoFontStringInWindow(inString, nullptr, width, uX);
 }
 
 void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
@@ -375,15 +310,12 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
 
     Color draw_color = defaultColor;
 
-    char Dest[6] = { 0 };
     for (int i = 0, len = string_base.length(); i < len; i++) {
         uint8_t c = string_base[i];
         switch (c) {
         case '\t': // Move to next cell, offset from the left border.
-            strncpy(Dest, &string_base[i + 1], 3);
-            Dest[3] = 0;
+            left_margin = parseMarkupNumber(string_base.substr(i + 1, 3));
             i += 3;
-            left_margin = std::strtol(Dest, nullptr, 10);
             out_x = position.x + rect.x + left_margin;
             break;
         case '\n': // New line.
@@ -394,14 +326,12 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
                 return;
             break;
         case '\f': // Color tag.
-            draw_color = parseColorTag(&string_base[i + 1], defaultColor);
+            draw_color = parseColorTag(string_base.substr(i + 1, 5), defaultColor);
             i += 5;
             break;
         case '\r': // Right-justify, offset from the right border.
-            strncpy(Dest, &string_base[i + 1], 3);
-            Dest[3] = 0;
+            left_margin = parseMarkupNumber(string_base.substr(i + 1, 3));
             i += 3;
-            left_margin = std::strtol(Dest, nullptr, 10);
             out_x = rect.x + rect.w - 1 - GetLineWidth(&string_base[i]) - left_margin;
             out_y = position.y + rect.y;
             if (maxY != 0) {
@@ -414,18 +344,19 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             if (!_font.supports(c))
                 break;
 
+            const LodFontMetrics &metrics = _font.metrics(c);
             if (i > 0)
-                out_x += _font.metrics(c).leftSpacing;
+                out_x += metrics.leftSpacing;
 
             Recti cell = _layout[c];
-            Recti srcRect(cell.x, cell.y, _font.metrics(c).width, _font.height());
-            Recti dstRect(out_x, out_y, _font.metrics(c).width, _font.height());
+            Recti srcRect(cell.x, cell.y, metrics.width, _font.height());
+            Recti dstRect(out_x, out_y, metrics.width, _font.height());
 
             render->DrawTextNew(srcRect, dstRect, {draw_color, shadowColor});
 
-            out_x += _font.metrics(c).width;
+            out_x += metrics.width;
             if (i < len - 1)
-                out_x += _font.metrics(c).rightSpacing;
+                out_x += metrics.rightSpacing;
             break;
         }
     }
@@ -435,29 +366,18 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
 int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text) {
     assert(color.a > 0);
 
-    char buf[4096];
-    assert(text.length() < sizeof(buf));
-    strncpy(buf, text.data(), text.size());
-    buf[text.size()] = '\0';
+    if (text.empty())
+        return 0;
 
-    size_t pNumLen = strlen(buf);
-    if (pNumLen == 0) return 0;
-
-    unsigned int pLineWidth = GetLineWidth(buf);
+    unsigned int pLineWidth = GetLineWidth(text);
     if (pLineWidth < rect_width) {
-        DrawText(rect, position, color, buf, 0, colorTable.Black);
+        DrawText(rect, position, color, text, 0, colorTable.Black);
         return pLineWidth;
     } else {
         int resultWidth = 0;
         int textLen = GetTextLenLimitedByWidth(text, rect_width, resultWidth);
-        if (0 <= textLen && textLen < sizeof(buf)) {
-            buf[textLen] = '\0';
-            DrawText(rect, position, color, buf, 0, colorTable.Black);
-            return rect_width;
-        } else {
-            assert(false);
-            return 0;
-        }
+        DrawText(rect, position, color, text.substr(0, textLen), 0, colorTable.Black);
+        return rect_width;
     }
 }
 
@@ -495,8 +415,10 @@ void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, u
 }
 
 std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x) {
+    assert(x < width);
+
     if (inString.empty())
-        return "";
+        return {};
 
     GUIFont *currentFont = this;
     GUIFont *newlineFont = this;
@@ -509,26 +431,23 @@ std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont
         char c = inString[i];
         switch (c) {
         case '\t': // Move to next cell, offset from the left border.
-            {
-                char digits[4];
-                strncpy(digits, &inString[i + 1], 3);
-                digits[3] = 0;
-                lineWidth = std::strtol(digits, nullptr, 10) + x;
-                i += 3;
-                break;
-            }
+            lineWidth = parseMarkupNumber(inString.substr(i + 1, 3)) + x;
+            i += 3;
+            break;
         case '\n': // New line.
             lineWidth = x;
             newlinePos = -1;
             out += inString.substr(lastCopyPos, i - lastCopyPos);
-            out += "\n";
+            out += '\n';
             lastCopyPos = i + 1;
             currentFont = this;
             break;
         case '\f': // Color tag.
             i += 5;
             break;
-        case '\r': // Surprise! Here it's just a \r\n!
+        case '\r': // Right-justify, offset from the right border. With two fonts it's just a \r\n!
+            if (!pFontSecond)
+                return std::string(inString); // TODO(captainurist): this return is very sus.
             break;
         case ' ':
             lineWidth += currentFont->_font.metrics(c).width;
@@ -536,34 +455,38 @@ std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont
             newlineFont = currentFont;
             break;
         case '_': // Use alternative font.
-            currentFont = pFontSecond;
-            break;
+            if (pFontSecond) {
+                currentFont = pFontSecond;
+                break;
+            }
+            [[fallthrough]];
         default:
             if (!currentFont->_font.supports(c))
                 break;
 
-            if ((lineWidth + currentFont->_font.metrics(c).width + currentFont->_font.metrics(c).leftSpacing + currentFont->_font.metrics(c).rightSpacing) < width) {
+            const LodFontMetrics &metrics = currentFont->_font.metrics(c);
+            if ((lineWidth + metrics.width + metrics.leftSpacing + metrics.rightSpacing) < width || i == lastCopyPos) { // A line always takes its first character.
                 if (i > newlinePos)
-                    lineWidth += currentFont->_font.metrics(c).leftSpacing;
-                lineWidth += currentFont->_font.metrics(c).width;
+                    lineWidth += metrics.leftSpacing;
+                lineWidth += metrics.width;
                 if (i < inString.length() - 1)
-                    lineWidth += currentFont->_font.metrics(c).rightSpacing;
+                    lineWidth += metrics.rightSpacing;
             } else {
                 lineWidth = x;
                 currentFont = newlineFont;
                 if (newlinePos >= 0) {
                     out += inString.substr(lastCopyPos, newlinePos - lastCopyPos);
-                    out += "\n";
+                    out += '\n';
                     i = newlinePos;
                     lastCopyPos = i + 1;
                 } else {
                     out += inString.substr(lastCopyPos, i - lastCopyPos);
-                    out += "\n";
+                    out += '\n';
                     lastCopyPos = i;
                     i--;
                 }
                 if (currentFont == pFontSecond)
-                    out += "_";
+                    out += '_';
                 newlinePos = -1;
             }
         }

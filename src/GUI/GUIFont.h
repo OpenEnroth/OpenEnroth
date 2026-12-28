@@ -93,7 +93,7 @@ class GUIFont {
                        Color color, std::string_view text, int rect_width,
                        int reverse_text);
 
-    std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
+    std::string WrapText(std::string_view inString, int width, int uX);
 
     void DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY,
                           unsigned int w, unsigned int h, Color firstColor,
@@ -102,6 +102,14 @@ class GUIFont {
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
  private:
+    /**
+     * @param inString                  Text to wrap.
+     * @param pFontSecond               Font for the lines that start with `_`. If null, `_` is a regular character, and
+     *                                  a text with `\r` tags is returned as is.
+     * @param width                     Width of the window that the text should fit into.
+     * @param x                         Where does the text start relative to the window's left border?
+     * @return                          Wrapped text.
+     */
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
     void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
 
