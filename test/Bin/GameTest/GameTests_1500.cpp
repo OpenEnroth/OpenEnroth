@@ -222,7 +222,7 @@ GAME_TEST(Issues, Issue1522) {
     });
     engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
-    engine->config->debug.NoActors.setValue(true); // The map's own mages could summon other elementals.
+    engine->config->debug.NoActors.setValue(true); // Keeps the map's own monsters away, the tape should only have the wizards and what they summon.
     game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 14); // Where the party of the issue's save stands.
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
