@@ -122,7 +122,7 @@ static int runExtract(const LodToolOptions &options) {
     fs::mkdirs(options.output);
     for (const DirectoryEntry &entry : archive.ls("")) {
         // TODO(captainurist): Warn when an entry overwrites another one. Windows drops spaces at the end of a file
-        //                     name, so "hwp2d " from MM7's bitmaps.lod overwrites "hwp2d" there.
+        //                     name, so "t5s1b " from MM7's bitmaps.lod overwrites "t5s1b" there, a different picture.
         Blob contents = archive.read(entry.name);
         fs::write(options.output / entry.name, options.raw ? std::move(contents) : lod::decodeMaybeCompressed(contents));
     }

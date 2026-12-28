@@ -283,9 +283,9 @@ void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid
 const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex gender) {
     int pickedName;
 
-    // TODO(captainurist): #mm6 Cache by gender too. The cached index is into the names of one gender, and for the other
-    //                     one it gives a wrong name, or is past the end of the list.
-    //                     See "O Ho! %13! Er, %13. I think. Whatever..."
+    // TODO(captainurist): #mm6 Caching is wrong here. In "O Ho! %13! Er, %13. I think. Whatever..." the NPC tries to
+    //                     remember a name, so these should be two different ones. The cache also ignores the gender,
+    //                     and its index can be past the end of the other gender's list.
 
     if (firstLetter == dword_AE336C_LastMispronouncedNameFirstLetter) {
         pickedName = dword_AE3370_LastMispronouncedNameResult;
