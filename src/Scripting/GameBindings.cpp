@@ -1,5 +1,7 @@
 #include "GameBindings.h"
 
+#include <algorithm>
+#include <cstdint>
 #include <string_view>
 #include <memory>
 #include <vector>
@@ -116,7 +118,7 @@ void GameBindings::_registerPartyBindings(sol::state_view &solState, sol::table 
                 for (auto &&val : table) {
                     std::string_view key = val.first.as<std::string_view>();
                     if (key == "xp") {
-                        character->experience = val.second.as<int>();
+                        character->experience = std::max<int64_t>(0, val.second.as<int64_t>());
                     } else if (key == "sp") {
                         character->uSkillPoints = val.second.as<int>();
                     } else if (key == "hp") {
@@ -133,18 +135,17 @@ void GameBindings::_registerPartyBindings(sol::state_view &solState, sol::table 
                         sol::table skillValueTable = val.second.as<sol::table>();
                         CombinedSkillValue current = character->getActualSkillValue(skillValueTable["id"]);
 
-                        auto level = skillValueTable.get<std::optional<int>>("level");
-                        if (!level)
-                            level = current.level();
+                        sol::object newLevel = skillValueTable["level"]; // An `optional<int>` would be empty for a fraction.
+                        int level = newLevel.valid() ? newLevel.as<int>() : current.level();
 
                         auto mastery = skillValueTable.get<std::optional<Mastery>>("mastery");
                         if (!mastery)
                             mastery = current.mastery();
 
-                        if (!CombinedSkillValue::isValid(*level, *mastery))
-                            throw Exception("Invalid skill-mastery pair '{} {}'", *level, static_cast<int>(*mastery)); // TODO(captainurist): #enum need proper toDisplayString.
+                        if (!CombinedSkillValue::isValid(level, *mastery))
+                            throw Exception("Invalid skill-mastery pair '{} {}'", level, static_cast<int>(*mastery)); // TODO(captainurist): #enum need proper toDisplayString.
 
-                        character->setSkillValue(skillValueTable["id"], CombinedSkillValue(*level, *mastery));
+                        character->setSkillValue(skillValueTable["id"], CombinedSkillValue(level, *mastery));
                     } else {
                         throw Exception("Invalid key for set_character_info. Used key: {}", key);
                     }
