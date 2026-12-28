@@ -33,6 +33,7 @@
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 
+#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
@@ -1330,4 +1331,30 @@ GAME_TEST(Issues, Issue3379) {
         EXPECT_EQ(hastedTape, tape(all, hasted).unique());
         EXPECT_EQ(partyHpTape.delta(), healed);
     }
+}
+
+// 3400
+
+GAME_TEST(Issues, Issue3402) {
+    // Accepting the party while a character's name was being edited left the text input on in the game. M and the other
+    // book keys did nothing there, and the first Enter or Escape wrote into the deleted party creation window.
+    auto screenAndInputTape = tapes.custom([] { return std::pair(current_screen_type, keyboardInputHandler->GetTextInput()); });
+    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.pressGuiButton("PartyCreation_NameButton0"); // Starts editing the first character's name.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // Starts a new name.
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK"); // Accepts the party without confirming the new name.
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the map book.
+    game.tick(5);
+
+    EXPECT_EQ(screenAndInputTape, tape(std::pair(SCREEN_PARTY_CREATION, ""), std::pair(SCREEN_PARTY_CREATION, "b"), std::pair(SCREEN_GAME, ""),
+                                       std::pair(SCREEN_BOOKS, ""), std::pair(SCREEN_GAME, "")));
+    EXPECT_EQ(nameTape, tape("Zoltan"));
 }
