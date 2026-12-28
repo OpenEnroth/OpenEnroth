@@ -128,7 +128,7 @@ struct SpellFxRenderer {
     void addImpactParticles(SpriteObject *object, Color color, Ptr<GraphicsImage> texture);
 
     /**
-     * Draws a sphere that grows with the age of an exploding fireball, and throws sparks from it.
+     * Draws the sphere of an exploding fireball, which grows until the explosion is over, and throws sparks from it.
      *
      * @param object                    Exploding fireball.
      * @offset 0x4A7688
@@ -136,7 +136,7 @@ struct SpellFxRenderer {
     void drawFireballExplosion(SpriteObject *object);
 
     /**
-     * Draws a sphere that shrinks with the age of an Implosion spell.
+     * Draws the sphere of an Implosion spell, which shrinks until the spell is over.
      *
      * @param object                    Implosion spell.
      * @offset 0x4A77FD
