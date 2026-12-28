@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <set>
 #include <unordered_set>
 #include <ranges>
 #include <string>
@@ -215,7 +216,10 @@ GAME_TEST(Issues, Issue1521) {
 
 GAME_TEST(Issues, Issue1522) {
     // Wizards never summoned light elementals in a dungeon.
-    auto summonedTape = actorTapes.summonedByMonsters();
+    auto monstersTape = tapes.custom([] {
+        auto ids = pActors | std::views::transform([] (const Actor &actor) { return actor.monsterInfo.id; });
+        return std::set<MonsterId>(ids.begin(), ids.end());
+    });
     engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
     engine->config->debug.NoActors.setValue(true); // The map's own mages could summon other elementals.
@@ -225,7 +229,7 @@ GAME_TEST(Issues, Issue1522) {
     for (int i = 0; i < 10; i++)
         game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.
     game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
-    EXPECT_EQ(summonedTape.flatten().unique(), tape(MONSTER_ELEMENTAL_LIGHT_B));
+    EXPECT_EQ(monstersTape.back(), std::set({MONSTER_MAGE_B, MONSTER_ELEMENTAL_LIGHT_B})); // Light elementals joined the wizards, and no other monsters.
 }
 
 GAME_TEST(Issues, Issue1524) {

@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <ranges>
+#include <set>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -1400,14 +1402,20 @@ GAME_TEST(Issues, Issue2458) {
     for (auto [mage, elemental] : {std::pair(MONSTER_MAGE_A, MONSTER_ELEMENTAL_LIGHT_A), std::pair(MONSTER_MAGE_B, MONSTER_ELEMENTAL_LIGHT_B), std::pair(MONSTER_MAGE_C, MONSTER_ELEMENTAL_LIGHT_C)}) {
         SCOPED_TRACE(fmt::format("mage={}", std::to_underlying(mage)));
         test.prepareForNextTest();
-        auto summonedTape = actorTapes.summonedByMonsters();
+        auto monstersTape = tapes.custom([] {
+            auto ids = pActors | std::views::transform([] (const Actor &actor) { return actor.monsterInfo.id; });
+            return std::set<MonsterId>(ids.begin(), ids.end());
+        });
         engine->config->debug.NoDamage.setValue(true); // The mages would kill a new party.
+        engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
+        game.tick(20); // One game minute. The dragonflies of the island come 30 game seconds into the game, and NoActors keeps them away.
+        engine->config->debug.NoActors.setValue(false);
         test.startTaping();
         for (int i = 0; i < 10; i++)
             game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), mage, SPAWN_STATIONARY);
         game.tick(300); // The mages fight, and each time they choose what to do next they have a chance of 5% to summon.
-        EXPECT_EQ(summonedTape.flatten().unique(), tape(elemental));
+        EXPECT_EQ(monstersTape.back(), std::set({mage, elemental})); // Light elementals of the mages' own kind joined them, and no other monsters.
     }
 }
 

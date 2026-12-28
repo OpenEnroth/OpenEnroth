@@ -30,16 +30,6 @@ TestTape<int> ActorTapeRecorder::totalCount() {
     });
 }
 
-TestMultiTape<MonsterId> ActorTapeRecorder::summonedByMonsters() {
-    return _controller->recordTape([] {
-        AccessibleVector<MonsterId> result;
-        for (const Actor &actor : actors())
-            if (actor.summonerId.type() == OBJECT_Actor)
-                result.push_back(actor.monsterInfo.id);
-        return result;
-    });
-}
-
 TestTape<int> ActorTapeRecorder::countByState(AIState state) {
     return _controller->recordTape([state] {
         return static_cast<int>(std::ranges::count(actors(), state, &Actor::aiState));
