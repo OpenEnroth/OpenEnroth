@@ -1418,8 +1418,8 @@ GAME_TEST(Issues, Issue3298b) {
 // 3300
 
 GAME_TEST(Prs, Pr3315a) {
-    // The screenshot key, pressed while the controls menu waited for the new key of an action, took a screenshot and
-    // also became that key.
+    // The screenshot key, pressed while the key bindings menu waited for the new key of an action, took a screenshot
+    // and also became that key.
     auto screenTape = tapes.screen();
     auto screenshotTape = tapes.config(engine->config->settings.ScreenshotNumber);
     auto yellKeyTape = tapes.config(engine->config->keybindings.Yell);
@@ -1431,13 +1431,13 @@ GAME_TEST(Prs, Pr3315a) {
     game.tick(2); // The controls menu opens a frame after the click.
     game.pressGuiButton("GameOptions_KeyBindings"); // Opens the key bindings from there.
     game.tick(2);
-    game.pressGuiButton("KeyBinding_Key4"); // Selects the key for yelling. The next key press replaces it.
+    game.pressGuiButton("KeyBinding_Key4"); // Selects the key for yelling. The page waits for a new one.
     game.tick();
-    game.pressKey(PlatformKey::KEY_F2);
-    game.pressAutoRepeatedKey(PlatformKey::KEY_F2); // A held key takes only one.
+    game.pressKey(PlatformKey::KEY_F2); // Takes a screenshot.
+    game.pressAutoRepeatedKey(PlatformKey::KEY_F2); // Holding the key takes no second screenshot.
     game.releaseKey(PlatformKey::KEY_F2);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_J);
+    game.pressAndReleaseKey(PlatformKey::KEY_J); // Yell with J from now on.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
