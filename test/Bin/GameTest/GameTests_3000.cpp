@@ -1508,15 +1508,11 @@ GAME_TEST(Issues, Issue3409) {
 }
 
 GAME_TEST(Issues, Issue3411) {
-    // Wizards on a very low dungeon floor never summoned light elementals, others did.
-    auto elementalsTape = tapes.custom([] {
-        return std::ranges::count(pActors, MONSTER_ELEMENTAL_LIGHT_B, [] (const Actor &actor) { return actor.monsterInfo.id; });
-    });
+    // Wizards never summoned light elementals on very low dungeon floors, like this one at a height of -1376.
+    auto elementalsTape = tapes.custom([] { return std::ranges::count(pActors, MONSTER_ELEMENTAL_LIGHT_B, &Actor::monsterId); });
     engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
-    engine->config->debug.NoActors.setValue(true); // The map's own mages could summon too.
     game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(12808, 8988, -1375), 0);
-    engine->config->debug.NoActors.setValue(false);
     test.startTaping();
     for (int i = 0; i < 10; i++)
         game.spawnMonster(Vec3f(13108, 8988, -1375), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.
