@@ -527,6 +527,78 @@ GAME_TEST(Issues, Issue3100d) {
     }
 }
 
+GAME_TEST(Issues, Issue3111a) {
+    // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
+    // lost their turn for it.
+    for (bool ownTurn : {true, false}) {
+        SCOPED_TRACE(fmt::format("ownTurn={}", ownTurn));
+        test.prepareForNextTest();
+        auto scrollTape = tapes.custom([] {
+            return std::tuple(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId,
+                              pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+        });
+        auto secondRecoveringTape = charTapes.isRecovering(1);
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The first character's turn comes up, and the second one is done recovering.
+        pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
+        game.tick();
+        game.pressGuiButton(ownTurn ? "Game_Character1" : "Game_Character2", BUTTON_RIGHT); // Whoever is clicked is the reader.
+        game.tick(2); // The scroll's spell is cast on the second frame.
+
+        EXPECT_EQ(secondRecoveringTape, tape(false, true, false));
+        if (ownTurn) {
+            EXPECT_EQ(scrollTape, tape(std::tuple(0, ITEM_NULL, false), std::tuple(-1, ITEM_NULL, false), std::tuple(0, ITEM_NULL, false),
+                                       std::tuple(0, ITEM_SCROLL_TORCH_LIGHT, false), std::tuple(0, ITEM_NULL, false), std::tuple(1, ITEM_NULL, true)));
+        } else {
+            EXPECT_EQ(scrollTape, tape(std::tuple(0, ITEM_NULL, false), std::tuple(-1, ITEM_NULL, false), std::tuple(0, ITEM_NULL, false),
+                                       std::tuple(0, ITEM_SCROLL_TORCH_LIGHT, false)));
+            EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3111b) {
+    // On the character screen, a character could read a scroll on someone else's turn, and the other one lost their
+    // turn for it.
+    auto scrollTape = tapes.custom([] {
+        return std::tuple(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId,
+                          pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+    });
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up, and the second one is done recovering.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character can't read it.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character can.
+    game.tick(2); // The scroll's spell is cast on the second frame.
+
+    EXPECT_EQ(scrollTape, tape(std::tuple(SCREEN_GAME, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_GAME, -1, ITEM_NULL, false),
+                               std::tuple(SCREEN_GAME, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_CHARACTERS, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_CHARACTERS, 1, ITEM_NULL, false),
+                               std::tuple(SCREEN_CHARACTERS, 1, ITEM_SCROLL_TORCH_LIGHT, false),
+                               std::tuple(SCREEN_GAME, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_GAME, 1, ITEM_NULL, true)));
+    EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+}
+
 // 3100
 
 GAME_TEST(Issues, Issue3128) {

@@ -263,6 +263,21 @@ void Party::switchToNextActiveCharacter() {
     return;
 }
 
+Character *Party::readyCharacter() {
+    if (!hasActiveCharacter())
+        return nullptr;
+    if (!bTurnBasedModeOn)
+        return &activeCharacter();
+    if (pTurnEngine->turn_stage != TE_ATTACK)
+        return nullptr;
+
+    // The head can have fallen unconscious since the queue was sorted.
+    const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0 || !pCharacters[head.uPackedID.id()].CanAct())
+        return nullptr;
+    return &pCharacters[head.uPackedID.id()];
+}
+
 bool Party::hasItem(ItemId uItemID) {
     for (Character &player : this->pCharacters)
         if (player.inventory.find(uItemID))

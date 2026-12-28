@@ -3092,15 +3092,11 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static bool nobodyCanAct() {
-    return !pParty->hasActiveCharacter() || pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT;
-}
-
 /**
  * Says on the status bar why nobody can act right now, with the error sound.
  */
 static void refuseToAct() {
-    assert(nobodyCanAct());
+    assert(!pParty->readyCharacter());
 
     if (!pParty->bTurnBasedModeOn) {
         engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
@@ -3122,12 +3118,12 @@ static void usePotion(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (nobodyCanAct()) {
+    Character *readyCharacter = pParty->readyCharacter();
+    if (!readyCharacter) {
         refuseToAct();
         return;
     }
 
-    Character *activeCharacter = &pParty->activeCharacter();
     // TODO(Nik-RE-dev): no CanAct check for the drinker?
     int potionStrength = pParty->pPickedItem.potionPower;
     Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
@@ -3350,10 +3346,10 @@ static void usePotion(int targetCharacter) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
     if (pParty->bTurnBasedModeOn) {
         pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-        activeCharacter->SetRecoveryTime(100_ticks);
+        readyCharacter->SetRecoveryTime(100_ticks);
         pTurnEngine->ApplyPlayerAction();
     } else {
-        activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+        readyCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
     }
     pParty->takeHoldingItem();
 }
@@ -3374,11 +3370,17 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (nobodyCanAct()) {
+    Character *readyCharacter = pParty->readyCharacter();
+    if (!readyCharacter) {
         refuseToAct();
         return;
     }
-    if (playerAffected->timeToRecovery) {
+    if (pParty->bTurnBasedModeOn && readyCharacter != playerAffected) {
+        engine->_statusBar->setEvent(LSTR_ITS_NOT_S_TURN, playerAffected->name);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // In turn-based mode timeToRecovery is out of date.
         engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
         pAudioPlayer->playUISound(SOUND_error);
         return;
