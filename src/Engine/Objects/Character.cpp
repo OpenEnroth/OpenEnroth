@@ -3093,6 +3093,8 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
 }
 
 static void useReagent(Character *activeCharacter, int targetCharacter) {
+    assert(pParty->pPickedItem.isReagent());
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
     // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
@@ -3128,6 +3130,8 @@ static void useReagent(Character *activeCharacter, int targetCharacter) {
 }
 
 static void usePotion(Character *activeCharacter, int targetCharacter) {
+    assert(pParty->pPickedItem.isPotion());
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
     if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
@@ -3367,6 +3371,8 @@ static void usePotion(Character *activeCharacter, int targetCharacter) {
 }
 
 static void useSpellScroll(int targetCharacter) {
+    assert(pParty->pPickedItem.isSpellScroll());
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (current_screen_type == SCREEN_CASTING)
         return;
@@ -3403,6 +3409,8 @@ static void useSpellScroll(int targetCharacter) {
 }
 
 static void useSpellbook(int targetCharacter) {
+    assert(pParty->pPickedItem.isBook());
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     SpellId bookSpellId = spellForSpellbook(pParty->pPickedItem.itemId);
     if (playerAffected->bHaveSpell[bookSpellId]) {
@@ -3452,6 +3460,8 @@ static void useSpellbook(int targetCharacter) {
 }
 
 static void useMessageScroll(int targetCharacter) {
+    assert(pParty->pPickedItem.isMessageScroll());
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (playerAffected->CanAct()) {
         CreateMsgScrollWindow(pParty->pPickedItem.itemId);
@@ -3464,6 +3474,8 @@ static void useMessageScroll(int targetCharacter) {
 }
 
 static void useGenieLamp(int targetCharacter) {
+    assert(pParty->pPickedItem.itemId == ITEM_GENIE_LAMP);
+
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     int value = pParty->uCurrentMonthWeek + 1;
 
