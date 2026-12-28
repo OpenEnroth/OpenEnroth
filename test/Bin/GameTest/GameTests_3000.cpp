@@ -1048,9 +1048,10 @@ GAME_TEST(Issues, Issue3359c) {
         EXPECT_EQ(stageTape.back(), TE_ATTACK); // The round waits for the bolt.
         game.tick();
     }
-    game.tick();
+    game.tick(); // The round ends a frame after the bolt is gone.
 
-    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The bolt flew out of range, and the round is over.
+    EXPECT_EQ(boltTape, tape(false, true, false)); // Flew out of range.
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The round is over.
 }
 
 GAME_TEST(Issues, Issue3361) {
