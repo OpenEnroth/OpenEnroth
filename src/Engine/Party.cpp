@@ -266,8 +266,12 @@ void Party::switchToNextActiveCharacter() {
 Character *Party::readyCharacter() {
     if (!hasActiveCharacter())
         return nullptr;
-    if (!bTurnBasedModeOn)
-        return &activeCharacter();
+    if (!bTurnBasedModeOn) {
+        if (activeCharacter().isReady())
+            return &activeCharacter();
+        auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
+        return ready == pCharacters.end() ? nullptr : &*ready;
+    }
     if (pTurnEngine->turn_stage != TE_ATTACK)
         return nullptr;
 

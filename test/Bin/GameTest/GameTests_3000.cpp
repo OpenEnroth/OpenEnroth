@@ -599,6 +599,42 @@ GAME_TEST(Issues, Issue3111b) {
     EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
 }
 
+GAME_TEST(Issues, Issue3111c) {
+    // A recovering character picked on the character screen could hand over potion after potion. The active character
+    // should only do it while ready, and otherwise the first one who is.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pPickedItem.itemId,
+                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second character hands it over, though the first is ready too.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second one is still recovering, so the first does it.
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, false),
+                              std::tuple(SCREEN_GAME, 1, ITEM_NULL, false, false),
+                              std::tuple(SCREEN_GAME, 1, ITEM_POTION_CURE_WOUNDS, false, false),
+                              std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, true),
+                              std::tuple(SCREEN_CHARACTERS, 0, ITEM_NULL, false, true),
+                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_NULL, false, true),
+                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_POTION_CURE_WOUNDS, false, true),
+                              std::tuple(SCREEN_GAME, 2, ITEM_NULL, true, true)));
+}
+
 // 3100
 
 GAME_TEST(Issues, Issue3128) {

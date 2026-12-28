@@ -211,6 +211,13 @@ class Character {
 
     bool HasSkill(Skill skill) const;
     bool CanAct() const;
+
+    /**
+     * This is for real time. In turn-based mode the recovery time is out of date, ask `Party::readyCharacter()` there.
+     *
+     * @return                          Whether the character can act and has recovered.
+     */
+    bool isReady() const;
     bool CanSteal() const;
     bool CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const;
 
