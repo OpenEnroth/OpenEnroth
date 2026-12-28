@@ -189,18 +189,28 @@ GAME_TEST(Issues, Issue211) {
 }
 
 GAME_TEST(Issues, Issue223) {
-    // Fire and air resistances weren't reset in a new game.
+    // Fire and air resistances weren't reset in a new game. All of them should be.
     auto fireTape = charTapes.resistances(ATTRIBUTE_RESIST_FIRE);
     auto airTape = charTapes.resistances(ATTRIBUTE_RESIST_AIR);
+    auto waterTape = charTapes.resistances(ATTRIBUTE_RESIST_WATER);
+    auto earthTape = charTapes.resistances(ATTRIBUTE_RESIST_EARTH);
+    auto mindTape = charTapes.resistances(ATTRIBUTE_RESIST_MIND);
+    auto bodyTape = charTapes.resistances(ATTRIBUTE_RESIST_BODY);
     game.startNewGame();
     for (Character &character : pParty->pCharacters) {
-        character.sResFireBase = character.sResAirBase = 10;
-        character.sResFireBonus = character.sResAirBonus = 20;
+        character.sResFireBase = character.sResAirBase = character.sResWaterBase = 10;
+        character.sResEarthBase = character.sResMindBase = character.sResBodyBase = 10;
+        character.sResFireBonus = character.sResAirBonus = character.sResWaterBonus = 20;
+        character.sResEarthBonus = character.sResMindBonus = character.sResBodyBonus = 20;
     }
     test.startTaping();
     game.startNewGame();
     EXPECT_EQ(fireTape, tape({35, 30, 30, 30}, {5, 0, 0, 0})); // Zoltan is a goblin, all goblins have 5.
     EXPECT_EQ(airTape, tape({35, 30, 30, 30}, {5, 0, 0, 0}));
+    EXPECT_EQ(waterTape, tape({30, 30, 35, 30}, {0, 0, 5, 0})); // Serena is a dwarf.
+    EXPECT_EQ(earthTape, tape({30, 30, 35, 30}, {0, 0, 5, 0}));
+    EXPECT_EQ(mindTape, tape({30, 30, 30, 40}, {0, 0, 0, 10})); // Alexis is an elf.
+    EXPECT_EQ(bodyTape, tape({30, 35, 30, 30}, {0, 5, 0, 0})); // Roderick is a human.
 }
 
 GAME_TEST(Issues, Issue238) {
