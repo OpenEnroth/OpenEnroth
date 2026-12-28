@@ -983,7 +983,6 @@ GAME_TEST(Issues, Issue742) {
             game.tick();
         };
         game.pressGuiButton("MainMenu_NewGame");
-        game.tick(2);
         test.startTaping();
         game.tick();
         if (clear) {

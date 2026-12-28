@@ -42,7 +42,7 @@ FsmAction PartyCreationState::update() {
     if (result == PARTY_CREATION_IN_PROGRESS)
         return FsmAction::none();
 
-    GUI_UpdateWindows(); // Draws the pressed button now, because its window must not outlive the button.
+    GUI_UpdateWindows(); // Drawing a pressed button deletes its window, which must not outlive the button.
 
     if (result == PARTY_CREATION_CANCELLED)
         return FsmAction::transition("cancelled");

@@ -2153,12 +2153,12 @@ GAME_TEST(Prs, Pr3401a) {
     game.tick();
     game.pressGuiButton("GameMenu_NewGame"); // Confirms.
     game.tick(2); // The game menu handles the click a frame later, then party creation opens.
-    game.pressGuiButton("PartyCreation_Clear"); // Takes back the default party's points and picked skills.
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves in the same frame, while the button is drawn pressed.
+    game.pressGuiButton("PartyCreation_Clear"); // Takes back the default party's spent points and picked skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves in the same frame, before the pressed button is drawn.
     game.tick();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick();
-    game.pressGuiButton("PartyCreation_OK"); // Accepts the default party, which has its points back.
+    game.pressGuiButton("PartyCreation_OK"); // Accepts the default party, which has its points spent again.
     game.skipLoadingScreen();
 
     EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, false), std::pair(SCREEN_MENU, false), std::pair(SCREEN_PARTY_CREATION, false),
@@ -2191,7 +2191,6 @@ GAME_TEST(Prs, Pr3401c) {
     // When Escape and Enter are pressed in one frame in party creation, the first one should count.
     auto screenTape = tapes.custom([] { return std::pair(current_screen_type, GetCurrentMenuID() == MENU_MAIN); });
     game.pressGuiButton("MainMenu_NewGame");
-    game.tick();
     test.startTaping();
     game.tick();
 
@@ -2203,6 +2202,7 @@ GAME_TEST(Prs, Pr3401c) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Accepts the party.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.skipLoadingScreen();
+    game.tick(5); // An Escape that is still waiting would open the game menu.
 
     EXPECT_EQ(screenTape, tape(std::pair(SCREEN_PARTY_CREATION, false), std::pair(SCREEN_GAME, true), // The main menu.
                                std::pair(SCREEN_PARTY_CREATION, false), std::pair(SCREEN_GAME, false)));
