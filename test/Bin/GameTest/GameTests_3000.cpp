@@ -1200,8 +1200,8 @@ GAME_TEST(Issues, Issue3379) {
 // 3400
 
 GAME_TEST(Issues, Issue3402) {
-    // When the party was accepted while a character's name was being edited, keys pressed in the game were still added to
-    // the name, and the first Enter or Escape wrote into the deleted party creation window.
+    // Accepting the party while a character's name was being edited left the text input on in the game. It took every
+    // letter typed there, and the first Enter or Escape wrote into the deleted party creation window.
     auto screenAndInputTape = tapes.custom([] { return std::pair(current_screen_type, keyboardInputHandler->GetTextInput()); });
     auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.pressGuiButton("MainMenu_NewGame");
