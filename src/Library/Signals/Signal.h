@@ -63,9 +63,12 @@ class Signal final : public SignalBase {
     Signal() = default;
 
     ~Signal() {
-        for (Connection &connection : _state->connections)
-            if (connection.receiver)
-                unregisterReceiver(std::exchange(connection.receiver, nullptr)); // An emission in progress skips the connection.
+        for (Connection &connection : _state->connections) {
+            if (connection.receiver) {
+                unregisterReceiver(connection.receiver);
+                connection.receiver = nullptr; // An emission in progress skips the connection.
+            }
+        }
     }
 
     /**
