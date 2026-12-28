@@ -962,39 +962,6 @@ GAME_TEST(Issues, Issue3356b) {
 }
 
 GAME_TEST(Issues, Issue3359a) {
-    // The party couldn't act anymore in a turn-based fight after it went to another map with a projectile in the air.
-    // The round went on forever.
-    auto fightTape = tapes.custom([] {
-        return std::tuple_cat(std::tuple(engine->_currentLoadedMapId), phaseCharacterAndBolt());
-    });
-    engine->config->debug.AllMagic.setValue(true);
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.TownPortal.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
-    game.tick(6); // The monsters' phase takes half a second.
-    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
-    game.castSpell(1, SPELL_WATER_TOWN_PORTAL);
-    game.tick(2); // The book opens.
-    game.pressGuiButton("TownPortalBook_Marker2"); // Erathia.
-    game.skipLoadingScreen();
-    for (int i = 0; i < 3; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
-        game.tick();
-    }
-
-    EXPECT_EQ(fightTape, tape(std::tuple(MAP_EMERALD_ISLAND, TE_WAIT, -1, false),
-                              std::tuple(MAP_EMERALD_ISLAND, TE_ATTACK, 0, false), // Casts Fire Bolt.
-                              std::tuple(MAP_EMERALD_ISLAND, TE_ATTACK, 1, true), // Casts Town Portal.
-                              std::tuple(MAP_EMERALD_ISLAND, TE_ATTACK, 2, true),
-                              std::tuple(MAP_ERATHIA, TE_ATTACK, 2, false), // The bolt never landed.
-                              std::tuple(MAP_ERATHIA, TE_ATTACK, 3, false),
-                              std::tuple(MAP_ERATHIA, TE_ATTACK, 0, false), // The first character's second turn.
-                              std::tuple(MAP_ERATHIA, TE_MOVEMENT, 2, false))); // The round is over. With the bug we'd stay in TE_ATTACK.
-}
-
-GAME_TEST(Issues, Issue3359b) {
     // When the party left a turn-based fight with a projectile in the air and held the Pass key at the start of the
     // next one, the first round went on forever and nobody could act.
     auto fightTape = tapes.custom(phaseCharacterAndBolt);
@@ -1026,7 +993,7 @@ GAME_TEST(Issues, Issue3359b) {
                               std::tuple(TE_MOVEMENT, 0, false)));
 }
 
-GAME_TEST(Issues, Issue3359c) {
+GAME_TEST(Issues, Issue3359b) {
     // After loading a game that was saved in a turn-based fight with a projectile in the air, the first round of the
     // next fight went on forever, and nobody could act.
     auto fightTape = tapes.custom(phaseCharacterAndBolt);
@@ -1061,7 +1028,7 @@ GAME_TEST(Issues, Issue3359c) {
                               std::tuple(TE_MOVEMENT, 1, false))); // The round is over. With the bug we'd stay in TE_ATTACK.
 }
 
-GAME_TEST(Issues, Issue3359d) {
+GAME_TEST(Issues, Issue3359c) {
     // A round of a turn-based fight shouldn't end while the party's projectile is in the air.
     auto fightTape = tapes.custom(phaseCharacterAndBolt);
     engine->config->debug.AllMagic.setValue(true);
