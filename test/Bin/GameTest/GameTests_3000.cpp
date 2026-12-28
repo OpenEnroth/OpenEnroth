@@ -22,6 +22,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
+#include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
@@ -1835,6 +1836,166 @@ GAME_TEST(Issues, Issue3391e) {
 
     EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+}
+
+GAME_TEST(Issues, Issue3391k) {
+    // Clicking a peasant when nobody could act showed the wrong message on the monsters' turn, and a plain click had no
+    // error sound. With Ctrl held the click did nothing at all.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn")}) {
+        for (PlatformModifiers mods : {PlatformModifiers(), PlatformModifiers(MOD_CTRL), PlatformModifiers(MOD_SHIFT)}) {
+            SCOPED_TRACE(fmt::format("stage={} mods={}", std::to_underlying(stage), static_cast<uint32_t>(mods)));
+            test.prepareForNextTest();
+            auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+            auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+            game.pointMouseAtActor(peasant->id);
+            enterStage(game, stage);
+            test.startTaping();
+            game.tick();
+            game.pressAndReleaseButton(BUTTON_LEFT, mods);
+            game.tick();
+
+            EXPECT_EQ(stateTape, tape(std::tuple(stage, SCREEN_GAME, false)));
+            EXPECT_CONTAINS(statusTape, status);
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3391l) {
+    // Pressing Space next to a peasant on the monsters' turn said that nobody is in a condition to do anything. The key
+    // repeats while held, so there should be no error sound.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn")}) {
+        SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+        enterStage(game, stage);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(stage, SCREEN_GAME, false)));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3391m) {
+    // Clicking a door or a decoration on the monsters' turn, or pressing Space next to it, said that nobody is in a
+    // condition to do anything. Only the click should come with the error sound.
+    for (bool door : {true, false}) {
+        for (bool click : {true, false}) {
+            SCOPED_TRACE(fmt::format("door={} click={}", door, click));
+            test.prepareForNextTest();
+            auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+            auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
+            engine->config->debug.NoActors.setValue(true);
+            engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+            game.startNewGame();
+            if (door) {
+                game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the door of The Knight's Blade.
+                game.moveMouse(pViewport.center());
+            } else {
+                game.teleportTo(MAP_EMERALD_ISLAND, pLevelDecorations[7].vPosition - Vec3f(200, 0, 0), 0); // Next to the campfire on the beach.
+                game.pointMouseAtDecoration(7);
+            }
+            enterStage(game, TE_WAIT);
+            test.startTaping();
+            if (click) {
+                game.pressAndReleaseButton(BUTTON_LEFT);
+            } else {
+                game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            }
+            game.tick();
+
+            EXPECT_EQ(stateTape, tape(std::tuple(TE_WAIT, SCREEN_GAME, false)));
+            EXPECT_CONTAINS(statusTape, "It's not your turn");
+            EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), click);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3391n) {
+    // In the movement stage, clicking a peasant or pressing Space next to them could say that nobody is in a condition
+    // to do anything. The knight's heavy armor makes them slow, so the peasant is up next and nobody is active. Only
+    // moving is possible there, and that's what it should say.
+    for (bool click : {true, false}) {
+        SCOPED_TRACE(fmt::format("click={}", click));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        prepareForBattleTest();
+        pParty->pCharacters[0].setSkillValue(SKILL_PLATE, CombinedSkillValue(1, MASTERY_NOVICE));
+        pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_PLATE_ARMOR));
+        Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+        game.pointMouseAtActor(peasant->id);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The knight's turn comes up.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
+        game.tick(9); // The others take their turns, and the movement stage starts.
+        if (click) {
+            game.pressAndReleaseButton(BUTTON_LEFT);
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        }
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(TE_NONE, SCREEN_GAME, true),
+                                  std::tuple(TE_WAIT, SCREEN_GAME, false),
+                                  std::tuple(TE_ATTACK, SCREEN_GAME, true),
+                                  std::tuple(TE_ATTACK, SCREEN_GAME, false),
+                                  std::tuple(TE_MOVEMENT, SCREEN_GAME, false)));
+        EXPECT_CONTAINS(statusTape, "You can only move now");
+        EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), click); // Space repeats while held, so it stays quiet.
+    }
+}
+
+GAME_TEST(Issues, Issue3391o) {
+    // Clicking a monster with Shift held did nothing and said nothing while the last shot of a round was in the air.
+    auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->readyCharacter() != nullptr); });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character._stats[ATTRIBUTE_SPEED] = 5; // Slow characters are still recovering when a round ends.
+    pParty->pCharacters[3].bHaveSpell[SPELL_FIRE_FIRE_BOLT] = true;
+    pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_FIRE_BOLT;
+    Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    dwarf->buffs[ACTOR_BUFF_PARALYZED].Apply(pParty->GetPlayingTime() + Duration::fromHours(1), MASTERY_NOVICE, 0, 0, 0); // Takes no turns.
+    game.pointMouseAtActor(dwarf->id);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // The first three characters pass.
+        game.tick();
+    }
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The last one shoots at the dwarf.
+    game.tick(2); // The first character is active already, but the round doesn't end while the bolt flies.
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, true, true), std::tuple(TE_ATTACK, true, false)));
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 // 3400

@@ -10,6 +10,7 @@
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Timer.h"
+#include "Engine/LocalizationEnums.h"
 
 #include "Engine/Data/SoundEnums.h"
 
@@ -425,6 +426,11 @@ void restAndHeal(Duration restTime);
 int getTravelTime();
 
 /**
- * Says on the status bar why `Party::readyCharacter()` finds nobody, with the error sound.
+ * @return                              Why `Party::readyCharacter()` finds nobody, for the status bar.
+ */
+LstrId refusalReason();
+
+/**
+ * Shows `refusalReason()` on the status bar, with the error sound.
  */
 void refuseToAct();

@@ -1026,15 +1026,17 @@ void Party::giveFallDamage(int distance) {
     }
 }
 
-void refuseToAct() {
+LstrId refusalReason() {
     assert(!pParty->readyCharacter());
 
-    if (!pParty->bTurnBasedModeOn) {
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-    } else if (pTurnEngine->turn_stage == TE_MOVEMENT) {
-        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
-    } else {
-        engine->_statusBar->setEvent(LSTR_ITS_NOT_YOUR_TURN);
-    }
+    if (!pParty->bTurnBasedModeOn)
+        return LSTR_NOBODY_IS_IN_CONDITION;
+    if (pTurnEngine->turn_stage == TE_MOVEMENT)
+        return LSTR_YOU_CAN_ONLY_MOVE_NOW;
+    return LSTR_ITS_NOT_YOUR_TURN;
+}
+
+void refuseToAct() {
+    engine->_statusBar->setEvent(refusalReason());
     pAudioPlayer->playUISound(SOUND_error);
 }

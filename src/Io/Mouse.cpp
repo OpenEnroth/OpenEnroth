@@ -280,8 +280,11 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     }
 
     Pid pid = engine->PickMouseForInteraction().pid;
-    if (pid.type() == OBJECT_Actor && pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() &&
-        pParty->activeCharacter().CanSteal()) {
+    if (pid.type() != OBJECT_Actor)
+        return;
+    if (!pParty->readyCharacter()) {
+        refuseToAct();
+    } else if (pParty->activeCharacter().CanAct() && pParty->activeCharacter().CanSteal()) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_STEALFROMACTOR, pid.id(), 0);
     }
 }
