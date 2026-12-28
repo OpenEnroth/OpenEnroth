@@ -194,7 +194,7 @@ GAME_TEST(Issues, Issue1040) {
     tolberti.house = HOUSE_PIT_HOSTEL_1; // He moves in once the party joins the Dark Guild.
     test.startTaping();
     game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of his door.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the house.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the house. Tolberti lives there alone, so he talks right away.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leave it.
     game.tick();
