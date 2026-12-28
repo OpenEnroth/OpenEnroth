@@ -282,6 +282,12 @@ Character *Party::readyCharacter() {
     return &pCharacters[head.uPackedID.id()];
 }
 
+bool Party::canActNow(const Character &character) {
+    if (bTurnBasedModeOn)
+        return readyCharacter() == &character;
+    return hasActiveCharacter() && character.isReady();
+}
+
 bool Party::hasItem(ItemId uItemID) {
     for (Character &player : this->pCharacters)
         if (player.inventory.find(uItemID))
@@ -1035,6 +1041,22 @@ void refuseToAct() {
         engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
     } else {
         engine->_statusBar->setEvent(LSTR_ITS_NOT_YOUR_TURN);
+    }
+    pAudioPlayer->playUISound(SOUND_error);
+}
+
+void refuseToAct(const Character &character) {
+    assert(!pParty->canActNow(character));
+
+    if (!character.CanAct()) {
+        engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(character.GetMajorConditionIdx()));
+    } else if (!pParty->readyCharacter()) {
+        refuseToAct();
+        return;
+    } else if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_ITS_NOT_S_TURN, character.name);
+    } else {
+        engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
     }
     pAudioPlayer->playUISound(SOUND_error);
 }

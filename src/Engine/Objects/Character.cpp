@@ -3348,29 +3348,13 @@ static void useSpellScroll(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (current_screen_type == SCREEN_CASTING)
         return;
-    if (!playerAffected->CanAct()) {
-        engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
-        pAudioPlayer->playUISound(SOUND_error);
-        return;
-    }
     if (engine->IsUnderwater()) {
         engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    Character *readyCharacter = pParty->readyCharacter();
-    if (!readyCharacter) {
-        refuseToAct();
-        return;
-    }
-    if (pParty->bTurnBasedModeOn && readyCharacter != playerAffected) {
-        engine->_statusBar->setEvent(LSTR_ITS_NOT_S_TURN, playerAffected->name);
-        pAudioPlayer->playUISound(SOUND_error);
-        return;
-    }
-    if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // In turn-based mode timeToRecovery is out of date.
-        engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
-        pAudioPlayer->playUISound(SOUND_error);
+    if (!pParty->canActNow(*playerAffected)) {
+        refuseToAct(*playerAffected);
         return;
     }
 

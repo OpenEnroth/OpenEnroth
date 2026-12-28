@@ -112,6 +112,13 @@ struct Party {
     Character *readyCharacter();
 
     /**
+     * @param character                 Character in the party.
+     * @return                          Whether it's the character's turn, or in real time whether they're ready, see
+     *                                  `Character::isReady()`.
+     */
+    bool canActNow(const Character &character);
+
+    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();
@@ -428,3 +435,10 @@ int getTravelTime();
  * Says on the status bar why `Party::readyCharacter()` finds nobody, with the error sound.
  */
 void refuseToAct();
+
+/**
+ * Says on the status bar why a character can't act right now, with the error sound.
+ *
+ * @param character                     Character for whom `Party::canActNow()` is false.
+ */
+void refuseToAct(const Character &character);

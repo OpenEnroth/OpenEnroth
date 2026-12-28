@@ -949,16 +949,12 @@ void Game::processQueuedMessages() {
                 continue;
 
             case UIMSG_SpellBookWindow:
-                if (pTurnEngine->turn_stage == TE_MOVEMENT)
-                    continue;
                 if (engine->IsUnderwater()) {
                     engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
                 engine->_messageQueue->clear();
-                if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
-                    continue;
                 // toggle
                 if (current_screen_type == SCREEN_SPELL_BOOK) {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
@@ -967,6 +963,14 @@ void Game::processQueuedMessages() {
                 // cant open screen - talking or in shop or map transition
                 if (!IsWindowSwitchable())
                     continue;
+                if (!pParty->hasActiveCharacter()) {
+                    refuseToAct();
+                    continue;
+                }
+                if (!pParty->canActNow(pParty->activeCharacter())) {
+                    refuseToAct(pParty->activeCharacter());
+                    continue;
+                }
                 // close out current window
                 back_to_game();
                 onEscape();

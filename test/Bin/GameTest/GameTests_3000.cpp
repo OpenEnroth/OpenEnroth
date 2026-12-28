@@ -1782,6 +1782,148 @@ GAME_TEST(Issues, Issue3391e) {
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
 }
 
+GAME_TEST(Issues, Issue3391f) {
+    // The spell book key did nothing and said nothing when nobody could act, and in the movement stage.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn"),
+                                        std::tuple(TE_MOVEMENT, "You can only move now")}) {
+        SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
+        test.prepareForNextTest();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        auto screenTape = tapes.screen();
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        enterStage(game, stage);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_C);
+        game.tick();
+
+        EXPECT_EQ(stageTape, tape(stage));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+    }
+}
+
+GAME_TEST(Issues, Issue3391g) {
+    // The spell book key did nothing and said nothing when a recovering character was picked on another screen. When an
+    // unconscious one was picked, it opened someone else's book.
+    for (const auto &[unconscious, status] : {std::tuple(false, "That player is not active"),
+                                              std::tuple(true, "That player is Unconscious")}) {
+        SCOPED_TRACE(fmt::format("unconscious={}", unconscious));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::pair(current_screen_type, pParty->activeCharacterIndex()); });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // The first character passes, the second one is active now.
+        game.tick();
+        if (unconscious)
+            pParty->pCharacters[0].SetCondition(CONDITION_UNCONSCIOUS, 0);
+        game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_C);
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::pair(SCREEN_GAME, 0), std::pair(SCREEN_GAME, 1), std::pair(SCREEN_BOOKS, 1), std::pair(SCREEN_BOOKS, 0)));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3391h) {
+    // The spell book key should still do nothing and say nothing in a talk, even in the movement stage.
+    auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type); });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    Actor *npc = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    npc->npcId = 19; // Margaret the Docent.
+    enterStage(game, TE_MOVEMENT);
+    game.pointMouseAtActor(npc->id);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT); // Talks to Margaret.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_MOVEMENT, SCREEN_GAME), std::tuple(TE_MOVEMENT, SCREEN_NPC_DIALOGUE)));
+    EXPECT_MISSES(statusTape, "You can only move now");
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3391i) {
+    // The spell book key did nothing and said nothing while the last shot of a round was in the air.
+    auto stateTape = tapes.custom([] { return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->readyCharacter() != nullptr); });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character._stats[ATTRIBUTE_SPEED] = 5; // Slow characters are still recovering when a round ends.
+    pParty->pCharacters[3].bHaveSpell[SPELL_FIRE_FIRE_BOLT] = true;
+    pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_FIRE_BOLT;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // The first three characters pass.
+        game.tick();
+    }
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The last one shoots into the air.
+    game.tick(2); // The first character is active already, but the round doesn't end while the bolt flies.
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 3, true), std::tuple(SCREEN_GAME, 0, false)));
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3391j) {
+    // The spell book key did nothing and said nothing when a quick character got a second turn while a chest was open.
+    auto stateTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0]._stats[ATTRIBUTE_SPEED] = 500;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // The second character opens the chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // And goes on to their pack.
+    game.tick();
+    for (int i = 0; i < 3; i++) {
+        pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The others spend their turns on handing over a potion.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::pair(SCREEN_GAME, 1),
+                              std::pair(SCREEN_CHEST, 1),
+                              std::pair(SCREEN_CHEST_INVENTORY, 1),
+                              std::pair(SCREEN_CHEST_INVENTORY, 2),
+                              std::pair(SCREEN_CHEST_INVENTORY, 3),
+                              std::pair(SCREEN_CHEST_INVENTORY, 0), // The first character's second turn.
+                              std::pair(SCREEN_SPELL_BOOK, 0)));
+}
+
 // 3400
 
 GAME_TEST(Issues, Issue3402) {
@@ -1852,4 +1994,28 @@ GAME_TEST(Issues, Issue3409) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the map book.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+}
+
+GAME_TEST(Issues, Issue3429) {
+    // In turn-based mode, a character whose turn hadn't come yet could be picked on the map screen and cast from their
+    // spell book. The character whose turn it was lost it.
+    auto stateTape = tapes.custom([] { return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pCharacters[1].timeToRecovery > 0_ticks); });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(8); // The first character's turn comes up, and the second one is done recovering.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // The second character's spell book doesn't open.
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, false), std::tuple(SCREEN_BOOKS, 0, false), std::tuple(SCREEN_BOOKS, 1, false)));
+    EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
