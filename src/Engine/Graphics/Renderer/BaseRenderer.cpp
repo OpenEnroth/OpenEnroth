@@ -28,14 +28,14 @@ void BaseRenderer::BeginScene3D() {
     numBillboardsD3D = 0;
 }
 
-unsigned int BaseRenderer::NextBillboardIndex() {
+RenderBillboardD3D *BaseRenderer::nextBillboard() {
     if (numBillboardsD3D >= MAX_BILLBOARDS_D3D)
-        return 0;
+        return nullptr;
 
     int index = numBillboardsD3D++;
     pSortedBillboardRenderListD3D[index] = &pBillboardRenderListD3D[index];
 
-    return index;
+    return &pBillboardRenderListD3D[index];
 }
 
 void BaseRenderer::SortBillboards() {
@@ -70,8 +70,9 @@ void BaseRenderer::TransformBillboard(const RenderBillboard *pBillboard, int par
     GraphicsImage *sprite = pBillboard->sprite;
     assert(sprite);
 
-    unsigned int billboard_index = NextBillboardIndex();
-    RenderBillboardD3D *billboard = &pBillboardRenderListD3D[billboard_index];
+    RenderBillboardD3D *billboard = nextBillboard();
+    if (!billboard)
+        return;
 
     float scr_proj_x = pBillboard->screenspace_projection_factor.x;
     float scr_proj_y = pBillboard->screenspace_projection_factor.y;
@@ -183,8 +184,9 @@ bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette,
 }
 
 void BaseRenderer::MakeParticleBillboardAndPush(const Particle& p) {
-    unsigned int billboard_index = NextBillboardIndex();
-    RenderBillboardD3D *billboard = &pBillboardRenderListD3D[billboard_index];
+    RenderBillboardD3D *billboard = nextBillboard();
+    if (!billboard)
+        return;
 
     billboard->opacity = RenderBillboardD3D::Opaque_1;
     billboard->view_space_z = p.view_space_z;
@@ -260,21 +262,24 @@ void BaseRenderer::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) 
     }
     float view_space_L2 = a1->field_104[index].pos.length();
 
-    unsigned int v5 = NextBillboardIndex();
-    pBillboardRenderListD3D[v5].sParentBillboardID = -1;
-    pBillboardRenderListD3D[v5].opacity = RenderBillboardD3D::Opaque_2;
-    pBillboardRenderListD3D[v5].texture = nullptr;
-    pBillboardRenderListD3D[v5].uNumVertices = a1->uNumVertices;
-    pBillboardRenderListD3D[v5].paletteId = 0;
-    pBillboardRenderListD3D[v5].view_space_z = depth;
-    pBillboardRenderListD3D[v5].view_space_L2 = view_space_L2;
+    RenderBillboardD3D *billboard = nextBillboard();
+    if (!billboard)
+        return;
 
-    pBillboardRenderListD3D[v5].pQuads[3].pos.x = 0.0f;
-    pBillboardRenderListD3D[v5].pQuads[3].pos.y = 0.0f;
-    pBillboardRenderListD3D[v5].pQuads[3].pos.z = 0.0f;
+    billboard->sParentBillboardID = -1;
+    billboard->opacity = RenderBillboardD3D::Opaque_2;
+    billboard->texture = nullptr;
+    billboard->uNumVertices = a1->uNumVertices;
+    billboard->paletteId = 0;
+    billboard->view_space_z = depth;
+    billboard->view_space_L2 = view_space_L2;
+
+    billboard->pQuads[3].pos.x = 0.0f;
+    billboard->pQuads[3].pos.y = 0.0f;
+    billboard->pQuads[3].pos.z = 0.0f;
 
     for (unsigned int i = 0; i < (unsigned int)a1->uNumVertices; ++i) {
-        pBillboardRenderListD3D[v5].pQuads[i].pos = a1->field_104[i].pos;
+        billboard->pQuads[i].pos = a1->field_104[i].pos;
 
         Color v12;
         if (diffuse.a) {
@@ -282,10 +287,10 @@ void BaseRenderer::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) 
         } else {
             v12 = diffuse;
         }
-        pBillboardRenderListD3D[v5].pQuads[i].diffuse = v12;
+        billboard->pQuads[i].diffuse = v12;
 
-        pBillboardRenderListD3D[v5].pQuads[i].texcoord.x = 0.5;
-        pBillboardRenderListD3D[v5].pQuads[i].texcoord.y = 0.5;
+        billboard->pQuads[i].texcoord.x = 0.5;
+        billboard->pQuads[i].texcoord.y = 0.5;
     }
 }
 
