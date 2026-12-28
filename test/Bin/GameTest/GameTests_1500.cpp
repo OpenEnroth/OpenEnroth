@@ -1443,7 +1443,7 @@ GAME_TEST(Issues, Issue1989) {
     game.pressGuiButton("Transition_Yes"); // Enter the cave.
     game.tick();
     game.skipLoadingScreen();
-    game.tick(10); // The round goes on without the trolls.
+    game.tick(10); // The round goes on without the monsters from outside.
     EXPECT_EQ(trollTape, tape(std::pair(MAP_TATALIA, false),
                               std::pair(MAP_TATALIA, true),
                               std::pair(MAP_WROMTHRAXS_CAVE, false))); // The troll stayed outside. With the bug it was still in the round in the cave.
