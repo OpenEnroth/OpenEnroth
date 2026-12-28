@@ -76,28 +76,30 @@ void stru262_TurnBased::updateTurnOrder() {
     sortQueue();
 
     if (pQueue.empty()) {
+        // A turn never ends with an empty queue, so characters who got up mid-turn, like a sleeper woken by a hit, have
+        // to join it now.
         maybeWakeSoloSurvivor();
+        queueMissingCharacters();
 
-        // A character who got up mid-turn, like a sleeper woken by a hit, isn't in the queue until `StartTurn()`, and a
-        // turn under way never gets there with an empty queue.
-        for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-            if (pParty->pCharacters[i].CanAct()) {
-                TurnBased_QueueElem &element = pQueue.emplace_back();
-                element.uPackedID = Pid(OBJECT_Character, i);
-                element.actor_initiative = 100;
-            }
+        if (pQueue.empty()) {
+            updatePartyDeathState(); // Can't wait for the next frame, which already reads `pQueue[0]`.
+            return;
         }
-    }
-
-    if (pQueue.empty()) {
-        // The whole party is down. The death can't wait for the next frame, where the Enter key and
-        // `Party::switchToNextActiveCharacter()` read `pQueue[0]`.
-        updatePartyDeathState();
-        return;
     }
 
     updateActiveCharacter();
     updateCharacterRecoveryTimes();
+}
+
+void stru262_TurnBased::queueMissingCharacters() {
+    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
+        Pid pid = Pid::character(i);
+        if (pParty->pCharacters[i].CanAct() && !std::ranges::contains(pQueue, pid, &TurnBased_QueueElem::uPackedID)) {
+            TurnBased_QueueElem &element = pQueue.emplace_back();
+            element.uPackedID = pid;
+            element.actor_initiative = 100; // The length of a turn.
+        }
+    }
 }
 
 //----- (0040471C) --------------------------------------------------------
@@ -314,21 +316,9 @@ void stru262_TurnBased::AITurnBasedAction() {
 
 //----- (00406051) --------------------------------------------------------
 void stru262_TurnBased::StartTurn() {
-    int player_num, actor_num, i, j;
+    int actor_num, i, j;
 
-    // add player to queue if he can act
-    for (player_num = 0; player_num < 4; ++player_num) {
-        for (j = 0; j < this->pQueue.size(); ++j)
-            if (pQueue[j].uPackedID.type() == OBJECT_Character && pParty->pCharacters[pQueue[j].uPackedID.id()].CanAct() && player_num == pQueue[j].uPackedID.id())
-                break;
-        if (j == this->pQueue.size()) {
-            TurnBased_QueueElem &element = this->pQueue.emplace_back();
-            element.uPackedID = Pid(OBJECT_Character, player_num);
-            element.actor_initiative = 100;
-            element.uActionLength = 0_ticks;
-            element.AI_action_type = TE_AI_STAND;
-        }
-    }
+    queueMissingCharacters();
     // add new arrived actors
     for (actor_num = 0; actor_num < ai_arrays_size; ++actor_num) {
         for (j = 0; j < this->pQueue.size(); ++j)
@@ -499,6 +489,10 @@ void stru262_TurnBased::_406457(int a2) {
 
     pQueue[a2].actor_initiative = v6.ticks();
     updateTurnOrder();
+
+    if (pQueue.empty())
+        return;
+
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
     } else {

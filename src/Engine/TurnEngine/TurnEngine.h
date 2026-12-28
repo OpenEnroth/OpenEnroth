@@ -61,6 +61,8 @@ struct stru262_TurnBased {
      */
     void updateTurnOrder();
 
+    void queueMissingCharacters();
+
  public:
     void ApplyPlayerAction();
     void Start();

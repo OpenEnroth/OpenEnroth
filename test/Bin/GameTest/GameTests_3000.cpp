@@ -928,7 +928,7 @@ GAME_TEST(Issues, Issue3200a) {
         game.tick(17); // Armageddon strikes two seconds after the cast, this stops just short of it.
         for (int i = 0; i < 3; i++) {
             if (othersPass)
-                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three pass, the last as Armageddon strikes.
+                game.pressAndReleaseKey(PlatformKey::KEY_B); // The others pass, so the turn ends as Armageddon strikes.
             game.tick();
         }
 
@@ -956,7 +956,7 @@ GAME_TEST(Issues, Issue3200b) {
     castArmageddonInTurnBasedMode(game);
     game.tick(21); // Armageddon strikes after two seconds and the turn ends. The party can move now.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the party's move.
-    game.tick(12); // The next turn starts and the woken character recovers.
+    game.tick(9); // The next turn starts and the woken character recovers.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // The woken character passes, which ends the turn.
     game.tick();
 
@@ -966,7 +966,43 @@ GAME_TEST(Issues, Issue3200b) {
                                    {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
     EXPECT_EQ(deathsTape, tape(0));
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // Two full turns.
+}
+
+GAME_TEST(Issues, Issue3200c) {
+    // Setting off a trap with Telekinesis in turn-based mode crashed the game if it knocked out the only character who
+    // could act. A sleeping character should wake up then, and with nobody left the party should die.
+    for (bool oneAsleep : {false, true}) {
+        SCOPED_TRACE(fmt::format("oneAsleep={}", oneAsleep));
+        test.prepareForNextTest();
+        auto conditionsTape = charTapes.conditions();
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto deathsTape = tapes.deaths();
+        engine->config->debug.AllMagic.setValue(true);
+        engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
+        game.startNewGame();
+        game.teleportTo(MAP_SCHOOL_OF_SORCERY, Vec3f(0, -824, -165), 90); // Facing a door with a trap.
+        test.startTaping();
+
+        Condition lastCondition = oneAsleep ? CONDITION_SLEEP : CONDITION_DEAD;
+        pParty->pCharacters[0].health = 1;
+        pParty->pCharacters[1].SetCondition(CONDITION_DEAD, 0);
+        pParty->pCharacters[2].SetCondition(CONDITION_DEAD, 0);
+        pParty->pCharacters[3].SetCondition(lastCondition, 0);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first character's turn comes up.
+        game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+        game.tick();
+        game.pointMouseAtFace(1495); // The door.
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+
+        EXPECT_EQ(conditionsTape.front(), tape(CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, lastCondition));
+        if (oneAsleep)
+            EXPECT_EQ(conditionsTape.back(), tape(CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD));
+        EXPECT_EQ(turnBasedTape, oneAsleep ? tape(true) : tape(true, false));
+        EXPECT_EQ(deathsTape, oneAsleep ? tape(0) : tape(0, 1));
+    }
 }
 
 GAME_TEST(Issues, Issue3212) {
