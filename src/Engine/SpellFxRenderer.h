@@ -108,7 +108,7 @@ struct SpellFxRenderer {
 
     /**
      * Leaves a trail of particles behind a flying spell or projectile. Can be called in every frame,
-     * `SpriteObject::_ticksPerParticle` is the time between the particles.
+     * `SpriteObject::_ticksPerParticle` limits how often it adds particles.
      *
      * @param object                    Flying spell or projectile.
      * @param color                     Color of the particles.
