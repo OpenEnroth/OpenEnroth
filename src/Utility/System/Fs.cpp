@@ -1,5 +1,6 @@
 #include "Fs.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -123,14 +124,18 @@ Blob fs::read(PathView path) {
 
     std::string displayPath = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
+    FileStat stat = fs::stat(path);
+
     // On Mac mapping an empty file fails, so empty files don't get mapped.
     // TODO(captainurist): most files in `/proc` report a size of 0 whatever they hold, so they read as empty here.
     //                     `FileHandle::size()` has a workaround for them, read such files through `FileHandle`.
-    if (FileStat stat = fs::stat(path); stat.type == FILE_REGULAR && stat.size == 0)
+    if (stat.type == FILE_REGULAR && stat.size == 0)
         return Blob().withDisplayPath(displayPath);
 
-    // TODO(captainurist): in a 32-bit build mio truncates the file size to `size_t`, so only a part of a file over
-    //                     4 GiB is returned. Throw instead.
+    // In a 32-bit build mio truncates the file size to `size_t`, so it maps only a part of a file over 4 GiB.
+    if (stat.type == FILE_REGULAR && !std::in_range<size_t>(stat.size))
+        throwError("read", path, std::make_error_code(std::errc::file_too_large));
+
     std::error_code ec;
     std::shared_ptr<mio::mmap_source> mmap = std::make_shared<mio::mmap_source>();
     mmap->map(path.native(), ec); // `native()` is a `wchar_t` string on Windows, so a WTF-16 name is passed as-is.
