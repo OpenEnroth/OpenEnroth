@@ -677,6 +677,44 @@ GAME_TEST(Issues, Issue3111c) {
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
+GAME_TEST(Issues, Issue3111e) {
+    // A recovering character picked on the character screen could hand over potion after potion. The active character
+    // should only do it while ready, and otherwise the first one who is.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pPickedItem.itemId,
+                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second character gives it to the first, who is ready too.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the first character's screen, where anyone can be picked.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second one is still recovering, so the first one drinks it alone.
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, false), // Everyone is ready.
+                              std::tuple(SCREEN_GAME, 1, ITEM_NULL, false, false), // The second character is picked.
+                              std::tuple(SCREEN_GAME, 1, ITEM_POTION_CURE_WOUNDS, false, false), // The first potion is in hand.
+                              std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, true), // The second one gave it and recovers.
+                              std::tuple(SCREEN_CHARACTERS, 0, ITEM_NULL, false, true), // The first one's screen is open.
+                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_NULL, false, true), // The second one is picked while recovering.
+                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_POTION_CURE_WOUNDS, false, true), // The second potion is in hand.
+                              std::tuple(SCREEN_GAME, 2, ITEM_NULL, true, true))); // The first one recovers for it.
+}
+
+// 3100
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.

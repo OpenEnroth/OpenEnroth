@@ -264,10 +264,12 @@ void Party::switchToNextActiveCharacter() {
 }
 
 Character *Party::readyCharacter() {
-    // TODO(captainurist): In real time the active character can still be recovering or down, for example when they were
-    //                     picked on the character screen. Use the first one who's ready instead, see #3111.
-    if (!bTurnBasedModeOn)
-        return hasActiveCharacter() ? &activeCharacter() : nullptr;
+    if (!bTurnBasedModeOn) {
+        if (hasActiveCharacter() && activeCharacter().isReady())
+            return &activeCharacter();
+        auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
+        return ready == pCharacters.end() ? nullptr : &*ready;
+    }
     if (pTurnEngine->turn_stage != TE_ATTACK)
         return nullptr;
 
