@@ -760,14 +760,7 @@ void OutdoorLocation::DrawSpriteObjects() {
 
         // view culling
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            bool onlist = false;
-            for (unsigned j = 0; j < pBspRenderer->uNumVisibleNotEmptySectors; j++) {
-                if (pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[j] == object->uSectorID) {
-                    onlist = true;
-                    break;
-                }
-            }
-            if (!onlist) continue;
+            if (!pBspRenderer->isSectorVisible(object->uSectorID)) continue;
         } else {
             if (!IsCylinderInFrustum(object->vPosition, 512.0f)) continue;
         }

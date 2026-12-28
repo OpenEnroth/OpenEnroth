@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <vector>
 
 #include "Engine/Graphics/Camera.h"
 
@@ -30,6 +32,14 @@ struct BspRenderer {
     void Clear();
     void Render();
 
+    /**
+     * @param sectorId                  Sector of an indoor location.
+     * @return                          Whether the camera is in the sector or sees it through a portal.
+     */
+    [[nodiscard]] bool isSectorVisible(int sectorId) const {
+        return std::ranges::contains(visibleSectorIds, sectorId);
+    }
+
     // TODO(yoctozepto): hide these
     unsigned int num_faces = 0;
     std::array<BspFace, 1500> faces = { {} };
@@ -37,8 +47,7 @@ struct BspRenderer {
     unsigned int num_nodes = 0;
     std::array<BspRenderer_ViewportNode, 150> nodes = { {} };
 
-    unsigned int uNumVisibleNotEmptySectors = 0;
-    std::array<int, 150> pVisibleSectorIDs_toDrawDecorsActorsEtcFrom = { {} };
+    std::vector<int> visibleSectorIds; // Starts with the camera's sector, and goes up to `MaxVisibleSectors`.
 
  private:
     void AddFace(const int node_id, const int uFaceID);

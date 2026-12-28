@@ -3060,14 +3060,7 @@ void OpenGLRenderer::DrawIndoorFaces() {
             StationaryLight &test = pStationaryLightsStack->pLights[i];
 
             // is this on the sector list
-            bool onlist = false;
-            for (unsigned j = 0; j < pBspRenderer->uNumVisibleNotEmptySectors; ++j) {
-                int listsector = pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[j];
-                if (test.uSectorID == listsector) {
-                    onlist = true;
-                    break;
-                }
-            }
+            bool onlist = pBspRenderer->isSectorVisible(test.uSectorID);
 
             // does light sphere collide with current sector
             // expanded current sector
@@ -3181,16 +3174,7 @@ void OpenGLRenderer::DrawIndoorFaces() {
             if (!pface->GetTexture()) continue;
 
             // check if faces is visible
-            bool onlist = false;
-            for (unsigned i = 0; i < pBspRenderer->uNumVisibleNotEmptySectors; ++i) {
-                int listsector = pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[i];
-                if (pface->sectorId == listsector) {
-                    onlist = true;
-                    break;
-                }
-            }
-            if (!onlist) continue;
-
+            if (!pBspRenderer->isSectorVisible(pface->sectorId)) continue;
 
             decal_builder->ApplyBloodsplatDecalsToFace(pface);
             if (!decal_builder->uNumSplatsThisFace) continue;

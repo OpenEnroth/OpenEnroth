@@ -154,13 +154,9 @@ void PrepareDrawLists_BLV() {
     pOutdoor->DrawSpriteObjects();
     PrepareActorsDrawList();
 
-     for (unsigned i = 0; i < pBspRenderer->uNumVisibleNotEmptySectors; ++i) {
-         int sectorId = pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[i];
-         BLVSector *sector = &pIndoor->sectors[pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[i]];
-
-        for (uint16_t decorationId : sector->decorationIds)
+    for (int sectorId : pBspRenderer->visibleSectorIds)
+        for (uint16_t decorationId : pIndoor->sectors[sectorId].decorationIds)
             pIndoor->PrepareDecorationsRenderList_BLV(decorationId, sectorId);
-     }
 
     FindBillboardsLightLevels_BLV();
 }

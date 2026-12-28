@@ -167,7 +167,7 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
         // NOTE(yoctozepto): the below happens, e.g., when looking back after entering the room behind hidden stairs in "Temple of Light";
         //                   there are lots of portals in sight from there
         // drop all sectors beyond config limit
-        if (uNumVisibleNotEmptySectors >= engine->config->graphics.MaxVisibleSectors.value()) {
+        if (visibleSectorIds.size() >= engine->config->graphics.MaxVisibleSectors.value()) {
             MM_WARNING("Hit visible sector limit but needed to add new one!");
         } else {
             AddSector(newNode->uSectorID);
@@ -178,8 +178,7 @@ void BspRenderer::AddFace(const int node_id, const int uFaceID) {
 }
 
 void BspRenderer::AddSector(int sectorId) {
-    pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[uNumVisibleNotEmptySectors] = sectorId;
-    uNumVisibleNotEmptySectors++;
+    visibleSectorIds.push_back(sectorId);
 }
 
 
@@ -187,7 +186,7 @@ void BspRenderer::Clear() {
     // reset lists
     num_faces = 0;
     num_nodes = 0;
-    uNumVisibleNotEmptySectors = 0;
+    visibleSectorIds.clear();
 }
 
 
