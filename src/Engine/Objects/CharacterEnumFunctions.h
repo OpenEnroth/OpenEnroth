@@ -196,6 +196,10 @@ inline BodyType humanBodyType(BodyType bodyType) {
 // CharacterAttributeType
 //
 
+inline Segment<Attribute> allAttributes() {
+    return {ATTRIBUTE_FIRST, ATTRIBUTE_LAST};
+}
+
 /**
  * @return                              All attributes that can be improved though attribute item enchantments, like
  *                                      "of Might".
