@@ -592,7 +592,7 @@ GAME_TEST(Issues, Issue1282) {
 }
 
 GAME_TEST(Issues, Issue1283) {
-    // The game crashed when the map book was closed in the same frame in which the map was zoomed or scrolled.
+    // The game crashed when the map book was closed in the same frame in which one of its buttons was clicked.
     for (const char *button : {"MapBook_ZoomIn", "MapBook_ZoomOut", "MapBook_Up", "MapBook_Down", "MapBook_Right", "MapBook_Left"}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
