@@ -78,6 +78,17 @@ static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
 }
 
+static bool isFireBoltInAir() {
+    return std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) {
+        return object.uObjectDescID != 0 && object.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT;
+    });
+}
+
+static auto phaseCharacterAndBolt() {
+    int activeChar = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
+    return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -979,6 +990,100 @@ GAME_TEST(Issues, Issue3356b) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_CHARACTERS));
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD, ITEM_NULL, ITEM_CRUDE_LONGSWORD));
+}
+
+GAME_TEST(Issues, Issue3359a) {
+    // When the party left a turn-based fight with a projectile in the air and held the Pass key at the start of the
+    // next one, the first round went on forever and nobody could act.
+    auto fightTape = tapes.custom(phaseCharacterAndBolt);
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Leaves turn-based mode.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters it again.
+    game.pressKey(PlatformKey::KEY_B); // Pass, held down.
+    game.tick(10); // The monsters' phase again, and then the party passes until the round is over.
+    game.releaseKey(PlatformKey::KEY_B);
+    game.tick(2); // The bolt flies out of range.
+
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
+                              std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_NONE, 1, true), // The party left the fight.
+                              std::tuple(TE_WAIT, -1, true), // The next fight.
+                              std::tuple(TE_ATTACK, 1, true), // The first character still recovers.
+                              std::tuple(TE_ATTACK, 2, true),
+                              std::tuple(TE_ATTACK, 3, true),
+                              std::tuple(TE_ATTACK, 1, true), // The second character's second turn.
+                              std::tuple(TE_MOVEMENT, 0, true), // The round is over. Leaving the last fight ended the wait for its bolt. With the bug we'd stay in TE_ATTACK.
+                              std::tuple(TE_MOVEMENT, 0, false)));
+}
+
+GAME_TEST(Issues, Issue3359b) {
+    // After loading a game that was saved in a turn-based fight with a projectile in the air, the first round of the
+    // next fight went on forever, and nobody could act.
+    auto fightTape = tapes.custom(phaseCharacterAndBolt);
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode in the loaded game.
+    game.tick(12); // The monsters' phase again, and then the bolt flies out of range.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+
+    EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
+                              std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_NONE, 0, true), // The loaded game isn't in turn-based mode, but it has the bolt.
+                              std::tuple(TE_WAIT, -1, true),
+                              std::tuple(TE_ATTACK, 1, true),
+                              std::tuple(TE_ATTACK, 1, false), // The bolt flew out of range. Everyone passes.
+                              std::tuple(TE_ATTACK, 2, false),
+                              std::tuple(TE_ATTACK, 3, false),
+                              std::tuple(TE_ATTACK, 0, false),
+                              std::tuple(TE_MOVEMENT, 1, false))); // The round is over. With the bug we'd stay in TE_ATTACK.
+}
+
+GAME_TEST(Issues, Issue3359c) {
+    // A round of a turn-based fight shouldn't end while the party's projectile is in the air.
+    auto stageAndBoltTape = tapes.custom([] { return std::pair(pTurnEngine->turn_stage, isFireBoltInAir()); });
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The monsters' phase takes half a second.
+    game.castQuickSpell(0, SPELL_FIRE_FIRE_BOLT);
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    for (int i = 0; i < 5; i++) {
+        EXPECT_EQ(stageAndBoltTape.back(), std::pair(TE_ATTACK, true)); // Everyone has passed, and the round waits for the bolt.
+        game.tick();
+    }
+    game.tick(5); // The bolt flies out of range.
+
+    EXPECT_EQ(stageAndBoltTape, tape(std::pair(TE_WAIT, false),
+                                     std::pair(TE_ATTACK, false),
+                                     std::pair(TE_ATTACK, true),
+                                     std::pair(TE_ATTACK, false),
+                                     std::pair(TE_MOVEMENT, false))); // The round ends only after the bolt is gone.
 }
 
 GAME_TEST(Issues, Issue3361) {
