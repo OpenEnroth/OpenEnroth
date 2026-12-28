@@ -164,13 +164,30 @@ GAME_TEST(Issues, Issue506) {
 }
 
 GAME_TEST(Issues, Issue518) {
-    // Armageddon yeets the actors way too far into the sky & actors take stops when falling down.
+    // Armageddon yeeted the actors way too far into the sky, and they took stops when falling down.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes the actors once a frame, so shorter frames throw them higher.
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoDamage.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
     auto armageddonTape = tapes.custom([] { return pParty->pCharacters[0].uNumArmageddonCasts; });
-    test.playTraceFromTestData("issue_518.mm7", "issue_518.json");
-    EXPECT_EQ(armageddonTape, tape(2, 3)); // +1 armageddon cast.
+    test.startTaping();
+    Actor *goblin = game.spawnMonster(Vec3f(12552, 7800, 96), MONSTER_GOBLIN_A, SPAWN_DUMMY); // Far enough from the party to stay a background actor, the bug let those recover in midair.
+    goblin->hp = 1000; // Survives the spell.
+    auto zTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.aiState(goblin->id);
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(65); // The goblin is thrown up.
+    auto speedTape = actorTapes.custom(goblin->id, [] (const Actor &actor) { return actor.velocity.z; });
+    game.tick(400); // And falls down.
 
-    for (auto &actor : pActors)
-        EXPECT_LT(actor.pos.z, 3500);
+    EXPECT_EQ(armageddonTape, tape(0, 1)); // +1 armageddon cast.
+    EXPECT_GT(zTape.max(), 400); // The goblin did take off.
+    EXPECT_LT(zTape.max(), 3600); // Without a limit on the spell's pushes it flew higher than 3700.
+    EXPECT_EQ(zTape.back(), 96); // Back on the ground.
+    EXPECT_EQ(stateTape, tape(Standing, InPain)); // After a recovery in midair, Fidgeting or Standing followed, and each of them stopped the fall for a moment.
+    EXPECT_TRUE(std::ranges::is_sorted(speedTape.filter(_1 != 0), std::ranges::greater())); // Gravity only ever speeds the fall up, and the speed is zero on the ground.
 }
 
 GAME_TEST(Issues, Issue520) {
@@ -222,16 +239,49 @@ GAME_TEST(Issues, Issue571) {
     EXPECT_NE(pParty->pPickedItem.itemId, ITEM_NULL);
 }
 
-GAME_TEST(Issues, Issue573) {
-    // Make Recharge Item effect non-decreasing
-    auto chargeTape = tapes.custom([] {  return pParty->pCharacters[1].inventory.entry(33)->numCharges; });
-    auto manaTape = tapes.custom([] { return pParty->pCharacters[0].mana; });
+GAME_TEST(Issues, Issue573a) {
+    // Casting Recharge Item on a fully charged wand took charges away from it.
+    game.startNewGame();
+    pParty->pCharacters[3].setSkillValue(SKILL_WATER, CombinedSkillValue(4, MASTERY_EXPERT));
+    pParty->pCharacters[3].bHaveSpell[SPELL_WATER_RECHARGE_ITEM] = true;
+    pParty->pCharacters[3].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[3].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    wand->numCharges = wand->maxCharges = 20;
+    auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
+    auto manaTape = charTapes.mp(3);
+    auto statusTape = tapes.statusBar();
+    test.startTaping();
+    game.castSpell(3, SPELL_WATER_RECHARGE_ITEM); // Opens the caster's inventory.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 33); // Casts the spell on the wand.
+    game.tick();
+
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we don't lose any charges.
+    EXPECT_EQ(manaTape, tape(36, 28)); // Make sure the spell was cast.
+    EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
+}
+
+GAME_TEST(Issues, Issue573b) {
+    // Using a Recharge Item potion on a fully charged wand took charges away from it.
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    InventoryEntry wand = pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_WAND_OF_FIRE));
+    wand->numCharges = wand->maxCharges = 20;
+    pParty->pCharacters[0].inventory.add(Pointi(1, 0), Item(ITEM_POTION_RECHARGE_ITEM));
+    auto chargesTape = tapes.custom([&] { return std::pair(wand->numCharges, wand->maxCharges); });
     auto itemsTape = tapes.totalItemCount();
-    test.playTraceFromTestData("issue_573.mm7", "issue_573.json");
-    EXPECT_EQ(chargeTape.size(), 1); // Make sure we dont lose any charges
-    EXPECT_EQ(chargeTape.back(), 21);
-    EXPECT_LT(manaTape.back(), manaTape.front()); // Make sure spell was cast
-    EXPECT_EQ(itemsTape.delta(), -1); // And that potion was used
+    auto statusTape = tapes.statusBar();
+    test.startTaping();
+    game.goToInventory(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, 62, 33); // Pick up the potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, 30, 33); // Use it on the wand.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+
+    EXPECT_EQ(chargesTape, tape(std::pair(20, 20))); // Make sure we don't lose any charges.
+    EXPECT_EQ(itemsTape.delta(), -1); // Make sure the potion was used.
+    EXPECT_EQ(statusTape.count("Wand already charged!"), 1);
 }
 
 GAME_TEST(Issues, Issue574) {
@@ -398,10 +448,18 @@ GAME_TEST(Issues, Issue613) {
 }
 
 GAME_TEST(Issues, Issue615a) {
-    // Ensure that clicking between active portraits changes active character.
+    // Clicking a character's portrait should make that character active.
     auto activeCharTape = tapes.activeCharacterIndex();
-    test.playTraceFromTestData("issue_615a.mm7", "issue_615a.json");
-    EXPECT_EQ(activeCharTape.frontBack(), tape(0, 2));
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (int portrait : {4, 2, 3, 1}) {
+        game.pressGuiButton(fmt::format("Game_Character{}", portrait)); // Click on a character who isn't active.
+        game.tick();
+    }
+    EXPECT_EQ(activeCharTape, tape(0, 3, 1, 2, 0));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // Clicking the active character's portrait would have opened the character screen.
 }
 
 GAME_TEST(Issues, Issue615b) {
@@ -662,10 +720,35 @@ GAME_TEST(Issues, Issue673d) {
 }
 
 GAME_TEST(Issues, Issue674) {
-    // Check that map timers are working
-    auto healthTape = charTapes.hp(0);
-    test.playTraceFromTestData("issue_674.mm7", "issue_674.json");
-    EXPECT_EQ(healthTape.delta(), +5);
+    // Map timers didn't run, so the well on Emerald Island that gives gold once a week never gave it again.
+    auto goldTape = tapes.gold();
+    auto statusTape = tapes.statusBar();
+    auto drink = [&] {
+        pParty->SetGold(200); // The well only pays when the party has no more than this.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well.
+        game.tick();
+    };
+    auto rest = [&] (int count) { // Each rest is 8 hours.
+        for (int i = 0; i < count; i++)
+            game.restAndHeal();
+    };
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->SetFood(100); // Enough for a week of rests.
+    pParty->pCharacters[0]._stats[ATTRIBUTE_LUCK] = 15; // The well only pays a lucky character.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13584, 7200, 96), 90); // Next to the well.
+    game.tick(20); // One game minute. Weekly timers fire 30 game seconds into a first visit, which would refill the well after the first drink.
+    drink();
+    EXPECT_EQ(goldTape, tape(200, 1200)); // The well pays 1000 gold.
+    rest(20); // 6 days and 16 hours.
+    drink();
+    EXPECT_EQ(goldTape, tape(200, 1200, 200)); // Too early, the well is still empty.
+    EXPECT_EQ(statusTape.count("Refreshing!"), 1); // That's what an empty well says.
+    rest(1); // That makes it a week.
+    drink();
+    EXPECT_EQ(goldTape, tape(200, 1200, 200, 1200)); // The well pays again.
 }
 
 GAME_TEST(Issues, Issue675) {
