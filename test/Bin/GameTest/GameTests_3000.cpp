@@ -1392,12 +1392,12 @@ GAME_TEST(Issues, Issue3409) {
     game.tick(2); // The controls menu opens a frame after the click.
     game.pressGuiButton("GameOptions_KeyBindings"); // Opens the key bindings from there.
     game.tick(2);
-    game.pressGuiButton("KeyBinding_Key0"); // Selects the first key. The page waits for a new one.
+    game.pressGuiButton("KeyBinding_Key0"); // Selects the key for walking forward. The page waits for a new one.
     game.tick();
     game.pressGuiButton("KeyBinding_Return"); // Goes back to the game menu without pressing a key.
     game.tick(2); // The key bindings menu closes a frame after the click.
     game.pressGuiButton("GameMenu_Resume"); // Returns to the game.
-    game.tick(2); // The menu takes the click in one frame and closes in the next.
+    game.tick(2); // The game menu closes a frame after the click.
     game.pressAndReleaseKey(PlatformKey::KEY_M); // Opens the map book.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the map book.
