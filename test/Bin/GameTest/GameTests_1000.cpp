@@ -604,7 +604,7 @@ GAME_TEST(Issues, Issue1283) {
         game.tick();
         game.pressAndReleaseKey(key); // Presses one of the book's buttons.
         game.pressAndReleaseKey(PlatformKey::KEY_M); // Closes the book.
-        game.tick(5); // The button was drawn pressed after the book was closed.
+        game.tick(5); // The bug drew the button here, after the closed book had deleted it.
         EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
         EXPECT_EQ(messagesTape.flatten(), tape(UIMSG_OpenMapBook, UIMSG_ClickBooksBtn, UIMSG_OpenMapBook, UIMSG_Escape));
     }

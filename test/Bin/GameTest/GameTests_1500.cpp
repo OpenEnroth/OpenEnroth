@@ -219,11 +219,11 @@ GAME_TEST(Issues, Issue1522) {
     auto summonedTape = actorTapes.summonedByMonsters();
     engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
     game.startNewGame();
-    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 80); // Where the party of the issue's save stands.
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(8447, -25301, -703), 14); // Where the party of the issue's save stands.
     test.startTaping();
     for (int i = 0; i < 10; i++)
-        game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY);
-    game.tick(300); // The wizards attack, and with every attack they have a chance of 5% to summon.
+        game.spawnMonster(Vec3f(9120, -25168, -703), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.
+    game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
     EXPECT_EQ(summonedTape, tape(std::set<MonsterId>(), std::set{MONSTER_ELEMENTAL_LIGHT_B}));
 }
 

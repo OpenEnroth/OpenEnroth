@@ -591,7 +591,7 @@ GAME_TEST(Issues, Issue2124) {
         game.tick();
         game.pressAndReleaseButton(BUTTON_LEFT, 420, 60); // The button for the next page, in all three books.
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the book.
-        game.tick(5); // The button was drawn pressed after the book was closed.
+        game.tick(5); // The bug drew the button here, after the closed book had deleted it.
         EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
         EXPECT_EQ(messagesTape.flatten(), tape(message, UIMSG_ClickBooksBtn, UIMSG_Escape));
     }
@@ -1407,7 +1407,7 @@ GAME_TEST(Issues, Issue2458) {
         test.startTaping();
         for (int i = 0; i < 10; i++)
             game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), mage, SPAWN_STATIONARY);
-        game.tick(300); // The mages attack, and with every attack they have a chance of 5% to summon.
+        game.tick(300); // The mages fight, and each time they choose what to do next they have a chance of 5% to summon.
         EXPECT_EQ(summonedTape, tape(std::set<MonsterId>(), std::set{elemental}));
     }
 }
