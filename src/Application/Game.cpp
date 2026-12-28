@@ -954,31 +954,26 @@ void Game::processQueuedMessages() {
                 if (engine->IsUnderwater()) {
                     engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
                     pAudioPlayer->playUISound(SOUND_error);
-                } else {
-                    engine->_messageQueue->clear();
-                    if (pParty->hasActiveCharacter()) {
-                        if (!pParty->activeCharacter().timeToRecovery) {
-                            // toggle
-                            if (current_screen_type == SCREEN_SPELL_BOOK) {
-                                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                                continue;
-                            }
-                            // cant open screen - talking or in shop or map transition
-                            if (!IsWindowSwitchable()) {
-                                continue;
-                            } else {
-                                // close out current window
-                                back_to_game();
-                                onEscape();
-                                engine->_statusBar->clearAll();
-                            }
-                            // open window
-                            new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
-                            pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Spellbook>();
-                            continue;
-                        }
-                    }
+                    continue;
                 }
+                engine->_messageQueue->clear();
+                if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
+                    continue;
+                // toggle
+                if (current_screen_type == SCREEN_SPELL_BOOK) {
+                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+                    continue;
+                }
+                // cant open screen - talking or in shop or map transition
+                if (!IsWindowSwitchable())
+                    continue;
+                // close out current window
+                back_to_game();
+                onEscape();
+                engine->_statusBar->clearAll();
+                // open window
+                new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
+                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Spellbook>();
                 continue;
             case UIMSG_QuickReference:
                 engine->_messageQueue->clear();
