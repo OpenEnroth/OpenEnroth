@@ -165,12 +165,12 @@ UNIT_TEST(Fs, ReadOver4GiB) {
     constexpr int64_t gib = 1024 * 1024 * 1024;
     Path path = Path("tmp_fs_read_over_4gib.txt");
     ScopedTestFile file(path, "");
-    std::filesystem::resize_file(path.native(), 5 * gib); // Sparse on Linux, so it takes no disk space.
+    std::filesystem::resize_file(path.native(), 5 * gib); // Sparse on Linux, so this is quick and takes no disk space.
 
     if constexpr (sizeof(size_t) == 4) {
         EXPECT_THROW_MESSAGE((void) fs::read(path), "too large");
     } else {
-        EXPECT_EQ(fs::read(path).size(), 5 * gib);
+        EXPECT_EQ(fs::read(path).size(), 5 * gib); // Quick too, the file is only mapped, and none of it gets loaded.
     }
 }
 #endif
