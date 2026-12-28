@@ -229,7 +229,7 @@ GAME_TEST(Issues, Issue1068a) {
         game.tick();
     }
     EXPECT_EQ(learningTape, tape({0, 0, 0, 0})); // The Scholar adds to the experience, not to the skill.
-    EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 is 126, and the Scholar's 5% adds 6.
+    EXPECT_EQ(expTape.delta(), tape(132, 132, 132, 132)); // A quarter of the magog's 504 experience is 126, and the Scholar's 5% adds 6.
 }
 
 GAME_TEST(Issues, Issue1068b) {
