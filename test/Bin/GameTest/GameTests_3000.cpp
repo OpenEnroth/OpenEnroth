@@ -1540,8 +1540,8 @@ GAME_TEST(Issues, Issue3415) {
 }
 
 GAME_TEST(Issues, Issue3432) {
-    // In turn-based mode, opening a book during a spell on an item gave the caster their turn back. They could cast any
-    // number of spells after that.
+    // In turn-based mode, opening a book during a spell on an item kept the spell from taking the caster's turn. When that
+    // was during the animation, the caster could go on and cast any number of spells.
     for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_M}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
