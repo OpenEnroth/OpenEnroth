@@ -2,7 +2,7 @@
 
 /**
  * Adds the sprites of the actors in view to `pBillboardRenderList`, and the lights of glowing actors to
- * `pMobileLightsStack`, also when the actor is out of view. Indoors, actors in sectors out of view are skipped.
+ * `pMobileLightsStack`. An actor out of view can still light what's in view, so its light is added too.
  *
  * @offset 0x47B42C, 0x43FDED
  */
