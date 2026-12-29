@@ -1,5 +1,6 @@
 #include "KeyboardInputHandler.h"
 
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -55,23 +56,42 @@ static bool PartyMove(PartyAction direction) {
 }
 
 
+// TODO(pskelton): Move action mapping and keyboard/gamepad state polling into a dedicated input-action dispatcher??
 void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
-    for (InputAction action : allInputActions()) {
-        Duration &repeatTimer = _repeatTimers[action];
-        bool resetTimer = true;
+    // TODO(pskelton): move this out - gamepad axis movement not triggered if stick held in position so must use last stored xy
+    if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled) {
+        // TODO(pskelton): config values
+        constexpr float GAMEPAD_MOUSE_LOOK_SPEED = 200.0f;
+        constexpr float GAMEPAD_MOUSE_LOOK_DEADZONE = 0.15f;
+        auto applyDeadzone = [](float value) {
+            float magnitude = std::abs(value);
+            if (magnitude <= GAMEPAD_MOUSE_LOOK_DEADZONE)
+                return 0.0f;
+
+            float remappedMagnitude = (magnitude - GAMEPAD_MOUSE_LOOK_DEADZONE) / (1.0f - GAMEPAD_MOUSE_LOOK_DEADZONE);
+            return std::copysign(remappedMagnitude, value);
+        };
+        float elapsedSeconds = animTimer->dt().realtimeSecondsFloat();
+        mouse->DoMouseLook(Vec2f(
+            applyDeadzone(gamepadController->rightStickX()) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
+            applyDeadzone(gamepadController->rightStickY()) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds
+        ));
+    }
+
+    auto isActionTriggered = [&](InputAction action, PlatformKey key, Duration& repeatTimer, bool& resetTimer, auto* inputController) {
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
             case TRIGGER_ONCE:
-                isTriggered = controller->isKeyPressedThisFrame(key);
+                isTriggered = inputController->isKeyPressedThisFrame(key);
                 break;
             case TRIGGER_CONTINUOUSLY:
-                isTriggered = controller->isKeyDownThisFrame(key);
+                isTriggered = inputController->isKeyDownThisFrame(key);
                 break;
             case TRIGGER_WITH_KEYREPEAT:
-                if (controller->isKeyDownThisFrame(key)) {
-                    if (controller->isKeyPressedThisFrame(key)) {
+                if (inputController->isKeyDownThisFrame(key)) {
+                    if (inputController->isKeyPressedThisFrame(key)) {
                         isTriggered = true;
                     } else {
                         resetTimer = false;
@@ -88,6 +108,21 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             if (isTriggered)
                 break;
         }
+
+        return isTriggered;
+        };
+
+    for (InputAction action : allInputActions()) {
+        Duration& repeatTimer = _repeatTimers[action];
+        bool resetTimer = true;
+        PlatformKey gamepadKey = actionMapping->gamepadKeyFor(action);
+
+        // TODO(pskelton): only worth doing if gamepad is connected
+        bool isTriggered = isActionTriggered(action, actionMapping->keyFor(action), repeatTimer, resetTimer, keyboardController);
+        if (!isTriggered && !(mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
+                              gamepadKey >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT &&
+                              gamepadKey <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN))
+            isTriggered = isActionTriggered(action, gamepadKey, repeatTimer, resetTimer, gamepadController);
 
         if (resetTimer) {
             repeatTimer = gameTimer->dt();
@@ -423,29 +458,29 @@ void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
 
 bool Io::KeyboardInputHandler::IsTurnStrafingToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_CONTROL) || mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled;
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_CONTROL) || mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled;
 }
 
 bool Io::KeyboardInputHandler::IsStealingToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
 }
 
 bool Io::KeyboardInputHandler::IsTakeAllToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
 }
 
 bool Io::KeyboardInputHandler::IsAdventurerBackcycleToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
 
 bool Io::KeyboardInputHandler::IsSpellBackcycleToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
 
 bool Io::KeyboardInputHandler::IsCastOnClickToggled() const {
-    return controller->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }

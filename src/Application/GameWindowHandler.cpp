@@ -266,7 +266,7 @@ void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
     }
 }
 
-void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, bool left_button, bool right_button) {
+void GameWindowHandler::OnMouseMove(Pointi position, Vec2f relative, bool left_button, bool right_button) {
     if (pArcomageGame->_gameInProgress) {
         ArcomageGame::OnMouseMove(position);
         ArcomageGame::OnMouseClick(0, left_button);
@@ -563,6 +563,11 @@ bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *ev
 }
 
 bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
+    // Mouse-look consumes the right stick as continuous camera input; don't also interpret it as discrete game actions.
+    if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
+        event->axis >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && event->axis <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
+        return false;
+
     PlatformKey key = event->axis;
     float value = event->value;
 

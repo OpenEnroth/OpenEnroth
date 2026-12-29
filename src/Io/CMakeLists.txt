@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(IO_SOURCES
         KeyboardController.cpp
+        GamepadController.cpp
         InputEnumFunctions.cpp
         KeyboardActionMapping.cpp
         KeyboardInputHandler.cpp
@@ -9,6 +10,7 @@ set(IO_SOURCES
 
 set(IO_HEADERS
         KeyboardController.h
+        GamepadController.h
         InputEnums.h
         InputEnumFunctions.h
         KeyboardActionMapping.h
