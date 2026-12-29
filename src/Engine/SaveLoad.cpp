@@ -103,9 +103,7 @@ bool loadGame(std::string_view fileName) {
         }
     }
 
-    auto pos = std::ranges::find_if(pParty->pCharacters, [](const Character &character) {
-        return character.CanAct() && !character.timeToRecovery;
-    });
+    auto pos = std::ranges::find_if(pParty->pCharacters, &Character::isReadyToAct);
     pParty->setActiveCharacterIndex(pos == pParty->pCharacters.end() ? -1 : pos - pParty->pCharacters.begin());
 
 /*
