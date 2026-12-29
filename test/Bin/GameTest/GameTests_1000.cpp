@@ -1108,7 +1108,7 @@ GAME_TEST(Issues, Issue1370) {
     game.tick();
     EXPECT_EQ(yellowAlertTape, tape(true)); // Nobody would speak at the exit without monsters nearby.
     EXPECT_EQ(talkingTape, tape(false, true)); // With the bug the portrait didn't talk at all.
-    auto mouthTape = charTapes.custom(0, [](const Character &character) { return character.portraitImageIndex; }); // Only has pictures of the talk.
+    auto mouthTape = charTapes.custom(0, [](const Character &character) { return character.portraitImageIndex; }); // Starts during the talk, because a wink before it would look like moving lips.
     game.tick(7);
     EXPECT_EQ(talkingTape, tape(false, true)); // Still talking after 0.8 seconds, the line takes 0.9.
     EXPECT_GT(mouthTape.size(), 1); // The lips moved.
