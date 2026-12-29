@@ -601,9 +601,9 @@ void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
     CharacterUI_DrawPickedItemUnderlay({ 14, 17 });
     render->ResetUIClipRect();
 
-    // Only the character screen follows the setting. Shops, chests and item spells always show unidentified items in
-    // green.
-    // TODO(captainurist): in vanilla only shops do, so chests and item spells should follow the setting too.
+    // Only the character screen follows the setting. The backpack in shops, at chests and for item spells always shows
+    // unidentified items in green.
+    // TODO(captainurist): in vanilla only the backpack in shops does, the others should follow the setting too.
     bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || Cover_Strip;
     for (InventoryEntry entry : player->inventory.entries()) {
         if (entry.zone() != INVENTORY_ZONE_GRID)
