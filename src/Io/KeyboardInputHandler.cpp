@@ -56,8 +56,9 @@ static bool PartyMove(PartyAction direction) {
 
 
 void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
-    bool resettimer = true;
     for (InputAction action : allInputActions()) {
+        Duration &repeatTimer = _repeatTimers[action];
+        bool resetTimer = true;
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             switch (triggerModeForInputAction(action)) {
@@ -73,12 +74,12 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                     if (controller->isKeyPressedThisFrame(key)) {
                         isTriggered = true;
                     } else {
-                        resettimer = false;
+                        resetTimer = false;
                     }
                     // Big delay after first press, then small delay for repeat.
-                    if (this->keydelaytimer >= DELAY_TOGGLE_TIME_FIRST) {
+                    if (repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
                         isTriggered = true;
-                        this->keydelaytimer -= DELAY_TOGGLE_TIME_PERIOD;
+                        repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
                     }
                 }
                 break;
@@ -88,6 +89,12 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                 break;
         }
 
+        if (resetTimer) {
+            repeatTimer = gameTimer->dt();
+        } else if (repeatTimer < DELAY_TOGGLE_TIME_FIRST) {
+            repeatTimer += gameTimer->dt();
+        }
+
         if (isTriggered) {
             if (isPaused) {
                 ProcessPausedAction(action);
@@ -95,12 +102,6 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                 ProcessGameplayAction(action);
             }
         }
-    }
-
-    if (resettimer) {
-        this->keydelaytimer = gameTimer->dt();
-    } else if (this->keydelaytimer < DELAY_TOGGLE_TIME_FIRST) {
-        this->keydelaytimer += gameTimer->dt();
     }
 }
 
