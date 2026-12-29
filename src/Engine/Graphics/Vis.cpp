@@ -392,15 +392,14 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
 
 /**
  * @param pid                           Object that has a picture in the view.
- * @return                              Whether it can be picked without pointing at it. The picture of a big monster can
- *                                      reach into the view with nothing but transparent pixels, so outdoors the
- *                                      monster's body has to be in the view too.
+ * @return                              Whether it can be picked without pointing at it. Outdoors, a monster's body has to
+ *                                      be in the view for that.
  */
 static bool isPickableWithoutPointing(Pid pid) {
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
-        return true;
+        return true; // TODO(captainurist): indoors a monster can be picked by the transparent pixels of its picture.
     const Actor &actor = pActors[pid.id()];
-    return IsCylinderInFrustum(actor.pos, actor.radius);
+    return IsCylinderInFrustum(actor.pos, actor.radius); // The picture can reach into the view with only transparent pixels.
 }
 
 std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
