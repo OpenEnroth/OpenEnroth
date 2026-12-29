@@ -601,7 +601,7 @@ void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
     CharacterUI_DrawPickedItemUnderlay({ 14, 17 });
     render->ResetUIClipRect();
 
-    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || Cover_Strip; // Shops, chests and spells that pick an item always mark them.
+    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || Cover_Strip; // Always marked where the strip covers the tab buttons, like over a chest.
     for (InventoryEntry entry : player->inventory.entries()) {
         if (entry.zone() != INVENTORY_ZONE_GRID)
             continue;
