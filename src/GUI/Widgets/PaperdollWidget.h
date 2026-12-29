@@ -5,11 +5,8 @@
 
 #include "Engine/HitMap.h"
 
-#include "Utility/Ptr.h"
-
 class Character;
 class GraphicsImage;
-struct Item;
 
 extern HitMap<int> equipmentHitMap;
 
@@ -21,19 +18,6 @@ extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
  * @offset 0x43CC7C
  */
 void CharacterUI_DrawPaperdoll(Character *player);
-
-/**
- * Draws the picture of an item. An item that was just enchanted, recharged or hardened glows. Otherwise a broken item
- * is red, and an unidentified one is green.
- *
- * @param x                             Left edge of the picture on the screen.
- * @param y                             Top edge.
- * @param item                          Item to draw.
- * @param id                            Value for the picture in `equipmentHitMap`, the item's index in the inventory.
- * @param item_texture                  Picture to draw, or null for the item's icon.
- * @param doZDraw                       Whether to add the picture to `equipmentHitMap`.
- */
-void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
 
 /**
  * @offset 0x43E825

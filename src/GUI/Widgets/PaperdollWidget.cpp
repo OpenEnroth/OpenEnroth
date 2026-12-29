@@ -9,7 +9,6 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Character.h"
@@ -20,9 +19,11 @@
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/ItemGrid.h"
 
 #include "Utility/IndexedArray.h"
 #include "Utility/MapAccess.h"
+#include "Utility/Ptr.h"
 
 HitMap<int> equipmentHitMap;
 
@@ -359,6 +360,27 @@ std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background
 
 std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
+/**
+ * Draws an item that a character wears.
+ *
+ * @param x                             Left edge of the picture on the screen.
+ * @param y                             Top edge.
+ * @param item                          Item to draw.
+ * @param id                            Value for the picture in `equipmentHitMap`, the item's index in the inventory.
+ * @param item_texture                  Picture to draw, or null for the item's icon.
+ * @param doZDraw                       Whether to add the picture to `equipmentHitMap`.
+ */
+static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false) {
+    if (!item_texture)
+        item_texture = assets->getIcon(item->GetIconName());
+
+    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || id; // TODO(captainurist): after my changes id==0 is a valid item id
+    drawInventoryItem({x, y}, item, item_texture, markUnidentified);
+
+    if (doZDraw)
+        equipmentHitMap.add({x, y}, item_texture, id);
+}
+
 void CharacterUI_DrawPaperdoll(Character *player) {
     int index;
     int item_X;
@@ -622,38 +644,6 @@ void CharacterUI_DrawPaperdoll(Character *player) {
         render->DrawQuad2D(ui_character_inventory_magnification_glass, {603, 299});
 
     render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-}
-
-void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
-    if (!item_texture)
-        item_texture = assets->getIcon(item->GetIconName());
-
-    if (item->ItemEnchanted()) { // enchant animation
-        std::shared_ptr<GraphicsImage> enchantment_texture;
-        if (item->AuraEffectRed()) {
-            enchantment_texture = assets->getIcon("sptext01");
-        } else if (item->AuraEffectBlue()) {
-            enchantment_texture = assets->getIcon("sp28a");
-        } else if (item->AuraEffectGreen()) {
-            enchantment_texture = assets->getIcon("sp30a");
-        } else if (item->AuraEffectPurple()) {
-            enchantment_texture = assets->getIcon("sp91a");
-        } else {
-            assert(false);
-        }
-
-        // TODO(pskelton): #time check tickcount usage here
-        render->BlendTextures(x, y, item_texture, enchantment_texture, platform->tickCount() / 10, 0, 255);
-    } else if (item->IsBroken()) {
-        render->DrawQuad2D(item_texture, {x, y}, colorTable.Red);
-    } else if (!item->IsIdentified() && (engine->config->gameplay.ShowUndentifiedItem.value() || id)) { // TODO(captainurist): after my changes id==0 is a valid item id
-        render->DrawQuad2D(item_texture, {x, y}, colorTable.Green);
-    } else {
-        render->DrawQuad2D(item_texture, {x, y});
-    }
-
-    if (doZDraw)
-        equipmentHitMap.add({x, y}, item_texture, id);
 }
 
 void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {

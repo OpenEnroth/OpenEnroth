@@ -5,6 +5,10 @@
 #include "Library/Geometry/Point.h"
 #include "Engine/Objects/Item.h"
 
+#include "Utility/Ptr.h"
+
+class GraphicsImage;
+
 /**
  * @brief Calculate offsets for placing items in inventory grid.
  *
@@ -30,6 +34,17 @@ int itemOffset(int dimension);
 Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldItem = nullptr);
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
+
+/**
+ * Draws the picture of an item. An item that was just enchanted, recharged or hardened glows. Otherwise a broken item
+ * is red, and an unidentified one can be green.
+ *
+ * @param pos                           Top left corner of the picture on the screen.
+ * @param item                          Item to draw.
+ * @param texture                       Picture of the item, its icon or the one for the paperdoll.
+ * @param markUnidentified              Whether an unidentified item is green.
+ */
+void drawInventoryItem(Pointi pos, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);
 
 /**
  * Counts down the time that enchanted items glow, and ends the glow of all of the party's items when it's over.

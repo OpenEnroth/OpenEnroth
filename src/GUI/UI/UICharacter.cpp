@@ -601,6 +601,10 @@ void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
     CharacterUI_DrawPickedItemUnderlay({ 14, 17 });
     render->ResetUIClipRect();
 
+    // The backpack follows the setting only on the character screen. In shops, at chests and for item spells its
+    // unidentified items are always green.
+    // TODO(captainurist): vanilla MM7 does that only in shops. Chests and item spells should follow the setting too.
+    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || Cover_Strip;
     for (InventoryEntry entry : player->inventory.entries()) {
         if (entry.zone() != INVENTORY_ZONE_GRID)
             continue;
@@ -611,7 +615,7 @@ void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
 
         signed int X_offset = itemOffset(pTexture->width());
         signed int Y_offset = itemOffset(pTexture->height());
-        CharacterUI_DrawItem(cellPos.x + X_offset, cellPos.y + Y_offset, entry.get(), Cover_Strip);
+        drawInventoryItem(cellPos + Pointi(X_offset, Y_offset), entry.get(), pTexture, markUnidentified);
     }
 }
 
