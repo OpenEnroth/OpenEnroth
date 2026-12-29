@@ -3112,7 +3112,52 @@ static void refuseToAct() {
     pAudioPlayer->playUISound(SOUND_error);
 }
 
+static void useReagent(int targetCharacter) {
+    assert(pParty->pPickedItem.isReagent());
+
+    // TODO(captainurist): #mm6 #mm8 these are MM6's ids. In MM8 the same three reagents are 210, 205 and 200. MM7 has
+    //                     them under MM8's ids too, but nobody can eat them there.
+    ItemId itemId = pParty->pPickedItem.itemId;
+    if (itemId != ITEM_160 && itemId != ITEM_161 && itemId != ITEM_162) {
+        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (nobodyCanAct()) {
+        refuseToAct();
+        return;
+    }
+
+    Character *activeCharacter = &pParty->activeCharacter();
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    if (itemId == ITEM_160) { // Poppysnaps.
+        playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
+    } else if (itemId == ITEM_161) { // Phirna Root.
+        playerAffected->mana += 2;
+        if (playerAffected->mana > playerAffected->GetMaxMana())
+            playerAffected->mana = playerAffected->GetMaxMana();
+        playerAffected->playReaction(SPEECH_DRINK_POTION);
+    } else { // Widoweeps Berries.
+        playerAffected->Heal(2);
+        playerAffected->playReaction(SPEECH_DRINK_POTION);
+    }
+    pAudioPlayer->playUISound(SOUND_eat);
+
+    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    if (pParty->bTurnBasedModeOn) {
+        pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
+        activeCharacter->SetRecoveryTime(100_ticks);
+        pTurnEngine->ApplyPlayerAction();
+    } else {
+        activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+    }
+    pParty->takeHoldingItem();
+}
+
 static void usePotion(int targetCharacter) {
+    // TODO(captainurist): figure out a fun way to let people drink all kinds of potions. In vanilla MM7 a catalyst is
+    //                     drinkable and poisons, but Recharge Item, Harden Item and the potions for weapons are refused.
     assert(isDrinkablePotion(pParty->pPickedItem.itemId));
 
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
@@ -3608,10 +3653,6 @@ static void useOtherItem(int targetCharacter) {
         TeleportToNWCDungeon();
         return;
     } else {
-        // TODO(captainurist): #mm6 #mm8 some reagents can be eaten, which costs a potion's recovery. Poppysnaps (160 in
-        //                     MM6, Poppy Pod 210 in MM8) cause weak poison, Phirna Root (161, 205) gives 2 spell points
-        //                     and Widoweeps Berries (162, 200) heal 2 hit points. MM7 has the MM8 ids too, but nobody
-        //                     can eat them there.
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
         pAudioPlayer->playUISound(SOUND_error);
         return;
@@ -3621,7 +3662,9 @@ static void useOtherItem(int targetCharacter) {
 }
 
 void useHeldItem(int targetCharacter) {
-    if (isDrinkablePotion(pParty->pPickedItem.itemId)) {
+    if (pParty->pPickedItem.isReagent()) {
+        useReagent(targetCharacter);
+    } else if (isDrinkablePotion(pParty->pPickedItem.itemId)) {
         usePotion(targetCharacter);
     } else if (pParty->pPickedItem.isSpellScroll()) {
         useSpellScroll(targetCharacter);
