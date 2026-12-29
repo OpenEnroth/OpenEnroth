@@ -136,7 +136,7 @@ class Engine {
     int uNumStationaryLights_in_pStationaryLightsStack;
     BloodsplatContainer *bloodsplat_container = nullptr;
     DecalBuilder *decal_builder = nullptr;
-    SpellFxRenderer *spell_fx_renedrer = nullptr;
+    SpellFxRenderer *spell_fx_renderer = nullptr;
     EngineCallObserver *callObserver = nullptr;
     std::shared_ptr<Io::Mouse> mouse;
     std::shared_ptr<ParticleEngine> particle_engine;

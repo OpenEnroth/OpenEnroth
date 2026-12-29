@@ -284,7 +284,7 @@ void prepareArenaFight(ArenaLevel level) {
     }
     render->DoRenderBillboards_D3D();
     engine->draw_debug_outlines();
-    engine->spell_fx_renedrer->RenderSpecialEffects();
+    engine->spell_fx_renderer->RenderSpecialEffects();
     render->BeginScene2D();
     pDialogueWindow->DrawDialoguePanel(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
     render->Present();
