@@ -1626,7 +1626,7 @@ GAME_TEST(Issues, Issue3334b) {
 GAME_TEST(Issues, Issue3347a) {
     // After loading a save in which everyone was recovering, the first character was active and could attack right away.
     auto stateTape = tapes.custom([] {
-        AccessibleVector<bool> recovering;
+        std::vector<bool> recovering;
         for (const Character &character : pParty->pCharacters)
             recovering.push_back(character.timeToRecovery > 0_ticks);
         return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering);
@@ -1646,12 +1646,12 @@ GAME_TEST(Issues, Issue3347a) {
     for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)
         game.tick(); // Wait for the first character to recover.
 
-    EXPECT_EQ(stateTape, tape(std::pair(0, tape(false, false, false, false)),
-                              std::pair(1, tape(true, false, false, false)),
-                              std::pair(2, tape(true, true, false, false)),
-                              std::pair(3, tape(true, true, true, false)),
-                              std::pair(-1, tape(true, true, true, true)), // Before the save and after the load. With the bug the first character was active after the load.
-                              std::pair(0, tape(false, true, true, true))));
+    EXPECT_EQ(stateTape, tape(std::pair(0, std::vector({false, false, false, false})),
+                              std::pair(1, std::vector({true, false, false, false})),
+                              std::pair(2, std::vector({true, true, false, false})),
+                              std::pair(3, std::vector({true, true, true, false})),
+                              std::pair(-1, std::vector({true, true, true, true})), // Before the save and after the load. With the bug the first character was active after the load.
+                              std::pair(0, std::vector({false, true, true, true}))));
 }
 
 GAME_TEST(Issues, Issue3347b) {
@@ -1682,7 +1682,7 @@ GAME_TEST(Issues, Issue3347b) {
 GAME_TEST(Issues, Issue3347c) {
     // After the party died and came back a week later, its characters were still recovering from the last fight.
     auto stateTape = tapes.custom([] {
-        AccessibleVector<bool> recovering;
+        std::vector<bool> recovering;
         for (const Character &character : pParty->pCharacters)
             recovering.push_back(character.timeToRecovery > 0_ticks);
         return std::pair(pParty->uNumDeaths, recovering);
@@ -1700,8 +1700,8 @@ GAME_TEST(Issues, Issue3347c) {
         character.SetCondition(CONDITION_DEAD, 0);
     game.tick(); // The party dies and is back.
 
-    EXPECT_EQ(stateTape, tape(std::pair(0, tape(true, true, true, true)),
-                              std::pair(1, tape(false, false, false, false)))); // With the bug everyone was still recovering.
+    EXPECT_EQ(stateTape, tape(std::pair(0, std::vector({true, true, true, true})),
+                              std::pair(1, std::vector({false, false, false, false})))); // With the bug everyone was still recovering.
 }
 
 GAME_TEST(Issues, Issue3352a) {
