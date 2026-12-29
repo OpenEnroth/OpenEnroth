@@ -3156,8 +3156,8 @@ static void useReagent(int targetCharacter) {
 }
 
 static void usePotion(int targetCharacter) {
-    // TODO(captainurist): figure out a fun way to let people drink all kinds of potions. In vanilla MM7 a catalyst is
-    //                     drinkable and poisons, but Recharge Item, Harden Item and the potions for weapons are refused.
+    // TODO(captainurist): figure out a fun way to let people drink all kinds of potions. In vanilla MM7 a catalyst
+    //                     poisons, and Recharge Item, Harden Item and the potions for weapons are refused.
     assert(isDrinkablePotion(pParty->pPickedItem.itemId));
 
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
