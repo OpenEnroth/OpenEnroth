@@ -494,6 +494,7 @@ GAME_TEST(Issues, Issue1666) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
     game.tick(60); // The party lands in the water.
+    EXPECT_LT(zTape.back(), 2); // Still at the foot of the slope.
     EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1);
     game.pressKey(PlatformKey::KEY_UP); // Run up the water that flows out of the sewers, to their door.
     game.tick(60);
