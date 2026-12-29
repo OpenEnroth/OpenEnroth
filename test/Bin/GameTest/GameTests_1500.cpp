@@ -488,19 +488,19 @@ GAME_TEST(Issues, Issue1666) {
     // Going up a slope with water flowing down it played the splash sound over and over.
     test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // 60 fps. With frames of 100 ms the bug played only one more splash.
     auto soundsTape = tapes.sounds();
-    auto zTape = tapes.custom([] { return pParty->pos.z; });
+    auto zTape = tapes.custom([] { return static_cast<int>(pParty->pos.z); });
     game.startNewGame();
     game.teleportTo(MAP_ERATHIA, Vec3f(-17603, 15493, 1), 180); // In the water in front of the Erathian Sewers.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
     game.tick(60); // The party lands in the water.
-    EXPECT_LT(zTape.back(), 2); // Still at the foot of the slope.
+    EXPECT_EQ(zTape.back(), 1); // At the foot of the slope.
     EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1);
     game.pressKey(PlatformKey::KEY_UP); // Run up the water that flows out of the sewers, to their door.
-    game.tick(60);
+    game.tick(80);
     game.releaseKey(PlatformKey::KEY_UP);
     game.tick();
-    EXPECT_GT(zTape.delta(), 100); // The party has run up the slope.
+    EXPECT_EQ(zTape.back(), 164); // At the door.
     EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the run splashed five more times.
 }
 
