@@ -3423,6 +3423,8 @@ static void useSpellScroll(int targetCharacter) {
         refuseToAct();
         return;
     }
+    // TODO(captainurist): in turn-based mode any character who has recovered can read a scroll, but it costs the turn
+    //                     of the active one. Only the character whose turn it is should be able to read one, see #3111.
     if (playerAffected->timeToRecovery) {
         engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
         pAudioPlayer->playUISound(SOUND_error);
