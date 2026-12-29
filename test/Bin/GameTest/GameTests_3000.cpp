@@ -1623,7 +1623,7 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
-GAME_TEST(Issues, Issue3347) {
+GAME_TEST(Issues, Issue3347a) {
     // After loading a save in which everyone was recovering, the first character was active and could attack right away.
     auto stateTape = tapes.custom([] {
         AccessibleVector<bool> recovering;
@@ -1652,6 +1652,30 @@ GAME_TEST(Issues, Issue3347) {
                               std::pair(3, tape(true, true, true, false)),
                               std::pair(-1, tape(true, true, true, true)), // Before the save and after the load. With the bug the first character was active after the load.
                               std::pair(0, tape(false, true, true, true))));
+}
+
+GAME_TEST(Issues, Issue3347b) {
+    // The last character standing was active right after waking up, even if they were still recovering, and could attack again.
+    auto stateTape = tapes.custom([] {
+        return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pCharacters[0].timeToRecovery > 0_ticks);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (int i : {1, 2, 3})
+        pParty->pCharacters[i].conditions.set(CONDITION_DEAD, pParty->GetPlayingTime());
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks and has to recover.
+    game.tick();
+    pParty->pCharacters[0].conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
+    game.tick(); // The game wakes the first character up, because everybody else is dead.
+    EXPECT_FALSE(pParty->pCharacters[0].conditions.has(CONDITION_SLEEP));
+    for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)
+        game.tick(); // Wait for the first character to recover.
+
+    EXPECT_EQ(stateTape, tape(std::pair(0, false),
+                              std::pair(-1, true), // Before the sleep and after it. With the bug the character was active after waking up.
+                              std::pair(0, false)));
 }
 
 GAME_TEST(Issues, Issue3352a) {

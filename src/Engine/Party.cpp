@@ -207,6 +207,11 @@ void Party::setActiveToFirstCanAct() {
     setActiveCharacterIndex(pos - pCharacters.begin());
 }
 
+void Party::setActiveToFirstReadyToAct() {
+    auto pos = std::ranges::find_if(pCharacters, &Character::isReadyToAct);
+    _activeCharacterIndex = pos == pCharacters.end() ? -1 : pos - pCharacters.begin();
+}
+
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act

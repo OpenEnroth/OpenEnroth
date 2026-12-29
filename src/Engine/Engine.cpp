@@ -1331,7 +1331,7 @@ void maybeWakeSoloSurvivor() {
         if (character.conditions.has(CONDITION_SLEEP)) {
             if (character.conditions.hasNone({ CONDITION_PARALYZED, CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_PETRIFIED, CONDITION_ERADICATED })) {
                 character.conditions.reset(CONDITION_SLEEP);
-                pParty->setActiveToFirstCanAct();
+                pParty->switchToNextActiveCharacter();
                 break;
             }
         }

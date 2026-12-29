@@ -1,6 +1,5 @@
 #include "SaveLoad.h"
 
-#include <algorithm>
 #include <cassert>
 #include <unordered_map>
 #include <string>
@@ -103,8 +102,7 @@ bool loadGame(std::string_view fileName) {
         }
     }
 
-    auto pos = std::ranges::find_if(pParty->pCharacters, &Character::isReadyToAct);
-    pParty->setActiveCharacterIndex(pos == pParty->pCharacters.end() ? -1 : pos - pParty->pCharacters.begin());
+    pParty->setActiveToFirstReadyToAct();
 
 /*
     for (int i = 0; i < 4; ++i) {
