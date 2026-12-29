@@ -2284,12 +2284,10 @@ GAME_TEST(Issues, Issue3436) {
     // again in the loaded game.
     auto deathsTape = tapes.custom([] { return std::pair(pParty->uNumDeaths, pParty->canActCount()); });
     game.startNewGame();
-    for (Character &character : pParty->pCharacters)
-        character.health = 1;
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 2193), 90); // High up in the air.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 4200), 90); // High above the dock.
     test.startTaping();
-    for (int i = 0; i < 30 && pParty->canActCount() > 0; i++)
-        game.tick(); // The party falls, and the landing knocks everybody out.
+    for (int i = 0; i < 50 && pParty->canActCount() > 0; i++)
+        game.tick(); // The party falls, and after the landing nobody can act.
     ASSERT_EQ(pParty->canActCount(), 0);
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // The party dies in the same frame, right after the save.
     game.tick();
@@ -2300,7 +2298,7 @@ GAME_TEST(Issues, Issue3436) {
     EXPECT_EQ(deathsTape, tape(std::pair(0, 4), // Falling.
                                std::pair(0, 0), // Down.
                                std::pair(1, 4), // The party died and is back.
-                               std::pair(0, 0), // The loaded game.
+                               std::pair(0, 0), // The loaded game, everybody is still down.
                                std::pair(1, 4)));
 }
 
