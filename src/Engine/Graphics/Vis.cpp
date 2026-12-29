@@ -112,6 +112,18 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
 // F91E08: using guessed type char
 // static_DetermineFacetIntersection_byte_F91E08__init_flags;
 
+/**
+ * @param pid                           Object that has a picture in the view.
+ * @return                              Whether it can be picked without pointing at it. Outdoors, a monster's body has to
+ *                                      be in the view for that.
+ */
+static bool isPickableWithoutPointing(Pid pid) {
+    if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
+        return true; // TODO(captainurist): indoors a monster can be picked by the transparent pixels of its picture.
+    const Actor &actor = pActors[pid.id()];
+    return IsCylinderInFrustum(actor.pos, actor.radius); // The picture can reach into the view with only transparent pixels.
+}
+
 //----- (004C12C3) --------------------------------------------------------
 bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
                                        int num_vertices, float x, float y) {
@@ -121,7 +133,7 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     // v6 = render->pBillboardRenderListD3D;
     for (unsigned i = 0; i < render->numBillboardsD3D; ++i) {
         RenderBillboardD3D *billboard = render->pSortedBillboardRenderListD3D[i];
-        if (IsPointInsideD3DBillboard(billboard, x, y)) {
+        if (IsPointInsideD3DBillboard(billboard, x, y) && isPickableWithoutPointing(pBillboardRenderList[billboard->sParentBillboardID].object_pid)) {
             if (v13 == -1) {
                 v13 = i;
             } else if (pBillboardRenderList[billboard->sParentBillboardID].view_space_z <
@@ -388,18 +400,6 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
 
     if (!Vis_static_sub_4C1944_stru_F8BDE8.uSize) return Pid();
     return Vis_static_sub_4C1944_stru_F8BDE8.object_pointers[0]->object_pid;
-}
-
-/**
- * @param pid                           Object that has a picture in the view.
- * @return                              Whether it can be picked without pointing at it. Outdoors, a monster's body has to
- *                                      be in the view for that.
- */
-static bool isPickableWithoutPointing(Pid pid) {
-    if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
-        return true; // TODO(captainurist): indoors a monster can be picked by the transparent pixels of its picture.
-    const Actor &actor = pActors[pid.id()];
-    return IsCylinderInFrustum(actor.pos, actor.radius); // The picture can reach into the view with only transparent pixels.
 }
 
 std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
