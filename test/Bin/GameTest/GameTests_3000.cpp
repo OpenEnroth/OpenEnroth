@@ -1179,7 +1179,7 @@ GAME_TEST(Issues, Issue3288c) {
         test.startTaping();
         game.pressGuiButton("SpellBook_Spell0");
         game.pressAndReleaseKey(key);
-        game.tick(3); // Wait for the key to turn the page or cast the spell again, it shouldn't.
+        game.tick(3); // The spell is cast a frame after the click. The key shouldn't turn the page or cast it again.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME));
         EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
@@ -1208,7 +1208,7 @@ GAME_TEST(Issues, Issue3288d) {
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick(2); // The character screen opens, and the spell is cast.
         game.pressAndReleaseKey(PlatformKey::KEY_A);
-        game.tick(3); // Wait for the awards tab to open, it shouldn't.
+        game.tick(3); // The spell's book opens, the awards tab shouldn't.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS));
         EXPECT_EQ(tabTape.back(), WINDOW_CHARACTER_INVENTORY);
