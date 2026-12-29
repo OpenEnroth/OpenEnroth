@@ -390,6 +390,19 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
     return Vis_static_sub_4C1944_stru_F8BDE8.object_pointers[0]->object_pid;
 }
 
+/**
+ * @param pid                           Object that has a picture in the view.
+ * @return                              Whether it can be picked without pointing at it. The picture of a big monster can
+ *                                      reach into the view with nothing but transparent pixels, so outdoors the
+ *                                      monster's body has to be in the view too.
+ */
+static bool isPickableWithoutPointing(Pid pid) {
+    if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
+        return true;
+    const Actor &actor = pActors[pid.id()];
+    return IsCylinderInFrustum(actor.pos, actor.radius);
+}
+
 std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
     std::vector<Actor *> foundActors;
 
@@ -407,7 +420,7 @@ std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
                     pActors[id].aiState != Removed &&
                     pActors[id].aiState != Disabled &&
                     pActors[id].aiState != Materializing) {
-                    if (DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
+                    if (isPickableWithoutPointing(pid) && DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
                         foundActors.push_back(&pActors[id]);
                 }
             }
@@ -723,7 +736,8 @@ void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
             if (DoesRayIntersectBillboard(pick_depth, i)) {
                 RenderBillboard *billboard = &pBillboardRenderList[d3d_billboard->sParentBillboardID];
 
-                list->AddObject(VisObjectType_Sprite, billboard->view_space_z, billboard->object_pid);
+                if (isPickableWithoutPointing(billboard->object_pid))
+                    list->AddObject(VisObjectType_Sprite, billboard->view_space_z, billboard->object_pid);
             }
         }
     }
