@@ -264,15 +264,17 @@ UNIT_TEST(Signal, SlotOwnsReceiver) {
         auto owner = std::make_unique<SignalEndpoint>();
         auto owned = std::make_shared<SignalEndpoint>();
         int calls = 0;
-        auto ownerSlot = [owned, &owner, duringEmission] {
-            if (duringEmission)
-                owner.reset();
+        auto connectOwner = [&] {
+            signal.connect(owner.get(), [owned, &owner, duringEmission] {
+                if (duringEmission)
+                    owner.reset();
+            });
         };
         if (ownerFirst)
-            signal.connect(owner.get(), std::move(ownerSlot));
+            connectOwner();
         signal.connect(owned.get(), [&] { calls++; });
         if (!ownerFirst)
-            signal.connect(owner.get(), std::move(ownerSlot));
+            connectOwner();
         signal.connect(&other, &SignalTestReceiver::add);
         owned.reset();
         signal.emit(4);
