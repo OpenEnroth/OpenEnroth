@@ -9,7 +9,6 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Character.h"
@@ -20,6 +19,7 @@
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/ItemGrid.h"
 
 #include "Utility/IndexedArray.h"
 #include "Utility/MapAccess.h"
@@ -628,29 +628,8 @@ void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> i
     if (!item_texture)
         item_texture = assets->getIcon(item->GetIconName());
 
-    if (item->ItemEnchanted()) { // enchant animation
-        std::shared_ptr<GraphicsImage> enchantment_texture;
-        if (item->AuraEffectRed()) {
-            enchantment_texture = assets->getIcon("sptext01");
-        } else if (item->AuraEffectBlue()) {
-            enchantment_texture = assets->getIcon("sp28a");
-        } else if (item->AuraEffectGreen()) {
-            enchantment_texture = assets->getIcon("sp30a");
-        } else if (item->AuraEffectPurple()) {
-            enchantment_texture = assets->getIcon("sp91a");
-        } else {
-            assert(false);
-        }
-
-        // TODO(pskelton): #time check tickcount usage here
-        render->BlendTextures(x, y, item_texture, enchantment_texture, platform->tickCount() / 10, 0, 255);
-    } else if (item->IsBroken()) {
-        render->DrawQuad2D(item_texture, {x, y}, colorTable.Red);
-    } else if (!item->IsIdentified() && (engine->config->gameplay.ShowUndentifiedItem.value() || id)) { // TODO(captainurist): after my changes id==0 is a valid item id
-        render->DrawQuad2D(item_texture, {x, y}, colorTable.Green);
-    } else {
-        render->DrawQuad2D(item_texture, {x, y});
-    }
+    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || id; // TODO(captainurist): after my changes id==0 is a valid item id
+    drawInventoryItem({x, y}, item, item_texture, markUnidentified);
 
     if (doZDraw)
         equipmentHitMap.add({x, y}, item_texture, id);
