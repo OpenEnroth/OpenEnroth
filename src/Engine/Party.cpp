@@ -203,8 +203,7 @@ Item Party::takeHoldingItem() {
 
 void Party::setActiveToFirstCanAct() {
     auto pos = std::ranges::find_if(pCharacters, &Character::CanAct);
-    assert(pos != pCharacters.end());
-    setActiveCharacterIndex(pos - pCharacters.begin());
+    setActiveCharacterIndex(pos == pCharacters.end() ? -1 : pos - pCharacters.begin());
 }
 
 void Party::setActiveToFirstReadyToAct() {
