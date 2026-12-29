@@ -1432,7 +1432,7 @@ GAME_TEST(Issues, Issue1989) {
     game.startNewGame();
     game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
     int trollId = game.spawnMonster(pParty->pos + Vec3f(-500, 0, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->id;
-    auto trollTape = tapes.custom([&] { // The map, and whether the troll takes part in the round.
+    auto trollTape = tapes.custom([&] { // The map, and whether the troll is in the turn queue.
         return std::pair(engine->_currentLoadedMapId, std::ranges::contains(pTurnEngine->pQueue, Pid::actor(trollId), &TurnBased_QueueElem::uPackedID));
     });
     test.startTaping();
