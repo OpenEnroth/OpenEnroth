@@ -116,19 +116,19 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
  * Outdoors, a monster is drawn when any part of its picture is in the view. It used to be drawn only when its body was,
  * and that was a bug, because big monsters vanished at the edge of the view. Picking without pointing still goes by the
  * body, so that Space, the attack key and spells pick the same targets as before the fix. This also keeps them from
- * picking a monster that has only transparent pixels in the view.
+ * picking a monster beside the view that has only transparent pixels in it.
  *
- * TODO(captainurist): do we want to change picking too? If only a dragon's wing is in the view, the player can click on
- *                     it, but the attack key and mass spells don't reach the dragon. Not sure what a better rule is.
- *                     Maybe at least one opaque pixel in the view? That would also work indoors, where a monster can be
- *                     picked by its transparent pixels.
+ * TODO(captainurist): do we want to change picking too? If only a dragon's wing is in the view, the player can attack
+ *                     the dragon with the mouse on the wing. With the mouse elsewhere the attack key doesn't reach it,
+ *                     and mass spells never do. Not sure what a better rule is. Maybe at least one opaque pixel in the
+ *                     view? That would also work indoors, where a monster can be picked by its transparent pixels.
  *
  * @param pid                           Object that has a picture in the view.
  * @return                              Whether it can be picked without pointing at it.
  */
 static bool isPickableWithoutPointing(Pid pid) {
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
-        return true; // Only monsters outdoors are checked by their body. Indoors it's enough that a monster's sector is visible.
+        return true; // Only monsters outdoors are checked by their body. For everything else a picture in the view is enough.
     const Actor &actor = pActors[pid.id()];
     return IsCylinderInFrustum(actor.pos, actor.radius);
 }
@@ -142,7 +142,10 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     // v6 = render->pBillboardRenderListD3D;
     for (unsigned i = 0; i < render->numBillboardsD3D; ++i) {
         RenderBillboardD3D *billboard = render->pSortedBillboardRenderListD3D[i];
-        if (IsPointInsideD3DBillboard(billboard, x, y) && isPickableWithoutPointing(pBillboardRenderList[billboard->sParentBillboardID].object_pid)) {
+        if (IsPointInsideD3DBillboard(billboard, x, y)) {
+            if (!isPickableWithoutPointing(pBillboardRenderList[billboard->sParentBillboardID].object_pid))
+                continue; // Space can't pick this monster, so it shouldn't hide a door from Space either.
+
             if (v13 == -1) {
                 v13 = i;
             } else if (pBillboardRenderList[billboard->sParentBillboardID].view_space_z <

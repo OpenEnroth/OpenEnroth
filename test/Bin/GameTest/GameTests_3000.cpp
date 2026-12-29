@@ -1539,23 +1539,27 @@ GAME_TEST(Issues, Issue3415) {
     EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // With the bug looking up skipped the frame of the first attack.
 }
 
-GAME_TEST(Issues, Issue3438) {
+GAME_TEST(Issues, Issue3438a) {
     // Outdoors, a big monster at the edge of the view vanished although a part of it should still have been visible.
     auto statusTape = tapes.statusBar();
     game.startNewGame();
-    int dragonId = game.spawnMonster(pParty->pos + Vec3f(-1260, 1400, 0), MONSTER_ULTRA_DRAGON_C, SPAWN_DUMMY)->id; // The dragon's body is just left of the view.
-    auto hpTape = actorTapes.hp(dragonId);
-    pParty->pCharacters[3].bHaveSpell[SPELL_AIR_IMPLOSION] = true; // Hits its target right away and never misses.
-    pParty->pCharacters[3].uQuickSpell = SPELL_AIR_IMPLOSION;
-    game.moveMouse(12, 60); // At the left edge, where the dragon's wing reaches into the view.
+    game.spawnMonster(pParty->pos + Vec3f(-1260, 1400, 0), MONSTER_ULTRA_DRAGON_C, SPAWN_DUMMY); // The dragon's body is just left of the view.
+    game.moveMouse(12, 60); // At the left edge, where its wing reaches into the view.
     test.startTaping();
     game.tick(20); // The dragon flies and attacks, and its wings pass under the mouse.
     EXPECT_CONTAINS(statusTape, "Mega-Dragon");
-    game.moveMouse(240, 180); // Away from the dragon, a spell goes for the monster under the mouse first.
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the sorcerer.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_S); // The spell goes off in the frame after this one.
-    game.tick(2);
-    EXPECT_EQ(statusTape.back(), "Spell failed"); // The dragon isn't targeted automatically, because its body is out of view.
+}
+
+GAME_TEST(Issues, Issue3438b) {
+    // A big monster outdoors shouldn't be targeted automatically when only its wing is in the view.
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    int dragonId = game.spawnMonster(pParty->pos + Vec3f(-1260, 1400, 0), MONSTER_ULTRA_DRAGON_C, SPAWN_DUMMY)->id; // The dragon's body is just left of the view.
+    auto hpTape = actorTapes.hp(dragonId);
+    game.moveMouse(240, 180); // Off the dragon, because a spell goes for the monster under the mouse first.
+    test.startTaping();
+    game.castQuickSpell(3, SPELL_AIR_IMPLOSION); // Hits its target right away and never misses.
+    EXPECT_EQ(statusTape.back(), "Spell failed"); // It found no target.
     EXPECT_EQ(hpTape.delta(), 0);
 }
