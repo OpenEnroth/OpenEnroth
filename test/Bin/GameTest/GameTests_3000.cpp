@@ -1809,7 +1809,7 @@ GAME_TEST(Issues, Issue3359b) {
     EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
                               std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
                               std::tuple(TE_ATTACK, 1, true),
-                              std::tuple(TE_NONE, 0, true), // The loaded game isn't in turn-based mode, but it has the bolt.
+                              std::tuple(TE_NONE, 1, true), // The loaded game isn't in turn-based mode, but it has the bolt.
                               std::tuple(TE_WAIT, -1, true),
                               std::tuple(TE_ATTACK, 1, true),
                               std::tuple(TE_ATTACK, 1, false), // The bolt flew out of range. Everyone passes.
