@@ -135,18 +135,19 @@ torchB.icon->texture->GetWidth()) / 640.0f, 48 / 480.0f, icon->texture);
 Engine *engine;
 GameState uGameState;
 
-void Engine::drawWorld() {
-    engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
-
-    pCamera3D->_viewPitch = pParty->_viewPitch;
-    pCamera3D->_viewYaw = pParty->_viewYaw;
-    pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel; // 193, but real 353
+void Engine::updateCamera() {
+    pCamera3D->vCameraPos.x = pParty->pos.x - pParty->cameraDistance * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
+    pCamera3D->vCameraPos.y = pParty->pos.y - pParty->cameraDistance * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
+    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel;
 
     pCamera3D->CalculateRotations(pParty->_viewYaw, pParty->_viewPitch);
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
+}
+
+void Engine::drawWorld() {
+    engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
+    updateCamera();
 
     if (!pMovie_Track) {
         render->BeginScene3D();

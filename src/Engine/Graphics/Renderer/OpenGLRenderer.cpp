@@ -747,14 +747,7 @@ void OpenGLRenderer::DrawIndoorSkyPolygon(int uNumVertices, Ptr<GraphicsImage> t
 RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int height) {
     // TODO(pskelton): should this call drawworld instead??
 
-    pCamera3D->_viewPitch = pParty->_viewPitch;
-    pCamera3D->_viewYaw = pParty->_viewYaw;
-    pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel; // 193, but real 353
-    pCamera3D->CalculateRotations(pParty->_viewYaw, pParty->_viewPitch);
-    pCamera3D->CreateViewMatrixAndProjectionScale();
-    pCamera3D->BuildViewFrustum();
+    engine->updateCamera();
 
     BeginScene3D();
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {

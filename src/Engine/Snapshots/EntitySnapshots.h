@@ -448,7 +448,7 @@ struct Party_MM7 {
     int32_t eyeLevel;
     uint32_t defaultEyeLevel; // Unused in OE.
     int32_t radius;
-    int32_t yawGranularity;
+    int32_t cameraDistance;
     uint32_t walkSpeed;
     int32_t yawRotationSpeed; // Deg/s.
     int32_t jumpStrength;

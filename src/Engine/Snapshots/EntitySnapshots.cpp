@@ -522,7 +522,7 @@ void snapshot(const Party &src, Party_MM7 *dst) {
     dst->eyeLevel = src.eyeLevel;
     dst->defaultEyeLevel = src.eyeLevel;
     dst->radius = src.radius;
-    dst->yawGranularity = src._yawGranularity;
+    dst->cameraDistance = src.cameraDistance;
     dst->walkSpeed = src.walkSpeed;
     dst->yawRotationSpeed = src._yawRotationSpeed;
     dst->jumpStrength = src.jump_strength;
@@ -645,7 +645,7 @@ void reconstruct(const Party_MM7 &src, Party *dst) {
     dst->height = src.partyHeight;
     dst->eyeLevel = src.eyeLevel;
     dst->radius = src.radius;
-    dst->_yawGranularity = src.yawGranularity;
+    dst->cameraDistance = src.cameraDistance;
     dst->walkSpeed = src.walkSpeed;
     dst->_yawRotationSpeed = src.yawRotationSpeed;
     dst->jump_strength = src.jumpStrength;

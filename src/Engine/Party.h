@@ -279,7 +279,7 @@ struct Party {
     int height = 0; // Party height, 192 by default.
     int eyeLevel = 0; // Party eye level, 160 by default.
     int radius = 0; // Party radius, 37 by default.
-    int _yawGranularity = 0;
+    int cameraDistance = 0; // How far the camera is behind the party's eyes.
     int walkSpeed = 0; // Party walk speed, units per real time second.
     int _yawRotationSpeed = 0; // deg/s
     int jump_strength = 0; // jump strength, higher value => higher jumps, default 5.
