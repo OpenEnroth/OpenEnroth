@@ -256,18 +256,23 @@ UNIT_TEST(Signal, Disconnect) {
 }
 
 UNIT_TEST(Signal, SlotOwnsReceiver) {
-    // A slot should be able to own another receiver of the signal, which goes away with it.
-    for (bool ownerFirst : {false, true}) {
+    // A slot should be able to own another receiver of the signal, which goes away with it, also when the slot's
+    // connection ends in the middle of an emission.
+    for (auto [ownerFirst, duringEmission] : {std::pair(false, false), std::pair(false, true), std::pair(true, false), std::pair(true, true)}) {
         Signal<int> signal;
         SignalTestReceiver other;
         auto owner = std::make_unique<SignalEndpoint>();
         auto owned = std::make_shared<SignalEndpoint>();
         int calls = 0;
+        auto ownerSlot = [owned, &owner, duringEmission] {
+            if (duringEmission)
+                owner.reset();
+        };
         if (ownerFirst)
-            signal.connect(owner.get(), [owned] {});
+            signal.connect(owner.get(), std::move(ownerSlot));
         signal.connect(owned.get(), [&] { calls++; });
         if (!ownerFirst)
-            signal.connect(owner.get(), [owned] {});
+            signal.connect(owner.get(), std::move(ownerSlot));
         signal.connect(&other, &SignalTestReceiver::add);
         owned.reset();
         signal.emit(4);
