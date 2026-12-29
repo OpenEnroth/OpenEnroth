@@ -2279,6 +2279,31 @@ GAME_TEST(Issues, Issue3432) {
     }
 }
 
+GAME_TEST(Issues, Issue3436) {
+    // Loading a quicksave made in the frame after the last character went down crashed the game. The party should die
+    // again in the loaded game.
+    auto deathsTape = tapes.custom([] { return std::pair(pParty->uNumDeaths, pParty->canActCount()); });
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.health = 1;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 2193), 90); // High up in the air.
+    test.startTaping();
+    for (int i = 0; i < 30 && pParty->canActCount() > 0; i++)
+        game.tick(); // The party falls, and the landing knocks everybody out.
+    ASSERT_EQ(pParty->canActCount(), 0);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // The party dies in the same frame, right after the save.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    game.tick(5); // Wait for the party of the loaded game to die.
+
+    EXPECT_EQ(deathsTape, tape(std::pair(0, 4), // Falling.
+                               std::pair(0, 0), // Down.
+                               std::pair(1, 4), // The party died and is back.
+                               std::pair(0, 0), // The loaded game.
+                               std::pair(1, 4)));
+}
+
 GAME_TEST(Issues, Issue3438a) {
     // Outdoors, a big monster at the edge of the view vanished although a part of it should still have been visible.
     auto statusTape = tapes.statusBar();

@@ -103,7 +103,8 @@ bool loadGame(std::string_view fileName) {
     }
 
     pParty->setActiveCharacterIndex(-1);
-    pParty->setActiveToFirstCanAct();
+    if (pParty->canActCount() > 0) // Nobody can if the game was saved right after the last character went down.
+        pParty->setActiveToFirstCanAct();
 
 /*
     for (int i = 0; i < 4; ++i) {
