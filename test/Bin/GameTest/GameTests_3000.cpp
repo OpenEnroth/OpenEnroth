@@ -1626,8 +1626,10 @@ GAME_TEST(Issues, Issue3334b) {
 GAME_TEST(Issues, Issue3347) {
     // After loading a save in which everyone was recovering, the first character was active and could attack right away.
     auto stateTape = tapes.custom([] {
-        int recoveringCount = std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
-        return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recoveringCount);
+        AccessibleVector<bool> recovering;
+        for (const Character &character : pParty->pCharacters)
+            recovering.push_back(character.timeToRecovery > 0_ticks);
+        return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering);
     });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -1644,12 +1646,12 @@ GAME_TEST(Issues, Issue3347) {
     for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)
         game.tick(); // Wait for the first character to recover.
 
-    EXPECT_EQ(stateTape, tape(std::pair(0, 0),
-                              std::pair(1, 1),
-                              std::pair(2, 2),
-                              std::pair(3, 3),
-                              std::pair(-1, 4), // Before the save and after the load. With the bug the first character was active after the load.
-                              std::pair(0, 3)));
+    EXPECT_EQ(stateTape, tape(std::pair(0, tape(false, false, false, false)),
+                              std::pair(1, tape(true, false, false, false)),
+                              std::pair(2, tape(true, true, false, false)),
+                              std::pair(3, tape(true, true, true, false)),
+                              std::pair(-1, tape(true, true, true, true)), // Before the save and after the load. With the bug the first character was active after the load.
+                              std::pair(0, tape(false, true, true, true))));
 }
 
 GAME_TEST(Issues, Issue3352a) {
