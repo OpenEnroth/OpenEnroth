@@ -25,18 +25,6 @@
 #include "Utility/MapAccess.h"
 #include "Utility/Ptr.h"
 
-/**
- * Draws an item that a character wears.
- *
- * @param x                             Left edge of the picture on the screen.
- * @param y                             Top edge.
- * @param item                          Item to draw.
- * @param id                            Value for the picture in `equipmentHitMap`, the item's index in the inventory.
- * @param item_texture                  Picture to draw, or null for the item's icon.
- * @param doZDraw                       Whether to add the picture to `equipmentHitMap`.
- */
-static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
-
 HitMap<int> equipmentHitMap;
 
 int bRingsShownInCharScreen; // 5118E0
@@ -372,6 +360,27 @@ std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background
 
 std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
+/**
+ * Draws an item that a character wears.
+ *
+ * @param x                             Left edge of the picture on the screen.
+ * @param y                             Top edge.
+ * @param item                          Item to draw.
+ * @param id                            Value for the picture in `equipmentHitMap`, the item's index in the inventory.
+ * @param item_texture                  Picture to draw, or null for the item's icon.
+ * @param doZDraw                       Whether to add the picture to `equipmentHitMap`.
+ */
+static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false) {
+    if (!item_texture)
+        item_texture = assets->getIcon(item->GetIconName());
+
+    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || id; // TODO(captainurist): after my changes id==0 is a valid item id
+    drawInventoryItem({x, y}, item, item_texture, markUnidentified);
+
+    if (doZDraw)
+        equipmentHitMap.add({x, y}, item_texture, id);
+}
+
 void CharacterUI_DrawPaperdoll(Character *player) {
     int index;
     int item_X;
@@ -635,17 +644,6 @@ void CharacterUI_DrawPaperdoll(Character *player) {
         render->DrawQuad2D(ui_character_inventory_magnification_glass, {603, 299});
 
     render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-}
-
-static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
-    if (!item_texture)
-        item_texture = assets->getIcon(item->GetIconName());
-
-    bool markUnidentified = engine->config->gameplay.ShowUndentifiedItem.value() || id; // TODO(captainurist): after my changes id==0 is a valid item id
-    drawInventoryItem({x, y}, item, item_texture, markUnidentified);
-
-    if (doZDraw)
-        equipmentHitMap.add({x, y}, item_texture, id);
 }
 
 void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
