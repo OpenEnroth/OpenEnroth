@@ -1624,7 +1624,7 @@ GAME_TEST(Issues, Issue3334b) {
 }
 
 GAME_TEST(Issues, Issue3347a) {
-    // After loading a save in which everyone was recovering, the first character was active and could attack right away.
+    // After loading a save in which everyone was recovering, the first character was active and could attack at once.
     auto stateTape = tapes.custom([] {
         std::vector<int> recovering;
         for (int i = 0; i < 4; i++)
@@ -1687,23 +1687,26 @@ GAME_TEST(Issues, Issue3347c) {
         for (int i = 0; i < 4; i++)
             if (pParty->pCharacters[i].timeToRecovery > 0_ticks)
                 recovering.push_back(i);
-        return std::pair(pParty->uNumDeaths, recovering);
+        return std::tuple(pParty->uNumDeaths, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering);
     });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    test.startTaping();
     game.tick();
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // One character after the other attacks.
         game.tick();
     }
-    test.startTaping();
-    game.tick();
     for (Character &character : pParty->pCharacters)
         character.SetCondition(CONDITION_DEAD, 0);
     game.tick(); // The party dies and is back.
 
-    EXPECT_EQ(stateTape, tape(std::pair(0, std::vector({0, 1, 2, 3})),
-                              std::pair(1, std::vector<int>()))); // With the bug everyone was still recovering.
+    EXPECT_EQ(stateTape, tape(std::tuple(0, 0, std::vector<int>()),
+                              std::tuple(0, 1, std::vector({0})),
+                              std::tuple(0, 2, std::vector({0, 1})),
+                              std::tuple(0, 3, std::vector({0, 1, 2})),
+                              std::tuple(0, -1, std::vector({0, 1, 2, 3})),
+                              std::tuple(1, 0, std::vector<int>()))); // With the bug everyone was still recovering.
 }
 
 GAME_TEST(Issues, Issue3352a) {
