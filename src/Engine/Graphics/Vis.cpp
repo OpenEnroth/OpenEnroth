@@ -113,15 +113,24 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
 // static_DetermineFacetIntersection_byte_F91E08__init_flags;
 
 /**
+ * Outdoors, a monster used to be drawn only if its body was in the view. That was a bug, big monsters vanished at the
+ * edge of the view, so now they're drawn whenever their picture reaches into it. But Space, the attack key and spells
+ * pick their targets from what's drawn, and there the old rule still applies: a picture can reach into the view with
+ * only transparent pixels, and the party shouldn't loot or hit a monster that nobody sees.
+ *
+ * TODO(captainurist): do we want to keep the old rule? If only a dragon's wing is in the view, the player can click on
+ *                     it, but the attack key and mass spells don't reach the dragon. Not sure what a better rule is.
+ *                     Maybe at least one opaque pixel in the view? That would also work indoors, where a monster can be
+ *                     picked by its transparent pixels.
+ *
  * @param pid                           Object that has a picture in the view.
- * @return                              Whether it can be picked without pointing at it. Outdoors, a monster's body has to
- *                                      be in the view for that.
+ * @return                              Whether it can be picked without pointing at it.
  */
 static bool isPickableWithoutPointing(Pid pid) {
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
-        return true; // TODO(captainurist): indoors a monster can be picked by the transparent pixels of its picture.
+        return true;
     const Actor &actor = pActors[pid.id()];
-    return IsCylinderInFrustum(actor.pos, actor.radius); // The picture can reach into the view with only transparent pixels.
+    return IsCylinderInFrustum(actor.pos, actor.radius);
 }
 
 //----- (004C12C3) --------------------------------------------------------
