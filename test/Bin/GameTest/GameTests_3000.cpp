@@ -1655,19 +1655,20 @@ GAME_TEST(Issues, Issue3347a) {
 }
 
 GAME_TEST(Issues, Issue3347b) {
-    // The last character standing was active right after waking up, even if they were still recovering, and could attack again.
+    // The last character standing was active right after waking up, even if they were still recovering, and could
+    // attack again.
     auto stateTape = tapes.custom([] {
         return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pCharacters[0].timeToRecovery > 0_ticks);
     });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     for (int i : {1, 2, 3})
-        pParty->pCharacters[i].conditions.set(CONDITION_DEAD, pParty->GetPlayingTime());
+        pParty->pCharacters[i].SetCondition(CONDITION_DEAD, 0);
     test.startTaping();
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks and has to recover.
     game.tick();
-    pParty->pCharacters[0].conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
+    pParty->pCharacters[0].SetCondition(CONDITION_SLEEP, 0);
     game.tick(); // The game wakes the first character up, because everybody else is dead.
     EXPECT_FALSE(pParty->pCharacters[0].conditions.has(CONDITION_SLEEP));
     for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)

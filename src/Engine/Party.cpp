@@ -209,7 +209,7 @@ void Party::setActiveToFirstCanAct() {
 
 void Party::setActiveToFirstReadyToAct() {
     auto pos = std::ranges::find_if(pCharacters, &Character::isReadyToAct);
-    _activeCharacterIndex = pos == pCharacters.end() ? -1 : pos - pCharacters.begin();
+    setActiveCharacterIndex(pos == pCharacters.end() ? -1 : pos - pCharacters.begin());
 }
 
 //----- (0049370F) --------------------------------------------------------

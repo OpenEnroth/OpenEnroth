@@ -91,13 +91,13 @@ struct Party {
     Item takeHoldingItem();
 
     /**
-     * Makes the first character active who can act, also when they are still recovering. For houses and conversations,
+     * Makes the first character who can act active, even if they are still recovering. For houses and conversations,
      * where somebody has to do the talking. At least one character must be able to act.
      */
     void setActiveToFirstCanAct();
 
     /**
-     * Makes the first character active who can act and isn't recovering, or nobody if there is no such character.
+     * Makes the first character who can act and isn't recovering active, or nobody if there is no such character.
      */
     void setActiveToFirstReadyToAct();
 
