@@ -1507,6 +1507,19 @@ GAME_TEST(Issues, Issue3409) {
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
 }
 
+GAME_TEST(Issues, Issue3411) {
+    // Wizards never summoned light elementals on very low dungeon floors, like this one at a height of -1376.
+    auto elementalsTape = tapes.custom([] { return std::ranges::count(pActors, MONSTER_ELEMENTAL_LIGHT_B, &Actor::monsterId); });
+    engine->config->debug.NoDamage.setValue(true); // The wizards would kill a new party.
+    game.startNewGame();
+    game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(12808, 8988, -1375), 0);
+    test.startTaping();
+    for (int i = 0; i < 10; i++)
+        game.spawnMonster(Vec3f(13108, 8988, -1375), MONSTER_MAGE_B, SPAWN_STATIONARY); // Where the map's own mages stand.
+    game.tick(300); // The wizards fight, and each time they choose what to do next they have a chance of 5% to summon.
+    EXPECT_GT(elementalsTape.max(), 0);
+}
+
 GAME_TEST(Issues, Issue3415) {
     // Attacking repeated without a delay while another key was held, and that key lost its repeats to it, because all
     // keys that repeat shared one timer.

@@ -2332,9 +2332,9 @@ void Actor::SummonMinion(int summonerId) {
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         int sectorId = pIndoor->GetSector(v15, v17, this->pos.z);
         if (sectorId != actorSector) return;
-        int z = BLV_GetFloorLevel(Vec3f(v15, v17, v27), sectorId);
+        int z = BLV_GetFloorLevel(Vec3f(v15, v17, this->pos.z), sectorId);
         if (z == -30000) return;
-        if (std::abs(z - v27) > 1024) return;
+        if (std::abs(z - this->pos.z) > 1024) return;
     }
 
     extraSummonLevel = this->monsterInfo.specialAbilityDamageDiceRolls;
