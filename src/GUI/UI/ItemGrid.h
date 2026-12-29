@@ -41,7 +41,7 @@ Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
  *
  * @param pos                           Top left corner of the picture on the screen.
  * @param item                          Item to draw.
- * @param texture                       Picture to draw.
+ * @param texture                       Picture of the item, its icon or the one for the paperdoll.
  * @param markUnidentified              Whether an unidentified item is green.
  */
 void drawInventoryItem(Pointi pos, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);

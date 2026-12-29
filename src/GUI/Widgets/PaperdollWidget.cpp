@@ -23,6 +23,19 @@
 
 #include "Utility/IndexedArray.h"
 #include "Utility/MapAccess.h"
+#include "Utility/Ptr.h"
+
+/**
+ * Draws an item that a character wears.
+ *
+ * @param x                             Left edge of the picture on the screen.
+ * @param y                             Top edge.
+ * @param item                          Item to draw.
+ * @param id                            Value for the picture in `equipmentHitMap`, the item's index in the inventory.
+ * @param item_texture                  Picture to draw, or null for the item's icon.
+ * @param doZDraw                       Whether to add the picture to `equipmentHitMap`.
+ */
+static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
 
 HitMap<int> equipmentHitMap;
 
@@ -624,7 +637,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
     render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
 }
 
-void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
+static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
     if (!item_texture)
         item_texture = assets->getIcon(item->GetIconName());
 
