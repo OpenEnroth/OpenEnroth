@@ -1538,3 +1538,14 @@ GAME_TEST(Issues, Issue3415) {
     EXPECT_EQ(activeCharTape, tape(0, 1)); // Only one attack.
     EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // With the bug looking up skipped the frame of the first attack.
 }
+
+GAME_TEST(Issues, Issue3438) {
+    // Outdoors, a big monster at the edge of the view vanished as a whole while a part of it was still in sight.
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.spawnMonster(pParty->pos + Vec3f(-1260, 1400, 0), MONSTER_ULTRA_DRAGON_C, SPAWN_DUMMY); // The dragon's body is just left of the view.
+    game.moveMouse(12, 60); // At the left edge, where its wing reaches into the view.
+    test.startTaping();
+    game.tick(20); // The dragon flaps its wings, and one of them passes under the mouse.
+    EXPECT_CONTAINS(statusTape, "Mega-Dragon");
+}
