@@ -33,6 +33,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Vis.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Io/Mouse.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
@@ -144,6 +145,13 @@ void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mod
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, mods, false);
 }
 
+void EngineController::spamKey(PlatformKey key, int count) {
+    for (int i = 0; i < count; i++) {
+        pressAndReleaseKey(key);
+        tick();
+    }
+}
+
 void EngineController::pressAndReleaseButton(PlatformMouseButton button, int x, int y) {
     pressButton(button, x, y);
     releaseButton(button, x, y);
@@ -200,6 +208,20 @@ void EngineController::goToInventory(int characterIndex) {
 
     if (current_screen_type != SCREEN_CHARACTERS || current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
         throw Exception("Couldn't to go to inventory");
+}
+
+void EngineController::goToTurnBasedStage(TurnEngineStep stage) {
+    goToGame();
+
+    ThrowingTicker ticker(this, "Couldn't go to a turn-based stage");
+    while (pTurnEngine->turn_stage != stage) {
+        if (stage == TE_NONE || pTurnEngine->turn_stage == TE_NONE) {
+            pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on or off.
+        } else if (pTurnEngine->turn_stage != TE_WAIT) {
+            pressAndReleaseKey(PlatformKey::KEY_B); // Passes a character's turn or ends the movement stage.
+        }
+        ticker.tick();
+    }
 }
 
 void EngineController::goToMainMenu() {

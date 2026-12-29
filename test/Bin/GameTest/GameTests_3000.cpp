@@ -72,28 +72,6 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
-static void enterStage(EngineController &game, TurnEngineStep stage) {
-    // Gets a new game to a stage of turn-based mode. For TE_NONE that's real time with everyone recovering.
-    assert(stage == TE_NONE || stage == TE_WAIT || stage == TE_MOVEMENT);
-    if (stage == TE_NONE) {
-        for (int i = 0; i < 4; i++) {
-            game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes and starts recovering.
-            game.tick();
-        }
-        return;
-    }
-
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(); // Turn-based mode opens with the monsters' turn.
-    if (stage == TE_MOVEMENT) {
-        game.tick(6); // The first character's turn comes up.
-        for (int i = 0; i < 4; i++) {
-            game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
-            game.tick();
-        }
-    }
-}
-
 static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
     for (int i = 0; i < 9; i++)
@@ -432,7 +410,8 @@ GAME_TEST(Issues, Issue3100a) {
             auto soundsTape = tapes.sounds();
             engine->config->debug.NoActors.setValue(true);
             game.startNewGame();
-            enterStage(game, stage);
+            game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active in real time.
+            game.goToTurnBasedStage(stage);
             test.startTaping();
             game.tick();
             pParty->setHoldingItem(Item(itemId));
@@ -461,7 +440,8 @@ GAME_TEST(Issues, Issue3100b) {
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE));
-        enterStage(game, stage);
+        game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active in real time.
+        game.goToTurnBasedStage(stage);
         test.startTaping();
         game.tick();
         pParty->setHoldingItem(Item(ITEM_SPELLBOOK_TORCH_LIGHT));
@@ -487,8 +467,7 @@ GAME_TEST(Issues, Issue3100c) {
     game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
     test.startTaping();
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(7); // The knight's turn comes up.
+    game.goToTurnBasedStage(TE_ATTACK); // The knight's turn comes up.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
     game.tick(3); // The dwarf strikes.
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
@@ -514,7 +493,7 @@ GAME_TEST(Issues, Issue3100d) {
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[0].SetCondition(condition, 0);
-        enterStage(game, TE_WAIT);
+        game.goToTurnBasedStage(TE_WAIT);
         test.startTaping();
         game.tick();
         pParty->setHoldingItem(Item(itemId));
