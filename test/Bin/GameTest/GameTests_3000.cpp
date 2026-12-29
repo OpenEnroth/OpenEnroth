@@ -1152,7 +1152,7 @@ GAME_TEST(Issues, Issue3288b) {
         test.startTaping();
         game.pressAndReleaseKey(key);
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
-        game.tick(3);
+        game.tick(3); // Wait for the key to act, it shouldn't.
 
         EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
         EXPECT_EQ(screenTape, tape(SCREEN_CASTING));
@@ -1179,7 +1179,7 @@ GAME_TEST(Issues, Issue3288c) {
         test.startTaping();
         game.pressGuiButton("SpellBook_Spell0");
         game.pressAndReleaseKey(key);
-        game.tick(3);
+        game.tick(3); // Wait for the key to turn the page or cast the spell again, it shouldn't.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME));
         EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
@@ -1208,7 +1208,7 @@ GAME_TEST(Issues, Issue3288d) {
         game.pressAndReleaseKey(PlatformKey::KEY_I);
         game.tick(2); // The character screen opens, and the spell is cast.
         game.pressAndReleaseKey(PlatformKey::KEY_A);
-        game.tick(3);
+        game.tick(3); // Wait for the awards tab to open, it shouldn't.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS));
         EXPECT_EQ(tabTape.back(), WINDOW_CHARACTER_INVENTORY);
