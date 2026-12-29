@@ -1447,7 +1447,7 @@ GAME_TEST(Issues, Issue1989) {
     game.tick(10); // The round goes on without the monsters from outside.
     EXPECT_EQ(trollTape, tape(std::pair(MAP_TATALIA, false),
                               std::pair(MAP_TATALIA, true),
-                              std::pair(MAP_WROMTHRAXS_CAVE, false))); // The troll stayed outside. With the bug it was still in the round in the cave.
+                              std::pair(MAP_WROMTHRAXS_CAVE, false))); // The troll stayed outside. With the bug it was still in the turn queue in the cave.
     EXPECT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(monstersTape.back(), tape(MONSTER_DRAGON_B)); // Here be dragon.
 }
