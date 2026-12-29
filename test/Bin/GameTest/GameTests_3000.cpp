@@ -1623,6 +1623,35 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
+GAME_TEST(Issues, Issue3347h) {
+    // After loading a save in which everyone was recovering, the first character was active and could attack right away.
+    auto stateTape = tapes.custom([] {
+        int recoveringCount = std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
+        return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recoveringCount);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // One character after the other attacks.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)
+        game.tick(); // Wait for the first character to recover.
+
+    EXPECT_EQ(stateTape, tape(std::pair(0, 0),
+                              std::pair(1, 1),
+                              std::pair(2, 2),
+                              std::pair(3, 3),
+                              std::pair(-1, 4), // Before the save and after the load. With the bug the first character was active after the load.
+                              std::pair(0, 3)));
+}
+
 GAME_TEST(Issues, Issue3352a) {
     // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay
     // for it with its mana.

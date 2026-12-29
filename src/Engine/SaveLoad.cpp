@@ -1,5 +1,6 @@
 #include "SaveLoad.h"
 
+#include <algorithm>
 #include <cassert>
 #include <unordered_map>
 #include <string>
@@ -102,9 +103,10 @@ bool loadGame(std::string_view fileName) {
         }
     }
 
-    pParty->setActiveCharacterIndex(-1);
-    if (pParty->canActCount() > 0) // Nobody can if the game was saved right after the last character went down.
-        pParty->setActiveToFirstCanAct();
+    auto pos = std::ranges::find_if(pParty->pCharacters, [](const Character &character) {
+        return character.CanAct() && !character.timeToRecovery;
+    });
+    pParty->setActiveCharacterIndex(pos == pParty->pCharacters.end() ? -1 : pos - pParty->pCharacters.begin());
 
 /*
     for (int i = 0; i < 4; ++i) {
