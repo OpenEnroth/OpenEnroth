@@ -1331,9 +1331,8 @@ GAME_TEST(Issues, Issue815) {
 }
 
 GAME_TEST(Issues, Issue816) {
-    // The game asserted soon after the party entered the School of Sorcery. A timer instruction in a script only says
-    // when the instructions after it run, and the interpreter asserted that it never has to run one. The school's script
-    // has two timers in a row, so when the first one fired, the second one was the next instruction to run.
+    // The game asserted soon after the party entered the School of Sorcery. The school's script has two timers in a row,
+    // so when the first one fired, the second one was the next instruction to run, which asserted.
     auto mapTape = tapes.map();
     auto membershipTape = tapes.questBit(QBIT_SORCERY_SCHOOL_MEMBERSHIP_BOUGHT);
     game.startNewGame();
