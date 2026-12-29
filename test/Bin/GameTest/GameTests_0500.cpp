@@ -1331,8 +1331,22 @@ GAME_TEST(Issues, Issue815) {
 }
 
 GAME_TEST(Issues, Issue816) {
-    // Test that encountering trigger event instruction does not assert
-    test.playTraceFromTestData("issue_816.mm7", "issue_816.json"); // Should not assert
+    // The game asserted soon after the party entered the School of Sorcery. The school's script has two timers in a row,
+    // so when the first one fired, the second one was the next instruction to run, which asserted.
+    auto mapTape = tapes.map();
+    auto membershipTape = tapes.questBit(QBIT_SORCERY_SCHOOL_MEMBERSHIP_BOUGHT);
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_SORCERY_SCHOOL_MEMBERSHIP_BOUGHT); // One of the school's timers takes this away.
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1570, -16472, 1377), 225); // In front of the School of Sorcery.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Enter the school.
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(20); // One game minute. The school's timers fire 30 game seconds into a first visit.
+    EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_SCHOOL_OF_SORCERY));
+    EXPECT_EQ(membershipTape, tape(true, false)); // The timers have fired.
 }
 
 GAME_TEST(Issues, Issue820a) {

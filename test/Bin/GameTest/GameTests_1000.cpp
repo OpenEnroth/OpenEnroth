@@ -860,11 +860,25 @@ GAME_TEST(Issues, Issue1301b) {
 }
 
 GAME_TEST(Issues, Issue1315) {
-    // Dying in turn-based mode asserts.
+    // The game asserted when the last character died in turn-based mode.
     auto deathsTape = tapes.deaths();
     auto mapTape = tapes.map();
     auto stateTape = tapes.custom([] { return std::tuple(pParty->bTurnBasedModeOn, uGameState); });
-    test.playTraceFromTestData("issue_1315.mm7", "issue_1315.json");
+    game.startNewGame();
+    pParty->SetGold(5000); // The well grants wishes only to a party with this much gold.
+    pParty->_questBits.set(QBIT_ESCAPED_EMERALD_ISLE); // The party comes back to life in Harmondale.
+    pParty->_questBits.set(QBIT_ARCHIBALD_MET_IN_LAND_OF_THE_GIANTS); // Otherwise he starts to talk when the party arrives.
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(14851, 3839, 993), 45); // In front of a well.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode.
+    game.tick(6); // The party's turn comes.
+    for (int i = 0; i < 100 && pParty->uNumDeaths == 0; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink from the well. One drink in four kills or petrifies the character.
+        game.tick();
+    }
+    game.skipLoadingScreen();
+    game.tick(10); // The game goes on in Harmondale.
     EXPECT_EQ(deathsTape.delta(), +1);
     EXPECT_EQ(mapTape, tape(MAP_LAND_OF_THE_GIANTS, MAP_HARMONDALE)); // Land of the Giants -> Harmondale.
     EXPECT_EQ(stateTape, tape(std::tuple(false, GAME_STATE_PLAYING),
@@ -1082,17 +1096,26 @@ GAME_TEST(Issues, Issue1368) {
 }
 
 GAME_TEST(Issues, Issue1370) {
-    // PORTRAIT_TALK doesn't work
-    EXPECT_TRUE(fuzzyEquals(2.53f, pAudioPlayer->getSoundLength(SOUND_EndTurnBasedMode), 0.001f));
-    EXPECT_TRUE(fuzzyEquals(2.49f, pAudioPlayer->getSoundLength(static_cast<SoundId>(6480)), 0.001f));
-
-    // Can be any character selected to talk on map change
-    auto someonesTalking = tapes.custom([] { for (const auto& ch : pParty->pCharacters) if (ch.portrait == PORTRAIT_TALK) return true; return false; });
-    auto talkExprTimeTape = tapes.custom([] { for (const auto& ch : pParty->pCharacters) if (ch.portrait == PORTRAIT_TALK) return ch.portraitTimeLength; return Duration(); });
-    test.playTraceFromTestData("issue_1370.mm7", "issue_1370.json", [] { engine->config->settings.VoiceLevel.setValue(1); });
-    EXPECT_CONTAINS(someonesTalking, true);
-    EXPECT_GT(talkExprTimeTape.max(), 128_ticks); // Check that we have at least a second of speech to cover all
-    EXPECT_EQ(someonesTalking.back(), false);
+    // The portrait of a character who spoke didn't talk.
+    auto talkingTape = charTapes.custom(0, [](const Character &character) { return character.portrait == PORTRAIT_TALK; });
+    auto soundsTape = tapes.sounds();
+    auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
+    game.startNewGame();
+    game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(752, 2229, 1), 0); // In front of the exit.
+    test.startTaping();
+    game.tick(); // The party notices the monsters.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to leave, and the first character wants to get out of here.
+    game.tick();
+    EXPECT_EQ(yellowAlertTape, tape(true)); // Nobody would speak at the exit without monsters nearby.
+    EXPECT_EQ(talkingTape, tape(false, true)); // With the bug the portrait didn't talk at all.
+    auto mouthTape = charTapes.custom(0, [](const Character &character) { return character.portraitImageIndex; }); // Starts during the talk, because a wink before it would look like moving lips.
+    game.tick(7);
+    EXPECT_EQ(talkingTape, tape(false, true)); // Still talking after 0.8 seconds, the line takes 0.9.
+    EXPECT_GT(mouthTape.size(), 1); // The lips moved.
+    game.tick(3); // The character finishes speaking. Don't wait longer, a random character comments on the lair soon after.
+    SoundId line = pParty->pCharacters[0].speechSounds(SPEECH_LEAVE_DUNGEON).front(); // This voice has only one line for leaving.
+    EXPECT_EQ(soundsTape.flatten().count(line), 1);
+    EXPECT_EQ(talkingTape, tape(false, true, false));
 }
 
 GAME_TEST(Issues, Issue1371) {

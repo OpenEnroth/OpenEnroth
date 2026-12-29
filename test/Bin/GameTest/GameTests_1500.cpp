@@ -36,6 +36,7 @@
 #include "Engine/Evt/EvtInterpreter.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Snapshots/EntitySnapshots.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Media/MediaPlayer.h"
 
@@ -484,13 +485,23 @@ GAME_TEST(Issues, Issue1665) {
 }
 
 GAME_TEST(Issues, Issue1666) {
-    // Sound 220 'splash' getting spammed
-    auto mapTape = tapes.map();
+    // Going up a slope with water flowing down it played the splash sound over and over.
+    test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // 60 fps. With frames of 100 ms the bug played only one more splash.
     auto soundsTape = tapes.sounds();
-    test.playTraceFromTestData("issue_1666.mm7", "issue_1666.json");
-    EXPECT_EQ(mapTape.size(), 2);
-    int count = soundsTape.flatten().filter([](const auto& sound) { return sound == SOUND_splash; }).size();
-    EXPECT_EQ(count, 1); // jump splash at start
+    auto zTape = tapes.custom([] { return static_cast<int>(pParty->pos.z); });
+    game.startNewGame();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-17603, 15493, 1), 180); // In the water in front of the Erathian Sewers.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_X); // Jump.
+    game.tick(60); // The party lands in the water.
+    EXPECT_EQ(zTape.back(), 1); // At the foot of the slope.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1);
+    game.pressKey(PlatformKey::KEY_UP); // Run up the water that flows out of the sewers, to their door.
+    game.tick(80);
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    EXPECT_EQ(zTape.back(), 164); // At the door.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the run splashed nine more times.
 }
 
 GAME_TEST(Issues, Issue1671) {
@@ -1415,19 +1426,30 @@ GAME_TEST(Issues, Issue1983) {
 }
 
 GAME_TEST(Issues, Issue1989) {
-    // Crash entering Wormthrax' cave in turn mode
-    auto mapTape = tapes.map();
-    auto turnTape = tapes.turnBasedMode();
-
-    test.playTraceFromTestData("issue_1989.mm7", "issue_1989.json", [] { EXPECT_TRUE([] {
-        for (const auto& act : pActors)
-            if ((pParty->pos - act.pos).lengthSqr() < 400) // troll is nearby
-                return true;
-        return false; });
+    // The game crashed when the party entered Wromthrax's Cave in turn-based mode with monsters nearby.
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto monstersTape = actorTapes.monsterIds();
+    game.startNewGame();
+    game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
+    int trollId = game.spawnMonster(pParty->pos + Vec3f(-500, 0, 0), MONSTER_TROLL_A, SPAWN_DUMMY)->id;
+    auto trollTape = tapes.custom([&] { // The map, and whether the troll is in the turn queue.
+        return std::pair(engine->_currentLoadedMapId, std::ranges::contains(pTurnEngine->pQueue, Pid::actor(trollId), &TurnBased_QueueElem::uPackedID));
     });
-    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
-    EXPECT_EQ(turnTape, tape(false, true)); // turn mode
-    EXPECT_EQ(pActors.size(), 1); // here be dragon
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode.
+    game.tick(6); // The party's turn comes.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Enter the cave.
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(10); // The round goes on without the monsters from outside.
+    EXPECT_EQ(trollTape, tape(std::pair(MAP_TATALIA, false),
+                              std::pair(MAP_TATALIA, true),
+                              std::pair(MAP_WROMTHRAXS_CAVE, false))); // The troll stayed outside. With the bug it was still in the turn queue in the cave.
+    EXPECT_EQ(turnBasedTape, tape(false, true));
+    EXPECT_EQ(monstersTape.back(), tape(MONSTER_DRAGON_B)); // Here be dragon.
 }
 
 GAME_TEST(Issues, Issue1990) {
