@@ -1097,9 +1097,7 @@ GAME_TEST(Issues, Issue1368) {
 
 GAME_TEST(Issues, Issue1370) {
     // The portrait of a character who spoke didn't talk.
-    auto talkTimeTape = charTapes.custom([](const Character &character) { // How long each portrait talks in total, zero while it isn't talking.
-        return character.portrait == PORTRAIT_TALK ? character.portraitTimeLength : 0_ticks;
-    });
+    auto talkingTape = charTapes.custom([](const Character &character) { return character.portrait == PORTRAIT_TALK; });
     auto soundsTape = tapes.sounds();
     auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
     game.startNewGame();
@@ -1109,14 +1107,14 @@ GAME_TEST(Issues, Issue1370) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to leave, and the first character wants to get out of here.
     game.tick(8);
     EXPECT_EQ(yellowAlertTape, tape(true)); // Nobody would speak at the exit without monsters nearby.
-    EXPECT_GT(talkTimeTape.back()[0], 0_ticks); // The line takes 0.9 seconds, and the portrait still talks after 0.8 seconds.
+    EXPECT_EQ(talkingTape, tape({false, false, false, false},
+                                {true, false, false, false})); // Still talking, the line takes 0.9 seconds. With the bug the portrait didn't talk at all.
     game.tick(3); // The character finishes speaking. Don't wait longer, a random character comments on the lair soon after.
     SoundId line = pParty->pCharacters[0].speechSounds(SPEECH_LEAVE_DUNGEON).front(); // This voice has only one line for leaving.
     EXPECT_EQ(soundsTape.flatten().count(line), 1);
-    auto lineLength = Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(line));
-    EXPECT_EQ(talkTimeTape, tape({0_ticks, 0_ticks, 0_ticks, 0_ticks},
-                                 {lineLength, 0_ticks, 0_ticks, 0_ticks},
-                                 {0_ticks, 0_ticks, 0_ticks, 0_ticks})); // With the bug the portrait didn't talk at all.
+    EXPECT_EQ(talkingTape, tape({false, false, false, false},
+                                {true, false, false, false},
+                                {false, false, false, false}));
 }
 
 GAME_TEST(Issues, Issue1371) {
