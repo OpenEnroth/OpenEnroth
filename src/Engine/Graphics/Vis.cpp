@@ -128,7 +128,7 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
  */
 static bool isPickableWithoutPointing(Pid pid) {
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
-        return true;
+        return true; // Only monsters outdoors are checked by their body. Indoors it's enough that a monster's sector is visible.
     const Actor &actor = pActors[pid.id()];
     return IsCylinderInFrustum(actor.pos, actor.radius);
 }
