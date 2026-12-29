@@ -1,4 +1,7 @@
+#include <cstddef>
+#include <cstdint>
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -155,6 +158,22 @@ UNIT_TEST(Fs, ReadErrors) {
     EXPECT_THAT([] { (void) fs::read("tmp_fs_errors"); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors'"))));
 }
+
+#ifdef __linux__
+UNIT_TEST(Fs, ReadOver4GiB) {
+    // A file over 4 GiB should be read in full, or not at all in a 32-bit build, where it can't fit into memory.
+    constexpr int64_t gib = 1024 * 1024 * 1024;
+    Path path = Path("tmp_fs_read_over_4gib.txt");
+    ScopedTestFile file(path, "");
+    std::filesystem::resize_file(path.native(), 5 * gib); // Sparse on Linux, so this is quick and takes no disk space.
+
+    if constexpr (sizeof(size_t) == 4) {
+        EXPECT_THROW_MESSAGE((void) fs::read(path), "too large");
+    } else {
+        EXPECT_EQ(fs::read(path).size(), 5 * gib); // Quick too, the file is only mapped, and none of it gets loaded.
+    }
+}
+#endif
 
 UNIT_TEST(Fs, WriteCreatesDirectories) {
     // Writing a file into directories that don't exist yet creates them.
