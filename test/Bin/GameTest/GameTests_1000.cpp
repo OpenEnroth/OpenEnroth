@@ -1098,7 +1098,9 @@ GAME_TEST(Issues, Issue1368) {
 GAME_TEST(Issues, Issue1370) {
     // The portrait of a character who spoke didn't talk.
     auto talkingTape = charTapes.custom(0, [](const Character &character) { return character.portrait == PORTRAIT_TALK; });
-    auto pictureTape = charTapes.custom(0, [](const Character &character) { return character.portraitImageIndex; }); // What's drawn as the portrait.
+    auto mouthTape = charTapes.custom(0, [](const Character &character) { // The picture of the talking portrait, zero while it isn't talking.
+        return character.portrait == PORTRAIT_TALK ? character.portraitImageIndex : 0;
+    });
     auto soundsTape = tapes.sounds();
     auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
     game.startNewGame();
@@ -1111,7 +1113,7 @@ GAME_TEST(Issues, Issue1370) {
     EXPECT_EQ(talkingTape, tape(false, true)); // With the bug the portrait didn't talk at all.
     game.tick(7);
     EXPECT_EQ(talkingTape, tape(false, true)); // Still talking after 0.8 seconds, the line takes 0.9.
-    EXPECT_GT(pictureTape.size(), 2); // The lips moved. The first picture is the closed mouth.
+    EXPECT_GT(mouthTape.size(), 2); // The lips moved. After the zero there are at least two different pictures.
     game.tick(3); // The character finishes speaking. Don't wait longer, a random character comments on the lair soon after.
     SoundId line = pParty->pCharacters[0].speechSounds(SPEECH_LEAVE_DUNGEON).front(); // This voice has only one line for leaving.
     EXPECT_EQ(soundsTape.flatten().count(line), 1);
