@@ -1679,6 +1679,31 @@ GAME_TEST(Issues, Issue3347b) {
                               std::pair(0, false)));
 }
 
+GAME_TEST(Issues, Issue3347c) {
+    // After the party died and came back a week later, its characters were still recovering from the last fight.
+    auto stateTape = tapes.custom([] {
+        AccessibleVector<bool> recovering;
+        for (const Character &character : pParty->pCharacters)
+            recovering.push_back(character.timeToRecovery > 0_ticks);
+        return std::pair(pParty->uNumDeaths, recovering);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // One character after the other attacks.
+        game.tick();
+    }
+    test.startTaping();
+    game.tick();
+    for (Character &character : pParty->pCharacters)
+        character.SetCondition(CONDITION_DEAD, 0);
+    game.tick(); // The party dies and is back.
+
+    EXPECT_EQ(stateTape, tape(std::pair(0, tape(true, true, true, true)),
+                              std::pair(1, tape(false, false, false, false)))); // With the bug everyone was still recovering.
+}
+
 GAME_TEST(Issues, Issue3352a) {
     // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay
     // for it with its mana.
