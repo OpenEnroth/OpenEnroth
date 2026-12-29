@@ -1623,7 +1623,7 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
-GAME_TEST(Issues, Issue3347h) {
+GAME_TEST(Issues, Issue3347) {
     // After loading a save in which everyone was recovering, the first character was active and could attack right away.
     auto stateTape = tapes.custom([] {
         int recoveringCount = std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
