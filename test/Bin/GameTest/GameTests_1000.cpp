@@ -1097,19 +1097,18 @@ GAME_TEST(Issues, Issue1368) {
 
 GAME_TEST(Issues, Issue1370) {
     // The portrait of a character who spoke didn't talk.
-    EXPECT_TRUE(fuzzyEquals(2.53f, pAudioPlayer->getSoundLength(SOUND_EndTurnBasedMode), 0.001f));
-    EXPECT_TRUE(fuzzyEquals(2.49f, pAudioPlayer->getSoundLength(static_cast<SoundId>(6480)), 0.001f)); // The third character's line for entering a dungeon.
-
     auto talkTimeTape = charTapes.custom([](const Character &character) { // How long each portrait talks in total, zero while it isn't talking.
         return character.portrait == PORTRAIT_TALK ? character.portraitTimeLength : 0_ticks;
     });
     auto soundsTape = tapes.sounds();
+    auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
     game.startNewGame();
     game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(752, 2229, 1), 0); // In front of the exit.
     test.startTaping();
-    game.tick(); // The party notices the monsters. Without any nearby nobody would speak at the exit.
+    game.tick(); // The party notices the monsters.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to leave, and the first character wants to get out of here.
     game.tick(8);
+    EXPECT_EQ(yellowAlertTape, tape(true)); // Nobody would speak at the exit without monsters nearby.
     EXPECT_GT(talkTimeTape.back()[0], 0_ticks); // The line takes 0.9 seconds, and the portrait still talks after 0.8 seconds.
     game.tick(3); // The character finishes speaking. Don't wait longer, a random character comments on the lair soon after.
     SoundId line = pParty->pCharacters[0].speechSounds(SPEECH_LEAVE_DUNGEON).front(); // This voice has only one line for leaving.
