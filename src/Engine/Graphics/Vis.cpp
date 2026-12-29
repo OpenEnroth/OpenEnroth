@@ -113,12 +113,12 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
 // static_DetermineFacetIntersection_byte_F91E08__init_flags;
 
 /**
- * Outdoors, a monster used to be drawn only if its body was in the view. That was a bug, big monsters vanished at the
- * edge of the view, so now they're drawn whenever their picture reaches into it. But Space, the attack key and spells
- * pick their targets from what's drawn, and there the old rule still applies: a picture can reach into the view with
- * only transparent pixels, and the party shouldn't loot or hit a monster that nobody sees.
+ * Outdoors, a monster is drawn when any part of its picture is in the view. It used to be drawn only when its body was,
+ * and that was a bug, because big monsters vanished at the edge of the view. Picking without pointing still goes by the
+ * body, so that Space, the attack key and spells pick the same targets as before the fix. This also keeps them from
+ * picking a monster that has only transparent pixels in the view.
  *
- * TODO(captainurist): do we want to keep the old rule? If only a dragon's wing is in the view, the player can click on
+ * TODO(captainurist): do we want to change picking too? If only a dragon's wing is in the view, the player can click on
  *                     it, but the attack key and mass spells don't reach the dragon. Not sure what a better rule is.
  *                     Maybe at least one opaque pixel in the view? That would also work indoors, where a monster can be
  *                     picked by its transparent pixels.
