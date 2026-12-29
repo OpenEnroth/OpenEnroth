@@ -21,6 +21,7 @@ GUICredits::GUICredits() : GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDi
     _mm6TitleTexture = assets->getIcon("mm6title.pcx");
 
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
+    std::erase(text, '\r'); // `GUIFont` takes "\r" for a right-justify tag.
 
     int height = _fontQuick->GetStringHeightWithSecondFont(_fontCChar.get(), text, creditsRect.w, 0) + 2 * creditsRect.h;
 

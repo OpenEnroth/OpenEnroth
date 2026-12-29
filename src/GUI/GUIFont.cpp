@@ -1,6 +1,5 @@
 #include "GUIFont.h"
 
-#include <sstream>
 #include <memory>
 #include <algorithm>
 #include <ranges>
@@ -355,32 +354,26 @@ void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, u
                                Color firstColor, Color secondColor, Color shadowColor, std::string_view pString,
                                RgbaImage *image) {
     std::string work_string = FitTwoFontStringInWindow(pString, pSecondFont, w, 0);
-    std::istringstream stream(work_string);
-    std::getline(stream, work_string);
 
     Color *pPixels = image->pixels().data();
     Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
-    if (!work_string.empty()) {
-        int half_frameX = uFrameX >> 1;
-        while (!stream.eof()) {
-            GUIFont *currentFont = this;
-            int start_str_pos = 0;
-            Color currentColor = firstColor;
-            if (work_string[0] == '_') {
-                currentFont = pSecondFont;
-                currentColor = secondColor;
-                start_str_pos = 1;
-            }
-            int line_w = (int)(w - currentFont->GetLineWidth(&work_string[start_str_pos])) / 2;
-            if (line_w < 0)
-                line_w = 0;
-            currentFont->DrawTextLineToBuff(currentColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
-                work_string, image->width());
-            curr_pixel_pos += image->width() * (currentFont->GetHeight() - 3);
-            std::getline(stream, work_string);
-            if (work_string.empty())
-                break;
+    int half_frameX = uFrameX >> 1;
+    for (auto part : std::views::split(work_string, '\n')) {
+        std::string_view line(part);
+        GUIFont *currentFont = this;
+        int start_str_pos = 0;
+        Color currentColor = firstColor;
+        if (line.starts_with('_')) {
+            currentFont = pSecondFont;
+            currentColor = secondColor;
+            start_str_pos = 1;
         }
+        int line_w = (int)(w - currentFont->GetLineWidth(line.substr(start_str_pos))) / 2;
+        if (line_w < 0)
+            line_w = 0;
+        currentFont->DrawTextLineToBuff(currentColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
+            line, image->width());
+        curr_pixel_pos += image->width() * (currentFont->GetHeight() - 3);
     }
 }
 
@@ -415,10 +408,8 @@ std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont
         case '\f': // Color tag.
             i += 5;
             break;
-        case '\r': // Right-justify, offset from the right border. With two fonts it's just a \r\n!
-            if (!pFontSecond)
-                return std::string(inString); // TODO(captainurist): this return is very sus.
-            break;
+        case '\r': // Right-justify, offset from the right border.
+            return std::string(inString); // TODO(captainurist): this return is very sus.
         case ' ':
             lineWidth += currentFont->_font.metrics(c).width;
             newlinePos = i;
