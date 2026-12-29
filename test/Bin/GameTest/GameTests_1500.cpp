@@ -501,7 +501,7 @@ GAME_TEST(Issues, Issue1666) {
     game.releaseKey(PlatformKey::KEY_UP);
     game.tick();
     EXPECT_EQ(zTape.back(), 164); // At the door.
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the run splashed five more times.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_splash), 1); // Only the one from the jump. With the bug the run splashed nine more times.
 }
 
 GAME_TEST(Issues, Issue1671) {
