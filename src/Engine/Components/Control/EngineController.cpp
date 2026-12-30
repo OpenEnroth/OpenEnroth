@@ -145,13 +145,6 @@ void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mod
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, mods, false);
 }
 
-void EngineController::spamKey(PlatformKey key, int count) {
-    for (int i = 0; i < count; i++) {
-        pressAndReleaseKey(key);
-        tick();
-    }
-}
-
 void EngineController::pressAndReleaseButton(PlatformMouseButton button, int x, int y) {
     pressButton(button, x, y);
     releaseButton(button, x, y);
@@ -176,6 +169,13 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             releaseKey(key);
+}
+
+void EngineController::spamKey(PlatformKey key, int count) {
+    for (int i = 0; i < count; i++) {
+        pressAndReleaseKey(key);
+        tick();
+    }
 }
 
 void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
