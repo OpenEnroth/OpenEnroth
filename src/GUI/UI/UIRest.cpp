@@ -163,12 +163,13 @@ void openRest() {
     if (current_screen_type != SCREEN_GAME) return;
     closeTargetedSpellWindow();
 
-    if (CheckActors_proximity()) {
-        if (pParty->bTurnBasedModeOn) {
-            engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-            return;
-        }
+    if (pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
 
+    if (CheckActors_proximity()) {
         if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) { // airbourne or on water
             engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
         } else {
@@ -177,10 +178,6 @@ void openRest() {
 
         if (!pParty->hasActiveCharacter()) return;
         pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
-        return;
-    }
-    if (pParty->bTurnBasedModeOn) {
-        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
         return;
     }
 
@@ -192,11 +189,6 @@ void openRest() {
             MM_TRACE("Party is airborne");
         if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER)
             MM_TRACE("Party on water");
-    }
-
-    if (pParty->bTurnBasedModeOn) {
-        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-        return;
     }
 
     if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
