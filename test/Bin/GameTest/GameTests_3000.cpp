@@ -505,6 +505,33 @@ GAME_TEST(Issues, Issue3130) {
     }
 }
 
+GAME_TEST(Issues, Issue3150) {
+    // Loading a save made while a monster was dying indoors played the end of its death animation again.
+    game.startNewGame();
+    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90); // In front of Spark's house, facing away from it.
+    int dyingId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    int aliveId = game.spawnMonster(pParty->pos + Vec3f(0, 600, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    pActors[dyingId].hp = 1;
+    for (int i = 0; i < 100 && pActors[dyingId].aiState != Dying; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+    }
+    ASSERT_EQ(pActors[dyingId].aiState, Dying);
+
+    game.loadGame(game.saveGame());
+    auto stateTape = actorTapes.aiState(dyingId);
+    auto animationTape = actorTapes.custom(dyingId, [] (const Actor &actor) { return actor.currentActionAnimation; });
+    auto deadTape = actorTapes.indicesByState(Dead);
+    auto hpsTape = actorTapes.hps({dyingId, aliveId});
+    test.startTaping();
+    game.tick(20); // The death animation takes less than two seconds.
+
+    EXPECT_EQ(stateTape, tape(Dead)); // With the bug it was dying first.
+    EXPECT_EQ(animationTape, tape(ANIM_Dead));
+    EXPECT_EQ(deadTape, tape({dyingId})); // The other goblin is still alive.
+    EXPECT_EQ(hpsTape, tape({0, static_cast<int>(pMonsterStats->infos[MONSTER_GOBLIN_A].hp)}));
+}
+
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });

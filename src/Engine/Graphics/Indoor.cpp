@@ -963,14 +963,14 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
         if (!v28) {
             actor.PrepareSprites(0);
             actor.monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
-            if (actor.monsterInfo.field_3E != 11 &&
-                actor.monsterInfo.field_3E != 19 &&
+            if (actor.aiState != Removed &&
+                actor.aiState != Disabled &&
                 (!actor.hp || !actor.monsterInfo.hp)) {
-                actor.monsterInfo.field_3E = 5;
+                actor.aiState = Dead;
                 actor.UpdateAnimation();
             }
         } else {
-            actor.monsterInfo.field_3E = 19;
+            actor.aiState = Disabled;
             actor.attributes |= ACTOR_UNKNOW11;
         }
     }
