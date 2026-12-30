@@ -237,13 +237,17 @@ std::expected<void, std::error_code> FileHandle::seek(int64_t offset) noexcept {
     return {};
 }
 
-std::expected<Blob, std::error_code> FileHandle::map(int64_t size) const noexcept {
+std::expected<Blob, std::error_code> FileHandle::map() const noexcept {
     assert(isOpen());
-    assert(size > 0);
 
-    if (!std::in_range<size_t>(size)) // Over 4 GiB in a 32-bit build.
+    auto fileSize = size();
+    if (!fileSize)
+        return std::unexpected(fileSize.error());
+    if (*fileSize <= 0)
+        return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+    if (!std::in_range<size_t>(*fileSize)) // Over 4 GiB in a 32-bit build.
         return std::unexpected(std::make_error_code(std::errc::file_too_large));
-    size_t length = static_cast<size_t>(size);
+    size_t length = static_cast<size_t>(*fileSize);
 
 #ifdef _WINDOWS
     HANDLE mapping = CreateFileMappingW(_handle, nullptr, PAGE_READONLY, 0, 0, nullptr); // Zero size stands for the whole file.

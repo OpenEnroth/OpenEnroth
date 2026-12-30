@@ -87,12 +87,11 @@ class FileHandle {
     [[nodiscard]] std::expected<void, std::error_code> seek(int64_t offset) noexcept;
 
     /**
-     * Memory-maps the beginning of the file for reading.
+     * Memory-maps the whole file for reading. Fails if its size is 0 or unknown.
      *
-     * @param size                      Number of bytes to map. Must be positive and not larger than the file.
      * @return                          Mapped data, or the error. The data stays valid after this handle is closed.
      */
-    [[nodiscard]] std::expected<Blob, std::error_code> map(int64_t size) const noexcept;
+    [[nodiscard]] std::expected<Blob, std::error_code> map() const noexcept;
 
  private:
 #ifdef _WINDOWS
