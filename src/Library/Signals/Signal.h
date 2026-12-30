@@ -25,6 +25,8 @@ class SignalBase {
     SignalBase(const SignalBase &) = delete;
     SignalBase &operator=(const SignalBase &) = delete;
 
+    virtual void disconnect(SignalEndpoint *receiver) = 0;
+
  protected:
     ~SignalBase() = default;
 
@@ -38,11 +40,6 @@ class SignalBase {
         assert(pos != receiver->_incoming.rend());
         receiver->_incoming.erase(std::next(pos).base());
     }
-
- private:
-    friend class SignalEndpoint; // Disconnects itself when it's destroyed.
-
-    virtual void disconnect(SignalEndpoint *receiver) = 0;
 };
 
 /**
