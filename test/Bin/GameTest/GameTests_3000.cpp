@@ -1105,13 +1105,15 @@ GAME_TEST(Issues, Issue3288a) {
     // Pressing the inventory key together with the key of another screen opened the inventory over that screen, and the
     // next key of the other screen crashed the game or did nothing. The other screen should stay, and its keys should
     // work.
-    for (auto [screenKey, screen, nextKey, state, states] : {
-             std::tuple(PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, +[] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); },
-                        std::pair(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR))), // The spellbook, the key turns the page.
-             std::tuple(PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, +[] { return static_cast<int>(viewparams->uMapBookMapZoom); },
-                        std::pair(384, 768)), // The map book, the key zooms the map in.
-             std::tuple(PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, +[] { return std::to_underlying(currentRestType); },
-                        std::pair(std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)))}) { // The rest screen, the key waits an hour.
+    std::vector<std::tuple<PlatformKey, ScreenType, PlatformKey, int (*)(), std::pair<int, int>>> testCases = {
+        {PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, // The key turns the page.
+         [] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); }, {std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR)}},
+        {PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, // The key zooms the map in.
+         [] { return static_cast<int>(viewparams->uMapBookMapZoom); }, {384, 768}},
+        {PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, // The key waits an hour.
+         [] { return std::to_underlying(currentRestType); }, {std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)}}
+    };
+    for (auto [screenKey, screen, nextKey, state, states] : testCases) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1134,12 +1136,15 @@ GAME_TEST(Issues, Issue3288a) {
 GAME_TEST(Issues, Issue3288b) {
     // Reading a scroll of Enchant Item in the same frame as pressing a key of the open screen crashed the game. The
     // scroll should close the screen, and the key should do nothing.
-    for (auto [screenKey, key] : {std::pair(PlatformKey::KEY_I, PlatformKey::KEY_C), // The character screen, the key opens a tab.
-                                  std::pair(PlatformKey::KEY_I, PlatformKey::KEY_S),
-                                  std::pair(PlatformKey::KEY_I, PlatformKey::KEY_I),
-                                  std::pair(PlatformKey::KEY_I, PlatformKey::KEY_A),
-                                  std::pair(PlatformKey::KEY_M, PlatformKey::KEY_RIGHT), // The map book, the key scrolls the map.
-                                  std::pair(PlatformKey::KEY_R, PlatformKey::KEY_H)}) { // The rest screen, the key waits an hour.
+    std::vector<std::pair<PlatformKey, PlatformKey>> testCases = {
+        {PlatformKey::KEY_I, PlatformKey::KEY_C}, // The character screen, the key opens a tab.
+        {PlatformKey::KEY_I, PlatformKey::KEY_S},
+        {PlatformKey::KEY_I, PlatformKey::KEY_I},
+        {PlatformKey::KEY_I, PlatformKey::KEY_A},
+        {PlatformKey::KEY_M, PlatformKey::KEY_RIGHT}, // The map book, the key scrolls the map.
+        {PlatformKey::KEY_R, PlatformKey::KEY_H} // The rest screen, the key waits an hour.
+    };
+    for (auto [screenKey, key] : testCases) {
         SCOPED_TRACE(fmt::format("screenKey={}, key={}", std::to_underlying(screenKey), std::to_underlying(key)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
