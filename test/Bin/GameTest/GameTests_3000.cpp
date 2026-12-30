@@ -1025,15 +1025,14 @@ GAME_TEST(Issues, Issue3298b) {
 
 GAME_TEST(Issues, Issue3316) {
     // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
-    for (MapId map : {MAP_EMERALD_ISLAND, MAP_TEMPLE_OF_THE_MOON}) {
+    for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-12192, 9000, 0)), std::pair(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366))}) {
         SCOPED_TRACE(fmt::format("map={}", std::to_underlying(map)));
         test.prepareForNextTest();
         auto mapTape = tapes.map();
         auto goldTape = tapes.gold();
         auto titansTape = tapes.custom([] { return std::ranges::count(pActors, MONSTER_TITAN_A, [](const Actor &actor) { return actor.monsterInfo.id; }); });
         game.startNewGame();
-        if (map == MAP_TEMPLE_OF_THE_MOON)
-            game.teleportTo(map, Vec3f(-1208, -4225, 366), 90);
+        game.teleportTo(map, pos, 90);
         game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_TITAN_A, SPAWN_DUMMY);
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
