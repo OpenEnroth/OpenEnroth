@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -15,6 +16,7 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
@@ -24,6 +26,8 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Snapshots/CompositeSnapshots.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
@@ -38,6 +42,7 @@
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Serialization/Serialization.h"
+#include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -88,6 +93,19 @@ static bool isFireBoltInAir() {
 static auto phaseCharacterAndBolt() {
     int activeChar = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
     return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
+}
+
+static Blob cutSaveInHalf(const Blob &save) {
+    return save.subBlob(0, save.size() / 2);
+}
+
+static Blob moveSaveToUnknownMap(const Blob &save) {
+    auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
+    deserialize(save, state.get(), tags::via<SaveGame_MM7>);
+    state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
+    Blob result;
+    serialize(*state, &result, tags::via<SaveGame_MM7>);
+    return result;
 }
 
 // 3000
@@ -900,6 +918,36 @@ GAME_TEST(Issues, Issue3285b) {
                                 std::pair(SCREEN_GAME, true), // The quick load came before the conversation could end.
                                 std::pair(SCREEN_NPC_DIALOGUE, true),
                                 std::pair(SCREEN_GAME, true))); // With the bug his dismissal carried over from the game before the quick load, and he left here.
+}
+
+GAME_TEST(Issues, Issue3286) {
+    // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
+    // and the game should go on.
+    for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
+        SCOPED_TRACE(name);
+        test.prepareForNextTest();
+        auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto goldTape = tapes.gold();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+        game.tick();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
+        ufs->write(savePath, breakSave(save));
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on.
+        pParty->SetGold(1);
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+        game.tick(5); // The save is refused, and the error sound plays.
+
+        EXPECT_EQ(loadingTape, tape(false)); // There's no loading screen, the game just goes on.
+        EXPECT_EQ(turnBasedTape, tape(true)); // Loading a game ends turn-based mode, and this load never got that far.
+        EXPECT_EQ(goldTape, tape(1)); // The game was saved with 200 gold, a load would have brought that back.
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
+    }
 }
 
 GAME_TEST(Issues, Issue3298a) {

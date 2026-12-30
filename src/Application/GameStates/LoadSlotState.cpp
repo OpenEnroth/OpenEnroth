@@ -29,9 +29,8 @@ FsmAction LoadSlotState::update() {
         engine->_messageQueue->popMessage(&message, &param1, &param2);
         switch (message) {
         case UIMSG_LoadGame: {
-            if (!_uiLoadSaveSlot->hasSelectedSlot())
+            if (!_uiLoadSaveSlot->hasSelectedSlot() || !loadGame(_uiLoadSaveSlot->selectedSlot().fileName))
                 break;
-            engine->_pendingLoadFileName = _uiLoadSaveSlot->selectedSlot().fileName;
             SetCurrentMenuID(MENU_LoadingProcInMainMenu);
             return FsmAction::transition("slotConfirmed");
         }
