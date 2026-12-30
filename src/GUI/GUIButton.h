@@ -50,7 +50,8 @@ class GUIButton {
     void showPressed(ButtonPress press = {});
 
     /**
-     * Draws the last press that `showPressed()` asked for, with its sound and message. Does nothing once it's drawn.
+     * Draws the press that `showPressed()` asked for, plays its sound and sends its message. Does nothing once it's
+     * drawn.
      */
     void drawPressed();
 

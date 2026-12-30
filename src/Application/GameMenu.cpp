@@ -344,7 +344,7 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_Escape:
-                engine->_messageQueue->clear(); // What's left was meant for the screen that this Escape closes.
+                engine->_messageQueue->clear(); // What's left was meant for the screen that was open before.
                 confirmationState = CONFIRM_NONE;
 
                 if (current_screen_type == SCREEN_MENU) {
