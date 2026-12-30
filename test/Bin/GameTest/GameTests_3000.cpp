@@ -1572,7 +1572,7 @@ GAME_TEST(Issues, Issue3432) {
 
         EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0, false), // The sword is being picked.
                                   std::tuple(SCREEN_CASTING, TE_ATTACK, 0, true), // It glows.
-                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1, true)));
+                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1, true))); // The second character's turn comes up.
         EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
     }
 }
