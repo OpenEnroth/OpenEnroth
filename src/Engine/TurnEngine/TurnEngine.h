@@ -29,34 +29,6 @@ struct stru262_TurnBased {
         flags = 0;
     }
 
-    /**
-     * Removes everyone who can't act, and marks the monsters that stay with `ACTOR_STAND_IN_QUEUE`.
-     */
-    void removeIncapacitated();
-
-    /**
-     * Sorts the queue by who acts first. On a tie characters go before monsters, and lower ids before higher ones.
-     */
-    void sortQueue();
-
-    /**
-     * Makes the character at the head of the queue active, or nobody if a monster is there.
-     */
-    void updateActiveCharacter();
-
-    /**
-     * Sets the recovery times of the characters in the queue from their initiative.
-     */
-    void updateRecoveryTimes();
-
-    /**
-     * Brings the queue, the active character and the recovery times up to date. Leaves the queue empty if nobody in it
-     * can act.
-     *
-     * @offset 0x00404544
-     */
-    void updateQueue();
-
     void ApplyPlayerAction();
     void Start();
     void End(bool bPlaySound);
@@ -82,6 +54,37 @@ struct stru262_TurnBased {
     int uActionPointsLeft = 0;
     TurnEngineFlags flags;
     std::vector<TurnBased_QueueElem> pQueue;
+
+ private:
+    /**
+     * Sets `ACTOR_STAND_IN_QUEUE` on the monsters in the queue that can act, and clears it on the ones that can't.
+     */
+    void updateStandInQueueFlags();
+    void removeIncapacitated();
+
+    /**
+     * Sorts the queue by who acts first. On a tie characters go before monsters, and lower ids before higher ones.
+     */
+    void sortQueue();
+
+    /**
+     * Makes the character at the head of the queue active, or nobody if a monster is there. The queue must not be empty.
+     */
+    void updateActiveCharacter();
+
+    /**
+     * Sets the recovery times of the characters in the queue from their initiative.
+     */
+    void updateCharacterRecoveryTimes();
+
+    /**
+     * Removes everyone who can't act from the queue, sorts the rest, and updates the active character and the
+     * characters' recovery times to match. If nobody can act, the queue ends up empty, and the active character and the
+     * recovery times stay as they were.
+     *
+     * @offset 0x00404544
+     */
+    void updateTurnOrder();
 };
 
 extern stru262_TurnBased *pTurnEngine;

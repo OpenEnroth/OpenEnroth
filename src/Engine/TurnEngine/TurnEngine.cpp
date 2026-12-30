@@ -27,7 +27,7 @@
 
 stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
-void stru262_TurnBased::removeIncapacitated() {
+void stru262_TurnBased::updateStandInQueueFlags() {
     for (const TurnBased_QueueElem &element : pQueue) {
         if (element.uPackedID.type() == OBJECT_Actor) {
             Actor &actor = pActors[element.uPackedID.id()];
@@ -38,6 +38,9 @@ void stru262_TurnBased::removeIncapacitated() {
             }
         }
     }
+}
+
+void stru262_TurnBased::removeIncapacitated() {
     std::erase_if(pQueue, [](const TurnBased_QueueElem &element) {
         if (element.uPackedID.type() == OBJECT_Actor)
             return !pActors[element.uPackedID.id()].CanAct();
@@ -83,21 +86,22 @@ void stru262_TurnBased::updateActiveCharacter() {
     }
 }
 
-void stru262_TurnBased::updateRecoveryTimes() {
+void stru262_TurnBased::updateCharacterRecoveryTimes() {
     for (int i = 0; i < this->pQueue.size(); ++i)
         if (pQueue[i].uPackedID.type() == OBJECT_Character)
             pParty->pCharacters[pQueue[i].uPackedID.id()].timeToRecovery =
                 Duration::fromTicks((double)pQueue[i].actor_initiative / flt_debugrecmod3); // Was * 0.46875, 0.46875 = 1 / 2.133333333333333.
 }
 
-void stru262_TurnBased::updateQueue() {
+void stru262_TurnBased::updateTurnOrder() {
+    updateStandInQueueFlags();
     removeIncapacitated();
     sortQueue();
     if (pQueue.empty())
         return; // All characters are dead & no monsters around.
 
     updateActiveCharacter();
-    updateRecoveryTimes();
+    updateCharacterRecoveryTimes();
 }
 
 //----- (0040471C) --------------------------------------------------------
@@ -202,7 +206,7 @@ void stru262_TurnBased::Start() {
         for (i = 0; i < a_players_count; ++i)
             this->pQueue[activ_players[i]].actor_initiative = i + 2;
     }
-    this->updateQueue();
+    this->updateTurnOrder();
 }
 
 //----- (00405CFF) --------------------------------------------------------
@@ -357,7 +361,7 @@ void stru262_TurnBased::NextTurn() {
     int v13;
     int monster_id;
 
-    updateQueue();
+    updateTurnOrder();
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
     } else {
@@ -434,7 +438,7 @@ bool stru262_TurnBased::StepTurnQueue() {
     AIState v9;
     int j;
 
-    updateQueue();
+    updateTurnOrder();
     if (pQueue.empty())
         return false; // All characters are dead & no monsters around.
 
@@ -489,7 +493,7 @@ void stru262_TurnBased::_406457(int a2) {
     }
 
     pQueue[a2].actor_initiative = v6.ticks();
-    updateQueue();
+    updateTurnOrder();
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
     } else {
@@ -529,7 +533,7 @@ void stru262_TurnBased::SetAIRecoveryTimes() {
 
 //----- (004065B0) --------------------------------------------------------
 void stru262_TurnBased::_4065B0() {
-    updateQueue();
+    updateTurnOrder();
     if (pQueue.empty())
         return; // All characters are dead & no monsters around.
 
@@ -762,7 +766,7 @@ void stru262_TurnBased::ActorAIStopMovement() {
     AIDirection v7;
     int i;
 
-    updateQueue();
+    updateTurnOrder();
     for (i = 0; i < this->pQueue.size(); ++i) {
         if (pQueue[i].uPackedID.type() == OBJECT_Actor) {
             Pid target_pid =
