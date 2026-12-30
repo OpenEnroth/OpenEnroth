@@ -130,7 +130,7 @@ class Signal final : public SignalBase {
      * @param args                      Values to call them with.
      */
     void emit(Args... args) {
-        std::shared_ptr<State> state = _state; // A slot can destroy the signal.
+        std::shared_ptr<State> state = _state; // A slot can destroy `this`.
         state->emissionDepth++;
         MM_AT_SCOPE_EXIT({
             if (--state->emissionDepth == 0)
