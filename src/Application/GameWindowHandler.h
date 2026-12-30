@@ -4,12 +4,16 @@
 #include <tuple>
 #include <vector>
 
+#include "Io/InputEnums.h"
+
 #include "Library/Fsm/FsmEventHandler.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Application/PlatformApplicationAware.h"
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 #include "Library/Geometry/Size.h"
+
+#include "Utility/IndexedArray.h"
 
 namespace Io {
 class Mouse;
@@ -40,14 +44,21 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
     void OnMouseMove(Pointi position, Pointf relative, bool left_button, bool right_button);
     void OnScreenshot();
     void OnKey(PlatformKey key);
-    bool OnTextInput(PlatformKey key, int c);
-    bool OnChar(PlatformKey key, int c);
     void OnFocus();
     void OnFocusLost();
     void OnPaint();
     void OnActivated();
     void OnDeactivated();
     void OnToggleWindowMode();
+
+    /**
+     * Types a key into a text field, or sets a key binding to it.
+     *
+     * @param key                       Key to type.
+     * @param mods                      Keyboard modifiers.
+     * @return                          Whether there was a text field or a key binding waiting for a key.
+     */
+    bool typeKey(PlatformKey key, PlatformModifiers mods);
 
     void handleKeyPress(PlatformKey key, PlatformModifiers mods);
     void handleKeyRelease(PlatformKey key);
@@ -70,6 +81,16 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
     virtual bool gamepadAxisEvent(const PlatformGamepadAxisEvent *event) override;
 
  private:
+    /**
+     * What a key did when it was pressed. Its repeats do the same, the system's repeats if it was typed, and the ones
+     * of `InputTracker` if it pressed a button.
+     */
+    struct KeyPress {
+        bool isTyped = false;
+        InputAction buttonAction = INPUT_ACTION_INVALID; // Action of the pressed button, if there was one.
+    };
+
     std::shared_ptr<Io::Mouse> mouse = nullptr;
     bool _closing = false;
+    IndexedArray<KeyPress, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _lastPresses;
 };

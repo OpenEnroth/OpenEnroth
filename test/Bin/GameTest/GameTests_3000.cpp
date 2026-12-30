@@ -2136,6 +2136,24 @@ GAME_TEST(Issues, Issue3415) {
     EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // With the bug looking up skipped the frame of the first attack.
 }
 
+GAME_TEST(Issues, Issue3417) {
+    // Holding Space at a peasant opened and closed the greeting over and over. The system's repeats of the key counted as
+    // typed characters, and any typed character closes it.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
+    game.pressKey(PlatformKey::KEY_SPACE);
+    game.tick(6);
+    for (int i = 0; i < 12; i++) {
+        game.pressAutoRepeatedKey(PlatformKey::KEY_SPACE);
+        game.tick();
+    }
+    game.releaseKey(PlatformKey::KEY_SPACE);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+}
+
 GAME_TEST(Issues, Issue3432) {
     // In turn-based mode, opening a book during a spell on an item kept the spell from taking the caster's turn. When
     // the item was already picked and still glowed from the spell, the caster could go on and cast any number of
@@ -2203,39 +2221,29 @@ GAME_TEST(Issues, Issue3438b) {
 
 GAME_TEST(Prs, Pr3450a) {
     // A held key pressed its button again whenever the player's system repeated the key. It should repeat on the game's
-    // own clock, for the first time half a second after the press.
-    auto zoomTape = tapes.custom([] { return viewparams->uMapBookMapZoom; });
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_M);
-    test.startTaping();
-    game.tick();
-    game.pressKey(PlatformKey::KEY_ADD); // Zooms in.
-    game.tick();
-    for (int i = 0; i < 4; i++) {
-        game.pressAutoRepeatedKey(PlatformKey::KEY_ADD);
-        game.tick();
-    }
-    EXPECT_EQ(zoomTape, tape(384, 768));
-    game.tick(); // Half a second has passed.
-    game.releaseKey(PlatformKey::KEY_ADD);
-    EXPECT_EQ(zoomTape, tape(384, 768, 1536));
-}
-
-GAME_TEST(Prs, Pr3450b) {
-    // Holding the minus key should keep lowering an attribute in party creation.
+    // own clock, for the first time after half a second and then 16 times a second.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames short enough to tell the repeats apart.
     auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
     game.tick();
-    game.pressKey(PlatformKey::KEY_SUBTRACT);
-    game.tick(7); // The key repeats after half a second, in each of the last two frames.
+    game.pressKey(PlatformKey::KEY_SUBTRACT); // Lowers might by 2.
+    game.tick();
+    for (int i = 0; i < 19; i++) {
+        game.pressAutoRepeatedKey(PlatformKey::KEY_SUBTRACT);
+        game.tick();
+    }
+    EXPECT_EQ(mightTape, tape(30, 28));
+    for (int i = 0; i < 9; i++) { // Half a second is over in the first of these frames.
+        game.pressAutoRepeatedKey(PlatformKey::KEY_SUBTRACT);
+        game.tick();
+    }
     game.releaseKey(PlatformKey::KEY_SUBTRACT);
-
-    EXPECT_EQ(mightTape, tape(30, 28, 26, 24));
+    EXPECT_EQ(mightTape, tape(30, 28, 26, 24, 22, 20));
 }
 
-GAME_TEST(Prs, Pr3450c) {
+GAME_TEST(Prs, Pr3450b) {
     // Holding C while typing a name should type more letters, at the pace of the player's system. It shouldn't press
     // the Clear button, which has the same key.
     auto textTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
@@ -2251,11 +2259,61 @@ GAME_TEST(Prs, Pr3450c) {
     game.pressKey(PlatformKey::KEY_C);
     game.tick();
     game.pressAutoRepeatedKey(PlatformKey::KEY_C);
-    game.tick(6); // Long enough for buttons to repeat.
+    game.tick(5); // C is held for half a second, when a button would repeat.
     game.releaseKey(PlatformKey::KEY_C);
 
     EXPECT_EQ(textTape, tape("", "c", "cc"));
     EXPECT_EQ(mightTape, tape(30, 28));
+}
+
+GAME_TEST(Prs, Pr3450c) {
+    // Holding Enter after typing a name started the game, because its repeats pressed the OK button. The press only
+    // confirmed the name, so holding the key should do nothing more.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.pressGuiButton("PartyCreation_NameButton0");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    for (int i = 0; i < 5; i++) { // Enter is held for half a second.
+        game.pressAutoRepeatedKey(PlatformKey::KEY_RETURN);
+        game.tick();
+    }
+    game.releaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(textTape.back(), "c");
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
+}
+
+GAME_TEST(Prs, Pr3450d) {
+    // The map book shouldn't scroll when it's opened while the party turns, although the held key is also the one that
+    // scrolls the map.
+    auto screenTape = tapes.screen();
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    auto scrollTape = tapes.custom([] { return viewparams->sViewCenterX; });
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ADD); // Zooms in, the whole map has nowhere to scroll.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(2);
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_LEFT); // The party is near the right edge of the map, so left is where it can scroll.
+    game.tick(3);
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick(5); // Left has been held for half a second.
+    game.releaseKey(PlatformKey::KEY_LEFT);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS));
+    EXPECT_GT(yawTape.size(), 1); // The party turned.
+    EXPECT_EQ(scrollTape.size(), 1);
 }
 
 GAME_TEST(Issues, Issue3478a) {

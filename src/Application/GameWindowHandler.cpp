@@ -21,6 +21,7 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 
@@ -37,7 +38,6 @@
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformGamepad.h"
 
-#include "Utility/Segment.h"
 #include "Utility/Streams/FileOutputStream.h"
 
 static char PlatformKeyToChar(PlatformKey key, PlatformModifiers mods) {
@@ -164,24 +164,13 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-bool GameWindowHandler::OnTextInput(PlatformKey key, int c) {
-    // backspace, enter, esc (text input), controls binding
-    bool textInputHandled = keyboardInputHandler->ProcessTextInput(key, c);
-
-    // regular text input
-    if (c != -1)
-        textInputHandled |= keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
-
-    return textInputHandled;
-}
-
-bool GameWindowHandler::OnChar(PlatformKey key, int c) {
-    if (!keyboardInputHandler)
+bool GameWindowHandler::typeKey(PlatformKey key, PlatformModifiers mods) {
+    if (!keyboardInputHandler || !keyboardInputHandler->ProcessTextInput(key, -1))
         return false;
 
-    if (!OnTextInput(key, c))
-        return GUI_HandleHotkey(key); // try other hotkeys
-    return false;
+    if (char c = PlatformKeyToChar(key, mods))
+        keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
+    return true;
 }
 
 void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
@@ -433,16 +422,14 @@ void GameWindowHandler::OnToggleWindowMode() {
 }
 
 void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods) {
-    bool hotkeyHandled = OnChar(key, -1);
+    KeyPress &press = _lastPresses[key];
+    press = KeyPress();
+    press.isTyped = typeKey(key, mods);
+    if (!press.isTyped && keyboardInputHandler)
+        if (GUIButton *button = GUI_HandleHotkey(key))
+            press.buttonAction = button->action;
 
     OnKey(key);
-
-    char c = PlatformKeyToChar(key, mods);
-
-    // Skip the char call when a button hotkey already consumed the key, both calls fall through to
-    // GUI_HandleHotkey and the button message would be posted twice.
-    if (c != 0 && !hotkeyHandled)
-        OnChar(key, c);
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
@@ -452,21 +439,22 @@ void GameWindowHandler::handleKeyRelease(PlatformKey key) {
 void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
     ProxyEventLoop::processMessages(eventHandler);
 
-    if (!keyboardInputHandler || keyboardInputHandler->isTextInputActive())
-        return;
-
     const InputTracker *inputTracker = component<InputTracker>();
-    for (PlatformKey key : Segment(PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST))
-        if (inputTracker->isKeyRepeatedThisFrame(key))
-            GUI_HandleHotkey(key); // A held key presses its button again.
+    for (PlatformKey key : _lastPresses.indices()) {
+        if (!inputTracker->isKeyRepeatedThisFrame(key))
+            continue;
+
+        GUIButton *button = GUI_ButtonForHotkey(key);
+        if (button && button->action == _lastPresses[key].buttonAction)
+            GUI_HandleHotkey(key);
+    }
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
     if (!event->isAutoRepeat) {
         handleKeyPress(event->key, event->mods);
-    } else if (keyboardInputHandler) { // The system's repeats are only for typing, see processMessages() for the rest.
-        char c = PlatformKeyToChar(event->key, event->mods);
-        OnTextInput(event->key, c != 0 ? c : -1);
+    } else if (_lastPresses[event->key].isTyped) {
+        typeKey(event->key, event->mods);
     }
     return false;
 }
