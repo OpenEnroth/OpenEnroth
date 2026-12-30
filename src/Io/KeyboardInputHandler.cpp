@@ -79,7 +79,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
         ));
     }
 
-    auto isActionTriggered = [&](InputAction action, Duration &repeatTimer, bool &resetTimer, auto *inputController) {
+    auto isActionTriggered = [&](InputAction action, Duration *repeatTimer, bool *resetTimer, auto *inputController) {
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
@@ -99,12 +99,12 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                     if (inputController->isKeyPressedThisFrame(key)) {
                         isTriggered = true;
                     } else {
-                        resetTimer = false;
+                        *resetTimer = false;
                     }
                     // Big delay after first press, then small delay for repeat.
-                    if (repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
+                    if (*repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
                         isTriggered = true;
-                        repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
+                        *repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
                     }
                 }
                 break;
@@ -122,9 +122,9 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
         bool resetTimer = true;
 
         // TODO(pskelton): only worth doing if gamepad is connected
-        bool isTriggered = isActionTriggered(action, repeatTimer, resetTimer, keyboardController);
+        bool isTriggered = isActionTriggered(action, &repeatTimer, &resetTimer, keyboardController);
         if (!isTriggered)
-            isTriggered = isActionTriggered(action, repeatTimer, resetTimer, gamepadController);
+            isTriggered = isActionTriggered(action, &repeatTimer, &resetTimer, gamepadController);
 
         if (resetTimer) {
             repeatTimer = gameTimer->dt();
