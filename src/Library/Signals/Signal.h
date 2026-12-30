@@ -48,6 +48,9 @@ class SignalBase {
  * slot may connect, disconnect, emit the signal again, or destroy the signal's owner while it's called. NOT
  * thread-safe.
  *
+ * Note that when a receiver is destroyed during an emission, its slots and what they captured live until the emission
+ * ends. Qt destroys them right away, or once they have returned if they are running.
+ *
  * Owners expose a signal through an accessor:
  * ```
  * [[nodiscard]] Signal<int> &valueChanged() { return _valueChanged; }
