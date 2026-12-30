@@ -63,7 +63,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
     if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled) {
         // TODO(pskelton): config values
         constexpr float GAMEPAD_MOUSE_LOOK_SPEED = 200.0f;
-        constexpr float GAMEPAD_MOUSE_LOOK_DEADZONE = 0.15f;
+        constexpr float GAMEPAD_MOUSE_LOOK_DEADZONE = 0.25f; // SDL says a released stick can rest up to ~8000 away from zero, out of 32767.
         auto applyDeadzone = [](float value) {
             float magnitude = std::abs(value);
             if (magnitude <= GAMEPAD_MOUSE_LOOK_DEADZONE)
