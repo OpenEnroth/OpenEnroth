@@ -1541,7 +1541,8 @@ GAME_TEST(Issues, Issue3415) {
 
 GAME_TEST(Issues, Issue3432) {
     // In turn-based mode, opening a book during a spell on an item kept the spell from taking the caster's turn. When
-    // that was during the animation, the caster could go on and cast any number of spells.
+    // the item was already picked and still glowed from the spell, the caster could go on and cast any number of
+    // spells.
     for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_M}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
@@ -1565,8 +1566,8 @@ GAME_TEST(Issues, Issue3432) {
         game.tick();
         game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Picks the sword.
         game.tick();
-        game.pressAndReleaseKey(key); // Does nothing during the animation either.
-        game.tick(20); // The animation ends.
+        game.pressAndReleaseKey(key); // Does nothing while the sword glows either.
+        game.tick(20); // The sword glows for two seconds, then the inventory closes and the turn ends.
 
         EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0),
                                   std::tuple(SCREEN_GAME, TE_ATTACK, 1)));
