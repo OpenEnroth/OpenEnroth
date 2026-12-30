@@ -843,7 +843,7 @@ GAME_TEST(Issues, Issue3285a) {
     auto activeTape = tapes.questBit(QBIT_WROMTHRAX_ACTIVE);
     auto killedTape = tapes.questBit(QBIT_WROMTHRAX_KILLED);
     auto awardTape = tapes.custom([] -> bool { return pParty->pCharacters[0]._achievedAwardsBits[AWARD_PROMOTION_CRUSADER_HONORARY]; });
-    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); });
+    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); }); // Whether Sir Charles is in the party.
     game.startNewGame();
     game.teleportTo(MAP_ERATHIA, Vec3f(-9850, 8640, 480), 0); // In front of Sir Charles Quixote's house.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -864,13 +864,14 @@ GAME_TEST(Issues, Issue3285a) {
     EXPECT_EQ(activeTape, tape(true, false)); // The quest is done.
     EXPECT_EQ(killedTape, tape(true)); // Wromthrax is still dead.
     EXPECT_EQ(awardTape, tape(false, true)); // The first character is an honorary Crusader now.
-    EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true), std::pair(SCREEN_GAME, false))); // He left when the conversation ended. With the bug he left in the middle of it.
+    EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true),
+                                std::pair(SCREEN_GAME, false))); // He left when the conversation ended. With the bug he left in the middle of it.
 }
 
 GAME_TEST(Issues, Issue3285b) {
     // Sir Charles Quixote should still be in the party after a quick load in the middle of his last conversation.
     auto awardTape = tapes.custom([] -> bool { return pParty->pCharacters[0]._achievedAwardsBits[AWARD_PROMOTION_CRUSADER_HONORARY]; });
-    auto hiredTape = tapes.custom([] { return pNPCStats->pNPCData[17].Hired(); });
+    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); }); // Whether Sir Charles is in the party.
     game.startNewGame();
     game.teleportTo(MAP_ERATHIA, Vec3f(-9850, 8640, 480), 0); // In front of Sir Charles Quixote's house.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -895,7 +896,10 @@ GAME_TEST(Issues, Issue3285b) {
     game.tick(5);
 
     EXPECT_EQ(awardTape, tape(false, true, false)); // The quest was done, and the load took that back.
-    EXPECT_EQ(hiredTape, tape(true)); // The end of the new conversation didn't send him away.
+    EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true),
+                                std::pair(SCREEN_GAME, true), // The quick load.
+                                std::pair(SCREEN_NPC_DIALOGUE, true),
+                                std::pair(SCREEN_GAME, true))); // The end of the new conversation didn't send him away.
 }
 
 GAME_TEST(Issues, Issue3298a) {
