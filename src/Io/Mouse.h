@@ -54,7 +54,7 @@ class Mouse {
     using enum MouseLookState;
     void SetMouseLook(MouseLookState look);
     void ToggleMouseLook();
-    void DoMouseLook(Vec2f relChange);
+    void DoMouseLook(Pointf relChange);
     void RestoreMouseLook();
     MouseLookState _mouseLook = MouseLookState::Disabled;
 

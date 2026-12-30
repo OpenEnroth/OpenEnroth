@@ -312,7 +312,7 @@ void Io::Mouse::ToggleMouseLook() {
     engine->config->settings.MouseLookEnabled.setValue(_mouseLook == MouseLookState::Enabled);
 }
 
-void Io::Mouse::DoMouseLook(Vec2f relChange) {
+void Io::Mouse::DoMouseLook(Pointf relChange) {
     if (_mouseLook != MouseLookState::Enabled)
         return;
 

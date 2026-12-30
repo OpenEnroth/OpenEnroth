@@ -169,7 +169,7 @@ void SdlEventLoop::dispatchMouseMoveEvent(PlatformEventHandler *eventHandler, co
     e.buttons = translateSdlMouseButtons(event->state);
     e.isDoubleClick = false;
     e.pos = Pointi(event->x, event->y);
-    e.rel = Vec2f(event->xrel, event->yrel);
+    e.rel = Pointf(event->xrel, event->yrel);
     dispatchEvent(eventHandler, &e);
 }
 
