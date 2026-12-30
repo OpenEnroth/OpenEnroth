@@ -965,7 +965,7 @@ GAME_TEST(Issues, Issue3297) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
     game.tick();
-    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) {
+    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) { // A recharge potion without any power leaves 30% of the 10 charges.
         pParty->setHoldingItem(Item(potion));
         game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // Pours the potion on the wand.
         game.tick();
@@ -976,7 +976,7 @@ GAME_TEST(Issues, Issue3297) {
 
     EXPECT_EQ(flagsAndChargesTape, tape(std::pair(ItemFlags(), 1),
                                         std::pair(ITEM_AURA_EFFECT_RED | ITEM_HARDENED, 1), // Hardened by the first potion, and glows from it.
-                                        std::pair(ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, 3), // Recharged by the second one, which is weak and fills only 3 of 10. With the bug it glowed in both colors, and the game crashed.
+                                        std::pair(ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, 3), // Recharged by the second one. With the bug it glowed in both colors, and the game crashed.
                                         std::pair(ItemFlags(ITEM_HARDENED), 3))); // The glow is over, and what the potions did stays.
 }
 
