@@ -47,7 +47,8 @@ UNIT_TEST(Signal, ReceiverDestroyed) {
 }
 
 UNIT_TEST(Signal, SignalDestroyed) {
-    // A receiver should survive the signal it's connected to, and forget the connection.
+    // A connection should end when its signal is destroyed. The receiver is destroyed at the end of the test, and
+    // shouldn't touch the signal any more.
     SignalEndpoint receiver;
     int calls = 0;
     {
