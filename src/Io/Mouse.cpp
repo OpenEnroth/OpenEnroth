@@ -296,7 +296,7 @@ void Io::Mouse::ToggleMouseLook() {
 }
 
 void Io::Mouse::DoMouseLook(Pointf relChange) {
-    if (_mouseLook != MouseLookState::Enabled)
+    if (_mouseLook != MouseLookState::Enabled || current_screen_type == SCREEN_VIDEO)
         return;
 
     float modX = relChange.x * engine->config->settings.MouseLookSensitivity.value() + _mouseLookRemainderX;

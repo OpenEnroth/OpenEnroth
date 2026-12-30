@@ -33,8 +33,6 @@ extern "C" {
 
 #include "GUI/GUIMessageQueue.h"
 
-#include "Io/Mouse.h"
-
 #include "Library/Logger/Logger.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -816,7 +814,6 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
     gameTimer->setPaused(true);
     pAudioPlayer->pauseLooping();
     pAudioPlayer->MusicPause();
-    mouse->SetMouseLook(Io::Mouse::MouseLookState::Suspended); // The next frame of the game restores it.
     platform->setCursorShown(false);
     current_screen_type = SCREEN_VIDEO;
 
