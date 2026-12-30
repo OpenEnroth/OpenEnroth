@@ -420,6 +420,11 @@ void GameWindowHandler::OnToggleWindowMode() {
     render->Reinitialize();
 }
 
+bool GameWindowHandler::turnsCamera(PlatformKey key) const {
+    return mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
+           key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN;
+}
+
 void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods) {
     KeyPress &press = _lastPresses[key];
     press = KeyPress();
@@ -449,7 +454,8 @@ void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
             continue;
 
         GUIButton *button = buttonForHotkey(key);
-        press.isButtonPressed = button && button->msg == press.buttonMsg && button->msg_param == press.buttonMsgParam;
+        press.isButtonPressed = !turnsCamera(key) &&
+                                button && button->msg == press.buttonMsg && button->msg_param == press.buttonMsgParam;
         if (press.isButtonPressed)
             pressButton(button);
     }
@@ -578,8 +584,7 @@ bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *ev
 
 bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
     // Mouse-look consumes the right stick as continuous camera input. Don't also interpret it as discrete game actions.
-    if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
-        event->axis >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && event->axis <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
+    if (turnsCamera(event->axis))
         return false;
 
     PlatformKey key = event->axis;

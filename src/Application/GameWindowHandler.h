@@ -60,6 +60,13 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
      */
     bool typeKey(PlatformKey key, PlatformModifiers mods);
 
+    /**
+     * @param key                       Key to check.
+     * @return                          Whether the key belongs to the gamepad's right stick while that turns the camera
+     *                                  in mouse look, and so doesn't press buttons.
+     */
+    bool turnsCamera(PlatformKey key) const;
+
     void handleKeyPress(PlatformKey key, PlatformModifiers mods);
     void handleKeyRelease(PlatformKey key);
 
