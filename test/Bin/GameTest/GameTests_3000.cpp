@@ -1511,7 +1511,7 @@ GAME_TEST(Issues, Issue3330b) {
     game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
     game.tick();
     test.startTaping();
-    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task, which ends the game with the winner's certificate.
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task, which wins the game and shows the winner's certificate.
     game.tick(2); // The certificate takes a frame of its own to draw.
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book's key does nothing.
     game.tick();
