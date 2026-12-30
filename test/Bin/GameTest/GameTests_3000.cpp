@@ -989,7 +989,7 @@ GAME_TEST(Issues, Issue3286c) {
     game.skipLoadingScreen();
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE)); // The loading screen, then the game. Party creation never opens.
+    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE)); // The save loads and the game starts, party creation never opens.
     EXPECT_EQ(goldTape, tape(1)); // What the save has, a new game has 200.
 }
 
