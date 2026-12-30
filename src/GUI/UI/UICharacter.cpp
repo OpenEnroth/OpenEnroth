@@ -179,8 +179,17 @@ static std::shared_ptr<GraphicsImage> scrollstop;
 
 Recti savedInventoryLeftClickButtonRect;
 
+/**
+ * Makes the first character active if nobody is, like when everyone is recovering.
+ */
+static void ensureActiveCharacter() {
+    if (!pParty->hasActiveCharacter())
+        pParty->setActiveCharacterIndex(0);
+}
+
 GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
     : GUIWindow(WINDOW_CHARACTER_RECORD, {0, 0}, render->GetRenderDimensions()) {
+    ensureActiveCharacter();
     gameTimer->setPaused(true);
     bRingsShownInCharScreen = false;
     CharacterUI_LoadPaperdollTextures();
@@ -257,8 +266,7 @@ void GUIWindow_CharacterRecord::createAwardsScrollBar() {
 }
 
 void GUIWindow_CharacterRecord::Update() {
-    if (!pParty->hasActiveCharacter())
-        return;
+    ensureActiveCharacter(); // The last ready character can cast a quick spell in the frame in which the screen opens.
     auto player = &pParty->activeCharacter();
 
     switch (current_character_screen_window) {

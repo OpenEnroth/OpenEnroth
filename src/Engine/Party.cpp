@@ -214,6 +214,11 @@ void Party::setActiveToFirstCanAct() { // added to fix some nzi problems enterin
 
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
+    if (pTurnEngine->isMonstersTurn()) {
+        _activeCharacterIndex = -1;
+        return;
+    }
+
     // avoid switching away from char that can act
     if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
         this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks)
@@ -221,8 +226,7 @@ void Party::switchToNextActiveCharacter() {
 
     if (pParty->bTurnBasedModeOn) {
         // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
-        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
-            !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
+        if (pTurnEngine->turn_stage != TE_ATTACK || !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
             _activeCharacterIndex = -1;
         } else {
             _activeCharacterIndex = pTurnEngine->pQueue[0].uPackedID.id();

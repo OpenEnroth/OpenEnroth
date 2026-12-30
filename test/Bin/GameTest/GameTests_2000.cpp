@@ -996,10 +996,10 @@ GAME_TEST(Issues, Issue2279) {
     }
     game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Used to make the last ready character attack in the frame in which the inventory opens.
     game.tick();
     EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
-                                   std::pair(SCREEN_CHARACTERS, -1))); // The inventory opened in the same frame in which the party lost its last active character.
+                                   std::pair(SCREEN_CHARACTERS, 3))); // The last ready character doesn't attack anymore.
 }
 
 GAME_TEST(Issues, Issue2289) {

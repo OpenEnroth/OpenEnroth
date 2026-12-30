@@ -97,7 +97,7 @@ struct Party {
 
     /**
      * Picks the active character for the next action. Keeps the current one if it can act and has recovered,
-     * otherwise picks the next character that has, or no one if none has.
+     * otherwise picks the next character that has, or no one if none has. Picks no one in the monsters' turn.
      */
     void switchToNextActiveCharacter();
 
