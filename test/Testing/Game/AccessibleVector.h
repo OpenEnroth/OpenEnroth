@@ -171,18 +171,14 @@ class Accessible : public Base {
         return result;
     }
 
-    bool contains(const value_type &value) const {
+    template<class Value = value_type> requires (!std::is_invocable_v<Value, value_type>)
+    bool contains(const Value &value) const {
         return std::find(begin(), end(), value) != end();
     }
 
     template<class Predicate> requires std::is_invocable_v<Predicate, value_type>
     bool contains(Predicate predicate) const {
         return std::find_if(begin(), end(), std::move(predicate)) != end();
-    }
-
-    template<std::ranges::input_range Range> requires (!std::is_convertible_v<const Range &, value_type>)
-    bool contains(const Range &value) const {
-        return contains([&](const value_type &element) { return std::ranges::equal(element, value, std::equal_to<>()); });
     }
 
     template<class... Args>
