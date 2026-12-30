@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
 #include <span>
 #include <string>
@@ -117,14 +118,14 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
     }
 }
 
-static Blob readToEnd(FileHandle *file, PathView path) {
+static std::expected<Blob, std::error_code> readToEnd(FileHandle *file) {
     MemoryScratchpad scratchpad;
     size_t bytesTotal = 0;
     while (true) {
         std::span<char> chunk = scratchpad.next();
         auto bytesRead = file->read(chunk.data(), chunk.size());
         if (!bytesRead)
-            throwError("read", path, bytesRead.error());
+            return std::unexpected(bytesRead.error());
 
         bytesTotal += *bytesRead;
         if (*bytesRead < chunk.size())
@@ -145,14 +146,8 @@ Blob fs::read(PathView path) {
     auto size = file.size();
     if (!size)
         throwError("read", path, size.error());
-    if (*size == -1)
-        return readToEnd(&file, path).withDisplayPath(displayPath);
-    if (*size == 0) // Mapping an empty file fails.
-        return Blob().withDisplayPath(displayPath);
-    if (!std::in_range<size_t>(*size)) // Over 4 GiB in a 32-bit build.
-        throwError("read", path, std::make_error_code(std::errc::file_too_large));
 
-    auto data = file.map(*size);
+    auto data = *size > 0 ? file.map(*size) : readToEnd(&file); // Mapping an empty file fails.
     if (!data)
         throwError("read", path, data.error());
 

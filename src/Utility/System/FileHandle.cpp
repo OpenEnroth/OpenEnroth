@@ -237,16 +237,20 @@ std::expected<void, std::error_code> FileHandle::seek(int64_t offset) noexcept {
     return {};
 }
 
-std::expected<Blob, std::error_code> FileHandle::map(size_t size) const noexcept {
+std::expected<Blob, std::error_code> FileHandle::map(int64_t size) const noexcept {
     assert(isOpen());
     assert(size > 0);
+
+    if (!std::in_range<size_t>(size)) // Over 4 GiB in a 32-bit build.
+        return std::unexpected(std::make_error_code(std::errc::file_too_large));
+    size_t length = static_cast<size_t>(size);
 
 #ifdef _WINDOWS
     HANDLE mapping = CreateFileMappingW(_handle, nullptr, PAGE_READONLY, 0, 0, nullptr); // Zero size stands for the whole file.
     if (!mapping)
         return std::unexpected(lastError());
 
-    void *data = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, size);
+    void *data = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, length);
     std::error_code error = lastError(); // Before `CloseHandle`, which can overwrite it.
     (void) CloseHandle(mapping); // The view keeps the mapping alive.
     if (!data)
@@ -254,12 +258,12 @@ std::expected<Blob, std::error_code> FileHandle::map(size_t size) const noexcept
 
     std::shared_ptr<void> state(data, [](void *view) { (void) UnmapViewOfFile(view); });
 #else
-    void *data = mmap(nullptr, size, PROT_READ, MAP_SHARED, _handle, 0);
+    void *data = mmap(nullptr, length, PROT_READ, MAP_SHARED, _handle, 0);
     if (data == MAP_FAILED)
         return std::unexpected(lastError());
 
-    std::shared_ptr<void> state(data, [size](void *view) { (void) munmap(view, size); });
+    std::shared_ptr<void> state(data, [length](void *view) { (void) munmap(view, length); });
 #endif
 
-    return Blob::custom(data, size, std::move(state));
+    return Blob::custom(data, length, std::move(state));
 }
