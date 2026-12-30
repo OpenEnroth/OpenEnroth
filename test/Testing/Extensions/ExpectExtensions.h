@@ -2,9 +2,21 @@
 
 #include <algorithm>
 #include <exception>
+#include <string>
 #include <string_view>
 
 #include <gtest/gtest.h> // NOLINT: not a C system header.
+
+namespace detail {
+template<class Haystack, class Needle>
+std::string printNeedle(const Haystack &haystack, const Needle &needle) {
+    if constexpr (requires { needle(*haystack.begin()); }) {
+        return "<predicate>"; // MSVC can't compile gtest's printing of a lambda with an `auto` parameter.
+    } else {
+        return testing::PrintToString(needle);
+    }
+}
+} // namespace detail
 
 #define EXPECT_THROW_MESSAGE(STATEMENT, MESSAGE)                                                                        \
     do {                                                                                                                \
@@ -24,7 +36,7 @@
         const auto &__needle = (NEEDLE);                                                                                \
         EXPECT_TRUE(__haystack.contains(__needle))                                                                      \
             << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") doesn't contain "                          \
-            << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
+            << #NEEDLE << " (" << detail::printNeedle(__haystack, __needle) << ")";                                     \
     } while (0)
 
 #define EXPECT_MISSES(HAYSTACK, NEEDLE)                                                                                 \
@@ -33,7 +45,7 @@
         const auto &__needle = (NEEDLE);                                                                                \
         EXPECT_FALSE(__haystack.contains(__needle))                                                                     \
             << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains "                                 \
-            << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
+            << #NEEDLE << " (" << detail::printNeedle(__haystack, __needle) << ")";                                     \
     } while (0)
 
 #define EXPECT_CONTAINS_ALL(HAYSTACK, NEEDLES)                                                                          \
