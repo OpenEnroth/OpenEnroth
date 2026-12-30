@@ -79,9 +79,13 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
         ));
     }
 
-    auto isActionTriggered = [&](InputAction action, PlatformKey key, Duration &repeatTimer, bool &resetTimer, auto *inputController) {
+    auto isActionTriggered = [&](InputAction action, Duration &repeatTimer, bool &resetTimer, auto *inputController) {
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
+            if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
+                key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
+                continue; // The right stick turns the camera in mouse look.
+
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
             case TRIGGER_ONCE:
@@ -116,14 +120,11 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
     for (InputAction action : allInputActions()) {
         Duration &repeatTimer = _repeatTimers[action];
         bool resetTimer = true;
-        PlatformKey gamepadKey = actionMapping->gamepadKeyFor(action);
 
         // TODO(pskelton): only worth doing if gamepad is connected
-        bool isTriggered = isActionTriggered(action, actionMapping->keyFor(action), repeatTimer, resetTimer, keyboardController);
-        if (!isTriggered && !(mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
-                              gamepadKey >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT &&
-                              gamepadKey <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN))
-            isTriggered = isActionTriggered(action, gamepadKey, repeatTimer, resetTimer, gamepadController);
+        bool isTriggered = isActionTriggered(action, repeatTimer, resetTimer, keyboardController);
+        if (!isTriggered)
+            isTriggered = isActionTriggered(action, repeatTimer, resetTimer, gamepadController);
 
         if (resetTimer) {
             repeatTimer = gameTimer->dt();
