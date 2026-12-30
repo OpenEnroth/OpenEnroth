@@ -95,20 +95,17 @@ static auto phaseCharacterAndBolt() {
     return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
 }
 
-static void cutQuickSaveInHalf() {
-    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    Blob save = Blob::copy(ufs->read(path)); // A file can't be written while its contents are in use.
-    ufs->write(path, save.subBlob(0, save.size() / 2));
+static Blob cutSaveInHalf(const Blob &save) {
+    return save.subBlob(0, save.size() / 2);
 }
 
-static void moveQuickSaveToUnknownMap() {
-    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    auto save = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
-    deserialize(Blob::copy(ufs->read(path)), save.get(), tags::via<SaveGame_MM7>);
-    save->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
-    Blob moved;
-    serialize(*save, &moved, tags::via<SaveGame_MM7>);
-    ufs->write(path, moved);
+static Blob moveSaveToUnknownMap(const Blob &save) {
+    auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
+    deserialize(save, state.get(), tags::via<SaveGame_MM7>);
+    state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
+    Blob result;
+    serialize(*state, &result, tags::via<SaveGame_MM7>);
+    return result;
 }
 
 // 3000
@@ -926,7 +923,7 @@ GAME_TEST(Issues, Issue3285b) {
 GAME_TEST(Issues, Issue3286a) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
     // and the game should go on.
-    for (auto [name, breakQuickSave] : {std::pair("cut in half", &cutQuickSaveInHalf), std::pair("unknown map", &moveQuickSaveToUnknownMap)}) {
+    for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
         SCOPED_TRACE(name);
         test.prepareForNextTest();
         auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
@@ -936,8 +933,10 @@ GAME_TEST(Issues, Issue3286a) {
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
-        breakQuickSave();
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on, which should stay on too.
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
+        ufs->write(savePath, breakSave(save));
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on.
         pParty->SetGold(1);
         game.tick();
         test.startTaping();
@@ -945,8 +944,8 @@ GAME_TEST(Issues, Issue3286a) {
         game.tick(5); // The save is refused, and the error sound plays.
 
         EXPECT_EQ(loadingTape, tape(false)); // There's no loading screen, the game just goes on.
-        EXPECT_EQ(turnBasedTape, tape(true)); // It's still in turn-based mode.
-        EXPECT_EQ(goldTape, tape(1)); // The save has 200 gold, nothing of it was loaded.
+        EXPECT_EQ(turnBasedTape, tape(true)); // Loading a game ends turn-based mode, and this load never got that far.
+        EXPECT_EQ(goldTape, tape(1)); // The game was saved with 200 gold, a load would have brought that back.
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
     }
 }
@@ -954,7 +953,7 @@ GAME_TEST(Issues, Issue3286a) {
 GAME_TEST(Issues, Issue3286b) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program in the main menu too. The error
     // sound should play, and the main menu should stay.
-    for (auto [name, breakQuickSave] : {std::pair("cut in half", &cutQuickSaveInHalf), std::pair("unknown map", &moveQuickSaveToUnknownMap)}) {
+    for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
         SCOPED_TRACE(name);
         test.prepareForNextTest();
         auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
@@ -962,7 +961,9 @@ GAME_TEST(Issues, Issue3286b) {
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
-        breakQuickSave();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
+        ufs->write(savePath, breakSave(save));
         game.goToMainMenu();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
