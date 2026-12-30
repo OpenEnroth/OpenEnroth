@@ -412,8 +412,10 @@ GAME_TEST(Issues, Issue3100a) {
             auto soundsTape = tapes.sounds();
             engine->config->debug.NoActors.setValue(true);
             game.startNewGame();
-            if (stage == TE_NONE)
-                game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active.
+            if (stage == TE_NONE) {
+                game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes.
+                ASSERT_FALSE(pParty->hasActiveCharacter());
+            }
             game.goToTurnBasedStage(stage);
             test.startTaping();
             game.tick();
@@ -443,8 +445,10 @@ GAME_TEST(Issues, Issue3100b) {
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE));
-        if (stage == TE_NONE)
-            game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active.
+        if (stage == TE_NONE) {
+            game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes.
+            ASSERT_FALSE(pParty->hasActiveCharacter());
+        }
         game.goToTurnBasedStage(stage);
         test.startTaping();
         game.tick();
