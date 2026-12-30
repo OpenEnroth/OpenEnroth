@@ -8,7 +8,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 #include <vector>
 
 #include "Utility/Exception.h"
@@ -147,7 +146,7 @@ Blob fs::read(PathView path) {
     if (!size)
         throwError("read", path, size.error());
 
-    auto data = *size > 0 ? file.map(*size) : readToEnd(&file); // Mapping an empty file fails.
+    auto data = *size > 0 ? file.map(*size) : readToEnd(&file); // Mapping 0 bytes fails, and some file systems report a size of 0 for files that hold data.
     if (!data)
         throwError("read", path, data.error());
 

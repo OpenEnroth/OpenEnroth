@@ -68,7 +68,7 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
  * up in it, and if the file gets truncated, reading past the new end crashes the process on Linux and macOS. Windows
  * doesn't let a mapped file be truncated, so writing it while the blob is alive throws there.
  *
- * A file that doesn't know its size, like a pipe or a file in `/proc`, is read into memory until it ends.
+ * A file that reports no size or a size of 0, like a pipe or a file in `/proc`, is read into memory until it ends.
  *
  * @param path                          Path to a file.
  * @return                              Contents of the file, with its absolute path as the display path.
