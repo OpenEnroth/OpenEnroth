@@ -1106,12 +1106,27 @@ GAME_TEST(Issues, Issue3288a) {
     // next key of the other screen crashed the game or did nothing. The other screen should stay, and its keys should
     // work.
     std::vector<std::tuple<PlatformKey, ScreenType, PlatformKey, int (*)(), std::pair<int, int>>> testCases = {
-        {PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, // The key turns the page.
-         [] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); }, {std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR)}},
-        {PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, // The key zooms the map in.
-         [] { return static_cast<int>(viewparams->uMapBookMapZoom); }, {384, 768}},
-        {PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, // The key waits an hour.
-         [] { return std::to_underlying(currentRestType); }, {std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)}}
+        {
+            PlatformKey::KEY_C,
+            SCREEN_SPELL_BOOK,
+            PlatformKey::KEY_TAB, // Turns the page.
+            [] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); },
+            {std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR)}
+        },
+        {
+            PlatformKey::KEY_M,
+            SCREEN_BOOKS,
+            PlatformKey::KEY_ADD, // Zooms the map in.
+            [] { return static_cast<int>(viewparams->uMapBookMapZoom); },
+            {384, 768}
+        },
+        {
+            PlatformKey::KEY_R,
+            SCREEN_REST,
+            PlatformKey::KEY_H, // Waits an hour.
+            [] { return std::to_underlying(currentRestType); },
+            {std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)}
+        }
     };
     for (auto [screenKey, screen, nextKey, state, states] : testCases) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
