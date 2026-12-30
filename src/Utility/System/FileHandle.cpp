@@ -243,8 +243,10 @@ std::expected<Blob, std::error_code> FileHandle::map() const noexcept {
     auto fileSize = size();
     if (!fileSize)
         return std::unexpected(fileSize.error());
-    if (*fileSize <= 0)
+    if (*fileSize == -1)
         return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+    if (*fileSize == 0) // Mapping 0 bytes fails.
+        return Blob();
     if (!std::in_range<size_t>(*fileSize)) // Over 4 GiB in a 32-bit build.
         return std::unexpected(std::make_error_code(std::errc::file_too_large));
     size_t length = static_cast<size_t>(*fileSize);

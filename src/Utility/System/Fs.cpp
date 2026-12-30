@@ -146,7 +146,7 @@ Blob fs::read(PathView path) {
     if (!size)
         throwError("read", path, size.error());
 
-    auto data = *size > 0 ? file.map() : readToEnd(&file); // Some file systems report a size of 0 for files that hold data.
+    auto data = *size == -1 ? readToEnd(&file) : file.map();
     if (!data)
         throwError("read", path, data.error());
 
