@@ -1168,7 +1168,7 @@ GAME_TEST(Issues, Issue3287) {
     game.tick(2);
 
     EXPECT_EQ(slotsTape, tape(1)); // The menu lists the autosave, but not the quick save.
-    EXPECT_EQ(selectedTape, tape("autosave.mm7")); // The click hit no save. With the bug it selected the quick save, and the game crashed.
+    EXPECT_EQ(selectedTape, tape("autosave.mm7")); // Still the one that the menu opened with, the click hit no save. With the bug it selected the quick save, and the game crashed.
 }
 
 GAME_TEST(Issues, Issue3288a) {
