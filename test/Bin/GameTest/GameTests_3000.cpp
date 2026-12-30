@@ -1652,7 +1652,7 @@ GAME_TEST(Issues, Issue3347a) {
                               std::pair(2, std::vector({0, 1})),
                               std::pair(3, std::vector({0, 1, 2})),
                               std::pair(-1, std::vector({0, 1, 2, 3})), // Before the save and after the load. With the bug the first character was active after the load.
-                              std::pair(0, std::vector({1, 2, 3}))));
+                              std::pair(0, std::vector({1, 2, 3})))); // The first character is active again after recovering.
 }
 
 GAME_TEST(Issues, Issue3347b) {
@@ -2385,7 +2385,7 @@ GAME_TEST(Issues, Issue3436) {
                                std::pair(0, 0), // Down.
                                std::pair(1, 4), // The party died and is back.
                                std::pair(0, 0), // The loaded game, everybody is still down.
-                               std::pair(1, 4)));
+                               std::pair(1, 4))); // It died again and is back.
 }
 
 GAME_TEST(Issues, Issue3438a) {
