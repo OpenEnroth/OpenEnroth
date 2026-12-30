@@ -3092,15 +3092,15 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static bool partyMustWait() {
+static bool partyCannotActNow() {
     return !pParty->hasActiveCharacter() || pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT;
 }
 
 /**
- * Says on the status bar why the party has to wait, with the error sound.
+ * Says on the status bar why the party can't act now, with the error sound.
  */
-static void sayWhyPartyMustWait() {
-    assert(partyMustWait());
+static void sayWhyPartyCannotActNow() {
+    assert(partyCannotActNow());
 
     if (!pParty->bTurnBasedModeOn) {
         engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
@@ -3124,8 +3124,8 @@ static void useReagent(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (partyMustWait()) {
-        sayWhyPartyMustWait();
+    if (partyCannotActNow()) {
+        sayWhyPartyCannotActNow();
         return;
     }
 
@@ -3169,8 +3169,8 @@ static void usePotion(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (partyMustWait()) {
-        sayWhyPartyMustWait();
+    if (partyCannotActNow()) {
+        sayWhyPartyCannotActNow();
         return;
     }
 
@@ -3421,8 +3421,8 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (partyMustWait()) {
-        sayWhyPartyMustWait();
+    if (partyCannotActNow()) {
+        sayWhyPartyCannotActNow();
         return;
     }
     // TODO(captainurist): in turn-based mode any character who has recovered can read a scroll, but it costs the turn
