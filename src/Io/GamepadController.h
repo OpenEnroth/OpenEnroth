@@ -11,7 +11,6 @@ class GamepadController: public PlatformEventFilter, public ProxyEventLoop {
  public:
     GamepadController();
 
-    // TODO(pskelton): name as 'button' instead of 'key'?
     [[nodiscard]] bool isKeyPressedThisFrame(PlatformKey key) const;
     [[nodiscard]] bool isKeyDownThisFrame(PlatformKey key) const;
     [[nodiscard]] float rightStickX() const { return _rightStickX; }
