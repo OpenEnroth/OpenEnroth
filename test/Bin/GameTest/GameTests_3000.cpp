@@ -2167,8 +2167,8 @@ GAME_TEST(Prs, Pr3401a) {
                                std::pair(SCREEN_GAME, true), // The main menu, after Escape.
                                std::pair(SCREEN_PARTY_CREATION, false), // From the main menu.
                                std::pair(SCREEN_GAME, false))); // The new game.
-    EXPECT_EQ(itemsTape, tape(18, 0, 18)); // A party gets its items when its game starts.
-    EXPECT_EQ(hpTape, tape(141, 55, 141)); // Clear leaves the party with 55 health.
+    EXPECT_EQ(itemsTape, tape(18, 0, 18)); // The old party is gone in party creation, and the new one gets its items when its game starts.
+    EXPECT_EQ(hpTape, tape(141, 55, 141)); // Clear left the party with 55 health, but the new game started with the default party again.
 }
 
 GAME_TEST(Prs, Pr3401b) {
