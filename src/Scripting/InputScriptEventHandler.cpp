@@ -9,6 +9,9 @@
 InputScriptEventHandler::InputScriptEventHandler(sol::state_view solState) : PlatformEventFilter({ EVENT_KEY_PRESS }), _solState(solState) {}
 
 bool InputScriptEventHandler::keyPressEvent(const PlatformKeyEvent *event) {
+    if (event->isAutoRepeat)
+        return false;
+
     sol::safe_function function = _solState["_globalOnKeyPress"];
     if (function.valid()) {
         try {
