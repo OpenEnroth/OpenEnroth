@@ -266,7 +266,7 @@ void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
     }
 }
 
-void GameWindowHandler::OnMouseMove(Pointi position, Vec2f relative, bool left_button, bool right_button) {
+void GameWindowHandler::OnMouseMove(Pointi position, Pointf relative, bool left_button, bool right_button) {
     if (pArcomageGame->_gameInProgress) {
         ArcomageGame::OnMouseMove(position);
         ArcomageGame::OnMouseClick(0, left_button);
