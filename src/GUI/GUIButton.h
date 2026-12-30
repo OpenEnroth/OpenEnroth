@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <optional>
 
 #include "GUI/GUIEnums.h"
 #include "GUI/GUIWindow.h"
@@ -42,13 +43,16 @@ class GUIButton {
     bool containsOval(Pointi position) const;
 
     /**
-     * Shows this button as pressed for one frame, with the last of `vTextures`.
-     *
-     * TODO(captainurist): Don't crash when the button is deleted before that frame is drawn, see #3255.
+     * Shows this button as pressed for one frame, with the last of `vTextures`. Replaces a press that isn't drawn yet.
      *
      * @param press                     What to draw, play and send in that frame.
      */
     void showPressed(ButtonPress press = {});
+
+    /**
+     * Draws the last press that `showPressed()` asked for, with its sound and message. Does nothing once it's drawn.
+     */
+    void drawPressed();
 
     void Release();
 
@@ -64,6 +68,9 @@ class GUIButton {
     InputAction action = INPUT_ACTION_INVALID;
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string field_75 = "";
+
+ private:
+    std::optional<ButtonPress> _press;
 };
 
 extern GUIButton *pBtn_CloseBook;
