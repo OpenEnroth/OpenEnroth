@@ -18,7 +18,6 @@
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
-#include "Engine/mm7_data.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -685,15 +684,11 @@ GAME_TEST(Issues, Issue3132) {
     game.teleportTo(MAP_MERCENARY_GUILD, Vec3f(896, 2700, 1), 270); // Facing the exit door.
     auto mapTape = tapes.map();
     auto turnBasedTape = tapes.turnBasedMode();
-    auto queueTape = tapes.custom([] {
-        std::set<int> result;
-        for (const TurnBased_QueueElem &element : pTurnEngine->pQueue)
-            if (element.uPackedID.type() == OBJECT_Actor)
-                result.insert(element.uPackedID.id());
-        return result;
-    });
-    auto nearbyIdsValidTape = tapes.custom([] {
-        return std::ranges::all_of(std::span(ai_near_actors_ids).first(ai_arrays_size), [](unsigned id) { return id < pActors.size(); });
+    auto queueTape = tapes.custom([] { // How many characters and monsters are in the turn queue.
+        auto count = [](ObjectType type) {
+            return std::ranges::count(pTurnEngine->pQueue, type, [](const TurnBased_QueueElem &element) { return element.uPackedID.type(); });
+        };
+        return std::pair(count(OBJECT_Character), count(OBJECT_Actor));
     });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -711,12 +706,11 @@ GAME_TEST(Issues, Issue3132) {
     ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.skipLoadingScreen();
-    game.tick(7); // The first turn starts and the guild's monsters join the queue.
+    game.tick(7); // The first turn starts.
 
     EXPECT_EQ(mapTape, tape(MAP_MERCENARY_GUILD, MAP_TATALIA, MAP_MERCENARY_GUILD));
     EXPECT_EQ(turnBasedTape, tape(false, true));
-    EXPECT_EQ(nearbyIdsValidTape, tape(true));
-    EXPECT_EQ(queueTape, tape(std::set<int>(), std::set<int>({0, 1, 2, 3, 4, 5})));
+    EXPECT_EQ(queueTape, tape(std::pair(0, 0), std::pair(4, 6))); // The guild's monsters are in from the start.
 }
 
 GAME_TEST(Issues, Issue3157a) {

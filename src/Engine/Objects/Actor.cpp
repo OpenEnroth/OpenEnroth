@@ -2428,12 +2428,7 @@ void Actor::UpdateActorAI() {
     Pid target_pid;
     unsigned v38;
 
-    // Build AI array
-    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        Actor::MakeActorAIList_ODM();
-    } else {
-        Actor::MakeActorAIList_BLV();
-    }
+    Actor::MakeActorAIList();
 
     // Armageddon damage mechanic
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR && pParty->armageddon_timer)
@@ -3718,6 +3713,14 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
                 }
             }
         }
+    }
+}
+
+void Actor::MakeActorAIList() {
+    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+        MakeActorAIList_ODM();
+    } else {
+        MakeActorAIList_BLV();
     }
 }
 

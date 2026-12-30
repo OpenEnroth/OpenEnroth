@@ -187,6 +187,11 @@ class Actor {
 
     static void Arena_summon_actor(MonsterId monster_id, Vec3f pos);
     static int DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity);
+
+    /**
+     * Rebuilds the list of the actors near the party, `ai_near_actors_ids`, for the current map.
+     */
+    static void MakeActorAIList();
     static void MakeActorAIList_ODM();
     static int MakeActorAIList_BLV();
     static void UpdateActorAI();
