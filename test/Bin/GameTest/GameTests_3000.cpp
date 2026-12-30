@@ -389,6 +389,8 @@ GAME_TEST(Issues, Issue3073b) {
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
 }
 
+// 3100
+
 GAME_TEST(Issues, Issue3100a) {
     // Right-clicking a portrait with an item in hand crashed when nobody was active, with everyone recovering or on the
     // monsters' turn. In the movement stage it did nothing and said nothing. A potion or a scroll should say why it
@@ -410,7 +412,8 @@ GAME_TEST(Issues, Issue3100a) {
             auto soundsTape = tapes.sounds();
             engine->config->debug.NoActors.setValue(true);
             game.startNewGame();
-            game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active in real time.
+            if (stage == TE_NONE)
+                game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active.
             game.goToTurnBasedStage(stage);
             test.startTaping();
             game.tick();
@@ -440,7 +443,8 @@ GAME_TEST(Issues, Issue3100b) {
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE));
-        game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active in real time.
+        if (stage == TE_NONE)
+            game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes, so nobody is active.
         game.goToTurnBasedStage(stage);
         test.startTaping();
         game.tick();
@@ -475,8 +479,11 @@ GAME_TEST(Issues, Issue3100c) {
     game.tick();
 
     EXPECT_EQ(meleeAttacksTape, tape(0, 1));
-    EXPECT_EQ(stateTape, tape(std::tuple(0, ITEM_NULL), std::tuple(-1, ITEM_NULL), std::tuple(0, ITEM_NULL),
-                              std::tuple(-1, ITEM_NULL), std::tuple(-1, ITEM_POTION_CURE_WOUNDS)));
+    EXPECT_EQ(stateTape, tape(std::tuple(0, ITEM_NULL), // Real time.
+                              std::tuple(-1, ITEM_NULL), // The dwarf's time to walk.
+                              std::tuple(0, ITEM_NULL), // The knight's turn.
+                              std::tuple(-1, ITEM_NULL), // The dwarf strikes.
+                              std::tuple(-1, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.
     EXPECT_CONTAINS(statusTape, "It's not your turn");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
@@ -505,8 +512,6 @@ GAME_TEST(Issues, Issue3100d) {
         EXPECT_MISSES(statusTape, "It's not your turn");
     }
 }
-
-// 3100
 
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,

@@ -117,8 +117,8 @@ class EngineController {
     void goToInventory(int characterIndex);
 
     /**
-     * Goes to a stage of turn-based mode as fast as possible, or does nothing if that's the current stage. Characters
-     * pass their turns on the way.
+     * Closes all menus and goes to a stage of turn-based mode, turning the mode on or off if needed. Characters pass
+     * their turns on the way.
      *
      * @param stage                     Stage to go to. `TE_NONE` is real time.
      * @throws Exception                If the stage can't be reached.

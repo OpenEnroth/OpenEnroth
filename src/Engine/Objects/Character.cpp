@@ -3092,15 +3092,15 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static bool nobodyCanAct() {
+static bool nobodyIsReady() {
     return !pParty->hasActiveCharacter() || pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT;
 }
 
 /**
  * Says on the status bar why nobody can act right now, with the error sound.
  */
-static void refuseToAct() {
-    assert(nobodyCanAct());
+static void sayNobodyIsReady() {
+    assert(nobodyIsReady());
 
     if (!pParty->bTurnBasedModeOn) {
         engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
@@ -3115,16 +3115,17 @@ static void refuseToAct() {
 static void useReagent(int targetCharacter) {
     assert(pParty->pPickedItem.isReagent());
 
-    // TODO(captainurist): #mm6 #mm8 these are MM6's ids. In MM8 the same three reagents are 210, 205 and 200. MM7 has
-    //                     them under MM8's ids too, but nobody can eat them there.
+    // TODO(captainurist): #mm6 #mm8 use the ids of the game that's running. These are MM6's, in MM8 the same three
+    //                     reagents are 210, 205 and 200. MM7 has them under MM8's ids too, but nobody can eat them
+    //                     there.
     ItemId itemId = pParty->pPickedItem.itemId;
     if (itemId != ITEM_160 && itemId != ITEM_161 && itemId != ITEM_162) {
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (nobodyCanAct()) {
-        refuseToAct();
+    if (nobodyIsReady()) {
+        sayNobodyIsReady();
         return;
     }
 
@@ -3137,7 +3138,8 @@ static void useReagent(int targetCharacter) {
         if (playerAffected->mana > playerAffected->GetMaxMana())
             playerAffected->mana = playerAffected->GetMaxMana();
         playerAffected->playReaction(SPEECH_DRINK_POTION);
-    } else { // Widoweeps Berries.
+    } else {
+        assert(itemId == ITEM_162); // Widoweeps Berries.
         playerAffected->Heal(2);
         playerAffected->playReaction(SPEECH_DRINK_POTION);
     }
@@ -3167,8 +3169,8 @@ static void usePotion(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (nobodyCanAct()) {
-        refuseToAct();
+    if (nobodyIsReady()) {
+        sayNobodyIsReady();
         return;
     }
 
@@ -3419,8 +3421,8 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (nobodyCanAct()) {
-        refuseToAct();
+    if (nobodyIsReady()) {
+        sayNobodyIsReady();
         return;
     }
     // TODO(captainurist): in turn-based mode any character who has recovered can read a scroll, but it costs the turn

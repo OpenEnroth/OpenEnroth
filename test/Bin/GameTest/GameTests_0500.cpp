@@ -318,7 +318,7 @@ GAME_TEST(Issues, Issue578) {
 }
 
 GAME_TEST(Issues, Issue587) {
-    // Dropping a potion on an eradicated character's portrait used to drink it, wasting the potion. Test both sides
+    // Right-clicking an eradicated character's portrait with a potion in hand used to waste the potion. Test both sides
     // of the config option - in vanilla the potion is still drunk, and Character::Heal refuses to heal an eradicated
     // character, so it's simply lost.
     for (bool noPotionsForEradicated : {true, false}) {
