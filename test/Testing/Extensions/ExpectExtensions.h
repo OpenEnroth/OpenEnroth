@@ -10,7 +10,7 @@
 namespace detail {
 template<class Haystack, class Needle>
 std::string printMatches(const Haystack &haystack, const Needle &needle) {
-    if constexpr (requires { needle(*haystack.begin()); }) {
+    if constexpr (requires { haystack.filter(needle); }) {
         return testing::PrintToString(haystack.filter(needle));
     } else {
         return testing::PrintToString(needle);
