@@ -509,25 +509,37 @@ GAME_TEST(Issues, Issue3150) {
     // Loading a save made while a monster was dying indoors played the end of its death animation again.
     game.startNewGame();
     game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90); // In front of Spark's house, facing away from it.
-    int dyingId = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    int lootedId = game.spawnMonster(pParty->pos + Vec3f(0, 150, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    int dyingId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
     int aliveId = game.spawnMonster(pParty->pos + Vec3f(0, 600, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
-    pActors[dyingId].hp = 1;
-    for (int i = 0; i < 100 && pActors[dyingId].aiState != Dying; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
+    auto attackUntilDying = [&] (int id) {
+        pActors[id].hp = 1;
+        for (int i = 0; i < 100 && pActors[id].aiState != Dying; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_A);
+            game.tick();
+        }
+    };
+    attackUntilDying(lootedId);
+    for (int i = 0; i < 100 && pActors[lootedId].aiState != Removed; i++) { // The goblin falls down, then the party loots it.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
     }
+    ASSERT_EQ(pActors[lootedId].aiState, Removed);
+    attackUntilDying(dyingId);
     ASSERT_EQ(pActors[dyingId].aiState, Dying);
 
     game.loadGame(game.saveGame());
     auto stateTape = actorTapes.aiState(dyingId);
+    auto lootedTape = actorTapes.aiState(lootedId);
     auto animationTape = actorTapes.custom(dyingId, [] (const Actor &actor) { return actor.currentActionAnimation; });
     auto deadTape = actorTapes.indicesByState(Dead);
     auto hpsTape = actorTapes.hps({dyingId, aliveId});
     test.startTaping();
-    game.tick(20); // The death animation takes less than two seconds.
+    game.tick(20); // The corpse stays down.
 
     EXPECT_EQ(stateTape, tape(Dead)); // With the bug it was dying first.
     EXPECT_EQ(animationTape, tape(ANIM_Dead));
+    EXPECT_EQ(lootedTape, tape(Removed)); // The looted corpse doesn't come back.
     EXPECT_EQ(deadTape, tape({dyingId})); // The other goblin is still alive.
     EXPECT_EQ(hpsTape, tape({0, static_cast<int>(pMonsterStats->infos[MONSTER_GOBLIN_A].hp)}));
 }
