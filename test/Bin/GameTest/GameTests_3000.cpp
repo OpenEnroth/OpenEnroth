@@ -965,7 +965,7 @@ GAME_TEST(Issues, Issue3297) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
     game.tick();
-    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) { // A recharge potion without any power leaves 30% of the 10 charges.
+    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) { // A recharge potion without any power fills a wand to 30% of its maximum.
         pParty->setHoldingItem(Item(potion));
         game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // Pours the potion on the wand.
         game.tick();
