@@ -1545,7 +1545,9 @@ GAME_TEST(Issues, Issue3432) {
     for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_M}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
-        auto stateTape = tapes.custom([] { return std::pair(current_screen_type, pParty->activeCharacterIndex()); });
+        auto stateTape = tapes.custom([] {
+            return std::tuple(current_screen_type, pTurnEngine->turn_stage, pParty->activeCharacterIndex());
+        });
         auto manaTape = charTapes.mp(0);
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -1566,7 +1568,8 @@ GAME_TEST(Issues, Issue3432) {
         game.pressAndReleaseKey(key); // Does nothing during the animation either.
         game.tick(20); // The animation ends.
 
-        EXPECT_EQ(stateTape, tape(std::pair(SCREEN_CASTING, 0), std::pair(SCREEN_GAME, 1)));
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0),
+                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1)));
         EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
     }
 }
