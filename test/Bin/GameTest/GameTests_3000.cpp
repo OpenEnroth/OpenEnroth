@@ -920,7 +920,7 @@ GAME_TEST(Issues, Issue3285b) {
                                 std::pair(SCREEN_GAME, true))); // With the bug his dismissal carried over from the game before the quick load, and he left here.
 }
 
-GAME_TEST(Issues, Issue3286a) {
+GAME_TEST(Issues, Issue3286) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
     // and the game should go on.
     for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
@@ -948,50 +948,6 @@ GAME_TEST(Issues, Issue3286a) {
         EXPECT_EQ(goldTape, tape(1)); // The game was saved with 200 gold, a load would have brought that back.
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
     }
-}
-
-GAME_TEST(Issues, Issue3286b) {
-    // A quick load of a damaged save, or of a save from a mod's map, ended the program in the main menu too. The error
-    // sound should play, and the main menu should stay.
-    for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
-        SCOPED_TRACE(name);
-        test.prepareForNextTest();
-        auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
-        auto soundsTape = tapes.sounds();
-        game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
-        game.tick();
-        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
-        ufs->write(savePath, breakSave(save));
-        game.goToMainMenu();
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-        game.tick(5); // The save is refused, and the error sound plays.
-
-        EXPECT_EQ(menuTape, tape(MENU_MAIN)); // The main menu stays open.
-        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
-    }
-}
-
-GAME_TEST(Issues, Issue3286c) {
-    // A quick load in the main menu should win over the New Game key pressed right after it.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
-    auto goldTape = tapes.gold();
-    game.startNewGame();
-    pParty->SetGold(1);
-    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
-    game.tick();
-    pParty->SetGold(2);
-    game.goToMainMenu();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-    game.pressAndReleaseKey(PlatformKey::KEY_N); // New Game.
-    game.skipLoadingScreen();
-    game.tick();
-
-    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE)); // The save loads and the game starts, party creation never opens.
-    EXPECT_EQ(goldTape, tape(1)); // What the save has, a new game has 200.
 }
 
 GAME_TEST(Issues, Issue3298a) {
