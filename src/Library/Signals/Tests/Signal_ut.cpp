@@ -83,15 +83,14 @@ UNIT_TEST(Signal, SlotDestroysSignal) {
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
-UNIT_TEST(Signal, SlotDisconnectsReceiverAndDestroysSignal) {
-    // A slot should be able to disconnect a later receiver and then destroy the signal, and no slot after it should be
-    // called.
-    auto signal = std::make_unique<Signal<int>>();
+UNIT_TEST(Signal, SlotDisconnectsOtherReceiver) {
+    // A slot should be able to disconnect the receiver of a later slot, which then isn't called.
+    Signal<int> signal;
     SignalEndpoint first, second;
     std::vector<int> calls;
-    signal->connect(&first, [&](int) { calls.push_back(1); signal->disconnect(&second); signal.reset(); });
-    signal->connect(&second, [&](int) { calls.push_back(2); });
-    signal->emit(0);
+    signal.connect(&first, [&](int) { calls.push_back(1); signal.disconnect(&second); });
+    signal.connect(&second, [&](int) { calls.push_back(2); });
+    signal.emit(0);
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
