@@ -6,7 +6,8 @@
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 
 /**
- * Keeps track of the keys that are held down on the keyboard and on the gamepad, and of the gamepad's right stick.
+ * Keeps track of the keys that were pressed this frame or are held down, on the keyboard and on the gamepad, and of the
+ * position of the gamepad's right stick.
  */
 class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
  public:
@@ -26,7 +27,16 @@ class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
      */
     [[nodiscard]] bool isKeyDownThisFrame(PlatformKey key) const;
 
+    /**
+     * @return                          Horizontal position of the gamepad's right stick, from -1 on the left to 1 on
+     *                                  the right. A released stick isn't always at exactly 0.
+     */
     [[nodiscard]] float rightStickX() const { return _rightStickX; }
+
+    /**
+     * @return                          Vertical position of the gamepad's right stick, from -1 at the top to 1 at the
+     *                                  bottom. A released stick isn't always at exactly 0.
+     */
     [[nodiscard]] float rightStickY() const { return _rightStickY; }
 
     void reset();

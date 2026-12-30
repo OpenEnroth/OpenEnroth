@@ -87,9 +87,14 @@ bool KeyboardController::gamepadAxisEvent(const PlatformGamepadAxisEvent *event)
     return false;
 }
 
+void KeyboardController::processMessages(PlatformEventHandler *eventHandler) {
+    _isKeyPressedThisFrame.fill(false);
+    ProxyEventLoop::processMessages(eventHandler);
+}
+
 void KeyboardController::keyPress(PlatformKey key) {
     if (key == PlatformKey::KEY_NONE || _isKeyDown[key])
-        return; // The system repeats the presses of a held key.
+        return; // Auto repeat, or a held stick that moved.
 
     _isKeyDown[key] = true;
     _isKeyPressedThisFrame[key] = true;
@@ -98,11 +103,6 @@ void KeyboardController::keyPress(PlatformKey key) {
 void KeyboardController::keyRelease(PlatformKey key) {
     if (key != PlatformKey::KEY_NONE)
         _isKeyDown[key] = false;
-}
-
-void KeyboardController::processMessages(PlatformEventHandler *eventHandler) {
-    _isKeyPressedThisFrame.fill(false);
-    ProxyEventLoop::processMessages(eventHandler);
 }
 
 void KeyboardController::reset() {

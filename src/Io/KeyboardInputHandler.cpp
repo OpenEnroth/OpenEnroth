@@ -79,8 +79,11 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
         ));
     }
 
-    auto isActionTriggered = [&](InputAction action, Duration *repeatTimer, bool *resetTimer) {
+    for (InputAction action : allInputActions()) {
+        Duration &repeatTimer = _repeatTimers[action];
+        bool resetTimer = true;
         bool isTriggered = false;
+
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
                 key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
@@ -99,12 +102,12 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                     if (keyboardController->isKeyPressedThisFrame(key)) {
                         isTriggered = true;
                     } else {
-                        *resetTimer = false;
+                        resetTimer = false;
                     }
                     // Big delay after first press, then small delay for repeat.
-                    if (*repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
+                    if (repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
                         isTriggered = true;
-                        *repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
+                        repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
                     }
                 }
                 break;
@@ -113,15 +116,6 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             if (isTriggered)
                 break;
         }
-
-        return isTriggered;
-    };
-
-    for (InputAction action : allInputActions()) {
-        Duration &repeatTimer = _repeatTimers[action];
-        bool resetTimer = true;
-
-        bool isTriggered = isActionTriggered(action, &repeatTimer, &resetTimer);
 
         if (resetTimer) {
             repeatTimer = gameTimer->dt();
