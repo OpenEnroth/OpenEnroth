@@ -125,8 +125,7 @@ class Signal final : public SignalBase {
 
     /**
      * Calls the connected functions in the order they were connected. Connections made during the call wait for the
-     * next emission. A slot can destroy the signal and its owner, so the owner must not use its members after the call
-     * unless it knows that no slot does.
+     * next emission.
      *
      * @param args                      Values to call them with.
      */
