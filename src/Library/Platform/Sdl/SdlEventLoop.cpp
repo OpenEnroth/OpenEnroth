@@ -168,9 +168,8 @@ void SdlEventLoop::dispatchMouseMoveEvent(PlatformEventHandler *eventHandler, co
     e.button = BUTTON_NONE;
     e.buttons = translateSdlMouseButtons(event->state);
     e.isDoubleClick = false;
-    // TODO(pskelton): mouse events are floats in SDL3
     e.pos = Pointi(event->x, event->y);
-    e.rel = Pointi(event->xrel, event->yrel);
+    e.rel = Pointf(event->xrel, event->yrel);
     dispatchEvent(eventHandler, &e);
 }
 
@@ -341,7 +340,7 @@ void SdlEventLoop::dispatchGamepadAxisEvent(PlatformEventHandler *eventHandler, 
     e.gamepad = _state->gamepad(event->which);
     e.type = EVENT_GAMEPAD_AXIS;
     e.axis = translateSdlGamepadAxis(static_cast<SDL_GamepadAxis>(event->axis));
-    e.value = std::clamp(event->value / 31767.0f, -1.0f, 1.0f);
+    e.value = std::clamp(event->value / 32767.0f, -1.0f, 1.0f);
 
     if (!e.gamepad || e.axis == PlatformKey::KEY_NONE)
         return;
