@@ -102,12 +102,12 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
-     * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another one
-     * was picked on the character screen. In real time it's the active one, who can still be recovering if they were
-     * picked there.
+     * Finds the character who acts next, and who pays for it. In turn-based mode that's the one whose turn it is, even
+     * if another one is picked on the character screen, for example. In real time it's the active one, who can still be
+     * recovering or down if they were picked there.
      *
-     * @return                          Character who can act, or `nullptr` if nobody can. In turn-based mode nobody can on
-     *                                  the monsters' turn, between two turns, and in the movement stage.
+     * @return                          Character who acts next, or `nullptr` if nobody can act now. In turn-based mode
+     *                                  that's so on the monsters' turn, between two rounds, and in the movement stage.
      */
     Character *readyCharacter();
 

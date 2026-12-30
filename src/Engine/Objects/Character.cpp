@@ -3144,8 +3144,7 @@ static void useReagent(int targetCharacter) {
     if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
     if (pParty->bTurnBasedModeOn) {
-        pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-        readyCharacter->SetRecoveryTime(100_ticks);
+        pParty->pTurnBasedCharacterRecoveryTimes[pParty->getCharacterIdInParty(readyCharacter)] = 100_ticks;
         pTurnEngine->ApplyPlayerAction();
     } else {
         readyCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
@@ -3392,8 +3391,7 @@ static void usePotion(int targetCharacter) {
     if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
     if (pParty->bTurnBasedModeOn) {
-        pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-        readyCharacter->SetRecoveryTime(100_ticks);
+        pParty->pTurnBasedCharacterRecoveryTimes[pParty->getCharacterIdInParty(readyCharacter)] = 100_ticks;
         pTurnEngine->ApplyPlayerAction();
     } else {
         readyCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
@@ -3427,7 +3425,7 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // In turn-based mode timeToRecovery is out of date.
+    if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // Lags behind the turn queue in turn-based mode.
         engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
         pAudioPlayer->playUISound(SOUND_error);
         return;

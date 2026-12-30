@@ -264,18 +264,16 @@ void Party::switchToNextActiveCharacter() {
 }
 
 Character *Party::readyCharacter() {
-    if (!hasActiveCharacter())
-        return nullptr;
     if (!bTurnBasedModeOn)
-        return &activeCharacter();
+        return hasActiveCharacter() ? &activeCharacter() : nullptr;
     if (pTurnEngine->turn_stage != TE_ATTACK)
         return nullptr;
 
-    // The head can have fallen unconscious since the queue was sorted.
     const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
-    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0 || !pCharacters[head.uPackedID.id()].CanAct())
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0) // Above 0 between two rounds.
         return nullptr;
-    return &pCharacters[head.uPackedID.id()];
+    Character *result = &pCharacters[head.uPackedID.id()];
+    return result->CanAct() ? result : nullptr; // The queue isn't sorted again right after a character went down.
 }
 
 bool Party::hasItem(ItemId uItemID) {

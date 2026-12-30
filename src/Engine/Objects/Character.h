@@ -440,7 +440,7 @@ int CharacterCreation_GetUnspentAttributePointCount();
 /**
  * Uses the held item on a character, for example drinks a potion or learns from a spellbook. Potions, spell scrolls and
  * the reagents that can be eaten cost recovery, so they are refused while nobody can act, see
- * `Party::readyCharacter()`. In turn-based mode only that character can read a scroll.
+ * `Party::readyCharacter()`. In turn-based mode only the character whose turn it is can read a scroll.
  *
  * @param targetCharacter               Index of the character the item is used on.
  * @offset 0x4680ED
