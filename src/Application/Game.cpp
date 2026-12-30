@@ -258,7 +258,7 @@ void Game_StartHirelingDialogue(int hireling_id) {
 bool IsWindowSwitchable() {
     if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
         || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION
-        || current_screen_type == SCREEN_CASTING) { // A book would close this one without ending the caster's turn.
+        || current_screen_type == SCREEN_CASTING) {
         return false;
     }
     return true;
