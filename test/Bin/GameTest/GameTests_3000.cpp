@@ -1103,14 +1103,15 @@ GAME_TEST(Issues, Issue3286) {
 
 GAME_TEST(Issues, Issue3288a) {
     // Pressing the inventory key together with the key of another screen opened the inventory over that screen, and the
-    // next key of the other screen crashed the game. The other screen should stay, and its keys should work.
+    // next key of the other screen crashed the game or did nothing. The other screen should stay, and its keys should
+    // work.
     for (auto [screenKey, screen, nextKey, state, states] : {
              std::tuple(PlatformKey::KEY_C, SCREEN_SPELL_BOOK, PlatformKey::KEY_TAB, +[] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); },
-                        std::pair(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR))),
+                        std::pair(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR))), // The spellbook, the key turns the page.
              std::tuple(PlatformKey::KEY_M, SCREEN_BOOKS, PlatformKey::KEY_ADD, +[] { return static_cast<int>(viewparams->uMapBookMapZoom); },
-                        std::pair(384, 768)),
+                        std::pair(384, 768)), // The map book, the key zooms the map in.
              std::tuple(PlatformKey::KEY_R, SCREEN_REST, PlatformKey::KEY_H, +[] { return std::to_underlying(currentRestType); },
-                        std::pair(std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)))}) {
+                        std::pair(std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)))}) { // The rest screen, the key waits an hour.
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1119,10 +1120,10 @@ GAME_TEST(Issues, Issue3288a) {
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages of spells to turn.
         game.tick();
         test.startTaping();
-        game.pressAndReleaseKey(screenKey); // The spellbook, the map book or the rest screen.
+        game.pressAndReleaseKey(screenKey);
         game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory.
         game.tick();
-        game.pressAndReleaseKey(nextKey); // Turn the page, zoom the map in, or wait an hour.
+        game.pressAndReleaseKey(nextKey);
         game.tick();
 
         EXPECT_EQ(screenTape, tape(screen)); // With the bug the inventory opened over this screen.
@@ -1133,12 +1134,12 @@ GAME_TEST(Issues, Issue3288a) {
 GAME_TEST(Issues, Issue3288b) {
     // Reading a scroll of Enchant Item in the same frame as pressing a key of the open screen crashed the game. The
     // scroll should close the screen, and the key should do nothing.
-    for (auto [screenKey, key] : {std::pair(PlatformKey::KEY_I, PlatformKey::KEY_C), // The character screen and the keys of its tabs.
+    for (auto [screenKey, key] : {std::pair(PlatformKey::KEY_I, PlatformKey::KEY_C), // The character screen, the key opens a tab.
                                   std::pair(PlatformKey::KEY_I, PlatformKey::KEY_S),
                                   std::pair(PlatformKey::KEY_I, PlatformKey::KEY_I),
                                   std::pair(PlatformKey::KEY_I, PlatformKey::KEY_A),
                                   std::pair(PlatformKey::KEY_M, PlatformKey::KEY_RIGHT), // The map book, the key scrolls the map.
-                                  std::pair(PlatformKey::KEY_R, PlatformKey::KEY_H)}) { // The rest screen and an hour's wait.
+                                  std::pair(PlatformKey::KEY_R, PlatformKey::KEY_H)}) { // The rest screen, the key waits an hour.
         SCOPED_TRACE(fmt::format("screenKey={}, key={}", std::to_underlying(screenKey), std::to_underlying(key)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -1178,7 +1179,7 @@ GAME_TEST(Issues, Issue3288c) {
         game.tick();
         test.startTaping();
         game.pressGuiButton("SpellBook_Spell0"); // The second click casts it.
-        game.pressAndReleaseKey(key);
+        game.pressAndReleaseKey(key); // Tab turns the page, Enter clicks the spell again.
         game.tick(3); // The spell is cast a frame after the click. The key shouldn't turn the page or cast it again.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // The second click closed the spellbook.
@@ -1189,8 +1190,8 @@ GAME_TEST(Issues, Issue3288c) {
 
 GAME_TEST(Issues, Issue3288d) {
     // Casting Town Portal or Lloyd's Beacon and opening the inventory in the same frame, then pressing the awards key,
-    // opened the awards tab behind the spell's book, and closing the book crashed the game. The book should replace the
-    // character screen, and the awards key should do nothing.
+    // crashed the game once the spell's book was closed. The book should replace the character screen, and the awards key
+    // should do nothing.
     for (SpellId spell : {SPELL_WATER_TOWN_PORTAL, SPELL_WATER_LLOYDS_BEACON}) {
         SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
         test.prepareForNextTest();
@@ -1212,7 +1213,7 @@ GAME_TEST(Issues, Issue3288d) {
         game.tick(3); // The spell's book opens, the awards tab shouldn't.
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS)); // The spell's book replaced the character screen.
-        EXPECT_EQ(tabTape, tape(WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_INVENTORY)); // A new game starts with the stats tab. With the bug the awards tab came last.
+        EXPECT_EQ(tabTape, tape(WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_INVENTORY)); // A new game starts with the stats tab. With the bug the awards key still switched the tab.
     }
 }
 
