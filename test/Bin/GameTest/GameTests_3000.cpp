@@ -1119,25 +1119,25 @@ GAME_TEST(Issues, Issue3288a) {
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages of spells to turn.
         game.tick();
         test.startTaping();
-        game.pressAndReleaseKey(screenKey);
-        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.pressAndReleaseKey(screenKey); // The spellbook, the map book or the rest screen.
+        game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory.
         game.tick();
-        game.pressAndReleaseKey(nextKey);
+        game.pressAndReleaseKey(nextKey); // Turn the page, zoom the map in, or wait an hour.
         game.tick();
 
-        EXPECT_EQ(screenTape, tape(screen));
-        EXPECT_EQ(stateTape, tape(states.first, states.second)); // The page turns, the map zooms in, or the party waits.
+        EXPECT_EQ(screenTape, tape(screen)); // With the bug the inventory opened over this screen.
+        EXPECT_EQ(stateTape, tape(states.first, states.second)); // The key worked. With the bug the map didn't zoom, and in the spellbook and the rest screen the key crashed the game.
     }
 }
 
 GAME_TEST(Issues, Issue3288b) {
     // Reading a scroll of Enchant Item in the same frame as pressing a key of the open screen crashed the game. The
     // scroll should close the screen, and the key should do nothing.
-    for (auto [screenKey, key] : {std::pair(PlatformKey::KEY_I, PlatformKey::KEY_C), // The character screen and its tabs.
+    for (auto [screenKey, key] : {std::pair(PlatformKey::KEY_I, PlatformKey::KEY_C), // The character screen and the keys of its tabs.
                                   std::pair(PlatformKey::KEY_I, PlatformKey::KEY_S),
                                   std::pair(PlatformKey::KEY_I, PlatformKey::KEY_I),
                                   std::pair(PlatformKey::KEY_I, PlatformKey::KEY_A),
-                                  std::pair(PlatformKey::KEY_M, PlatformKey::KEY_RIGHT), // The map book.
+                                  std::pair(PlatformKey::KEY_M, PlatformKey::KEY_RIGHT), // The map book, the key scrolls the map.
                                   std::pair(PlatformKey::KEY_R, PlatformKey::KEY_H)}) { // The rest screen and an hour's wait.
         SCOPED_TRACE(fmt::format("screenKey={}, key={}", std::to_underlying(screenKey), std::to_underlying(key)));
         test.prepareForNextTest();
@@ -1151,12 +1151,12 @@ GAME_TEST(Issues, Issue3288b) {
         game.tick();
         test.startTaping();
         game.pressAndReleaseKey(key);
-        game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
         game.tick(3); // Wait for the key to act, it shouldn't.
 
         EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
-        EXPECT_EQ(screenTape, tape(SCREEN_CASTING));
-        EXPECT_EQ(restTape, tape(REST_NONE));
+        EXPECT_EQ(screenTape, tape(SCREEN_CASTING)); // The scroll closed the screen and waits for an item. With the bug the key still went to the closed screen, and the game crashed.
+        EXPECT_EQ(restTape, tape(REST_NONE)); // The party didn't start to wait.
     }
 }
 
@@ -1172,31 +1172,32 @@ GAME_TEST(Issues, Issue3288c) {
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages to turn.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_C);
+        game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
         game.tick();
-        game.pressGuiButton("SpellBook_Spell0");
+        game.pressGuiButton("SpellBook_Spell0"); // The first click selects Torch Light.
         game.tick();
         test.startTaping();
-        game.pressGuiButton("SpellBook_Spell0");
+        game.pressGuiButton("SpellBook_Spell0"); // The second click casts it.
         game.pressAndReleaseKey(key);
         game.tick(3); // The spell is cast a frame after the click. The key shouldn't turn the page or cast it again.
 
-        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
-        EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
-        EXPECT_EQ(manaTape.delta(), -1); // One Torch Light.
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // The second click closed the spellbook.
+        EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE)); // The page didn't turn. With the bug Tab crashed the game.
+        EXPECT_EQ(manaTape.delta(), -1); // One Torch Light. With the bug Enter made it two.
     }
 }
 
 GAME_TEST(Issues, Issue3288d) {
     // Casting Town Portal or Lloyd's Beacon and opening the inventory in the same frame, then pressing the awards key,
-    // crashed the game. The spell's book should replace the character screen, and the awards key should do nothing.
+    // opened the awards tab behind the spell's book, and closing the book crashed the game. The book should replace the
+    // character screen, and the awards key should do nothing.
     for (SpellId spell : {SPELL_WATER_TOWN_PORTAL, SPELL_WATER_LLOYDS_BEACON}) {
         SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto tabTape = tapes.custom([] { return current_character_screen_window; });
         game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer.
         game.tick();
         Character &sorcerer = pParty->activeCharacter();
         sorcerer.setSkillValue(SKILL_WATER, CombinedSkillValue(10, MASTERY_GRANDMASTER));
@@ -1205,13 +1206,13 @@ GAME_TEST(Issues, Issue3288d) {
         sorcerer.mana = 200;
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_S); // The quick spell.
-        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory.
         game.tick(2); // The character screen opens, and the spell is cast.
-        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The awards.
         game.tick(3); // The spell's book opens, the awards tab shouldn't.
 
-        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS));
-        EXPECT_EQ(tabTape.back(), WINDOW_CHARACTER_INVENTORY);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS)); // The spell's book replaced the character screen.
+        EXPECT_EQ(tabTape, tape(WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_INVENTORY)); // A new game starts with the stats tab. With the bug the awards tab came last.
     }
 }
 
