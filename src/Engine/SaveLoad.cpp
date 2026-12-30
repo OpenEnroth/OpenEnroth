@@ -32,6 +32,7 @@
 
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 
@@ -126,6 +127,8 @@ void loadGame(std::string_view fileName) {
     }
 */
     current_screen_type = SCREEN_GAME;
+    speakingNpcId = 0;
+    npcIdToDismissAfterDialogue = 0;
 
     SetUserInterface(pParty->alignment);
 
