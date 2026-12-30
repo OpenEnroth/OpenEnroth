@@ -31,9 +31,9 @@ struct stru262_TurnBased {
 
  private:
     /**
-     * Sets `ACTOR_STAND_IN_QUEUE` on the monsters in the queue that can act, and clears it on the ones that can't.
+     * Removes everyone who can't act. Sets `ACTOR_STAND_IN_QUEUE` on the monsters that stay, and clears it on the ones
+     * that are removed.
      */
-    void updateStandInQueueFlags();
     void removeIncapacitated();
 
     /**

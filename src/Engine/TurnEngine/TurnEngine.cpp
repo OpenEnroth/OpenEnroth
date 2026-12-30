@@ -27,7 +27,7 @@
 
 stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
-void stru262_TurnBased::updateStandInQueueFlags() {
+void stru262_TurnBased::removeIncapacitated() {
     for (const TurnBased_QueueElem &element : pQueue) {
         if (element.uPackedID.type() == OBJECT_Actor) {
             Actor &actor = pActors[element.uPackedID.id()];
@@ -38,9 +38,6 @@ void stru262_TurnBased::updateStandInQueueFlags() {
             }
         }
     }
-}
-
-void stru262_TurnBased::removeIncapacitated() {
     std::erase_if(pQueue, [](const TurnBased_QueueElem &element) {
         if (element.uPackedID.type() == OBJECT_Actor)
             return !pActors[element.uPackedID.id()].CanAct();
@@ -75,7 +72,6 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 }
 
 void stru262_TurnBased::updateTurnOrder() {
-    updateStandInQueueFlags(); // Clears the flag on the monsters that are removed next.
     removeIncapacitated();
     sortQueue();
     if (pQueue.empty())
