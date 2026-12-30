@@ -102,7 +102,11 @@ bool InputTracker::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
 }
 
 void InputTracker::processMessages(PlatformEventHandler *eventHandler) {
-    _frameTime = Duration::fromRealtimeMilliseconds(application()->platform()->tickCount());
+    Duration time = Duration::fromRealtimeMilliseconds(application()->platform()->tickCount());
+    if (time - _frameTime >= FIRST_REPEAT_DELAY)
+        _nextRepeatTimes.fill(time + FIRST_REPEAT_DELAY); // Nothing reads keys while a map loads.
+    _frameTime = time;
+
     _isKeyPressedThisFrame.fill(false);
     for (PlatformKey key : _isKeyDown.indices()) {
         _isKeyRepeatedThisFrame[key] = _isKeyDown[key] && _frameTime >= _nextRepeatTimes[key];

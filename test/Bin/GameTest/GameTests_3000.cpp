@@ -2340,6 +2340,26 @@ GAME_TEST(Prs, Pr3450e) {
     EXPECT_EQ(mightTape, tape(30, 28, 26));
 }
 
+GAME_TEST(Prs, Pr3450f) {
+    // A key that's held while a map loads shouldn't act as soon as the party arrives. It should take half a second there
+    // too, so that the player can let go.
+    auto attackTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-111, -25, 1), 0); // Just inside the entrance, facing the exit.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_A); // Nobody attacks while the game asks whether to leave.
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.tick(4);
+    EXPECT_EQ(attackTape, tape(false));
+    game.tick(4);
+    game.releaseKey(PlatformKey::KEY_A);
+    EXPECT_EQ(attackTape, tape(false, true));
+}
+
 GAME_TEST(Issues, Issue3478a) {
     // The Exit buttons of the character screen and of the rest screen made no sound.
     for (auto [key, screen, button] : {std::tuple(PlatformKey::KEY_I, SCREEN_CHARACTERS, "CharacterScreen_Exit"),
