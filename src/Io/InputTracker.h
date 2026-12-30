@@ -1,16 +1,19 @@
 #pragma once
 
-#include "Utility/IndexedArray.h"
+#include "Core/Time/Duration.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Platform/Application/PlatformApplicationAware.h"
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 
+#include "Utility/IndexedArray.h"
+
 /**
- * Keeps track of the keys that were pressed this frame or are held down, on the keyboard and on the gamepad, and of the
- * position of the gamepad's right stick. The mouse isn't included.
+ * Keeps track of the keys that were pressed this frame, are held down, or repeat, on the keyboard and on the gamepad,
+ * and of the position of the gamepad's right stick. The mouse isn't included.
  */
-class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
+class InputTracker: public PlatformEventFilter, public ProxyEventLoop, private PlatformApplicationAware {
  public:
     InputTracker();
 
@@ -29,6 +32,13 @@ class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
     [[nodiscard]] bool isKeyDownThisFrame(PlatformKey key) const;
 
     /**
+     * @param key                       Key to check.
+     * @return                          Whether the key has been held down long enough to count as pressed again this
+     *                                  frame. Always `false` in the frame it was pressed.
+     */
+    [[nodiscard]] bool isKeyRepeatedThisFrame(PlatformKey key) const;
+
+    /**
      * @return                          Position of the gamepad's right stick, from (-1, -1) at the top left to (1, 1)
      *                                  at the bottom right. A released stick isn't always at exactly (0, 0).
      */
@@ -37,6 +47,8 @@ class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
     void reset();
 
  private:
+    friend class PlatformIntrospection;
+
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;
     virtual bool gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) override;
@@ -54,6 +66,15 @@ class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
 
     /** Whether the key was pressed this frame. */
     IndexedArray<bool, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _isKeyPressedThisFrame = {{}};
+
+    /** Whether the key repeats this frame. */
+    IndexedArray<bool, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _isKeyRepeatedThisFrame = {{}};
+
+    /** When a held key repeats next. */
+    IndexedArray<Duration, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _nextRepeatTimes;
+
+    /** Platform time at the start of the frame. Unlike game time, it doesn't stop while the game is paused. */
+    Duration _frameTime;
 
     Pointf _rightStick;
 };

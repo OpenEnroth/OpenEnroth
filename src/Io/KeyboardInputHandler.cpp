@@ -18,12 +18,6 @@
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
 
-// Delayed keyrepeat registers after 500ms.
-static constexpr Duration DELAY_TOGGLE_TIME_FIRST = Duration::fromRealtimeMilliseconds(500);
-
-// Further keyrepeats happen every 1/15th of a second.
-static constexpr Duration DELAY_TOGGLE_TIME_PERIOD = Duration::fromRealtimeMilliseconds(67);
-
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
 extern InputAction currently_selected_action_for_binding; // 506E68
@@ -81,10 +75,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
     }
 
     for (InputAction action : allInputActions()) {
-        Duration &repeatTimer = _repeatTimers[action];
-        bool resetTimer = true;
         bool isTriggered = false;
-
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
                 key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
@@ -99,29 +90,12 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                 isTriggered = inputTracker->isKeyDownThisFrame(key);
                 break;
             case TRIGGER_WITH_KEYREPEAT:
-                if (inputTracker->isKeyDownThisFrame(key)) {
-                    if (inputTracker->isKeyPressedThisFrame(key)) {
-                        isTriggered = true;
-                    } else {
-                        resetTimer = false;
-                    }
-                    // Big delay after first press, then small delay for repeat.
-                    if (repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
-                        isTriggered = true;
-                        repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
-                    }
-                }
+                isTriggered = inputTracker->isKeyPressedThisFrame(key) || inputTracker->isKeyRepeatedThisFrame(key);
                 break;
             }
 
             if (isTriggered)
                 break;
-        }
-
-        if (resetTimer) {
-            repeatTimer = gameTimer->dt();
-        } else if (repeatTimer < DELAY_TOGGLE_TIME_FIRST) {
-            repeatTimer += gameTimer->dt();
         }
 
         if (isTriggered) {
