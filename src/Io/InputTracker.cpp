@@ -7,6 +7,7 @@
 
 static constexpr Duration FIRST_REPEAT_DELAY = Duration::fromRealtimeMilliseconds(500);
 static constexpr Duration REPEAT_PERIOD = Duration::fromRealtimeMilliseconds(67); // Rounds down to 8 ticks, 62.5 ms.
+static constexpr Duration MAX_FRAME_DURATION = Duration::fromRealtimeMilliseconds(125);
 
 InputTracker::InputTracker() : PlatformEventFilter({
     EVENT_KEY_PRESS,
@@ -102,10 +103,9 @@ bool InputTracker::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
 }
 
 void InputTracker::processMessages(PlatformEventHandler *eventHandler) {
-    Duration time = Duration::fromRealtimeMilliseconds(application()->platform()->tickCount());
-    if (time - _frameTime >= FIRST_REPEAT_DELAY)
-        _nextRepeatTimes.fill(time + FIRST_REPEAT_DELAY); // Nothing reads keys while a map loads.
-    _frameTime = time;
+    Duration platformTime = Duration::fromRealtimeMilliseconds(application()->platform()->tickCount());
+    _frameTime += std::clamp(platformTime - _platformTime, 0_ticks, MAX_FRAME_DURATION); // Tests turn the clock back.
+    _platformTime = platformTime;
 
     _isKeyPressedThisFrame.fill(false);
     for (PlatformKey key : _isKeyDown.indices()) {

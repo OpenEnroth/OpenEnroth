@@ -73,7 +73,10 @@ class InputTracker: public PlatformEventFilter, public ProxyEventLoop, private P
     /** When a held key repeats next. */
     IndexedArray<Duration, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _nextRepeatTimes;
 
-    /** Platform time at the start of the frame. Unlike game time, it doesn't stop while the game is paused. */
+    /** Platform time at the start of the frame. */
+    Duration _platformTime;
+
+    /** Time that repeats go by. Goes on while the game is paused, but a frame that loads a map counts as a short one. */
     Duration _frameTime;
 
     Pointf _rightStick;

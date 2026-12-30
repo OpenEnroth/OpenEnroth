@@ -2341,23 +2341,24 @@ GAME_TEST(Prs, Pr3450e) {
 }
 
 GAME_TEST(Prs, Pr3450f) {
-    // A key that's held while a map loads shouldn't act as soon as the party arrives. It should take half a second there
-    // too, so that the player can let go.
-    auto attackTape = tapes.custom([] { return pParty->pCharacters[0].timeToRecovery > 0_ticks; });
+    // The time that a map takes to load shouldn't count as holding a key, or the key acts as soon as the party arrives.
+    auto mapTape = tapes.map();
+    auto recoveringTape = charTapes.isRecovering(0);
     game.startNewGame();
     game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-111, -25, 1), 0); // Just inside the entrance, facing the exit.
+    test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressKey(PlatformKey::KEY_A); // Nobody attacks while the game asks whether to leave.
     game.pressGuiButton("Transition_Yes");
     game.tick();
     game.skipLoadingScreen();
-    test.startTaping();
-    game.tick(4);
-    EXPECT_EQ(attackTape, tape(false));
-    game.tick(4);
+    game.tick(3);
+    EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB, MAP_ERATHIA));
+    EXPECT_EQ(recoveringTape, tape(false));
+    game.tick(); // A has been held for half a second without the load.
     game.releaseKey(PlatformKey::KEY_A);
-    EXPECT_EQ(attackTape, tape(false, true));
+    EXPECT_EQ(recoveringTape, tape(false, true));
 }
 
 GAME_TEST(Issues, Issue3478a) {
