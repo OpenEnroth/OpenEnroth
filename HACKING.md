@@ -5,7 +5,7 @@ This document describes the development process we're following. It's required r
 
 ## Dependencies
 
-The build needs CMake and one of these compilers:
+The build needs CMake, Ninja and one of these compilers:
 * MSVC 14.52+ (Visual Studio 2026 18.12+).
 * GCC 15+, with lld or mold as the linker.
 * AppleClang 17+ (Xcode 26.0.1+).
@@ -25,10 +25,10 @@ The checks, packaging and the Android build need more tools. Where CI pins a ver
 
 ## Building on \*nix platforms
 
-This project uses the [CMake](https://cmake.org) build system. On Ubuntu, first install the linker and the OpenGL development files:
+This project uses the [CMake](https://cmake.org) build system. On Ubuntu, first install Ninja, the linker and the OpenGL development files:
 
 ```
-$ sudo apt install lld libglu1-mesa-dev
+$ sudo apt install ninja-build lld libglu1-mesa-dev
 ```
 
 Then use the following commands to clone the repository and build OpenEnroth:
@@ -36,18 +36,20 @@ Then use the following commands to clone the repository and build OpenEnroth:
 ```
 $ git clone --recurse-submodules --shallow-submodules https://github.com/OpenEnroth/OpenEnroth.git
 $ cd OpenEnroth
-$ cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug
-$ cmake --build build
+$ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+$ cd build
+$ ninja
 ```
 
-To build for 32-bit x86 on Ubuntu, run these from the cloned repository instead:
+To build for 32-bit x86 on Ubuntu, run these from the root of the cloned repository instead:
 
 ```
 $ sudo dpkg --add-architecture i386
 $ sudo apt update
-$ sudo apt install lld gcc-multilib g++-multilib libglu1-mesa-dev:i386 libc6-dev:i386
-$ cmake -B build-x86 -S . -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_ASM_FLAGS=-m32
-$ cmake --build build-x86
+$ sudo apt install ninja-build lld gcc-multilib g++-multilib libglu1-mesa-dev:i386 libc6-dev:i386
+$ cmake -B build-x86 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_ASM_FLAGS=-m32
+$ cd build-x86
+$ ninja
 ```
 
 You can also select platform dependent [generator](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html) for your favorite IDE.
@@ -59,6 +61,8 @@ Everything written above for \*nix platforms applies.
 
 Make sure you have Xcode 26.0.1+ installed. Do this through the App Store or by downloading it from the [Apple Developer website](https://developer.apple.com/download/more/).
 
+Install CMake and Ninja, e.g. with `brew install cmake ninja`.
+
 
 ## Building on Windows
 
@@ -69,7 +73,7 @@ Make sure you have Xcode 26.0.1+ installed. Do this through the App Store or by 
 * Select startup item as `OpenEnroth.exe`.
 * Run!
 
-To build from the command line instead, open the x64 Native Tools Command Prompt for Visual Studio, or the x86 one for a 32-bit build. Make sure `cmake` and `ninja` are on PATH, then run the commands from the \*nix section with `-G Ninja` added to the configure command. This is how CI builds Windows.
+To build from the command line instead, open the x64 Native Tools Command Prompt for Visual Studio, or the x86 one for a 32-bit build. Make sure `cmake` and `ninja` are on PATH, then run the commands from the \*nix section. This is how CI builds Windows.
 
 If you wish you can also disable prebuilt dependencies by turning off `OE_USE_PREBUILT_DEPENDENCIES` cmake option and pass your own dependencies source, e.g. via [vcpkg](https://github.com/microsoft/vcpkg) integration.
 
@@ -80,7 +84,7 @@ __Be aware__ that switching branches doesn't update git submodules. After checki
 
 For the C++ code we are following the [Google C++ Style Guide](http://google.github.io/styleguide/cppguide.html). Source code is automatically checked against it and pull request will fail if you don't follow it.
 
-To perform a style check before pushing anything you can build `check_style` target, e.g. with `cmake --build build --target check_style`. In Visual Studio you can do that by going to ***Solution Explorer → Change Views → CMake targets***. Right click and build `check_style`, errors will be listed in output.
+To perform a style check before pushing anything you can build `check_style` target, e.g. with `ninja check_style` in the build directory. In Visual Studio you can do that by going to ***Solution Explorer → Change Views → CMake targets***. Right click and build `check_style`, errors will be listed in output.
 
 CI also runs `clang-tidy` with the checks listed in `.clang-tidy`, and any finding fails the build. To run it locally you need the clang-tidy version listed above, with its `run-clang-tidy.py` alongside it on PATH, ahead of any distro LLVM. Distro packages are usually older than that. The PyPI `clang-tidy` package has both and is the one CI installs. Install it with pipx or into a virtualenv, not into the system python. Reconfigure so that cmake finds it, then build the `check_tidy` target. Only the ninja and makefile generators offer that target, because they are the ones that write a compile commands database.
 
