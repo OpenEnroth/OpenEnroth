@@ -28,7 +28,7 @@ int platformMain(int argc, char **argv) {
         GameTestOptions opts = GameTestOptions::parse(argc, argv);
         if (opts.helpPrinted) {
             printGoogleTestHelp(argv[0]);
-            return 1;
+            return 0;
         }
 
         testing::InitGoogleTest(&argc, argv);
