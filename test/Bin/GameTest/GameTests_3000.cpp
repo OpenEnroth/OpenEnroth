@@ -899,7 +899,7 @@ GAME_TEST(Issues, Issue3285b) {
     EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true),
                                 std::pair(SCREEN_GAME, true), // The quick load came before the conversation could end.
                                 std::pair(SCREEN_NPC_DIALOGUE, true),
-                                std::pair(SCREEN_GAME, true))); // This conversation did end. He stayed, because the quest isn't done in the loaded game.
+                                std::pair(SCREEN_GAME, true))); // With the bug his dismissal carried over from the game before the quick load, and he left here.
 }
 
 GAME_TEST(Issues, Issue3298a) {
