@@ -30,6 +30,21 @@ static Path fromStdPath(const std::filesystem::path &path) {
     return Path::fromNative(path.native());
 }
 
+static std::expected<Blob, std::error_code> readAll(FileHandle *file) {
+    MemoryScratchpad scratchpad;
+    size_t bytesTotal = 0;
+    while (true) {
+        std::span<char> chunk = scratchpad.next();
+        auto bytesRead = file->read(chunk.data(), chunk.size());
+        if (!bytesRead)
+            return std::unexpected(bytesRead.error());
+
+        bytesTotal += *bytesRead;
+        if (*bytesRead < chunk.size())
+            return scratchpad.finish(bytesTotal);
+    }
+}
+
 bool fs::exists(PathView path) noexcept {
     if (path.isEmpty())
         return false;
@@ -117,21 +132,6 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
     }
 }
 
-static std::expected<Blob, std::error_code> readToEnd(FileHandle *file) {
-    MemoryScratchpad scratchpad;
-    size_t bytesTotal = 0;
-    while (true) {
-        std::span<char> chunk = scratchpad.next();
-        auto bytesRead = file->read(chunk.data(), chunk.size());
-        if (!bytesRead)
-            return std::unexpected(bytesRead.error());
-
-        bytesTotal += *bytesRead;
-        if (*bytesRead < chunk.size())
-            return scratchpad.finish(bytesTotal);
-    }
-}
-
 Blob fs::read(PathView path) {
     if (path.isEmpty())
         throwEmptyPathError("read");
@@ -146,7 +146,7 @@ Blob fs::read(PathView path) {
     if (!size)
         throwError("read", path, size.error());
 
-    auto data = *size == -1 ? readToEnd(&file) : file.map();
+    auto data = *size == -1 ? readAll(&file) : file.map();
     if (!data)
         throwError("read", path, data.error());
 
