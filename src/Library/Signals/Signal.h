@@ -34,7 +34,6 @@ class SignalBase {
 
     void unregisterReceiver(SignalEndpoint *receiver) {
         // An endpoint's destructor disconnects its last signal first, so a search from the back finds it at once.
-        // Disconnecting N signals in another order takes N^2 steps. That's fine, a receiver has few of them.
         auto pos = std::ranges::find(receiver->_incoming.rbegin(), receiver->_incoming.rend(), this);
         assert(pos != receiver->_incoming.rend());
         receiver->_incoming.erase(std::next(pos).base());
