@@ -494,27 +494,30 @@ GAME_TEST(Issues, Issue3100c) {
 }
 
 GAME_TEST(Issues, Issue3100d) {
-    // On the monsters' turn, a potion for an eradicated character and a scroll for a dead one should say what's wrong
-    // with the character. "It's not your turn" would sound as if waiting helped.
+    // With nobody active, a potion for an eradicated character and a scroll for a dead one should say what's wrong with
+    // the character. "Nobody is in a condition to do anything!" would sound as if waiting helped.
     for (const auto &[condition, itemId, status] : {std::tuple(CONDITION_ERADICATED, ITEM_POTION_CURE_WOUNDS, "That player is Eradicated"),
                                                     std::tuple(CONDITION_DEAD, ITEM_SCROLL_TORCH_LIGHT, "That player is Dead")}) {
         SCOPED_TRACE(fmt::format("condition={}", std::to_underlying(condition)));
         test.prepareForNextTest();
-        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId); });
+        auto stateTape = tapes.custom([] {
+            return std::tuple(pParty->hasActiveCharacter(), pParty->pPickedItem.itemId);
+        });
         auto statusTape = tapes.statusBar();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
+        game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes.
+        ASSERT_FALSE(pParty->hasActiveCharacter());
         pParty->pCharacters[0].SetCondition(condition, 0);
-        game.goToTurnBasedStage(TE_WAIT);
         test.startTaping();
         game.tick();
         pParty->setHoldingItem(Item(itemId));
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
         game.tick();
 
-        EXPECT_EQ(stateTape, tape(std::tuple(TE_WAIT, false, ITEM_NULL), std::tuple(TE_WAIT, false, itemId)));
+        EXPECT_EQ(stateTape, tape(std::tuple(false, ITEM_NULL), std::tuple(false, itemId)));
         EXPECT_CONTAINS(statusTape, status);
-        EXPECT_MISSES(statusTape, "It's not your turn");
+        EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
     }
 }
 
