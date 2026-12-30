@@ -112,7 +112,6 @@ class Signal final : public SignalBase {
     virtual void disconnect(SignalEndpoint *receiver) override {
         assert(receiver);
         std::list<Connection> disconnected; // Destroyed after the loop, because a slot can own `this`.
-        // Disconnecting N receivers one by one takes N^2 steps. That's fine, a signal has few of them.
         for (auto pos = _state->connections.begin(); pos != _state->connections.end();) {
             auto connection = pos++;
             if (connection->receiver == receiver) {
