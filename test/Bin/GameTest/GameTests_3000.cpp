@@ -540,7 +540,7 @@ GAME_TEST(Issues, Issue3150) {
     EXPECT_EQ(stateTape, tape(Dead)); // With the bug it was dying first.
     EXPECT_EQ(animationTape, tape(ANIM_Dead));
     EXPECT_EQ(lootedTape, tape(Removed)); // The looted corpse doesn't come back.
-    EXPECT_EQ(deadTape, tape({dyingId})); // The other goblin is still alive.
+    EXPECT_EQ(deadTape, tape({dyingId})); // The third goblin is still alive.
     EXPECT_EQ(hpsTape, tape({0, static_cast<int>(pMonsterStats->infos[MONSTER_GOBLIN_A].hp)}));
 }
 
