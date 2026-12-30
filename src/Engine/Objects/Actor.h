@@ -189,7 +189,8 @@ class Actor {
     static int DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity);
 
     /**
-     * Rebuilds the list of the actors near the party, `ai_near_actors_ids`, for the current map.
+     * Rebuilds the list of the actors near the party, `ai_near_actors_ids`, for the current map. Also updates the
+     * party's alert level and the activity flags of the actors.
      */
     static void MakeActorAIList();
     static void MakeActorAIList_ODM();

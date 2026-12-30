@@ -690,6 +690,7 @@ GAME_TEST(Issues, Issue3132) {
         };
         return std::pair(count(OBJECT_Character), count(OBJECT_Actor));
     });
+    auto firstTape = tapes.custom([] { return pTurnEngine->pQueue.empty() ? OBJECT_None : pTurnEngine->pQueue.front().uPackedID.type(); });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -711,6 +712,7 @@ GAME_TEST(Issues, Issue3132) {
     EXPECT_EQ(mapTape, tape(MAP_MERCENARY_GUILD, MAP_TATALIA, MAP_MERCENARY_GUILD));
     EXPECT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(queueTape, tape(std::pair(0, 0), std::pair(4, 6))); // The guild's monsters are in from the start.
+    EXPECT_EQ(firstTape, tape(OBJECT_None, OBJECT_Character)); // The party goes first.
 }
 
 GAME_TEST(Issues, Issue3157a) {

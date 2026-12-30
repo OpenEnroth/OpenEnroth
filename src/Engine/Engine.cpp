@@ -754,7 +754,7 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     // Clearing actors lists mean turn engine queue will have invalid actor ids
     std::erase_if(pTurnEngine->pQueue, [](const auto& item) { return item.uPackedID.type() == OBJECT_Actor; });
     int configLimit = engine->config->gameplay.MaxActors.value();
-    ai_near_actors_targets_pid.resize(configLimit, Pid());
+    ai_near_actors_targets_pid.assign(configLimit, Pid());
     ai_near_actors_ids.resize(configLimit);
 
     engine->SetUnderwater(isMapUnderwater(transitionMapId));
