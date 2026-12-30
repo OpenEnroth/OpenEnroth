@@ -45,7 +45,7 @@ static void prepareToLoadRestUI() {
     }
     gameTimer->setPaused(true);
     if (currentRestType != REST_HEAL)
-        new OnButtonClick({518, 450}, {0, 0}, pBtn_Rest);
+        pBtn_Rest->showPressed();
     remainingRestTime = Duration();
     currentRestType = REST_NONE;
 }
@@ -149,7 +149,7 @@ void GUIWindow_Rest::Update() {
         if (currentRestType != REST_NONE)
             Party::restOneFrame();
     } else {
-        new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
+        pButton_RestUI_Exit->showPressed({.label = localization->str(LSTR_EXIT_REST), .playSound = false, .message = UIMSG_Escape});
     }
 }
 
@@ -267,8 +267,7 @@ void wait5Minutes() {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    new OnButtonClick(pButton_RestUI_Wait5Minutes->rect.topLeft(), {0, 0}, pButton_RestUI_Wait5Minutes,
-        localization->str(LSTR_WAIT_5_MINUTES));
+    pButton_RestUI_Wait5Minutes->showPressed({.label = localization->str(LSTR_WAIT_5_MINUTES)});
     currentRestType = REST_WAIT;
     remainingRestTime = Duration::fromMinutes(5);
 }
@@ -279,8 +278,7 @@ void wait1Hour() {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    new OnButtonClick(pButton_RestUI_Wait1Hour->rect.topLeft(), {0, 0}, pButton_RestUI_Wait1Hour,
-        localization->str(LSTR_WAIT_1_HOUR));
+    pButton_RestUI_Wait1Hour->showPressed({.label = localization->str(LSTR_WAIT_1_HOUR)});
     currentRestType = REST_WAIT;
     remainingRestTime = Duration::fromHours(1);
 }
@@ -291,8 +289,7 @@ void waitTillDawn() {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    new OnButtonClick(pButton_RestUI_WaitUntilDawn->rect.topLeft(), {0, 0}, pButton_RestUI_WaitUntilDawn,
-                       localization->str(LSTR_WAIT_UNTIL_DAWN));
+    pButton_RestUI_WaitUntilDawn->showPressed({.label = localization->str(LSTR_WAIT_UNTIL_DAWN)});
     currentRestType = REST_WAIT;
     remainingRestTime = timeUntilDawn();
 }

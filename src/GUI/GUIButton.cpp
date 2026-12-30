@@ -1,11 +1,17 @@
 #include "GUI/GUIButton.h"
 
 #include <cassert>
+#include <utility>
 #include <vector>
 
+#include "Engine/AssetsManager.h"
+#include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 
 GUIButton *pBtn_CloseBook;
@@ -65,9 +71,6 @@ GUIButton *pBtn_LoadGame;
 GUIButton *pBtn_SaveGame;
 GUIButton *pBtn_NewGame;
 
-GUIButton *pBtn_SliderRight;
-GUIButton *pBtn_SliderLeft;
-
 GUIButton *pBtn_ZoomOut;
 GUIButton *pBtn_ZoomIn;
 
@@ -110,4 +113,38 @@ bool GUIButton::containsOval(Pointi position) const {
     int semiW = rect.w / 2;
     int semiH = rect.h / 2;
     return 1.0 * dx * dx / (semiW * semiW) + 1.0 * dy * dy / (semiH * semiH) < 1.0;
+}
+
+/**
+ * Draws a pressed button in the next `GUI_UpdateWindows()`, and deletes itself.
+ */
+class PressedButtonWindow : public GUIWindow {
+ public:
+    PressedButtonWindow(GUIButton *button, ButtonPress press) :
+        GUIWindow(WINDOW_PRESSED_BUTTON, button->rect.topLeft(), press.message == UIMSG_0 ? Sizei() : button->rect.size()), // Takes the clicks on the button until the message is sent.
+        _button(button),
+        _press(std::move(press))
+    {}
+
+    virtual void Update() override {
+        if (_press.playSound)
+            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        render->DrawQuad2D(_button->vTextures.back(), frameRect.topLeft() + _press.offset);
+        if (!_press.label.empty())
+            _button->DrawLabel(_press.label, assets->pFontCreate.get(), colorTable.White);
+        if (_press.message != UIMSG_0)
+            engine->_messageQueue->addMessageCurrentFrame(_press.message, 0, 0);
+
+        delete this;
+    }
+
+ private:
+    GUIButton *_button = nullptr;
+    ButtonPress _press;
+};
+
+void GUIButton::showPressed(ButtonPress press) {
+    assert(!vTextures.empty());
+
+    new PressedButtonWindow(this, std::move(press));
 }
