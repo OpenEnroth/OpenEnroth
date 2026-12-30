@@ -2083,12 +2083,13 @@ GAME_TEST(Issues, Issue3399c) {
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
     holdKey(game, PlatformKey::KEY_TAB, 6); // The key repeats once.
-    game.tick(); // The second page turns in the frame after the repeat.
 
     EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR, MAGIC_SCHOOL_FIRE));
 }
 
-GAME_TEST(Issues, Issue3399d) {
+// 3400
+
+GAME_TEST(Prs, Pr3400) {
     // Holding Space at a door also said yes to its question and took the party inside.
     auto mapTape = tapes.map();
     auto screenTape = tapes.screen();
@@ -2103,8 +2104,6 @@ GAME_TEST(Issues, Issue3399d) {
     EXPECT_EQ(mapTape, tape(MAP_HARMONDALE));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV));
 }
-
-// 3400
 
 GAME_TEST(Issues, Issue3402) {
     // Accepting the party while a character's name was being edited left the text input on in the game. M and the other

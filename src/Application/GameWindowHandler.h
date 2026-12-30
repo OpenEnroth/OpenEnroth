@@ -83,7 +83,8 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
  private:
     /**
      * What a key did when it was pressed. Its repeats do the same, the system's repeats if it was typed, and the ones
-     * of `InputTracker` if it pressed a button. Once the text field or the button is gone, they do nothing.
+     * of `InputTracker` if it pressed a button whose action repeats, see `triggerModeForInputAction()`. Once the
+     * text field or the button is gone, they do nothing.
      */
     struct KeyPress {
         bool isTyped = false;
