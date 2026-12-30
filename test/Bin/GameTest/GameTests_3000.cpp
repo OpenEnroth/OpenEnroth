@@ -1550,7 +1550,7 @@ GAME_TEST(Issues, Issue3432) {
             const Character &caster = pParty->pCharacters[0];
             InventoryConstEntry sword = caster.inventory.entry(ITEM_SLOT_MAIN_HAND);
             return std::tuple(current_screen_type, pTurnEngine->turn_stage, pParty->activeCharacterIndex(),
-                              static_cast<bool>(caster.timeToRecovery), sword->specialEnchantment, sword->ItemEnchanted());
+                              static_cast<bool>(caster.timeToRecovery), sword->specialEnchantment, sword->flags & ITEM_ENCHANT_ANIMATION_MASK);
         });
         auto manaTape = charTapes.mp(0);
         engine->config->debug.NoActors.setValue(true);
@@ -1572,9 +1572,9 @@ GAME_TEST(Issues, Issue3432) {
         game.pressAndReleaseKey(key); // Does nothing while the sword glows either.
         game.tick(20); // The sword glows for two seconds, then the inventory closes and the turn ends.
 
-        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0, false, ITEM_ENCHANTMENT_NULL, false), // The sword is being picked.
-                                  std::tuple(SCREEN_CASTING, TE_ATTACK, 0, true, ITEM_ENCHANTMENT_OF_FLAME, true), // It gets its enchantment and glows.
-                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1, true, ITEM_ENCHANTMENT_OF_FLAME, false))); // The second character's turn comes up.
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0, false, ITEM_ENCHANTMENT_NULL, ItemFlags()), // The sword is being picked.
+                                  std::tuple(SCREEN_CASTING, TE_ATTACK, 0, true, ITEM_ENCHANTMENT_OF_FLAME, ItemFlags(ITEM_AURA_EFFECT_RED)), // It gets its enchantment and glows.
+                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1, true, ITEM_ENCHANTMENT_OF_FLAME, ItemFlags()))); // The second character's turn comes up.
         EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
     }
 }
