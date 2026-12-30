@@ -85,7 +85,7 @@ static std::optional<ActorSprite> actorSprite(const Actor &actor) {
         result.frame = pSpriteFrameTable->GetFrame(spriteId, time);
         result.pos.z = std::min(result.pos.z - floorf(depth + 0.5f), actor.pos.z);
     } else if (actor.aiState == Materializing) {
-        result.frame = pSpriteFrameTable->GetFrame(uSpriteID_Spell11, time); // The ball of fire of Incinerate, which is spell number 11.
+        result.frame = pSpriteFrameTable->GetFrame(uSpriteID_Spell11, time); // The ball of fire of Incinerate, spell number 11 in MM7 and MM8. MM6 has no such sprite.
         result.pos.z += floorf(actor.height * 0.5f + 0.5f);
     } else if (actor.aiState == Rising) {
         result.frame = pSpriteFrameTable->GetFrameReversed(spriteId, time);
