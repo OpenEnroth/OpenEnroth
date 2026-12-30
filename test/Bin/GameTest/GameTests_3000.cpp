@@ -112,11 +112,10 @@ static Blob moveSaveToUnknownMap(const Blob &save) {
     return result;
 }
 
-static void damageMapsInQuickSave() {
-    std::string path = fmt::format("saves/{}", getCurrentQuickSave());
-    LodReader reader(Blob::copy(ufs->read(path))); // A file can't be written while its contents are in use.
-    Blob save;
-    BlobOutputStream stream(&save);
+static Blob damageMapsInSave(Blob save) {
+    LodReader reader(std::move(save));
+    Blob result;
+    BlobOutputStream stream(&result);
     LodWriter writer(&stream, reader.info());
     for (const std::string &name : reader.ls()) {
         std::string data(reader.read(name).str());
@@ -126,7 +125,7 @@ static void damageMapsInQuickSave() {
     }
     writer.close();
     stream.close();
-    ufs->write(path, save);
+    return result;
 }
 
 // 3000
@@ -1038,7 +1037,9 @@ GAME_TEST(Issues, Issue3316) {
         game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_TITAN_A, SPAWN_DUMMY);
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
-        damageMapsInQuickSave();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        Blob damagedSave = damageMapsInSave(ufs->read(savePath));
+        ufs->write(savePath, damagedSave); // A line of its own, a file can't be written while its contents are in use.
         test.startTaping();
         pParty->SetGold(1);
         game.tick();
