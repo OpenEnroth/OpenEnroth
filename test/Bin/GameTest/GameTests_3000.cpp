@@ -2293,8 +2293,8 @@ GAME_TEST(Prs, Pr3450c) {
 }
 
 GAME_TEST(Prs, Pr3450d) {
-    // A key that's held while the map book opens shouldn't scroll or zoom the map, although it's also the key of a button
-    // in the book. It only goes on doing what it did in the game.
+    // A key that's held while the map book opens shouldn't scroll or zoom the map, although it's also the key of a
+    // button in the book. Its press did something else, so its repeats should do nothing there.
     for (PlatformKey key : {PlatformKey::KEY_LEFT, PlatformKey::KEY_ADD}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
@@ -2323,7 +2323,7 @@ GAME_TEST(Prs, Pr3450d) {
 }
 
 GAME_TEST(Prs, Pr3450e) {
-    // Holding a button of the gamepad should repeat a button in a menu, the same way a held key does.
+    // Holding a button of the gamepad pressed a button in a menu only once. It should repeat, the way a held key does.
     auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
