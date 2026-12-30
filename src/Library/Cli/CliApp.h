@@ -6,12 +6,12 @@
 #include <CLI/CLI.hpp>
 
 /**
- * A thin wrapper around `CLI:App` that simplifies the code for our use cases.
+ * A thin wrapper around `CLI:App` that simplifies the code for our use cases. Adds a `--license` flag to every app.
  */
 class CliApp : public CLI::App {
     using base_type = CLI::App;
  public:
-    explicit CliApp(std::string description = {});
+    using base_type::base_type;
 
     template<class SubcommandEnum>
     CLI::App *add_subcommand(std::string name, std::string description, SubcommandEnum &target, SubcommandEnum targetValue) {

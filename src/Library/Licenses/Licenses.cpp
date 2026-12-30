@@ -10,19 +10,21 @@
 CMRC_DECLARE(openenroth);
 
 static std::string formatHeader(std::string_view title) {
-    return fmt::format("{0:*<80}\n{1}\n{0:*<80}\n\n", "", title);
+    std::string line(80, '*');
+    return fmt::format("{0}\n{1}\n{0}\n\n", line, title);
 }
 
 /**
  * @param fs                            File system with the license files, in one folder per library.
- * @param library                       Path of a folder in `licenses`, printed as the name of the library.
- * @return                              License texts in the folder, followed by the ones in its subfolders.
+ * @param folder                        Path of a folder in `licenses`, printed as the header.
+ * @return                              License texts in the folder, followed by the ones in its subfolders, which have
+ *                                      headers of their own.
  */
-static std::string formatLicenses(const FileSystem &fs, const std::string &library) {
+static std::string formatLicenses(const FileSystem &fs, const std::string &folder) {
     std::string files;
     std::string folders;
-    for (const DirectoryEntry &entry : fs.ls("licenses/" + library)) {
-        std::string path = library + "/" + entry.name;
+    for (const DirectoryEntry &entry : fs.ls("licenses/" + folder)) {
+        std::string path = folder + "/" + entry.name;
         if (entry.type == FILE_DIRECTORY) {
             folders += formatLicenses(fs, path);
         } else {
@@ -33,7 +35,7 @@ static std::string formatLicenses(const FileSystem &fs, const std::string &libra
             files += fmt::format("==== {} ====\n\n{}\n\n", entry.name, text);
         }
     }
-    return files.empty() ? folders : formatHeader(library) + files + folders;
+    return files.empty() ? folders : formatHeader(folder) + files + folders;
 }
 
 std::string licenseTexts() {
@@ -42,9 +44,9 @@ std::string licenseTexts() {
     std::string result = formatLicenses(fs, "OpenEnroth");
     result += formatHeader("Third-party software");
     result += "OpenEnroth includes the third-party software below. To use a modified version of\n"
-              "a library under the GNU LGPL, rebuild OpenEnroth against it from the source at\n"
-              "https://github.com/OpenEnroth/OpenEnroth. The source of the libraries is linked\n"
-              "from there, or from https://github.com/OpenEnroth/OpenEnroth_Dependencies.\n\n";
+              "a library under the GNU LGPL, rebuild OpenEnroth against it. The source is at\n"
+              "https://github.com/OpenEnroth/OpenEnroth and\n"
+              "https://github.com/OpenEnroth/OpenEnroth_Dependencies.\n\n";
     for (const DirectoryEntry &entry : fs.ls("licenses"))
         if (entry.name != "OpenEnroth")
             result += formatLicenses(fs, entry.name);

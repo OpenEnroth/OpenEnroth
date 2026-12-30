@@ -213,8 +213,9 @@ endif()
 init_check_style()
 init_check_tidy()
 init_check_lua_style()
+
 set(OE_LICENSES_DIR ${PROJECT_BINARY_DIR}/licenses) # License files, one folder per library. Embedded as `licenses` in resources.
-file(COPY LICENSE DESTINATION ${OE_LICENSES_DIR}/OpenEnroth)
+configure_file(LICENSE ${OE_LICENSES_DIR}/OpenEnroth/LICENSE COPYONLY)
 
 resolve_dependencies()
 

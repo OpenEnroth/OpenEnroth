@@ -8,6 +8,9 @@ set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 
 include(FetchContent)
 
+# The license files of most libraries are copied into OE_LICENSES_DIR below. The ones of lambda2, generator, subprocess
+# and ztd.inline_containers ask for no notice in compiled code.
+
 # Using EXCLUDE_FROM_ALL when adding subdirectories so that we dont add the libs to install target.
 add_subdirectory(cmrc EXCLUDE_FROM_ALL)
 file(COPY cmrc/LICENSE.txt DESTINATION ${OE_LICENSES_DIR}/cmrc)
@@ -73,8 +76,8 @@ endif()
 # inifile_cpp, would rather not use add_subdirectory
 add_library(inicpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/inifile_cpp/include/inicpp.h)
 target_include_directories(inicpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/inifile_cpp/include)
-file(COPY inifile_cpp/LICENSE.txt DESTINATION ${OE_LICENSES_DIR}/inifile_cpp)
 add_library(inicpp::inicpp ALIAS inicpp)
+file(COPY inifile_cpp/LICENSE.txt DESTINATION ${OE_LICENSES_DIR}/inifile_cpp)
 
 # tcpp (header-only C preprocessor)
 add_library(tcpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tcpp/source/tcppLibrary.hpp)
@@ -86,7 +89,6 @@ file(COPY tcpp/LICENSE DESTINATION ${OE_LICENSES_DIR}/tcpp)
 add_library(subprocess INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/subprocess/subprocess.h)
 target_include_directories(subprocess INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/subprocess)
 add_library(subprocess::subprocess ALIAS subprocess)
-file(COPY subprocess/LICENSE DESTINATION ${OE_LICENSES_DIR}/subprocess)
 
 # small_vector
 add_subdirectory(small_vector EXCLUDE_FROM_ALL)
@@ -138,16 +140,15 @@ endif()
 set(GENERATOR_BUILD_PACKAGE OFF)
 set(GENERATOR_BUILD_TESTS OFF)
 add_subdirectory(generator EXCLUDE_FROM_ALL)
-file(COPY generator/COPYING DESTINATION ${OE_LICENSES_DIR}/generator)
 
 # lambda2
-add_subdirectory(lambda2) # The Boost license asks for no notice in compiled code.
+add_subdirectory(lambda2)
 
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
 add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
 file(COPY ztd_text/LICENSE.md ztd_text/NOTICE DESTINATION ${OE_LICENSES_DIR}/ztd.text)
-foreach(LIBRARY ztd.idk ztd.inline_containers ztd.encoding_tables ztd.cuneicode ztd.platform)
+foreach(LIBRARY ztd.idk ztd.encoding_tables ztd.cuneicode ztd.platform)
     FetchContent_GetProperties(${LIBRARY})
     file(COPY ${${LIBRARY}_SOURCE_DIR}/LICENSE.md DESTINATION ${OE_LICENSES_DIR}/${LIBRARY})
 endforeach()
