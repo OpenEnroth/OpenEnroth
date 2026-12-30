@@ -515,7 +515,7 @@ GAME_TEST(Issues, Issue3100d) {
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
         game.tick();
 
-        EXPECT_EQ(stateTape, tape(std::tuple(false, ITEM_NULL), std::tuple(false, itemId)));
+        EXPECT_EQ(stateTape, tape(std::tuple(false, ITEM_NULL), std::tuple(false, itemId))); // The item stays in hand.
         EXPECT_CONTAINS(statusTape, status);
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     }
