@@ -270,7 +270,7 @@ Character *Party::readyCharacter() {
         return nullptr;
 
     const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
-    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0) // Above 0 between two rounds.
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0) // Above 0 after the last turn of a round.
         return nullptr;
     Character *result = &pCharacters[head.uPackedID.id()];
     return result->CanAct() ? result : nullptr; // The queue isn't sorted again right after a character went down.

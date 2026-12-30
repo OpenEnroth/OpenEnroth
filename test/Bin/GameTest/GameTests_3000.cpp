@@ -662,26 +662,26 @@ GAME_TEST(Issues, Issue3111c) {
         game.startNewGame();
         pParty->pCharacters[drinker].health -= 10;
         game.goToTurnBasedStage(TE_ATTACK);
-        pParty->pCharacters[1].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_DAGGER)); // A turn with it costs less than a potion.
+        for (int i : {0, 1}) // An attack with a dagger costs less than a potion. Before the round it would change who goes first.
+            pParty->pCharacters[i].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_DAGGER));
         test.startTaping();
-        game.tick(2);
+        game.tick();
         pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
         game.pressGuiButton(fmt::format("Game_Character{}", drinker + 1), BUTTON_RIGHT); // The first character gives the potion.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_B); // The second character passes.
-        game.tick(2);
+        game.tick();
 
         EXPECT_EQ(hpTape.delta(), 10);
         EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, 0_ticks, 1_ticks), // The first character's turn.
-                                  std::tuple(TE_ATTACK, 0, 0_ticks, 0_ticks), // The second one counts as recovered.
                                   std::tuple(TE_ATTACK, 1, 46_ticks, 0_ticks), // The first one gave the potion.
                                   std::tuple(TE_ATTACK, 2, 45_ticks, 27_ticks))); // The second one passed.
     }
 }
 
 GAME_TEST(Issues, Issue3111d) {
-    // In turn-based mode, a potion could be drunk between two rounds, while a spell was still flying. It's nobody's turn
-    // then.
+    // In turn-based mode, a potion could be drunk after the last turn of a round, while a spell was still flying. It's
+    // nobody's turn then.
     auto stateTape = tapes.custom([] {
         return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
                           pParty->pPickedItem.itemId);
@@ -696,7 +696,6 @@ GAME_TEST(Issues, Issue3111d) {
     test.startTaping();
     game.tick();
     game.spamKey(PlatformKey::KEY_B, 3); // The first three characters pass.
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_S); // The fourth one casts a fire bolt, which ends the round.
     game.tick(2);
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
