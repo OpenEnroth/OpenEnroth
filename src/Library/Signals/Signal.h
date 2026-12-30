@@ -165,7 +165,7 @@ class Signal final : public SignalBase {
     };
 
     struct State {
-        std::list<Connection> connections; // A list, because a slot can connect another one while it runs. A vector could grow then, and move the running function in memory.
+        std::list<Connection> connections; // A list for pointer stability of the elements, and for splicing.
         int emissionDepth = 0; // How many emissions are in progress, a slot can emit the signal again.
     };
 
