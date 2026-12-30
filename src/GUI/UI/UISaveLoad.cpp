@@ -260,7 +260,7 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, {0, 0}, rende
     CreateButton("SaveMenu_Slot6", {21, 318}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 6);
 
     pBtnLoadSlot = CreateButton("SaveMenu_Save", {241, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_SaveLoadBtn, 0, INPUT_ACTION_INVALID, "", {saveload_ui_ls_saved});
-    pBtnCancel = CreateButton({350, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Cancel, 0, INPUT_ACTION_INVALID, "", {saveload_ui_x_d});
+    pBtnCancel = CreateButton("SaveMenu_Cancel", {350, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Cancel, 0, INPUT_ACTION_INVALID, "", {saveload_ui_x_d});
     pBtnArrowUp = CreateButton({215, 199}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ArrowUp, 0, INPUT_ACTION_INVALID, "", {ui_ar_up_dn});
     pBtnDownArrow = CreateButton({215, 323}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_DownArrow, 0, INPUT_ACTION_INVALID, "", {ui_ar_dn_dn});
 
@@ -368,21 +368,21 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
 }
 
 void GUIWindow_Load::loadButtonPressed() {
-    new OnSaveLoad({ frameRect.x + 241, frameRect.y + 302 }, { 61, 28 }, pBtnLoadSlot);
+    pBtnLoadSlot->showPressed({.playSound = false, .message = UIMSG_LoadGame});
 }
 
 void GUIWindow_Load::downArrowPressed() {
     scrollDown();
-    new OnButtonClick({ frameRect.x + 215, frameRect.y + 323 }, { 0, 0 }, pBtnDownArrow);
+    pBtnDownArrow->showPressed();
 }
 
 void GUIWindow_Load::upArrowPressed() {
     scrollUp();
-    new OnButtonClick({ frameRect.x + 215, frameRect.y + 197 }, { 0, 0 }, pBtnArrowUp);
+    pBtnArrowUp->showPressed({.offset = {0, -2}});
 }
 
 void GUIWindow_Load::cancelButtonPressed() {
-    new OnCancel3({ frameRect.x + 350, frameRect.y + 302 }, { 61, 28 }, pBtnCancel);
+    pBtnCancel->showPressed({.playSound = false, .message = UIMSG_Escape});
 }
 
 void GUIWindow_Load::quickLoad() {

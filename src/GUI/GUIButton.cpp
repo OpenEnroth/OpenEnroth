@@ -1,11 +1,17 @@
 #include "GUI/GUIButton.h"
 
 #include <cassert>
+#include <utility>
 #include <vector>
 
+#include "Engine/AssetsManager.h"
+#include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 
 GUIButton *pBtn_CloseBook;
@@ -65,9 +71,6 @@ GUIButton *pBtn_LoadGame;
 GUIButton *pBtn_SaveGame;
 GUIButton *pBtn_NewGame;
 
-GUIButton *pBtn_SliderRight;
-GUIButton *pBtn_SliderLeft;
-
 GUIButton *pBtn_ZoomOut;
 GUIButton *pBtn_ZoomIn;
 
@@ -110,4 +113,25 @@ bool GUIButton::containsOval(Pointi position) const {
     int semiW = rect.w / 2;
     int semiH = rect.h / 2;
     return 1.0 * dx * dx / (semiW * semiW) + 1.0 * dy * dy / (semiH * semiH) < 1.0;
+}
+
+void GUIButton::showPressed(ButtonPress press) {
+    assert(!vTextures.empty());
+
+    _press = std::move(press);
+}
+
+void GUIButton::drawPressed() {
+    if (!_press)
+        return;
+    ButtonPress press = std::move(*_press);
+    _press.reset();
+
+    if (press.playSound)
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    render->DrawQuad2D(vTextures.back(), rect.topLeft() + press.offset);
+    if (!press.label.empty())
+        DrawLabel(press.label, assets->pFontCreate.get(), colorTable.White);
+    if (press.message != UIMSG_0)
+        engine->_messageQueue->addMessageCurrentFrame(press.message, 0, 0);
 }
