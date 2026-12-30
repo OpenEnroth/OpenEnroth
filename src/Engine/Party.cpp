@@ -266,7 +266,7 @@ void Party::switchToNextActiveCharacter() {
 Character *Party::readyCharacter() {
     if (!bTurnBasedModeOn) {
         if (!hasActiveCharacter())
-            return nullptr;
+            return nullptr; // A scroll for a spell on an item needs an active character.
         if (activeCharacter().isReady())
             return &activeCharacter();
         auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
