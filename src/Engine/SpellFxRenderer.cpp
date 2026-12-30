@@ -656,21 +656,6 @@ void SpellFxRenderer::addDustParticles(int x, int y, int z) {
     }
 }
 
-float SpellFxRenderer::massDistortionScale(const Actor &actor) {
-    if (!actor.massDistortionTime)
-        return 1.0;
-
-    assert(actor.massDistortionTime <= animTimer->time());
-
-    // That's one hell of a weird animation curve: https://tinyurl.com/5zu7ex2p.
-    float timeLeft = 1.0f - (animTimer->time() - actor.massDistortionTime).realtimeSecondsFloat();
-    if (timeLeft > 0.5f)
-        return 0.2f + (timeLeft - 0.5f) * (timeLeft - 0.5f) / 0.25f * 0.8f; // Down to a fifth of the height.
-    if (timeLeft > 0)
-        return 1.0f - timeLeft * timeLeft / 0.25f * 0.8f; // And back up.
-    return 1.0f;
-}
-
 // TODO(captainurist): Particles are added at most once per drawn frame, so a spell makes more of them at a higher frame
 //                     rate. Add them by elapsed time instead.
 bool SpellFxRenderer::drawEffects(SpriteObject *object) {

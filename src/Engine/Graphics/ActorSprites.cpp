@@ -1,6 +1,7 @@
 #include "ActorSprites.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <optional>
 
@@ -34,30 +35,52 @@ struct ActorSprite {
 };
 
 /**
- * @param actor                         Summoned actor that is still materializing.
- * @return                              Whether it rises from the ground, instead of showing the summoning effect.
+ * @param actor                         Actor to check.
+ * @return                              Whether the actor was just summoned and is still coming out of the ground. Other
+ *                                      summoned monsters appear as a ball of fire.
  */
 static bool materializesFromGround(const Actor &actor) {
-    // TODO(captainurist): Needs a flag of its own. This is 1 if the summoner's monsters come out of the ground.
-    return actor.summonerId.type() == OBJECT_Actor && pActors[actor.summonerId.id()].monsterInfo.specialAbilityDamageDiceSides == 1;
+    // TODO(captainurist): Should be a flag. It's 1 for "Summon,ground,..." in monsters.txt, 0 for "Summon,air,...".
+    return actor.aiState == Materializing && actor.summonerId.type() == OBJECT_Actor && pActors[actor.summonerId.id()].monsterInfo.specialAbilityDamageDiceSides == 1;
 }
 
 /**
  * @param actor                         Actor to look at.
- * @return                              Sprite that the actor shows to the camera, or an empty result if its current
- *                                      frame has no picture.
+ * @return                              Factor for the height of the actor's sprite. Below 1 for a second after Mass
+ *                                      Distortion hits, 1 otherwise.
+ * @offset 0x4A806F
+ */
+static float massDistortionScale(const Actor &actor) {
+    if (!actor.massDistortionTime)
+        return 1.0f;
+
+    assert(actor.massDistortionTime <= animTimer->time());
+
+    // That's one hell of a weird animation curve: https://tinyurl.com/5zu7ex2p.
+    float timeLeft = 1.0f - (animTimer->time() - actor.massDistortionTime).realtimeSecondsFloat();
+    if (timeLeft > 0.5f)
+        return 0.2f + (timeLeft - 0.5f) * (timeLeft - 0.5f) / 0.25f * 0.8f; // Down to a fifth of the height.
+    if (timeLeft > 0)
+        return 1.0f - timeLeft * timeLeft / 0.25f * 0.8f; // And back up.
+    return 1.0f;
+}
+
+/**
+ * @param actor                         Actor to look at.
+ * @return                              Sprite that the actor shows to the camera, or an empty result if its monster has
+ *                                      no sprite for the current animation.
  */
 static std::optional<ActorSprite> actorSprite(const Actor &actor) {
     Duration time = actor.currentActionTime;
     if (actor.currentActionAnimation == ANIM_Walking)
-        time = actor.id * 32_ticks + (pParty->bTurnBasedModeOn ? animTimer : gameTimer)->time();
+        time = actor.id * 32_ticks + (pParty->bTurnBasedModeOn ? animTimer : gameTimer)->time(); // The offset keeps monsters from walking in step.
     if (actor.buffs[ACTOR_BUFF_STONED].Active() || actor.buffs[ACTOR_BUFF_PARALYZED].Active())
         time = 0_ticks;
 
     ActorSprite result;
     result.pos = actor.pos;
     int spriteId = actor.spriteIds[actor.currentActionAnimation];
-    if (actor.aiState == Materializing && materializesFromGround(actor)) {
+    if (materializesFromGround(actor)) {
         float depth = (1.0 - (double)actor.currentActionTime.ticks() / (double)actor.currentActionLength.ticks()) * (double)(2 * actor.height);
         result.frame = pSpriteFrameTable->GetFrame(spriteId, time);
         result.pos.z = std::min(result.pos.z - floorf(depth + 0.5f), actor.pos.z);
@@ -72,8 +95,8 @@ static std::optional<ActorSprite> actorSprite(const Actor &actor) {
     if (result.frame->spriteName == "null")
         return {};
 
-    int angleToCamera = TrigLUT.atan2(actor.pos.x - pCamera3D->vCameraPos.x, actor.pos.y - pCamera3D->vCameraPos.y);
-    int octant = ((TrigLUT.uIntegerPi + (TrigLUT.uIntegerPi >> 3) + actor.yawAngle - angleToCamera) >> 8) & 7;
+    int angleFromCamera = TrigLUT.atan2(actor.pos.x - pCamera3D->vCameraPos.x, actor.pos.y - pCamera3D->vCameraPos.y);
+    int octant = ((TrigLUT.uIntegerPi + (TrigLUT.uIntegerPi >> 3) + actor.yawAngle - angleFromCamera) >> 8) & 7;
     result.image = result.frame->sprites[octant].get();
 
     result.flags = billboardFlagsForSprite(result.frame->flags, octant);
@@ -83,8 +106,8 @@ static std::optional<ActorSprite> actorSprite(const Actor &actor) {
     result.scale = Vec2f(result.frame->scale, result.frame->scale);
     if (actor.buffs[ACTOR_BUFF_SHRINK].Active() && actor.buffs[ACTOR_BUFF_SHRINK].power > 0) {
         result.scale.y /= actor.buffs[ACTOR_BUFF_SHRINK].power;
-    } else if (actor.massDistortionTime) {
-        result.scale.y *= engine->spell_fx_renderer->massDistortionScale(actor);
+    } else {
+        result.scale.y *= massDistortionScale(actor);
     }
     return result;
 }
@@ -103,7 +126,7 @@ void PrepareActorsDrawList() {
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && !pBspRenderer->isSectorVisible(actor.sectorId))
             continue;
 
-        if (actor.aiState == Materializing && materializesFromGround(actor))
+        if (materializesFromGround(actor))
             engine->spell_fx_renderer->addDustParticles(actor.pos.x, actor.pos.y, actor.pos.z);
 
         std::optional<ActorSprite> sprite = actorSprite(actor);

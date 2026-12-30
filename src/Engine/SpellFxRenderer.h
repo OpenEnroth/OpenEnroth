@@ -194,13 +194,6 @@ struct SpellFxRenderer {
      */
     void addDustParticles(int x, int y, int z);
 
-    /**
-     * @param actor                     Actor to look at.
-     * @return                          Factor for the height of the actor's sprite. Below 1 for a second after Mass
-     *                                  Distortion hits, 1 otherwise.
-     * @offset 0x4A806F
-     */
-    float massDistortionScale(const Actor &actor);
     // void _4A80DC_implosion_particle_sw(SpriteObject *a2);
 
     /**
