@@ -963,18 +963,21 @@ GAME_TEST(Issues, Issue3297) {
     wand.numCharges = 1;
     pParty->pCharacters[0].inventory.add(Pointi(0, 0), wand);
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
     game.tick();
     for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) {
         pParty->setHoldingItem(Item(potion));
-        game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // The wand.
+        game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // Pours the potion on the wand.
         game.tick();
         game.releaseButton(BUTTON_RIGHT, Pointi(30, 30));
         game.tick();
     }
     game.tick(20); // Two seconds, and the glow ends.
 
-    EXPECT_EQ(flagsTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED | ITEM_HARDENED, ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, ItemFlags(ITEM_HARDENED)));
+    EXPECT_EQ(flagsTape, tape(ItemFlags(),
+                              ITEM_AURA_EFFECT_RED | ITEM_HARDENED, // Glows from the first potion.
+                              ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, // Glows from the second one. With the bug it glowed in both colors, and the game crashed.
+                              ItemFlags(ITEM_HARDENED))); // The glow is over, and the wand is still hardened.
 }
 
 GAME_TEST(Issues, Issue3298a) {
