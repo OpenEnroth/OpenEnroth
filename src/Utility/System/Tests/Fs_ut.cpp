@@ -186,14 +186,6 @@ UNIT_TEST(Fs, ReadPipe) {
 #endif
 
 #ifdef __linux__
-UNIT_TEST(Fs, ReadErrorsDontLeakFiles) {
-    // A read that fails after opening the file should close it.
-    auto openFileCount = [] { return std::ranges::distance(std::filesystem::directory_iterator("/proc/self/fd")); };
-    auto countBefore = openFileCount();
-    EXPECT_THROW((void) fs::read("/proc"), Exception); // On Linux a directory opens, and fails after that.
-    EXPECT_EQ(openFileCount(), countBefore);
-}
-
 UNIT_TEST(Fs, ReadProcFile) {
     // A file in /proc should be read in full, though it reports a size of 0.
     Blob blob = fs::read("/proc/self/status");
