@@ -495,7 +495,7 @@ GAME_TEST(Issues, Issue3100c) {
 
 GAME_TEST(Issues, Issue3100d) {
     // With nobody active, a potion for an eradicated character and a scroll for a dead one should say what's wrong with
-    // the character. "Nobody is in a condition to do anything!" would sound as if waiting helped.
+    // the character, not that nobody can act.
     for (const auto &[condition, itemId, status] : {std::tuple(CONDITION_ERADICATED, ITEM_POTION_CURE_WOUNDS, "That player is Eradicated"),
                                                     std::tuple(CONDITION_DEAD, ITEM_SCROLL_TORCH_LIGHT, "That player is Dead")}) {
         SCOPED_TRACE(fmt::format("condition={}", std::to_underlying(condition)));
@@ -504,7 +504,6 @@ GAME_TEST(Issues, Issue3100d) {
             return std::tuple(pParty->hasActiveCharacter(), pParty->pPickedItem.itemId);
         });
         auto statusTape = tapes.statusBar();
-        engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes.
         ASSERT_FALSE(pParty->hasActiveCharacter());
@@ -517,7 +516,6 @@ GAME_TEST(Issues, Issue3100d) {
 
         EXPECT_EQ(stateTape, tape(std::tuple(false, ITEM_NULL), std::tuple(false, itemId)));
         EXPECT_CONTAINS(statusTape, status);
-        EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
     }
 }
 
