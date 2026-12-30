@@ -897,9 +897,9 @@ GAME_TEST(Issues, Issue3285b) {
 
     EXPECT_EQ(awardTape, tape(false, true, false)); // The quest was done, and the load took that back.
     EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true),
-                                std::pair(SCREEN_GAME, true), // The quick load.
+                                std::pair(SCREEN_GAME, true), // The quick load came before the conversation could end.
                                 std::pair(SCREEN_NPC_DIALOGUE, true),
-                                std::pair(SCREEN_GAME, true))); // The end of the new conversation didn't send him away.
+                                std::pair(SCREEN_GAME, true))); // This conversation did end. He stayed, because the quest isn't done in the loaded game.
 }
 
 GAME_TEST(Issues, Issue3298a) {
