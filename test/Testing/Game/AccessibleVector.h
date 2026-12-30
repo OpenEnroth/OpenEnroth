@@ -180,6 +180,11 @@ class Accessible : public Base {
         return std::find_if(begin(), end(), std::move(predicate)) != end();
     }
 
+    template<std::ranges::input_range Range> requires (!std::is_convertible_v<const Range &, value_type>)
+    bool contains(const Range &value) const {
+        return contains([&](const value_type &element) { return std::ranges::equal(element, value, std::equal_to<>()); });
+    }
+
     template<class... Args>
     bool containsAll(const Args &... args) const {
         return (contains(static_cast<value_type>(args)) && ...);
