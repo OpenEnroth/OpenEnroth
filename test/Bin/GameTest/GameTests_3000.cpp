@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <span>
 #include <string>
@@ -29,6 +30,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -37,6 +39,7 @@
 #include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -62,6 +65,15 @@ static void dropSwords(EngineController &game, int count) {
         pParty->setHoldingItem(Item(ITEM_CRUDE_LONGSWORD));
         game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Nothing in reach under the cursor, so the click drops the held item.
         game.tick();
+    }
+}
+
+static void pressAndReleaseGamepadKey(EngineController &game, PlatformKey key) {
+    for (PlatformEventType type : {EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE}) {
+        std::unique_ptr<PlatformGamepadKeyEvent> event = std::make_unique<PlatformGamepadKeyEvent>();
+        event->type = type;
+        event->key = key;
+        game.postEvent(std::move(event));
     }
 }
 
@@ -738,6 +750,30 @@ GAME_TEST(Issues, Issue3213) {
     EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_WEAK));
     EXPECT_EQ(deadActorsTape, tape(0, 1));
     EXPECT_EQ(clericTurnTape, tape(0, 11)); // TODO(captainurist): #3397 makes the recovery too long, this should be turn 10.
+}
+
+GAME_TEST(Prs, Pr3216) {
+    // On a gamepad Y should jump and X should open the inventory. In the character window Y should switch to the skills
+    // and X back to the inventory.
+    auto zTape = tapes.custom([] { return pParty->pos.z; });
+    auto screenTape = tapes.screen();
+    auto characterWindowTape = tapes.custom([] { return current_character_screen_window; });
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_Y);
+    game.tick(2); // A button that opens the inventory does it one frame after the press.
+    EXPECT_GT(zTape.max(), zTape.front());
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_X);
+    game.tick(2);
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_Y);
+    game.tick();
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_X);
+    game.tick();
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS));
+    EXPECT_EQ(characterWindowTape, tape(WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_INVENTORY, WINDOW_CHARACTER_SKILLS, WINDOW_CHARACTER_INVENTORY));
 }
 
 GAME_TEST(Issues, Issue3219) {
