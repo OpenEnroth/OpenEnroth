@@ -63,7 +63,7 @@ struct stru262_TurnBased {
     void removeIncapacitated();
 
     /**
-     * Sorts the queue by who acts first. On a tie characters go before monsters, and lower ids before higher ones.
+     * Sorts the queue by who acts first.
      */
     void sortQueue();
 

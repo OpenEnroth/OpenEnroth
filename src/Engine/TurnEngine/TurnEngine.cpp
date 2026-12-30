@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdlib>
-#include <utility>
+#include <tuple>
 
 #include "Engine/Timer.h"
 #include "Engine/Pid.h"
@@ -49,29 +49,10 @@ void stru262_TurnBased::removeIncapacitated() {
 }
 
 void stru262_TurnBased::sortQueue() {
-    TurnBased_QueueElem *current_top;
-    TurnBased_QueueElem *test_element;
-    int i, j;
-
-    for (i = 0; i + 1 < this->pQueue.size(); ++i) {
-        current_top = &pQueue[i];
-        for (j = i + 1; j < this->pQueue.size(); ++j) {
-            test_element = &pQueue[j];
-            if (test_element->actor_initiative <
-                    current_top
-                        ->actor_initiative || // if less initiative -> top
-                ((test_element->actor_initiative ==
-                  current_top->actor_initiative) &&
-                 (((test_element->uPackedID.type() == OBJECT_Character) &&
-                   (current_top->uPackedID.type() ==
-                    OBJECT_Actor)) || // player preferable
-                  ((test_element->uPackedID.type() ==
-                    current_top->uPackedID.type()) &&
-                   (test_element->uPackedID.id() < current_top->uPackedID.id()))))) { // less id preferable
-                std::swap(*current_top, *test_element);
-            }
-        }
-    }
+    std::ranges::sort(pQueue, {}, [](const TurnBased_QueueElem &element) {
+        int typeOrder = element.uPackedID.type() == OBJECT_Character ? 0 : 1; // On a tie characters go before monsters.
+        return std::tuple(element.actor_initiative, typeOrder, element.uPackedID.id());
+    });
 }
 
 void stru262_TurnBased::updateActiveCharacter() {
