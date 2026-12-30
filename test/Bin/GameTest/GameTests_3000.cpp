@@ -1835,7 +1835,7 @@ GAME_TEST(Issues, Issue3378) {
     EXPECT_CONTAINS_ANY(soundsTape.flatten(), pParty->pCharacters[3].speechSounds(SPEECH_DEAD));
 }
 
-GAME_TEST(Issues, Issue3379) {
+GAME_TEST(Issues, Issue3379a) {
     // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should affect the monsters in
     // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
 
@@ -1881,6 +1881,50 @@ GAME_TEST(Issues, Issue3379) {
         EXPECT_EQ(hastedTape, tape(all, hasted).unique());
         EXPECT_EQ(partyHpTape.delta(), healed);
     }
+}
+
+GAME_TEST(Issues, Issue3379b) {
+    // Spells that hit everything in view should only hit living monsters that the party sees and that are close enough.
+    auto afraidTape = tapes.custom([] { // Indices of all monsters that Mass Fear hit.
+        std::vector<int> result;
+        for (const Actor &actor : pActors)
+            if (actor.buffs[ACTOR_BUFF_AFRAID].Active())
+                result.push_back(actor.id);
+        return result;
+    });
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 180); // Facing the ship that the party came with.
+    int inViewId = game.spawnMonster(pParty->pos + Vec3f(-1000, 0, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    int deadId = game.spawnMonster(pParty->pos + Vec3f(-1000, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    Actor::Die(deadId);
+    game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Only a part of its picture is in the view.
+    game.spawnMonster(pParty->pos + Vec3f(-4000, -800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the ship.
+    game.spawnMonster(pParty->pos + Vec3f(-4400, 800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // In sight, but too far away.
+    test.startTaping();
+    game.castQuickSpell(3, SPELL_MIND_MASS_FEAR);
+    EXPECT_EQ(afraidTape, tape({}, {inViewId}));
+}
+
+GAME_TEST(Issues, Issue3379c) {
+    // A scroll of Mass Fear read at an open chest was used up without scaring the monster in view.
+    auto screenTape = tapes.screen();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    int trollId = game.spawnMonster(pParty->pos + Vec3f(-150, 900, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_MASS_FEAR));
+    auto afraidTape = actorTapes.hasBuff(trollId, ACTOR_BUFF_AFRAID);
+    test.startTaping();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
+    game.tick(2); // The spell goes off a frame after the click.
+    EXPECT_EQ(screenTape.front(), SCREEN_CHEST);
+    EXPECT_EQ(afraidTape, tape(false, true));
 }
 
 GAME_TEST(Issues, Issue3384) {

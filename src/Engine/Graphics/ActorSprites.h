@@ -1,6 +1,8 @@
 #pragma once
 
-#include <vector>
+#include <optional>
+
+#include "RenderEntities.h"
 
 class Actor;
 
@@ -14,10 +16,8 @@ class Actor;
 void PrepareActorsDrawList();
 
 /**
- * Moves the camera to the party, and indoors also finds the sectors that it sees, see `updateVisibleSectors()`.
- *
- * @param depth                         How far along the view to look.
- * @return                              Actors that the party sees at the moment of the call, nearest first, without
- *                                      dead, dying and materializing ones and those behind the level's geometry.
+ * @param actor                         Actor to look at.
+ * @return                              Billboard with the actor's sprite and its place on the screen, or an empty result
+ *                                      if there is no sprite to show or it's outside of the view.
  */
-[[nodiscard]] std::vector<Actor *> visibleActors(int depth);
+std::optional<RenderBillboard> projectActor(const Actor &actor);

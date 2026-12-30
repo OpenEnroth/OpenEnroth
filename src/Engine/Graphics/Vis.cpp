@@ -2,10 +2,14 @@
 
 #include <cstdlib>
 #include <algorithm>
+#include <vector>
+#include <optional>
+#include <ranges>
 #include <utility>
 
 #include "Engine/Engine.h"
 #include "Engine/Objects/Decoration.h"
+#include "Engine/Graphics/ActorSprites.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
@@ -111,7 +115,21 @@ Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pi
 // F91E08: using guessed type char
 // static_DetermineFacetIntersection_byte_F91E08__init_flags;
 
-bool isPickableWithoutPointing(Pid pid) {
+/**
+ * Outdoors, a monster is drawn when any part of its picture is in the view. It used to be drawn only when its body was,
+ * and that was a bug, because big monsters vanished at the edge of the view. Picking without pointing still goes by the
+ * body, so that Space, the attack key and spells pick the same targets as before the fix. This also keeps them from
+ * picking a monster beside the view that has only transparent pixels in it.
+ *
+ * TODO(captainurist): do we want to change picking too? If only a dragon's wing is in the view, the player can attack
+ *                     the dragon with the mouse on the wing. With the mouse elsewhere the attack key doesn't reach it,
+ *                     and mass spells never do. Not sure what a better rule is. Maybe at least one opaque pixel in the
+ *                     view? That would also work indoors, where a monster can be picked by its transparent pixels.
+ *
+ * @param pid                           Object that has a picture in the view.
+ * @return                              Whether it can be picked without pointing at it.
+ */
+static bool isPickableWithoutPointing(Pid pid) {
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR || pid.type() != OBJECT_Actor)
         return true; // Only monsters outdoors are checked by their body. For everything else a picture in the view is enough.
     const Actor &actor = pActors[pid.id()];
@@ -396,6 +414,27 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
 
     if (!Vis_static_sub_4C1944_stru_F8BDE8.uSize) return Pid();
     return Vis_static_sub_4C1944_stru_F8BDE8.object_pointers[0]->object_pid;
+}
+
+std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
+    engine->updateCamera();
+    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
+        updateVisibleSectors();
+
+    std::vector<std::pair<int, Actor *>> foundActors; // With the distance along the view.
+    for (Actor &actor : pActors) {
+        if (actor.aiState == Dead || actor.aiState == Dying || actor.aiState == Removed || actor.aiState == Disabled || actor.aiState == Materializing)
+            continue;
+        if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && !pBspRenderer->isSectorVisible(actor.sectorId))
+            continue;
+
+        std::optional<RenderBillboard> billboard = projectActor(actor);
+        if (billboard && isPickableWithoutPointing(Pid(OBJECT_Actor, actor.id)) && isBillboardInSight(pDepth, *billboard))
+            foundActors.emplace_back(billboard->view_space_z, &actor);
+    }
+
+    std::ranges::stable_sort(foundActors, {}, &std::pair<int, Actor *>::first);
+    return foundActors | std::views::values | std::ranges::to<std::vector>();
 }
 
 // depth sort

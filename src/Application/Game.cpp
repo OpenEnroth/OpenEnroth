@@ -932,8 +932,8 @@ void Game::processQueuedMessages() {
                         engine->_messageQueue->clear(); // What's left was meant for the spellbook.
                         gameTimer->setPaused(false);
                         current_screen_type = SCREEN_GAME;
-                        // Processing must happen on next frame because need to close spell book and update
-                        // drawing object list which is used to count actors for some spells
+                        // The spell is cast on the next frame, because some spells aim at a monster of the last drawn
+                        // frame, and the world isn't drawn while the book is open.
                         engine->_messageQueue->addMessageNextFrame(UIMSG_CastSpellFromBook, std::to_underlying(selectedSpell), pParty->activeCharacterIndex());
                     } else {
                         spellbookSelectedSpell = selectedSpell;
