@@ -62,6 +62,15 @@ class EngineController {
     void releaseKey(PlatformKey key);
     void pressGamepadKey(PlatformKey key);
     void releaseGamepadKey(PlatformKey key);
+
+    /**
+     * Moves a stick or a trigger of the gamepad. It stays there until the next call.
+     *
+     * @param axis                      Trigger, or the right or down key of a stick, as in `PlatformGamepadAxisEvent`.
+     * @param value                     New position, from -1 to 1. Negative values are left or up.
+     */
+    void moveGamepadAxis(PlatformKey axis, float value);
+
     void pressButton(PlatformMouseButton button, int x, int y, bool isDoubleClick = false);
     void pressButton(PlatformMouseButton button, Pointi point, bool isDoubleClick = false);
     void pressButton(PlatformMouseButton button, bool isDoubleClick = false);

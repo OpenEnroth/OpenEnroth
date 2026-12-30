@@ -318,6 +318,11 @@ void Io::Mouse::RestoreMouseLook() {
         SetMouseLook(MouseLookState::Enabled);
 }
 
+bool Io::Mouse::turnsCamera(PlatformKey key) const {
+    return _mouseLook == MouseLookState::Enabled &&
+           key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN;
+}
+
 // TODO(pskelton): Move this to keyboard
 bool UI_OnKeyDown(PlatformKey key) {
     for (GUIWindow *win : lWindowList) {

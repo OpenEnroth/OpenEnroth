@@ -60,13 +60,6 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
      */
     bool typeKey(PlatformKey key, PlatformModifiers mods);
 
-    /**
-     * @param key                       Key to check.
-     * @return                          Whether the key belongs to the gamepad's right stick while that turns the camera
-     *                                  in mouse look, and so doesn't press buttons.
-     */
-    bool turnsCamera(PlatformKey key) const;
-
     void handleKeyPress(PlatformKey key, PlatformModifiers mods);
     void handleKeyRelease(PlatformKey key);
 
@@ -102,6 +95,5 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
     std::shared_ptr<Io::Mouse> mouse = nullptr;
     bool _closing = false;
 
-    // TODO(captainurist): Belongs in the input-action dispatcher that KeyboardInputHandler has a TODO for.
     IndexedArray<KeyPress, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _lastPresses;
 };

@@ -7,6 +7,7 @@
 #include "Engine/Pid.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
 
 class GraphicsImage;
 
@@ -56,6 +57,14 @@ class Mouse {
     void ToggleMouseLook();
     void DoMouseLook(Pointf relChange);
     void RestoreMouseLook();
+
+    /**
+     * @param key                       Key to check.
+     * @return                          Whether the key belongs to the gamepad's right stick while that turns the camera
+     *                                  in mouse look, and so does nothing else.
+     */
+    bool turnsCamera(PlatformKey key) const;
+
     MouseLookState _mouseLook = MouseLookState::Disabled;
 
  private:

@@ -2361,6 +2361,22 @@ GAME_TEST(Prs, Pr3450f) {
     EXPECT_EQ(recoveringTape, tape(false, true));
 }
 
+GAME_TEST(Prs, Pr3450g) {
+    // The right stick only turns the camera in mouse look. A button that it pressed before shouldn't repeat there.
+    auto zoomTape = tapes.custom([] { return viewparams->uMinimapZoom; });
+    engine->config->gamepad.ZoomIn.setValue(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN, -1);
+    game.tick();
+    game.pressGamepadKey(PlatformKey::KEY_GAMEPAD_R3); // Turns mouse look on.
+    game.releaseGamepadKey(PlatformKey::KEY_GAMEPAD_R3);
+    game.tick(6);
+    game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN, 0);
+    EXPECT_EQ(zoomTape, tape(512, 1024));
+}
+
 GAME_TEST(Issues, Issue3478a) {
     // The Exit buttons of the character screen and of the rest screen made no sound.
     for (auto [key, screen, button] : {std::tuple(PlatformKey::KEY_I, SCREEN_CHARACTERS, "CharacterScreen_Exit"),

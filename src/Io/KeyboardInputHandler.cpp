@@ -77,9 +77,8 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
     for (InputAction action : allInputActions()) {
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
-            if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
-                key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
-                continue; // The right stick turns the camera in mouse look.
+            if (mouse->turnsCamera(key))
+                continue;
 
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
