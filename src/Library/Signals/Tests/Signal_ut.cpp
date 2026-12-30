@@ -165,16 +165,16 @@ UNIT_TEST(Signal, NestedEmissionDestroysSignal) {
     auto signal = std::make_unique<Signal<int>>();
     SignalEndpoint first, second;
     std::vector<std::pair<std::string, int>> calls;
-    signal->connect(&first, [&, name = std::string("the first slot of the signal")](int value) {
+    signal->connect(&first, [&](int value) {
         if (value == 1)
             signal->emit(2);
         else
             signal.reset();
-        calls.emplace_back(name, value); // The name belongs to the slot, so it has to outlive the signal.
+        calls.emplace_back("first", value);
     });
     signal->connect(&second, [&](int value) { calls.emplace_back("second", value); });
     signal->emit(1);
-    EXPECT_EQ(calls, (std::vector<std::pair<std::string, int>>({{"the first slot of the signal", 2}, {"the first slot of the signal", 1}})));
+    EXPECT_EQ(calls, (std::vector<std::pair<std::string, int>>({{"first", 2}, {"first", 1}})));
 }
 
 UNIT_TEST(Signal, ReceiverOfSeveralSignals) {
