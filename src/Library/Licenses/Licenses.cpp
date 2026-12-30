@@ -30,8 +30,6 @@ static std::string formatLicenses(const FileSystem &fs, const std::string &folde
         } else {
             std::string text(fs.read("licenses/" + path).str());
             std::erase(text, '\r'); // Some libraries commit license files with CRLF.
-            text.erase(0, text.find_first_not_of('\n'));
-            text.erase(text.find_last_not_of('\n') + 1);
             files += fmt::format("==== {} ====\n\n{}\n\n", entry.name, text);
         }
     }
@@ -44,9 +42,10 @@ std::string licenseTexts() {
     std::string result = formatLicenses(fs, "OpenEnroth");
     result += formatHeader("Third-party software");
     result += "OpenEnroth includes the third-party software below. To use a modified version of\n"
-              "a library under the GNU LGPL, rebuild OpenEnroth against it. The source is at\n"
-              "https://github.com/OpenEnroth/OpenEnroth and\n"
-              "https://github.com/OpenEnroth/OpenEnroth_Dependencies.\n\n";
+              "a library under the GNU LGPL, rebuild OpenEnroth against it from the source at\n"
+              "https://github.com/OpenEnroth/OpenEnroth. The source of FFmpeg and OpenAL Soft\n"
+              "is linked from https://github.com/OpenEnroth/OpenEnroth_Dependencies, and the\n"
+              "source of libdwarf is at https://github.com/jeremy-rifkin/libdwarf-lite.\n\n";
     for (const DirectoryEntry &entry : fs.ls("licenses"))
         if (entry.name != "OpenEnroth")
             result += formatLicenses(fs, entry.name);

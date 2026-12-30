@@ -8,8 +8,8 @@ set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 
 include(FetchContent)
 
-# The license files of most libraries are copied into OE_LICENSES_DIR below. The ones of lambda2, generator, subprocess
-# and ztd.inline_containers ask for no notice in compiled code.
+# Libraries without a license file in OE_LICENSES_DIR: lambda2, generator, subprocess and ztd.inline_containers are
+# under licenses that ask for no notice in compiled code, and googletest is only in the tests.
 
 # Using EXCLUDE_FROM_ALL when adding subdirectories so that we dont add the libs to install target.
 add_subdirectory(cmrc EXCLUDE_FROM_ALL)
