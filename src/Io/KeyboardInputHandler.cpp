@@ -383,10 +383,10 @@ void Io::KeyboardInputHandler::SetWindowInputStatus(WindowInputStatus status) {
 
 //----- (00459F10) --------------------------------------------------------
 bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
-    if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
-        if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
-            return false;
+    if (!isTextInputActive())
+        return false;
 
+    if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
         if (key == PlatformKey::KEY_BACKSPACE) {
             if (!pPressedKeysBuffer.empty())
                 pPressedKeysBuffer.pop_back();
@@ -416,6 +416,10 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
     return true;
 }
 
+bool Io::KeyboardInputHandler::isTextInputActive() const {
+    return currently_selected_action_for_binding != INPUT_ACTION_INVALID ||
+           inputType == TEXT_INPUT_TEXT || inputType == TEXT_INPUT_NUMBER;
+}
 
 const std::string &Io::KeyboardInputHandler::GetTextInput() const {
     return pPressedKeysBuffer;

@@ -101,5 +101,7 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
     bool _closing = false;
+
+    // TODO(captainurist): Belongs in the input-action dispatcher that KeyboardInputHandler has a TODO for.
     IndexedArray<KeyPress, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _lastPresses;
 };

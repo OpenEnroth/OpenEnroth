@@ -448,8 +448,10 @@ void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
     ProxyEventLoop::processMessages(eventHandler);
 
     const InputTracker *inputTracker = component<InputTracker>();
+    bool isTyping = keyboardInputHandler && keyboardInputHandler->isTextInputActive();
     for (PlatformKey key : _lastPresses.indices()) {
         KeyPress &press = _lastPresses[key];
+        press.isTyped = press.isTyped && isTyping;
         if (!inputTracker->isKeyRepeatedThisFrame(key) || !press.isButtonPressed)
             continue;
 
@@ -466,7 +468,7 @@ bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
     if (!event->isAutoRepeat) {
         handleKeyPress(event->key, event->mods);
     } else if (press.isTyped) {
-        press.isTyped = typeKey(event->key, event->mods);
+        typeKey(event->key, event->mods);
     }
     return false;
 }

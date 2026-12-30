@@ -143,12 +143,13 @@ static Blob damageMapsInSave(Blob save) {
     return result;
 }
 
-static void holdKey(EngineController &game, PlatformKey key, int frames) {
-    // The system repeats the key too, in every frame but the first.
+static void holdKey(EngineController &game, PlatformKey key, int frames, int systemDelay = 1) {
+    // The system repeats the key too, in every frame once its delay is over.
     game.pressKey(key);
     game.tick();
     for (int i = 1; i < frames; i++) {
-        game.pressAutoRepeatedKey(key);
+        if (i >= systemDelay)
+            game.pressAutoRepeatedKey(key);
         game.tick();
     }
     game.releaseKey(key);
@@ -2159,6 +2160,9 @@ GAME_TEST(Issues, Issue3417) {
     game.tick();
     holdKey(game, PlatformKey::KEY_SPACE, 18); // Closes the greeting, and talks to the peasant again after half a second.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+    game.tick();
+    holdKey(game, PlatformKey::KEY_SPACE, 18, 6); // The same with a system that waits longer than the game before it repeats a key.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
 }
 
 GAME_TEST(Issues, Issue3432) {
