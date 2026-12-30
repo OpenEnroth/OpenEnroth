@@ -102,7 +102,7 @@ class GUIFont {
      * @return                          Wrapped text. A text with `\r` tags is returned as is.
      */
     std::u32string FitTwoFontStringInWindow(std::u32string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
+    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width);
 
     /**
      * @param str                       Text to check. Should be a single line without tabs or right-justify.

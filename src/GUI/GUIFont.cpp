@@ -106,7 +106,7 @@ int GUIFont::CalcTextHeight(std::string_view str, int width, int x) {
         return 0;
 
     int height = _font.height() - 6;
-    std::string wrappedStr = WrapText(str, width, x);
+    std::u32string wrappedStr = FitTwoFontStringInWindow(txt::encodedToUtf32(str, TEXT_ENCODING), nullptr, width, x);
     for (int i = 0, len = wrappedStr.length(); i < len; ++i) {
         switch (wrappedStr[i]) {
         case '\n': // New line.
@@ -221,15 +221,14 @@ void DrawCharToBuff(Color *draw_buff, const uint8_t *pCharPixels, int uCharWidth
     }
 }
 
-void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width) {
+void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width) {
     assert(startColor.a > 0);
 
-    if (text.empty())
+    if (chars.empty())
         return;
 
     Color color = startColor;
     Color *uX_pos = uX_buff_pos;
-    std::u32string chars = txt::encodedToUtf32(text, TEXT_ENCODING);
     for (int i = 0, len = chars.size(); i < len; ++i) {
         char32_t c = chars[i];
         switch (c) {
@@ -240,7 +239,6 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
             i += 5;
             break;
         case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Credits lines end with "\r\n", and the "\n" is already gone.
         case '_': // Use alternative font.
             break;
         default:
@@ -367,14 +365,13 @@ int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std
 void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, unsigned int w, unsigned int h,
                                Color firstColor, Color secondColor, Color shadowColor, std::string_view pString,
                                RgbaImage *image) {
-    std::u32string chars = txt::encodedToUtf32(pString, TEXT_ENCODING);
-    std::string work_string = txt::utf32ToEncoded(FitTwoFontStringInWindow(chars, pSecondFont, w, 0), TEXT_ENCODING);
+    std::u32string work_string = FitTwoFontStringInWindow(txt::encodedToUtf32(pString, TEXT_ENCODING), pSecondFont, w, 0);
 
     Color *pPixels = image->pixels().data();
     Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
     int half_frameX = uFrameX >> 1;
     for (auto part : std::views::split(work_string, '\n')) {
-        std::string_view line(part);
+        std::u32string_view line(part);
         GUIFont *currentFont = this;
         int start_str_pos = 0;
         Color currentColor = firstColor;
