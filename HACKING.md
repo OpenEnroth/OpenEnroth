@@ -36,8 +36,8 @@ Then use the following commands to clone the repository and build OpenEnroth:
 ```
 $ git clone --recurse-submodules --shallow-submodules https://github.com/OpenEnroth/OpenEnroth.git
 $ cd OpenEnroth
-$ mkdir build && cd build
-$ cmake .. -G Ninja -DCMAKE_BUILD_TYPE=Debug
+$ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+$ cd build
 $ ninja
 ```
 
@@ -47,8 +47,8 @@ To build for 32-bit x86 on Ubuntu, run these from the root of the cloned reposit
 $ sudo dpkg --add-architecture i386
 $ sudo apt update
 $ sudo apt install ninja-build lld gcc-multilib g++-multilib libglu1-mesa-dev:i386 libc6-dev:i386
-$ mkdir build-x86 && cd build-x86
-$ cmake .. -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_ASM_FLAGS=-m32
+$ cmake -B build-x86 -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_ASM_FLAGS=-m32
+$ cd build-x86
 $ ninja
 ```
 
