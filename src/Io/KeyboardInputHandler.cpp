@@ -58,7 +58,8 @@ static bool PartyMove(PartyAction direction) {
 
 // TODO(pskelton): Move action mapping and keyboard/gamepad state polling into a dedicated input-action dispatcher??
 void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
-    // TODO(pskelton): move this out - gamepad axis movement not triggered if stick held in position so must use last stored xy
+    // TODO(pskelton): move this out - gamepad axis movement not triggered if stick held in position
+    //                 so must use last stored xy
     if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled) {
         // TODO(pskelton): config values
         constexpr float GAMEPAD_MOUSE_LOOK_SPEED = 200.0f;
@@ -78,7 +79,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
         ));
     }
 
-    auto isActionTriggered = [&](InputAction action, PlatformKey key, Duration& repeatTimer, bool& resetTimer, auto* inputController) {
+    auto isActionTriggered = [&](InputAction action, PlatformKey key, Duration &repeatTimer, bool &resetTimer, auto *inputController) {
         bool isTriggered = false;
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             switch (triggerModeForInputAction(action)) {
@@ -110,10 +111,10 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
         }
 
         return isTriggered;
-        };
+    };
 
     for (InputAction action : allInputActions()) {
-        Duration& repeatTimer = _repeatTimers[action];
+        Duration &repeatTimer = _repeatTimers[action];
         bool resetTimer = true;
         PlatformKey gamepadKey = actionMapping->gamepadKeyFor(action);
 

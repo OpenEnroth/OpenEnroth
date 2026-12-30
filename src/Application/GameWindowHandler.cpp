@@ -563,7 +563,7 @@ bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *ev
 }
 
 bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
-    // Mouse-look consumes the right stick as continuous camera input; don't also interpret it as discrete game actions.
+    // Mouse-look consumes the right stick as continuous camera input. Don't also interpret it as discrete game actions.
     if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
         event->axis >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && event->axis <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
         return false;
