@@ -75,11 +75,11 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 }
 
 void stru262_TurnBased::updateTurnOrder() {
-    updateStandInQueueFlags();
+    updateStandInQueueFlags(); // Clears the flag on the monsters that are removed next.
     removeIncapacitated();
     sortQueue();
     if (pQueue.empty())
-        return; // All characters are dead & no monsters around.
+        return;
 
     updateActiveCharacter();
     updateCharacterRecoveryTimes();
