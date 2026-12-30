@@ -4,7 +4,6 @@
 #include <string>
 
 #include "Io/KeyboardController.h"
-#include "Io/GamepadController.h"
 #include "Io/KeyboardActionMapping.h"
 
 #include "Core/Time/Duration.h"
@@ -27,10 +26,8 @@ namespace Io {
     // Maps keyboard and joystick controller state to game actions using KeyboardActionMapping.
 class KeyboardInputHandler {
  public:
-    KeyboardInputHandler(KeyboardController *keyboardController, GamepadController *gamepadController,
-                         std::shared_ptr<KeyboardActionMapping> actionMapping) {
+    KeyboardInputHandler(KeyboardController *keyboardController, std::shared_ptr<KeyboardActionMapping> actionMapping) {
         this->keyboardController = keyboardController;
-        this->gamepadController = gamepadController;
         this->actionMapping = actionMapping;
 
         lastKeyPressed = PlatformKey::KEY_NONE;
@@ -77,7 +74,6 @@ class KeyboardInputHandler {
     void ProcessGameplayAction(InputAction action);
 
     KeyboardController *keyboardController = nullptr;
-    GamepadController *gamepadController = nullptr;
     std::shared_ptr<KeyboardActionMapping> actionMapping;
 
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;

@@ -30,7 +30,6 @@
 #include "GUI/Overlay/OverlaySystem.h"
 
 #include "Io/KeyboardController.h"
-#include "Io/GamepadController.h"
 
 #include "Library/Environment/Interface/Environment.h"
 #include "Library/Platform/Application/PlatformApplication.h"
@@ -162,7 +161,6 @@ void GameStarter::initialize() {
     _application->installComponent(std::make_unique<EngineTracePlayer>());
     _application->installComponent(std::make_unique<EngineRandomComponent>());
     _application->installComponent(std::make_unique<KeyboardController>());
-    _application->installComponent(std::make_unique<GamepadController>());
     _application->installComponent(std::make_unique<GameWindowHandler>());
     _application->installComponent(std::make_unique<GameTraceHandler>());
     _application->component<EngineRandomComponent>()->setTracing(_options.tracingRng);
@@ -183,7 +181,6 @@ void GameStarter::initialize() {
     ::keyboardActionMapping = std::make_shared<Io::KeyboardActionMapping>(_config);;
     ::keyboardInputHandler = std::make_shared<Io::KeyboardInputHandler>(
         _application->component<KeyboardController>(),
-        _application->component<GamepadController>(),
         keyboardActionMapping
     );
     ::mouse = EngineIocContainer::ResolveMouse();
