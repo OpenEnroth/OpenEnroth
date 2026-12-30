@@ -265,7 +265,9 @@ void Party::switchToNextActiveCharacter() {
 
 Character *Party::readyCharacter() {
     if (!bTurnBasedModeOn) {
-        if (hasActiveCharacter() && activeCharacter().isReady())
+        if (!hasActiveCharacter())
+            return nullptr;
+        if (activeCharacter().isReady())
             return &activeCharacter();
         auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
         return ready == pCharacters.end() ? nullptr : &*ready;

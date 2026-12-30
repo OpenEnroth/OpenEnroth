@@ -678,11 +678,12 @@ GAME_TEST(Issues, Issue3111c) {
 }
 
 GAME_TEST(Issues, Issue3111e) {
-    // A recovering character picked on the character screen could hand over potion after potion. The active character
-    // should only do it while ready, and otherwise the first one who is.
+    // In real time, a recovering character picked on the character screen could hand over potion after potion. The
+    // active character should only do it while ready, and otherwise the first one who is.
     auto stateTape = tapes.custom([] {
-        return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pPickedItem.itemId,
-                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks);
+        return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pCharacters[0].timeToRecovery > 0_ticks,
+                          pParty->pCharacters[1].timeToRecovery > 0_ticks, pParty->pCharacters[2].timeToRecovery > 0_ticks,
+                          pParty->pPickedItem.itemId);
     });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -691,29 +692,48 @@ GAME_TEST(Issues, Issue3111e) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
     game.tick();
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second character gives it to the first, who is ready too.
+    game.pressGuiButton("Game_Character3", BUTTON_RIGHT); // The second character gives a potion to the third.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the first character's screen, where anyone can be picked.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
     game.tick();
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second one is still recovering, so the first one drinks it alone.
+    game.pressGuiButton("Game_Character3", BUTTON_RIGHT); // The second one is still recovering, so the first one gives it.
     game.tick();
 
-    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, false), // Everyone is ready.
-                              std::tuple(SCREEN_GAME, 1, ITEM_NULL, false, false), // The second character is picked.
-                              std::tuple(SCREEN_GAME, 1, ITEM_POTION_CURE_WOUNDS, false, false), // The first potion is in hand.
-                              std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, true), // The second one gave it and recovers.
-                              std::tuple(SCREEN_CHARACTERS, 0, ITEM_NULL, false, true), // The first one's screen is open.
-                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_NULL, false, true), // The second one is picked while recovering.
-                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_POTION_CURE_WOUNDS, false, true), // The second potion is in hand.
-                              std::tuple(SCREEN_GAME, 2, ITEM_NULL, true, true))); // The first one recovers for it.
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, false, false, false, ITEM_NULL), // Everyone is ready.
+                              std::tuple(SCREEN_GAME, 1, false, false, false, ITEM_NULL), // The second character is picked.
+                              std::tuple(SCREEN_GAME, 0, false, true, false, ITEM_NULL), // The second one gave a potion.
+                              std::tuple(SCREEN_CHARACTERS, 0, false, true, false, ITEM_NULL), // The first one's screen is open.
+                              std::tuple(SCREEN_CHARACTERS, 1, false, true, false, ITEM_NULL), // The second one is picked again.
+                              std::tuple(SCREEN_GAME, 2, true, true, false, ITEM_NULL))); // The first one gave the other potion.
 }
 
-// 3100
+GAME_TEST(Issues, Issue3111f) {
+    // In real time, a dead character picked on the character screen could hand over a potion, and nobody else recovered
+    // for it. The first one who is ready should do it.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pCharacters[0].timeToRecovery > 0_ticks,
+                          pParty->pCharacters[1].timeToRecovery > 0_ticks, pParty->pCharacters[2].timeToRecovery > 0_ticks,
+                          pParty->pPickedItem.itemId);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the first character's screen, where anyone can be picked.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the dead one.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.pressGuiButton("Game_Character3", BUTTON_RIGHT); // The first character gives a potion to the third.
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CHARACTERS, 0, false, false, false, ITEM_NULL), // The first one's screen is open.
+                              std::tuple(SCREEN_CHARACTERS, 1, false, false, false, ITEM_NULL), // The dead one is picked.
+                              std::tuple(SCREEN_GAME, 2, true, false, false, ITEM_NULL))); // The first one gave the potion.
+}
 
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
