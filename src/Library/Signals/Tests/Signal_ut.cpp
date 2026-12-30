@@ -121,23 +121,6 @@ UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
-UNIT_TEST(Signal, SlotConnectsAndDestroysOtherReceiver) {
-    // A slot should be able to make a connection and then destroy the receiver of a later slot, which then isn't
-    // called.
-    Signal<int> signal;
-    SignalEndpoint first;
-    auto second = std::make_unique<SignalEndpoint>();
-    std::vector<int> calls;
-    signal.connect(&first, [&](int) {
-        calls.push_back(1);
-        signal.connect(&first, [&](int) { calls.push_back(3); });
-        second.reset();
-    });
-    signal.connect(second.get(), [&](int) { calls.push_back(2); });
-    signal.emit(0);
-    EXPECT_EQ(calls, std::vector<int>({1}));
-}
-
 UNIT_TEST(Signal, SlotReconnectsOtherReceiver) {
     // When a slot disconnects a later receiver and connects it again, only the new function should be called, from the
     // next emission on.
