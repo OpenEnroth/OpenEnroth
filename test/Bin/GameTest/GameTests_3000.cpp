@@ -1038,8 +1038,7 @@ GAME_TEST(Issues, Issue3316) {
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
         std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-        Blob damagedSave = damageMapsInSave(ufs->read(savePath));
-        ufs->write(savePath, damagedSave); // A line of its own, a file can't be written while its contents are in use.
+        ufs->write(savePath, damageMapsInSave(ufs->read(savePath)));
         test.startTaping();
         pParty->SetGold(1);
         game.tick();
