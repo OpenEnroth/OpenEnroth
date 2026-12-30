@@ -337,14 +337,12 @@ GAME_TEST(Issues, Issue587) {
         drinker.SetCondition(CONDITION_ERADICATED, 0);
         drinker.health = 5;
         ASSERT_LT(drinker.health, drinker.GetMaxHealth());
-        pParty->setActiveCharacterIndex(1); // Active "giver" must be a non-eradicated char.
 
         test.startTaping();
         game.tick(); // Baseline tick records health == 5.
 
-        // Active character drags a Cure Wounds potion onto the eradicated character's portrait.
         pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-        pParty->activeCharacter().useItem(0, true);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The eradicated character is given the potion.
         game.tick();
 
         EXPECT_TRUE(drinker.conditions.has(CONDITION_ERADICATED)); // Still eradicated.

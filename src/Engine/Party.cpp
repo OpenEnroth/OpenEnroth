@@ -263,6 +263,25 @@ void Party::switchToNextActiveCharacter() {
     return;
 }
 
+Character *Party::readyCharacter() {
+    if (!hasActiveCharacter())
+        return nullptr;
+    if (!bTurnBasedModeOn) {
+        if (activeCharacter().isReady())
+            return &activeCharacter();
+        auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
+        return ready == pCharacters.end() ? nullptr : &*ready;
+    }
+    if (pTurnEngine->turn_stage != TE_ATTACK)
+        return nullptr;
+
+    // The head can have fallen unconscious since the queue was sorted.
+    const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0 || !pCharacters[head.uPackedID.id()].CanAct())
+        return nullptr;
+    return &pCharacters[head.uPackedID.id()];
+}
+
 bool Party::hasItem(ItemId uItemID) {
     for (Character &player : this->pCharacters)
         if (player.inventory.find(uItemID))
@@ -1005,4 +1024,19 @@ void Party::giveFallDamage(int distance) {
             player.SetRecoveryTime(bonus * debug_non_combat_recovery_mul * flt_debugrecmod3);
         }
     }
+}
+
+LstrId refusalReason() {
+    assert(!pParty->readyCharacter());
+
+    if (!pParty->bTurnBasedModeOn)
+        return LSTR_NOBODY_IS_IN_CONDITION;
+    if (pTurnEngine->turn_stage == TE_MOVEMENT)
+        return LSTR_YOU_CAN_ONLY_MOVE_NOW;
+    return LSTR_ITS_NOT_YOUR_TURN;
+}
+
+void refuseToAct() {
+    engine->_statusBar->setEvent(refusalReason());
+    pAudioPlayer->playUISound(SOUND_error);
 }

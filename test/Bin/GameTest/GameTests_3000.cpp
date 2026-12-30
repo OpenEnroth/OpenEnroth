@@ -24,6 +24,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
+#include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -75,6 +76,28 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static void enterStage(EngineController &game, TurnEngineStep stage) {
+    // Gets a new game to a stage of turn-based mode. For TE_NONE that's real time with everyone recovering.
+    assert(stage == TE_NONE || stage == TE_WAIT || stage == TE_MOVEMENT);
+    if (stage == TE_NONE) {
+        for (int i = 0; i < 4; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes and starts recovering.
+            game.tick();
+        }
+        return;
+    }
+
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(); // Turn-based mode opens with the monsters' turn.
+    if (stage == TE_MOVEMENT) {
+        game.tick(6); // The first character's turn comes up.
+        for (int i = 0; i < 4; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
+            game.tick();
+        }
+    }
 }
 
 static void enterThreeBillion(EngineController &game) {
@@ -405,6 +428,230 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Issues, Issue3100a) {
+    // Right-clicking a portrait with an item in hand crashed when nobody was active, with everyone recovering or on the
+    // monsters' turn. In the movement stage it did nothing and said nothing. A potion or a scroll should say why it
+    // can't be used now, and an item that no character can use should say that instead.
+    for (const auto &[stage, refusal] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                         std::tuple(TE_WAIT, "It's not your turn"),
+                                         std::tuple(TE_MOVEMENT, "You can only move now")}) {
+        for (const auto &[itemId, status] : {std::tuple(ITEM_POTION_CURE_WOUNDS, refusal),
+                                             std::tuple(ITEM_SCROLL_TORCH_LIGHT, refusal),
+                                             std::tuple(ITEM_POTION_BOTTLE, "Potion Bottle can not be used that way"),
+                                             std::tuple(ITEM_POTION_FLAMING, "White Potion can not be used that way"),
+                                             std::tuple(ITEM_REAGENT_PHILOSOPHERS_STONE, "Reagent can not be used that way")}) {
+            SCOPED_TRACE(fmt::format("stage={} itemId={}", std::to_underlying(stage), std::to_underlying(itemId)));
+            test.prepareForNextTest();
+            auto stateTape = tapes.custom([] {
+                return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId);
+            });
+            auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            enterStage(game, stage);
+            test.startTaping();
+            game.tick();
+            pParty->setHoldingItem(Item(itemId));
+            game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
+            game.tick();
+
+            bool hasActive = stage == TE_MOVEMENT;
+            EXPECT_EQ(stateTape, tape(std::tuple(stage, hasActive, ITEM_NULL), std::tuple(stage, hasActive, itemId))); // The item stays in hand.
+            EXPECT_CONTAINS(statusTape, status);
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3100b) {
+    // Right-clicking a portrait with a spellbook in hand crashed when nobody was active. Learning a spell costs no
+    // recovery, so it should work at any time.
+    for (TurnEngineStep stage : {TE_NONE, TE_WAIT, TE_MOVEMENT}) {
+        SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] {
+            return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId,
+                              pParty->pCharacters[0].bHaveSpell[SPELL_FIRE_TORCH_LIGHT]);
+        });
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE));
+        enterStage(game, stage);
+        test.startTaping();
+        game.tick();
+        pParty->setHoldingItem(Item(ITEM_SPELLBOOK_TORCH_LIGHT));
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the book.
+        game.tick();
+
+        bool hasActive = stage == TE_MOVEMENT;
+        EXPECT_EQ(stateTape, tape(std::tuple(stage, hasActive, ITEM_NULL, false), std::tuple(stage, hasActive, ITEM_NULL, true))); // The book is used up.
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3100c) {
+    // Right-clicking a portrait with a potion in hand crashed while a monster was attacking.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId);
+    });
+    auto meleeAttacksTape = actorTapes.countByState(AttackingMelee);
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    prepareForBattleTest();
+    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The knight's turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
+    game.tick(3); // The dwarf strikes.
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The knight is given the potion.
+    game.tick();
+
+    EXPECT_EQ(meleeAttacksTape, tape(0, 1));
+    EXPECT_EQ(stateTape, tape(std::tuple(0, ITEM_NULL), std::tuple(-1, ITEM_NULL), std::tuple(0, ITEM_NULL),
+                              std::tuple(-1, ITEM_NULL), std::tuple(-1, ITEM_POTION_CURE_WOUNDS)));
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3100d) {
+    // On the monsters' turn, a potion for an eradicated character and a scroll for a dead one should say what's wrong
+    // with the character. "It's not your turn" would sound as if waiting helped.
+    for (const auto &[condition, itemId, status] : {std::tuple(CONDITION_ERADICATED, ITEM_POTION_CURE_WOUNDS, "That player is Eradicated"),
+                                                    std::tuple(CONDITION_DEAD, ITEM_SCROLL_TORCH_LIGHT, "That player is Dead")}) {
+        SCOPED_TRACE(fmt::format("condition={}", std::to_underlying(condition)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->pPickedItem.itemId); });
+        auto statusTape = tapes.statusBar();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].SetCondition(condition, 0);
+        enterStage(game, TE_WAIT);
+        test.startTaping();
+        game.tick();
+        pParty->setHoldingItem(Item(itemId));
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the item.
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(TE_WAIT, false, ITEM_NULL), std::tuple(TE_WAIT, false, itemId)));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_MISSES(statusTape, "It's not your turn");
+    }
+}
+
+GAME_TEST(Issues, Issue3111a) {
+    // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
+    // lost their turn for it.
+    for (bool ownTurn : {true, false}) {
+        SCOPED_TRACE(fmt::format("ownTurn={}", ownTurn));
+        test.prepareForNextTest();
+        auto scrollTape = tapes.custom([] {
+            return std::tuple(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId,
+                              pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+        });
+        auto secondRecoveringTape = charTapes.isRecovering(1);
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The first character's turn comes up, and the second one is done recovering.
+        pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
+        game.tick();
+        game.pressGuiButton(ownTurn ? "Game_Character1" : "Game_Character2", BUTTON_RIGHT); // Whoever is clicked is the reader.
+        game.tick(2); // The scroll's spell is cast on the second frame.
+
+        EXPECT_EQ(secondRecoveringTape, tape(false, true, false));
+        if (ownTurn) {
+            EXPECT_EQ(scrollTape, tape(std::tuple(0, ITEM_NULL, false), std::tuple(-1, ITEM_NULL, false), std::tuple(0, ITEM_NULL, false),
+                                       std::tuple(0, ITEM_SCROLL_TORCH_LIGHT, false), std::tuple(0, ITEM_NULL, false), std::tuple(1, ITEM_NULL, true)));
+        } else {
+            EXPECT_EQ(scrollTape, tape(std::tuple(0, ITEM_NULL, false), std::tuple(-1, ITEM_NULL, false), std::tuple(0, ITEM_NULL, false),
+                                       std::tuple(0, ITEM_SCROLL_TORCH_LIGHT, false)));
+            EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3111b) {
+    // On the character screen, a character could read a scroll on someone else's turn, and the other one lost their
+    // turn for it.
+    auto scrollTape = tapes.custom([] {
+        return std::tuple(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId,
+                          pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+    });
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up, and the second one is done recovering.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character can't read it.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character can.
+    game.tick(2); // The scroll's spell is cast on the second frame.
+
+    EXPECT_EQ(scrollTape, tape(std::tuple(SCREEN_GAME, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_GAME, -1, ITEM_NULL, false),
+                               std::tuple(SCREEN_GAME, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_CHARACTERS, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_CHARACTERS, 1, ITEM_NULL, false),
+                               std::tuple(SCREEN_CHARACTERS, 1, ITEM_SCROLL_TORCH_LIGHT, false),
+                               std::tuple(SCREEN_GAME, 0, ITEM_NULL, false),
+                               std::tuple(SCREEN_GAME, 1, ITEM_NULL, true)));
+    EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+}
+
+GAME_TEST(Issues, Issue3111c) {
+    // A recovering character picked on the character screen could hand over potion after potion. The active character
+    // should only do it while ready, and otherwise the first one who is.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(current_screen_type, pParty->activeCharacterIndex(), pParty->pPickedItem.itemId,
+                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second character hands it over, though the first is ready too.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The second one is still recovering, so the first does it.
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, false),
+                              std::tuple(SCREEN_GAME, 1, ITEM_NULL, false, false),
+                              std::tuple(SCREEN_GAME, 1, ITEM_POTION_CURE_WOUNDS, false, false),
+                              std::tuple(SCREEN_GAME, 0, ITEM_NULL, false, true),
+                              std::tuple(SCREEN_CHARACTERS, 0, ITEM_NULL, false, true),
+                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_NULL, false, true),
+                              std::tuple(SCREEN_CHARACTERS, 1, ITEM_POTION_CURE_WOUNDS, false, true),
+                              std::tuple(SCREEN_GAME, 2, ITEM_NULL, true, true)));
 }
 
 // 3100
@@ -1546,6 +1793,322 @@ GAME_TEST(Issues, Issue3384) {
     ASSERT_EQ(actorsTape, tape(1));
     ASSERT_EQ(firstSpriteTape, tape(Pid::actor(0))); // The bug hid only the first sprite in the list, so it has to be the peasant.
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
+}
+
+GAME_TEST(Issues, Issue3389a) {
+    // In turn-based mode, a click on a monster didn't end the party's movement when Shift was held. With Ctrl held it
+    // ended the movement only when the monster was close and the active character could steal.
+    for (const auto &[mods, stealing] : {std::tuple(PlatformModifiers(), CombinedSkillValue::none()),
+                                         std::tuple(PlatformModifiers(MOD_SHIFT), CombinedSkillValue::none()),
+                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::none()),
+                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::novice())}) {
+        SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<uint32_t>(mods), stealing.level()));
+        test.prepareForNextTest();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        for (Character &character : pParty->pCharacters)
+            character.setSkillValue(SKILL_STEALING, stealing);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The first character's turn comes up.
+        for (int i = 0; i < 4; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
+            game.tick();
+        }
+        Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY); // Too far to steal from.
+        test.startTaping();
+        game.pointMouseAtActor(dwarf->id);
+        game.pressAndReleaseButton(BUTTON_LEFT, mods);
+        game.tick();
+
+        EXPECT_EQ(stageTape, tape(TE_MOVEMENT, TE_WAIT));
+    }
+}
+
+GAME_TEST(Issues, Issue3389b) {
+    // Clicking a corpse with Ctrl held ended the party's movement in turn-based mode when the active character could
+    // steal.
+    auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pActors.back().aiState); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character.setSkillValue(SKILL_STEALING, CombinedSkillValue::novice());
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Each character passes.
+        game.tick();
+    }
+    Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    dwarf->aiState = Dead;
+    dwarf->UpdateAnimation(); // Lies down.
+    test.startTaping();
+    game.pointMouseAtActor(dwarf->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_MOVEMENT, Dead)));
+}
+
+GAME_TEST(Issues, Issue3391a) {
+    // The yell key did nothing and said nothing when nobody could act. In the movement stage yelling worked, although
+    // only moving should.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn"),
+                                        std::tuple(TE_MOVEMENT, "You can only move now")}) {
+        SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
+        test.prepareForNextTest();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        enterStage(game, stage);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_Y);
+        game.tick();
+
+        EXPECT_EQ(stageTape, tape(stage));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error)); // Nobody yells.
+    }
+}
+
+GAME_TEST(Issues, Issue3391b) {
+    // Trying to rest in turn-based mode showed a message without the error sound.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    enterStage(game, TE_WAIT);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_CONTAINS(statusTape, "You can't rest in turn-based mode!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3391c) {
+    // Enter did nothing and said nothing while a monster was attacking.
+    auto modeTape = tapes.turnBasedMode();
+    auto meleeAttacksTape = actorTapes.countByState(AttackingMelee);
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    prepareForBattleTest();
+    game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The knight's turn comes up.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
+    game.tick(3); // The dwarf strikes.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(meleeAttacksTape, tape(0, 1));
+    EXPECT_EQ(modeTape, tape(false, true));
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3391d) {
+    // Turning turn-based mode on and right off again did nothing the second time when everyone was recovering and a
+    // monster was near.
+    auto modeTape = tapes.turnBasedMode();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    enterStage(game, TE_NONE); // Everyone is recovering.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(modeTape, tape(false, true, false));
+}
+
+GAME_TEST(Issues, Issue3391e) {
+    // The yell key repeated while held. It should refuse once, not beep over and over.
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    enterStage(game, TE_MOVEMENT);
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_Y);
+    game.tick(10); // A repeating key starts to repeat after half a second.
+    game.releaseKey(PlatformKey::KEY_Y);
+
+    EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+}
+
+GAME_TEST(Issues, Issue3391k) {
+    // Clicking a peasant when nobody could act showed the wrong message on the monsters' turn, and a plain click had no
+    // error sound. With Ctrl held the click did nothing at all.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn")}) {
+        for (PlatformModifiers mods : {PlatformModifiers(), PlatformModifiers(MOD_CTRL), PlatformModifiers(MOD_SHIFT)}) {
+            SCOPED_TRACE(fmt::format("stage={} mods={}", std::to_underlying(stage), static_cast<uint32_t>(mods)));
+            test.prepareForNextTest();
+            auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+            auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+            game.pointMouseAtActor(peasant->id);
+            enterStage(game, stage);
+            test.startTaping();
+            game.tick();
+            game.pressAndReleaseButton(BUTTON_LEFT, mods);
+            game.tick();
+
+            EXPECT_EQ(stateTape, tape(std::tuple(stage, SCREEN_GAME, false)));
+            EXPECT_CONTAINS(statusTape, status);
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3391l) {
+    // Pressing Space next to a peasant on the monsters' turn said that nobody is in a condition to do anything. The key
+    // repeats while held, so there should be no error sound.
+    for (const auto &[stage, status] : {std::tuple(TE_NONE, "Nobody is in a condition to do anything!"),
+                                        std::tuple(TE_WAIT, "It's not your turn")}) {
+        SCOPED_TRACE(fmt::format("stage={}", std::to_underlying(stage)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+        enterStage(game, stage);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(stage, SCREEN_GAME, false)));
+        EXPECT_CONTAINS(statusTape, status);
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+    }
+}
+
+GAME_TEST(Issues, Issue3391m) {
+    // Clicking a door or a decoration on the monsters' turn, or pressing Space next to it, said that nobody is in a
+    // condition to do anything. Only the click should come with the error sound.
+    for (bool door : {true, false}) {
+        for (bool click : {true, false}) {
+            SCOPED_TRACE(fmt::format("door={} click={}", door, click));
+            test.prepareForNextTest();
+            auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+            auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
+            engine->config->debug.NoActors.setValue(true);
+            engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+            game.startNewGame();
+            if (door) {
+                game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the door of The Knight's Blade.
+                game.moveMouse(pViewport.center());
+            } else {
+                game.teleportTo(MAP_EMERALD_ISLAND, pLevelDecorations[7].vPosition - Vec3f(200, 0, 0), 0); // Next to the campfire on the beach.
+                game.pointMouseAtDecoration(7);
+            }
+            enterStage(game, TE_WAIT);
+            test.startTaping();
+            if (click) {
+                game.pressAndReleaseButton(BUTTON_LEFT);
+            } else {
+                game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            }
+            game.tick();
+
+            EXPECT_EQ(stateTape, tape(std::tuple(TE_WAIT, SCREEN_GAME, false)));
+            EXPECT_CONTAINS(statusTape, "It's not your turn");
+            EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), click);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3391n) {
+    // In the movement stage, clicking a peasant or pressing Space next to them could say that nobody is in a condition
+    // to do anything. The knight's heavy armor makes them slow, so the peasant is up next and nobody is active. Only
+    // moving is possible there, and that's what it should say.
+    for (bool click : {true, false}) {
+        SCOPED_TRACE(fmt::format("click={}", click));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, current_screen_type, pParty->hasActiveCharacter()); });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        prepareForBattleTest();
+        pParty->pCharacters[0].setSkillValue(SKILL_PLATE, CombinedSkillValue(1, MASTERY_NOVICE));
+        pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_PLATE_ARMOR));
+        Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+        game.pointMouseAtActor(peasant->id);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The knight's turn comes up.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // The knight passes.
+        game.tick(9); // The others take their turns, and the movement stage starts.
+        if (click) {
+            game.pressAndReleaseButton(BUTTON_LEFT);
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        }
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(TE_NONE, SCREEN_GAME, true),
+                                  std::tuple(TE_WAIT, SCREEN_GAME, false),
+                                  std::tuple(TE_ATTACK, SCREEN_GAME, true),
+                                  std::tuple(TE_ATTACK, SCREEN_GAME, false),
+                                  std::tuple(TE_MOVEMENT, SCREEN_GAME, false)));
+        EXPECT_CONTAINS(statusTape, "You can only move now");
+        EXPECT_EQ(soundsTape.flatten().contains(SOUND_error), click); // Space repeats while held, so it stays quiet.
+    }
+}
+
+GAME_TEST(Issues, Issue3391o) {
+    // Clicking a monster with Shift held did nothing and said nothing while the last shot of a round was in the air.
+    auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter(), pParty->readyCharacter() != nullptr); });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character._stats[ATTRIBUTE_SPEED] = 5; // Slow characters are still recovering when a round ends.
+    pParty->pCharacters[3].bHaveSpell[SPELL_FIRE_FIRE_BOLT] = true;
+    pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_FIRE_BOLT;
+    Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+    dwarf->buffs[ACTOR_BUFF_PARALYZED].Apply(pParty->GetPlayingTime() + Duration::fromHours(1), MASTERY_NOVICE, 0, 0, 0); // Takes no turns.
+    game.pointMouseAtActor(dwarf->id);
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(7); // The first character's turn comes up.
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // The first three characters pass.
+        game.tick();
+    }
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The last one shoots at the dwarf.
+    game.tick(2); // The first character is active already, but the round doesn't end while the bolt flies.
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, true, true), std::tuple(TE_ATTACK, true, false)));
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 // 3400

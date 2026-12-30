@@ -486,7 +486,7 @@ void Engine::onGameViewportClick() {
     } else if (pid.type() == OBJECT_Actor) {
         int mon_id = pid.id();
         SpellId quickSpell = SPELL_NONE;
-        if (pParty->hasActiveCharacter() && !engine->IsUnderwater())
+        if (pParty->readyCharacter() && !engine->IsUnderwater())
             quickSpell = pParty->activeCharacter().castableQuickSpell();
 
         if (pActors[mon_id].aiState == Dead) {
@@ -495,34 +495,28 @@ void Engine::onGameViewportClick() {
             } else {
                 pParty->dropHeldItem();
             }
-        } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
-            if (pActors[mon_id].GetActorsRelation(nullptr) == HOSTILITY_FRIENDLY && pActors[mon_id].ActorFriend()) {
-                if (!in_range) {
-                    pParty->dropHeldItem();
-                } else if (pActors[mon_id].CanAct()) {
-                    if (pParty->hasActiveCharacter()) {
-                        InteractWithActor(mon_id);
-                    } else {
-                        // Do not interact with actors with no active character
-                        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-                    }
-                }
-            } else {
-                if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-                    pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        } else if (!keyboardInputHandler->IsCastOnClickToggled() &&
+                   pActors[mon_id].GetActorsRelation(nullptr) == HOSTILITY_FRIENDLY && pActors[mon_id].ActorFriend()) {
+            if (!in_range) {
+                pParty->dropHeldItem();
+            } else if (pActors[mon_id].CanAct()) {
+                if (pParty->hasActiveCharacter()) {
+                    InteractWithActor(mon_id);
                 } else {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+                    // Do not interact with actors with no active character
+                    refuseToAct();
                 }
             }
         } else if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pParty->setAirborne(true);
+            pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
         } else if (quickSpell != SPELL_NONE && IsSpellQuickCastableOnShiftClick(quickSpell)) {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_CastQuickSpellAtActor, mon_id, 0);
         } else if (pParty->pPickedItem.itemId != ITEM_NULL) {
             pParty->dropHeldItem();
-        } else if (!pParty->hasActiveCharacter()) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-            pAudioPlayer->playUISound(SOUND_error);
+        } else if (!pParty->readyCharacter()) {
+            refuseToAct();
         } else {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
         }
@@ -533,7 +527,7 @@ void Engine::onGameViewportClick() {
                 // Do not interact with decoration with no active character
                 DecorationInteraction(id, pid);
             } else {
-                engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+                refuseToAct();
             }
         } else {
             pParty->dropHeldItem();
@@ -570,7 +564,7 @@ void Engine::onGameViewportClick() {
             runEvent(EvtContext(EVT_SOURCE_MAP, eventId, pid));
         } else {
             // Do not interact with faces with no active character
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            refuseToAct();
         }
     } else {
         pParty->dropHeldItem();

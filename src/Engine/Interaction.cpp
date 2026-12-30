@@ -97,7 +97,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
                 if (pParty->hasActiveCharacter()) {
                     InteractWithActor(id);
                 } else {
-                    engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+                    engine->_statusBar->setEvent(refusalReason()); // No error sound, Space repeats while held.
                 }
             }
             break;
@@ -106,7 +106,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
             if (pParty->hasActiveCharacter()) {
                 DecorationInteraction(id, pid);
             } else {
-                engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+                engine->_statusBar->setEvent(refusalReason());
             }
             break;
 
@@ -123,7 +123,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
             if (pParty->hasActiveCharacter()) {
                 runEvent(EvtContext(EVT_SOURCE_MAP, face.eventId, pid));
             } else {
-                engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+                engine->_statusBar->setEvent(refusalReason());
             }
             break;
         }

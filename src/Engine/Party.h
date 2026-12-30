@@ -10,6 +10,7 @@
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Timer.h"
+#include "Engine/LocalizationEnums.h"
 
 #include "Engine/Data/SoundEnums.h"
 
@@ -100,6 +101,16 @@ struct Party {
      * otherwise picks the next character that has, or no one if none has.
      */
     void switchToNextActiveCharacter();
+
+    /**
+     * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another one
+     * was picked on the character screen. In real time it's the active one if they're ready, and otherwise the first
+     * one who is, see `Character::isReady()`.
+     *
+     * @return                          Character who can act, or `nullptr` if nobody can. In turn-based mode nobody can on
+     *                                  the monsters' turn, between two turns, and in the movement stage.
+     */
+    Character *readyCharacter();
 
     /**
      * @offset 0x497FC5
@@ -413,3 +424,13 @@ void restAndHeal(Duration restTime);
  * @offset 0x444D80
  */
 int getTravelTime();
+
+/**
+ * @return                              Why `Party::readyCharacter()` finds nobody, for the status bar.
+ */
+LstrId refusalReason();
+
+/**
+ * Shows `refusalReason()` on the status bar, with the error sound.
+ */
+void refuseToAct();
