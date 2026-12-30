@@ -3092,15 +3092,15 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static bool partyCannotActNow() {
-    return !pParty->hasActiveCharacter() || pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT;
+static bool partyCanActNow() {
+    return pParty->hasActiveCharacter() && pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->turn_stage != TE_MOVEMENT;
 }
 
 /**
  * Says on the status bar why the party can't act now, with the error sound.
  */
 static void sayWhyPartyCannotActNow() {
-    assert(partyCannotActNow());
+    assert(!partyCanActNow());
 
     if (!pParty->bTurnBasedModeOn) {
         engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
@@ -3124,7 +3124,7 @@ static void useReagent(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (partyCannotActNow()) {
+    if (!partyCanActNow()) {
         sayWhyPartyCannotActNow();
         return;
     }
@@ -3169,7 +3169,7 @@ static void usePotion(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (partyCannotActNow()) {
+    if (!partyCanActNow()) {
         sayWhyPartyCannotActNow();
         return;
     }
@@ -3421,7 +3421,7 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (partyCannotActNow()) {
+    if (!partyCanActNow()) {
         sayWhyPartyCannotActNow();
         return;
     }
