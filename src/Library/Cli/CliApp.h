@@ -11,7 +11,7 @@
 class CliApp : public CLI::App {
     using base_type = CLI::App;
  public:
-    using base_type::base_type;
+    explicit CliApp(std::string description = {});
 
     template<class SubcommandEnum>
     CLI::App *add_subcommand(std::string name, std::string description, SubcommandEnum &target, SubcommandEnum targetValue) {

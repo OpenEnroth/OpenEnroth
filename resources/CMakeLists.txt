@@ -65,6 +65,9 @@ set(RESOURCE_SOURCES
 
 cmrc_add_resource_library(resources NAMESPACE openenroth ${RESOURCE_SOURCES})
 
+file(GLOB_RECURSE LICENSES ${OE_LICENSES_DIR}/*)
+cmrc_add_resources(resources WHENCE ${OE_LICENSES_DIR} PREFIX licenses ${LICENSES})
+
 set(SCRIPTS_SOURCES ${RESOURCE_SOURCES})
 list(FILTER SCRIPTS_SOURCES INCLUDE REGEX "\\.lua$")
 

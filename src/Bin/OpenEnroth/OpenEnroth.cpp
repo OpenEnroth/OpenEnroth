@@ -6,9 +6,6 @@
 #include <string>
 #include <algorithm>
 #include <chrono>
-#include <string_view>
-
-#include <cmrc/cmrc.hpp>
 
 #include "Application/Startup/GameStarter.h"
 
@@ -30,8 +27,6 @@
 #include "Utility/System/Fs.h"
 
 #include "OpenEnrothOptions.h"
-
-CMRC_DECLARE(licenses);
 
 int runRetrace(const OpenEnrothOptions &options) {
     GameStarter starter(options);
@@ -119,12 +114,6 @@ int openEnrothMain(int argc, char **argv) {
         OpenEnrothOptions options = OpenEnrothOptions::parse(argc, argv);
         if (options.helpPrinted)
             return 0;
-
-        if (options.printLicense) {
-            cmrc::file licenses = cmrc::licenses::get_filesystem().open("licenses.txt");
-            fmt::print("{}", std::string_view(licenses.begin(), licenses.size()));
-            return 0;
-        }
 
         switch (options.subcommand) {
         default: assert(false); [[fallthrough]];
