@@ -93,7 +93,7 @@ void KeyboardController::processMessages(PlatformEventHandler *eventHandler) {
 }
 
 void KeyboardController::keyPress(PlatformKey key) {
-    if (key == PlatformKey::KEY_NONE || _isKeyDown[key])
+    if (_isKeyDown[key])
         return; // Auto repeat, or a held stick that moved.
 
     _isKeyDown[key] = true;
@@ -101,8 +101,7 @@ void KeyboardController::keyPress(PlatformKey key) {
 }
 
 void KeyboardController::keyRelease(PlatformKey key) {
-    if (key != PlatformKey::KEY_NONE)
-        _isKeyDown[key] = false;
+    _isKeyDown[key] = false;
 }
 
 void KeyboardController::reset() {
