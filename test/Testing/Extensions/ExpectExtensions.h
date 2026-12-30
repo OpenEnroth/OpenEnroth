@@ -2,9 +2,21 @@
 
 #include <algorithm>
 #include <exception>
+#include <string>
 #include <string_view>
 
 #include <gtest/gtest.h> // NOLINT: not a C system header.
+
+namespace detail {
+template<class Haystack, class Needle>
+std::string printMatches(const Haystack &haystack, const Needle &needle) {
+    if constexpr (requires { needle(*haystack.begin()); }) {
+        return testing::PrintToString(haystack.filter(needle));
+    } else {
+        return testing::PrintToString(needle);
+    }
+}
+} // namespace detail
 
 #define EXPECT_THROW_MESSAGE(STATEMENT, MESSAGE)                                                                        \
     do {                                                                                                                \
@@ -33,7 +45,7 @@
         const auto &__needle = (NEEDLE);                                                                                \
         EXPECT_FALSE(__haystack.contains(__needle))                                                                     \
             << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains "                                 \
-            << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
+            << #NEEDLE << " (" << detail::printMatches(__haystack, __needle) << ")";                                    \
     } while (0)
 
 #define EXPECT_CONTAINS_ALL(HAYSTACK, NEEDLES)                                                                          \
