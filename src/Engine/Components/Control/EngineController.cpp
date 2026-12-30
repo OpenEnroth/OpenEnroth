@@ -99,6 +99,14 @@ void EngineController::releaseKey(PlatformKey key) {
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, {}, false);
 }
 
+void EngineController::pressGamepadKey(PlatformKey key) {
+    pressOrReleaseGamepadKey(EVENT_GAMEPAD_KEY_PRESS, key);
+}
+
+void EngineController::releaseGamepadKey(PlatformKey key) {
+    pressOrReleaseGamepadKey(EVENT_GAMEPAD_KEY_RELEASE, key);
+}
+
 void EngineController::pressButton(PlatformMouseButton button, int x, int y, bool isDoubleClick) {
     pressOrReleaseButton(EVENT_MOUSE_BUTTON_PRESS, button, x, y, isDoubleClick);
 }
@@ -503,6 +511,15 @@ void EngineController::pressOrReleaseKey(PlatformEventType type, PlatformKey key
     event->key = key;
     event->mods = mods;
     event->isAutoRepeat = isAutoRepeat;
+    postEvent(std::move(event));
+}
+
+void EngineController::pressOrReleaseGamepadKey(PlatformEventType type, PlatformKey key) {
+    assert(type == EVENT_GAMEPAD_KEY_PRESS || type == EVENT_GAMEPAD_KEY_RELEASE);
+
+    std::unique_ptr<PlatformGamepadKeyEvent> event = std::make_unique<PlatformGamepadKeyEvent>();
+    event->type = type;
+    event->key = key;
     postEvent(std::move(event));
 }
 

@@ -60,6 +60,8 @@ class EngineController {
     void pressKey(PlatformKey key);
     void pressAutoRepeatedKey(PlatformKey key);
     void releaseKey(PlatformKey key);
+    void pressGamepadKey(PlatformKey key);
+    void releaseGamepadKey(PlatformKey key);
     void pressButton(PlatformMouseButton button, int x, int y, bool isDoubleClick = false);
     void pressButton(PlatformMouseButton button, Pointi point, bool isDoubleClick = false);
     void pressButton(PlatformMouseButton button, bool isDoubleClick = false);
@@ -257,6 +259,7 @@ class EngineController {
     void activateCharacter(int characterIndex);
 
     void pressOrReleaseKey(PlatformEventType type, PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
+    void pressOrReleaseGamepadKey(PlatformEventType type, PlatformKey key);
     void pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y, bool isDoubleClick);
 
     GUIButton *existingButton(std::string_view buttonId);
