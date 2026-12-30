@@ -1474,10 +1474,10 @@ GAME_TEST(Issues, Issue3330a) {
     for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z}) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
-        auto movieTape = tapes.custom([] { return std::pair(current_screen_type, pMediaPlayer->IsMoviePlaying()); });
+        auto screenAndMovieTape = tapes.custom([] { return std::pair(current_screen_type, pMediaPlayer->IsMoviePlaying()); });
         game.startNewGame();
         engine->config->debug.NoVideo.setValue(false);
-        game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of a weapon shop.
+        game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy, an armor shop.
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the shop.
         game.tick();
@@ -1486,16 +1486,13 @@ GAME_TEST(Issues, Issue3330a) {
         game.pressGuiButton("Game_Character1"); // The active character's portrait opens the character screen.
         game.tick();
         game.pressAndReleaseKey(key); // Does nothing.
-        game.tick(3);
-        for (int i = 0; i < 3; i++) { // Back to the wares, to the topics and to the street.
-            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-            game.tick();
-        }
+        game.tick();
+        game.spamKey(PlatformKey::KEY_ESCAPE, 3); // Back to the wares, to the topics and to the street.
 
-        EXPECT_EQ(movieTape, tape(std::pair(SCREEN_HOUSE, true),
-                                  std::pair(SCREEN_SHOP_INVENTORY, true), // The key opened nothing over the character screen.
-                                  std::pair(SCREEN_HOUSE, true),
-                                  std::pair(SCREEN_GAME, false))); // With the bug the movie still played on the game screen.
+        EXPECT_EQ(screenAndMovieTape, tape(std::pair(SCREEN_HOUSE, true), // The shop, with its movie.
+                                           std::pair(SCREEN_SHOP_INVENTORY, true), // The key opened nothing over the character screen.
+                                           std::pair(SCREEN_HOUSE, true), // Back in the shop.
+                                           std::pair(SCREEN_GAME, false))); // With the bug the movie still played on the game screen.
     }
 }
 
@@ -1514,12 +1511,12 @@ GAME_TEST(Issues, Issue3330b) {
     game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
     game.tick();
     test.startTaping();
-    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task.
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task, which ends the game with the winner's certificate.
     game.tick(2); // The certificate takes a frame of its own to draw.
     game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book's key does nothing.
-    game.tick(3);
+    game.tick();
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW)); // The book didn't open.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW)); // The certificate stayed, and no book opened over it.
 }
 
 GAME_TEST(Issues, Issue3333) {
