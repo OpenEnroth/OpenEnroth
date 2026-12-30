@@ -465,7 +465,8 @@ GAME_TEST(Issues, Issue3100b) {
 GAME_TEST(Issues, Issue3100c) {
     // Right-clicking a portrait with a potion in hand crashed while a monster was attacking.
     auto stateTape = tapes.custom([] {
-        return std::tuple(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pPickedItem.itemId);
+        return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
+                          pParty->pPickedItem.itemId);
     });
     auto meleeAttacksTape = actorTapes.countByState(AttackingMelee);
     auto statusTape = tapes.statusBar();
@@ -483,11 +484,11 @@ GAME_TEST(Issues, Issue3100c) {
     game.tick();
 
     EXPECT_EQ(meleeAttacksTape, tape(0, 1));
-    EXPECT_EQ(stateTape, tape(std::tuple(0, ITEM_NULL), // Real time.
-                              std::tuple(-1, ITEM_NULL), // The monsters' turn.
-                              std::tuple(0, ITEM_NULL), // The knight's turn.
-                              std::tuple(-1, ITEM_NULL), // The dwarf strikes.
-                              std::tuple(-1, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_NONE, 0, ITEM_NULL),
+                              std::tuple(TE_WAIT, -1, ITEM_NULL),
+                              std::tuple(TE_ATTACK, 0, ITEM_NULL), // The knight's turn.
+                              std::tuple(TE_ATTACK, -1, ITEM_NULL), // The dwarf strikes.
+                              std::tuple(TE_ATTACK, -1, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.
     EXPECT_CONTAINS(statusTape, "It's not your turn");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
