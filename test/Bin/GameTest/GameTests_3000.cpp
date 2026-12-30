@@ -143,6 +143,17 @@ static Blob damageMapsInSave(Blob save) {
     return result;
 }
 
+static void holdKey(EngineController &game, PlatformKey key, int frames) {
+    // The system repeats the key too, in every frame but the first.
+    game.pressKey(key);
+    game.tick();
+    for (int i = 1; i < frames; i++) {
+        game.pressAutoRepeatedKey(key);
+        game.tick();
+    }
+    game.releaseKey(key);
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -2143,19 +2154,10 @@ GAME_TEST(Issues, Issue3417) {
     game.startNewGame();
     test.startTaping();
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
-    auto holdSpace = [&] {
-        game.pressKey(PlatformKey::KEY_SPACE);
-        game.tick();
-        for (int i = 0; i < 18; i++) {
-            game.pressAutoRepeatedKey(PlatformKey::KEY_SPACE);
-            game.tick();
-        }
-        game.releaseKey(PlatformKey::KEY_SPACE);
-        game.tick();
-    };
-    holdSpace();
+    holdKey(game, PlatformKey::KEY_SPACE, 18);
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
-    holdSpace(); // Closes the greeting, and talks to the peasant again after half a second.
+    game.tick();
+    holdKey(game, PlatformKey::KEY_SPACE, 18); // Closes the greeting, and talks to the peasant again after half a second.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
 }
 
@@ -2283,13 +2285,7 @@ GAME_TEST(Prs, Pr3450c) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
-    game.pressKey(PlatformKey::KEY_RETURN);
-    game.tick();
-    for (int i = 0; i < 5; i++) { // Enter is held for half a second.
-        game.pressAutoRepeatedKey(PlatformKey::KEY_RETURN);
-        game.tick();
-    }
-    game.releaseKey(PlatformKey::KEY_RETURN);
+    holdKey(game, PlatformKey::KEY_RETURN, 6); // A button's key repeats for the first time in the last of these frames.
     game.tick();
 
     EXPECT_EQ(nameTape, tape("Zoltan", "c"));
