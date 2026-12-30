@@ -101,7 +101,10 @@ class GUIWindow {
      */
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
 
+    // TODO(captainurist): This draws the window, rename it to `draw()`. Some windows also do other work here, like
+    //                     resting in `GUIWindow_Rest`, move that out.
     virtual void Update() {}
+
     void DeleteButtons();
 
 
