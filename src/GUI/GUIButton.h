@@ -28,12 +28,7 @@ class GUIButton {
      */
     bool containsOval(Pointi position) const;
 
-    /**
-     * Draws `text` in the middle of the button. Does nothing for a button without a text.
-     *
-     * @param color                     Color of the text.
-     * @param shadowColor               Color of its shadow.
-     */
+    // TODO(captainurist): Drop this once the button presses are reworked.
     void drawText(Color color, Color shadowColor = colorTable.Black) const;
 
     void Release();
