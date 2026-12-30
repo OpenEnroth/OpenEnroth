@@ -1547,7 +1547,8 @@ GAME_TEST(Issues, Issue3432) {
         SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] {
-            return std::tuple(current_screen_type, pTurnEngine->turn_stage, pParty->activeCharacterIndex());
+            bool isCasterRecovering = static_cast<bool>(pParty->pCharacters[0].timeToRecovery);
+            return std::tuple(current_screen_type, pTurnEngine->turn_stage, pParty->activeCharacterIndex(), isCasterRecovering);
         });
         auto manaTape = charTapes.mp(0);
         engine->config->debug.NoActors.setValue(true);
@@ -1569,8 +1570,9 @@ GAME_TEST(Issues, Issue3432) {
         game.pressAndReleaseKey(key); // Does nothing while the sword glows either.
         game.tick(20); // The sword glows for two seconds, then the inventory closes and the turn ends.
 
-        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0),
-                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1)));
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0, false), // The sword is being picked.
+                                  std::tuple(SCREEN_CASTING, TE_ATTACK, 0, true), // It glows.
+                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1, true)));
         EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
     }
 }
