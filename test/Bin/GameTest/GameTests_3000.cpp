@@ -843,7 +843,7 @@ GAME_TEST(Issues, Issue3285a) {
     auto activeTape = tapes.questBit(QBIT_WROMTHRAX_ACTIVE);
     auto killedTape = tapes.questBit(QBIT_WROMTHRAX_KILLED);
     auto awardTape = tapes.custom([] -> bool { return pParty->pCharacters[0]._achievedAwardsBits[AWARD_PROMOTION_CRUSADER_HONORARY]; });
-    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); }); // Whether Sir Charles is in the party.
+    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); }); // The screen, and whether Sir Charles is in the party while it's open.
     game.startNewGame();
     game.teleportTo(MAP_ERATHIA, Vec3f(-9850, 8640, 480), 0); // In front of Sir Charles Quixote's house.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -857,21 +857,21 @@ GAME_TEST(Issues, Issue3285a) {
     game.pressGuiButton("Game_Hireling2"); // Margaret the Docent has the first portrait.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // "Crusader".
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("NpcDialogue_Exit");
-    game.tick(2);
+    game.tick(5); // Wait for the conversation to end.
 
     EXPECT_EQ(activeTape, tape(true, false)); // The quest is done.
     EXPECT_EQ(killedTape, tape(true)); // Wromthrax is still dead.
     EXPECT_EQ(awardTape, tape(false, true)); // The first character is an honorary Crusader now.
     EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true),
-                                std::pair(SCREEN_GAME, false))); // He left when the conversation ended. With the bug he left in the middle of it.
+                                std::pair(SCREEN_GAME, false))); // He left when the conversation ended. With the bug he left in the middle of it, and the game crashed.
 }
 
 GAME_TEST(Issues, Issue3285b) {
     // Sir Charles Quixote should still be in the party after a quick load in the middle of his last conversation.
     auto awardTape = tapes.custom([] -> bool { return pParty->pCharacters[0]._achievedAwardsBits[AWARD_PROMOTION_CRUSADER_HONORARY]; });
-    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); }); // Whether Sir Charles is in the party.
+    auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); }); // The screen, and whether Sir Charles is in the party while it's open.
     game.startNewGame();
     game.teleportTo(MAP_ERATHIA, Vec3f(-9850, 8640, 480), 0); // In front of Sir Charles Quixote's house.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -884,7 +884,7 @@ GAME_TEST(Issues, Issue3285b) {
     game.tick();
     test.startTaping();
 
-    game.pressGuiButton("Game_Hireling2");
+    game.pressGuiButton("Game_Hireling2"); // Margaret the Docent has the first portrait.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // "Crusader".
     game.tick();
@@ -893,7 +893,7 @@ GAME_TEST(Issues, Issue3285b) {
     game.pressGuiButton("Game_Hireling2");
     game.tick();
     game.pressGuiButton("NpcDialogue_Exit");
-    game.tick(5);
+    game.tick(5); // Wait for the conversation to end.
 
     EXPECT_EQ(awardTape, tape(false, true, false)); // The quest was done, and the load took that back.
     EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true),
