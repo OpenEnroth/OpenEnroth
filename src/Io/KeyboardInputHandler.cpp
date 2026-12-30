@@ -73,9 +73,10 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             return std::copysign(remappedMagnitude, value);
         };
         float elapsedSeconds = animTimer->dt().realtimeSecondsFloat();
+        Pointf stick = keyboardController->rightStick();
         mouse->DoMouseLook(Pointf(
-            applyDeadzone(keyboardController->rightStickX()) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
-            applyDeadzone(keyboardController->rightStickY()) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds
+            applyDeadzone(stick.x) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
+            applyDeadzone(stick.y) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds
         ));
     }
 

@@ -55,11 +55,11 @@ bool KeyboardController::gamepadAxisEvent(const PlatformGamepadAxisEvent *event)
         negativeKey = PlatformKey::KEY_GAMEPAD_LEFTSTICK_UP;
         break;
     case PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT:
-        _rightStickX = event->value;
+        _rightStick.x = event->value;
         negativeKey = PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT;
         break;
     case PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN:
-        _rightStickY = event->value;
+        _rightStick.y = event->value;
         negativeKey = PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP;
         break;
     case PlatformKey::KEY_GAMEPAD_L2:
@@ -107,6 +107,5 @@ void KeyboardController::keyRelease(PlatformKey key) {
 void KeyboardController::reset() {
     _isKeyDown.fill(false);
     _isKeyPressedThisFrame.fill(false);
-    _rightStickX = 0.0f;
-    _rightStickY = 0.0f;
+    _rightStick = Pointf();
 }

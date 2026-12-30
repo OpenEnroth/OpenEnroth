@@ -2,6 +2,7 @@
 
 #include "Utility/IndexedArray.h"
 
+#include "Library/Geometry/Point.h"
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 
@@ -28,16 +29,10 @@ class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
     [[nodiscard]] bool isKeyDownThisFrame(PlatformKey key) const;
 
     /**
-     * @return                          Horizontal position of the gamepad's right stick, from -1 on the left to 1 on
-     *                                  the right. A released stick isn't always at exactly 0.
+     * @return                          Position of the gamepad's right stick, from (-1, -1) at the top left to (1, 1)
+     *                                  at the bottom right. A released stick isn't always at exactly (0, 0).
      */
-    [[nodiscard]] float rightStickX() const { return _rightStickX; }
-
-    /**
-     * @return                          Vertical position of the gamepad's right stick, from -1 at the top to 1 at the
-     *                                  bottom. A released stick isn't always at exactly 0.
-     */
-    [[nodiscard]] float rightStickY() const { return _rightStickY; }
+    [[nodiscard]] Pointf rightStick() const { return _rightStick; }
 
     void reset();
 
@@ -60,6 +55,5 @@ class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
     /** Whether the key was pressed this frame. */
     IndexedArray<bool, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _isKeyPressedThisFrame = {{}};
 
-    float _rightStickX = 0.0f;
-    float _rightStickY = 0.0f;
+    Pointf _rightStick;
 };
