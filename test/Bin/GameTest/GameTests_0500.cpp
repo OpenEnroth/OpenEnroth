@@ -318,7 +318,7 @@ GAME_TEST(Issues, Issue578) {
 }
 
 GAME_TEST(Issues, Issue587) {
-    // Dropping a potion on an eradicated character's portrait used to drink it, wasting the potion. Test both sides
+    // Right-clicking an eradicated character's portrait with a potion in hand used to waste the potion. Test both sides
     // of the config option - in vanilla the potion is still drunk, and Character::Heal refuses to heal an eradicated
     // character, so it's simply lost.
     for (bool noPotionsForEradicated : {true, false}) {
@@ -337,14 +337,12 @@ GAME_TEST(Issues, Issue587) {
         drinker.SetCondition(CONDITION_ERADICATED, 0);
         drinker.health = 5;
         ASSERT_LT(drinker.health, drinker.GetMaxHealth());
-        pParty->setActiveCharacterIndex(1); // Active "giver" must be a non-eradicated char.
 
         test.startTaping();
         game.tick(); // Baseline tick records health == 5.
 
-        // Active character drags a Cure Wounds potion onto the eradicated character's portrait.
         pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-        pParty->activeCharacter().useItem(0, true);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The eradicated character is given the potion.
         game.tick();
 
         EXPECT_TRUE(drinker.conditions.has(CONDITION_ERADICATED)); // Still eradicated.

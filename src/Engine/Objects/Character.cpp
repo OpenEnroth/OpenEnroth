@@ -3092,45 +3092,75 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static void useReagent(Character *activeCharacter, int targetCharacter) {
+static bool partyCanActNow() {
+    return pParty->hasActiveCharacter() && pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->turn_stage != TE_MOVEMENT;
+}
+
+/**
+ * Says on the status bar why the party can't act now, with the error sound.
+ */
+static void sayWhyPartyCannotActNow() {
+    assert(!partyCanActNow());
+
+    if (!pParty->bTurnBasedModeOn) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+    } else if (pTurnEngine->turn_stage == TE_MOVEMENT) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+    } else {
+        engine->_statusBar->setEvent(LSTR_ITS_NOT_YOUR_TURN);
+    }
+    pAudioPlayer->playUISound(SOUND_error);
+}
+
+static void useReagent(int targetCharacter) {
     assert(pParty->pPickedItem.isReagent());
 
+    // TODO(captainurist): #mm6 #mm8 use the ids of the game that's running. These are MM6's, in MM8 the same three
+    //                     reagents are 210, 205 and 200. MM7 has them under MM8's ids too, but nobody can eat them
+    //                     there.
+    ItemId itemId = pParty->pPickedItem.itemId;
+    if (itemId != ITEM_160 && itemId != ITEM_161 && itemId != ITEM_162) {
+        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (!partyCanActNow()) {
+        sayWhyPartyCannotActNow();
+        return;
+    }
+
+    Character *activeCharacter = &pParty->activeCharacter();
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
-    // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
-    if (pParty->pPickedItem.itemId == ITEM_161) {
+    if (itemId == ITEM_160) { // Poppysnaps.
         playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
-    } else if (pParty->pPickedItem.itemId == ITEM_161) {
+    } else if (itemId == ITEM_161) { // Phirna Root.
         playerAffected->mana += 2;
         if (playerAffected->mana > playerAffected->GetMaxMana())
             playerAffected->mana = playerAffected->GetMaxMana();
         playerAffected->playReaction(SPEECH_DRINK_POTION);
-    } else if (pParty->pPickedItem.itemId == ITEM_162) {
+    } else {
+        assert(itemId == ITEM_162); // Widoweeps Berries.
         playerAffected->Heal(2);
         playerAffected->playReaction(SPEECH_DRINK_POTION);
-    } else {
-        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-        pAudioPlayer->playUISound(SOUND_error);
-        return;
     }
     pAudioPlayer->playUISound(SOUND_eat);
 
     if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-    //if (v73) {
-        if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-            activeCharacter->SetRecoveryTime(100_ticks);
-            pTurnEngine->ApplyPlayerAction();
-        } else {
-            activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-        }
-    //}
+    if (pParty->bTurnBasedModeOn) {
+        pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
+        activeCharacter->SetRecoveryTime(100_ticks);
+        pTurnEngine->ApplyPlayerAction();
+    } else {
+        activeCharacter->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+    }
     pParty->takeHoldingItem();
 }
 
-static void usePotion(Character *activeCharacter, int targetCharacter) {
-    assert(pParty->pPickedItem.isPotion());
+static void usePotion(int targetCharacter) {
+    // TODO(captainurist): figure out a fun way to let people drink all kinds of potions. In vanilla MM7 a catalyst
+    //                     poisons, and Recharge Item, Harden Item and the potions for weapons are refused.
+    assert(isDrinkablePotion(pParty->pPickedItem.itemId));
 
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
@@ -3139,7 +3169,13 @@ static void usePotion(Character *activeCharacter, int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    // TODO(Nik-RE-dev): no CanAct check?
+    if (!partyCanActNow()) {
+        sayWhyPartyCannotActNow();
+        return;
+    }
+
+    Character *activeCharacter = &pParty->activeCharacter();
+    // TODO(Nik-RE-dev): no CanAct check for the drinker?
     int potionStrength = pParty->pPickedItem.potionPower;
     Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
     switch (pParty->pPickedItem.itemId) {
@@ -3351,8 +3387,7 @@ static void usePotion(Character *activeCharacter, int targetCharacter) {
             break;
 
         default:
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
+            assert(false);
             return;
     }
     if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
@@ -3386,6 +3421,12 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
+    if (!partyCanActNow()) {
+        sayWhyPartyCannotActNow();
+        return;
+    }
+    // TODO(captainurist): in turn-based mode any character who has recovered can read a scroll, but it costs the turn
+    //                     of the active one. Only the character whose turn it is should be able to read one, see #3111.
     if (playerAffected->timeToRecovery) {
         engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
         pAudioPlayer->playUISound(SOUND_error);
@@ -3624,14 +3665,11 @@ static void useOtherItem(int targetCharacter) {
     pParty->takeHoldingItem();
 }
 
-void Character::useItem(int targetCharacter, bool isPortraitClick) {
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
-        return;
-
+void useHeldItem(int targetCharacter) {
     if (pParty->pPickedItem.isReagent()) {
-        useReagent(this, targetCharacter);
-    } else if (pParty->pPickedItem.isPotion()) {
-        usePotion(this, targetCharacter);
+        useReagent(targetCharacter);
+    } else if (isDrinkablePotion(pParty->pPickedItem.itemId)) {
+        usePotion(targetCharacter);
     } else if (pParty->pPickedItem.isSpellScroll()) {
         useSpellScroll(targetCharacter);
     } else if (pParty->pPickedItem.isBook()) {

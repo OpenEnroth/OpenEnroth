@@ -7,6 +7,7 @@
 #include "Engine/Objects/MonsterEnums.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Pid.h"
+#include "Engine/TurnEngine/TurnEngineEnums.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
@@ -75,6 +76,14 @@ class EngineController {
     void pressAndReleaseButton(PlatformMouseButton button, PlatformModifiers mods = {});
 
     /**
+     * Presses and releases a key several times in a row, once per frame.
+     *
+     * @param key                       Key to press.
+     * @param count                     Number of times to press it.
+     */
+    void spamKey(PlatformKey key, int count);
+
+    /**
      * Presses a GUI button identified by the provided id by sending a mouse press and release event.
      *
      * @param buttonId                  Button id.
@@ -105,6 +114,15 @@ class EngineController {
     void goToGame();
 
     void goToInventory(int characterIndex);
+
+    /**
+     * Closes all menus and goes to a stage of turn-based mode, turning the mode on or off if needed. Characters pass
+     * their turns on the way.
+     *
+     * @param stage                     Stage to go to. `TE_NONE` is real time.
+     * @throws Exception                If the stage can't be reached.
+     */
+    void goToTurnBasedStage(TurnEngineStep stage);
 
     /**
      * Opens main menu no matter the current game state.
