@@ -29,7 +29,34 @@ struct stru262_TurnBased {
         flags = 0;
     }
 
-    void SortTurnQueue();
+    /**
+     * Removes everyone who can't act, and marks the monsters that stay with `ACTOR_STAND_IN_QUEUE`.
+     */
+    void removeIncapacitated();
+
+    /**
+     * Sorts the queue by who acts first. On a tie characters go before monsters, and lower ids before higher ones.
+     */
+    void sortQueue();
+
+    /**
+     * Makes the character at the head of the queue active, or nobody if a monster is there.
+     */
+    void updateActiveCharacter();
+
+    /**
+     * Sets the recovery times of the characters in the queue from their initiative.
+     */
+    void updateRecoveryTimes();
+
+    /**
+     * Brings the queue, the active character and the recovery times up to date. Leaves the queue empty if nobody in it
+     * can act.
+     *
+     * @offset 0x00404544
+     */
+    void updateQueue();
+
     void ApplyPlayerAction();
     void Start();
     void End(bool bPlaySound);
