@@ -127,7 +127,7 @@ void EngineController::moveMouse(int x, int y) {
     moveMouse(Pointi(x, y));
 }
 
-void EngineController::moveMouse(Pointi point, Pointi rel) {
+void EngineController::moveMouse(Pointi point, Pointf rel) {
     std::unique_ptr<PlatformMouseEvent> event = std::make_unique<PlatformMouseEvent>();
     event->type = EVENT_MOUSE_MOVE;
     event->window = ::application->window();
