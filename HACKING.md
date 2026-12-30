@@ -61,6 +61,8 @@ Everything written above for \*nix platforms applies.
 
 Make sure you have Xcode 26.0.1+ installed. Do this through the App Store or by downloading it from the [Apple Developer website](https://developer.apple.com/download/more/).
 
+Install CMake and Ninja, e.g. with `brew install cmake ninja`.
+
 
 ## Building on Windows
 
