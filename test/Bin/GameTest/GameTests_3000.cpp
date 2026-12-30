@@ -1046,8 +1046,8 @@ GAME_TEST(Issues, Issue3316) {
         game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
         game.skipLoadingScreen();
 
-        EXPECT_EQ(mapTape, tape(map));
-        EXPECT_EQ(goldTape, tape(1, 200));
+        EXPECT_EQ(mapTape, tape(map)); // The party is still on the map of the save.
+        EXPECT_EQ(goldTape, tape(1, 200)); // The save did load, its gold is back.
         EXPECT_EQ(titansTape, tape(1, 0)); // The titan was in the save, and is gone because the map was reset.
     }
 }
