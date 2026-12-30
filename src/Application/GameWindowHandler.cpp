@@ -292,8 +292,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
     }
 
     if (currently_selected_action_for_binding != INPUT_ACTION_INVALID) {
-        // we're setting a key binding in options
-        keyboardInputHandler->ProcessTextInput(key, -1);
+        return; // The key has just been bound.
     } else if (pArcomageGame->_gameInProgress) {
         if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
             OnToggleWindowMode();
@@ -425,9 +424,13 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods) 
     KeyPress &press = _lastPresses[key];
     press = KeyPress();
     press.isTyped = typeKey(key, mods);
-    if (!press.isTyped && keyboardInputHandler)
-        if (GUIButton *button = GUI_HandleHotkey(key))
-            press.buttonAction = button->action;
+    GUIButton *button = press.isTyped ? nullptr : buttonForHotkey(key);
+    if (button) {
+        press.isButtonPressed = true;
+        press.buttonMsg = button->msg;
+        press.buttonMsgParam = button->msg_param;
+        pressButton(button);
+    }
 
     OnKey(key);
 }
@@ -441,20 +444,23 @@ void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
 
     const InputTracker *inputTracker = component<InputTracker>();
     for (PlatformKey key : _lastPresses.indices()) {
-        if (!inputTracker->isKeyRepeatedThisFrame(key))
+        KeyPress &press = _lastPresses[key];
+        if (!inputTracker->isKeyRepeatedThisFrame(key) || !press.isButtonPressed)
             continue;
 
-        GUIButton *button = GUI_ButtonForHotkey(key);
-        if (button && button->action == _lastPresses[key].buttonAction)
-            GUI_HandleHotkey(key);
+        GUIButton *button = buttonForHotkey(key);
+        press.isButtonPressed = button && button->msg == press.buttonMsg && button->msg_param == press.buttonMsgParam;
+        if (press.isButtonPressed)
+            pressButton(button);
     }
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
+    KeyPress &press = _lastPresses[event->key];
     if (!event->isAutoRepeat) {
         handleKeyPress(event->key, event->mods);
-    } else if (_lastPresses[event->key].isTyped) {
-        typeKey(event->key, event->mods);
+    } else if (press.isTyped) {
+        press.isTyped = typeKey(event->key, event->mods);
     }
     return false;
 }

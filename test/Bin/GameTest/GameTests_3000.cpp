@@ -2137,21 +2137,26 @@ GAME_TEST(Issues, Issue3415) {
 }
 
 GAME_TEST(Issues, Issue3417) {
-    // Holding Space at a peasant opened and closed the greeting over and over. The system's repeats of the key counted as
-    // typed characters, and any typed character closes it.
+    // Holding Space at a peasant opened and closed the greeting over and over. The system's repeats of the key counted
+    // as typed characters, and any typed character closes it.
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
-    game.pressKey(PlatformKey::KEY_SPACE);
-    game.tick(6);
-    for (int i = 0; i < 12; i++) {
-        game.pressAutoRepeatedKey(PlatformKey::KEY_SPACE);
+    auto holdSpace = [&] {
+        game.pressKey(PlatformKey::KEY_SPACE);
         game.tick();
-    }
-    game.releaseKey(PlatformKey::KEY_SPACE);
-
+        for (int i = 0; i < 18; i++) {
+            game.pressAutoRepeatedKey(PlatformKey::KEY_SPACE);
+            game.tick();
+        }
+        game.releaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+    };
+    holdSpace();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+    holdSpace(); // Closes the greeting, and talks to the peasant again after half a second.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
 }
 
 GAME_TEST(Issues, Issue3432) {
@@ -2270,7 +2275,7 @@ GAME_TEST(Prs, Pr3450c) {
     // Holding Enter after typing a name started the game, because its repeats pressed the OK button. The press only
     // confirmed the name, so holding the key should do nothing more.
     auto screenTape = tapes.screen();
-    auto textTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
     test.startTaping();
@@ -2287,33 +2292,38 @@ GAME_TEST(Prs, Pr3450c) {
     game.releaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(textTape.back(), "c");
+    EXPECT_EQ(nameTape, tape("Zoltan", "c"));
     EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
 }
 
 GAME_TEST(Prs, Pr3450d) {
-    // The map book shouldn't scroll when it's opened while the party turns, although the held key is also the one that
-    // scrolls the map.
-    auto screenTape = tapes.screen();
-    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
-    auto scrollTape = tapes.custom([] { return viewparams->sViewCenterX; });
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_M);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ADD); // Zooms in, the whole map has nowhere to scroll.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_M);
-    game.tick(2);
-    test.startTaping();
-    game.pressKey(PlatformKey::KEY_LEFT); // The party is near the right edge of the map, so left is where it can scroll.
-    game.tick(3);
-    game.pressAndReleaseKey(PlatformKey::KEY_M);
-    game.tick(5); // Left has been held for half a second.
-    game.releaseKey(PlatformKey::KEY_LEFT);
+    // A key that's held while the map book opens shouldn't scroll or zoom the map, although it's also the key of a button
+    // in the book. It only goes on doing what it did in the game.
+    for (PlatformKey key : {PlatformKey::KEY_LEFT, PlatformKey::KEY_ADD}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto gameTape = tapes.custom([] { return std::pair(pParty->_viewYaw, viewparams->uMinimapZoom); });
+        auto mapTape = tapes.custom([] { return std::pair(viewparams->sViewCenterX, viewparams->uMapBookMapZoom); });
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ADD); // Zooms in, the whole map has nowhere to scroll.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick(2);
+        test.startTaping();
+        game.tick();
+        game.pressKey(key);
+        game.tick(3);
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick(3); // The key has been held for half a second in the last of these frames.
+        game.releaseKey(key);
 
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS));
-    EXPECT_GT(yawTape.size(), 1); // The party turned.
-    EXPECT_EQ(scrollTape.size(), 1);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS));
+        EXPECT_GT(gameTape.size(), 1); // The party turned left, or the minimap zoomed in.
+        EXPECT_EQ(mapTape.size(), 1);
+    }
 }
 
 GAME_TEST(Issues, Issue3478a) {

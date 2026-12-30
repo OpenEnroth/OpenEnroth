@@ -146,7 +146,7 @@ bool PauseGameDrawing() {
     return false;
 }
 
-GUIButton *GUI_ButtonForHotkey(PlatformKey hotkey) {
+GUIButton *buttonForHotkey(PlatformKey hotkey) {
     for (GUIWindow *pWindow : lWindowList) {
         for (GUIButton *result : pWindow->vButtons)
             if (result->action != INPUT_ACTION_INVALID && keyboardActionMapping->isBound(result->action, hotkey))
@@ -162,11 +162,8 @@ GUIButton *GUI_ButtonForHotkey(PlatformKey hotkey) {
     return nullptr;
 }
 
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey) {
-    GUIButton *button = GUI_ButtonForHotkey(hotkey);
-    if (button)
-        engine->_messageQueue->addMessageCurrentFrame(button->msg, button->msg_param, 0);
-    return button;
+void pressButton(const GUIButton *button) {
+    engine->_messageQueue->addMessageCurrentFrame(button->msg, button->msg_param, 0);
 }
 
 void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition) {

@@ -4,7 +4,7 @@
 #include <tuple>
 #include <vector>
 
-#include "Io/InputEnums.h"
+#include "GUI/GUIEnums.h"
 
 #include "Library/Fsm/FsmEventHandler.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
@@ -83,11 +83,13 @@ class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, pri
  private:
     /**
      * What a key did when it was pressed. Its repeats do the same, the system's repeats if it was typed, and the ones
-     * of `InputTracker` if it pressed a button.
+     * of `InputTracker` if it pressed a button. Once the text field or the button is gone, they do nothing.
      */
     struct KeyPress {
         bool isTyped = false;
-        InputAction buttonAction = INPUT_ACTION_INVALID; // Action of the pressed button, if there was one.
+        bool isButtonPressed = false;
+        UIMessageType buttonMsg = UIMSG_0;
+        unsigned buttonMsgParam = 0;
     };
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;

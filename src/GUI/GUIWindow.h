@@ -252,18 +252,11 @@ int GetSizeInInventorySlots(int uNumPixels);
 
 /**
  * @param hotkey                        Key to look for.
- * @return                              Button that the key presses in the windows that are open now, `nullptr` if there's
- *                                      none.
+ * @return                              Button that the key presses in the windows that are open now, `nullptr` if
+ *                                      there's none.
  */
-GUIButton *GUI_ButtonForHotkey(PlatformKey hotkey);
-
-/**
- * Presses the button that the key belongs to.
- *
- * @param hotkey                        Pressed key.
- * @return                              The pressed button, `nullptr` if there's none for the key.
- */
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey);
+GUIButton *buttonForHotkey(PlatformKey hotkey);
+void pressButton(const GUIButton *button);
 
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void DrawBuff_remaining_time_string(int uY, Recti window,
