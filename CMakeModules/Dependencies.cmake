@@ -102,14 +102,6 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
     find_package(FFmpeg REQUIRED)
 
     find_package(SDL3 CONFIG REQUIRED)
-    if(DEFINED ENV{FLATPAK_ID}) # The Flatpak ships an SDL3 that it builds itself.
-        file(DOWNLOAD https://raw.githubusercontent.com/libsdl-org/SDL/release-3.2.22/LICENSE.txt "${OE_LICENSES_DIR}/SDL3/LICENSE.txt"
-            EXPECTED_HASH SHA256=97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127 TIMEOUT 60)
-        file(DOWNLOAD https://raw.githubusercontent.com/libsdl-org/SDL/release-3.2.22/src/hidapi/LICENSE-orig.txt "${OE_LICENSES_DIR}/SDL3/src/hidapi/LICENSE-orig.txt"
-            EXPECTED_HASH SHA256=fb5436aa63d1b71a8dfbf74ecaf1a5b4e1ec4df7f80074d11fec99284f69ca5f TIMEOUT 60)
-        file(DOWNLOAD https://raw.githubusercontent.com/libsdl-org/SDL/release-3.2.22/src/video/yuv2rgb/LICENSE "${OE_LICENSES_DIR}/SDL3/src/video/yuv2rgb/LICENSE"
-            EXPECTED_HASH SHA256=f7d74004cc75778cae46c5f0139f244d67c07ef64cf51937e8272352197dcb18 TIMEOUT 60)
-    endif()
     add_library(SDL3OE INTERFACE)
     target_link_libraries(SDL3OE INTERFACE SDL3::SDL3)
     if(TARGET SDL3::SDL3main) # Not all platforms have SDL3main.
