@@ -17,7 +17,6 @@ class GUIButton {
         pParent = nullptr;
     }
 
-    void DrawLabel(std::string_view text, GUIFont *font, Color color, Color shadowColor = colorTable.Black);
     bool Contains(unsigned int x, unsigned int y);
     bool Contains(Pointi position);
 
@@ -28,6 +27,14 @@ class GUIButton {
      * @return                          Whether the point is inside the oval.
      */
     bool containsOval(Pointi position) const;
+
+    /**
+     * Draws `text` in the middle of the button. Does nothing for a button without a text.
+     *
+     * @param color                     Color of the text.
+     * @param shadowColor               Color of its shadow.
+     */
+    void drawText(Color color, Color shadowColor = colorTable.Black);
 
     void Release();
 
@@ -43,6 +50,7 @@ class GUIButton {
     std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
+    std::string text; // Shown on the button, see `drawText()`.
     std::string field_75 = "";
 };
 
