@@ -5,6 +5,8 @@
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 
+// TODO(captainurist): Merge into KeyboardController, and share the mapping from sticks to keys with
+//                     GameWindowHandler::gamepadAxisEvent.
 class GamepadController: public PlatformEventFilter, public ProxyEventLoop {
  public:
     GamepadController();
