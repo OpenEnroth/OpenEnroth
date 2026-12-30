@@ -323,6 +323,7 @@ void Io::Mouse::DoMouseLook(Vec2f relChange) {
     _mouseLookRemainderX = modX - deltaX;
     _mouseLookRemainderY = modY - deltaY;
 
+    // TODO(captainurist): Make view pitch and yaw floats, the remainders won't be needed then.
     pParty->_viewPitch -= deltaY;
     pParty->_viewPitch = std::clamp(pParty->_viewPitch, -320, 320);
     pParty->_viewYaw -= deltaX;
