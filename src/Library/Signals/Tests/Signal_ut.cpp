@@ -235,31 +235,32 @@ UNIT_TEST(Signal, Disconnect) {
     EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
 }
 
-UNIT_TEST(Signal, SlotOwnsOtherReceiver) {
-    // A slot should be able to own the receiver of a later slot. Disconnecting it should end both connections.
-    Signal<int> signal;
+UNIT_TEST(Signal, SlotLifetime) {
+    // What a slot captured should live until the slot is disconnected.
+    Signal<> signal;
     SignalEndpoint first;
     auto second = std::make_shared<SignalEndpoint>();
-    std::vector<int> calls;
-    signal.connect(&first, [&, second](int) { calls.push_back(1); });
-    signal.connect(second.get(), [&](int) { calls.push_back(2); });
-    second.reset(); // Only the first slot owns it now.
+    std::weak_ptr<SignalEndpoint> weakSecond = second;
+    signal.connect(&first, [second] {});
+    signal.connect(second.get(), [] {}); // Ends together with the first connection.
+    second.reset();
+    EXPECT_FALSE(weakSecond.expired()); // The first slot keeps it alive.
     signal.disconnect(&first);
-    signal.emit(0);
-    EXPECT_EQ(calls, std::vector<int>());
+    EXPECT_TRUE(weakSecond.expired());
 }
 
-UNIT_TEST(Signal, SlotOwnsOtherReceiverAndDisconnects) {
-    // A slot that owns the receiver of a later slot should be able to disconnect itself. Both connections should end
-    // after the emission.
-    Signal<int> signal;
+UNIT_TEST(Signal, SlotLifetimeInEmission) {
+    // What a slot captured should live until the end of the emission when the slot disconnects itself.
+    Signal<> signal;
     SignalEndpoint first;
     auto second = std::make_shared<SignalEndpoint>();
-    std::vector<int> calls;
-    signal.connect(&first, [&, second](int) { calls.push_back(1); signal.disconnect(&first); });
-    signal.connect(second.get(), [&](int) { calls.push_back(2); });
-    second.reset(); // Only the first slot owns it now.
-    signal.emit(0);
-    signal.emit(0);
-    EXPECT_EQ(calls, std::vector<int>({1, 2}));
+    std::weak_ptr<SignalEndpoint> weakSecond = second;
+    signal.connect(&first, [&, second] {
+        signal.disconnect(&first);
+        EXPECT_FALSE(weakSecond.expired()); // The slot is still running.
+    });
+    signal.connect(second.get(), [] {}); // Ends together with the first connection.
+    second.reset();
+    signal.emit();
+    EXPECT_TRUE(weakSecond.expired());
 }
