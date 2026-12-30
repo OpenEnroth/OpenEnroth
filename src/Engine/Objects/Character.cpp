@@ -3750,7 +3750,8 @@ int cycleCharacter(bool backwards) {
         } else if (currentId >= pParty->pCharacters.size()) {
             currentId = 0;
         }
-        if (!pParty->pCharacters[currentId].timeToRecovery)
+        const Character &character = pParty->pCharacters[currentId];
+        if (!character.timeToRecovery && (current_screen_type != SCREEN_GAME || character.CanAct()))
             return currentId;
     }
 

@@ -1159,6 +1159,15 @@ void Game::onPressSpace() {
         DoInteractionWithTopmostZObject(pid);
 }
 
+/**
+ * In real time on the game screen, while the game isn't paused, makes a ready character active if the active one isn't
+ * ready. If nobody is ready, nobody is active afterwards.
+ */
+static void activateReadyCharacter() {
+    if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
+        pParty->switchToNextActiveCharacter();
+}
+
 void Game::gameLoop() {
     bool bLoading;
     MapId mapid;
@@ -1188,6 +1197,8 @@ void Game::gameLoop() {
 
         bool game_finished = false;
         do {
+            activateReadyCharacter(); // Before any input, because a loaded save can have a recovering character active, and a rest on the road can leave nobody active.
+
             MessageLoopWithWait();
 
             engine->particle_engine->UpdateParticles();
@@ -1197,6 +1208,7 @@ void Game::gameLoop() {
 
             keyboardInputHandler->GenerateInputActions();
             processQueuedMessages();
+            activateReadyCharacter(); // Before drawing, because a closed screen can leave a recovering character active.
             if (pArcomageGame->_gameInProgress) {
                 ArcomageGame::Loop();
                 render->Present();

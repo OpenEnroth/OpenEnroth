@@ -250,6 +250,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
                     pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
                     pParty->bTurnBasedModeOn = false;
                     pTurnEngine->End(true);
+                    pParty->switchToNextActiveCharacter(); // Everyone's wait for their next turn is recovery now.
                 }
             } else {
                 pTurnEngine->Start();

@@ -77,6 +77,15 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
+template<class T>
+static std::tuple<T, int, AccessibleVector<bool>> partyState(T context) {
+    // Who's active, -1 for nobody, and who's recovering, next to something that changes with them, like the screen.
+    AccessibleVector<bool> recovering;
+    for (const Character &character : pParty->pCharacters)
+        recovering.push_back(static_cast<bool>(character.timeToRecovery));
+    return {context, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering};
+}
+
 static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
     for (int i = 0; i < 9; i++)
@@ -1082,6 +1091,260 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
+GAME_TEST(Issues, Issue3347a) {
+    // A recovering character picked in a chest's pack view stayed active once the chest closed, and could attack again.
+    auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Opens the second character's pack.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Shows the first character's pack.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the chest.
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                              std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST_INVENTORY, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST_INVENTORY, 0, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHEST, 0, tape(true, false, false, false)),
+                              std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)))); // Closing the chest hands back to the second character right away.
+}
+
+GAME_TEST(Issues, Issue3347b) {
+    // A recovering character picked at a prompt or while a passerby talked stayed active and could attack again. It
+    // happened after No at the travel prompt, and after Escape at a dungeon's exit prompt or in the talk.
+    for (ScreenType screen : {SCREEN_CHANGE_LOCATION, SCREEN_INPUT_BLV, SCREEN_BRANCHLESS_NPC_DIALOG}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+        game.tick();
+        if (screen == SCREEN_CHANGE_LOCATION) {
+            game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2268), 90); // Next to the north edge, facing it.
+            game.pressKey(PlatformKey::KEY_UP);
+            game.tick(); // The party walks off the edge and the travel prompt opens.
+            game.releaseKey(PlatformKey::KEY_UP);
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_N); // Stays on the map.
+            game.tick();
+        } else if (screen == SCREEN_INPUT_BLV) {
+            game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the exit prompt.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the prompt.
+            game.tick();
+        } else {
+            Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A,
+                                               SPAWN_FRIENDLY | SPAWN_STATIONARY);
+            peasant->group = 1; // Emerald Island's peasants, who wish the party luck in the contest.
+            game.pointMouseAtActor(peasant->id);
+            game.pressAndReleaseButton(BUTTON_LEFT); // Talks to the peasant.
+            game.tick();
+            game.pressGuiButton("Game_Character1"); // Picks the first character. A number key would close the talk.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Ends the talk.
+            game.tick();
+        }
+
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 0, tape(true, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)))); // Closing the screen hands back to the second character right away.
+    }
+}
+
+GAME_TEST(Issues, Issue3347c) {
+    // Loading a save made the first character active even if they were still recovering, and an attack key pressed on
+    // the loading screen let them attack again.
+    for (bool attack : {false, true}) {
+        SCOPED_TRACE(fmt::format("attack={}", attack));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return partyState(pGameLoadingUI_ProgressBar->IsActive()); });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+        game.tick(); // The loading screen comes up.
+        if (attack)
+            game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character attacks once the game is loaded.
+        game.skipLoadingScreen();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(false, 0, tape(false, false, false, false)),
+                                  std::tuple(false, 1, tape(true, false, false, false)),
+                                  std::tuple(true, 0, tape(true, false, false, false)),
+                                  attack ? std::tuple(false, 2, tape(true, true, false, false))
+                                         : std::tuple(false, 1, tape(true, false, false, false))));
+    }
+}
+
+GAME_TEST(Issues, Issue3347d) {
+    // Travelling to another map while everyone was recovering left nobody active there, so the party couldn't attack.
+    auto mapTape = tapes.map();
+    auto stateTape = tapes.custom([] { return partyState(pGameLoadingUI_ProgressBar->IsActive()); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(100, 22480, 2268), 90); // Next to the north edge, facing it.
+    test.startTaping();
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone attacks in turn.
+        game.tick();
+    }
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(); // The party walks off the edge and the travel prompt opens.
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.pressAndReleaseKey(PlatformKey::KEY_Y); // Travels.
+    game.skipLoadingScreen(); // The rest on the road ends everyone's recovery.
+
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+    EXPECT_EQ(stateTape, tape(std::tuple(false, 0, tape(false, false, false, false)),
+                              std::tuple(false, 1, tape(true, false, false, false)),
+                              std::tuple(false, 2, tape(true, true, false, false)),
+                              std::tuple(false, 3, tape(true, true, true, false)),
+                              std::tuple(false, -1, tape(true, true, true, true)),
+                              std::tuple(true, -1, tape(false, false, false, false)), // The loading screen, after the rest.
+                              std::tuple(false, 0, tape(false, false, false, false)))); // Somebody is active right away.
+}
+
+GAME_TEST(Issues, Issue3347e) {
+    // A recovering character stayed active when turn-based mode ended, and could attack again right away.
+    auto stateTape = tapes.custom([] { return partyState(pParty->bTurnBasedModeOn); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters) {
+        character.inventory.clear();
+        character.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_CRUDE_LONGSWORD)); // Fast enough for two attacks in a turn.
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enters turn-based mode.
+    game.tick(6); // The first character's turn comes.
+    for (int i = 0; i < 8; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone attacks in turn, twice.
+        game.tick();
+    }
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Back to real time.
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // Nobody is ready to attack.
+    game.tick(27); // The first character recovers before the others.
+
+    EXPECT_EQ(stateTape, tape(std::tuple(true, 0, tape(false, false, false, false)), // The movement phase.
+                              std::tuple(false, -1, tape(true, true, true, true)),
+                              std::tuple(false, 0, tape(false, true, true, true))));
+}
+
+GAME_TEST(Issues, Issue3347f) {
+    // Closing the character screen, a talk or a dungeon's exit prompt on a recovering character should hand back to the
+    // one who was active before, not skip them.
+    for (ScreenType screen : {SCREEN_CHARACTERS, SCREEN_NPC_DIALOGUE, SCREEN_INPUT_BLV}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+        game.tick();
+        if (screen == SCREEN_CHARACTERS) {
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Opens the second character's screen.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the screen.
+            game.tick();
+        } else if (screen == SCREEN_NPC_DIALOGUE) {
+            Actor *npc = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A,
+                                           SPAWN_FRIENDLY | SPAWN_STATIONARY);
+            npc->npcId = 19; // Margaret the Docent.
+            game.pointMouseAtActor(npc->id);
+            game.pressAndReleaseButton(BUTTON_LEFT); // Talks to Margaret.
+            game.tick();
+            game.pressGuiButton("Game_Character1"); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Ends the talk.
+            game.tick();
+        } else {
+            game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the exit prompt.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Picks the first character.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_N); // Stays in the dungeon.
+            game.tick();
+        }
+
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 1, tape(true, false, false, false)),
+                                  std::tuple(screen, 0, tape(true, false, false, false)),
+                                  std::tuple(SCREEN_GAME, 1, tape(true, false, false, false))));
+    }
+}
+
+GAME_TEST(Issues, Issue3347g) {
+    // A character picked on a screen should be handed back to as well, once another screen closes.
+    auto stateTape = tapes.custom([] { return partyState(current_screen_type); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks, the second one is active now.
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_ESCAPE, // Picks the fourth character, who is ready.
+                            PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_ESCAPE}) { // Looks at the first one, who is recovering.
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, 0, tape(false, false, false, false)),
+                              std::tuple(SCREEN_GAME, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 1, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 3, tape(true, false, false, false)),
+                              std::tuple(SCREEN_GAME, 3, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 3, tape(true, false, false, false)),
+                              std::tuple(SCREEN_CHARACTERS, 0, tape(true, false, false, false)),
+                              std::tuple(SCREEN_GAME, 3, tape(true, false, false, false))));
+}
+
+GAME_TEST(Prs, Pr3349) {
+    // Tab could do nothing when the next character was unconscious. It should pass over them.
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[1].SetCondition(CONDITION_UNCONSCIOUS, 0);
+    test.startTaping();
+    game.tick();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+        game.tick(2); // The switch shows in the frame after the press.
+    }
+
+    EXPECT_EQ(activeTape, tape(0, 2, 3, 0));
+}
+
 GAME_TEST(Issues, Issue3352a) {
     // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay
     // for it with its mana.
@@ -1315,7 +1578,8 @@ GAME_TEST(Issues, Issue3361) {
                               std::tuple(TE_ATTACK, -1, Standing, false),
                               std::tuple(TE_ATTACK, 0, Standing, false), // The first character casts the spell.
                               std::tuple(TE_ATTACK, 1, InPain, true), // Everyone has acted, and the round waits for the troll.
-                              std::tuple(TE_NONE, 1, InPain, true), // The party left during that wait, and the flag stays on.
+                              std::tuple(TE_NONE, -1, InPain, true), // The party left during that wait, and the flag stays on. Everyone is recovering.
+                              std::tuple(TE_NONE, 1, InPain, true), // The second character is ready.
                               std::tuple(TE_WAIT, -1, Standing, false), // The next fight starts without it.
                               std::tuple(TE_ATTACK, 1, Standing, false),
                               std::tuple(TE_ATTACK, 2, Standing, false))); // The second character passed. With the bug we'd be in TE_MOVEMENT at this point.
