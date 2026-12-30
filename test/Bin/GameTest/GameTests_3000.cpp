@@ -944,10 +944,10 @@ GAME_TEST(Issues, Issue3286a) {
         game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
         game.tick(5); // The save is refused, and the error sound plays.
 
-        EXPECT_EQ(loadingTape, tape(false));
-        EXPECT_EQ(turnBasedTape, tape(true));
-        EXPECT_EQ(goldTape, tape(1));
-        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        EXPECT_EQ(loadingTape, tape(false)); // There's no loading screen, the game just goes on.
+        EXPECT_EQ(turnBasedTape, tape(true)); // It's still in turn-based mode.
+        EXPECT_EQ(goldTape, tape(1)); // The save has 200 gold, nothing of it was loaded.
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
     }
 }
 
@@ -968,8 +968,8 @@ GAME_TEST(Issues, Issue3286b) {
         game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
         game.tick(5); // The save is refused, and the error sound plays.
 
-        EXPECT_EQ(menuTape, tape(MENU_MAIN));
-        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        EXPECT_EQ(menuTape, tape(MENU_MAIN)); // The main menu stays open.
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
     }
 }
 
@@ -989,7 +989,7 @@ GAME_TEST(Issues, Issue3286c) {
     game.skipLoadingScreen();
     game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE));
+    EXPECT_EQ(menuTape, tape(MENU_LoadingProcInMainMenu, MENU_NONE)); // The loading screen, then the game. Party creation never opens.
     EXPECT_EQ(goldTape, tape(1)); // What the save has, a new game has 200.
 }
 
