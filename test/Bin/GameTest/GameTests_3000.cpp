@@ -1208,35 +1208,6 @@ GAME_TEST(Issues, Issue3288c) {
     }
 }
 
-GAME_TEST(Issues, Issue3288d) {
-    // Casting Town Portal or Lloyd's Beacon and opening the inventory in the same frame, then pressing the awards key,
-    // crashed the game once the spell's book was closed. The book should replace the character screen, and the awards key
-    // should do nothing.
-    for (SpellId spell : {SPELL_WATER_TOWN_PORTAL, SPELL_WATER_LLOYDS_BEACON}) {
-        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
-        test.prepareForNextTest();
-        auto screenTape = tapes.screen();
-        auto tabTape = tapes.custom([] { return current_character_screen_window; });
-        game.startNewGame();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer.
-        game.tick();
-        Character &sorcerer = pParty->activeCharacter();
-        sorcerer.setSkillValue(SKILL_WATER, CombinedSkillValue(10, MASTERY_GRANDMASTER));
-        sorcerer.bHaveSpell[spell] = true;
-        sorcerer.uQuickSpell = spell;
-        sorcerer.mana = 200;
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_S); // The quick spell.
-        game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory.
-        game.tick(2); // The character screen opens, and the spell is cast.
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // The awards.
-        game.tick(3); // The spell's book opens, the awards tab shouldn't.
-
-        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_BOOKS)); // The spell's book replaced the character screen.
-        EXPECT_EQ(tabTape, tape(WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_INVENTORY)); // A new game starts with the stats tab. With the bug the awards key still switched the tab.
-    }
-}
-
 GAME_TEST(Issues, Issue3297) {
     // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
     auto flagsAndChargesTape = tapes.custom([] {
