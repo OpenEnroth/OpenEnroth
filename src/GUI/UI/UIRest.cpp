@@ -126,6 +126,9 @@ void GUIWindow_Rest::Update() {
         GUIWindow::DrawText(assets->pFontCreate.get(), {0, 164}, colorTable.Diesel, str1, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);
 
         drawCenteredText(assets->pFontCreate.get(), {45, 199, 185, 30}, colorTable.Diesel, localization->str(LSTR_WAIT_WITHOUT_HEALING), colorTable.StarkWhite);
+
+        // TODO(captainurist): Buttons should draw themselves. `GUI_UpdateWindows()` can call them once the button presses
+        //                     are reworked.
         for (GUIButton *button : vButtons)
             button->drawText(colorTable.Diesel, colorTable.StarkWhite);
 
