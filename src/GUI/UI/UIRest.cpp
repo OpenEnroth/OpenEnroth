@@ -120,7 +120,7 @@ void GUIWindow_Rest::Update() {
 
         render->DrawQuad2D(assets->getIcon(fmt::format("hglas{:03}", hourglass_icon_idx)), {267, 159});
 
-        drawCenteredText(assets->pFontCreate.get(), {24, 154, 171, 37}, colorTable.Diesel, localization->str(LSTR_REST_HEAL_8_HOURS), colorTable.StarkWhite);
+        drawCenteredText(assets->pFontCreate.get(), {24, 154, 171, 37}, colorTable.Diesel, localization->str(LSTR_REST_HEAL_8_HOURS), colorTable.StarkWhite); // The food cost is on the same button.
 
         auto str1 = fmt::format("\r408{}", foodRequiredToRest);
         GUIWindow::DrawText(assets->pFontCreate.get(), {0, 164}, colorTable.Diesel, str1, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);

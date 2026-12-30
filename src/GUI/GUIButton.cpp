@@ -6,8 +6,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "GUI/GUIFont.h"
-
 
 GUIButton *pBtn_CloseBook;
 GUIButton *pBtn_InstallRemoveSpell;
@@ -107,7 +105,7 @@ bool GUIButton::containsOval(Pointi position) const {
     return 1.0 * dx * dx / (semiW * semiW) + 1.0 * dy * dy / (semiH * semiH) < 1.0;
 }
 
-void GUIButton::drawText(Color color, Color shadowColor) {
+void GUIButton::drawText(Color color, Color shadowColor) const {
     if (!text.empty())
         GUIWindow::drawCenteredText(assets->pFontCreate.get(), rect, color, text, shadowColor);
 }

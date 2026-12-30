@@ -34,7 +34,7 @@ class GUIButton {
      * @param color                     Color of the text.
      * @param shadowColor               Color of its shadow.
      */
-    void drawText(Color color, Color shadowColor = colorTable.Black);
+    void drawText(Color color, Color shadowColor = colorTable.Black) const;
 
     void Release();
 
