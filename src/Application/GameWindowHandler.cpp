@@ -25,6 +25,7 @@
 #include "GUI/GUIMessageQueue.h"
 
 #include "Io/InputEnums.h"
+#include "Io/InputTracker.h"
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
@@ -36,6 +37,7 @@
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformGamepad.h"
 
+#include "Utility/Segment.h"
 #include "Utility/Streams/FileOutputStream.h"
 
 static char PlatformKeyToChar(PlatformKey key, PlatformModifiers mods) {
@@ -162,20 +164,22 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-bool GameWindowHandler::OnChar(PlatformKey key, int c) {
-    bool textInputHandled = false;
-
-    if (!keyboardInputHandler)
-        return false;
-
+bool GameWindowHandler::OnTextInput(PlatformKey key, int c) {
     // backspace, enter, esc (text input), controls binding
-    textInputHandled |= keyboardInputHandler->ProcessTextInput(key, c);
+    bool textInputHandled = keyboardInputHandler->ProcessTextInput(key, c);
 
     // regular text input
     if (c != -1)
         textInputHandled |= keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
 
-    if (!textInputHandled)
+    return textInputHandled;
+}
+
+bool GameWindowHandler::OnChar(PlatformKey key, int c) {
+    if (!keyboardInputHandler)
+        return false;
+
+    if (!OnTextInput(key, c))
         return GUI_HandleHotkey(key); // try other hotkeys
     return false;
 }
@@ -428,11 +432,10 @@ void GameWindowHandler::OnToggleWindowMode() {
     render->Reinitialize();
 }
 
-void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
+void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods) {
     bool hotkeyHandled = OnChar(key, -1);
 
-    if (!isAutoRepeat) // Do not use autorepeat for game actions, only for text input.
-        OnKey(key);
+    OnKey(key);
 
     char c = PlatformKeyToChar(key, mods);
 
@@ -446,8 +449,25 @@ void GameWindowHandler::handleKeyRelease(PlatformKey key) {
     (void) key;
 }
 
+void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
+    ProxyEventLoop::processMessages(eventHandler);
+
+    if (!keyboardInputHandler || keyboardInputHandler->isTextInputActive())
+        return;
+
+    const InputTracker *inputTracker = component<InputTracker>();
+    for (PlatformKey key : Segment(PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST))
+        if (inputTracker->isKeyRepeatedThisFrame(key))
+            GUI_HandleHotkey(key); // A held key presses its button again.
+}
+
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
+    if (!event->isAutoRepeat) {
+        handleKeyPress(event->key, event->mods);
+    } else if (keyboardInputHandler) { // The system's repeats are only for typing, see processMessages() for the rest.
+        char c = PlatformKeyToChar(event->key, event->mods);
+        OnTextInput(event->key, c != 0 ? c : -1);
+    }
     return false;
 }
 
@@ -553,7 +573,7 @@ bool GameWindowHandler::gamepadConnectionEvent(const PlatformGamepadEvent *event
 }
 
 bool GameWindowHandler::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyPress(event->key, 0, false);
+    handleKeyPress(event->key, 0);
     return false;
 }
 
@@ -588,7 +608,7 @@ bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) 
 
     // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
     if (value >= 0.5) {
-        handleKeyPress(key, 0, false);
+        handleKeyPress(key, 0);
     } else {
         handleKeyRelease(key);
     }

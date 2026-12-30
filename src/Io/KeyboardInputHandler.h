@@ -47,6 +47,12 @@ class KeyboardInputHandler {
 
     void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
     bool ProcessTextInput(PlatformKey key, int c);
+
+    /**
+     * @return                          Whether key presses go to a text field or set a key binding.
+     */
+    bool isTextInputActive() const;
+
     void EndTextInput();
 
     /**
