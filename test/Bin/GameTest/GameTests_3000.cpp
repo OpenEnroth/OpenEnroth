@@ -678,6 +678,42 @@ GAME_TEST(Issues, Issue3150) {
     EXPECT_EQ(animationTape, tape(ANIM_Dead)); // It lies on the ground. With the bug it was falling again at first.
 }
 
+GAME_TEST(Issues, Issue3132) {
+    // Pressing Enter during the loading screen crashed the game when the new map had fewer monsters than the old one.
+    game.startNewGame();
+    game.teleportTo(MAP_MERCENARY_GUILD, Vec3f(896, 2700, 1), 270); // Facing the exit door.
+    auto mapTape = tapes.map();
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto queueTape = tapes.custom([] {
+        std::set<int> result;
+        for (const TurnBased_QueueElem &element : pTurnEngine->pQueue)
+            if (element.uPackedID.type() == OBJECT_Actor)
+                result.insert(element.uPackedID.id());
+        return result;
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(); // Tatalia's monsters notice the party.
+
+    game.teleportTo(MAP_TATALIA, pParty->pos, 90); // Turn around to face the guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.skipLoadingScreen();
+    game.tick(7); // The guild's monsters join the fight.
+
+    EXPECT_EQ(mapTape, tape(MAP_MERCENARY_GUILD, MAP_TATALIA, MAP_MERCENARY_GUILD));
+    EXPECT_EQ(turnBasedTape, tape(false, true));
+    EXPECT_EQ(queueTape, tape(std::set<int>(), std::set<int>({0, 1, 2, 3, 4, 5})));
+}
+
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });

@@ -756,6 +756,7 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     int configLimit = engine->config->gameplay.MaxActors.value();
     ai_near_actors_targets_pid.resize(configLimit, Pid());
     ai_near_actors_ids.resize(configLimit);
+    ai_arrays_size = 0; // Actor ids are per-map.
 
     engine->SetUnderwater(isMapUnderwater(transitionMapId));
 
