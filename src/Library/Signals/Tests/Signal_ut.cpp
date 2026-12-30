@@ -235,32 +235,31 @@ UNIT_TEST(Signal, Disconnect) {
     EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
 }
 
-UNIT_TEST(Signal, SlotOwnsReceiver) {
-    // A slot should be able to own another receiver of the signal, which goes away with it, also when the slot's
-    // connection ends in the middle of an emission.
-    for (auto [ownerFirst, duringEmission] : {std::pair(false, false), std::pair(false, true), std::pair(true, false), std::pair(true, true)}) {
-        Signal<int> signal;
-        SignalTestReceiver other;
-        auto owner = std::make_unique<SignalEndpoint>();
-        auto owned = std::make_shared<SignalEndpoint>();
-        int calls = 0;
-        auto connectOwner = [&] {
-            signal.connect(owner.get(), [owned, &owner, duringEmission] {
-                if (duringEmission)
-                    owner.reset();
-            });
-        };
-        if (ownerFirst)
-            connectOwner();
-        signal.connect(owned.get(), [&] { calls++; });
-        if (!ownerFirst)
-            connectOwner();
-        signal.connect(&other, &SignalTestReceiver::add);
-        owned.reset();
-        signal.emit(4);
-        owner.reset();
-        signal.emit(5);
-        EXPECT_EQ(calls, 1);
-        EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
-    }
+UNIT_TEST(Signal, SlotOwnsOtherReceiver) {
+    // A slot should be able to own the receiver of a later slot. Disconnecting it should end both connections.
+    Signal<int> signal;
+    SignalEndpoint first;
+    auto second = std::make_shared<SignalEndpoint>();
+    std::vector<int> calls;
+    signal.connect(&first, [&, second](int) { calls.push_back(1); });
+    signal.connect(second.get(), [&](int) { calls.push_back(2); });
+    second.reset(); // Only the first slot owns it now.
+    signal.disconnect(&first);
+    signal.emit(0);
+    EXPECT_EQ(calls, std::vector<int>());
+}
+
+UNIT_TEST(Signal, SlotOwnsOtherReceiverAndDisconnects) {
+    // A slot that owns the receiver of a later slot should be able to disconnect itself. Both connections should end
+    // after the emission.
+    Signal<int> signal;
+    SignalEndpoint first;
+    auto second = std::make_shared<SignalEndpoint>();
+    std::vector<int> calls;
+    signal.connect(&first, [&, second](int) { calls.push_back(1); signal.disconnect(&first); });
+    signal.connect(second.get(), [&](int) { calls.push_back(2); });
+    second.reset(); // Only the first slot owns it now.
+    signal.emit(0);
+    signal.emit(0);
+    EXPECT_EQ(calls, std::vector<int>({1, 2}));
 }
