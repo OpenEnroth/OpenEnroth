@@ -99,15 +99,15 @@ class Vis {
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
 
     /**
-     * Finds the targets of the spells that hit everything in view. Doesn't use what was drawn last, so the world doesn't
-     * have to be drawn. Moves the camera to the party, and indoors calls `updateVisibleSectors()`.
+     * Finds the targets of the spells that hit everything in view. Also works while the world isn't drawn, like at an
+     * open chest. Moves the camera to the party, and indoors calls `updateVisibleSectors()`.
      *
-     * @param pDepth                    How far along the view to look.
+     * @param depth                     How far along the view to look.
      * @return                          Actors in sight, nearest first, without dead, dying and materializing ones.
-     *                                  Outdoors an actor's body has to be in the view, a part of its picture isn't
+     *                                  Outdoors an actor's body has to be in the view, indoors a part of its picture is
      *                                  enough.
      */
-    std::vector<Actor *> getActorsInViewport(int pDepth);
+    std::vector<Actor *> getActorsInViewport(int depth);
 
  private:
     void PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,

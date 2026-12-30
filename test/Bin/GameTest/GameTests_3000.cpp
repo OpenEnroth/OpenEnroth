@@ -1884,7 +1884,8 @@ GAME_TEST(Issues, Issue3379a) {
 }
 
 GAME_TEST(Issues, Issue3379b) {
-    // Spells that hit everything in view should only hit living monsters that the party sees and that are close enough.
+    // Mass Fear should skip monsters that are dying, too far away or behind something, and ones with only a part of their
+    // picture in the view.
     auto afraidTape = tapes.custom([] { // Indices of all monsters that Mass Fear hit.
         std::vector<int> result;
         for (const Actor &actor : pActors)
@@ -1898,8 +1899,8 @@ GAME_TEST(Issues, Issue3379b) {
     engine->config->debug.NoActors.setValue(false);
     game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 180); // Facing the ship that the party came with.
     int inViewId = game.spawnMonster(pParty->pos + Vec3f(-1000, 0, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
-    int deadId = game.spawnMonster(pParty->pos + Vec3f(-1000, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
-    Actor::Die(deadId);
+    int dyingId = game.spawnMonster(pParty->pos + Vec3f(-1000, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    Actor::Die(dyingId);
     game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Only a part of its picture is in the view.
     game.spawnMonster(pParty->pos + Vec3f(-4000, -800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the ship.
     game.spawnMonster(pParty->pos + Vec3f(-4400, 800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // In sight, but too far away.
@@ -1911,19 +1912,21 @@ GAME_TEST(Issues, Issue3379b) {
 GAME_TEST(Issues, Issue3379c) {
     // A scroll of Mass Fear read at an open chest was used up without scaring the monster in view.
     auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
     int trollId = game.spawnMonster(pParty->pos + Vec3f(-150, 900, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    pParty->setHoldingItem(Item(ITEM_SCROLL_MASS_FEAR));
     auto afraidTape = actorTapes.hasBuff(trollId, ACTOR_BUFF_AFRAID);
-    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_MASS_FEAR));
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
+    game.tick();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
     game.tick(2); // The spell goes off a frame after the click.
-    EXPECT_EQ(screenTape.front(), SCREEN_CHEST);
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST)); // The chest was still open when the spell went off.
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_SCROLL_MASS_FEAR, ITEM_NULL));
     EXPECT_EQ(afraidTape, tape(false, true));
 }
 

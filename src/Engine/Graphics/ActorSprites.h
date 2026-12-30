@@ -17,7 +17,7 @@ void PrepareActorsDrawList();
 
 /**
  * @param actor                         Actor to look at.
- * @return                              Billboard with the actor's sprite and its place on the screen, or an empty result
- *                                      if there is no sprite to show or it's outside of the view.
+ * @return                              Billboard with the actor's sprite and its place on the screen, or an empty
+ *                                      result if there is no sprite to show or it's outside of the view.
  */
 std::optional<RenderBillboard> projectActor(const Actor &actor);
