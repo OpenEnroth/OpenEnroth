@@ -504,6 +504,7 @@ GAME_TEST(Issues, Issue3100d) {
             return std::tuple(pParty->hasActiveCharacter(), pParty->pPickedItem.itemId);
         });
         auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
         game.startNewGame();
         game.spamKey(PlatformKey::KEY_B, 4); // Everyone passes.
         ASSERT_FALSE(pParty->hasActiveCharacter());
@@ -516,6 +517,7 @@ GAME_TEST(Issues, Issue3100d) {
 
         EXPECT_EQ(stateTape, tape(std::tuple(false, ITEM_NULL), std::tuple(false, itemId)));
         EXPECT_CONTAINS(statusTape, status);
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     }
 }
 
