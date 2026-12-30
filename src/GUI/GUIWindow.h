@@ -79,18 +79,7 @@ class GUIWindow {
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
-
-    /**
-     * Draws a line of text in the middle of a rect.
-     *
-     * @param font                      Font to use.
-     * @param rect                      Rect to center the text in, in screen coordinates.
-     * @param color                     Color of the text.
-     * @param text                      Text to draw.
-     * @param shadowColor               Color of the text's shadow.
-     */
     static void drawCenteredText(GUIFont *font, Recti rect, Color color, std::string_view text, Color shadowColor = colorTable.Black);
-
     static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
     static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
     static void DrawShops_next_generation_time_string(Duration time, Recti frameRect);
