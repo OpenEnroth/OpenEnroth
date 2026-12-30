@@ -25,7 +25,7 @@ struct Item {
     void GetItemBonusSpecialEnchantment(const Character *owner, Attribute attrToGet, int *additiveBonus, int *halfSkillBonus) const;
 
     inline void ResetEnchantAnimation() { flags &= ~ITEM_ENCHANT_ANIMATION_MASK; }
-    inline bool ItemEnchanted() const {
+    inline bool ItemEnchanted() const { // TODO(captainurist): rename to isGlowing(), this isn't about having an enchantment.
         return flags & ITEM_ENCHANT_ANIMATION_MASK;
     }
     inline bool AuraEffectRed() const {

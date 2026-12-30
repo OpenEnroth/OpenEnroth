@@ -1782,6 +1782,46 @@ GAME_TEST(Issues, Issue3415) {
     EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // With the bug looking up skipped the frame of the first attack.
 }
 
+GAME_TEST(Issues, Issue3432) {
+    // In turn-based mode, opening a book during a spell on an item kept the spell from taking the caster's turn. When
+    // the item was already picked and still glowed from the spell, the caster could go on and cast any number of
+    // spells.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_M}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] {
+            const Character &caster = pParty->pCharacters[0];
+            InventoryConstEntry sword = caster.inventory.entry(ITEM_SLOT_MAIN_HAND);
+            return std::tuple(current_screen_type, pTurnEngine->turn_stage, pParty->activeCharacterIndex(),
+                              static_cast<bool>(caster.timeToRecovery), sword->specialEnchantment, sword->flags & ITEM_ENCHANT_ANIMATION_MASK);
+        });
+        auto manaTape = charTapes.mp(0);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        Character &caster = pParty->pCharacters[0];
+        caster.setSkillValue(SKILL_FIRE, CombinedSkillValue(4, MASTERY_EXPERT));
+        caster.bHaveSpell[SPELL_FIRE_FIRE_AURA] = true;
+        caster.mana = 100;
+        caster.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(7); // The first character's turn comes up.
+        game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(key); // Does nothing while an item is being picked.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Picks the sword.
+        game.tick();
+        game.pressAndReleaseKey(key); // Does nothing while the sword glows either.
+        game.tick(20); // The sword glows for two seconds, then the inventory closes and the turn ends.
+
+        EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_CASTING, TE_ATTACK, 0, false, ITEM_ENCHANTMENT_NULL, ItemFlags()), // The sword is being picked.
+                                  std::tuple(SCREEN_CASTING, TE_ATTACK, 0, true, ITEM_ENCHANTMENT_OF_FLAME, ItemFlags(ITEM_AURA_EFFECT_RED)), // It gets its enchantment and glows.
+                                  std::tuple(SCREEN_GAME, TE_ATTACK, 1, true, ITEM_ENCHANTMENT_OF_FLAME, ItemFlags()))); // The second character's turn comes up.
+        EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
+    }
+}
+
 GAME_TEST(Issues, Issue3438a) {
     // Outdoors, a big monster at the edge of the view vanished although a part of it should still have been visible.
     auto statusTape = tapes.statusBar();
