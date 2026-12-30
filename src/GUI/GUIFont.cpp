@@ -267,7 +267,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
     DrawText(rect, position, defaultColor, txt::encodedToUtf32(text, TEXT_ENCODING), maxY, shadowColor);
 }
 
-void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string chars, int maxY, Color shadowColor) {
+void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view chars, int maxY, Color shadowColor) {
     assert(defaultColor.a > 0);
 
     int left_margin = 0;
@@ -281,8 +281,11 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
     if (!position.x)
         position.x = 12;
 
-    if (maxY == 0)
-        chars = FitTwoFontStringInWindow(chars, nullptr, rect.w, position.x);
+    std::u32string wrapped;
+    if (maxY == 0) {
+        wrapped = FitTwoFontStringInWindow(chars, nullptr, rect.w, position.x);
+        chars = wrapped;
+    }
 
     int out_x = position.x + rect.x;
     int out_y = position.y + rect.y;
@@ -314,7 +317,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
         case '\r': // Right-justify, offset from the right border.
             left_margin = parseMarkupNumber(chars.substr(i + 1, 3));
             i += 3;
-            out_x = rect.x + rect.w - 1 - GetLineWidth(&chars[i]) - left_margin;
+            out_x = rect.x + rect.w - 1 - GetLineWidth(chars.substr(i)) - left_margin;
             out_y = position.y + rect.y;
             if (maxY != 0) {
                 if (_font.height() + out_y - 3 > maxY)
@@ -352,12 +355,12 @@ int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std
     std::u32string chars = txt::encodedToUtf32(text, TEXT_ENCODING);
     unsigned int pLineWidth = GetLineWidth(chars);
     if (pLineWidth < rect_width) {
-        DrawText(rect, position, color, std::move(chars), 0, colorTable.Black);
+        DrawText(rect, position, color, chars, 0, colorTable.Black);
         return pLineWidth;
     } else {
         int resultWidth = 0;
         chars.resize(GetTextLenLimitedByWidth(chars, rect_width, resultWidth));
-        DrawText(rect, position, color, std::move(chars), 0, colorTable.Black);
+        DrawText(rect, position, color, chars, 0, colorTable.Black);
         return rect_width;
     }
 }
@@ -473,10 +476,10 @@ int GUIFont::GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view
         return 0;
 
     int uAllHeght = GetHeight() - 3;
-    std::u32string wrappedText = FitTwoFontStringInWindow(txt::encodedToUtf32(text_str, TEXT_ENCODING), secondFont, width, x);
-    size_t uStringLen = wrappedText.length();
+    std::u32string wrappedStr = FitTwoFontStringInWindow(txt::encodedToUtf32(text_str, TEXT_ENCODING), secondFont, width, x);
+    size_t uStringLen = wrappedStr.length();
     for (size_t i = 0; i < uStringLen; ++i) {
-        char32_t c = wrappedText[i];
+        char32_t c = wrappedStr[i];
         switch (c) {
         case '\n': // New line.
             uAllHeght += GetHeight() - 3;
