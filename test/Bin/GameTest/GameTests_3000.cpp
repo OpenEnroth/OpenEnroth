@@ -480,7 +480,7 @@ GAME_TEST(Issues, Issue3100c) {
 
     EXPECT_EQ(meleeAttacksTape, tape(0, 1));
     EXPECT_EQ(stateTape, tape(std::tuple(0, ITEM_NULL), // Real time.
-                              std::tuple(-1, ITEM_NULL), // The dwarf's time to walk.
+                              std::tuple(-1, ITEM_NULL), // The monsters' turn.
                               std::tuple(0, ITEM_NULL), // The knight's turn.
                               std::tuple(-1, ITEM_NULL), // The dwarf strikes.
                               std::tuple(-1, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.

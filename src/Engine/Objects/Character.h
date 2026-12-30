@@ -439,7 +439,8 @@ int CharacterCreation_GetUnspentAttributePointCount();
 
 /**
  * Uses the held item on a character, for example drinks a potion or learns from a spellbook. Potions, spell scrolls and
- * the reagents that can be eaten cost recovery, so they are refused while nobody is ready to act.
+ * the reagents that can be eaten cost recovery, so they are refused while everyone is recovering, on the monsters' turn
+ * and in the movement stage.
  *
  * @param targetCharacter               Index of the character the item is used on.
  * @offset 0x4680ED
