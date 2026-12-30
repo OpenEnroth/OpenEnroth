@@ -140,21 +140,18 @@ UNIT_TEST(Signal, SlotReconnectsOtherReceiver) {
     EXPECT_EQ(calls, std::vector<int>({1, 2, 200}));
 }
 
-UNIT_TEST(Signal, NestedEmissionDisconnects) {
-    // When a slot emits the signal again and that disconnects a receiver, neither emission should call it any more,
-    // so it can be destroyed right away.
+UNIT_TEST(Signal, NestedEmissionDestroysReceiver) {
+    // When a slot emits the signal again and that destroys a receiver, neither emission should call it any more.
     Signal<int> signal;
     SignalEndpoint first, third;
     auto second = std::make_unique<SignalEndpoint>();
     std::vector<std::pair<std::string, int>> calls;
     signal.connect(&first, [&](int value) {
         calls.emplace_back("first", value);
-        if (value == 1) {
+        if (value == 1)
             signal.emit(2);
-        } else {
-            signal.disconnect(second.get());
+        else
             second.reset();
-        }
     });
     signal.connect(second.get(), [&](int value) { calls.emplace_back("second", value); });
     signal.connect(&third, [&](int value) { calls.emplace_back("third", value); });
