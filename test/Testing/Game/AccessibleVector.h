@@ -151,7 +151,7 @@ class Accessible : public Base {
         return result;
     }
 
-    template<class Filter> requires std::is_invocable_v<Filter, value_type>
+    template<class Filter>
     AccessibleVector<value_type> filter(Filter filter) const {
         AccessibleVector<value_type> result;
         std::copy_if(begin(), end(), std::back_inserter(result), std::move(filter));
@@ -182,7 +182,7 @@ class Accessible : public Base {
 
     template<std::ranges::input_range Range> requires (!std::is_convertible_v<const Range &, value_type>)
     bool contains(const Range &value) const {
-        return std::find(begin(), end(), value) != end();
+        return contains([&](const value_type &element) { return std::ranges::equal(element, value, std::equal_to<>()); });
     }
 
     template<class... Args>
