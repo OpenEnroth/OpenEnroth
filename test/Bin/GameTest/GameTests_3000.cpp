@@ -1025,7 +1025,7 @@ GAME_TEST(Issues, Issue3298b) {
 
 GAME_TEST(Issues, Issue3316) {
     // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
-    for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-12192, 9000, 0)), std::pair(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366))}) {
+    for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-5692, 11137, 1)), std::pair(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366))}) {
         SCOPED_TRACE(fmt::format("map={}", std::to_underlying(map)));
         test.prepareForNextTest();
         auto mapTape = tapes.map();
