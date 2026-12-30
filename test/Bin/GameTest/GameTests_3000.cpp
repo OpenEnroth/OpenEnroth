@@ -2201,6 +2201,63 @@ GAME_TEST(Issues, Issue3438b) {
     EXPECT_EQ(hpTape.delta(), 0);
 }
 
+GAME_TEST(Prs, Pr3450a) {
+    // A held key pressed its button again whenever the player's system repeated the key. It should repeat on the game's
+    // own clock, for the first time half a second after the press.
+    auto zoomTape = tapes.custom([] { return viewparams->uMapBookMapZoom; });
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_ADD); // Zooms in.
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        game.pressAutoRepeatedKey(PlatformKey::KEY_ADD);
+        game.tick();
+    }
+    EXPECT_EQ(zoomTape, tape(384, 768));
+    game.tick(); // Half a second has passed.
+    game.releaseKey(PlatformKey::KEY_ADD);
+    EXPECT_EQ(zoomTape, tape(384, 768, 1536));
+}
+
+GAME_TEST(Prs, Pr3450b) {
+    // Holding the minus key should keep lowering an attribute in party creation.
+    auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_SUBTRACT);
+    game.tick(7); // The key repeats after half a second, in each of the last two frames.
+    game.releaseKey(PlatformKey::KEY_SUBTRACT);
+
+    EXPECT_EQ(mightTape, tape(30, 28, 26, 24));
+}
+
+GAME_TEST(Prs, Pr3450c) {
+    // Holding C while typing a name should type more letters, at the pace of the player's system. It shouldn't press
+    // the Clear button, which has the same key.
+    auto textTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SUBTRACT); // Clear would undo this.
+    game.tick();
+    game.pressGuiButton("PartyCreation_NameButton0");
+    game.tick();
+    game.pressKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressAutoRepeatedKey(PlatformKey::KEY_C);
+    game.tick(6); // Long enough for buttons to repeat.
+    game.releaseKey(PlatformKey::KEY_C);
+
+    EXPECT_EQ(textTape, tape("", "c", "cc"));
+    EXPECT_EQ(mightTape, tape(30, 28));
+}
+
 GAME_TEST(Issues, Issue3478a) {
     // The Exit buttons of the character screen and of the rest screen made no sound.
     for (auto [key, screen, button] : {std::tuple(PlatformKey::KEY_I, SCREEN_CHARACTERS, "CharacterScreen_Exit"),
