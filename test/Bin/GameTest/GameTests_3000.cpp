@@ -1048,7 +1048,7 @@ GAME_TEST(Issues, Issue3316) {
 
         EXPECT_EQ(mapTape, tape(map));
         EXPECT_EQ(goldTape, tape(1, 200));
-        EXPECT_EQ(titansTape, tape(1, 0));
+        EXPECT_EQ(titansTape, tape(1, 0)); // The titan was in the save, and is gone because the map was reset.
     }
 }
 
