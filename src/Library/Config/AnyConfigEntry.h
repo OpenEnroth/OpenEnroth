@@ -52,6 +52,9 @@ class AnyConfigEntry {
         return _description;
     }
 
+    // TODO(captainurist): Drop the listeners, config is only for saving and loading settings. OutdoorLocation is the
+    //                     only user, and it's a value class that shouldn't listen either. Something else has to switch
+    //                     the season of the terrain when the setting changes.
     void addListener(void *ctx, std::function<void()> listener) {
         _listeners.emplace_back(ctx, std::move(listener));
     }
