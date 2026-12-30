@@ -22,7 +22,6 @@
 #include "LocationFunctions.h"
 #include "SpriteEnumFunctions.h"
 #include "Sprites.h"
-#include "Vis.h"
 
 void PrepareActorsDrawList() {
     unsigned int Angle_To_Cam;
@@ -43,8 +42,6 @@ void PrepareActorsDrawList() {
         // view culling
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
             if (!pBspRenderer->isSectorVisible(pActors[i].sectorId)) continue;
-        } else {
-            if (!IsCylinderInFrustum(pActors[i].pos, pActors[i].radius)) continue;
         }
 
         Angle_To_Cam = TrigLUT.atan2(pActors[i].pos.x - pCamera3D->vCameraPos.x, pActors[i].pos.y - pCamera3D->vCameraPos.y);

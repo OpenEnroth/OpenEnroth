@@ -1240,6 +1240,8 @@ void OpenGLRenderer::DrawOutdoorTerrain() {
         if (num_lights >= 20) break;
 
         MobileLight &test = pMobileLightsStack->pLights[i];
+        if (!IsSphereInFrustum(test.vPosition, test.uRadius)) continue;
+
         Colorf color = test.uLightColor.toColorf();
 
         uniforms.pointLights[num_lights].type = 2.0f;
@@ -2593,6 +2595,8 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
         if (num_lights >= 20) break;
 
         MobileLight &test = pMobileLightsStack->pLights[i];
+        if (!IsSphereInFrustum(test.vPosition, test.uRadius)) continue;
+
         Colorf color = test.uLightColor.toColorf();
 
         uniforms.pointLights[num_lights].type = 2.0f;
