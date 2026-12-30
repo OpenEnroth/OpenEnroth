@@ -340,7 +340,7 @@ void SdlEventLoop::dispatchGamepadAxisEvent(PlatformEventHandler *eventHandler, 
     e.gamepad = _state->gamepad(event->which);
     e.type = EVENT_GAMEPAD_AXIS;
     e.axis = translateSdlGamepadAxis(static_cast<SDL_GamepadAxis>(event->axis));
-    e.value = std::clamp(event->value / 31767.0f, -1.0f, 1.0f);
+    e.value = std::clamp(event->value / 32767.0f, -1.0f, 1.0f);
 
     if (!e.gamepad || e.axis == PlatformKey::KEY_NONE)
         return;
