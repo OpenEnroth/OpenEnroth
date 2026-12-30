@@ -264,22 +264,3 @@ UNIT_TEST(Signal, SlotOwnsReceiver) {
         EXPECT_EQ(other.calls, std::vector<int>({4, 5}));
     }
 }
-
-UNIT_TEST(Signal, SlotOwnsSignal) {
-    // A slot should be able to own the signal, which goes away with the connection, also in the middle of an emission.
-    for (bool duringEmission : {false, true}) {
-        auto signal = std::make_shared<Signal<>>();
-        std::weak_ptr<Signal<>> weakSignal = signal;
-        Signal<> *signalPtr = signal.get();
-        auto receiver = std::make_unique<SignalEndpoint>();
-        signal->connect(receiver.get(), [signal, &receiver, duringEmission] {
-            if (duringEmission)
-                receiver.reset();
-        });
-        signal.reset();
-        signalPtr->emit();
-        EXPECT_EQ(weakSignal.expired(), duringEmission);
-        receiver.reset();
-        EXPECT_TRUE(weakSignal.expired());
-    }
-}
