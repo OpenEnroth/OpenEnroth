@@ -840,7 +840,8 @@ GAME_TEST(Issues, Issue3276) {
 GAME_TEST(Issues, Issue3285a) {
     // Finishing the Crusader quest by talking to Sir Charles Quixote through his portrait crashed the game. He should
     // stay until the conversation ends, and then leave the party.
-    auto questTape = tapes.custom([] { return std::pair<bool, bool>(pParty->_questBits[QBIT_WROMTHRAX_ACTIVE], pParty->_questBits[QBIT_WROMTHRAX_KILLED]); });
+    auto activeTape = tapes.questBit(QBIT_WROMTHRAX_ACTIVE);
+    auto killedTape = tapes.questBit(QBIT_WROMTHRAX_KILLED);
     auto awardTape = tapes.custom([] -> bool { return pParty->pCharacters[0]._achievedAwardsBits[AWARD_PROMOTION_CRUSADER_HONORARY]; });
     auto quixoteTape = tapes.custom([] { return std::pair(current_screen_type, pNPCStats->pNPCData[17].Hired()); });
     game.startNewGame();
@@ -860,9 +861,10 @@ GAME_TEST(Issues, Issue3285a) {
     game.pressGuiButton("NpcDialogue_Exit");
     game.tick(2);
 
-    EXPECT_EQ(questTape, tape(std::pair(true, true), std::pair(false, true)));
-    EXPECT_EQ(awardTape, tape(false, true));
-    EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true), std::pair(SCREEN_GAME, false)));
+    EXPECT_EQ(activeTape, tape(true, false)); // The quest is done.
+    EXPECT_EQ(killedTape, tape(true)); // Wromthrax is still dead.
+    EXPECT_EQ(awardTape, tape(false, true)); // The first character is an honorary Crusader now.
+    EXPECT_EQ(quixoteTape, tape(std::pair(SCREEN_NPC_DIALOGUE, true), std::pair(SCREEN_GAME, false))); // He left when the conversation ended. With the bug he left in the middle of it.
 }
 
 GAME_TEST(Issues, Issue3285b) {
@@ -877,7 +879,7 @@ GAME_TEST(Issues, Issue3285b) {
     game.tick();
     game.goToGame();
     pParty->_questBits.set(QBIT_WROMTHRAX_KILLED);
-    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quick save.
     game.tick();
     test.startTaping();
 
@@ -885,15 +887,15 @@ GAME_TEST(Issues, Issue3285b) {
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // "Crusader".
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quick load in the middle of the conversation.
     game.skipLoadingScreen();
     game.pressGuiButton("Game_Hireling2");
     game.tick();
     game.pressGuiButton("NpcDialogue_Exit");
     game.tick(5);
 
-    EXPECT_EQ(awardTape, tape(false, true, false));
-    EXPECT_EQ(hiredTape, tape(true));
+    EXPECT_EQ(awardTape, tape(false, true, false)); // The quest was done, and the load took that back.
+    EXPECT_EQ(hiredTape, tape(true)); // The end of the new conversation didn't send him away.
 }
 
 GAME_TEST(Issues, Issue3298a) {
