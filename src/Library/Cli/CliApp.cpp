@@ -1,9 +1,18 @@
 #include "CliApp.h"
 
+#include <cstdlib>
+
 #include "Library/Licenses/Licenses.h"
 
+#include "Utility/String/Format.h"
+
 void CliApp::parse(int argc, const char *const *argv, bool &helpPrinted) {
-    set_version_flag("--license", &licenseTexts, "Print the licenses of OpenEnroth and of the third-party software it includes, and exit.");
+    add_flag_callback(
+        "--license", [] {
+            fmt::print("{}", licenseTexts());
+            std::exit(EXIT_SUCCESS);
+        },
+        "Print the licenses of OpenEnroth and of the third-party software it includes, and exit.");
 
     // Note: we don't call base_type::ensure_utf8 here, it's the caller's responsibility.
     try {

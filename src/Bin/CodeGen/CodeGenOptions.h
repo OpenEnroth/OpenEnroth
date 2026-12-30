@@ -20,7 +20,7 @@ struct CodeGenOptions : GameStarterOptions {
     using enum Subcommand;
 
     Subcommand subcommand = SUBCOMMAND_NONE;
-    bool helpPrinted = false; // True means that the help or the licenses were already printed.
+    bool helpPrinted = false; // True means that help message was already printed.
 
     static CodeGenOptions parse(int argc, char **argv);
 };

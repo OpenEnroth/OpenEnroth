@@ -28,7 +28,7 @@ struct OpenEnrothOptions : public GameStarterOptions {
     };
 
     Subcommand subcommand = SUBCOMMAND_GAME;
-    bool helpPrinted = false; // True means that the help or the licenses were already printed.
+    bool helpPrinted = false; // True means that help message was already printed.
     RetraceOptions retrace;
     PlayOptions play;
 

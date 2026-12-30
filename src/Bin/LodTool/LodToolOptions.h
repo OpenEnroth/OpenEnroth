@@ -15,7 +15,7 @@ struct LodToolOptions {
     Subcommand subcommand = SUBCOMMAND_LS;
     Path path; // Input path, can point into an archive, as in "games.lod/d.odm".
     Path output; // Output path for extract & convert.
-    bool helpPrinted = false; // True means that the help or the licenses were already printed.
+    bool helpPrinted = false; // True means that help message was already printed.
     bool raw = false; // Raw flag, shared by cat & extract.
     Path palettesLodPath; // Path to bitmaps.lod for sprite palettes.
 
