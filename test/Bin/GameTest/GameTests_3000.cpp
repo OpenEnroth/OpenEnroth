@@ -2044,6 +2044,66 @@ GAME_TEST(Issues, Issue3384) {
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
+GAME_TEST(Issues, Issue3399a) {
+    // Holding the key of the spell book or the map book opened and closed it over and over.
+    for (const auto &[key, screen] : {std::tuple(PlatformKey::KEY_C, SCREEN_SPELL_BOOK), std::tuple(PlatformKey::KEY_M, SCREEN_BOOKS)}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        holdKey(game, key, 7); // A key that repeats does it for the first time in the sixth frame.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, screen));
+    }
+}
+
+GAME_TEST(Issues, Issue3399b) {
+    // Holding a key should keep zooming and scrolling the map book.
+    auto mapTape = tapes.custom([] { return std::pair(viewparams->uMapBookMapZoom, viewparams->sViewCenterX); });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_ADD, PlatformKey::KEY_LEFT}) {
+        holdKey(game, key, 6); // The key repeats once.
+    }
+
+    EXPECT_EQ(mapTape, tape(std::pair(384, 0), std::pair(768, 11264), std::pair(1536, 12552), std::pair(1536, 12040), std::pair(1536, 11528)));
+}
+
+GAME_TEST(Issues, Issue3399c) {
+    // Holding Tab should keep turning the pages of the spell book.
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    holdKey(game, PlatformKey::KEY_TAB, 6); // The key repeats once.
+    game.tick(); // The second page turns in the frame after the repeat.
+
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR, MAGIC_SCHOOL_FIRE));
+}
+
+GAME_TEST(Issues, Issue3399d) {
+    // Holding Space at a door also said yes to its question and took the party inside.
+    auto mapTape = tapes.map();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_BUTLER_MET); // The castle door leads inside instead of to the butler.
+    pParty->_questBits.set(QBIT_FALSE_LOREN_GIVEN);
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // In front of the castle door.
+    test.startTaping();
+    game.tick();
+    holdKey(game, PlatformKey::KEY_SPACE, 7); // Yes would load the castle here.
+
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_INPUT_BLV));
+}
+
 // 3400
 
 GAME_TEST(Issues, Issue3402) {

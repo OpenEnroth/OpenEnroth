@@ -25,6 +25,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 
+#include "Io/InputEnumFunctions.h"
 #include "Io/InputEnums.h"
 #include "Io/InputTracker.h"
 #include "Io/KeyboardInputHandler.h"
@@ -452,7 +453,8 @@ void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
 
         GUIButton *button = buttonForHotkey(key);
         press.isButtonPressed = !mouse->turnsCamera(key) &&
-                                button && button->msg == press.buttonMsg && button->msg_param == press.buttonMsgParam;
+                                button && button->msg == press.buttonMsg && button->msg_param == press.buttonMsgParam &&
+                                triggerModeForInputAction(button->action) == TRIGGER_WITH_KEYREPEAT;
         if (press.isButtonPressed)
             pressButton(button);
     }
