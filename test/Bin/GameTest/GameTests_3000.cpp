@@ -18,6 +18,7 @@
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -691,6 +692,9 @@ GAME_TEST(Issues, Issue3132) {
                 result.insert(element.uPackedID.id());
         return result;
     });
+    auto nearbyIdsValidTape = tapes.custom([] {
+        return std::ranges::all_of(std::span(ai_near_actors_ids).first(ai_arrays_size), [](unsigned id) { return id < pActors.size(); });
+    });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -707,10 +711,11 @@ GAME_TEST(Issues, Issue3132) {
     ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.skipLoadingScreen();
-    game.tick(7); // The guild's monsters join the fight.
+    game.tick(7); // The first turn starts and the guild's monsters join the queue.
 
     EXPECT_EQ(mapTape, tape(MAP_MERCENARY_GUILD, MAP_TATALIA, MAP_MERCENARY_GUILD));
     EXPECT_EQ(turnBasedTape, tape(false, true));
+    EXPECT_EQ(nearbyIdsValidTape, tape(true));
     EXPECT_EQ(queueTape, tape(std::set<int>(), std::set<int>({0, 1, 2, 3, 4, 5})));
 }
 
