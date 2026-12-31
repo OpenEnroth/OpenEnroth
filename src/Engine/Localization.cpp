@@ -14,10 +14,16 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/Memory/Blob.h"
+#include "Utility/String/Encoding.h"
 #include "Utility/String/Transformations.h"
 #include "Utility/String/Split.h"
 
 Localization *localization = nullptr;
+
+static std::string expandTokens(std::string_view str) {
+    // TODO(captainurist): #unicode drop the conversions once game texts are in UTF-8.
+    return txt::utf8ToEncoded(sprintfex(txt::encodedToUtf8(str, ENCODING_WINDOWS_1251)), ENCODING_WINDOWS_1251);
+}
 
 const std::string &Localization::str(LstrId index) const {
     return this->_localizationStrings[index];
@@ -25,13 +31,13 @@ const std::string &Localization::str(LstrId index) const {
 
 std::string Localization::expand(std::string_view str) const {
     if (_hasSprintfexTokens && str.find('^') != std::string_view::npos)
-        return sprintfex(str);
+        return expandTokens(str);
     return std::string(str);
 }
 
 std::string Localization::expand(std::string &&str) const {
     if (_hasSprintfexTokens && str.find('^') != std::string::npos)
-        return sprintfex(str);
+        return expandTokens(str);
     return std::move(str);
 }
 
