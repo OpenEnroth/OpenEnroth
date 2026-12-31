@@ -1164,13 +1164,12 @@ GAME_TEST(Issues, Issue3287) {
     // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
     // cut in half wasn't in the menu at all. One without the party looked fine and failed to load with just a sound.
     // The menu should list all three and say what's wrong.
-    std::vector<std::tuple<std::string, Blob (*)(Blob), std::string>> testCases = {
-        {"unknown map", &moveSaveToUnknownMap, "This save needs the map 'mod01.odm', which this game doesn't have"},
-        {"cut in half", &cutSaveInHalf, "This save can't be read"},
-        {"no party", &removePartyFromSave, "This save can't be read"} // The menu notices only when it loads the save.
+    std::vector<std::pair<Blob (*)(Blob), std::string>> testCases = {
+        {&moveSaveToUnknownMap, "This save needs the map 'mod01.odm', which this game doesn't have"},
+        {&cutSaveInHalf, "This save can't be read"},
+        {&removePartyFromSave, "This save can't be read"} // The menu notices only when it loads the save.
     };
-    for (const auto &[name, breakSave, error] : testCases) {
-        SCOPED_TRACE(name);
+    for (const auto &[breakSave, error] : testCases) {
         test.prepareForNextTest();
         auto textTape = tapes.allGUIWindowsText();
         auto screenTape = tapes.screen();
