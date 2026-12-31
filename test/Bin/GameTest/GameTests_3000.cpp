@@ -27,6 +27,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
@@ -101,10 +102,10 @@ static Blob cutSaveInHalf(const Blob &save) {
 
 static Blob moveSaveToUnknownMap(const Blob &save) {
     auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
-    deserialize(save, state.get(), tags::via<SaveGame_MM7>);
+    deserialize(save, state.get(), tags::via<SaveGame_MM7>, tags::context(engine->resources()->encoding()));
     state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
     Blob result;
-    serialize(*state, &result, tags::via<SaveGame_MM7>);
+    serialize(*state, &result, tags::via<SaveGame_MM7>, tags::context(engine->resources()->encoding()));
     return result;
 }
 
