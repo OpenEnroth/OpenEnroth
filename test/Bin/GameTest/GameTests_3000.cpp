@@ -524,7 +524,7 @@ GAME_TEST(Issues, Issue3150) {
     game.tick(10); // The goblin stays down.
 
     EXPECT_EQ(deadTape, tape({goblinId})); // Dead from the start. With the bug it was still dying at first.
-    EXPECT_EQ(animationTape, tape(ANIM_Dead)); // It lies on the ground, and isn't stuck in the middle of its fall.
+    EXPECT_EQ(animationTape, tape(ANIM_Dead)); // It lies on the ground. With the bug it was falling again at first.
 }
 
 GAME_TEST(Issues, Issue3157a) {
