@@ -514,9 +514,9 @@ GAME_TEST(Issues, Issue3150) {
     auto deadTape = actorTapes.indicesByState(Dead);
     auto animationTape = actorTapes.custom(goblinId, [](const Actor &actor) { return actor.currentActionAnimation; });
     game.castQuickSpell(0, SPELL_AIR_IMPLOSION); // Never misses, and kills the goblin.
+    ASSERT_EQ(pActors[goblinId].aiState, Dying);
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quick save while the goblin falls.
     game.tick();
-    ASSERT_EQ(pActors[goblinId].aiState, Dying);
 
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quick load.
     game.skipLoadingScreen();
