@@ -1161,8 +1161,9 @@ GAME_TEST(Issues, Issue3286) {
 }
 
 GAME_TEST(Issues, Issue3287) {
-    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there, and a save that
-    // couldn't be read wasn't in the menu at all. The menu should list both and say what's wrong.
+    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
+    // cut in half wasn't in the menu at all. One without the party looked fine and failed to load with just a sound.
+    // The menu should list all three and say what's wrong.
     std::vector<std::tuple<std::string, Blob (*)(const Blob &), std::string>> testCases = {
         {"unknown map", &moveSaveToUnknownMap, "This save needs the map 'mod01.odm', which this game doesn't have"},
         {"cut in half", &cutSaveInHalf, "This save can't be read"},
@@ -1191,7 +1192,7 @@ GAME_TEST(Issues, Issue3287) {
         game.tick(3); // The save doesn't load, and the menu is drawn again.
 
         EXPECT_CONTAINS(textTape.front(), "Emerald Island"); // Nothing is wrong with the autosave, which is selected at first.
-        EXPECT_CONTAINS(textTape.back(), error); // Where the save's picture would be. With the bug the first save crashed the game, and the second one wasn't there to click.
+        EXPECT_CONTAINS(textTape.back(), error); // In the place of the save's picture, which the save without the party still showed with the bug.
         EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
         EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1);
     }

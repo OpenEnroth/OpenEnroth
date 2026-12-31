@@ -139,6 +139,19 @@ void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
     _scrollPosition = std::min(_selectedSlot, std::max<int>(0, std::ssize(_slots) - 7));
 }
 
+bool GUIWindow_SaveLoad::loadSelectedSlot() {
+    if (!hasSelectedSlot())
+        return false;
+
+    SavegameSlot &slot = _slots[_selectedSlot];
+    if (loadGame(slot.fileName))
+        return true;
+
+    if (slot.error.empty())
+        slot.error = localization->str(LSTR_SAVE_CANT_BE_READ);
+    return false;
+}
+
 void GUIWindow_SaveLoad::scrollUp() {
     _scrollPosition = std::max(0, _scrollPosition - 1);
 }
@@ -158,19 +171,6 @@ void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
     int newPosition = std::round((slotCount - 7) * fmy);
     _scrollPosition = std::clamp(newPosition, 0, slotCount - 7);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
-bool GUIWindow_SaveLoad::loadSelectedSlot() {
-    if (!hasSelectedSlot())
-        return false;
-
-    SavegameSlot &slot = _slots[_selectedSlot];
-    if (loadGame(slot.fileName))
-        return true;
-
-    if (slot.error.empty())
-        slot.error = localization->str(LSTR_SAVE_CANT_BE_READ);
-    return false;
 }
 
 void GUIWindow_SaveLoad::drawSaveLoad() {
