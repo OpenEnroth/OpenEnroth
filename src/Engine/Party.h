@@ -355,9 +355,9 @@ struct Party {
     // Keeps track of how many impulses have been applied to actors during armeggeddon
     // Stops actors being yeeted high in the air at high fps
     int armageddonForceCount = 0;
-    // TODO(captainurist): Pass the character and the price of their action to ApplyPlayerAction() instead, and assert
-    //                     there that it's their turn. This is only read there. A spell on an item has to keep its price
-    //                     until the item's animation is over.
+    // TODO(captainurist): Drop this. Pass the character and the recovery time of their action to ApplyPlayerAction(),
+    //                     and assert in it that it's their turn. A spell on an item takes the turn only when its
+    //                     screen closes, so its recovery time has to be kept until then.
     std::array<Duration, 4> pTurnBasedCharacterRecoveryTimes;
     IndexedArray<int, HOUSE_FIRST_SHOP, HOUSE_LAST_SHOP> InTheShopFlags;
     int uFine = 0;
