@@ -726,10 +726,12 @@ void Game::processQueuedMessages() {
                 continue;
             }
             case UIMSG_OnCastTownPortal:
+                engine->_messageQueue->clear(); // What's left was meant for the screen that the book replaces.
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_TownPortalBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
 
             case UIMSG_OnCastLloydsBeacon:
+                engine->_messageQueue->clear();
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
 
@@ -927,6 +929,7 @@ void Game::processQueuedMessages() {
                 if (character->bHaveSpell[selectedSpell] || engine->config->debug.AllMagic.value()) {
                     if (spellbookSelectedSpell == selectedSpell) {
                         pGUIWindow_CurrentMenu = nullptr; // spellbook close
+                        engine->_messageQueue->clear(); // What's left was meant for the spellbook.
                         gameTimer->setPaused(false);
                         current_screen_type = SCREEN_GAME;
                         // Processing must happen on next frame because need to close spell book and update
@@ -1116,7 +1119,7 @@ void Game::processQueuedMessages() {
                 break;
 
             case UIMSG_OpenInventory: {
-                if (pParty->hasActiveCharacter()) {
+                if (current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter()) { // Another screen can open first.
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
                     ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
                 }

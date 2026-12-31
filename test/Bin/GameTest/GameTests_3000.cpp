@@ -36,6 +36,7 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UIRest.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
@@ -1097,6 +1098,113 @@ GAME_TEST(Issues, Issue3286) {
         EXPECT_EQ(turnBasedTape, tape(true)); // Loading a game ends turn-based mode, and this load never got that far.
         EXPECT_EQ(goldTape, tape(1)); // The game was saved with 200 gold, a load would have brought that back.
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
+    }
+}
+
+GAME_TEST(Issues, Issue3288a) {
+    // Pressing the inventory key together with the key of another screen opened the inventory over that screen, and the
+    // next key of the other screen crashed the game or did nothing. The other screen should stay, and its keys should
+    // work.
+    std::vector<std::tuple<PlatformKey, ScreenType, PlatformKey, int (*)(), std::pair<int, int>>> testCases = {
+        {
+            PlatformKey::KEY_C,
+            SCREEN_SPELL_BOOK,
+            PlatformKey::KEY_TAB, // Turns the page.
+            [] { return std::to_underlying(pParty->pCharacters[3].lastOpenedSpellbookPage); },
+            {std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR)}
+        },
+        {
+            PlatformKey::KEY_M,
+            SCREEN_BOOKS,
+            PlatformKey::KEY_ADD, // Zooms the map in.
+            [] { return static_cast<int>(viewparams->uMapBookMapZoom); },
+            {384, 768}
+        },
+        {
+            PlatformKey::KEY_R,
+            SCREEN_REST,
+            PlatformKey::KEY_H, // Waits an hour.
+            [] { return std::to_underlying(currentRestType); },
+            {std::to_underlying(REST_NONE), std::to_underlying(REST_WAIT)}
+        }
+    };
+    for (auto [screenKey, screen, nextKey, state, states] : testCases) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto stateTape = tapes.custom(state);
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages of spells to turn.
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(screenKey);
+        game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory.
+        game.tick();
+        game.pressAndReleaseKey(nextKey);
+        game.tick();
+
+        EXPECT_EQ(screenTape, tape(screen)); // With the bug the inventory opened over this screen.
+        EXPECT_EQ(stateTape, tape(states.first, states.second)); // The key worked. With the bug the map didn't zoom, and in the spellbook and the rest screen the key crashed the game.
+    }
+}
+
+GAME_TEST(Issues, Issue3288b) {
+    // Reading a scroll of Enchant Item in the same frame as pressing a key of the open screen crashed the game. The
+    // scroll should close the screen, and the key should do nothing.
+    std::vector<std::pair<PlatformKey, PlatformKey>> testCases = {
+        {PlatformKey::KEY_I, PlatformKey::KEY_C}, // The character screen, the key opens a tab.
+        {PlatformKey::KEY_I, PlatformKey::KEY_S},
+        {PlatformKey::KEY_I, PlatformKey::KEY_I},
+        {PlatformKey::KEY_I, PlatformKey::KEY_A},
+        {PlatformKey::KEY_M, PlatformKey::KEY_RIGHT}, // The map book, the key scrolls the map.
+        {PlatformKey::KEY_R, PlatformKey::KEY_H} // The rest screen, the key waits an hour.
+    };
+    for (auto [screenKey, key] : testCases) {
+        SCOPED_TRACE(fmt::format("screenKey={}, key={}", std::to_underlying(screenKey), std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto restTape = tapes.custom([] { return currentRestType; });
+        game.startNewGame();
+        game.pressAndReleaseKey(screenKey);
+        game.tick();
+        pParty->setHoldingItem(Item(ITEM_SCROLL_ENCHANT_ITEM));
+        game.tick();
+        test.startTaping();
+        game.pressAndReleaseKey(key);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
+        game.tick(3); // Wait for the key to act, it shouldn't.
+
+        EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll is read in the first frame.
+        EXPECT_EQ(screenTape, tape(SCREEN_CASTING)); // The scroll closed the screen and waits for an item. With the bug the key still went to the closed screen, and the game crashed.
+        EXPECT_EQ(restTape, tape(REST_NONE)); // The party didn't start to wait.
+    }
+}
+
+GAME_TEST(Issues, Issue3288c) {
+    // Choosing a spell with a second click and pressing Tab in the same frame crashed the game, and with Enter the spell
+    // was cast and paid for twice. The spell should be cast once, and the key should do nothing.
+    for (PlatformKey key : {PlatformKey::KEY_TAB, PlatformKey::KEY_RETURN}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+        auto manaTape = charTapes.mp(3);
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // The sorcerer has two pages to turn.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_C); // The spellbook.
+        game.tick();
+        game.pressGuiButton("SpellBook_Spell0"); // The first click selects Torch Light.
+        game.tick();
+        test.startTaping();
+        game.pressGuiButton("SpellBook_Spell0"); // The second click casts it.
+        game.pressAndReleaseKey(key); // Tab turns the page, Enter clicks the spell again.
+        game.tick(3); // The spell is cast a frame after the click. The key shouldn't turn the page or cast it again.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // The second click closed the spellbook.
+        EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE)); // The page didn't turn. With the bug Tab crashed the game.
+        EXPECT_EQ(manaTape.delta(), -1); // One Torch Light. With the bug Enter made it two.
     }
 }
 
