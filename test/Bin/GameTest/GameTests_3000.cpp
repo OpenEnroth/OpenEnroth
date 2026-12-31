@@ -1840,12 +1840,12 @@ GAME_TEST(Issues, Issue3379a) {
     // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
 
     // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
-    std::vector<bool> none = {false, false, false, false};
-    std::vector<bool> all = {true, true, true, true};
-    std::vector<bool> inFront = {true, true, false, false};
-    std::vector<bool> behind = {false, false, true, true};
-    std::vector<bool> undeadInFront = {true, false, false, false};
-    std::vector<bool> livingInFront = {false, true, false, false};
+    std::vector<int> none;
+    std::vector<int> all = {0, 1, 2, 3};
+    std::vector<int> inFront = {0, 1};
+    std::vector<int> behind = {2, 3};
+    std::vector<int> undeadInFront = {0};
+    std::vector<int> livingInFront = {1};
 
     for (auto [spell, wounded, afraid, hasted, healed] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all, 0),
                                                           std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all, 0),
@@ -1869,9 +1869,15 @@ GAME_TEST(Issues, Issue3379a) {
         }
         for (Actor &actor : pActors)
             actor.buffs[ACTOR_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
-        auto woundedTape = actorTapes.custom({0, 1, 2, 3}, [](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
-        auto afraidTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_AFRAID);
-        auto hastedTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_HASTE);
+        auto woundedTape = tapes.custom([] {
+            std::vector<int> result;
+            for (const Actor &actor : pActors)
+                if (actor.hp < actor.monsterInfo.hp)
+                    result.push_back(actor.id);
+            return result;
+        });
+        auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
+        auto hastedTape = actorTapes.idsByBuff(ACTOR_BUFF_HASTE);
         auto partyHpTape = tapes.totalHp();
         game.castSpell(0, spell);
         game.tick(); // A spell picked in the spellbook goes off a frame after the book closes.
