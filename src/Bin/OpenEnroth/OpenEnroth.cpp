@@ -113,7 +113,7 @@ int openEnrothMain(int argc, char **argv) {
         UnicodeCrt _(argc, argv);
         OpenEnrothOptions options = OpenEnrothOptions::parse(argc, argv);
         if (options.helpPrinted)
-            return 1;
+            return 0;
 
         switch (options.subcommand) {
         default: assert(false); [[fallthrough]];

@@ -24,7 +24,7 @@ int platformMain(int argc, char **argv) {
         RetraceTestOptions opts = RetraceTestOptions::parse(argc, argv);
         if (opts.helpPrinted) {
             printGoogleTestHelp(argv[0]);
-            return 1;
+            return 0;
         }
 
         std::vector<std::string> traceNames;
