@@ -77,6 +77,15 @@ FileStat fs::stat(PathView path) noexcept {
     return FileStat(isRegular ? FILE_REGULAR : FILE_DIRECTORY, size);
 }
 
+bool fs::isWriteProtected(PathView path) noexcept {
+    if (path.isEmpty())
+        return false;
+
+    std::error_code ec;
+    std::filesystem::file_status status = std::filesystem::status(toStdPath(path), ec);
+    return std::filesystem::exists(status) && (status.permissions() & std::filesystem::perms::owner_write) == std::filesystem::perms::none;
+}
+
 PathView fs::walk(PathView path, PathView *tail) noexcept {
     // On Windows `exists` can say no to a folder that we have no permissions for, and still say yes to a path below it.
     // The loop below goes down from the top one folder at a time, so it would stop at that folder and report the rest

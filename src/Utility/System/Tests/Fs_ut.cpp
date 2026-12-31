@@ -119,14 +119,15 @@ UNIT_TEST(Fs, EmptyPath) {
     // An empty path is invalid, and behaves as a path that doesn't exist and can't be created.
     EXPECT_FALSE(fs::exists(""));
     EXPECT_EQ(fs::stat(""), FileStat());
+    EXPECT_FALSE(fs::isWriteProtected(""));
     EXPECT_THROW((void) fs::ls(""), Exception);
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
     EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
-    EXPECT_THROW(fs::rename("", "a"), Exception);
-    EXPECT_THROW(fs::rename("a", ""), Exception);
+    EXPECT_THROW_MESSAGE(fs::rename("", "a"), "Couldn't rename ''");
+    EXPECT_THROW_MESSAGE(fs::rename("a", ""), "Couldn't rename ''");
 }
 
 UNIT_TEST(Fs, TrailingSlash) {
@@ -266,7 +267,7 @@ UNIT_TEST(Fs, WriteErrors) {
 }
 
 UNIT_TEST(Fs, Rename) {
-    // Files and directories can be renamed, and a file that's already there is replaced.
+    // Files and directories can be renamed, and a file that's already there is replaced. An error names both paths.
     ScopedTestFolder dir("tmp_fs_rename");
     fs::write("tmp_fs_rename/a/1.txt", Blob::view("new"));
     fs::write("tmp_fs_rename/a/2.txt", Blob::view("old"));
