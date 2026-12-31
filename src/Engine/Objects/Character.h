@@ -213,8 +213,7 @@ class Character {
     bool CanAct() const;
 
     /**
-     * This is for real time. In turn-based mode the recovery time can lag behind the turn queue, ask
-     * `Party::readyCharacter()` there.
+     * This is for real time. In turn-based mode it depends on whose turn it is, see `Party::readyCharacter()`.
      *
      * @return                          Whether the character can act and has recovered.
      */
