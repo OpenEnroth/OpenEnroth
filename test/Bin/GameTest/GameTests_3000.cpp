@@ -2108,7 +2108,8 @@ GAME_TEST(Issues, Issue3464b) {
 
 GAME_TEST(Issues, Issue3464c) {
     // Only the log said that an autosave couldn't be written. The status bar should say it too.
-    auto statusTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, engine->_statusBar->get()); });
+    auto mapTape = tapes.map();
+    auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
     game.startNewGame();
     game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
@@ -2121,6 +2122,7 @@ GAME_TEST(Issues, Issue3464c) {
     game.skipLoadingScreen();
     game.tick();
 
-    EXPECT_EQ(statusTape.back(), std::pair(MAP_WROMTHRAXS_CAVE, std::string("Couldn't save the game!"))); // Still there after the loading screen.
+    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
+    EXPECT_EQ(statusTape, tape("Cancel", "Couldn't save the game!")); // At first it's the hint of the button under the mouse. The text is still there in the cave.
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
