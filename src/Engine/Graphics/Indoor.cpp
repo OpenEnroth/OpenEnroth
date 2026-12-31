@@ -874,8 +874,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     assert(isMapIndoor(mapid));
 
     unsigned int respawn_interval;
-    bool v28;
-    bool alertStatus;
     bool indoor_was_respawned = true;
     std::string mapFilename;
 
@@ -892,8 +890,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     mapFilename = pMapTable->pInfos[mapid].fileName;
     const MapData &mapData = pMapTable->pInfos[mapid];
     respawn_interval = pMapTable->pInfos[mapid].respawnIntervalDays;
-    alertStatus = GetAlertStatus();
-
 
     pStationaryLightsStack->uNumLightsActive = 0;
     pIndoor->Load(mapFilename, pParty->GetPlayingTime().toDays() + 1, respawn_interval, &indoor_was_respawned);
@@ -950,28 +946,20 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
 
     arrangeSpriteObjects();
 
-    // INDOOR initialize actors
-    alertStatus = false; // TODO(captainurist): Vanilla MM7 keeps the alert status read above.
-
+    // A map can have a second set of monsters for when it's on alert. No map in MM6, MM7 or MM8 does.
+    bool alertStatus = false; // TODO(captainurist): Vanilla MM7 uses GetAlertStatus() here.
     for (Actor &actor : pActors) {
-        if (actor.attributes & ACTOR_UNKNOW7) {
-            v28 = !alertStatus;
-        } else {
-            v28 = alertStatus;
-        }
-
-        if (!v28) {
-            actor.PrepareSprites(0);
-            actor.monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
-            if (actor.aiState != Removed &&
-                actor.aiState != Disabled &&
-                (!actor.hp || !actor.monsterInfo.hp)) {
-                actor.aiState = Dead;
-                actor.UpdateAnimation();
-            }
-        } else {
+        if (!!(actor.attributes & ACTOR_UNKNOW7) != alertStatus) {
             actor.aiState = Disabled;
             actor.attributes |= ACTOR_UNKNOW11;
+            continue;
+        }
+
+        actor.PrepareSprites(0);
+        actor.monsterInfo.hostilityType = HOSTILITY_FRIENDLY; // Calm until it notices an enemy.
+        if (actor.aiState != Removed && actor.aiState != Disabled && (!actor.hp || !actor.monsterInfo.hp)) {
+            actor.aiState = Dead;
+            actor.UpdateAnimation();
         }
     }
 

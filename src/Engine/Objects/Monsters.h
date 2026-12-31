@@ -30,7 +30,7 @@ struct MonsterInfo {
     bool flying = false;
     MonsterMovementType movementType = MONSTER_MOVEMENT_TYPE_SHORT;
     MonsterAiType aiType = MONSTER_AI_SUICIDE;
-    MonsterHostility hostilityType = HOSTILITY_FRIENDLY;
+    MonsterHostility hostilityType = HOSTILITY_FRIENDLY; // TODO(captainurist): In an actor this only says whether it has noticed an enemy, make that a flag in `Actor`.
     MonsterSpecialAttack specialAttackType = SPECIAL_ATTACK_NONE;
     uint8_t specialAttackLevel = 0;
     DamageType attack1Type = DAMAGE_FIRE; // TODO(captainurist): that's... a weird default.
