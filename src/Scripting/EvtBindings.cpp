@@ -200,15 +200,15 @@ static std::tuple<sol::object, std::string> execute(EvtInterpreter &interpreter,
     EvtInstruction ir = scriptInstruction(opcode, name, args, who);
 
     interpreter.setTargetCharacter(who);
-    if (std::expected<void, std::string> check = interpreter.checkInstruction(ir); !check)
-        throw Exception("evt.{}: {}", name, check.error());
-    EvtFlow flow = interpreter.executeInstruction(ir);
+    std::expected<EvtFlow, std::string> flow = interpreter.executeInstruction(ir);
+    if (!flow)
+        throw Exception("evt.{}: {}", name, flow.error());
 
     sol::object result = sol::make_object(state, sol::lua_nil);
     if (call == EVT_SCRIPT_CALL_CONDITION)
-        result = sol::make_object(state, flow.type == EVT_FLOW_JUMP);
+        result = sol::make_object(state, flow->type == EVT_FLOW_JUMP);
 
-    switch (flow.type) {
+    switch (flow->type) {
         case EVT_FLOW_STOP:
             return {result, "exit"};
         case EVT_FLOW_YIELD:

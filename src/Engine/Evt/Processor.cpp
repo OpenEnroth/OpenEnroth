@@ -104,31 +104,39 @@ static EvtTimerSchedule timerSchedule(const EvtInstruction &ir) {
 
 /**
  * @param schedule                      When the timer fires.
+ * @param now                           Current time.
+ * @return                              When it fires next, counted from `now`.
+ */
+static Time nextAlarm(const EvtTimerSchedule &schedule, Time now) {
+    switch (schedule.type) {
+    case EVT_TIMER_INTERVAL:
+        return now + schedule.duration;
+    case EVT_TIMER_DAILY: {
+        Time result = Time::fromDays(now.toDays()) + schedule.duration;
+        return result <= now ? result + Duration::fromDays(1) : result;
+    }
+    default:
+        return now + periodForTimerType(schedule.type);
+    }
+}
+
+/**
+ * @param schedule                      When the timer fires.
  * @param start                         What the first alarm counts from.
  * @param now                           Current time.
  * @param levelLastVisit                Last visit to the current map.
  * @return                              When it fires first.
  */
 static Time firstAlarm(const EvtTimerSchedule &schedule, EvtTimerStart start, Time now, Time levelLastVisit) {
-    switch (schedule.type) {
-    case EVT_TIMER_INTERVAL:
-        return now + schedule.duration;
-    case EVT_TIMER_DAILY: {
-        if (start == EVT_TIMER_START_NOW) {
-            Time result = Time::fromDays(now.toDays()) + schedule.duration;
-            return result <= now ? result + Duration::fromDays(1) : result;
-        }
-        if (!levelLastVisit)
-            return now;
+    if (start == EVT_TIMER_START_NOW || schedule.type == EVT_TIMER_INTERVAL)
+        return nextAlarm(schedule, now);
+    if (!levelLastVisit)
+        return now; // Without last visit all timers must fire immediately.
+    if (schedule.type != EVT_TIMER_DAILY)
+        return levelLastVisit + periodForTimerType(schedule.type);
 
-        Time result = Time::fromDays(levelLastVisit.toDays()) + schedule.duration;
-        return result < levelLastVisit ? result + Duration::fromDays(1) : result;
-    }
-    default:
-        if (start == EVT_TIMER_START_NOW)
-            return now + periodForTimerType(schedule.type);
-        return levelLastVisit ? levelLastVisit + periodForTimerType(schedule.type) : now; // Without last visit all timers must fire immediately.
-    }
+    Time result = Time::fromDays(levelLastVisit.toDays()) + schedule.duration;
+    return result < levelLastVisit ? result + Duration::fromDays(1) : result;
 }
 
 static void registerTimers() {
@@ -317,11 +325,8 @@ static void checkTimers() {
                 continue;
 
             Time now = pParty->GetPlayingTime();
-            if (timer.schedule.type == EVT_TIMER_INTERVAL) {
-                timer.alarmTime = now + timer.schedule.duration;
-            } else if (timer.schedule.type == EVT_TIMER_DAILY) {
-                Time alarmTime = Time::fromDays(now.toDays()) + timer.schedule.duration;
-                timer.alarmTime = alarmTime <= now ? alarmTime + Duration::fromDays(1) : alarmTime;
+            if (timer.schedule.type == EVT_TIMER_INTERVAL || timer.schedule.type == EVT_TIMER_DAILY) {
+                timer.alarmTime = nextAlarm(timer.schedule, now);
             } else {
                 while (now >= *timer.alarmTime)
                     *timer.alarmTime += periodForTimerType(timer.schedule.type);

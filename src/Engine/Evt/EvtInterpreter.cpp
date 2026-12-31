@@ -141,14 +141,6 @@ static tl::generator<Character &> iterateCharacters(EvtTargetCharacter who, EvtV
 }
 
 /**
- * @param ir                            MoveToMap instruction.
- * @return                              Where it sends the party. An all-zero position means the script isn't placing
- *                                      the party itself - on the current map it stays put, which is how the MM6
- *                                      castle doors open their throne rooms without a teleport, and on another map
- *                                      it arrives at Party Start. Yaw, pitch and speed are ignored in that case, and
- *                                      every shipped record with a zero position has them at zero anyway.
- */
-/**
  * @param name                          Name of a `MoveToMap` instruction.
  * @return                              Whether it names a map. An empty name and "0" stand for the current map.
  */
@@ -156,6 +148,14 @@ static bool namesMap(std::string_view name) {
     return !name.empty() && !name.starts_with('0');
 }
 
+/**
+ * @param ir                            MoveToMap instruction.
+ * @return                              Where it sends the party. An all-zero position means the script isn't placing
+ *                                      the party itself - on the current map it stays put, which is how the MM6
+ *                                      castle doors open their throne rooms without a teleport, and on another map
+ *                                      it arrives at Party Start. Yaw, pitch and speed are ignored in that case, and
+ *                                      every shipped record with a zero position has them at zero anyway.
+ */
 static MapDestination moveToMapDestination(const EvtInstruction &ir) {
     const auto &descr = ir.data.move_map_descr;
 
@@ -217,10 +217,14 @@ bool EvtInterpreter::isValid() {
     return _isValid;
 }
 
-// TODO(captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.
-EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
-    assert(checkInstruction(ir));
+std::expected<EvtFlow, std::string> EvtInterpreter::executeInstruction(const EvtInstruction &ir) {
+    if (std::expected<void, std::string> check = checkInstruction(ir); !check)
+        return std::unexpected(std::move(check.error()));
+    return runInstruction(ir);
+}
 
+// TODO(captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.
+EvtFlow EvtInterpreter::runInstruction(EvtInstruction ir) {
     switch (ir.opcode) {
         case EVENT_Exit:
             return {EVT_FLOW_STOP};
@@ -528,10 +532,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             // binary at 0xa33e0 and 0xa3418, the PC MM8.exe is presumed to match.
             // TODO(captainurist): make the state<->event mapping per-game before feeding MM8 data through here, and
             //                     spell the MM7 store as -380 while at it.
-            if (_context.objectPid.type() != OBJECT_Decoration) {
-                MM_ERROR("Skipping step {} of evt event {}, ChangeEvent ran without a decoration", ir.step, _context.eventId);
-                break;
-            }
             LevelDecoration &decoration = pLevelDecorations[_context.objectPid.id()];
             if (ir.data.event_id) {
                 engine->_persistentVariables.decorVars[decoration.eventVarId] = ir.data.event_id - 124;
@@ -642,16 +642,19 @@ int EvtInterpreter::executeStep(int step) {
     const EvtInstruction *ir = instructionAt(step);
     if (!ir)
         return -1;
-    if (!canRun(*ir))
-        return step + 1;
 
-    EvtFlow flow = executeInstruction(*ir);
-    switch (flow.type) {
+    std::expected<EvtFlow, std::string> flow = executeInstruction(*ir);
+    if (!flow) {
+        logSkipped(*ir, flow.error());
+        return step + 1;
+    }
+
+    switch (flow->type) {
     default: assert(false); [[fallthrough]];
     case EVT_FLOW_STOP:
     case EVT_FLOW_YIELD: return -1; // The dialogue the instruction opened holds the rest of the event.
     case EVT_FLOW_NEXT: return step + 1;
-    case EVT_FLOW_JUMP: return flow.target;
+    case EVT_FLOW_JUMP: return flow->target;
     }
 }
 
@@ -665,8 +668,10 @@ int EvtInterpreter::checkTopicStep(int step) {
     case EVENT_EndCanShowDialogItem:
         return -1;
     case EVENT_OnCanShowDialogItemCmp:
-        if (!canRun(*ir))
+        if (std::expected<void, std::string> check = checkInstruction(*ir); !check) {
+            logSkipped(*ir, check.error());
             break;
+        }
         for (Character &player : pParty->pCharacters)
             if (compareEvtVariable(player, ir->data.variable_descr.type, ir->data.variable_descr.value))
                 return ir->target_step;
@@ -701,8 +706,10 @@ std::expected<void, std::string> EvtInterpreter::checkInstruction(const EvtInstr
         return std::unexpected(fmt::format("there is no {} {}", what, value));
     };
     auto checkNpc = [&](int npc) { return known(isIndex(npc, pNPCStats->pNPCData), "NPC", npc); };
-    auto checkItem = [&](ItemId item) { return known(item >= ITEM_NULL && item <= ITEM_LAST_VALID, "item", std::to_underlying(item)); };
     auto checkChest = [&](int chest) { return known(isIndex(chest, vChests), "chest", chest); };
+
+    if (ir.who < CHOOSE_PLAYER1 || ir.who > CHOOSE_RANDOM)
+        return known(false, "player", std::to_underlying(ir.who));
 
     const auto &data = ir.data;
     switch (ir.opcode) {
@@ -713,6 +720,9 @@ std::expected<void, std::string> EvtInterpreter::checkInstruction(const EvtInstr
     case EVENT_MoveToMap:
         if (data.move_map_descr.house_id != HOUSE_INVALID && ir.str.empty()) // The house's dialogue looks the name up.
             return std::unexpected("a move through a house needs a map name, or \"0\" for this map");
+        if ((data.move_map_descr.house_id != HOUSE_INVALID || data.move_map_descr.exit_pic_id) && pDialogueWindow &&
+            pDialogueWindow->eWindowType == WINDOW_INDOOR_ENTRY_EXIT)
+            return std::unexpected("another move is waiting for the player's answer");
         if (namesMap(ir.str) && std::ranges::find(pMapTable->pInfos, ascii::toLower(ir.str), &MapData::fileName) == pMapTable->pInfos.end())
             return std::unexpected(fmt::format("there is no map '{}'", ir.str));
         return known(isIndex(data.move_map_descr.exit_pic_id, pHouse_ExitPictures), "exit picture", data.move_map_descr.exit_pic_id);
@@ -744,11 +754,14 @@ std::expected<void, std::string> EvtInterpreter::checkInstruction(const EvtInstr
         return known(isIndex(data.npc_groups_descr.groups_id, pNPCStats->pGroups), "NPC group", data.npc_groups_descr.groups_id).and_then([&] {
             return known(isIndex(data.npc_groups_descr.group, pNPCStats->pCatchPhrases), "news", data.npc_groups_descr.group);
         });
-    case EVENT_GiveItem:
-        return checkItem(data.give_item_descr.item_id);
-    case EVENT_NPCSetItem:
-    case EVENT_SetActorItem:
-        return checkItem(data.npc_item_descr.item);
+    case EVENT_PressAnyKey:
+        if (pGUIWindow_BranchlessDialogue)
+            return std::unexpected("another message is open");
+        return {};
+    case EVENT_ChangeEvent:
+        if (_context.objectPid.type() != OBJECT_Decoration)
+            return std::unexpected("only the event of a decoration can be changed");
+        return known(!data.event_id || (data.event_id >= 380 && data.event_id <= 635), "decoration event", data.event_id); // The ids that fit into a byte of `decorVars`.
     case EVENT_StatusText:
     case EVENT_ShowMessage:
         if (_context.source != EVT_SOURCE_GLOBAL)
@@ -772,11 +785,8 @@ std::expected<void, std::string> EvtInterpreter::checkInstruction(const EvtInstr
     }
 }
 
-bool EvtInterpreter::canRun(const EvtInstruction &ir) const {
-    std::expected<void, std::string> check = checkInstruction(ir);
-    if (!check)
-        MM_ERROR("Skipping step {} of evt event {}, {}", ir.step, _context.eventId, check.error());
-    return check.has_value();
+void EvtInterpreter::logSkipped(const EvtInstruction &ir, std::string_view reason) const {
+    MM_ERROR("Skipping step {} of evt event {}, {}", ir.step, _context.eventId, reason);
 }
 
 const EvtInstruction *EvtInterpreter::instructionAt(int step) const {

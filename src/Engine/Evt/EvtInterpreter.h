@@ -2,6 +2,7 @@
 
 #include <expected>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -70,19 +71,13 @@ class EvtInterpreter {
      [[nodiscard]] bool isValid();
 
      /**
-      * Checks what an instruction names in the loaded game against the tables that it's looked up in, such as an NPC,
-      * a chest or a map.
+      * Runs an instruction, unless it can't run in the loaded game, for example because it names an NPC, a chest or a
+      * map that doesn't exist.
       *
-      * @param ir                       Instruction to check.
-      * @return                         Nothing if the instruction can run, or what's wrong with it.
+      * @param ir                       Instruction to run.
+      * @return                         Where the event goes after this instruction, or why it didn't run.
       */
-     [[nodiscard]] std::expected<void, std::string> checkInstruction(const EvtInstruction &ir) const;
-
-     /**
-      * @param ir                       Instruction to run. Has to pass `checkInstruction()`.
-      * @return                         Where the event goes after this instruction.
-      */
-     [[nodiscard]] EvtFlow executeInstruction(EvtInstruction ir);
+     [[nodiscard]] std::expected<EvtFlow, std::string> executeInstruction(const EvtInstruction &ir);
 
      [[nodiscard]] const EvtContext &context() const {
          return _context;
@@ -104,6 +99,12 @@ class EvtInterpreter {
 
  private:
      /**
+      * @param ir                       Instruction to run. Has to pass `checkInstruction()`.
+      * @return                         Where the event goes after this instruction.
+      */
+     [[nodiscard]] EvtFlow runInstruction(EvtInstruction ir);
+
+     /**
       * @param step                     Step to run.
       * @return                         Step to run next, or -1 when the event is done.
       */
@@ -124,12 +125,20 @@ class EvtInterpreter {
      [[nodiscard]] EvtContinuation continuation(int step);
 
      /**
-      * Logs an error naming the event and step if an instruction can't run.
+      * Checks whether an instruction can run in the loaded game, for the event and the target character that are set.
       *
       * @param ir                       Instruction to check.
-      * @return                         Whether the instruction passes `checkInstruction()`.
+      * @return                         Nothing if it can run, or why it can't.
       */
-     [[nodiscard]] bool canRun(const EvtInstruction &ir) const;
+     [[nodiscard]] std::expected<void, std::string> checkInstruction(const EvtInstruction &ir) const;
+
+     /**
+      * Logs that the event goes on without an instruction.
+      *
+      * @param ir                       Instruction that can't run.
+      * @param reason                   Why it can't.
+      */
+     void logSkipped(const EvtInstruction &ir, std::string_view reason) const;
 
      /**
       * @param step                     Step to look up.

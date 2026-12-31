@@ -134,7 +134,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
 
     _transitionStringId = std::to_underlying(transitionHouse); // TODO(Nik-RE-dev): is this correct?
 
-    _mapName = locationName;
+    _mapName = locationName.starts_with('0') ? pMapTable->pInfos[engine->_currentLoadedMapId].fileName : std::string(locationName);
 
     _transitionIcon = assets->getIcon(pHouse_ExitPictures[exit_pic_id]);
 
@@ -144,11 +144,8 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
         if (!getSpecialTransferMessageIndex(locationName))
             pMediaPlayer->OpenHouseMovie(pAnimatedRooms[houseTable[transitionHouse].uAnimationID].video_name);
 
-        std::string destMap = std::string(locationName);
-        if (locationName[0] == '0')
-            destMap = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
-        if (pMapTable->GetMapInfo(destMap) != MAP_INVALID) {
-            hint = localization->format(LSTR_ENTER_S, pMapTable->pInfos[pMapTable->GetMapInfo(destMap)].name);
+        if (pMapTable->GetMapInfo(_mapName) != MAP_INVALID) {
+            hint = localization->format(LSTR_ENTER_S, pMapTable->pInfos[pMapTable->GetMapInfo(_mapName)].name);
         } else {
             hint = localization->str(LSTR_EXIT_DIALOGUE);
             playHouseSound(transitionHouse, HOUSE_SOUND_GENERAL_GREETING);

@@ -82,21 +82,21 @@ static int lloydsBookSlotCount() {
     return std::ranges::count_if(pGUIWindow_CurrentMenu->vButtons, [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &GUIButton::id);
 }
 
-// 2500
-
 static void checkRolandsCageAfterReturn(EngineController &game, TestController &test, CommonTapeRecorder &tapes,
                                         std::function<void()> beforeLeaving) {
-    // Clicks Roland's cage in Colony Zod, leaves and comes back, and checks the cage on every frame that isn't loading.
-    auto isLoading = [] { return engine->_currentLoadedMapId != MAP_COLONY_ZOD || pGameLoadingUI_ProgressBar->IsActive(); };
+    // Clicks Roland's cage in Colony Zod, leaves and comes back, and checks the cage on every frame in Colony Zod that
+    // isn't loading.
+    static const int ROLANDS_CAGE = 1;
+    auto isInColonyZod = [] { return engine->_currentLoadedMapId == MAP_COLONY_ZOD && !pGameLoadingUI_ProgressBar->IsActive(); };
     auto mapTape = tapes.map();
     auto bitTape = tapes.questBit(QBIT_TALKED_TO_ROLAND);
     auto cageSpriteTape = tapes.custom([&] {
-        if (isLoading())
+        if (!isInColonyZod())
             return std::string();
-        return pDecorationTable->decoration(pLevelDecorations[1].uDecorationDescID)->internalName; // Roland's cage.
+        return pDecorationTable->decoration(pLevelDecorations[ROLANDS_CAGE].uDecorationDescID)->internalName;
     });
     auto hiddenCageFacesTape = tapes.custom([&] {
-        if (isLoading())
+        if (!isInColonyZod())
             return -1;
         return static_cast<int>(std::ranges::count_if(pIndoor->faces, [](const BLVFace &face) {
             return face.cogNumber == 1 && (face.attributes & FACE_IsInvisible) && (face.attributes & FACE_ETHEREAL);
@@ -106,7 +106,7 @@ static void checkRolandsCageAfterReturn(EngineController &game, TestController &
     Vec3f emeraldIsland = pParty->pos;
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180); // On the ledge east of the hanging cage, facing it.
     test.startTaping();
-    game.pointMouseAtDecoration(1); // Roland's cage.
+    game.pointMouseAtDecoration(ROLANDS_CAGE);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick(1);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -120,6 +120,8 @@ static void checkRolandsCageAfterReturn(EngineController &game, TestController &
     EXPECT_EQ(cageSpriteTape, tape("dec07", "dec05", "", "dec05"));
     EXPECT_EQ(hiddenCageFacesTape, tape(0, 13, -1, 13));
 }
+
+// 2500
 
 GAME_TEST(Issues, Issue2500a) {
     // Attack preferences are broken. Some monsters attack archers while they should have no attack pref.
@@ -901,7 +903,7 @@ GAME_TEST(Issues, Issue2778) {
     Actor::Die(0); // Xenofex.
     game.tick(1); // A frame on the map, so that the tapes see it before the first exit.
     for (int visit = 0; visit < 2; visit++) {
-        autoSave(); // A real exit saves the map, a teleport doesn't, and Xenofex would be back alive.
+        autoSave(); // An exit does this, `teleportTo()` doesn't, and Xenofex would be back alive.
         game.teleportTo(MAP_EMERALD_ISLAND, emeraldIsland, 0);
         game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180);
     }
@@ -994,12 +996,11 @@ GAME_TEST(Issues, Issue2789) {
 
 GAME_TEST(Prs, Pr2790a) {
     // Roland was back in his cage after the party left Colony Zod and came back.
-    checkRolandsCageAfterReturn(game, test, tapes, [] { autoSave(); }); // A real exit saves the map, a teleport doesn't.
+    checkRolandsCageAfterReturn(game, test, tapes, [] { autoSave(); }); // An exit does this, `teleportTo()` doesn't.
 }
 
 GAME_TEST(Prs, Pr2790b) {
-    // Roland and the cage's faces were back after the party came back to Colony Zod without a save of the map in
-    // between, as after a refill.
+    // Roland and the cage's faces were back after Colony Zod refilled.
     checkRolandsCageAfterReturn(game, test, tapes, [] {});
 }
 
