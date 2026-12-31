@@ -44,8 +44,8 @@ std::shared_ptr<GraphicsImage> saveload_ui_x_d;
 static std::shared_ptr<GraphicsImage> scrollstop;
 
 /**
- * @return                              Slots to show in the load menu - the saves from the saves folder that can be
- *                                      loaded, sorted by display name with file name as a tie-breaker.
+ * @return                              Slots to show in the load menu - all saves from the saves folder, also the ones
+ *                                      that can't be loaded, sorted by display name with file name as a tie-breaker.
  */
 static std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;
@@ -64,10 +64,10 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         try {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
             if (!pGames_LOD->exists(save.header.locationName))
-                throw Exception("Map '{}' doesn't exist", save.header.locationName);
+                slot.error = fmt::format("Map '{}' doesn't exist", save.header.locationName);
         } catch (const std::exception &e) {
-            MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list saves that can't be loaded.
-            continue;
+            MM_ERROR("Couldn't read savegame '{}': {}", entry.name, e.what());
+            slot.error = "This save can't be read";
         }
         slot.header = save.header;
 
@@ -79,7 +79,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
             slot.header.name = localization->str(LSTR_QUICKSAVE);
         }
 
-        if (slot.header.name.empty()) // Foreign saves with blank titles - fall back to the file name.
+        if (slot.header.name.empty()) // Unreadable saves and foreign ones with blank titles - fall back to the file name.
             slot.header.name = slot.fileName.substr(0, slot.fileName.size() - 4);
 
         try {
@@ -161,7 +161,10 @@ void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
 }
 
 void GUIWindow_SaveLoad::drawSaveLoad() {
-    if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
+    if (hasSelectedSlot() && !selectedSlot().error.empty()) {
+        Recti pictureRect(frameRect.x + 276, frameRect.y + 171, 150, 112);
+        DrawTitleText(assets->pFontSmallnum.get(), 0, 40, colorTable.TorchRed, selectedSlot().error, 3, pictureRect);
+    } else if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
         const SavegameSlot &slot = selectedSlot();
         Recti titleRect(frameRect.x + 240, (frameRect.y - assets->pFontSmallnum->GetHeight()) + 157,
                         220, assets->pFontSmallnum->GetHeight());

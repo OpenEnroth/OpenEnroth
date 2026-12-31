@@ -15,6 +15,7 @@ struct SavegameSlot {
     std::string fileName;
     SaveGameHeader header;
     std::unique_ptr<GraphicsImage> thumbnail;
+    std::string error; // Why the save can't be loaded, empty if it can.
 };
 
 class GUIWindow_SaveLoad : public GUIWindow {

@@ -37,7 +37,6 @@
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIRest.h"
-#include "GUI/UI/UISaveLoad.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
@@ -1149,26 +1148,34 @@ GAME_TEST(Issues, Issue3286) {
 }
 
 GAME_TEST(Issues, Issue3287) {
-    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. The menu should
-    // leave out a save that can't be loaded.
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
-    game.tick();
-    std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-    Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
-    ufs->write(savePath, moveSaveToUnknownMap(save));
-    auto slotsTape = tapes.custom([] { return saveLoadMenu()->slots().size(); });
-    auto selectedTape = tapes.custom([] { return saveLoadMenu()->selectedSlot().fileName; });
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
-    game.tick();
-    game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
-    game.tick(3);
-    test.startTaping();
-    game.pressGuiButton("LoadMenu_Slot1"); // Under the autosave, where the quick save would be.
-    game.tick(2);
+    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there, and a damaged save
+    // wasn't in the menu at all. The menu should list both and say why they can't be loaded.
+    for (auto [error, breakSave] : {std::pair("Map 'mod01.odm' doesn't exist", &moveSaveToUnknownMap), std::pair("This save can't be read", &cutSaveInHalf)}) {
+        SCOPED_TRACE(error);
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        auto screenTape = tapes.screen();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+        game.tick();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
+        ufs->write(savePath, breakSave(save));
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+        game.tick();
+        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
+        game.tick(3);
+        test.startTaping();
+        game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
+        game.tick();
+        game.pressGuiButton("LoadMenu_Load");
+        game.tick(3);
 
-    EXPECT_EQ(slotsTape, tape(1)); // The menu lists the autosave, but not the quick save.
-    EXPECT_EQ(selectedTape, tape("autosave.mm7")); // Still the one that the menu opened with, the click hit no save. With the bug it selected the quick save, and the game crashed.
+        EXPECT_CONTAINS(textTape.back(), error); // Where the save's picture would be. With the bug the first save crashed the game, and the second one wasn't there to click.
+        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // Loading failed, and the menu stayed open.
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Because the save didn't load.
+    }
 }
 
 GAME_TEST(Issues, Issue3288a) {
