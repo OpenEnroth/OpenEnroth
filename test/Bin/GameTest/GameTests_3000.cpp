@@ -2310,6 +2310,7 @@ GAME_TEST(Issues, Issue3464a) {
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
     auto goldTape = tapes.gold();
+    engine->config->gameplay.QuickSavesCount.setValue(4); // The next quicksaves are number 0 and number 1.
     game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave with 200 gold.
     game.tick();
