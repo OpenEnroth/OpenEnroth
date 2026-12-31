@@ -843,7 +843,7 @@ void Game::processQueuedMessages() {
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
             case UIMSG_ExitRest:
-                new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
+                new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit);
                 continue;
             case UIMSG_Wait5Minutes:
                 wait5Minutes();

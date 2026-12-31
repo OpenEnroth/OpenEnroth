@@ -3,9 +3,8 @@
 #include <cassert>
 #include <vector>
 
+#include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-
-#include "GUI/GUIFont.h"
 
 
 GUIButton *pBtn_CloseBook;
@@ -84,12 +83,6 @@ void GUIButton::Release() {
     delete this;
 }
 
-void GUIButton::DrawLabel(std::string_view text, GUIFont *font, Color color, Color shadowColor) {
-    return GUIWindow::DrawText(font,
-                             {rect.x + (rect.w - font->GetLineWidth(text)) / 2, rect.y + (rect.h - font->GetHeight()) / 2},
-                             color, text, pParent->frameRect, 0, shadowColor);
-}
-
 bool GUIButton::Contains(unsigned int x, unsigned int y) {
     return rect.contains(Pointi(x, y));
 }
@@ -110,4 +103,9 @@ bool GUIButton::containsOval(Pointi position) const {
     int semiW = rect.w / 2;
     int semiH = rect.h / 2;
     return 1.0 * dx * dx / (semiW * semiW) + 1.0 * dy * dy / (semiH * semiH) < 1.0;
+}
+
+void GUIButton::drawText(Color color, Color shadowColor) const {
+    if (!text.empty())
+        GUIWindow::drawCenteredText(assets->pFontCreate.get(), rect, color, text, shadowColor);
 }

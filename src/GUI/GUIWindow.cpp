@@ -345,6 +345,11 @@ void GUIWindow::DrawText(GUIFont *font, Pointi position, Color color, std::strin
     font->DrawText(frameRect, position, color, text, maxY, shadowColor);
 }
 
+void GUIWindow::drawCenteredText(GUIFont *font, Recti rect, Color color, std::string_view text, Color shadowColor) {
+    Pointi position = rect.topLeft() + Pointi((rect.w - font->GetLineWidth(text)) / 2, (rect.h - font->GetHeight()) / 2);
+    DrawText(font, position, color, text, Recti(Pointi(), render->GetRenderDimensions()), 0, shadowColor);
+}
+
 //----- (0044CB4F) --------------------------------------------------------
 int GUIWindow::DrawTextInRect(GUIFont *pFont, Pointi position,
                               Color uColor, std::string_view text, int rect_width,
@@ -356,7 +361,8 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
                                    ButtonType uButtonType, int uData, UIMessageType msg,
                                    unsigned int msg_param, InputAction action,
                                    std::string_view label,
-                                   std::vector<std::shared_ptr<GraphicsImage>> textures) {
+                                   std::vector<std::shared_ptr<GraphicsImage>> textures,
+                                   std::string_view text) {
     GUIButton *pButton = new GUIButton();
 
     pButton->pParent = this;
@@ -372,6 +378,7 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     pButton->action = action;
     pButton->label = label;
     pButton->vTextures = std::move(textures);
+    pButton->text = text;
 
     vButtons.push_back(pButton);
 
@@ -380,8 +387,8 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
 
 GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                         UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label,
-                        std::vector<std::shared_ptr<GraphicsImage>> textures) {
-    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures));
+                        std::vector<std::shared_ptr<GraphicsImage>> textures, std::string_view text) {
+    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures), text);
     result->id = std::move(id);
     return result;
 }
@@ -468,8 +475,7 @@ void OnButtonClick::Update() {
     if (_playSound)
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
+    _button->drawText(colorTable.White);
 
     delete this;
 }
@@ -478,8 +484,7 @@ void OnButtonClick3::Update() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
     render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
+    _button->drawText(colorTable.White);
 
     delete this;
 }
@@ -488,8 +493,7 @@ void OnSaveLoad::Update() {
     if (!sHint.empty())
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
+    _button->drawText(colorTable.White);
 
     if (current_screen_type == SCREEN_SAVEGAME) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
@@ -501,11 +505,10 @@ void OnSaveLoad::Update() {
 }
 
 void OnCancel::Update() {
-    if (sHint.empty())
+    if (_button->text.empty())
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
+    _button->drawText(colorTable.White);
 
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
 
@@ -516,8 +519,7 @@ void OnCancel2::Update() {
     if (!sHint.empty())
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
+    _button->drawText(colorTable.White);
 
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
 
@@ -529,8 +531,7 @@ void OnCancel3::Update() {
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
+    _button->drawText(colorTable.White);
 
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
 

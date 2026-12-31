@@ -65,11 +65,11 @@ class GUIWindow {
 
     GUIButton *CreateButton(Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                             UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {});
+                            std::vector<std::shared_ptr<GraphicsImage>> textures = {}, std::string_view text = {});
 
     GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                             UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {});
+                            std::vector<std::shared_ptr<GraphicsImage>> textures = {}, std::string_view text = {});
 
     void CreateCharacterButtons();
 
@@ -79,6 +79,7 @@ class GUIWindow {
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
+    static void drawCenteredText(GUIFont *font, Recti rect, Color color, std::string_view text, Color shadowColor = colorTable.Black);
     static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
     static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
     static void DrawShops_next_generation_time_string(Duration time, Recti frameRect);
@@ -100,7 +101,10 @@ class GUIWindow {
      */
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
 
+    // TODO(captainurist): This draws the window, rename it to `draw()`. Some windows also do other work here, like
+    //                     resting in `GUIWindow_Rest`, move that out.
     virtual void Update() {}
+
     void DeleteButtons();
 
 
