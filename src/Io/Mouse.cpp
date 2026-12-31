@@ -8,13 +8,10 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Objects/Actor.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Party.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIButton.h"
@@ -272,21 +269,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
         return;
     }
 
-    Vis_PIDAndDepth picked_object = engine->PickMouseForInteraction();
-
-    ObjectType type = picked_object.pid.type();
-    if (type == OBJECT_Actor && pParty->hasActiveCharacter() &&
-        pParty->activeCharacter().CanAct() &&
-        pParty->activeCharacter().CanSteal()) {
-        engine->_messageQueue->addMessageCurrentFrame(
-            UIMSG_STEALFROMACTOR,
-            picked_object.pid.id(),
-            0
-        );
-
-        if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT)
-            pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
-    }
+    engine->onGameViewportClick();
 }
 
 void Io::Mouse::SetMouseLook(MouseLookState look) {
