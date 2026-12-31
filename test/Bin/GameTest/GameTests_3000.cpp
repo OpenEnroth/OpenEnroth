@@ -113,8 +113,8 @@ static Blob moveSaveToUnknownMap(Blob save) {
     return save;
 }
 
-static Blob removePartyFromSave(const Blob &save) {
-    LodReader reader(Blob::share(save));
+static Blob removePartyFromSave(Blob save) {
+    LodReader reader(std::move(save));
     Blob result;
     BlobOutputStream stream(&result);
     LodWriter writer(&stream, reader.info());
@@ -1164,7 +1164,7 @@ GAME_TEST(Issues, Issue3287) {
     // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
     // cut in half wasn't in the menu at all. One without the party looked fine and failed to load with just a sound.
     // The menu should list all three and say what's wrong.
-    std::vector<std::tuple<std::string, Blob (*)(const Blob &), std::string>> testCases = {
+    std::vector<std::tuple<std::string, Blob (*)(Blob), std::string>> testCases = {
         {"unknown map", &moveSaveToUnknownMap, "This save needs the map 'mod01.odm', which this game doesn't have"},
         {"cut in half", &cutSaveInHalf, "This save can't be read"},
         {"no party", &removePartyFromSave, "This save can't be read"} // The menu notices only when it loads the save.
@@ -1179,8 +1179,7 @@ GAME_TEST(Issues, Issue3287) {
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
         std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
-        ufs->write(savePath, breakSave(save));
+        ufs->write(savePath, breakSave(ufs->read(savePath)));
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
         game.tick();
         game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
