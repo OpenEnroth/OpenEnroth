@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <string>
+#include <string_view>
 
 #include "Engine/Data/ResourceMask.h"
 
@@ -24,6 +25,7 @@
 #include "Utility/MapAccess.h"
 
 #include "EngineFileSystem.h"
+#include "LegacyEncodingDetector.h"
 #include "TileGenerator.h"
 
 static Palette maskedPalette(const LodImage &image, const ResourceMask &mask) {
@@ -112,6 +114,8 @@ void ResourceManager::open(float saturation, float lightness) {
     //  on exception:
     //      Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY));
     // but we can't use localization object here cause it's not yet initialized.
+
+    _encoding = detectLegacyDataEncoding(eventsData("items.txt").str());
 }
 
 Blob ResourceManager::eventsData(std::string_view filename) {
@@ -119,8 +123,9 @@ Blob ResourceManager::eventsData(std::string_view filename) {
 }
 
 Blob ResourceManager::eventsText(std::string_view filename) {
-    Blob result = eventsData(filename);
-    return result.subBlob(0, result.str().find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
+    Blob data = eventsData(filename);
+    std::string_view text = data.str().substr(0, data.str().find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
+    return Blob::fromString(txt::encodedToUtf8(text, _encoding));
 }
 
 RgbaImage ResourceManager::icon(std::string_view filename) {

@@ -14,7 +14,6 @@
 #include "Core/Trace/EventTrace.h"
 
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Encoding.h"
 
 static bool shouldSkip(const GameConfig *config, const ConfigSection *section, const AnyConfigEntry *entry) {
     return
@@ -98,8 +97,7 @@ EventTraceGameState EngineTraceStateAccessor::makeGameState() {
         if (item.IsBroken())
             result += " [BROKEN]";
 
-        // TODO(captainurist): drop this call once we have everything in UTF-8.
-        return txt::utf8ToEncoded(result, ENCODING_ASCII);
+        return result;
     };
 
     EventTraceGameState result;

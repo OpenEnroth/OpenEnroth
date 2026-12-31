@@ -52,6 +52,11 @@ class KeyboardInputHandler {
         return lastKeyPressed;
     }
 
+    /**
+     * @param type                      Whether the input takes text or only digits.
+     * @param max_string_len            Longest text that can be typed, in characters.
+     * @param pWindow                   Window that gets the input.
+     */
     void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
     bool ProcessTextInput(PlatformKey key, int c);
     void EndTextInput();
@@ -67,7 +72,7 @@ class KeyboardInputHandler {
      */
     void EndTextInput(GUIWindow *window);
 
-    const std::string &GetTextInput() const;
+    std::string GetTextInput() const;
     void SetTextInput(std::string_view text);
 
  private:
@@ -83,7 +88,7 @@ class KeyboardInputHandler {
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;
     IndexedArray<Duration, INPUT_ACTION_FIRST_VALID, INPUT_ACTION_LAST_VALID> _repeatTimers;
     int max_input_string_len = 0;
-    std::string pPressedKeysBuffer;
+    std::u32string pPressedKeysBuffer;
     TextInputType inputType = TEXT_INPUT_NONE;
     GUIWindow *window = nullptr;
 };

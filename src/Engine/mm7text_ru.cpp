@@ -1,14 +1,11 @@
 #include "Engine/mm7text_ru.h"
 
-#include <algorithm>
 #include <array>
 #include <cassert>
-#include <functional>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <unordered_set>
-#include <utility>
-#include <vector>
 
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
@@ -17,14 +14,13 @@
 #include "Utility/String/TransparentFunctors.h"
 
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Encoding.h"
 
 struct GenderTableEntry {
-    const char *name;
+    std::string_view name;
     int gender; // 0 for masculine, 1 for feminine, 2 for neuter.
 };
 
-static constexpr GenderTableEntry gender_table_caps[] = {
+static constexpr GenderTableEntry gender_table[] = {
                          {"Авель", 0},        {"Адам", 0},
                          {"Адриан", 0},       {"Адрианис", 0},
                          {"Адская", 1},       {"Айр", 0},
@@ -544,34 +540,28 @@ static constexpr GenderTableEntry gender_table_caps[] = {
                          {"Ядовитый", 0},     {"Якоб", 0},
                          {"Ян", 0},           {"Янси", 0},
                          {"Ярод", 0},         {"Яспер", 0},
+                         {"ад", 0},        {"акула", 1},      {"банк", 0},       {"башня", 1},
+                         {"бластер", 0},   {"вампир", 0},     {"вдова", 1},      {"ведьма", 1},
+                         {"витерсмит", 0}, {"владыка", 0},    {"владычица", 1},  {"воин", 0},
+                         {"вор", 0},       {"гидра", 1},      {"глаз", 0},       {"голем", 0},
+                         {"гора", 1},      {"горгулья", 1},   {"город", 0},      {"громовая", 1},
+                         {"двор", 0},      {"джинн", 0},      {"дракон", 0},     {"дух", 0},
+                         {"житель", 0},    {"жительница", 1}, {"зал", 0},        {"защитник", 0},
+                         {"земля", 1},     {"искатель", 0},   {"ифрит", 0},      {"квартира", 1},
+                         {"кольчуга", 1},  {"командир", 0},   {"крыса", 1},      {"лейтенант", 0},
+                         {"луна", 1},      {"людоед", 0},     {"магог", 0},      {"меч", 0},
+                         {"мечник", 0},    {"минотавр", 0},   {"мышь", 1},       {"наемник", 0},
+                         {"огненная", 1},  {"огонь", 0},      {"орк", 0},        {"паук", 0},
+                         {"пещера", 1},    {"пещеры", 1},     {"повелитель", 0}, {"погреб", 0},
+                         {"полигон", 0},   {"приют", 0},      {"птица", 1},      {"птичий", 0},
+                         {"работник", 0},  {"рай", 0},        {"рейнджер", 0},   {"рух", 0},
+                         {"слизень", 0},   {"солдат", 0},     {"титан", 0},      {"трактир", 0},
+                         {"тролль", 0},    {"убийца", 0},     {"улан", 0},       {"училище", 2},
+                         {"шляпа", 1},     {"элементал", 0},
 };
 
-static constexpr GenderTableEntry gender_table[] = {
-      {"ад", 0},        {"акула", 1},      {"банк", 0},       {"башня", 1},
-      {"бластер", 0},   {"вампир", 0},     {"вдова", 1},      {"ведьма", 1},
-      {"витерсмит", 0}, {"владыка", 0},    {"владычица", 1},  {"воин", 0},
-      {"вор", 0},       {"гидра", 1},      {"глаз", 0},       {"голем", 0},
-      {"гора", 1},      {"горгулья", 1},   {"город", 0},      {"громовая", 1},
-      {"двор", 0},      {"джинн", 0},      {"дракон", 0},     {"дух", 0},
-      {"житель", 0},    {"жительница", 1}, {"зал", 0},        {"защитник", 0},
-      {"земля", 1},     {"искатель", 0},   {"ифрит", 0},      {"квартира", 1},
-      {"кольчуга", 1},  {"командир", 0},   {"крыса", 1},      {"лейтенант", 0},
-      {"луна", 1},      {"людоед", 0},     {"магог", 0},      {"меч", 0},
-      {"мечник", 0},    {"минотавр", 0},   {"мышь", 1},       {"наемник", 0},
-      {"огненная", 1},  {"огонь", 0},      {"орк", 0},        {"паук", 0},
-      {"пещера", 1},    {"пещеры", 1},     {"повелитель", 0}, {"погреб", 0},
-      {"полигон", 0},   {"приют", 0},      {"птица", 1},      {"птичий", 0},
-      {"работник", 0},  {"рай", 0},        {"рейнджер", 0},   {"рух", 0},
-      {"слизень", 0},   {"солдат", 0},     {"титан", 0},      {"трактир", 0},
-      {"тролль", 0},    {"убийца", 0},     {"улан", 0},       {"училище", 2},
-      {"шляпа", 1},     {"элементал", 0},
-};
-
-/**
- * An entry of `special_name_table`. UTF-8 in the sources, transcoded into Windows-1251 in `genderTables()`.
- */
 struct SpecialNameEntry {
-    const char *name;
+    std::string_view name;
     int gender;
     std::array<const char *, 6> cases; // I, R, D, V, T, P. All nullptr for indeclinable names.
 };
@@ -579,7 +569,7 @@ struct SpecialNameEntry {
 /**
  * Names the DLL special-cased, and the only ones whose `^P` case letter is honored: two phrases that decline
  * as a whole, and two indeclinable foreign names. All four also carry an explicit gender because they wouldn't
- * be found in the gender tables.
+ * be found in the gender table.
  *
  * Two deviations from the original mm7text.dll table, both clear bugs there: it returned masculine for
  * "Стены тумана", and it used the genitive "Врат в Бездну" for the accusative - both names are inanimate
@@ -592,44 +582,6 @@ static constexpr SpecialNameEntry special_name_table[] = {
     {"Врата в Бездну", 1, {"Врата в Бездну", "Врат в Бездну", "Вратам в Бездну", "Врата в Бездну", "Вратами в Бездну", "Вратах в Бездну"}},
     {"Стены тумана", 1, {"Стены тумана", "Стен тумана", "Стенам тумана", "Стены тумана", "Стенами тумана", "Стенах тумана"}},
 };
-
-struct SpecialName {
-    std::string name;
-    int gender = 0;
-    std::array<std::string, 6> cases;
-};
-
-struct GenderTables {
-    std::vector<std::pair<std::string, int>> caps; // Names starting with an uppercase letter, sorted.
-    std::vector<std::pair<std::string, int>> lower; // Common nouns, sorted.
-    std::vector<SpecialName> specials;
-};
-
-static const GenderTables &genderTables() {
-    static const GenderTables result = [] {
-        auto transcode = [](std::string_view utf8) {
-            return txt::utf8ToEncoded(utf8, ENCODING_WINDOWS_1251);
-        };
-
-        GenderTables tables;
-        for (const GenderTableEntry &entry : gender_table_caps)
-            tables.caps.emplace_back(transcode(entry.name), entry.gender);
-        for (const GenderTableEntry &entry : gender_table)
-            tables.lower.emplace_back(transcode(entry.name), entry.gender);
-        std::ranges::sort(tables.caps);
-        std::ranges::sort(tables.lower);
-
-        for (const SpecialNameEntry &entry : special_name_table) {
-            SpecialName &special = tables.specials.emplace_back();
-            special.name = transcode(entry.name);
-            special.gender = entry.gender;
-            for (size_t i = 0; i < special.cases.size(); i++)
-                special.cases[i] = entry.cases[i] ? transcode(entry.cases[i]) : special.name;
-        }
-        return tables;
-    }();
-    return result;
-}
 
 /**
  * Some of the strings we're called on are re-formatted every frame, so each warning is logged once per distinct
@@ -647,39 +599,28 @@ static bool shouldWarnAbout(std::string_view key) {
 }
 
 /**
- * @param name                          Name to look up, Windows-1251 encoded.
+ * @param name                          Name to look up, UTF-8.
  * @return                              Grammatical gender of `name`, as an index into the `^R` forms: 0 for
  *                                      masculine, 1 for feminine, 2 for neuter. Masculine if not recognized.
  */
 static int genderOf(std::string_view name) {
-    if (name.empty())
-        return 0;
-
-    const GenderTables &tables = genderTables();
-
-    const std::vector<std::pair<std::string, int>> *table = nullptr;
-    unsigned char first = static_cast<unsigned char>(name[0]);
-    if (first >= 0xE0) { // Windows-1251 'а'-'я'.
-        table = &tables.lower;
-    } else if (first >= 0xC0 && first <= 0xDF) { // Windows-1251 'А'-'Я'.
-        table = &tables.caps;
-    } else {
-        return 0;
-    }
+    if (name.empty() || static_cast<unsigned char>(name[0]) < 0x80)
+        return 0; // The table has only Russian words.
 
     // Same semantics as the original mm7text.dll: a table entry matches if it starts with the looked-up name.
-    auto pos = std::ranges::lower_bound(*table, name, std::less<>(), &std::pair<std::string, int>::first);
-    if (pos != table->end() && pos->first.starts_with(name))
-        return pos->second;
+    for (const GenderTableEntry &entry : gender_table)
+        if (entry.name.starts_with(name))
+            return entry.gender;
 
     if (shouldWarnAbout(name))
-        MM_WARNING("sprintfex: unknown gender: {}", txt::encodedToUtf8(name, ENCODING_WINDOWS_1251));
+        MM_WARNING("sprintfex: unknown gender: '{}'", name);
     return 0;
 }
 
 /**
  * @param c                             Grammatical case letter from a `^P` token, `IRDVTP` upper- or lowercase.
- * @return                              Index of the case into `SpecialName::cases`, or -1 if `c` is not a case letter.
+ * @return                              Index of the case into `SpecialNameEntry::cases`, or -1 if `c` is not a case
+ *                                      letter.
  */
 static int caseIndex(char c) {
     switch (ascii::toLower(c)) {
@@ -796,8 +737,8 @@ static size_t expandToken(std::string_view str, size_t pos, gch::small_vector<in
     } break;
 
     case 'P': {
-        const SpecialName *special = nullptr;
-        for (const SpecialName &candidate : genderTables().specials) {
+        const SpecialNameEntry *special = nullptr;
+        for (const SpecialNameEntry &candidate : special_name_table) {
             if (contents.starts_with(candidate.name)) {
                 special = &candidate;
                 break;
@@ -805,7 +746,7 @@ static size_t expandToken(std::string_view str, size_t pos, gch::small_vector<in
         }
         if (special) {
             *gender = special->gender;
-            *result += special->cases[nameCase];
+            *result += special->cases[nameCase] ? special->cases[nameCase] : special->name;
 
             // TODO(captainurist): this is sus!
             *result += contents.substr(special->name.size()); // Keep whatever follows the matched prefix.
@@ -846,7 +787,7 @@ std::string sprintfex(std::string_view str) {
             pos += consumed;
         } else {
             if (shouldWarnAbout(str))
-                MM_WARNING("sprintfex: malformed token in \"{}\"", txt::encodedToUtf8(str, ENCODING_WINDOWS_1251));
+                MM_WARNING("sprintfex: malformed token in '{}'", str);
             result += '^'; // Malformed tokens are copied through verbatim.
             pos++;
         }

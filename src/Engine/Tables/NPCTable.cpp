@@ -13,6 +13,7 @@
 
 #include "Library/Serialization/Serialization.h"
 
+#include "Utility/String/Encoding.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Split.h"
 #include "Utility/String/Transformations.h"
@@ -279,8 +280,14 @@ void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid
     pNPCDataBuff->dialogue_6_evt_id = 0;
 }
 
+static char32_t foldCase(char32_t c) {
+    bool isCapital = (c >= U'A' && c <= U'Z') || (c >= U'А' && c <= U'Я'); // All that `npcnames.txt` names start with.
+    return isCapital ? c + 0x20 : c;
+}
+
 //----- (00495366) --------------------------------------------------------
-const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex gender) {
+const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
+    char32_t firstLetter = txt::encodedToUtf32(name, ENCODING_UTF8)[0]; // Zero for an empty name.
     int pickedName;
 
     // TODO(captainurist): #mm6 Caching is wrong here. In "O Ho! %13! Er, %13. I think. Whatever..." the NPC tries to
@@ -288,7 +295,7 @@ const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex g
     //                     while the dialogue is open, its text is rebuilt every frame. The cache also ignores the
     //                     gender, and its index can be past the end of the other gender's list.
 
-    if (firstLetter == dword_AE336C_LastMispronouncedNameFirstLetter) {
+    if (static_cast<int>(firstLetter) == dword_AE336C_LastMispronouncedNameFirstLetter) {
         pickedName = dword_AE3370_LastMispronouncedNameResult;
     } else {
         dword_AE336C_LastMispronouncedNameFirstLetter = firstLetter;
@@ -296,7 +303,7 @@ const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex g
 
         std::vector<int> matches;
         for (int i = 0; i < static_cast<int>(names.size()); ++i)
-            if (tolower(names[i][0]) == tolower(firstLetter))
+            if (foldCase(txt::encodedToUtf32(names[i], ENCODING_UTF8)[0]) == foldCase(firstLetter))
                 matches.push_back(i);
 
         if (!matches.empty()) {
