@@ -44,7 +44,7 @@ struct OutdoorLocation {
     bool IsMapCellFullyRevealed(signed int a2, signed int a3);
     bool IsMapCellPartiallyRevealed(signed int a2, signed int a3);
     bool PrepareDecorations();
-    bool InitalizeActors(MapId a1);
+    bool InitializeActors(MapId a1);
     double GetFogDensityByTime();
 
     bool Initialize(std::string_view filename, int days_played,

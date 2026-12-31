@@ -588,7 +588,7 @@ bool OutdoorLocation::PrepareDecorations() {
 }
 
 //----- (0047F2D3) --------------------------------------------------------
-bool OutdoorLocation::InitalizeActors(MapId a1) {
+bool OutdoorLocation::InitializeActors(MapId a1) {
     bool alert_status;
 
     alert_status = false;
@@ -1776,7 +1776,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     pOutdoor->PrepareDecorations();
     arrangeSpriteObjects();
     pGameLoadingUI_ProgressBar->Progress();
-    pOutdoor->InitalizeActors(mapid);
+    pOutdoor->InitializeActors(mapid);
     pWeather->Initialize();
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->_viewPitch = pParty->_viewPitch;
