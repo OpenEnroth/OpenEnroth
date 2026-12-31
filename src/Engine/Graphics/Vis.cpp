@@ -423,7 +423,7 @@ std::vector<Actor *> Vis::getActorsInViewport(int depth) {
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
         updateVisibleSectors();
 
-    std::vector<std::pair<int, Actor *>> foundActors; // With the distance along the view.
+    std::vector<std::pair<int, int>> foundActors; // Distance along the view and actor id.
     for (Actor &actor : pActors) {
         if (actor.aiState == Dead || actor.aiState == Dying || actor.aiState == Removed || actor.aiState == Disabled || actor.aiState == Materializing)
             continue;
@@ -432,11 +432,11 @@ std::vector<Actor *> Vis::getActorsInViewport(int depth) {
 
         std::optional<RenderBillboard> billboard = projectActor(actor);
         if (billboard && isPickableWithoutPointing(Pid(OBJECT_Actor, actor.id)) && isBillboardInSight(depth, *billboard))
-            foundActors.emplace_back(billboard->view_space_z, &actor);
+            foundActors.emplace_back(billboard->view_space_z, actor.id);
     }
 
-    std::ranges::stable_sort(foundActors, {}, &std::pair<int, Actor *>::first); // The order decides which monster gets which roll.
-    return foundActors | std::views::values | std::ranges::to<std::vector>();
+    std::ranges::sort(foundActors); // The order decides which monster gets which roll.
+    return foundActors | std::views::values | std::views::transform([](int id) { return &pActors[id]; }) | std::ranges::to<std::vector>();
 }
 
 // depth sort
