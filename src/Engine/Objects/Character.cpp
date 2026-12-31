@@ -3425,7 +3425,7 @@ static void useSpellScroll(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // Lags behind the turn queue in turn-based mode.
+    if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) {
         engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
         pAudioPlayer->playUISound(SOUND_error);
         return;
