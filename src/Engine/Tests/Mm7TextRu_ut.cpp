@@ -1,5 +1,4 @@
 #include <string>
-#include <string_view>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -92,6 +91,7 @@ UNIT_TEST(Mm7TextRu, GenderState) {
     // ...until the next ^P overwrites it.
     EXPECT_EQ(sprintfex("^Pi[Адам] и ^Pi[Анна] - последн^R[ий;яя;ее] ушл^R[;а;о]"),
               "Адам и Анна - последняя ушла");
+    EXPECT_EQ(sprintfex("^Pi[Солнце] взошл^R[;а;о]"), "Солнце взошло");
 
     // Unknown Cyrillic names default to masculine, same as Latin ones.
     EXPECT_EQ(sprintfex("^Pi[Зорг] был^R[;а;о] здесь"), "Зорг был здесь");
