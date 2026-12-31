@@ -471,6 +471,17 @@ void Engine::onGameViewportClick() {
     if (current_screen_type != SCREEN_GAME)
         return;
 
+    if (keyboardInputHandler->IsStealingToggled()) {
+        Pid pid = engine->PickMouseForInteraction().pid;
+        if (pid.type() == OBJECT_Actor && pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() &&
+            pParty->activeCharacter().CanSteal()) {
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_STEALFROMACTOR, pid.id(), 0);
+            if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT)
+                pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        }
+        return;
+    }
+
     auto pidAndDepth = engine->PickMouseForTargeting();
     Pid pid = pidAndDepth.pid;
     int distance = pidAndDepth.depth;
@@ -495,27 +506,28 @@ void Engine::onGameViewportClick() {
             } else {
                 pParty->dropHeldItem();
             }
-        } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
-            if (pActors[mon_id].GetActorsRelation(nullptr) == HOSTILITY_FRIENDLY && pActors[mon_id].ActorFriend()) {
-                if (!in_range) {
-                    pParty->dropHeldItem();
-                } else if (pActors[mon_id].CanAct()) {
-                    if (pParty->hasActiveCharacter()) {
-                        InteractWithActor(mon_id);
-                    } else {
-                        // Do not interact with actors with no active character
-                        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-                    }
-                }
-            } else {
-                if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-                    pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+        } else if (!keyboardInputHandler->IsCastOnClickToggled() &&
+                   pActors[mon_id].GetActorsRelation(nullptr) == HOSTILITY_FRIENDLY && pActors[mon_id].ActorFriend()) {
+            if (!in_range) {
+                pParty->dropHeldItem();
+            } else if (pActors[mon_id].CanAct()) {
+                if (pParty->hasActiveCharacter()) {
+                    InteractWithActor(mon_id);
                 } else {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+                    // Do not interact with actors with no active character
+                    engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
                 }
             }
         } else if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-            pParty->setAirborne(true);
+            if (keyboardInputHandler->IsCastOnClickToggled()) {
+                // TODO(captainurist): Should set TE_END_MOVEMENT_EARLY like a plain click does. Vanilla sets the same bit,
+                //                     but in the party's flags, where it means airborne. See #3389.
+                pParty->setAirborne(true);
+            } else {
+                pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+            }
+        } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
         } else if (quickSpell != SPELL_NONE && IsSpellQuickCastableOnShiftClick(quickSpell)) {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_CastQuickSpellAtActor, mon_id, 0);
         } else if (pParty->pPickedItem.itemId != ITEM_NULL) {
