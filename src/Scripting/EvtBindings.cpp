@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <expected>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -17,17 +18,10 @@
 #include "Engine/Evt/EvtInterpreter.h"
 #include "Engine/Evt/EvtScripts.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/mm7_data.h"
-#include "Engine/Objects/Actor.h"
-#include "Engine/Objects/Chest.h"
-#include "Engine/Objects/Monsters.h"
 #include "Engine/Party.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Tables/HouseTable.h"
-#include "Engine/Tables/MapTable.h"
-#include "Engine/Tables/NPCTable.h"
-#include "Engine/Tables/PortraitFrameTable.h"
 
 #include "Library/Serialization/Serialization.h"
 
@@ -184,109 +178,6 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
 }
 
 /**
- * Rejects the values that the interpreter would use to index past a table, or that it asserts on. It takes evt files
- * as they ship and doesn't check these itself.
- *
- * @param command                       Name of the command.
- * @param ir                            The command as an instruction.
- * @param who                           Player that the command applies to.
- * @param context                       Event the command runs in.
- * @throws Exception                    If a value is out of range.
- */
-static void checkIndices(std::string_view command, const EvtInstruction &ir, EvtTargetCharacter who, const EvtContext &context) {
-    auto check = [&](auto value, decltype(value) first, decltype(value) last, std::string_view what) {
-        auto number = [](decltype(value) x) -> int64_t {
-            if constexpr (std::is_enum_v<decltype(x)>) {
-                return std::to_underlying(x);
-            } else {
-                return x;
-            }
-        };
-        if (value < first || value > last)
-            throw Exception("evt.{}: {} {} is out of range [{}, {}]", command, what, number(value), number(first), number(last));
-    };
-    int lastNpc = pNPCStats->pNPCData.size() - 1;
-    auto checkItem = [&](ItemId item) { check(item, ITEM_NULL, ITEM_LAST_VALID, "item"); };
-
-    switch (ir.opcode) {
-        case EVENT_SpeakInHouse:
-            if (ir.data.house_id != HOUSE_THRONEROOM_WIN_GOOD && ir.data.house_id != HOUSE_THRONEROOM_WIN_EVIL)
-                check(ir.data.house_id, HOUSE_FIRST, HOUSE_LAST, "house");
-            break;
-        case EVENT_MoveToMap:
-            check(ir.data.move_map_descr.exit_pic_id, 0, static_cast<int>(pHouse_ExitPictures.size()) - 1, "icon");
-            if (ir.data.move_map_descr.house_id != HOUSE_INVALID && ir.str.empty()) // The house's dialogue looks the name up.
-                throw Exception("evt.{}: a move through a house needs a map name, or \"0\" for this map", command);
-            if (!ir.str.empty() && !ir.str.starts_with('0') &&
-                std::ranges::find(pMapTable->pInfos, ascii::toLower(ir.str), &MapData::fileName) == pMapTable->pInfos.end())
-                throw Exception("evt.{}: there is no map '{}'", command, ir.str);
-            break;
-        case EVENT_OpenChest:
-            check(ir.data.chest_id, 0, static_cast<int>(vChests.size()) - 1, "chest");
-            break;
-        case EVENT_ToggleChestFlag:
-            check(ir.data.chest_flag_descr.chest_id, 0, static_cast<int>(vChests.size()) - 1, "chest");
-            break;
-        case EVENT_ShowFace:
-            if (pPortraitFrameTable->animationDuration(ir.data.portrait_id) == 0_ticks)
-                throw Exception("evt.{}: portrait {} has no animation", command, std::to_underlying(ir.data.portrait_id));
-            break;
-        case EVENT_SummonMonsters:
-            check(ir.data.monster_descr.uniqueNameIndex, 0, static_cast<int>(pMonsterStats->uniqueNames.size()) - 1, "unique name");
-            break;
-        case EVENT_CastSpell:
-            check(ir.data.spell_descr.spell_mastery, MASTERY_NOVICE, MASTERY_GRANDMASTER, "mastery");
-            break;
-        case EVENT_IsActorKilled:
-            if (ir.data.actor_descr.policy == KILL_CHECK_ACTORID)
-                check(ir.data.actor_descr.param, 0, static_cast<int>(pActors.size()) - 1, "actor");
-            break;
-        case EVENT_SpeakNPC:
-            check(ir.data.npc_descr.npc_id, 0, lastNpc, "NPC");
-            break;
-        case EVENT_SetNPCGreeting:
-            check(ir.data.npc_descr.npc_id, 0, lastNpc, "NPC");
-            check(ir.data.npc_descr.greeting, 0, static_cast<int>(pNPCStats->pNPCGreetings.size()) - 1, "greeting");
-            break;
-        case EVENT_SetNPCTopic:
-            check(ir.data.npc_topic_descr.npc_id, 0, lastNpc, "NPC");
-            check(ir.data.npc_topic_descr.event_id, 0, static_cast<int>(pNPCTopics.size()) - 1, "topic");
-            break;
-        case EVENT_MoveNPC:
-            check(ir.data.npc_move_descr.npc_id, 0, lastNpc, "NPC");
-            break;
-        case EVENT_SetNPCGroupNews:
-            check(ir.data.npc_groups_descr.groups_id, 0, static_cast<int>(pNPCStats->pGroups.size()) - 1, "NPC group");
-            check(ir.data.npc_groups_descr.group, 0, static_cast<int>(pNPCStats->pCatchPhrases.size()) - 1, "news");
-            break;
-        case EVENT_GiveItem:
-            check(ir.data.give_item_descr.treasure_level, ITEM_TREASURE_LEVEL_FIRST_RANDOM, ITEM_TREASURE_LEVEL_LAST_RANDOM, "treasure level");
-            if (ir.data.give_item_descr.treasure_type != RANDOM_ITEM_ANY) // Types 1 to 19 don't exist.
-                check(ir.data.give_item_descr.treasure_type, RANDOM_ITEM_WEAPON, RANDOM_ITEM_LAST_SPAWNABLE, "item type");
-            checkItem(ir.data.give_item_descr.item_id);
-            break;
-        case EVENT_NPCSetItem:
-        case EVENT_SetActorItem:
-            checkItem(ir.data.npc_item_descr.item);
-            break;
-        case EVENT_CheckSeason:
-            check(ir.data.season, SEASON_SPRING, SEASON_WINTER, "season");
-            break;
-        case EVENT_StatusText:
-        case EVENT_ShowMessage:
-            if (context.source == EVT_SOURCE_GLOBAL) // Then the text is an NPC topic, counted from 1.
-                check(ir.data.text_id, 1, static_cast<int>(pNPCTopics.size()), "topic text");
-            break;
-        case EVENT_CheckSkill:
-            if (who == CHOOSE_PARTY)
-                throw Exception("evt.{} can't check the whole party, it checks one player", command);
-            break;
-        default:
-            break;
-    }
-}
-
-/**
  * @param interpreter                   Interpreter of the running handler.
  * @param state                         Lua state that gets the result.
  * @param name                          Command to run, e.g. "SetSprite".
@@ -307,9 +198,10 @@ static std::tuple<sol::object, std::string> execute(EvtInterpreter &interpreter,
 
     EvtTargetCharacter who = toPlayer(player, "evt.Player");
     EvtInstruction ir = scriptInstruction(opcode, name, args, who);
-    checkIndices(name, ir, who, interpreter.context());
 
     interpreter.setTargetCharacter(who);
+    if (std::expected<void, std::string> check = interpreter.checkInstruction(ir); !check)
+        throw Exception("evt.{}: {}", name, check.error());
     EvtFlow flow = interpreter.executeInstruction(ir);
 
     sol::object result = sol::make_object(state, sol::lua_nil);

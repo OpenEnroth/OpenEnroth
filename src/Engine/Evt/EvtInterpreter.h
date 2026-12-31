@@ -1,5 +1,7 @@
 #pragma once
 
+#include <expected>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -68,7 +70,16 @@ class EvtInterpreter {
      [[nodiscard]] bool isValid();
 
      /**
-      * @param ir                       Instruction to run.
+      * Checks what an instruction names in the loaded game against the tables that it's looked up in, such as an NPC,
+      * a chest or a map.
+      *
+      * @param ir                       Instruction to check.
+      * @return                         Nothing if the instruction can run, or what's wrong with it.
+      */
+     [[nodiscard]] std::expected<void, std::string> checkInstruction(const EvtInstruction &ir) const;
+
+     /**
+      * @param ir                       Instruction to run. Has to pass `checkInstruction()`.
       * @return                         Where the event goes after this instruction.
       */
      [[nodiscard]] EvtFlow executeInstruction(EvtInstruction ir);
@@ -113,12 +124,12 @@ class EvtInterpreter {
      [[nodiscard]] EvtContinuation continuation(int step);
 
      /**
-      * Logs an error naming the event and step when the command's value is out of range for its variable.
+      * Logs an error naming the event and step if an instruction can't run.
       *
-      * @param ir                       A compare, set, add or subtract command.
-      * @return                         Whether the value is in range.
+      * @param ir                       Instruction to check.
+      * @return                         Whether the instruction passes `checkInstruction()`.
       */
-     [[nodiscard]] bool validateVariableValue(const EvtInstruction &ir) const;
+     [[nodiscard]] bool canRun(const EvtInstruction &ir) const;
 
      /**
       * @param step                     Step to look up.

@@ -13,9 +13,8 @@
 
 /**
  * @param value                         Value of an evt field that holds an enum.
- * @return                              Whether the field can hold it. A mastery, a skill and a speech can hold the
- *                                      values from their first to their last and their zero. Any other enum can hold
- *                                      every value of its underlying type.
+ * @return                              Whether the field can hold it. An enum without a fixed range can hold every
+ *                                      value of its underlying type.
  */
 template<class T>
 constexpr bool isEvtFieldValue(T value) {
@@ -25,9 +24,46 @@ constexpr bool isEvtFieldValue(T value) {
         return value >= SKILL_FIRST && value <= SKILL_LAST;
     } else if constexpr (std::is_same_v<T, SpeechId>) {
         return value >= SPEECH_FIRST && value <= SPEECH_LAST;
+    } else if constexpr (std::is_same_v<T, Season>) {
+        return value >= SEASON_SPRING && value <= SEASON_WINTER;
+    } else if constexpr (std::is_same_v<T, MonsterTier>) {
+        return value == MONSTER_TIER_INVALID || (value >= MONSTER_TIER_FIRST && value <= MONSTER_TIER_LAST);
+    } else if constexpr (std::is_same_v<T, ItemTreasureLevel>) {
+        return value >= ITEM_TREASURE_LEVEL_FIRST_RANDOM && value <= ITEM_TREASURE_LEVEL_LAST_RANDOM;
+    } else if constexpr (std::is_same_v<T, RandomItemType>) {
+        return value == RANDOM_ITEM_ANY || (value >= RANDOM_ITEM_WEAPON && value <= RANDOM_ITEM_LAST_SPAWNABLE);
     } else {
         return true; // House ids too. MM6 has houses past MM7's last, and MM7 moves an NPC to house 999.
     }
+}
+
+/**
+ * @param value                         Value of an evt field, a number or an enum.
+ * @return                              The value as a number.
+ */
+template<class T>
+constexpr auto evtFieldNumber(T value) {
+    if constexpr (std::is_enum_v<T>) {
+        return std::to_underlying(value);
+    } else {
+        return value;
+    }
+}
+
+/**
+ * @param name                          MMExtension's name of the field.
+ * @param first                         Smallest value that the field can hold.
+ * @param last                          Largest value that the field can hold.
+ * @return                              Function that returns the value it gets, and throws an `Exception` if the value
+ *                                      is out of range. It can be a field's `convert` and its `fromScript`.
+ */
+template<class T>
+auto evtFieldRange(const char *name, T first, T last) {
+    return [name, first, last](auto value) {
+        if (value < first || value > last)
+            throw Exception("Value '{}' is out of range for evt field '{}'", evtFieldNumber(value), name);
+        return value;
+    };
 }
 
 /**
@@ -42,13 +78,7 @@ constexpr bool isEvtFieldValue(T value) {
  */
 template<class Wire, class Member, class Value>
 Member checkedEvtField(const Value &value, const char *name) {
-    auto raw = [&] {
-        if constexpr (std::is_enum_v<Value>) {
-            return std::to_underlying(value);
-        } else {
-            return value;
-        }
-    }();
+    auto raw = evtFieldNumber(value);
 
     bool fits = false;
     if constexpr (std::is_enum_v<Member>) {
@@ -204,21 +234,23 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u16, "VarNum", &data.variable_descr.type);
         fld(u32, "Value", &data.variable_descr.value);
         return true;
-    case EVENT_SummonMonsters:
-        fld(u8, "TypeIndexInMapStats", &data.monster_descr.encounter);
+    case EVENT_SummonMonsters: {
+        auto encounterRange = evtFieldRange("TypeIndexInMapStats", 1, 3);
+        fld(u8, "TypeIndexInMapStats", &data.monster_descr.encounter, encounterRange, encounterRange);
         fld(u8, "Level", &data.monster_descr.tier);
         fld(u8, "Count", &data.monster_descr.count);
         fld(u32, "X", &data.monster_descr.x);
         fld(u32, "Y", &data.monster_descr.y);
         fld(u32, "Z", &data.monster_descr.z);
         fld(u32, "NPCGroup", &data.monster_descr.group);
-        fld(u32, "unk", &data.monster_descr.uniqueNameIndex); // TODO(captainurist): Unchecked, an index outside `MonsterStats::uniqueNames` is read out of bounds.
+        fld(u32, "unk", &data.monster_descr.uniqueNameIndex);
         return true;
+    }
     case EVENT_CastSpell:
         fld(u8, "Spell", &data.spell_descr.spell_id);
         fld(u8, "Mastery", &data.spell_descr.spell_mastery, [](uint8_t mastery) {
             return static_cast<Mastery>(mastery + 1); // 0 to 3 are novice to grandmaster.
-        });
+        }, evtFieldRange("Mastery", MASTERY_FIRST, MASTERY_LAST));
         fld(u8, "Skill", &data.spell_descr.spell_level);
         fld(u32, "FromX", &data.spell_descr.fromx);
         fld(u32, "FromY", &data.spell_descr.fromy);
