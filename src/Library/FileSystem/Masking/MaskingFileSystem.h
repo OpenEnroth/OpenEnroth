@@ -39,6 +39,7 @@ class MaskingFileSystem : public ProxyFileSystem {
     virtual void _write(NormalPathView path, const Blob &data) override;
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
     virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) override;
+    virtual void _rename(NormalPathView srcPath, NormalPathView dstPath) override;
     virtual bool _remove(NormalPathView path) override;
     virtual std::string _displayPath(NormalPathView path) const noexcept override;
 

@@ -108,6 +108,16 @@ class FileSystem {
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(PathView path);
 
     /**
+     * Renames a file. A file that's already at `dstPath` is replaced in one step, so if this fails, it's still there.
+     *
+     * @param srcPath                   Path to an existing file.
+     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created.
+     * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, or on any other error, e.g. if the
+     *                                  current user doesn't have the necessary permissions.
+     */
+    void rename(PathView srcPath, PathView dstPath);
+
+    /**
      * @param path                      Path to a file or a directory to remove. A directory will be removed even if it
      *                                  is not empty. Must not be root.
      * @return                          `true` if the file or folder was deleted, `false` if it did not exist.
@@ -134,6 +144,7 @@ class FileSystem {
     void write(NormalPathView path, const Blob &data);
     [[nodiscard]] std::unique_ptr<InputStream> openForReading(NormalPathView path) const;
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(NormalPathView path);
+    void rename(NormalPathView srcPath, NormalPathView dstPath);
     bool remove(NormalPathView path);
     [[nodiscard]] std::string displayPath(NormalPathView path) const noexcept;
 
@@ -153,6 +164,7 @@ class FileSystem {
     virtual void _write(NormalPathView path, const Blob &data) = 0;
     [[nodiscard]] virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const = 0;
     [[nodiscard]] virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) = 0;
+    virtual void _rename(NormalPathView srcPath, NormalPathView dstPath) = 0;
     virtual bool _remove(NormalPathView path) = 0;
     [[nodiscard]] virtual std::string _displayPath(NormalPathView path) const noexcept = 0;
 };

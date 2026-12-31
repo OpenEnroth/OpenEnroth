@@ -12,6 +12,10 @@ std::unique_ptr<OutputStream> ReadOnlyFileSystem::_openForWriting(NormalPathView
     reportWriteError(path);
 }
 
+void ReadOnlyFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    reportWriteError(dstPath);
+}
+
 bool ReadOnlyFileSystem::_remove(NormalPathView path) {
     if (!_exists(path))
         return false;

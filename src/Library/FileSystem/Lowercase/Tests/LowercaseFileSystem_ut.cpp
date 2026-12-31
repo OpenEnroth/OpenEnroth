@@ -216,6 +216,27 @@ UNIT_TEST(LowercaseFileSystem, RemoveDeep) {
     EXPECT_EQ(fs0.ls("A/B"), std::vector<DirectoryEntry>({{"1", FILE_REGULAR}}));
 }
 
+UNIT_TEST(LowercaseFileSystem, Rename) {
+    // Renaming should update the cache for both paths, and keep the case of a file that's replaced.
+    MemoryFileSystem fs0("");
+    fs0.write("A/A", Blob::fromString("123"));
+    fs0.write("B/B", Blob::fromString("456"));
+
+    LowercaseFileSystem fs(&fs0);
+    fs.rename("a/a", "b/b");
+    EXPECT_FALSE(fs.exists("a"));
+    EXPECT_EQ(fs.read("b/b").str(), "123");
+    EXPECT_EQ(fs0.read("B/B").str(), "123");
+
+    fs.rename("b/b", "c/d");
+    EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"c", FILE_DIRECTORY}}));
+    EXPECT_EQ(fs.ls("c"), std::vector<DirectoryEntry>({{"d", FILE_REGULAR}}));
+    EXPECT_EQ(fs0.read("c/d").str(), "123");
+
+    EXPECT_ANY_THROW(fs.rename("c/d", "C/E")); // Not a lowercase path.
+    EXPECT_EQ(fs.read("c/d").str(), "123");
+}
+
 UNIT_TEST(LowercaseFileSystem, DirectoryRemovedFromBase) {
     // Calls under a directory removed from the base after its parent was listed should treat the directory as empty.
     MemoryFileSystem base("ram");

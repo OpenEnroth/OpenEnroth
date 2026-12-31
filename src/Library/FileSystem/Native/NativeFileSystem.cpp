@@ -68,6 +68,11 @@ std::unique_ptr<OutputStream> NativeFileSystem::_openForWriting(NormalPathView p
     return std::make_unique<FileOutputStream>(basePath);
 }
 
+void NativeFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    assert(!srcPath.isEmpty() && !dstPath.isEmpty());
+    fs::rename(makeBasePath(srcPath), makeBasePath(dstPath));
+}
+
 bool NativeFileSystem::_remove(NormalPathView path) {
     assert(!path.isEmpty());
     return fs::remove(makeBasePath(path));
