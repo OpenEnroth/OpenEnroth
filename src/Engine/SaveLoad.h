@@ -61,7 +61,8 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
  * Saves the game, unless the party is in the Arena. Plays the error sound and says so in the status bar if the file
  * can't be written.
  *
- * @param isAutoSave                    Whether the game saves on its own. The player can't save in the Arena.
+ * @param isAutoSave                    Whether the game saves on its own. Always true in the Arena, where the player
+ *                                      can't save.
  * @param resetWorld                    Whether to save all maps in their initial state, for a new game.
  * @param path                          Path of the file to save into, e.g. "saves/save000.mm7".
  * @param title                         Save title to display in the save list in-game.
