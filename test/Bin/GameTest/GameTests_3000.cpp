@@ -659,6 +659,7 @@ GAME_TEST(Issues, Issue3130) {
 GAME_TEST(Issues, Issue3132) {
     // Pressing Enter during the loading screen crashed the game when the new map had fewer monsters than the old one.
     auto queueSizeTape = tapes.custom([] { return pTurnEngine->pQueue.size(); });
+    auto activeTape = tapes.activeCharacterIndex();
     game.startNewGame();
     game.teleportTo(MAP_TATALIA, Vec3f(17920, 16802, 3088), 90); // In front of the Mercenary Guild's door, facing it.
     game.tick(); // Tatalia's monsters notice the party.
@@ -672,7 +673,8 @@ GAME_TEST(Issues, Issue3132) {
     game.skipLoadingScreen();
     game.tick(7); // The first turn starts.
 
-    EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the guild's six monsters, all in from the start.
+    EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the six monsters near the entrance, all in from the start.
+    EXPECT_EQ(activeTape, tape(0, -1, 0)); // The party goes first.
 }
 
 GAME_TEST(Issues, Issue3150) {

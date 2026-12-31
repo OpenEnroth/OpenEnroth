@@ -814,7 +814,7 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
         }
     }
 
-    Actor::MakeActorAIList(); // Input is handled before the first AI update, and Enter reads this list.
+    Actor::makeActorAIList(); // Input is handled before the first AI update, and Enter reads this list.
 
     pGameLoadingUI_ProgressBar->Progress();
     memset(&render->pBillboardRenderListD3D, 0, sizeof(render->pBillboardRenderListD3D));

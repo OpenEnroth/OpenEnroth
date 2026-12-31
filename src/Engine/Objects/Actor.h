@@ -189,12 +189,13 @@ class Actor {
     static int DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity);
 
     /**
-     * Rebuilds the list of the actors near the party, `ai_near_actors_ids`, for the current map. Also updates the
-     * party's alert level and the activity flags of the actors.
+     * Rebuilds the list of the actors near the party, `ai_near_actors_ids` and its size `ai_arrays_size`. Also updates
+     * the party's alert level and the actors' hostile and activity flags, and indoors marks the actors that detect the
+     * party as nearby.
+     *
+     * Indoors, `pBLVRenderParams` must already hold the party's sectors.
      */
-    static void MakeActorAIList();
-    static void MakeActorAIList_ODM();
-    static int MakeActorAIList_BLV();
+    static void makeActorAIList();
     static void UpdateActorAI();
     static void InitializeActors();
 
