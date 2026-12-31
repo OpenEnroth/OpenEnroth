@@ -103,11 +103,11 @@ enum class ActorAttribute : uint32_t {
 
     ACTOR_ACTIVE = 0x00004000, // actor ai has been activated
     ACTOR_NEARBY = 0x00008000, // detected player / monster
-    ACTOR_UNKNOW11 = 0x00010000, // aidisabled?
+    ACTOR_INVISIBLE = 0x00010000,
     ACTOR_FLEEING = 0x00020000,
     ACTOR_LAST_SPELL_MISSED = 0x00040000,
     ACTOR_AGGRESSOR = 0x00080000,
-    ACTOR_UNKNOW7 = 0x00100000, // alertstatus ?
+    ACTOR_ON_ALERT_MAP = 0x00100000, // only there while the map is on alert
     ACTOR_ANIMATION = 0x00200000,
     ACTOR_UNKNOW9 = 0x00400000, // actor has job - never finished feature
     ACTOR_HAS_ITEM = 0x00800000,

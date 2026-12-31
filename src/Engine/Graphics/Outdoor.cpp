@@ -593,11 +593,11 @@ bool OutdoorLocation::InitializeActors(MapId a1) {
 
     alert_status = false;
     for (Actor &actor : pActors) {
-        if (!(actor.attributes & ACTOR_UNKNOW7)) {
+        if (!(actor.attributes & ACTOR_ON_ALERT_MAP)) {
             if (!alert_status) {
                 actor.currentActionTime = 0_ticks;
                 actor.currentActionLength = 0_ticks;
-                if (actor.attributes & ACTOR_UNKNOW11)
+                if (actor.attributes & ACTOR_INVISIBLE)
                     actor.aiState = AIState::Disabled;
                 if (actor.aiState != AIState::Removed &&
                     actor.aiState != AIState::Disabled &&
@@ -613,15 +613,15 @@ bool OutdoorLocation::InitializeActors(MapId a1) {
                 actor.PrepareSprites(0);
             } else {
                 actor.aiState = AIState::Disabled;
-                actor.attributes |= ACTOR_UNKNOW11;
+                actor.attributes |= ACTOR_INVISIBLE;
             }
         } else if (a1 == MAP_INVALID) {
             actor.aiState = AIState::Disabled;
-            actor.attributes |= ACTOR_UNKNOW11;
+            actor.attributes |= ACTOR_INVISIBLE;
         } else if (alert_status) {
             actor.currentActionTime = 0_ticks;
             actor.currentActionLength = 0_ticks;
-            if (actor.attributes & ACTOR_UNKNOW11)
+            if (actor.attributes & ACTOR_INVISIBLE)
                 actor.aiState = AIState::Disabled;
             if (actor.aiState != AIState::Removed &&
                 actor.aiState != AIState::Disabled &&
@@ -637,7 +637,7 @@ bool OutdoorLocation::InitializeActors(MapId a1) {
             actor.PrepareSprites(0);
         } else {
             actor.aiState = AIState::Disabled;
-            actor.attributes |= ACTOR_UNKNOW11;
+            actor.attributes |= ACTOR_INVISIBLE;
             alert_status = GetAlertStatus();
         }
     }
