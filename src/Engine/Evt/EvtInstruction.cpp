@@ -63,7 +63,7 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(FaceAttribute, CASE_SENSITIVE, {
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(ActorAttribute, CASE_SENSITIVE, {
     {ACTOR_FULL_AI_STATE, "Active"},
     {ACTOR_NEARBY,        "ShowOnMap"},
-    {ACTOR_DISABLED,      "Invisible"},
+    {ACTOR_DISABLED,      "Invisible"}, // TODO(captainurist): maybe add "Disabled" as an alternative name.
     {ACTOR_FLEEING,       "NoFlee"}, // TODO(captainurist): the two names disagree, find out which one is right.
     {ACTOR_AGGRESSOR,     "Hostile"},
     {ACTOR_ON_ALERT_MAP,  "OnAlertMap"},
