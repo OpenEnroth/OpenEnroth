@@ -432,7 +432,7 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
             SetWindowInputStatus(WINDOW_INPUT_NONE);
         } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
             if (inputType == TEXT_INPUT_TEXT)
-                pPressedKeysBuffer.push_back(U' ');
+                pPressedKeysBuffer.push_back(' ');
         } else if (key == PlatformKey::KEY_CHAR && pPressedKeysBuffer.size() < this->max_input_string_len) {
             assert(c > 0 && c < 0x80); // Typed text is ASCII, see `PlatformKeyToChar`.
             if (inputType == TEXT_INPUT_TEXT) {
@@ -459,7 +459,7 @@ std::string Io::KeyboardInputHandler::GetTextInput() const {
 }
 
 void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
-    pPressedKeysBuffer = txt::encodedToUtf32(text, ENCODING_UTF8).substr(0, max_input_string_len);
+    pPressedKeysBuffer = txt::encodedToUtf32(text, ENCODING_UTF8);
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {

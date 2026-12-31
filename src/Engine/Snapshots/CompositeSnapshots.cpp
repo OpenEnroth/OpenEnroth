@@ -777,9 +777,7 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst, ContextTag<TextEncoding> g
         extension.characterNames[i] = src.party.pCharacters[i].name;
     extension.hirelingNames = {src.party.pHireling1Name, src.party.pHireling2Name};
 
-    std::string names = extension.name + extension.hirelingNames[0] + extension.hirelingNames[1];
-    for (const std::string &name : extension.characterNames)
-        names += name;
+    std::string names = fmt::format("{}{}{}", extension.name, fmt::join(extension.characterNames, ""), fmt::join(extension.hirelingNames, ""));
     extension.encoding = pickLegacySaveEncoding(names, *gameEncoding);
 
     snapshot(src.header, &dst->header, tags::encoding(extension.encoding));
@@ -858,7 +856,7 @@ static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGame
 
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
     SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
-    MM_INFO("Reading the names in the savegame as '{}'.", toString(extension.encoding));
+    MM_INFO("The original game's files in the savegame are in '{}'.", toString(extension.encoding));
 
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));

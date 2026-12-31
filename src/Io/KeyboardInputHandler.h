@@ -73,11 +73,6 @@ class KeyboardInputHandler {
     void EndTextInput(GUIWindow *window);
 
     std::string GetTextInput() const;
-
-    /**
-     * @param text                      UTF-8 text to put into the input. It's cut to the length limit of the last
-     *                                  `StartTextInput` call.
-     */
     void SetTextInput(std::string_view text);
 
  private:
