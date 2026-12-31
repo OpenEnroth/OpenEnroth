@@ -436,7 +436,7 @@ std::vector<Actor *> Vis::getActorsInViewport(int depth) {
     }
 
     std::ranges::sort(foundActors); // The order decides which monster gets which roll.
-    return foundActors | std::views::values | std::views::transform([](int id) { return &pActors[id]; }) | std::ranges::to<std::vector>();
+    return foundActors | std::views::transform([](const auto &pair) { return &pActors[pair.second]; }) | std::ranges::to<std::vector>();
 }
 
 // depth sort
