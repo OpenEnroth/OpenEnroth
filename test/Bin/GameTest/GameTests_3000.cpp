@@ -938,34 +938,41 @@ GAME_TEST(Issues, Issue3200a) {
 }
 
 GAME_TEST(Issues, Issue3200b) {
-    // Leaving a map while only a monster could act in turn-based mode, and then pressing Enter, crashed the game.
-    auto conditionsTape = charTapes.conditions();
-    auto mapTape = tapes.map();
-    auto turnBasedTape = tapes.turnBasedMode();
-    game.startNewGame();
-    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
-    game.spawnMonster(pParty->pos - Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY); // Survives Armageddon.
-    test.startTaping();
+    // Armageddon waking a sleeper and knocking out everyone else in turn-based mode crashed the game. It crashed right
+    // away with no monster near, and with one near when Enter was pressed on the next map.
+    for (bool nearTitan : {false, true}) {
+        SCOPED_TRACE(fmt::format("nearTitan={}", nearTitan));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto queuedCharactersTape = tapes.custom([] {
+            return std::ranges::count(pTurnEngine->pQueue, OBJECT_Character, [](const auto &element) { return element.uPackedID.type(); });
+        });
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto activeCharTape = tapes.activeCharacterIndex();
+        game.startNewGame();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+        if (nearTitan)
+            game.spawnMonster(pParty->pos - Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY); // Survives Armageddon.
+        test.startTaping();
 
-    pParty->pCharacters[3].health = 200; // Survives Armageddon.
-    pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, 0);
-    castArmageddonInTurnBasedMode(game);
-    game.tick(36); // Armageddon strikes after two seconds and the turn ends. The party can move now.
-    game.pressKey(PlatformKey::KEY_UP);
-    game.tick(5); // The party walks off the edge and the travel window opens.
-    game.releaseKey(PlatformKey::KEY_UP);
-    game.pressGuiButton("Transition_Yes");
-    game.tick();
-    game.skipLoadingScreen();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick();
+        pParty->pCharacters[3].health = 1000; // Survives Armageddon and the titan.
+        pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, 0);
+        castArmageddonInTurnBasedMode(game);
+        game.tick(45); // Armageddon strikes after two seconds, the titan attacks, and the turn ends.
+        game.pressKey(PlatformKey::KEY_UP);
+        game.tick(5); // The party walks off the edge and the travel window opens.
+        game.releaseKey(PlatformKey::KEY_UP);
+        game.pressGuiButton("Transition_Yes");
+        game.tick();
+        game.skipLoadingScreen();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(40); // Turn-based mode ends, and the characters recover from a full turn in 3.5 seconds.
 
-    EXPECT_EQ(conditionsTape, tape(
-        {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
-        {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}, // Armageddon struck.
-        {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD})); // The journey to the next map healed them.
-    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST)); // The party left while the titan was up.
-    EXPECT_EQ(turnBasedTape, tape(true, false)); // With the bug the game crashed on Enter.
+        EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+        EXPECT_EQ(queuedCharactersTape, tape(3, nearTitan ? 0 : 1, 4, 0)); // Only the woken character or only the titan was left, then the journey healed everyone.
+        EXPECT_EQ(turnBasedTape, tape(true, false)); // Enter ended it. With the bug the game crashed by then.
+        EXPECT_NE(activeCharTape.back(), -1); // Somebody can act on the new map.
+    }
 }
 
 GAME_TEST(Issues, Issue3200c) {
@@ -996,7 +1003,7 @@ GAME_TEST(Issues, Issue3200c) {
 
         if (oneAsleep) {
             EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_SLEEP},
-                                           {CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD}));
+                                           {CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD})); // The sleeper woke up.
             EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // With the bug the game crashed mid-turn.
             EXPECT_EQ(deathsTape, tape(0)); // The woken character keeps the party alive.
         } else {

@@ -60,7 +60,7 @@ void stru262_TurnBased::handleEmptyQueue() {
     assert(pQueue.empty());
 
     maybeWakeSoloSurvivor();
-    updatePartyDeathState(); // The next frame's input reads `pQueue[0]` before the main loop gets to its own check.
+    updatePartyDeathState(); // The next frame would still read `pQueue[0]`, even without any input.
     queueMissingCharacters(); // `StartTurn()` would add them, but a turn never ends on an empty queue.
 }
 
@@ -243,6 +243,12 @@ void stru262_TurnBased::End(bool bPlaySound) {
 }
 // 50C994: using guessed type int dword_50C994;
 // 50C998: using guessed type int dword_50C998_turnbased_icon_1A;
+
+void stru262_TurnBased::removeMonsters() {
+    std::erase_if(pQueue, [](const TurnBased_QueueElem &element) { return element.uPackedID.type() == OBJECT_Actor; });
+    if (pParty->bTurnBasedModeOn)
+        queueMissingCharacters();
+}
 
 //----- (00405E14) --------------------------------------------------------
 void stru262_TurnBased::AITurnBasedAction() {

@@ -247,7 +247,6 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         if (current_screen_type == SCREEN_GAME) {
             if (pParty->bTurnBasedModeOn) {
                 if (pTurnEngine->turn_stage == TE_MOVEMENT ||
-                    pTurnEngine->pQueue.empty() || // A map change removes all monsters from the queue.
                     pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
                     pParty->bTurnBasedModeOn = false;
                     pTurnEngine->End(true);
