@@ -417,8 +417,8 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
 }
 
 std::vector<Actor *> Vis::getActorsInViewport(int depth) {
-    // TODO(captainurist): a getter shouldn't update the camera and the visible sectors. Do it in the game loop, after
-    //                     mouse look has turned the party and before spells are cast.
+    // TODO(captainurist): a getter shouldn't update the camera and the visible sectors. Do it right before the game
+    //                     loop calls `castSpell()`.
     engine->updateCamera(); // Mouse look may have turned the party since the last frame.
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
         updateVisibleSectors();
