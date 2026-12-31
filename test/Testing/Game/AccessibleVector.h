@@ -171,7 +171,8 @@ class Accessible : public Base {
         return result;
     }
 
-    bool contains(const value_type &value) const {
+    template<class Value = value_type> requires (!std::is_invocable_v<Value, value_type>)
+    bool contains(const Value &value) const {
         return std::find(begin(), end(), value) != end();
     }
 
