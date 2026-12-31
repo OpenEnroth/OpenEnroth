@@ -1958,34 +1958,44 @@ GAME_TEST(Issues, Issue3384) {
 GAME_TEST(Issues, Issue3389a) {
     // In turn-based mode, a click on a monster didn't end the party's movement when Shift was held. With Ctrl held it
     // ended the movement only when the monster was close and the active character could steal.
-    for (const auto &[mods, stealing] : {std::tuple(PlatformModifiers(), CombinedSkillValue::none()),
-                                         std::tuple(PlatformModifiers(MOD_SHIFT), CombinedSkillValue::none()),
-                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::none()),
-                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::novice())}) {
-        SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<uint32_t>(mods), stealing.level()));
+    std::vector<std::tuple<PlatformModifiers, CombinedSkillValue, SpawnFlags, int>> cases = {
+        {PlatformModifiers(), CombinedSkillValue::none(), SPAWN_DUMMY, 1000}, // Too far to steal from.
+        {MOD_SHIFT, CombinedSkillValue::none(), SPAWN_DUMMY, 1000},
+        {MOD_CTRL, CombinedSkillValue::none(), SPAWN_DUMMY, 1000},
+        {MOD_CTRL, CombinedSkillValue::novice(), SPAWN_DUMMY, 1000},
+        {MOD_SHIFT, CombinedSkillValue::none(), SPAWN_DUMMY | SPAWN_FRIENDLY, 300},
+        {MOD_CTRL, CombinedSkillValue::novice(), SPAWN_DUMMY | SPAWN_FRIENDLY, 300}
+    };
+    for (const auto &[mods, stealing, spawnFlags, distance] : cases) {
+        SCOPED_TRACE(fmt::format("mods={} stealing={} distance={}", static_cast<uint32_t>(mods), stealing.level(), distance));
         test.prepareForNextTest();
         auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        auto reputationTape = tapes.reputation();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         for (Character &character : pParty->pCharacters)
             character.setSkillValue(SKILL_STEALING, stealing);
         game.goToTurnBasedStage(TE_MOVEMENT);
-        Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_DWARF_A, SPAWN_DUMMY); // Too far to steal from.
+        Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, distance, 0), MONSTER_PEASANT_DWARF_MALE_A_A, spawnFlags);
         test.startTaping();
-        game.pointMouseAtActor(dwarf->id);
+        game.pointMouseAtActor(peasant->id);
         game.pressAndReleaseButton(BUTTON_LEFT, mods);
         game.tick();
 
-        EXPECT_EQ(stageTape, tape(TE_MOVEMENT, TE_WAIT));
+        EXPECT_EQ(stageTape, tape(TE_MOVEMENT, TE_WAIT)); // The monsters are next.
+        EXPECT_EQ(reputationTape.delta(), 0); // Nobody tried to steal, that costs a point.
     }
 }
 
 GAME_TEST(Issues, Issue3389b) {
-    // In turn-based mode, a click on a corpse with Ctrl held ended the party's movement when the active character could
-    // steal, and nobody looted the corpse. It should loot like any other click, and the movement should go on.
-    for (const auto &[mods, stealing] : {std::tuple(PlatformModifiers(), CombinedSkillValue::none()),
-                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::none()),
-                                         std::tuple(PlatformModifiers(MOD_CTRL), CombinedSkillValue::novice())}) {
+    // With Ctrl held, a click on a corpse did nothing. When the active character could steal, it ended the party's
+    // movement in turn-based mode instead. It should loot the corpse like any other click, and the movement should go on.
+    std::vector<std::tuple<PlatformModifiers, CombinedSkillValue>> cases = {
+        {PlatformModifiers(), CombinedSkillValue::none()},
+        {MOD_CTRL, CombinedSkillValue::none()},
+        {MOD_CTRL, CombinedSkillValue::novice()}
+    };
+    for (const auto &[mods, stealing] : cases) {
         SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<uint32_t>(mods), stealing.level()));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pActors.back().aiState); });
@@ -2003,8 +2013,9 @@ GAME_TEST(Issues, Issue3389b) {
         game.pressAndReleaseButton(BUTTON_LEFT, mods);
         game.tick();
 
-        EXPECT_EQ(stateTape, tape(std::tuple(TE_MOVEMENT, Dead), std::tuple(TE_MOVEMENT, Removed))); // Looted corpses go away.
-        EXPECT_GT(goldTape.delta(), 0);
+        EXPECT_EQ(stateTape, tape(std::tuple(TE_MOVEMENT, Dead), // The corpse lies there.
+                                  std::tuple(TE_MOVEMENT, Removed))); // It was looted, and the party can still move.
+        EXPECT_GT(goldTape.delta(), 0); // The dwarf carried gold.
     }
 }
 

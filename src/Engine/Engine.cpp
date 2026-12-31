@@ -513,7 +513,7 @@ void Engine::onGameViewportClick() {
         } else if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
         } else if (keyboardInputHandler->IsStealingToggled()) {
-            if (in_range && pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() && pParty->activeCharacter().CanSteal())
+            if (in_range)
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_STEALFROMACTOR, mon_id, 0);
         } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
