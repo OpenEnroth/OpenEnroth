@@ -73,7 +73,7 @@ enum class AIState : uint16_t {
     Rising = 16, // A reanimated monster getting up, its death animation played backwards.
     Materializing = 17, // A summoned monster appearing, takes 2s.
     AttackingRanged4 = 18,
-    Disabled = 19, // TODO(captainurist): what is this? Document properly.
+    Disabled = 19, // Not there at all, but a script can bring it back. Goes with `ACTOR_DISABLED`.
 };
 using enum AIState;
 
@@ -107,7 +107,7 @@ enum class ActorAttribute : uint32_t {
     ACTOR_FLEEING = 0x00020000,
     ACTOR_LAST_SPELL_MISSED = 0x00040000,
     ACTOR_AGGRESSOR = 0x00080000,
-    ACTOR_ON_ALERT_MAP = 0x00100000, // only there while the map is on alert
+    ACTOR_ON_ALERT_MAP = 0x00100000, // only there while the map is on alert, monsters without it only while it isn't
     ACTOR_ANIMATION = 0x00200000,
     ACTOR_UNKNOW9 = 0x00400000, // actor has job - never finished feature
     ACTOR_HAS_ITEM = 0x00800000,
