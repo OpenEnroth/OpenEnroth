@@ -102,7 +102,7 @@ class EvtInterpreter {
       * @param ir                       Instruction to run. Has to pass `checkInstruction()`.
       * @return                         Where the event goes after this instruction.
       */
-     [[nodiscard]] EvtFlow runInstruction(EvtInstruction ir);
+     [[nodiscard]] EvtFlow runCheckedInstruction(EvtInstruction ir);
 
      /**
       * @param step                     Step to run.

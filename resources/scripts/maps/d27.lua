@@ -3,14 +3,13 @@
 -- The evt file shows the movie on every exit from the map once Xenofex is dead. It sets the quest bit and never
 -- checks it.
 Game.MapEvtLines:RemoveEvent(2)
-evt.map[2] = function()
+function events.LeaveMap()
     if not Party.QBits[105] and evt.CheckMonstersKilled{CheckType = 3, Id = 0, Count = 0} then -- "Slayed Xenofex"
         evt.Set("QBits", 105)
-        evt.ShowMovie{DoubleSize = 1, ExitCurrentScreen = true, Name = "\"family reunion\" "} -- As the evt file spells it.
+        evt.ShowMovie{ExitCurrentScreen = true, Name = "family reunion"}
         evt.Add("History25", 0)
     end
 end
-events.LeaveMap = evt.map[2].last
 
 local function emptyCage()
     evt.SetSprite{SpriteId = 20, Visible = 1, Name = "dec05"}

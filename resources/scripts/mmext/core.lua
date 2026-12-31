@@ -629,8 +629,8 @@ local function copy(source, destination, overwrite)
 end
 
 ---@type table<string, any>
---- All that a script sees. The libraries are copies, so that a script can't replace a function that other scripts use.
-local environment = {
+--- What all scripts see.
+local shared = {
     evt = evt,
     events = events,
     Game = Game,
@@ -658,12 +658,21 @@ local environment = {
     tonumber = tonumber,
     tostring = tostring,
     type = type,
+    unpack = table.unpack,
     xpcall = xpcall,
-    bit32 = copy(bit32),
-    math = copy(math),
-    string = copy(string),
-    table = copy(table, { copy = copy }),
 }
+
+--- What one script sees. It has its own globals and its own copies of the libraries, so a script can't change what
+--- another script or our own modules use.
+---@return table
+local function newEnvironment()
+    return setmetatable({
+        bit32 = copy(bit32),
+        math = copy(math),
+        string = copy(string),
+        table = copy(table, { copy = copy }),
+    }, { __index = shared })
+end
 
 ---@type table<string, table> The `mapvars` of each map, kept until a game is loaded or started.
 local mapVariables = {}
@@ -671,15 +680,15 @@ local mapVariables = {}
 ---@param name string "vars" or "mapvars".
 ---@param values table
 local function setVariables(name, values)
-    environment[name] = values
-    environment[name == "vars" and "Vars" or "MapVars"] = values
+    shared[name] = values
+    shared[name == "vars" and "Vars" or "MapVars"] = values
 end
 
 ---@param code string Lua source.
 ---@param chunkName string Name that errors in the code are reported under.
 ---@param scope string?
 local function runScript(code, chunkName, scope)
-    local chunk, message = load(code, chunkName, "t", environment)
+    local chunk, message = load(code, chunkName, "t", newEnvironment())
     if not chunk then
         Log.error(tostring(message))
         return

@@ -94,8 +94,8 @@ static EvtTargetCharacter toPlayer(const sol::object &value, std::string_view wh
     if (!value.is<double>())
         throw Exception("{} takes a player number or name", what);
     int64_t result = toInteger(value.as<double>(), what);
-    if (result < std::to_underlying(CHOOSE_PLAYER1) || result > std::to_underlying(CHOOSE_RANDOM))
-        throw Exception("{}: player {} is out of range", what, result);
+    if (!std::in_range<int>(result) || !isKnownTarget(static_cast<EvtTargetCharacter>(result)))
+        throw Exception("{}: there is no player {}", what, result);
     return static_cast<EvtTargetCharacter>(result);
 }
 

@@ -124,14 +124,14 @@ static Time nextAlarm(const EvtTimerSchedule &schedule, Time now) {
  * @param schedule                      When the timer fires.
  * @param start                         What the first alarm counts from.
  * @param now                           Current time.
- * @param levelLastVisit                Last visit to the current map.
+ * @param levelLastVisit                Last visit to the current map, zero if there was none.
  * @return                              When it fires first.
  */
 static Time firstAlarm(const EvtTimerSchedule &schedule, EvtTimerStart start, Time now, Time levelLastVisit) {
     if (start == EVT_TIMER_START_NOW || schedule.type == EVT_TIMER_INTERVAL)
         return nextAlarm(schedule, now);
     if (!levelLastVisit)
-        return now; // Without last visit all timers must fire immediately.
+        return now; // A calendar timer fires at once on the first visit.
     if (schedule.type != EVT_TIMER_DAILY)
         return levelLastVisit + periodForTimerType(schedule.type);
 

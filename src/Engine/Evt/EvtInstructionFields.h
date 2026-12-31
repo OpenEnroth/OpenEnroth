@@ -36,7 +36,7 @@ bool isEvtFieldValue(T value) {
     } else if constexpr (std::is_same_v<T, ItemId>) {
         return value >= ITEM_NULL && value <= ITEM_LAST_VALID;
     } else {
-        return true; // House ids too. MM6 has houses past MM7's last, and MM7 moves an NPC to house 999.
+        return true; // Houses too, MM6 has some past MM7's last and MM7 moves an NPC to house 999. Players too, MM8 has a 7.
     }
 }
 
@@ -106,7 +106,7 @@ void assignEvtField(Member *member, const Value &value, const char *name) {
  * - `convert` takes what the record stores and returns what goes into the member. It's `std::identity` for most
  *   fields.
  * - `fromScript` takes what a script passes for the field, as the member's type, and returns what goes into the
- *   member. It's `std::identity` for most fields too.
+ *   member. It's `std::identity` for most fields too. Both throw an `Exception` for a value out of the field's range.
  *
  * A field that OpenEnroth doesn't keep is padding. Its member is a null `void *`, and its name is `nullptr` unless
  * MMExtension has one for it.

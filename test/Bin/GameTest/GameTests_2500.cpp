@@ -86,17 +86,17 @@ static void checkRolandsCageAfterReturn(EngineController &game, TestController &
                                         std::function<void()> beforeLeaving) {
     // Clicks Roland's cage in Colony Zod, leaves and comes back, and checks the cage on every frame in Colony Zod that
     // isn't loading.
-    static const int ROLANDS_CAGE = 1;
-    auto isInColonyZod = [] { return engine->_currentLoadedMapId == MAP_COLONY_ZOD && !pGameLoadingUI_ProgressBar->IsActive(); };
+    static const int CAGE_DECORATION = 1;
+    auto isColonyZodShown = [] { return engine->_currentLoadedMapId == MAP_COLONY_ZOD && !pGameLoadingUI_ProgressBar->IsActive(); };
     auto mapTape = tapes.map();
     auto bitTape = tapes.questBit(QBIT_TALKED_TO_ROLAND);
     auto cageSpriteTape = tapes.custom([&] {
-        if (!isInColonyZod())
+        if (!isColonyZodShown())
             return std::string();
-        return pDecorationTable->decoration(pLevelDecorations[ROLANDS_CAGE].uDecorationDescID)->internalName;
+        return pDecorationTable->decoration(pLevelDecorations[CAGE_DECORATION].uDecorationDescID)->internalName;
     });
     auto hiddenCageFacesTape = tapes.custom([&] {
-        if (!isInColonyZod())
+        if (!isColonyZodShown())
             return -1;
         return static_cast<int>(std::ranges::count_if(pIndoor->faces, [](const BLVFace &face) {
             return face.cogNumber == 1 && (face.attributes & FACE_IsInvisible) && (face.attributes & FACE_ETHEREAL);
@@ -106,7 +106,7 @@ static void checkRolandsCageAfterReturn(EngineController &game, TestController &
     Vec3f emeraldIsland = pParty->pos;
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180); // On the ledge east of the hanging cage, facing it.
     test.startTaping();
-    game.pointMouseAtDecoration(ROLANDS_CAGE);
+    game.pointMouseAtDecoration(CAGE_DECORATION);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick(1);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -1001,7 +1001,7 @@ GAME_TEST(Prs, Pr2790a) {
 
 GAME_TEST(Prs, Pr2790b) {
     // Roland and the cage's faces were back after Colony Zod refilled.
-    checkRolandsCageAfterReturn(game, test, tapes, [] {});
+    checkRolandsCageAfterReturn(game, test, tapes, [] {}); // Without a save the map loads as on a first visit, which resets it like a refill.
 }
 
 GAME_TEST(Issues, Issue2792) {

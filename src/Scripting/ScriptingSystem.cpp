@@ -61,7 +61,7 @@ void ScriptingSystem::executeEntryPoint() {
 }
 
 void ScriptingSystem::_initBaseLibraries() {
-    // Scripts get nothing that reaches files, other programs or raw memory.
+    // These libraries give scripts nothing that reaches files, other programs or raw memory.
     _solState->open_libraries(
         sol::lib::base,
         sol::lib::package,
@@ -75,7 +75,8 @@ void ScriptingSystem::_initBaseLibraries() {
     );
 
     // `ffi` calls any C function. LuaJIT opens it by itself for a number like `1LL` and leaves it in `package.loaded`,
-    // but only if it's not open yet.
+    // but only if it's not open yet. Such numbers still use the library's data, so it can't be collected.
+    _solState->registry()["OpenEnroth.ffi"] = (*_solState)["ffi"];
     (*_solState)["ffi"] = sol::lua_nil;
     keepOnly((*_solState)["package"]["loaded"], {}); // `require` returns what it finds here, `jit.opt` for example.
     keepOnly((*_solState)["package"], {}); // The default loaders of `require` load files from the working directory and native libraries.

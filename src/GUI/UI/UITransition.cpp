@@ -134,7 +134,9 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
 
     _transitionStringId = std::to_underlying(transitionHouse); // TODO(Nik-RE-dev): is this correct?
 
-    _mapName = locationName.starts_with('0') ? pMapTable->pInfos[engine->_currentLoadedMapId].fileName : std::string(locationName);
+    _mapName = locationName;
+    if (locationName.empty() || locationName.starts_with('0')) // Both stand for the current map.
+        _mapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
 
     _transitionIcon = assets->getIcon(pHouse_ExitPictures[exit_pic_id]);
 
