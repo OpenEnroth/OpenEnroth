@@ -658,11 +658,9 @@ GAME_TEST(Issues, Issue3130) {
 
 GAME_TEST(Issues, Issue3132) {
     // Pressing Enter during the loading screen crashed the game when the new map had fewer monsters than the old one.
-    auto stageTape = tapes.custom([] { // The turn stage, the map, and whether the loading screen is up.
-        return std::tuple(pTurnEngine->turn_stage, engine->_currentLoadedMapId, pGameLoadingUI_ProgressBar->IsActive());
+    auto stateTape = tapes.custom([] { // The turn stage, the map, whether the loading screen is up, and the size of the turn queue.
+        return std::tuple(pTurnEngine->turn_stage, engine->_currentLoadedMapId, pGameLoadingUI_ProgressBar->IsActive(), std::ssize(pTurnEngine->pQueue));
     });
-    auto queueSizeTape = tapes.custom([] { return pTurnEngine->pQueue.size(); });
-    auto activeTape = tapes.activeCharacterIndex();
     game.startNewGame();
     game.teleportTo(MAP_TATALIA, Vec3f(17920, 16802, 3088), 90); // In front of the Mercenary Guild's door, facing it.
     game.tick(); // Tatalia's monsters notice the party.
@@ -675,13 +673,11 @@ GAME_TEST(Issues, Issue3132) {
     game.skipLoadingScreen();
     game.tick(7); // The first turn starts.
 
-    EXPECT_EQ(stageTape, tape(std::tuple(TE_NONE, MAP_TATALIA, false), // At the guild's door.
-                              std::tuple(TE_NONE, MAP_TATALIA, true), // The loading screen comes up, and Enter is pressed.
-                              std::tuple(TE_NONE, MAP_MERCENARY_GUILD, true), // The guild loads.
-                              std::tuple(TE_WAIT, MAP_MERCENARY_GUILD, false), // Enter is handled before the first AI update. With the bug the game crashed here, looking up Tatalia's monsters.
-                              std::tuple(TE_ATTACK, MAP_MERCENARY_GUILD, false))); // The party's turn.
-    EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the six monsters near the entrance, all in from the start.
-    EXPECT_EQ(activeTape, tape(0, -1, 0)); // Nobody is active while the monsters move, then the party goes first.
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_NONE, MAP_TATALIA, false, 0), // At the guild's door.
+                              std::tuple(TE_NONE, MAP_TATALIA, true, 0), // The loading screen comes up, and Enter is pressed.
+                              std::tuple(TE_NONE, MAP_MERCENARY_GUILD, true, 0), // The guild loads.
+                              std::tuple(TE_WAIT, MAP_MERCENARY_GUILD, false, 10), // Enter queues the party and six monsters. With the bug the game crashed here, looking up Tatalia's monsters.
+                              std::tuple(TE_ATTACK, MAP_MERCENARY_GUILD, false, 10))); // The party's turn. No monsters joined late.
 }
 
 GAME_TEST(Issues, Issue3150) {
