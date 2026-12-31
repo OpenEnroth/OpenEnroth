@@ -42,6 +42,7 @@
 #include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/FileSystem/Proxy/ProxyFileSystem.h"
 #include "Library/Lod/LodReader.h"
 #include "Library/Lod/LodWriter.h"
 #include "Library/Serialization/Serialization.h"
@@ -49,11 +50,23 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Utility/Exception.h"
 #include "Utility/ScopedRollback.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobOutputStream.h"
 
 #include "GameTestCommon.h"
+
+class FullDiskFileSystem : public ProxyFileSystem {
+ public:
+    using ProxyFileSystem::ProxyFileSystem;
+
+ protected:
+    virtual void _write(NormalPathView path, const Blob &data) override {
+        ProxyFileSystem::_write(path, data.subBlob(0, data.size() / 2)); // Only a part of the file fits.
+        throw Exception("No space left on device");
+    }
+};
 
 static int droppedSwordCount() {
     return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
@@ -2076,4 +2089,120 @@ GAME_TEST(Issues, Issue3438b) {
     game.castQuickSpell(3, SPELL_AIR_IMPLOSION); // Hits its target right away and never misses.
     EXPECT_EQ(statusTape.back(), "Spell failed"); // It found no target.
     EXPECT_EQ(hpTape.delta(), 0);
+}
+
+GAME_TEST(Issues, Issue3464a) {
+    // The game ended when a quicksave couldn't be written. It should go on and say so, and a quick load should still
+    // load the quicksave before that.
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    auto goldTape = tapes.gold();
+    engine->config->gameplay.QuickSavesCount.setValue(4); // The next quicksaves are number 0 and number 1.
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave with 200 gold.
+    game.tick();
+    ufs->write("saves/quicksave1.mm7/file.txt", Blob()); // A folder in the place of the next quicksave, so it can't be written.
+    pParty->SetGold(1);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // This quicksave fails.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(statusTape, tape("Couldn't save the game!"));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // For the failed quicksave.
+    EXPECT_EQ(goldTape, tape(1, 200)); // The quick load brought the gold of the first quicksave back.
+}
+
+GAME_TEST(Issues, Issue3464b) {
+    // The game ended when it couldn't save over a file in the save menu. The menu should stay open and say so, and the
+    // player should be able to save into another slot.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    ufs->write("saves/save000.mm7", Blob::copy(ufs->read("saves/autosave.mm7")));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    ufs->remove("saves/save000.mm7");
+    ufs->write("saves/save000.mm7/file.txt", Blob()); // A folder in the place of the save, so it can't be written.
+    test.startTaping();
+    game.pressGuiButton("SaveMenu_Slot1"); // The save, the slot above it is for a new one.
+    game.tick();
+    game.pressGuiButton("SaveMenu_Save"); // This save fails.
+    game.tick(3);
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Starts to type the name of a new save.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // Only the second save closed the menu.
+    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "Game Saved!")); // "Save Game" is the hint of the button that opened the menu.
+}
+
+GAME_TEST(Issues, Issue3464c) {
+    // Only the log said that an autosave couldn't be written. The status bar should say it too.
+    auto mapTape = tapes.map();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
+    ufs->remove("saves/autosave.mm7");
+    ufs->write("saves/autosave.mm7/file.txt", Blob()); // A folder in the place of the autosave, so it can't be written.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Autosaves and enters the cave.
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
+    EXPECT_EQ(statusTape, tape("Cancel", "Couldn't save the game!")); // At first it's the hint of the button under the mouse. The text is still there in the cave.
+}
+
+GAME_TEST(Issues, Issue3470) {
+    // Saving on a full disk destroyed the save that was written over, and left a broken file for every new save.
+    auto statusTape = tapes.statusBar();
+    auto goldTape = tapes.gold();
+    auto soundsTape = tapes.sounds();
+    auto fileCountTape = tapes.custom([] { return ufs->ls("saves").size(); });
+    game.startNewGame();
+    ufs->write("saves/save000.mm7", Blob::copy(ufs->read("saves/autosave.mm7")));
+    ufs->remove("saves/autosave.mm7"); // It would be the first slot in the load menu.
+    pParty->SetGold(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    test.startTaping();
+    {
+        FullDiskFileSystem fullDisk(ufs);
+        ScopedRollback<FileSystem *> rollback(&ufs, &fullDisk);
+        game.pressGuiButton("SaveMenu_Slot1"); // The old save, the slot above it is for a new one.
+        game.tick();
+        game.pressGuiButton("SaveMenu_Save"); // Fails.
+        game.tick(3);
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // Starts to type the name of a new save.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        game.pressGuiButton("SaveMenu_Save"); // Fails too.
+        game.tick(3);
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game menu.
+    game.tick(2);
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3);
+    game.pressGuiButton("LoadMenu_Slot0"); // The old save.
+    game.tick();
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(3); // The game loads.
+
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 2); // Both saves failed.
+    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "")); // At first it's the hint of the button that opened the save menu. The load menu clears the text.
+    EXPECT_EQ(fileCountTape, tape(1)); // Only the old save. With the bug there was a broken new one too.
+    EXPECT_EQ(goldTape, tape(1, 200)); // The old save still loads. With the bug it was broken.
 }

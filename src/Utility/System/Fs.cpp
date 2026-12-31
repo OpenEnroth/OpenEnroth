@@ -62,6 +62,15 @@ FileStat fs::stat(PathView path) noexcept {
     return FileStat(isRegular ? FILE_REGULAR : FILE_DIRECTORY, size);
 }
 
+bool fs::isWriteProtected(PathView path) noexcept {
+    if (path.isEmpty())
+        return false;
+
+    std::error_code ec;
+    std::filesystem::file_status status = std::filesystem::status(toStdPath(path), ec);
+    return std::filesystem::exists(status) && (status.permissions() & std::filesystem::perms::owner_write) == std::filesystem::perms::none;
+}
+
 PathView fs::walk(PathView path, PathView *tail) noexcept {
     std::string_view lastSegment;
     for (std::string_view segment : path.split()) {
@@ -159,6 +168,16 @@ void fs::write(PathView path, const Blob &data) {
         throwError("write", path, result.error());
     if (auto result = file.close(); !result)
         throwError("write", path, result.error());
+}
+
+void fs::rename(PathView srcPath, PathView dstPath) {
+    if (srcPath.isEmpty() || dstPath.isEmpty())
+        throwEmptyPathError("rename");
+
+    std::error_code ec;
+    std::filesystem::rename(toStdPath(srcPath), toStdPath(dstPath), ec);
+    if (ec)
+        Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
 }
 
 bool fs::remove(PathView path) {

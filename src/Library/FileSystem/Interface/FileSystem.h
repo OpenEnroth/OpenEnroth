@@ -108,6 +108,18 @@ class FileSystem {
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(PathView path);
 
     /**
+     * Renames a file. A file that's already at `dstPath` is replaced in one step, so if this fails, it's still there.
+     * Does nothing if both paths are the same.
+     *
+     * @param srcPath                   Path to an existing file.
+     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created. A
+     *                                  symlink there is replaced itself, not the file that it points to.
+     * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, if `dstPath` is a directory or a
+     *                                  write-protected file, or on any other error.
+     */
+    void rename(PathView srcPath, PathView dstPath);
+
+    /**
      * @param path                      Path to a file or a directory to remove. A directory will be removed even if it
      *                                  is not empty. Must not be root.
      * @return                          `true` if the file or folder was deleted, `false` if it did not exist.
@@ -134,6 +146,7 @@ class FileSystem {
     void write(NormalPathView path, const Blob &data);
     [[nodiscard]] std::unique_ptr<InputStream> openForReading(NormalPathView path) const;
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(NormalPathView path);
+    void rename(NormalPathView srcPath, NormalPathView dstPath);
     bool remove(NormalPathView path);
     [[nodiscard]] std::string displayPath(NormalPathView path) const noexcept;
 
@@ -146,6 +159,7 @@ class FileSystem {
  protected:
     // The public methods call these with an accessible path. Only `_ls` and `_displayPath` can get the root.
     // `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is missing.
+    // `_rename` gets two different paths.
     [[nodiscard]] virtual bool _exists(NormalPathView path) const noexcept = 0;
     [[nodiscard]] virtual FileStat _stat(NormalPathView path) const noexcept = 0;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const = 0;
@@ -153,6 +167,7 @@ class FileSystem {
     virtual void _write(NormalPathView path, const Blob &data) = 0;
     [[nodiscard]] virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const = 0;
     [[nodiscard]] virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) = 0;
+    virtual void _rename(NormalPathView srcPath, NormalPathView dstPath) = 0;
     virtual bool _remove(NormalPathView path) = 0;
     [[nodiscard]] virtual std::string _displayPath(NormalPathView path) const noexcept = 0;
 };

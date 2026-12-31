@@ -45,6 +45,18 @@ UNIT_TEST(SubFileSystem, NestedDirectory) {
     EXPECT_EQ(content.str(), "common");
 }
 
+UNIT_TEST(SubFileSystem, Rename) {
+    // Both paths of a rename should be inside of the base path.
+    MemoryFileSystem base("memfs");
+    base.write("dir/a", Blob::fromString("123"));
+
+    SubFileSystem sub("dir", &base);
+    sub.rename("a", "b");
+
+    EXPECT_FALSE(base.exists("dir/a"));
+    EXPECT_EQ(base.read("dir/b").str(), "123");
+}
+
 UNIT_TEST(SubFileSystem, DisplayPath) {
     MemoryFileSystem base("memfs");
     base.write("shaders/test.vert", Blob::fromString("test"));

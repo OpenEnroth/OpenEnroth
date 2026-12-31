@@ -38,6 +38,10 @@ std::unique_ptr<OutputStream> FileSystem::openForWriting(PathView path) {
     return openForWriting(NormalPath(path));
 }
 
+void FileSystem::rename(PathView srcPath, PathView dstPath) {
+    rename(NormalPath(srcPath), NormalPath(dstPath));
+}
+
 bool FileSystem::remove(PathView path) {
     return remove(NormalPath(path));
 }
@@ -97,6 +101,20 @@ std::unique_ptr<OutputStream> FileSystem::openForWriting(NormalPathView path) {
     if (path.isEmpty())
         FileSystemException::raise(this, FS_WRITE_FAILED_PATH_IS_DIR, path);
     return _openForWriting(path);
+}
+
+void FileSystem::rename(NormalPathView srcPath, NormalPathView dstPath) {
+    if (!srcPath.isAccessible())
+        FileSystemException::raise(this, FS_READ_FAILED_PATH_NOT_ACCESSIBLE, srcPath);
+    if (srcPath.isEmpty())
+        FileSystemException::raise(this, FS_READ_FAILED_PATH_IS_DIR, srcPath);
+    if (!dstPath.isAccessible())
+        FileSystemException::raise(this, FS_WRITE_FAILED_PATH_NOT_ACCESSIBLE, dstPath);
+    if (dstPath.isEmpty())
+        FileSystemException::raise(this, FS_WRITE_FAILED_PATH_IS_DIR, dstPath);
+    if (srcPath.str() == dstPath.str())
+        return;
+    _rename(srcPath, dstPath);
 }
 
 bool FileSystem::remove(NormalPathView path) {
