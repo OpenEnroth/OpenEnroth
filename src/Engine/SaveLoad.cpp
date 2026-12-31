@@ -151,7 +151,7 @@ bool loadGame(std::string_view fileName) {
     return true;
 }
 
-std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title) {
+Blob createSaveData(bool resetWorld, std::string_view title) {
     std::string currentMapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
 
     // Populate SaveGameState from global variables.
@@ -207,17 +207,22 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     // Update pMapDeltas global with new state.
     pMapDeltas = std::move(state.mapDeltas);
 
-    return {state.header, std::move(blob)};
+    return blob;
 }
 
-bool saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::string_view title) {
-    assert(isAutoSave || !title.empty());
-    assert(engine->_currentLoadedMapId != MAP_ARENA || isAutoSave); // No manual saves in Arena.
+/**
+ * Saves the game. If the file can't be written, plays the error sound and says so in the status bar.
+ *
+ * @param resetWorld                    Whether to save all maps in their initial state, for a new game.
+ * @param path                          Path of the file to save into, e.g. "saves/save000.mm7".
+ * @param title                         Save title to display in the save list in-game.
+ * @return                              Whether the file was written.
+ */
+static bool saveGame(bool resetWorld, std::string_view path, std::string_view title) {
+    assert(!title.empty());
+    assert(engine->_currentLoadedMapId != MAP_ARENA);
 
-    if (engine->_currentLoadedMapId == MAP_ARENA)
-        return false;
-
-    Blob blob = createSaveData(resetWorld, title).second;
+    Blob blob = createSaveData(resetWorld, title);
 
     try {
         ufs->write(path, blob);
@@ -232,7 +237,10 @@ bool saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::stri
 }
 
 void autoSave() {
-    saveGame(true, false, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
+    if (engine->_currentLoadedMapId == MAP_ARENA)
+        return; // There's no saving in the Arena.
+
+    saveGame(false, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
 }
 
 void doSavegame(std::string fileName, std::string_view title) {
@@ -246,7 +254,7 @@ void doSavegame(std::string fileName, std::string_view title) {
         }
     }
 
-    if (!saveGame(false, false, fmt::format("saves/{}", fileName), title))
+    if (!saveGame(false, fmt::format("saves/{}", fileName), title))
         return; // The player can pick another slot.
 
     GUI_UpdateWindows();
@@ -269,7 +277,7 @@ void saveNewGame() {
     pParty->_viewPitch = 0;
     pParty->_viewYaw = 512;
 
-    saveGame(true, true, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
+    saveGame(true, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
 }
 
 void quickSaveGame() {
@@ -277,7 +285,7 @@ void quickSaveGame() {
 
     int lastQuickSave = engine->config->gameplay.QuickSavesCount.value();
     engine->config->gameplay.QuickSavesCount.cycleIncrement();
-    if (!saveGame(false, false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE))) {
+    if (!saveGame(false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE))) {
         engine->config->gameplay.QuickSavesCount.setValue(lastQuickSave); // A quick load still loads the last quicksave.
         return;
     }

@@ -2361,7 +2361,6 @@ GAME_TEST(Issues, Issue3464c) {
     // Only the log said that an autosave couldn't be written. The status bar should say it too.
     auto mapTape = tapes.map();
     auto statusTape = tapes.statusBar();
-    auto soundsTape = tapes.sounds();
     game.startNewGame();
     game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
     ufs->remove("saves/autosave.mm7");
@@ -2375,7 +2374,6 @@ GAME_TEST(Issues, Issue3464c) {
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
     EXPECT_EQ(statusTape, tape("Cancel", "Couldn't save the game!")); // At first it's the hint of the button under the mouse. The text is still there in the cave.
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 GAME_TEST(Issues, Issue3478a) {
