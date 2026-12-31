@@ -1884,7 +1884,7 @@ GAME_TEST(Issues, Issue3379a) {
 }
 
 GAME_TEST(Issues, Issue3379b) {
-    // Mass Fear should skip monsters that are dying, too far away, behind something or just out of view.
+    // Outdoors Mass Fear should skip monsters that are dying, too far away, behind something or just out of view.
     auto statusTape = tapes.statusBar();
     auto dyingTape = actorTapes.idsByState(Dying);
     auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
