@@ -26,6 +26,14 @@ namespace fs {
 [[nodiscard]] FileStat stat(PathView path) noexcept;
 
 /**
+ * Checks whether the owner of `path` isn't allowed to write it. Errors read as a missing path.
+ *
+ * @param path                          Path to check.
+ * @return                              Whether `path` is write-protected. `false` for a missing or an empty path.
+ */
+[[nodiscard]] bool isWriteProtected(PathView path) noexcept;
+
+/**
  * Splits `path` into its longest existing prefix and the rest. Prefixes are checked one segment at a time, so a file
  * in the middle of `path` ends the prefix, and `"games.lod/d.odm"` splits into `"games.lod"` and `"d.odm"`. Errors
  * read as a missing path.
@@ -86,8 +94,9 @@ void write(PathView path, const Blob &data);
 
 /**
  * Renames the file or directory at `srcPath`, like the OS does it. A file that's already at `dstPath` is replaced in
- * one step, so if this fails, it's still there. On POSIX a write-protected file or an empty directory is replaced too.
- * On Windows a file can also be renamed to another drive, which copies it.
+ * one step, so if this fails, it's still there. On POSIX a write-protected file is replaced too, and a directory can
+ * replace an empty one. On Windows a file can also be renamed to another drive, but then it's copied, and that takes
+ * more than one step.
  *
  * @param srcPath                       Path to rename.
  * @param dstPath                       New path. Its parent directory has to exist.

@@ -1,11 +1,9 @@
 #include "NativeFileSystem.h"
 
 #include <cassert>
-#include <filesystem>
 #include <vector>
 #include <memory>
 #include <string>
-#include <system_error>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
 
@@ -13,12 +11,6 @@
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Exception.h"
 #include "Utility/System/Fs.h"
-
-static bool isWriteProtected(PathView path) {
-    std::error_code ec;
-    std::filesystem::file_status status = std::filesystem::status(path.native(), ec);
-    return std::filesystem::exists(status) && (status.permissions() & std::filesystem::perms::owner_write) == std::filesystem::perms::none;
-}
 
 NativeFileSystem::NativeFileSystem(PathView root) {
     _root = fs::absolute(root);
@@ -85,7 +77,9 @@ void NativeFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
         FileSystemException::raise(this, FS_READ_FAILED_PATH_DOESNT_EXIST, srcPath);
     if (srcStat.type == FILE_DIRECTORY)
         FileSystemException::raise(this, FS_READ_FAILED_PATH_IS_DIR, srcPath);
-    if (isWriteProtected(dstBasePath))
+    if (fs::stat(dstBasePath).type == FILE_DIRECTORY)
+        FileSystemException::raise(this, FS_WRITE_FAILED_PATH_IS_DIR, dstPath);
+    if (fs::isWriteProtected(dstBasePath))
         FileSystemException::raise(this, FS_WRITE_FAILED_PATH_NOT_WRITEABLE, dstPath); // POSIX would replace it.
     fs::mkdirs(dstBasePath.parent());
     fs::rename(srcBasePath, dstBasePath);
