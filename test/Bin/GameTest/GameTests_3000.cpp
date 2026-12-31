@@ -656,6 +656,28 @@ GAME_TEST(Issues, Issue3130) {
     }
 }
 
+GAME_TEST(Issues, Issue3150) {
+    // Loading a save made while a monster was dying indoors played the end of its death animation again.
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90); // In front of Spark's house, facing away from it.
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    auto deadTape = actorTapes.indicesByState(Dead);
+    auto animationTape = actorTapes.custom(goblinId, [](const Actor &actor) { return actor.currentActionAnimation; });
+    game.castQuickSpell(0, SPELL_AIR_IMPLOSION); // Never misses, and kills the goblin.
+    ASSERT_EQ(pActors[goblinId].aiState, Dying);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quick save while the goblin falls.
+    game.tick();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quick load.
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.tick(10); // The goblin stays down.
+
+    EXPECT_EQ(deadTape, tape({goblinId})); // Dead from the start. With the bug it was still dying at first.
+    EXPECT_EQ(animationTape, tape(ANIM_Dead)); // It lies on the ground. With the bug it was falling again at first.
+}
+
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
