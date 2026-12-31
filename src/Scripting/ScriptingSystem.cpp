@@ -24,7 +24,7 @@
 LogCategory ScriptingSystem::ScriptingLogCategory("script");
 
 /**
- * Removes the functions of a Lua library that a script shouldn't get.
+ * Removes everything from a Lua library except for the given names.
  *
  * @param library                       Library table to remove from.
  * @param names                         Names to keep.
@@ -56,14 +56,12 @@ ScriptingSystem::~ScriptingSystem() {
 }
 
 void ScriptingSystem::executeEntryPoint() {
-    // This will throw if we have script errors.
     std::string path = fmt::format("{}/{}", _scriptFolder, _entryPointFile);
-    _solState->script(dfs->read(path).str(), path, sol::load_mode::text);
+    _solState->script(dfs->read(path).str(), path, sol::load_mode::text); // Throws if we have script errors.
 }
 
 void ScriptingSystem::_initBaseLibraries() {
-    // Scripts can come from the game data folder, so they get nothing that reaches files, programs or memory outside of
-    // the game.
+    // Scripts get nothing that reaches files, other programs or raw memory.
     _solState->open_libraries(
         sol::lib::base,
         sol::lib::package,
@@ -72,18 +70,17 @@ void ScriptingSystem::_initBaseLibraries() {
         sol::lib::string,
         sol::lib::debug,
         sol::lib::bit32,
-        sol::lib::jit,
+        sol::lib::jit, // Turns the compiler on.
         sol::lib::ffi
     );
 
-    // `ffi` calls any C function. LuaJIT opens it by itself for a number like `1LL` and leaves it where `require` finds
-    // it, but only if it's not open yet.
+    // `ffi` calls any C function. LuaJIT opens it by itself for a number like `1LL` and leaves it in `package.loaded`,
+    // but only if it's not open yet.
     (*_solState)["ffi"] = sol::lua_nil;
-    (*_solState)["package"]["loaded"]["ffi"] = sol::lua_nil;
-
-    keepOnly((*_solState)["package"], {"loaders"}); // `require` calls these.
+    keepOnly((*_solState)["package"]["loaded"], {}); // `require` returns what it finds here, `jit.opt` for example.
+    keepOnly((*_solState)["package"], {}); // The default loaders of `require` load files from the working directory and native libraries.
     keepOnly((*_solState)["debug"], {"traceback"});
-    keepOnly((*_solState)["jit"], {}); // Opening the library turns the compiler on.
+    keepOnly((*_solState)["jit"], {});
 
     // LuaJIT doesn't verify bytecode, and a crafted chunk can write anywhere in memory.
     _solState->script(R"(
@@ -94,8 +91,6 @@ void ScriptingSystem::_initBaseLibraries() {
 }
 
 void ScriptingSystem::_initPackageTable() {
-    _solState->clear_package_loaders(); // The default ones load files from the working directory and native libraries.
-
     // Usage in Lua:
     // local gameBindings = require "bindings.game" -- If the module starts with 'bindings.' we try to load/create the binding table.
     // gameBindings.doSomething()

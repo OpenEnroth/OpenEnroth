@@ -230,7 +230,7 @@ Little note: If `LuaLS` is not found, everything still build but no checks will 
 If you edit scripts in [VS Code](https://code.visualstudio.com/) with the [LuaLS extension](https://luals.github.io/#vscode-install), open the root repository folder, so that `LuaLS` reads the project's configuration file.
 
 #### Event scripts
-Map events can be written in Lua against the `evt` API of [MMExtension](https://github.com/GrayFace/MMExtension). `resources/scripts/maps/<map>.lua` and `resources/scripts/maps/*.<map>.lua` are loaded with their map, and the scripts in `resources/scripts/global/` are loaded when a game is started or loaded. This is where fixes for bugs in the shipped evt files go, see `resources/scripts/maps/d27.lua`. The API itself is in `resources/scripts/mmext/core.lua`. Lua's `io`, `os` and `ffi` aren't available, and neither is anything else that gets a script out of the game.
+Map events can be written in Lua against the `evt` API of [MMExtension](https://github.com/GrayFace/MMExtension). `resources/scripts/maps/<map>.lua` and `resources/scripts/maps/*.<map>.lua` are loaded with their map, and the scripts in `resources/scripts/global/` are loaded when a game is started or loaded. This is where fixes for bugs in the shipped evt files go, see `resources/scripts/maps/d27.lua`. The API itself is in `resources/scripts/mmext/core.lua`. A script sees only this API, Lua's basic functions and `bit32`, `math`, `string` and `table`. It can't reach files, other programs, raw memory or the game's other Lua modules.
 
 A new script has to be listed in `RESOURCE_SOURCES` in `resources/CMakeLists.txt`.
 

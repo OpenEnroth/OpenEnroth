@@ -1,6 +1,6 @@
 --- MMExtension's event scripting API on top of OpenEnroth's evt interpreter.
 ---
---- Scripts written for MMExtension run here unchanged: `evt.map[376] = function() ... end`, `evt.Cmp("QBits", 240)`,
+--- Scripts look like the ones for MMExtension: `evt.map[376] = function() ... end`, `evt.Cmp("QBits", 240)`,
 --- `Game.MapEvtLines:RemoveEvent(376)`, `events.LoadMap`, `Timer(...)`. They live in `scripts/maps/<map>.lua`,
 --- `scripts/maps/*.<map>.lua` and `scripts/global/*.lua`, and see the API as globals of their own environment.
 
@@ -629,7 +629,8 @@ local function copy(source, destination, overwrite)
 end
 
 ---@type table<string, any>
-local environment = setmetatable({
+--- All that a script sees. The libraries are copies, so that a script can't replace a function that other scripts use.
+local environment = {
     evt = evt,
     events = events,
     Game = Game,
@@ -642,8 +643,27 @@ local environment = setmetatable({
     ---@param strings table
     ---@return table
     Localize = function (strings) return strings end,
-    table = setmetatable({ copy = copy }, { __index = table }),
-}, { __index = _G })
+    assert = assert,
+    error = error,
+    ipairs = ipairs,
+    next = next,
+    pairs = pairs,
+    pcall = pcall,
+    print = print,
+    rawequal = rawequal,
+    rawget = rawget,
+    rawset = rawset,
+    select = select,
+    setmetatable = setmetatable,
+    tonumber = tonumber,
+    tostring = tostring,
+    type = type,
+    xpcall = xpcall,
+    bit32 = copy(bit32),
+    math = copy(math),
+    string = copy(string),
+    table = copy(table, { copy = copy }),
+}
 
 ---@type table<string, table> The `mapvars` of each map, kept until a game is loaded or started.
 local mapVariables = {}
