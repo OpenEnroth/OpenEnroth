@@ -27,7 +27,6 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
-#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
@@ -43,6 +42,7 @@
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Serialization/Serialization.h"
+#include "Library/Snapshots/CommonSnapshots.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -96,17 +96,24 @@ static auto phaseCharacterAndBolt() {
     return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
 }
 
+template<class Edit>
+static Blob editSave(const Blob &blob, Edit edit) {
+    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // 130KB, and the test thread's stack is 512KB on macOS.
+    deserialize(blob, save.get());
+    edit(save.get());
+    Blob result;
+    serialize(*save, &result);
+    return result;
+}
+
 static Blob cutSaveInHalf(const Blob &save) {
     return save.subBlob(0, save.size() / 2);
 }
 
 static Blob moveSaveToUnknownMap(const Blob &save) {
-    auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
-    deserialize(save, state.get(), tags::via<SaveGame_MM7>, tags::context(engine->resources()->encoding()));
-    state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
-    Blob result;
-    serialize(*state, &result, tags::via<SaveGame_MM7>, tags::context(engine->resources()->encoding()));
-    return result;
+    return editSave(save, [] (SaveGame_MM7 *state) {
+        snapshot(std::string("mod01.odm"), &state->header.locationName, tags::encoding(ENCODING_ASCII)); // A map from a mod that isn't there.
+    });
 }
 
 // 3000
@@ -1876,4 +1883,176 @@ GAME_TEST(Issues, Issue3438b) {
     game.castQuickSpell(3, SPELL_AIR_IMPLOSION); // Hits its target right away and never misses.
     EXPECT_EQ(statusTape.back(), "Spell failed"); // It found no target.
     EXPECT_EQ(hpTape.delta(), 0);
+}
+
+GAME_TEST(Issues, Issue3460a) {
+    // Renaming a save should start from its whole name, 19 characters in any alphabet.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2");
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The name is already as long as it can be.
+    game.tick(1);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры 1-2")));
+}
+
+GAME_TEST(Issues, Issue3460b) {
+    // Names the game data's encoding can't hold should load back whole.
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pHirelings[0].name, pParty->pHirelings[1].name};
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Jörg Святослав"; // Neither windows-1251 nor windows-1252 holds both alphabets.
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Ян Öberg";
+    pParty->pHirelings[1].name = pParty->pHireling2Name = "Åsa Ёлкина";
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+    pParty->pCharacters[0].name = pParty->pHirelings[0].name = pParty->pHirelings[1].name = "Zoltan"; // The load must bring the names back.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3);
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(2);
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Jörg Святослав", "Ян Öberg", "Åsa Ёлкина"}));
+}
+
+GAME_TEST(Issues, Issue3460c) {
+    // A save the original game renamed should keep its new name.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Сохранение");
+
+    // The original game keeps `z.json` and rewrites only its own files, here with a new name in `header.bin`.
+    Blob renamed = editSave(ufs->read("saves/save000.mm7"), [] (SaveGame_MM7 *save) {
+        snapshot(std::string("Größe"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1252)); // Our save is in windows-1251.
+    });
+    ufs->write("saves/save000.mm7", renamed);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Größe")));
+}
+
+GAME_TEST(Issues, Issue3460d) {
+    // Saving over a save listed under its file name should work when the file name isn't UTF-8.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    saveGame(true, false, "saves/Save \xFF.mm7"); // As an autosave, the only kind that can be written without a name.
+    test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(1);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1");
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Save \uFFFD")));
+}
+
+GAME_TEST(Issues, Issue3460e) {
+    // Starting a new game should work after a game that had a hireling with a name that isn't ASCII.
+    auto hirelingTape = tapes.custom([] { return std::vector{pParty->pHireling1Name, pParty->pHireling2Name}; });
+    game.startNewGame();
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Ян Öberg";
+    test.startTaping();
+    game.startNewGame();
+    EXPECT_EQ(hirelingTape, tape(std::vector<std::string>{"Ян Öberg", ""}, std::vector<std::string>{"", ""}));
+}
+
+GAME_TEST(Issues, Issue3460f) {
+    // Names in a Russian save that doesn't say its encoding should load right, also with English game data.
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name, pParty->pCharacters[3].name};
+    });
+    test.loadGameFromTestData("issue_1478.mm7");
+    test.startTaping();
+    game.tick();
+    // The last letters are Russian. The names of old hirelings in the save, "Трина" and "Марг", give the encoding away.
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи"}));
+}
+
+GAME_TEST(Issues, Issue3460g) {
+    // The save list should show the title of a Russian save that doesn't say its encoding, also with English game data.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Save");
+
+    Blob legacy = editSave(ufs->read("saves/save000.mm7"), [] (SaveGame_MM7 *save) {
+        snapshot(std::string("Saveй"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1251)); // Same bytes as "Saveé" in windows-1252, only the hireling's name tells them apart.
+        snapshot(std::string("Трина"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1251));
+        save->extension = Blob();
+    });
+    ufs->write("saves/save000.mm7", legacy);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Saveй")));
+}
+
+GAME_TEST(Issues, Issue3460h) {
+    // The original game should get the names of a save in the encoding that keeps the most letters.
+    auto nameTape = tapes.custom([] { return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name}; });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Jörg";
+    pParty->pCharacters[1].name = "Святослав";
+    game.loadGame(editSave(game.saveGame(), [] (SaveGame_MM7 *save) { save->extension = Blob(); })); // The original game doesn't read `z.json`.
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"J?rg", "Святослав"}));
+}
+
+GAME_TEST(Issues, Issue3460i) {
+    // When the original game changes a hireling, their name should load, and the other names should keep their letters.
+    auto nameTape = tapes.custom([] { return std::vector{pParty->pCharacters[0].name, pParty->pHirelings[0].name, pParty->pHirelings[1].name}; });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Backeе"; // The last letter is Russian, and that alone isn't enough to detect the encoding.
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Трина";
+    game.loadGame(editSave(game.saveGame(), [] (SaveGame_MM7 *save) {
+        snapshot(std::string("Zoltan"), &save->party.hireling1Name, tags::encoding(ENCODING_WINDOWS_1252));
+    }));
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Zoltan", ""}));
 }
