@@ -94,7 +94,7 @@ using enum ActorAnimation;
 
 enum class ActorAttribute : uint32_t {
     ACTOR_UNKNOWN_4 = 0x00000004,
-    ACTOR_VISIBLE = 0x00000008,
+    ACTOR_VISIBLE = 0x00000008, // was drawn in the last frame
     ACTOR_STAND_IN_QUEUE = 0x00000080,
 
     // nearest 30 actors to the players are put into this state - where the ai will attack/ flee/ cast spells/ wander
@@ -103,7 +103,7 @@ enum class ActorAttribute : uint32_t {
 
     ACTOR_ACTIVE = 0x00004000, // actor ai has been activated
     ACTOR_NEARBY = 0x00008000, // detected player / monster
-    ACTOR_INVISIBLE = 0x00010000,
+    ACTOR_INVISIBLE = 0x00010000, // not there at all, goes with `AIState::Disabled`
     ACTOR_FLEEING = 0x00020000,
     ACTOR_LAST_SPELL_MISSED = 0x00040000,
     ACTOR_AGGRESSOR = 0x00080000,
