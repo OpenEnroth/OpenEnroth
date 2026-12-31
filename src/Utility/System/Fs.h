@@ -85,13 +85,12 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 void write(PathView path, const Blob &data);
 
 /**
- * Renames the file at `srcPath`. A file that's already at `dstPath` is replaced in one step, so if this fails, it's
- * still there. Missing parent directories of `dstPath` are created.
+ * Renames the file or directory at `srcPath`, like the OS does it. A file that's already at `dstPath` is replaced in one
+ * step, so if this fails, it's still there. On POSIX a write-protected file or an empty directory is replaced too.
  *
- * @param srcPath                       Path to a file.
- * @param dstPath                       New path for the file. A symlink there is replaced, not the file it points to.
- * @throws Exception                    If there's no file at `srcPath`, if there's a directory or a write-protected
- *                                      file at `dstPath`, and on other errors.
+ * @param srcPath                       Path to rename.
+ * @param dstPath                       New path. Its parent directory has to exist.
+ * @throws Exception                    On errors, and for an empty path.
  */
 void rename(PathView srcPath, PathView dstPath);
 

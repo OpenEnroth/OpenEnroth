@@ -165,18 +165,7 @@ void fs::rename(PathView srcPath, PathView dstPath) {
     if (srcPath.isEmpty() || dstPath.isEmpty())
         throwEmptyPathError("rename");
 
-    FileStat srcStat = fs::stat(srcPath);
-    if (srcStat.type != FILE_REGULAR)
-        throwError("rename", srcPath, std::make_error_code(srcStat ? std::errc::is_a_directory : std::errc::no_such_file_or_directory));
-
-    if (PathView parent = dstPath.parent(); !parent.isEmpty())
-        fs::mkdirs(parent);
-
     std::error_code ec;
-    std::filesystem::file_status dstStatus = std::filesystem::status(toStdPath(dstPath), ec);
-    if (std::filesystem::exists(dstStatus) && (dstStatus.permissions() & std::filesystem::perms::owner_write) == std::filesystem::perms::none)
-        throwError("replace", dstPath, std::make_error_code(std::errc::permission_denied)); // POSIX `rename` replaces write-protected files.
-
     std::filesystem::rename(toStdPath(srcPath), toStdPath(dstPath), ec);
     if (ec)
         throwError("rename", srcPath, ec);
