@@ -932,8 +932,9 @@ void Game::processQueuedMessages() {
                         engine->_messageQueue->clear(); // What's left was meant for the spellbook.
                         gameTimer->setPaused(false);
                         current_screen_type = SCREEN_GAME;
-                        // The spell is cast on the next frame, because some spells aim at a monster of the last drawn
-                        // frame, and the world isn't drawn while the book is open.
+                        // Spells that aim by themselves, like Sparks, pick a monster of the last drawn frame, and the world
+                        // isn't drawn while the book is open. So the spell is cast on the next frame.
+                        // TODO(captainurist): cast it right here once these spells find their target without the drawn frame.
                         engine->_messageQueue->addMessageNextFrame(UIMSG_CastSpellFromBook, std::to_underlying(selectedSpell), pParty->activeCharacterIndex());
                     } else {
                         spellbookSelectedSpell = selectedSpell;
