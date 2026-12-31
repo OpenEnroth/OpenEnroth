@@ -256,9 +256,10 @@ void Game_StartHirelingDialogue(int hireling_id) {
 }
 
 /**
- * @return                              Whether a book, the spellbook or the quick reference may replace the open screen.
+ * @return                              Whether a book may replace the open screen. The spellbook and the quick reference
+ *                                      count as books here.
  */
-bool IsWindowSwitchable() {
+static bool canOpenBook() {
     switch (current_screen_type) {
     case SCREEN_GAME:
     case SCREEN_BOOKS:
@@ -339,7 +340,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook()) {
                     continue;
                 } else {
                     // close out current window
@@ -357,7 +358,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook()) {
                     continue;
                 } else {
                     // close out current window
@@ -375,7 +376,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook()) {
                     continue;
                 } else {
                     // close out current window
@@ -393,7 +394,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook()) {
                     continue;
                 } else {
                     // close out current window
@@ -411,7 +412,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook()) {
                     continue;
                 } else {
                     // close out current window
@@ -972,7 +973,7 @@ void Game::processQueuedMessages() {
                                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                                 continue;
                             }
-                            if (!IsWindowSwitchable()) {
+                            if (!canOpenBook()) {
                                 continue;
                             } else {
                                 // close out current window
@@ -995,7 +996,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook()) {
                     continue;
                 } else {
                     // close out current window
