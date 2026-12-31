@@ -658,6 +658,7 @@ GAME_TEST(Issues, Issue3130) {
 
 GAME_TEST(Issues, Issue3132) {
     // Pressing Enter during the loading screen crashed the game when the new map had fewer monsters than the old one.
+    auto stageTape = tapes.custom([] { return std::pair(pTurnEngine->turn_stage, engine->_currentLoadedMapId); });
     auto queueSizeTape = tapes.custom([] { return pTurnEngine->pQueue.size(); });
     auto activeTape = tapes.activeCharacterIndex();
     game.startNewGame();
@@ -673,6 +674,10 @@ GAME_TEST(Issues, Issue3132) {
     game.skipLoadingScreen();
     game.tick(7); // The first turn starts.
 
+    EXPECT_EQ(stageTape, tape(std::pair(TE_NONE, MAP_TATALIA),
+                              std::pair(TE_NONE, MAP_MERCENARY_GUILD),
+                              std::pair(TE_WAIT, MAP_MERCENARY_GUILD),
+                              std::pair(TE_ATTACK, MAP_MERCENARY_GUILD)));
     EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the six monsters near the entrance, all in from the start.
     EXPECT_EQ(activeTape, tape(0, -1, 0)); // Nobody is active while the monsters move, then the party goes first.
 }
