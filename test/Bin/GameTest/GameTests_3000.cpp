@@ -1897,11 +1897,11 @@ GAME_TEST(Issues, Issue3379b) {
     Actor::Die(dyingId);
     game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Next to the view, only the transparent edge of its picture is in it.
     game.spawnMonster(pParty->pos + Vec3f(-3500, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the house.
-    int farId = game.spawnMonster(pParty->pos + Vec3f(-4400, -2000, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id; // Too far away.
+    int farId = game.spawnMonster(pParty->pos + Vec3f(-4400, -2000, 0), MONSTER_TROLL_C, SPAWN_DUMMY)->id; // Too far away.
     test.startTaping();
     game.pointMouseAtActor(farId);
     game.tick();
-    EXPECT_EQ(statusTape, tape("Game Options", "River Troll")); // The player can see the troll that's too far away.
+    EXPECT_EQ(statusTape, tape("Game Options", "Mountain Troll")); // The player can see the troll that's too far away.
     game.castQuickSpell(3, SPELL_MIND_MASS_FEAR);
     EXPECT_EQ(afraidTape, tape({}, {inViewId})); // Only the troll in plain sight got scared.
 }
