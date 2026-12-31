@@ -856,7 +856,7 @@ static SaveGameExtension readSaveExtension(const Blob &extension, const SaveGame
 
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
     SaveGameExtension extension = readSaveExtension(src.extension, src.header, src.party, *gameEncoding);
-    MM_INFO("The original game's files in the savegame are in '{}'.", toString(extension.encoding));
+    MM_INFO("Reading 'header.bin' and 'party.bin' in the savegame as '{}'.", toString(extension.encoding));
 
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));

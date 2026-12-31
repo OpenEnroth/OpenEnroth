@@ -43,7 +43,6 @@
 #include "Library/Color/ColorTable.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/Snapshots/CommonSnapshots.h"
-#include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -1886,21 +1885,15 @@ GAME_TEST(Issues, Issue3438b) {
 }
 
 GAME_TEST(Issues, Issue3460a) {
-    // Renaming a save should start from its whole name, 19 characters in any alphabet.
-    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
-    game.startNewGame();
+    // Names in a Russian save that doesn't say its encoding should load right, also with English game data.
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name, pParty->pCharacters[3].name};
+    });
+    test.loadGameFromTestData("issue_1478.mm7");
     test.startTaping();
-    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2");
-
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2);
-    game.pressGuiButton("GameMenu_SaveGame");
-    game.tick(2);
-    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
-    game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The name is already as long as it can be.
-    game.tick(1);
-    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры 1-2")));
+    game.tick();
+    // The last letters are Russian. The names of old hirelings in the save, "Трина" and "Марг", give the encoding away.
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи"}));
 }
 
 GAME_TEST(Issues, Issue3460b) {
@@ -1940,6 +1933,24 @@ GAME_TEST(Issues, Issue3460b) {
 }
 
 GAME_TEST(Issues, Issue3460c) {
+    // Renaming a save should start from its whole name, 19 characters in any alphabet.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2");
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The name is already as long as it can be.
+    game.tick(1);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры 1-2")));
+}
+
+GAME_TEST(Issues, Issue3460d) {
     // A save the original game renamed should keep its new name.
     auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
@@ -1961,7 +1972,7 @@ GAME_TEST(Issues, Issue3460c) {
     EXPECT_EQ(inputTape, tape(std::string(), std::string("Größe")));
 }
 
-GAME_TEST(Issues, Issue3460d) {
+GAME_TEST(Issues, Issue3460e) {
     // Saving over a save listed under its file name should work when the file name isn't UTF-8.
     auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
@@ -1986,7 +1997,7 @@ GAME_TEST(Issues, Issue3460d) {
     EXPECT_EQ(inputTape, tape(std::string(), std::string("Save \uFFFD")));
 }
 
-GAME_TEST(Issues, Issue3460e) {
+GAME_TEST(Issues, Issue3460f) {
     // Starting a new game should work after a game that had a hireling with a name that isn't ASCII.
     auto hirelingTape = tapes.custom([] { return std::vector{pParty->pHireling1Name, pParty->pHireling2Name}; });
     game.startNewGame();
@@ -1994,18 +2005,6 @@ GAME_TEST(Issues, Issue3460e) {
     test.startTaping();
     game.startNewGame();
     EXPECT_EQ(hirelingTape, tape(std::vector<std::string>{"Ян Öberg", ""}, std::vector<std::string>{"", ""}));
-}
-
-GAME_TEST(Issues, Issue3460f) {
-    // Names in a Russian save that doesn't say its encoding should load right, also with English game data.
-    auto nameTape = tapes.custom([] {
-        return std::vector{pParty->pCharacters[0].name, pParty->pCharacters[1].name, pParty->pCharacters[2].name, pParty->pCharacters[3].name};
-    });
-    test.loadGameFromTestData("issue_1478.mm7");
-    test.startTaping();
-    game.tick();
-    // The last letters are Russian. The names of old hirelings in the save, "Трина" and "Марг", give the encoding away.
-    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Backeе", "Madleн", "Brendoн", "Alexiи"}));
 }
 
 GAME_TEST(Issues, Issue3460g) {
