@@ -96,7 +96,7 @@ void Actor::toggleFlag(signed int uActorID, ActorAttribute uFlag, bool bValue) {
         if (bValue) {
             pActors[uActorID].attributes |= uFlag;
         } else {
-            if (uFlag == ACTOR_UNKNOW11 && pActors[uActorID].aiState == Disabled)
+            if (uFlag == ACTOR_DISABLED && pActors[uActorID].aiState == Disabled)
                 pActors[uActorID].aiState = Standing;
             pActors[uActorID].attributes &= ~uFlag;
         }
@@ -2774,7 +2774,7 @@ bool Actor::isActorKilled(ActorKillCheckPolicy policy, int param, int count) {
 
 int Actor::searchDeadActorsByID(int *pTotalActors, int id) {
     *pTotalActors = 0;
-    if (!!(pActors[id].attributes & ACTOR_UNKNOW7) == GetAlertStatus()) {
+    if (!!(pActors[id].attributes & ACTOR_ON_ALERT_MAP) == GetAlertStatus()) {
         *pTotalActors = 1;
         if (pActors[id].IsNotAlive())
             return 1;
@@ -2787,7 +2787,7 @@ int Actor::searchDeadActorsByGroup(int *pTotalActors, int group) {
     bool alert = GetAlertStatus();
 
     for (Actor &actor : pActors) {
-        if (!!(actor.attributes & ACTOR_UNKNOW7) == alert && actor.group == group) {
+        if (!!(actor.attributes & ACTOR_ON_ALERT_MAP) == alert && actor.group == group) {
             totalActors++;
             if (actor.IsNotAlive())
                 result++;
@@ -2803,7 +2803,7 @@ int Actor::searchDeadActorsByMonsterID(int *pTotalActors, MonsterId monsterID) {
     bool alert = GetAlertStatus();
 
     for (Actor &actor : pActors) {
-        if (!!(actor.attributes & ACTOR_UNKNOW7) == alert && actor.monsterInfo.id == monsterID) {
+        if (!!(actor.attributes & ACTOR_ON_ALERT_MAP) == alert && actor.monsterInfo.id == monsterID) {
             totalActors++;
             if (actor.IsNotAlive())
                 result++;
@@ -2819,7 +2819,7 @@ int Actor::searchDeadActors(int *pTotalActors) {
     bool alert = GetAlertStatus();
 
     for (Actor &actor : pActors) {
-        if (!!(actor.attributes & ACTOR_UNKNOW7) == alert) {
+        if (!!(actor.attributes & ACTOR_ON_ALERT_MAP) == alert) {
             totalActors++;
             if (actor.IsNotAlive())
                 result++;
@@ -3703,7 +3703,7 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
             for (unsigned i = 0; i < (unsigned int)pActors.size(); ++i) {
                 if (pActors[i].group == uGroupID) {
                     pActors[i].attributes |= uFlag;
-                    if (uFlag == ACTOR_UNKNOW11) {
+                    if (uFlag == ACTOR_DISABLED) {
                         pActors[i].aiState = Disabled;
                         pActors[i].UpdateAnimation();
                     }
@@ -3712,7 +3712,7 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
         } else {
             for (unsigned i = 0; i < (unsigned int)pActors.size(); ++i) {
                 if (pActors[i].group == uGroupID) {
-                    if (uFlag == ACTOR_UNKNOW11 && pActors[i].aiState != Dead && pActors[i].aiState != Dying && pActors[i].aiState != Removed)
+                    if (uFlag == ACTOR_DISABLED && pActors[i].aiState != Dead && pActors[i].aiState != Dying && pActors[i].aiState != Removed)
                         pActors[i].aiState = Standing;
                     pActors[i].attributes &= ~uFlag;
                 }

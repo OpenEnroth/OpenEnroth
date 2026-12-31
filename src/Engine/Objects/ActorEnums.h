@@ -73,7 +73,7 @@ enum class AIState : uint16_t {
     Rising = 16, // A reanimated monster getting up, its death animation played backwards.
     Materializing = 17, // A summoned monster appearing, takes 2s.
     AttackingRanged4 = 18,
-    Disabled = 19, // TODO(captainurist): what is this? Document properly.
+    Disabled = 19, // Not there at all, but a script can bring it back. Goes with `ACTOR_DISABLED`.
 };
 using enum AIState;
 
@@ -94,7 +94,7 @@ using enum ActorAnimation;
 
 enum class ActorAttribute : uint32_t {
     ACTOR_UNKNOWN_4 = 0x00000004,
-    ACTOR_VISIBLE = 0x00000008,
+    ACTOR_VISIBLE = 0x00000008, // was drawn in the last frame
     ACTOR_STAND_IN_QUEUE = 0x00000080,
 
     // nearest 30 actors to the players are put into this state - where the ai will attack/ flee/ cast spells/ wander
@@ -103,11 +103,11 @@ enum class ActorAttribute : uint32_t {
 
     ACTOR_ACTIVE = 0x00004000, // actor ai has been activated
     ACTOR_NEARBY = 0x00008000, // detected player / monster
-    ACTOR_UNKNOW11 = 0x00010000, // aidisabled?
+    ACTOR_DISABLED = 0x00010000, // not there at all, goes with `AIState::Disabled`
     ACTOR_FLEEING = 0x00020000,
     ACTOR_LAST_SPELL_MISSED = 0x00040000,
     ACTOR_AGGRESSOR = 0x00080000,
-    ACTOR_UNKNOW7 = 0x00100000, // alertstatus ?
+    ACTOR_ON_ALERT_MAP = 0x00100000, // one of the monsters that replace the usual ones while the map is on alert
     ACTOR_ANIMATION = 0x00200000,
     ACTOR_UNKNOW9 = 0x00400000, // actor has job - never finished feature
     ACTOR_HAS_ITEM = 0x00800000,
