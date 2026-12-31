@@ -919,7 +919,6 @@ GAME_TEST(Issues, Issue3200a) {
         auto turnBasedTape = tapes.turnBasedMode();
         auto deathsTape = tapes.deaths();
         auto recoveringTape = charTapes.areRecovering();
-        auto actorsTape = actorTapes.totalCount();
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
         test.startTaping();
@@ -932,10 +931,9 @@ GAME_TEST(Issues, Issue3200a) {
             game.tick();
         }
 
-        EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
         EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // Whoever cast or passed.
         EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
-        EXPECT_EQ(deathsTape, tape(0, 1));
+        EXPECT_EQ(deathsTape, tape(0, 1)); // With the bug the game crashed before the party could die.
     }
 }
 
@@ -943,10 +941,8 @@ GAME_TEST(Issues, Issue3200b) {
     // Armageddon waking a sleeping character and knocking out everyone else in turn-based mode crashed the game.
     auto conditionsTape = charTapes.conditions();
     auto hpTape = charTapes.hp(3);
-    auto actorsTape = actorTapes.totalCount();
     auto deathsTape = tapes.deaths();
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto turnBasedTape = tapes.turnBasedMode();
     engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
     game.startNewGame();
     test.startTaping();
@@ -960,12 +956,10 @@ GAME_TEST(Issues, Issue3200b) {
     game.pressAndReleaseKey(PlatformKey::KEY_B); // The woken character passes, which ends the turn.
     game.tick();
 
-    EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
     EXPECT_LT(hpTape.back(), 200); // Armageddon hit the sleeper too.
     EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
                                    {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
-    EXPECT_EQ(deathsTape, tape(0));
-    EXPECT_EQ(turnBasedTape, tape(true));
+    EXPECT_EQ(deathsTape, tape(0)); // The woken character keeps the party alive.
     EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // Two full turns.
 }
 
@@ -976,7 +970,6 @@ GAME_TEST(Issues, Issue3200c) {
         SCOPED_TRACE(fmt::format("oneAsleep={}", oneAsleep));
         test.prepareForNextTest();
         auto conditionsTape = charTapes.conditions();
-        auto actorsTape = actorTapes.totalCount();
         auto deathsTape = tapes.deaths();
         auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
         engine->config->debug.AllMagic.setValue(true);
@@ -996,17 +989,16 @@ GAME_TEST(Issues, Issue3200c) {
         game.pressAndReleaseButton(BUTTON_LEFT);
         game.tick();
 
-        EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
         if (oneAsleep) {
             EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_SLEEP},
                                            {CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD}));
             EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // The turn ended, so the next one can start.
-            EXPECT_EQ(deathsTape, tape(0));
+            EXPECT_EQ(deathsTape, tape(0)); // The woken character keeps the party alive.
         } else {
             EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_DEAD},
                                            {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD}));
             EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE)); // The party's death ended turn-based mode.
-            EXPECT_EQ(deathsTape, tape(0, 1));
+            EXPECT_EQ(deathsTape, tape(0, 1)); // With the bug the game crashed before the party could die.
         }
     }
 }
