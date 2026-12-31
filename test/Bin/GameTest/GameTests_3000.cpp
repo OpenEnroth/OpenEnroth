@@ -2053,3 +2053,19 @@ GAME_TEST(Issues, Issue3438b) {
     EXPECT_EQ(statusTape.back(), "Spell failed"); // It found no target.
     EXPECT_EQ(hpTape.delta(), 0);
 }
+
+GAME_TEST(Issues, Issue3465) {
+    // A quick load of a damaged save only played a sound. The status bar should say that the save couldn't be loaded.
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+    Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
+    ufs->write(savePath, cutSaveInHalf(save));
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.tick(3);
+
+    EXPECT_EQ(statusTape, tape("Couldn't load the quicksave!")); // With the bug it still said "Game Saved!".
+}
