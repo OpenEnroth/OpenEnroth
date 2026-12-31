@@ -1906,7 +1906,7 @@ GAME_TEST(Issues, Issue3379b) {
     game.spawnMonster(pParty->pos + Vec3f(-4400, 800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // In sight, but too far away.
     test.startTaping();
     game.castQuickSpell(3, SPELL_MIND_MASS_FEAR);
-    EXPECT_EQ(afraidTape, tape({}, {inViewId}));
+    EXPECT_EQ(afraidTape, tape({}, {inViewId})); // Only the troll in plain sight got scared.
 }
 
 GAME_TEST(Issues, Issue3379c) {
@@ -1926,8 +1926,8 @@ GAME_TEST(Issues, Issue3379c) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
     game.tick(2); // The spell goes off a frame after the click.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST)); // The chest was still open when the spell went off.
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_SCROLL_MASS_FEAR, ITEM_NULL));
-    EXPECT_EQ(afraidTape, tape(false, true));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_SCROLL_MASS_FEAR, ITEM_NULL)); // The scroll was used up.
+    EXPECT_EQ(afraidTape, tape(false, true)); // With the bug the troll never got scared.
 }
 
 GAME_TEST(Issues, Issue3384) {
