@@ -85,7 +85,8 @@ void write(PathView path, const Blob &data);
 
 /**
  * Renames the file or directory at `srcPath`, like the OS does it. A file that's already at `dstPath` is replaced in one
- * step, so if this fails, it's still there. On POSIX a write-protected file or an empty directory is replaced too.
+ * step, so if this fails, it's still there. On POSIX a write-protected file or an empty directory is replaced too. On
+ * Windows a file can also be renamed to another drive, which copies it.
  *
  * @param srcPath                       Path to rename.
  * @param dstPath                       New path. Its parent directory has to exist.

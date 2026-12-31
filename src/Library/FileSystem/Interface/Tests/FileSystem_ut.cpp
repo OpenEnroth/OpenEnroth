@@ -57,6 +57,8 @@ UNIT_TEST(FileSystem, InaccessiblePathsAreRefused) {
         EXPECT_EQ(fs.stat(path), FileStat()) << path;
         expectNotAccessible([&] { (void) fs.read(path); }, path);
         expectNotAccessible([&] { fs.write(path, Blob()); }, path);
+        expectNotAccessible([&] { fs.rename(path, "bar"); }, path);
+        expectNotAccessible([&] { fs.rename("foo", path); }, path);
         expectNotAccessible([&] { (void) fs.ls(path); }, path);
         expectNotAccessible([&] { (void) fs.remove(path); }, path);
         expectNotAccessible([&] { (void) fs.openForReading(path); }, path);

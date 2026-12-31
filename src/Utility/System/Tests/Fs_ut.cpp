@@ -125,6 +125,8 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
     EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
+    EXPECT_THROW(fs::rename("", "a"), Exception);
+    EXPECT_THROW(fs::rename("a", ""), Exception);
 }
 
 UNIT_TEST(Fs, TrailingSlash) {
@@ -276,7 +278,7 @@ UNIT_TEST(Fs, Rename) {
     EXPECT_FALSE(fs::exists("tmp_fs_rename/a"));
     EXPECT_EQ(fs::read("tmp_fs_rename/b/2.txt").str(), "new");
 
-    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename/a", "tmp_fs_rename/c"), "'tmp_fs_rename/a'"); // Missing path.
+    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename/a", "tmp_fs_rename/c"), "'tmp_fs_rename/a' to 'tmp_fs_rename/c'"); // Missing path.
 }
 
 UNIT_TEST(Fs, Tmp) {

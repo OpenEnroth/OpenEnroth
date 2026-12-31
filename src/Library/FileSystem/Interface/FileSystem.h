@@ -109,11 +109,13 @@ class FileSystem {
 
     /**
      * Renames a file. A file that's already at `dstPath` is replaced in one step, so if this fails, it's still there.
+     * Does nothing if both paths are the same.
      *
      * @param srcPath                   Path to an existing file.
-     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created.
-     * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, or on any other error, e.g. if the
-     *                                  current user doesn't have the necessary permissions.
+     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created. A
+     *                                  symlink there is replaced itself, not the file that it points to.
+     * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, if `dstPath` is a directory or a
+     *                                  write-protected file, or on any other error.
      */
     void rename(PathView srcPath, PathView dstPath);
 
@@ -157,6 +159,7 @@ class FileSystem {
  protected:
     // The public methods call these with an accessible path. Only `_ls` and `_displayPath` can get the root.
     // `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is missing.
+    // `_rename` gets two different paths.
     [[nodiscard]] virtual bool _exists(NormalPathView path) const noexcept = 0;
     [[nodiscard]] virtual FileStat _stat(NormalPathView path) const noexcept = 0;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const = 0;

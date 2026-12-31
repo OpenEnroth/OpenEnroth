@@ -21,8 +21,10 @@ UNIT_TEST(MemoryFileSystem, EmptyRoot) {
     EXPECT_ANY_THROW((void) fs.openForReading(""));
     EXPECT_ANY_THROW((void) fs.openForWriting(""));
     EXPECT_ANY_THROW(fs.remove(""));
+    EXPECT_ANY_THROW(fs.rename("", "a"));
 
     fs.write("a/b.bin", Blob());
+    EXPECT_ANY_THROW(fs.rename("a/b.bin", ""));
 }
 
 UNIT_TEST(MemoryFileSystem, Ls) {
@@ -160,6 +162,7 @@ UNIT_TEST(MemoryFileSystem, Remove) {
 }
 
 UNIT_TEST(MemoryFileSystem, Rename) {
+    // Renaming should replace a file that's already there. If it fails, the error should name the path that's to blame.
     MemoryFileSystem fs("ram");
     fs.write("a/1", Blob::fromString("123"));
     fs.write("b/2", Blob::fromString("456"));
@@ -169,7 +172,7 @@ UNIT_TEST(MemoryFileSystem, Rename) {
     EXPECT_EQ(fs.read("b/2").str(), "123");
     EXPECT_EQ(fs.read("b/2").displayPath(), "ram://b/2");
 
-    fs.rename("b/2", "b/2");
+    fs.rename("b/2", "b/2"); // Does nothing.
     EXPECT_EQ(fs.read("b/2").str(), "123");
 
     EXPECT_THROW_MESSAGE(fs.rename("a/1", "c"), "'ram://a/1'"); // Missing file.
