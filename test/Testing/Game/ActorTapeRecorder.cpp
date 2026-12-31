@@ -54,12 +54,22 @@ TestTape<int> ActorTapeRecorder::countByBuff(ActorBuff buff) {
     });
 }
 
-TestMultiTape<int> ActorTapeRecorder::indicesByState(AIState state) {
+TestMultiTape<int> ActorTapeRecorder::idsByState(AIState state) {
     return _controller->recordTape([state] {
         AccessibleVector<int> result;
-        for (size_t i = 0; i < actors().size(); i++)
-            if (actors()[i].aiState == state)
-                result.push_back(i);
+        for (const Actor &actor : actors())
+            if (actor.aiState == state)
+                result.push_back(actor.id);
+        return result;
+    });
+}
+
+TestMultiTape<int> ActorTapeRecorder::idsByBuff(ActorBuff buff) {
+    return _controller->recordTape([buff] {
+        AccessibleVector<int> result;
+        for (const Actor &actor : actors())
+            if (actor.buffs[buff].Active())
+                result.push_back(actor.id);
         return result;
     });
 }

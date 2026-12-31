@@ -686,7 +686,7 @@ GAME_TEST(Issues, Issue3150) {
     game.startNewGame();
     game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90); // In front of Spark's house, facing away from it.
     int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
-    auto deadTape = actorTapes.indicesByState(Dead);
+    auto deadTape = actorTapes.idsByState(Dead);
     auto animationTape = actorTapes.custom(goblinId, [](const Actor &actor) { return actor.currentActionAnimation; });
     game.castQuickSpell(0, SPELL_AIR_IMPLOSION); // Never misses, and kills the goblin.
     ASSERT_EQ(pActors[goblinId].aiState, Dying);
@@ -1884,27 +1884,24 @@ GAME_TEST(Issues, Issue3379a) {
 }
 
 GAME_TEST(Issues, Issue3379b) {
-    // Outdoors Mass Fear should skip monsters that are dying, too far away or behind something, and ones next to the
-    // view with only an edge of their picture in it.
-    auto afraidTape = tapes.custom([] { // Indices of all monsters that Mass Fear hit.
-        std::vector<int> result;
-        for (const Actor &actor : pActors)
-            if (actor.buffs[ACTOR_BUFF_AFRAID].Active())
-                result.push_back(actor.id);
-        return result;
-    });
+    // Mass Fear should skip monsters that are dying, too far away, behind something or just out of view.
+    auto statusTape = tapes.statusBar();
+    auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(8600, -6600, 1), 180); // Facing a house.
     engine->config->debug.NoActors.setValue(false);
-    game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 180); // Facing the ship that the party came with.
     int inViewId = game.spawnMonster(pParty->pos + Vec3f(-1000, 0, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
     int dyingId = game.spawnMonster(pParty->pos + Vec3f(-1000, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
     Actor::Die(dyingId);
-    game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Only a part of its picture is in the view.
-    game.spawnMonster(pParty->pos + Vec3f(-4000, -800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the ship.
-    game.spawnMonster(pParty->pos + Vec3f(-4400, 800, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // In sight, but too far away.
+    game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Next to the view, only the transparent edge of its picture is in it.
+    game.spawnMonster(pParty->pos + Vec3f(-3500, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the house.
+    int farId = game.spawnMonster(pParty->pos + Vec3f(-4400, -2000, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id; // Too far away.
     test.startTaping();
+    game.pointMouseAtActor(farId);
+    game.tick();
+    EXPECT_EQ(statusTape, tape("Game Options", "River Troll")); // The player can see the troll that's too far away.
     game.castQuickSpell(3, SPELL_MIND_MASS_FEAR);
     EXPECT_EQ(afraidTape, tape({}, {inViewId})); // Only the troll in plain sight got scared.
 }
@@ -1913,21 +1910,21 @@ GAME_TEST(Issues, Issue3379c) {
     // A scroll of Mass Fear read at an open chest was used up without scaring the monster in view.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
     test.startTaping();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
     int trollId = game.spawnMonster(pParty->pos + Vec3f(-150, 900, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
-    auto afraidTape = actorTapes.hasBuff(trollId, ACTOR_BUFF_AFRAID);
     pParty->setHoldingItem(Item(ITEM_SCROLL_MASS_FEAR));
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
     game.tick();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
     game.tick(2); // The spell goes off a frame after the click.
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST)); // The chest was still open when the spell went off.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST)); // The chest was still open when the spell went off. TODO(captainurist): it should close, as in vanilla MM7.
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_SCROLL_MASS_FEAR, ITEM_NULL)); // The scroll was used up.
-    EXPECT_EQ(afraidTape, tape(false, true)); // With the bug the troll never got scared.
+    EXPECT_EQ(afraidTape, tape({}, {trollId})); // With the bug the troll never got scared.
 }
 
 GAME_TEST(Issues, Issue3384) {

@@ -40,7 +40,9 @@ class ActorTapeRecorder {
 
     TestTape<int> countByBuff(ActorBuff buff);
 
-    TestMultiTape<int> indicesByState(AIState state);
+    TestMultiTape<int> idsByState(AIState state);
+
+    TestMultiTape<int> idsByBuff(ActorBuff buff);
 
     TestTape<int> hp(int actorIndex);
 

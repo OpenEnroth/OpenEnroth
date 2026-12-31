@@ -942,7 +942,7 @@ GAME_TEST(Issues, Issue1331) {
 
 GAME_TEST(Issues, Issue1338) {
     // Casting telepathy on an actor and then killing it results in the actor not dropping any gold.
-    auto deadTape = actorTapes.indicesByState(AIState::Dead);
+    auto deadTape = actorTapes.idsByState(AIState::Dead);
     auto statusTape = tapes.statusBar();
     auto goldTape = tapes.gold();
     auto peasantGoldTape = tapes.custom([] { return pActors[18].items[3].goldAmount; });
