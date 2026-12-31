@@ -100,17 +100,17 @@ static auto phaseCharacterAndBolt() {
     return std::tuple(pTurnEngine->turn_stage, activeChar, isFireBoltInAir());
 }
 
-static Blob cutSaveInHalf(const Blob &save) {
-    return save.subBlob(0, save.size() / 2);
+static Blob cutSaveInHalf(Blob save) {
+    save = Blob::copy(save.subBlob(0, save.size() / 2)); // Lets go of the file, so that the test can write it.
+    return save;
 }
 
-static Blob moveSaveToUnknownMap(const Blob &save) {
+static Blob moveSaveToUnknownMap(Blob save) {
     auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
     deserialize(save, state.get(), tags::via<SaveGame_MM7>);
     state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
-    Blob result;
-    serialize(*state, &result, tags::via<SaveGame_MM7>);
-    return result;
+    serialize(*state, &save, tags::via<SaveGame_MM7>);
+    return save;
 }
 
 static Blob damageMapsInSave(Blob save) {
@@ -1119,20 +1119,19 @@ GAME_TEST(Issues, Issue3285b) {
 
 GAME_TEST(Issues, Issue3286) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
-    // and the game should go on.
-    for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
-        SCOPED_TRACE(name);
+    // the status bar should say that the load failed, and the game should go on.
+    for (auto breakSave : {&cutSaveInHalf, &moveSaveToUnknownMap}) {
         test.prepareForNextTest();
         auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
         auto turnBasedTape = tapes.turnBasedMode();
         auto goldTape = tapes.gold();
         auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
         std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-        Blob save = Blob::copy(ufs->read(savePath)); // A file can't be written while its contents are in use.
-        ufs->write(savePath, breakSave(save));
+        ufs->write(savePath, breakSave(ufs->read(savePath)));
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Turns turn-based mode on.
         pParty->SetGold(1);
         game.tick();
@@ -1144,6 +1143,7 @@ GAME_TEST(Issues, Issue3286) {
         EXPECT_EQ(turnBasedTape, tape(true)); // Loading a game ends turn-based mode, and this load never got that far.
         EXPECT_EQ(goldTape, tape(1)); // The game was saved with 200 gold, a load would have brought that back.
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
+        EXPECT_EQ(statusTape, tape("Couldn't load the quicksave!")); // Says it in words too. Another bug was that only the sound played.
     }
 }
 

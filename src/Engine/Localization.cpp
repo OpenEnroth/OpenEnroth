@@ -76,6 +76,7 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE] = "You are already inside the bottle!";
     this->_localizationStrings[LSTR_ITS_NOT_YOUR_TURN] = "It's not your turn";
     this->_localizationStrings[LSTR_YOU_CAN_ONLY_MOVE_NOW] = "You can only move now";
+    this->_localizationStrings[LSTR_COULDNT_LOAD_THE_QUICKSAVE] = "Couldn't load the quicksave!";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
     this->_specialAttackNames[SPECIAL_ATTACK_WEAK] = "Weaken";

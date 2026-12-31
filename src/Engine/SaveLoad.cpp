@@ -282,10 +282,13 @@ void quickSaveGame() {
 }
 
 void quickLoadGame() {
-    if (loadGame(getCurrentQuickSave())) {
-        uGameState = GAME_STATE_LOADING_GAME;
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    if (!loadGame(getCurrentQuickSave())) {
+        engine->_statusBar->setEvent(LSTR_COULDNT_LOAD_THE_QUICKSAVE);
+        return;
     }
+
+    uGameState = GAME_STATE_LOADING_GAME;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 std::string getCurrentQuickSave() {
