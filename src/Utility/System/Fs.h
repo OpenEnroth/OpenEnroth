@@ -84,8 +84,8 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 void write(PathView path, const Blob &data);
 
 /**
- * Renames the file at `srcPath`. A file that's already at `dstPath` is replaced in one step, so if this fails, it's still
- * there. Missing parent directories of `dstPath` are created.
+ * Renames the file at `srcPath`. A file that's already at `dstPath` is replaced in one step, so if this fails, it's
+ * still there. Missing parent directories of `dstPath` are created.
  *
  * @param srcPath                       Path to a file.
  * @param dstPath                       New path for the file. A symlink there is replaced, not the file it points to.
