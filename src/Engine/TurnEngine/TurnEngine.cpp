@@ -357,12 +357,6 @@ void stru262_TurnBased::NextTurn() {
     if (pQueue.empty())
         return;
 
-    if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-        pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
-    } else {
-        pParty->setActiveCharacterIndex(-1);
-    }
-
     if (std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) { return object.uObjectDescID && (object.uAttributes & SPRITE_HALT_TURN_BASED); })) {
         pTurnEngine->flags |= TE_HAVE_PENDING_ACTIONS;
         return;
@@ -493,11 +487,6 @@ void stru262_TurnBased::_406457(int a2) {
     if (pQueue.empty())
         return;
 
-    if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-        pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
-    } else {
-        pParty->setActiveCharacterIndex(-1);
-    }
     while ((pQueue[0].actor_initiative > 0) && (turn_initiative > 0)) {
         for (i = 0; i < this->pQueue.size(); ++i) {
             --pQueue[i].actor_initiative;
@@ -547,11 +536,6 @@ void stru262_TurnBased::_4065B0() {
         }
     } else {
         StepTurnQueue();
-        if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-            pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
-        } else {
-            pParty->setActiveCharacterIndex(-1);
-        }
     }
     for (int i = 0; i < this->pQueue.size(); ++i)
         AIAttacks(i);
