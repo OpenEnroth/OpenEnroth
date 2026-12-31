@@ -45,6 +45,17 @@ void stru262_TurnBased::removeIncapacitated() {
     });
 }
 
+void stru262_TurnBased::queueMissingCharacters() {
+    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
+        Pid pid = Pid::character(i);
+        if (pParty->pCharacters[i].CanAct() && !std::ranges::contains(pQueue, pid, &TurnBased_QueueElem::uPackedID)) {
+            TurnBased_QueueElem &element = pQueue.emplace_back();
+            element.uPackedID = pid;
+            element.actor_initiative = 100; // The length of a turn.
+        }
+    }
+}
+
 void stru262_TurnBased::sortQueue() {
     std::ranges::sort(pQueue, {}, [](const TurnBased_QueueElem &element) {
         int typeOrder = element.uPackedID.type() == OBJECT_Character ? 0 : 1; // On a tie characters go before monsters.
@@ -73,31 +84,18 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 
 void stru262_TurnBased::updateTurnOrder() {
     removeIncapacitated();
-    sortQueue();
-
     if (pQueue.empty()) {
         maybeWakeSoloSurvivor();
         queueMissingCharacters(); // `StartTurn()` would do it, but `NextTurn()` never ends a turn on an empty queue.
-
-        if (pQueue.empty()) {
-            updatePartyDeathState(); // The next frame's Enter key and `switchToNextActiveCharacter()` read `pQueue[0]`.
-            return;
-        }
+    }
+    if (pQueue.empty()) {
+        updatePartyDeathState(); // The next frame's Enter key and `switchToNextActiveCharacter()` read `pQueue[0]`.
+        return;
     }
 
+    sortQueue();
     updateActiveCharacter();
     updateCharacterRecoveryTimes();
-}
-
-void stru262_TurnBased::queueMissingCharacters() {
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        Pid pid = Pid::character(i);
-        if (pParty->pCharacters[i].CanAct() && !std::ranges::contains(pQueue, pid, &TurnBased_QueueElem::uPackedID)) {
-            TurnBased_QueueElem &element = pQueue.emplace_back();
-            element.uPackedID = pid;
-            element.actor_initiative = 100; // The length of a turn.
-        }
-    }
 }
 
 //----- (0040471C) --------------------------------------------------------
