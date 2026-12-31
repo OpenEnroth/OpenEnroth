@@ -950,17 +950,16 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     // MM6, MM7 or MM8 has one with the flag.
     bool alertStatus = false; // TODO(captainurist): Use `GetAlertStatus()`, like vanilla MM7.
     for (Actor &actor : pActors) {
-        if (!!(actor.attributes & ACTOR_UNKNOW7) != alertStatus) {
+        if (!!(actor.attributes & ACTOR_UNKNOW7) == alertStatus) {
+            actor.PrepareSprites(0);
+            actor.monsterInfo.hostilityType = HOSTILITY_FRIENDLY; // Calm until it notices an enemy.
+            if (actor.aiState != Removed && actor.aiState != Disabled && (!actor.hp || !actor.monsterInfo.hp)) {
+                actor.aiState = Dead; // It may have still been dying when the map was saved.
+                actor.UpdateAnimation();
+            }
+        } else {
             actor.aiState = Disabled;
             actor.attributes |= ACTOR_UNKNOW11;
-            continue;
-        }
-
-        actor.PrepareSprites(0);
-        actor.monsterInfo.hostilityType = HOSTILITY_FRIENDLY; // Calm until it notices an enemy.
-        if (actor.aiState != Removed && actor.aiState != Disabled && (!actor.hp || !actor.monsterInfo.hp)) {
-            actor.aiState = Dead; // It may have still been dying when the map was saved.
-            actor.UpdateAnimation();
         }
     }
 
