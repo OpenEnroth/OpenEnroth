@@ -975,8 +975,8 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
         pParty->uFallStartZ = 0;
         if (std::optional<PartyPlacement> placement = engine->_pendingTransition->resolvePlacement())
             placeParty(*placement);
-        pBLVRenderParams->Reset();
     }
+    pBLVRenderParams->Reset();
     viewparams->_443365();
     PlayLevelMusic();
 

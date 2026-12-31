@@ -187,8 +187,15 @@ class Actor {
 
     static void Arena_summon_actor(MonsterId monster_id, Vec3f pos);
     static int DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity);
-    static void MakeActorAIList_ODM();
-    static int MakeActorAIList_BLV();
+
+    /**
+     * Rebuilds the list of the actors near the party, which is the first `ai_arrays_size` entries of
+     * `ai_near_actors_ids`. Also updates the party's alert level and the actors' hostile and activity flags, and
+     * indoors sets `ACTOR_NEARBY` on the actors that detect the party.
+     *
+     * Indoors, `pBLVRenderParams` must already hold the party's sectors.
+     */
+    static void makeActorAIList();
     static void UpdateActorAI();
     static void InitializeActors();
 

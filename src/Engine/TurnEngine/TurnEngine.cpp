@@ -124,6 +124,11 @@ void stru262_TurnBased::Start() {
     for (int i = 0; i < ai_arrays_size; ++i) {
         if (ai_near_actors_ids[i] == 10) continue;
         if (pActors[ai_near_actors_ids[i]].CanAct()) {
+            // TODO(captainurist): Drop this check. It only matters when Enter is handled before the first AI update on
+            //                     a map, e.g. when pressed during the loading screen. By then the outdoor list builder
+            //                     has marked nobody as nearby, and the indoor one only the monsters that detect the
+            //                     party. The others are left out here, added by `StartTurn`, and act before the party.
+            //                     Vanilla MM7 has this check too.
             if (pActors[ai_near_actors_ids[i]].ActorNearby()) {
                 pActors[ai_near_actors_ids[i]].attributes |=
                     ACTOR_STAND_IN_QUEUE;

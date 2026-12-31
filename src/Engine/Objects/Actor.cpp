@@ -2428,12 +2428,7 @@ void Actor::UpdateActorAI() {
     Pid target_pid;
     unsigned v38;
 
-    // Build AI array
-    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        Actor::MakeActorAIList_ODM();
-    } else {
-        Actor::MakeActorAIList_BLV();
-    }
+    Actor::makeActorAIList();
 
     // Armageddon damage mechanic
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR && pParty->armageddon_timer)
@@ -3722,7 +3717,7 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
 }
 
 //----- (004014E6) --------------------------------------------------------
-void Actor::MakeActorAIList_ODM() {
+static void makeActorAIListODM() {
     std::vector<std::pair<int, int>> activeActorsDistances; // pair<id, distance>
 
     pParty->uFlags &= ~PARTY_FLAG_ALERT_RED_OR_YELLOW;
@@ -3773,7 +3768,7 @@ void Actor::MakeActorAIList_ODM() {
 }
 
 //----- (004016FA) --------------------------------------------------------
-int Actor::MakeActorAIList_BLV() {
+static void makeActorAIListBLV() {
     std::vector<std::pair<int, int>> activeActorsDistances; // pair<id, distance>
     std::vector<int> pickedActorIds;
 
@@ -3857,8 +3852,14 @@ int Actor::MakeActorAIList_BLV() {
     }
 
     ai_arrays_size = std::min(configLimit, (int)pickedActorIds.size());
+}
 
-    return ai_arrays_size;
+void Actor::makeActorAIList() {
+    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+        makeActorAIListODM();
+    } else {
+        makeActorAIListBLV();
+    }
 }
 
 //----- (004070EF) --------------------------------------------------------
