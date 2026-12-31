@@ -256,11 +256,12 @@ void Game_StartHirelingDialogue(int hireling_id) {
 }
 
 /**
- * @return                              Whether a book may replace the open screen. The spellbook and the quick reference
- *                                      count as books here.
+ * @param screen                        Screen that's open.
+ * @return                              Whether a book may replace it. The spellbook and the quick reference count as
+ *                                      books here.
  */
-static bool canOpenBook() {
-    switch (current_screen_type) {
+static bool canOpenBook(ScreenType screen) {
+    switch (screen) {
     case SCREEN_GAME:
     case SCREEN_BOOKS:
     case SCREEN_CHARACTERS:
@@ -340,7 +341,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!canOpenBook()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -358,7 +359,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!canOpenBook()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -376,7 +377,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!canOpenBook()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -394,7 +395,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!canOpenBook()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -412,7 +413,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!canOpenBook()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -973,7 +974,7 @@ void Game::processQueuedMessages() {
                                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                                 continue;
                             }
-                            if (!canOpenBook()) {
+                            if (!canOpenBook(current_screen_type)) {
                                 continue;
                             } else {
                                 // close out current window
@@ -996,7 +997,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                if (!canOpenBook()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
