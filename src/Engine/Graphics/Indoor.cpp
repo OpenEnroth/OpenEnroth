@@ -953,6 +953,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
         if (!!(actor.attributes & ACTOR_UNKNOW7) == alertStatus) {
             actor.PrepareSprites(0);
             actor.monsterInfo.hostilityType = HOSTILITY_FRIENDLY; // Calm until it notices an enemy.
+            // TODO(captainurist): Make this one function with the two copies in `OutdoorLocation::InitializeActors()`.
             if (actor.aiState != Removed && actor.aiState != Disabled && (!actor.hp || !actor.monsterInfo.hp)) {
                 actor.aiState = Dead; // It may have still been dying when the map was saved.
                 actor.UpdateAnimation();
