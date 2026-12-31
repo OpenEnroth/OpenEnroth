@@ -96,7 +96,7 @@ void Actor::toggleFlag(signed int uActorID, ActorAttribute uFlag, bool bValue) {
         if (bValue) {
             pActors[uActorID].attributes |= uFlag;
         } else {
-            if (uFlag == ACTOR_INVISIBLE && pActors[uActorID].aiState == Disabled)
+            if (uFlag == ACTOR_DISABLED && pActors[uActorID].aiState == Disabled)
                 pActors[uActorID].aiState = Standing;
             pActors[uActorID].attributes &= ~uFlag;
         }
@@ -3703,7 +3703,7 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
             for (unsigned i = 0; i < (unsigned int)pActors.size(); ++i) {
                 if (pActors[i].group == uGroupID) {
                     pActors[i].attributes |= uFlag;
-                    if (uFlag == ACTOR_INVISIBLE) {
+                    if (uFlag == ACTOR_DISABLED) {
                         pActors[i].aiState = Disabled;
                         pActors[i].UpdateAnimation();
                     }
@@ -3712,7 +3712,7 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
         } else {
             for (unsigned i = 0; i < (unsigned int)pActors.size(); ++i) {
                 if (pActors[i].group == uGroupID) {
-                    if (uFlag == ACTOR_INVISIBLE && pActors[i].aiState != Dead && pActors[i].aiState != Dying && pActors[i].aiState != Removed)
+                    if (uFlag == ACTOR_DISABLED && pActors[i].aiState != Dead && pActors[i].aiState != Dying && pActors[i].aiState != Removed)
                         pActors[i].aiState = Standing;
                     pActors[i].attributes &= ~uFlag;
                 }

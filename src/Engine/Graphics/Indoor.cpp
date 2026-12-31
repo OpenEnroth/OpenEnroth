@@ -960,7 +960,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
             }
         } else {
             actor.aiState = Disabled;
-            actor.attributes |= ACTOR_INVISIBLE;
+            actor.attributes |= ACTOR_DISABLED;
         }
     }
 

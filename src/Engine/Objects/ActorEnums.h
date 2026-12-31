@@ -103,7 +103,7 @@ enum class ActorAttribute : uint32_t {
 
     ACTOR_ACTIVE = 0x00004000, // actor ai has been activated
     ACTOR_NEARBY = 0x00008000, // detected player / monster
-    ACTOR_INVISIBLE = 0x00010000, // not there at all, goes with `AIState::Disabled`
+    ACTOR_DISABLED = 0x00010000, // not there at all, goes with `AIState::Disabled`
     ACTOR_FLEEING = 0x00020000,
     ACTOR_LAST_SPELL_MISSED = 0x00040000,
     ACTOR_AGGRESSOR = 0x00080000,
