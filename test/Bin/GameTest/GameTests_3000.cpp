@@ -1884,8 +1884,8 @@ GAME_TEST(Issues, Issue3379a) {
 }
 
 GAME_TEST(Issues, Issue3379b) {
-    // Mass Fear should skip monsters that are dying, too far away or behind something, and ones with only a part of their
-    // picture in the view.
+    // Mass Fear should skip monsters that are dying, too far away or behind something, and ones with only a part of
+    // their picture in the view.
     auto afraidTape = tapes.custom([] { // Indices of all monsters that Mass Fear hit.
         std::vector<int> result;
         for (const Actor &actor : pActors)
