@@ -946,8 +946,8 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
 
     arrangeSpriteObjects();
 
-    // Some monsters are there only while the map is on alert, all others only while it isn't. No map in MM6, MM7 or MM8
-    // has any of the first kind.
+    // Monsters with `ACTOR_UNKNOW7` are there only while the map is on alert, all others only while it isn't. No map in
+    // MM6, MM7 or MM8 has one with the flag.
     bool alertStatus = false; // TODO(captainurist): Use `GetAlertStatus()`, like vanilla MM7.
     for (Actor &actor : pActors) {
         if (!!(actor.attributes & ACTOR_UNKNOW7) != alertStatus) {
