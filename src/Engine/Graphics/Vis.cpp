@@ -3,10 +3,13 @@
 #include <cstdlib>
 #include <algorithm>
 #include <vector>
+#include <optional>
+#include <ranges>
 #include <utility>
 
 #include "Engine/Engine.h"
 #include "Engine/Objects/Decoration.h"
+#include "Engine/Graphics/ActorSprites.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
@@ -413,30 +416,27 @@ Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
     return Vis_static_sub_4C1944_stru_F8BDE8.object_pointers[0]->object_pid;
 }
 
-std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
-    std::vector<Actor *> foundActors;
+std::vector<Actor *> Vis::getActorsInViewport(int depth) {
+    // TODO(captainurist): a getter shouldn't update the camera and the visible sectors. Do it right before the game
+    //                     loop calls `castSpell()`.
+    engine->updateCamera(); // Mouse look may have turned the party since the last frame.
+    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
+        updateVisibleSectors();
 
-    for (int i = 0; i < render->numBillboardsD3D; i++) {
-        int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
-        if(renderId == -1)
-            continue; // E.g. spell particle.
+    std::vector<std::pair<int, int>> foundActors; // Distance along the view and actor id.
+    for (Actor &actor : pActors) {
+        if (actor.aiState == Dead || actor.aiState == Dying || actor.aiState == Removed || actor.aiState == Disabled || actor.aiState == Materializing)
+            continue;
+        if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && !pBspRenderer->isSectorVisible(actor.sectorId))
+            continue;
 
-        Pid pid = pBillboardRenderList[renderId].object_pid;
-        if (pid.type() == OBJECT_Actor) {
-            if (pBillboardRenderList[renderId].view_space_z <= pDepth) {
-                int id = pid.id();
-                if (pActors[id].aiState != Dead &&
-                    pActors[id].aiState != Dying &&
-                    pActors[id].aiState != Removed &&
-                    pActors[id].aiState != Disabled &&
-                    pActors[id].aiState != Materializing) {
-                    if (isPickableWithoutPointing(pid) && isBillboardInSight(pDepth, pBillboardRenderList[renderId]))
-                        foundActors.push_back(&pActors[id]);
-                }
-            }
-        }
+        std::optional<RenderBillboard> billboard = projectActor(actor);
+        if (billboard && isPickableWithoutPointing(Pid(OBJECT_Actor, actor.id)) && isBillboardInSight(depth, *billboard))
+            foundActors.emplace_back(billboard->view_space_z, actor.id);
     }
-    return foundActors;
+
+    std::ranges::sort(foundActors); // The order decides which monster gets which roll.
+    return foundActors | std::views::transform([](const auto &pair) { return &pActors[pair.second]; }) | std::ranges::to<std::vector>();
 }
 
 // depth sort

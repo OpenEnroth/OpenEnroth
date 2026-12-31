@@ -143,3 +143,10 @@ void PrepareActorsDrawList() {
         }
     }
 }
+
+std::optional<RenderBillboard> projectActor(const Actor &actor) {
+    std::optional<ActorSprite> sprite = actorSprite(actor);
+    if (!sprite)
+        return {};
+    return pCamera3D->projectSprite(sprite->image, sprite->pos, sprite->scale);
+}

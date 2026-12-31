@@ -98,7 +98,16 @@ class Vis {
     Pid PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
 
-    std::vector<Actor *> getActorsInViewport(int pDepth);
+    /**
+     * Finds the targets of the spells that hit everything in view. Also works while the world isn't drawn, like at an
+     * open chest. Moves the camera to the party, and indoors calls `updateVisibleSectors()`.
+     *
+     * @param depth                     How far along the view to look.
+     * @return                          Actors in sight, nearest first, without dead, dying and materializing ones.
+     *                                  Outdoors an actor's body has to be in the view, indoors a part of its picture is
+     *                                  enough.
+     */
+    std::vector<Actor *> getActorsInViewport(int depth);
 
  private:
     void PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,

@@ -686,7 +686,7 @@ GAME_TEST(Issues, Issue3150) {
     game.startNewGame();
     game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90); // In front of Spark's house, facing away from it.
     int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
-    auto deadTape = actorTapes.indicesByState(Dead);
+    auto deadTape = actorTapes.idsByState(Dead);
     auto animationTape = actorTapes.custom(goblinId, [](const Actor &actor) { return actor.currentActionAnimation; });
     game.castQuickSpell(0, SPELL_AIR_IMPLOSION); // Never misses, and kills the goblin.
     ASSERT_EQ(pActors[goblinId].aiState, Dying);
@@ -1835,17 +1835,17 @@ GAME_TEST(Issues, Issue3378) {
     EXPECT_CONTAINS_ANY(soundsTape.flatten(), pParty->pCharacters[3].speechSounds(SPEECH_DEAD));
 }
 
-GAME_TEST(Issues, Issue3379) {
+GAME_TEST(Issues, Issue3379a) {
     // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should affect the monsters in
     // front of the party and none behind it. Turn Undead should spare the living, and Mass Fear the undead.
 
     // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
-    std::vector<bool> none = {false, false, false, false};
-    std::vector<bool> all = {true, true, true, true};
-    std::vector<bool> inFront = {true, true, false, false};
-    std::vector<bool> behind = {false, false, true, true};
-    std::vector<bool> undeadInFront = {true, false, false, false};
-    std::vector<bool> livingInFront = {false, true, false, false};
+    std::vector<int> none;
+    std::vector<int> all = {0, 1, 2, 3};
+    std::vector<int> inFront = {0, 1};
+    std::vector<int> behind = {2, 3};
+    std::vector<int> undeadInFront = {0};
+    std::vector<int> livingInFront = {1};
 
     for (auto [spell, wounded, afraid, hasted, healed] : {std::tuple(SPELL_FIRE_INFERNO, inFront, none, all, 0),
                                                           std::tuple(SPELL_SPIRIT_TURN_UNDEAD, none, undeadInFront, all, 0),
@@ -1869,9 +1869,9 @@ GAME_TEST(Issues, Issue3379) {
         }
         for (Actor &actor : pActors)
             actor.buffs[ACTOR_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
-        auto woundedTape = actorTapes.custom({0, 1, 2, 3}, [](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
-        auto afraidTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_AFRAID);
-        auto hastedTape = actorTapes.haveBuffs({0, 1, 2, 3}, ACTOR_BUFF_HASTE);
+        auto woundedTape = actorTapes.idsBy([](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
+        auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
+        auto hastedTape = actorTapes.idsByBuff(ACTOR_BUFF_HASTE);
         auto partyHpTape = tapes.totalHp();
         game.castSpell(0, spell);
         game.tick(); // A spell picked in the spellbook goes off a frame after the book closes.
@@ -1881,6 +1881,52 @@ GAME_TEST(Issues, Issue3379) {
         EXPECT_EQ(hastedTape, tape(all, hasted).unique());
         EXPECT_EQ(partyHpTape.delta(), healed);
     }
+}
+
+GAME_TEST(Issues, Issue3379b) {
+    // Outdoors Mass Fear should skip monsters that are dying, too far away, behind something or just out of view.
+    auto statusTape = tapes.statusBar();
+    auto dyingTape = actorTapes.idsByState(Dying);
+    auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(8600, -6600, 1), 180); // Facing a house.
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    int nearId = game.spawnMonster(pParty->pos + Vec3f(-1000, 0, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    int dyingId = game.spawnMonster(pParty->pos + Vec3f(-1000, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Next to the view, only the transparent edge of its picture is in it.
+    game.spawnMonster(pParty->pos + Vec3f(-3500, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the house.
+    int farId = game.spawnMonster(pParty->pos + Vec3f(-4400, -2000, 0), MONSTER_TROLL_C, SPAWN_DUMMY)->id; // Too far away.
+    game.pointMouseAtActor(farId);
+    game.tick();
+    EXPECT_EQ(statusTape, tape("Game Options", "Mountain Troll")); // The player can see the troll that's too far away.
+    Actor::Die(dyingId);
+    game.castQuickSpell(3, SPELL_MIND_MASS_FEAR);
+    EXPECT_EQ(dyingTape, tape({}, {dyingId})); // Still falling when the spell went off.
+    EXPECT_EQ(afraidTape, tape({}, {nearId})); // Only the living troll in front of the house got scared.
+}
+
+GAME_TEST(Issues, Issue3379c) {
+    // A scroll of Mass Fear read at an open chest was used up without scaring the monster in view.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    int trollId = game.spawnMonster(pParty->pos + Vec3f(-150, 900, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    pParty->setHoldingItem(Item(ITEM_SCROLL_MASS_FEAR));
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Open the chest.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Read the scroll.
+    game.tick(2); // The spell goes off a frame after the click.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST)); // The chest was still open when the spell went off. TODO(captainurist): it should close, as in vanilla MM7.
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_SCROLL_MASS_FEAR, ITEM_NULL)); // The scroll was used up.
+    EXPECT_EQ(afraidTape, tape({}, {trollId})); // With the bug the troll never got scared.
 }
 
 GAME_TEST(Issues, Issue3384) {

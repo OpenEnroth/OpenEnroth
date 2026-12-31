@@ -159,6 +159,7 @@ void CastSpellInfoHelpers::castSpell() {
                 target_undead = false;
             }
 
+            // TODO(captainurist): this aims at a monster of the last drawn frame, so it finds nobody at an open chest.
             spell_targeted_at = stru_50C198.FindClosestActor(engine->config->gameplay.RangedAttackDepth.value(), 1, target_undead);
         }
 

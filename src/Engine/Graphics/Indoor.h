@@ -307,6 +307,13 @@ void BLV_ProcessPartyActions();
  */
 void switchDoorAnimation(unsigned int uDoorID, DoorAction a2);
 int CalcDistPointToLine(int a1, int a2, int a3, int a4, int a5, int a6);
+
+/**
+ * Works out what the camera sees in an indoor location. Fills `pBspRenderer` with the visible faces and sectors, and
+ * `pBLVRenderParams` with the party's sectors. Also marks all faces of the visible sectors as seen, and the map shows
+ * them from then on. The party has to be inside the level.
+ */
+void updateVisibleSectors();
 void PrepareDrawLists_BLV();
 
 /**
