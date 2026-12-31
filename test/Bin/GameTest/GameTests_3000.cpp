@@ -101,7 +101,7 @@ static auto phaseCharacterAndBolt() {
 }
 
 static Blob cutSaveInHalf(Blob save) {
-    save = Blob::copy(save.subBlob(0, save.size() / 2));
+    save = Blob::copy(save.subBlob(0, save.size() / 2)); // Lets go of the file, so that the test can write it.
     return save;
 }
 
@@ -1096,8 +1096,7 @@ GAME_TEST(Issues, Issue3285b) {
 GAME_TEST(Issues, Issue3286) {
     // A quick load of a damaged save, or of a save from a mod's map, ended the program. The error sound should play,
     // the status bar should say that the load failed, and the game should go on.
-    for (auto [name, breakSave] : {std::pair("cut in half", &cutSaveInHalf), std::pair("unknown map", &moveSaveToUnknownMap)}) {
-        SCOPED_TRACE(name);
+    for (auto breakSave : {&cutSaveInHalf, &moveSaveToUnknownMap}) {
         test.prepareForNextTest();
         auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
         auto turnBasedTape = tapes.turnBasedMode();
