@@ -2065,7 +2065,7 @@ GAME_TEST(Issues, Issue3465) {
     ufs->write(savePath, cutSaveInHalf(save));
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-    game.tick(3);
+    game.tick();
 
     EXPECT_EQ(statusTape, tape("Couldn't load the quicksave!")); // With the bug it still said "Game Saved!".
 }
