@@ -674,7 +674,7 @@ GAME_TEST(Issues, Issue3132) {
     game.tick(7); // The first turn starts.
 
     EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the six monsters near the entrance, all in from the start.
-    EXPECT_EQ(activeTape, tape(0, -1, 0)); // The party goes first.
+    EXPECT_EQ(activeTape, tape(0, -1, 0)); // Nobody is active while the monsters move, then the party goes first.
 }
 
 GAME_TEST(Issues, Issue3150) {
