@@ -78,6 +78,8 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_YOU_CAN_ONLY_MOVE_NOW] = "You can only move now";
     this->_localizationStrings[LSTR_COULDNT_LOAD_THE_QUICKSAVE] = "Couldn't load the quicksave!";
     this->_localizationStrings[LSTR_SAVE_IS_CORRUPTED] = "This save is corrupted";
+    // TODO(captainurist): A name that ends with an "s" only needs an apostrophe. LSTR_SS_JAR and LSTR_S_JAR are a pair
+    //                     for this, do it in one place for both, in a way that works for other languages too.
     this->_localizationStrings[LSTR_ITS_NOT_S_TURN] = "It's not %s's turn";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
