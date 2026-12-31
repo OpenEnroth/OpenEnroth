@@ -46,6 +46,7 @@ UNIT_TEST(SubFileSystem, NestedDirectory) {
 }
 
 UNIT_TEST(SubFileSystem, Rename) {
+    // Both paths of a rename should be inside of the base path.
     MemoryFileSystem base("memfs");
     base.write("dir/a", Blob::fromString("123"));
 

@@ -166,9 +166,8 @@ UNIT_TEST(NativeFileSystem, RenameErrors) {
     EXPECT_ANY_THROW(fs.rename("dir", "dir2"));
     EXPECT_ANY_THROW(fs.rename("1.txt", "dir"));
 
-    std::filesystem::permissions("tmp_native_rename_errors/2.txt", std::filesystem::perms::owner_write, std::filesystem::perm_options::remove);
+    std::filesystem::permissions("tmp_native_rename_errors/2.txt", std::filesystem::perms::owner_read);
     EXPECT_ANY_THROW(fs.rename("1.txt", "2.txt")); // Write-protected.
-    std::filesystem::permissions("tmp_native_rename_errors/2.txt", std::filesystem::perms::owner_write, std::filesystem::perm_options::add); // Windows can't remove the folder otherwise.
 
     EXPECT_EQ(fs.read("1.txt").str(), "new");
     EXPECT_EQ(fs.read("2.txt").str(), "old");
