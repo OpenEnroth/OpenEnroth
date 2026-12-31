@@ -42,6 +42,12 @@ struct stru262_TurnBased {
     void queueMissingCharacters();
 
     /**
+     * Queues the characters who got up during the turn, like a sleeper woken by a hit. If nobody can act, wakes up a
+     * sleeping character first. If there is none, starts the party's death and leaves the queue empty.
+     */
+    void handleEmptyQueue();
+
+    /**
      * Sorts the queue by who acts first. On a tie characters go before monsters, and lower ids before higher ones.
      */
     void sortQueue();
@@ -59,10 +65,9 @@ struct stru262_TurnBased {
 
     /**
      * Removes everyone who can't act from the queue, sorts the rest, and updates the active character and the
-     * characters' recovery times to match. If nobody is left, characters who got up during the turn, like a sleeper
-     * woken by a hit, join the queue. With nobody to join, the party's death starts and the queue stays empty, so
-     * callers have to check for that before reading `pQueue[0]`. Also updates `ACTOR_STAND_IN_QUEUE` on the monsters
-     * that were in the queue.
+     * characters' recovery times to match. If nobody is left, calls `handleEmptyQueue()` before that. The queue is only
+     * empty afterwards if the party's death has started, so callers have to check for that before reading `pQueue[0]`.
+     * Also updates `ACTOR_STAND_IN_QUEUE` on the monsters that were in the queue.
      *
      * @offset 0x00404544
      */

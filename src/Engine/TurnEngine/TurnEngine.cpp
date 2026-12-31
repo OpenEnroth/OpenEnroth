@@ -56,6 +56,14 @@ void stru262_TurnBased::queueMissingCharacters() {
     }
 }
 
+void stru262_TurnBased::handleEmptyQueue() {
+    assert(pQueue.empty());
+
+    maybeWakeSoloSurvivor();
+    updatePartyDeathState(); // The next frame's input reads `pQueue[0]` before the main loop gets to its own check.
+    queueMissingCharacters(); // `StartTurn()` would add them, but a turn never ends on an empty queue.
+}
+
 void stru262_TurnBased::sortQueue() {
     std::ranges::sort(pQueue, {}, [](const TurnBased_QueueElem &element) {
         int typeOrder = element.uPackedID.type() == OBJECT_Character ? 0 : 1; // On a tie characters go before monsters.
@@ -84,14 +92,10 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 
 void stru262_TurnBased::updateTurnOrder() {
     removeIncapacitated();
-    if (pQueue.empty()) {
-        maybeWakeSoloSurvivor();
-        queueMissingCharacters(); // `StartTurn()` would do it, but `NextTurn()` never ends a turn on an empty queue.
-    }
-    if (pQueue.empty()) {
-        updatePartyDeathState(); // The next frame's Enter key and `switchToNextActiveCharacter()` read `pQueue[0]`.
+    if (pQueue.empty())
+        handleEmptyQueue();
+    if (pQueue.empty())
         return;
-    }
 
     sortQueue();
     updateActiveCharacter();
