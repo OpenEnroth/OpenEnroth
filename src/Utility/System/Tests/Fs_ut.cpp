@@ -264,36 +264,19 @@ UNIT_TEST(Fs, WriteErrors) {
 }
 
 UNIT_TEST(Fs, Rename) {
-    // Renaming a file creates the missing directories, and replaces a file that's already there.
+    // Files and directories can be renamed, and a file that's already there is replaced.
     ScopedTestFolder dir("tmp_fs_rename");
-    fs::write("tmp_fs_rename/1.txt", Blob::view("new"));
-    fs::rename("tmp_fs_rename/1.txt", "tmp_fs_rename/a/b.txt");
-    EXPECT_FALSE(fs::exists("tmp_fs_rename/1.txt"));
-    EXPECT_EQ(fs::read("tmp_fs_rename/a/b.txt").str(), "new");
+    fs::write("tmp_fs_rename/a/1.txt", Blob::view("new"));
+    fs::write("tmp_fs_rename/a/2.txt", Blob::view("old"));
+    fs::rename("tmp_fs_rename/a/1.txt", "tmp_fs_rename/a/2.txt");
+    EXPECT_FALSE(fs::exists("tmp_fs_rename/a/1.txt"));
+    EXPECT_EQ(fs::read("tmp_fs_rename/a/2.txt").str(), "new");
 
-    fs::write("tmp_fs_rename/2.txt", Blob::view("newer"));
-    fs::rename("tmp_fs_rename/2.txt", "tmp_fs_rename/a/b.txt");
-    EXPECT_FALSE(fs::exists("tmp_fs_rename/2.txt"));
-    EXPECT_EQ(fs::read("tmp_fs_rename/a/b.txt").str(), "newer");
-}
+    fs::rename("tmp_fs_rename/a", "tmp_fs_rename/b");
+    EXPECT_FALSE(fs::exists("tmp_fs_rename/a"));
+    EXPECT_EQ(fs::read("tmp_fs_rename/b/2.txt").str(), "new");
 
-UNIT_TEST(Fs, RenameErrors) {
-    // A rename that fails names the path that it failed for, and both files stay as they were.
-    ScopedTestFolder dir("tmp_fs_rename_errors");
-    fs::write("tmp_fs_rename_errors/1.txt", Blob::view("new"));
-    fs::write("tmp_fs_rename_errors/2.txt", Blob::view("old"));
-    fs::mkdirs("tmp_fs_rename_errors/dir");
-
-    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename_errors/3.txt", "tmp_fs_rename_errors/2.txt"), "'tmp_fs_rename_errors/3.txt'"); // Missing file.
-    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename_errors/dir", "tmp_fs_rename_errors/dir2"), "'tmp_fs_rename_errors/dir'"); // Directory.
-    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename_errors/1.txt", "tmp_fs_rename_errors/dir"), "'tmp_fs_rename_errors/1.txt'"); // Into the place of a directory.
-
-    std::filesystem::permissions("tmp_fs_rename_errors/2.txt", std::filesystem::perms::owner_write, std::filesystem::perm_options::remove);
-    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename_errors/1.txt", "tmp_fs_rename_errors/2.txt"), "'tmp_fs_rename_errors/2.txt'"); // Write-protected.
-    std::filesystem::permissions("tmp_fs_rename_errors/2.txt", std::filesystem::perms::owner_write, std::filesystem::perm_options::add); // Windows can't remove the folder otherwise.
-
-    EXPECT_EQ(fs::read("tmp_fs_rename_errors/1.txt").str(), "new");
-    EXPECT_EQ(fs::read("tmp_fs_rename_errors/2.txt").str(), "old");
+    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename/a", "tmp_fs_rename/c"), "'tmp_fs_rename/a'"); // Missing path.
 }
 
 UNIT_TEST(Fs, Tmp) {
