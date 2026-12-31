@@ -40,6 +40,17 @@ class ActorTapeRecorder {
 
     TestTape<int> countByBuff(ActorBuff buff);
 
+    template<class Filter>
+    TestMultiTape<int> idsWhere(Filter filter) {
+        return _controller->recordTape([filter = std::move(filter)] {
+            AccessibleVector<int> result;
+            for (const Actor &actor : actors())
+                if (filter(actor))
+                    result.push_back(actor.id);
+            return result;
+        });
+    }
+
     TestMultiTape<int> idsByState(AIState state);
 
     TestMultiTape<int> idsByBuff(ActorBuff buff);

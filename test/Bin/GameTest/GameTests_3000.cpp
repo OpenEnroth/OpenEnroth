@@ -1869,13 +1869,7 @@ GAME_TEST(Issues, Issue3379a) {
         }
         for (Actor &actor : pActors)
             actor.buffs[ACTOR_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
-        auto woundedTape = tapes.custom([] {
-            std::vector<int> result;
-            for (const Actor &actor : pActors)
-                if (actor.hp < actor.monsterInfo.hp)
-                    result.push_back(actor.id);
-            return result;
-        });
+        auto woundedTape = actorTapes.idsWhere([](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
         auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
         auto hastedTape = actorTapes.idsByBuff(ACTOR_BUFF_HASTE);
         auto partyHpTape = tapes.totalHp();
@@ -1892,24 +1886,26 @@ GAME_TEST(Issues, Issue3379a) {
 GAME_TEST(Issues, Issue3379b) {
     // Mass Fear should skip monsters that are dying, too far away, behind something or just out of view.
     auto statusTape = tapes.statusBar();
+    auto dyingTape = actorTapes.idsByState(Dying);
     auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_BRACADA_DESERT, Vec3f(8600, -6600, 1), 180); // Facing a house.
+    test.startTaping();
     engine->config->debug.NoActors.setValue(false);
-    int inViewId = game.spawnMonster(pParty->pos + Vec3f(-1000, 0, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
+    int nearId = game.spawnMonster(pParty->pos + Vec3f(-1000, 0, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
     int dyingId = game.spawnMonster(pParty->pos + Vec3f(-1000, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY)->id;
-    Actor::Die(dyingId);
     game.spawnMonster(pParty->pos + Vec3f(-800, -900, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Next to the view, only the transparent edge of its picture is in it.
     game.spawnMonster(pParty->pos + Vec3f(-3500, 200, 0), MONSTER_TROLL_B, SPAWN_DUMMY); // Behind the house.
     int farId = game.spawnMonster(pParty->pos + Vec3f(-4400, -2000, 0), MONSTER_TROLL_C, SPAWN_DUMMY)->id; // Too far away.
-    test.startTaping();
     game.pointMouseAtActor(farId);
     game.tick();
     EXPECT_EQ(statusTape, tape("Game Options", "Mountain Troll")); // The player can see the troll that's too far away.
+    Actor::Die(dyingId);
     game.castQuickSpell(3, SPELL_MIND_MASS_FEAR);
-    EXPECT_EQ(afraidTape, tape({}, {inViewId})); // Only the troll in plain sight got scared.
+    EXPECT_EQ(dyingTape, tape({}, {dyingId})); // Still falling when the spell went off.
+    EXPECT_EQ(afraidTape, tape({}, {nearId})); // Only the living troll in front of the house got scared.
 }
 
 GAME_TEST(Issues, Issue3379c) {
