@@ -15,7 +15,7 @@ struct SavegameSlot {
     std::string fileName;
     SaveGameHeader header;
     std::unique_ptr<GraphicsImage> thumbnail;
-    std::string error; // Why the save can't be loaded, empty if it can.
+    std::string error; // What's wrong with the save. Empty if nothing is, or if only loading the save would show it.
 };
 
 class GUIWindow_SaveLoad : public GUIWindow {
@@ -46,6 +46,13 @@ class GUIWindow_SaveLoad : public GUIWindow {
         assert(hasSelectedSlot());
         _slots[_selectedSlot].header.name = name;
     }
+
+    /**
+     * Loads the save in the selected slot. If that fails, the menu shows that something is wrong with the save.
+     *
+     * @return                          Whether the save was loaded. False if no slot is selected.
+     */
+    bool loadSelectedSlot();
 
     /**
      * Handles a click on one of the visible slot rows. A single click selects the slot, and a double click on

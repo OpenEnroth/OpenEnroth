@@ -3,7 +3,6 @@
 #include <memory>
 
 #include "Engine/Engine.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
@@ -29,7 +28,7 @@ FsmAction LoadSlotState::update() {
         engine->_messageQueue->popMessage(&message, &param1, &param2);
         switch (message) {
         case UIMSG_LoadGame: {
-            if (!_uiLoadSaveSlot->hasSelectedSlot() || !loadGame(_uiLoadSaveSlot->selectedSlot().fileName))
+            if (!_uiLoadSaveSlot->loadSelectedSlot())
                 break;
             SetCurrentMenuID(MENU_LoadingProcInMainMenu);
             return FsmAction::transition("slotConfirmed");

@@ -64,10 +64,10 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         try {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
             if (!pGames_LOD->exists(save.header.locationName))
-                slot.error = fmt::format("Map '{}' doesn't exist", save.header.locationName);
+                slot.error = localization->format(LSTR_SAVE_NEEDS_MAP_S, save.header.locationName);
         } catch (const std::exception &e) {
             MM_ERROR("Couldn't read savegame '{}': {}", entry.name, e.what());
-            slot.error = "This save can't be read";
+            slot.error = localization->str(LSTR_SAVE_CANT_BE_READ);
         }
         slot.header = save.header;
 
@@ -158,6 +158,19 @@ void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
     int newPosition = std::round((slotCount - 7) * fmy);
     _scrollPosition = std::clamp(newPosition, 0, slotCount - 7);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+}
+
+bool GUIWindow_SaveLoad::loadSelectedSlot() {
+    if (!hasSelectedSlot())
+        return false;
+
+    SavegameSlot &slot = _slots[_selectedSlot];
+    if (loadGame(slot.fileName))
+        return true;
+
+    if (slot.error.empty())
+        slot.error = localization->str(LSTR_SAVE_CANT_BE_READ);
+    return false;
 }
 
 void GUIWindow_SaveLoad::drawSaveLoad() {

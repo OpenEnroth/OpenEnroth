@@ -113,6 +113,19 @@ static Blob moveSaveToUnknownMap(Blob save) {
     return save;
 }
 
+static Blob removePartyFromSave(const Blob &save) {
+    LodReader reader(Blob::share(save));
+    Blob result;
+    BlobOutputStream stream(&result);
+    LodWriter writer(&stream, reader.info());
+    for (const std::string &name : reader.ls())
+        if (name != "party.bin")
+            writer.write(name, reader.read(name));
+    writer.close();
+    stream.close();
+    return result;
+}
+
 static Blob damageMapsInSave(Blob save) {
     LodReader reader(std::move(save));
     Blob result;
@@ -1148,10 +1161,15 @@ GAME_TEST(Issues, Issue3286) {
 }
 
 GAME_TEST(Issues, Issue3287) {
-    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there, and a damaged save
-    // wasn't in the menu at all. The menu should list both and say why they can't be loaded.
-    for (auto [error, breakSave] : {std::pair("Map 'mod01.odm' doesn't exist", &moveSaveToUnknownMap), std::pair("This save can't be read", &cutSaveInHalf)}) {
-        SCOPED_TRACE(error);
+    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there, and a save that
+    // couldn't be read wasn't in the menu at all. The menu should list both and say what's wrong.
+    std::vector<std::tuple<std::string, Blob (*)(const Blob &), std::string>> testCases = {
+        {"unknown map", &moveSaveToUnknownMap, "This save needs the map 'mod01.odm', which this game doesn't have"},
+        {"cut in half", &cutSaveInHalf, "This save can't be read"},
+        {"no party", &removePartyFromSave, "This save can't be read"} // The menu notices only when it loads the save.
+    };
+    for (const auto &[name, breakSave, error] : testCases) {
+        SCOPED_TRACE(name);
         test.prepareForNextTest();
         auto textTape = tapes.allGUIWindowsText();
         auto screenTape = tapes.screen();
@@ -1170,11 +1188,12 @@ GAME_TEST(Issues, Issue3287) {
         game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
         game.tick();
         game.pressGuiButton("LoadMenu_Load");
-        game.tick(3);
+        game.tick(3); // The save doesn't load, and the menu is drawn again.
 
+        EXPECT_CONTAINS(textTape.front(), "Emerald Island"); // Nothing is wrong with the autosave, which is selected at first.
         EXPECT_CONTAINS(textTape.back(), error); // Where the save's picture would be. With the bug the first save crashed the game, and the second one wasn't there to click.
-        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // Loading failed, and the menu stayed open.
-        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Because the save didn't load.
+        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1);
     }
 }
 

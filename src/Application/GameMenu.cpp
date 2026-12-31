@@ -126,7 +126,7 @@ void Menu::EventLoop() {
                 saveLoadMenu()->slotClicked(param, param2);
                 continue;
             case UIMSG_LoadGame:
-                if (saveLoadMenu()->hasSelectedSlot() && loadGame(saveLoadMenu()->selectedSlot().fileName))
+                if (saveLoadMenu()->loadSelectedSlot())
                     uGameState = GAME_STATE_LOADING_GAME;
                 continue;
             case UIMSG_SaveGame: {
