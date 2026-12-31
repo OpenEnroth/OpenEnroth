@@ -272,10 +272,10 @@ Character *Party::readyCharacter() {
         return nullptr;
 
     const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
-    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0) // Above 0 after the last turn of a round.
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0) // Initiative is the time left until their turn.
         return nullptr;
     Character *result = &pCharacters[head.uPackedID.id()];
-    return result->CanAct() ? result : nullptr; // The queue isn't sorted again right after a character went down.
+    return result->CanAct() ? result : nullptr; // A character can be down while still in the queue.
 }
 
 bool Party::hasItem(ItemId uItemID) {
