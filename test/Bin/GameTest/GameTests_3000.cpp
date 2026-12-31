@@ -42,6 +42,7 @@
 #include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/FileSystem/Proxy/ProxyFileSystem.h"
 #include "Library/Lod/LodReader.h"
 #include "Library/Lod/LodWriter.h"
 #include "Library/Serialization/Serialization.h"
@@ -49,11 +50,30 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Utility/Exception.h"
 #include "Utility/ScopedRollback.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobOutputStream.h"
 
 #include "GameTestCommon.h"
+
+class FullDiskFileSystem : public ProxyFileSystem {
+    // Takes the place of `ufs` for its lifetime. Only a part of each file fits on it.
+ public:
+    FullDiskFileSystem() : ProxyFileSystem(ufs) {
+        ufs = this;
+    }
+
+    virtual ~FullDiskFileSystem() {
+        ufs = base();
+    }
+
+ protected:
+    virtual void _write(NormalPathView path, const Blob &data) override {
+        ProxyFileSystem::_write(path, data.subBlob(0, data.size() / 2));
+        throw Exception("No space left on device");
+    }
+};
 
 static int droppedSwordCount() {
     return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
@@ -2124,4 +2144,51 @@ GAME_TEST(Issues, Issue3464c) {
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
     EXPECT_EQ(statusTape, tape("Cancel", "Couldn't save the game!")); // At first it's the hint of the button under the mouse. The text is still there in the cave.
+}
+
+GAME_TEST(Issues, Issue3470) {
+    // Saving on a full disk destroyed the save that was written over, and left a broken file for every new save.
+    auto statusTape = tapes.statusBar();
+    auto goldTape = tapes.gold();
+    auto filesTape = tapes.custom([] {
+        std::vector<std::string> result;
+        for (const DirectoryEntry &entry : ufs->ls("saves"))
+            result.push_back(entry.name);
+        std::ranges::sort(result);
+        return result;
+    });
+    game.startNewGame();
+    ufs->write("saves/save000.mm7", Blob::copy(ufs->read("saves/autosave.mm7")));
+    ufs->remove("saves/autosave.mm7");
+    pParty->SetGold(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame"); // Opens the save menu.
+    game.tick(2);
+    test.startTaping();
+    {
+        FullDiskFileSystem fullDisk;
+        game.pressGuiButton("SaveMenu_Slot1"); // The old save, the slot above it is for a new one.
+        game.tick();
+        game.pressGuiButton("SaveMenu_Save"); // Fails.
+        game.tick(3);
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // Starts to type the name of a new save.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        game.pressGuiButton("SaveMenu_Save"); // Fails too.
+        game.tick(3);
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game menu.
+    game.tick(2);
+    game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
+    game.tick(3);
+    game.pressGuiButton("LoadMenu_Slot0"); // The old save.
+    game.tick();
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(3); // The game loads.
+
+    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "")); // Both saves failed.
+    EXPECT_EQ(filesTape, tape({"save000.mm7"})); // With the bug there was a broken "save001.mm7" too.
+    EXPECT_EQ(goldTape, tape(1, 200)); // The old save still loads. With the bug it was broken.
 }

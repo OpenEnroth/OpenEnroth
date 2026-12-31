@@ -211,6 +211,25 @@ Blob createSaveData(bool resetWorld, std::string_view title) {
 }
 
 /**
+ * Writes a save. The file that's written over stays as it was if there's no space on the disk for the new one.
+ *
+ * @param path                          Path of the file to write, e.g. "saves/save000.mm7".
+ * @param save                          Contents of the file.
+ * @throws std::runtime_error           If the save can't be written.
+ */
+static void writeSave(std::string_view path, const Blob &save) {
+    std::string tempPath = fmt::format("{}.tmp", path);
+    try {
+        ufs->write(tempPath, save); // Opening a file for writing empties it, so check first that the new save fits.
+    } catch (const std::exception &) {
+        ufs->remove(tempPath);
+        throw;
+    }
+    ufs->remove(tempPath);
+    ufs->write(path, save);
+}
+
+/**
  * Saves the game. If the file can't be written, plays the error sound and says so in the status bar.
  *
  * @param resetWorld                    Whether to save all maps in their initial state, for a new game.
@@ -225,7 +244,7 @@ static bool saveGame(bool resetWorld, std::string_view path, std::string_view ti
     Blob blob = createSaveData(resetWorld, title);
 
     try {
-        ufs->write(path, blob);
+        writeSave(path, blob);
     } catch (const std::exception &e) {
         pAudioPlayer->playUISound(SOUND_error);
         engine->_statusBar->setEvent(LSTR_COULDNT_SAVE_THE_GAME);
