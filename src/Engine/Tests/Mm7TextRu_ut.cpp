@@ -20,6 +20,7 @@ UNIT_TEST(Mm7TextRu, Plurals) {
     // The original mm7text.dll only looked at the last digit and would produce "11 день" here.
     EXPECT_EQ(sprintfex("^I[11] д^L[ень;ня;ней]"), "11 дней");
     EXPECT_EQ(sprintfex("^I[14] д^L[ень;ня;ней]"), "14 дней");
+    EXPECT_EQ(sprintfex("^I[111] д^L[ень;ня;ней]"), "111 дней");
 
     // Negative numbers are numbers too, not a "no ^I yet" marker.
     EXPECT_EQ(sprintfex("^I[-1] д^L[ень;ня;ней]"), "-1 день");
@@ -65,14 +66,6 @@ UNIT_TEST(Mm7TextRu, SpecialNames) {
 
     // A name that merely starts with a special name isn't truncated to it.
     EXPECT_EQ(sprintfex("^Pi[Мэри Джонсон]"), "Мэри Джонсон");
-}
-
-UNIT_TEST(Mm7TextRu, PluralBoundaries) {
-    EXPECT_EQ(sprintfex("^I[0] д^L[ень;ня;ней]"), "0 дней");
-    EXPECT_EQ(sprintfex("^I[22] д^L[ень;ня;ней]"), "22 дня");
-    EXPECT_EQ(sprintfex("^I[25] д^L[ень;ня;ней]"), "25 дней");
-    EXPECT_EQ(sprintfex("^I[101] д^L[ень;ня;ней]"), "101 день");
-    EXPECT_EQ(sprintfex("^I[111] д^L[ень;ня;ней]"), "111 дней");
 }
 
 UNIT_TEST(Mm7TextRu, NumberIndexing) {
