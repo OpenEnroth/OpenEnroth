@@ -41,6 +41,7 @@ UNIT_TEST(Mm7TextRu, Gender) {
     // Names should give the endings their gender...
     EXPECT_EQ(sprintfex("^Pi[Анна] - учитель^R[;ница;]"), "Анна - учительница");
     EXPECT_EQ(sprintfex("^Pi[Адам] - учитель^R[;ница;]"), "Адам - учитель");
+    EXPECT_EQ(sprintfex("^Pi[Солнце] взошл^R[;а;о]"), "Солнце взошло");
 
     // ...and so should common nouns.
     EXPECT_EQ(sprintfex("^Pi[гидра] был^R[;а;о] здесь"), "гидра была здесь");
@@ -89,9 +90,7 @@ UNIT_TEST(Mm7TextRu, GenderState) {
     // One ^P gender drives all following ^R tokens...
     EXPECT_EQ(sprintfex("^Pi[Анна] пришл^R[;а;о] и ушл^R[;а;о]"), "Анна пришла и ушла");
     // ...until the next ^P overwrites it.
-    EXPECT_EQ(sprintfex("^Pi[Адам] и ^Pi[Анна] - последн^R[ий;яя;ее] ушл^R[;а;о]"),
-              "Адам и Анна - последняя ушла");
-    EXPECT_EQ(sprintfex("^Pi[Солнце] взошл^R[;а;о]"), "Солнце взошло");
+    EXPECT_EQ(sprintfex("^Pi[Адам] и ^Pi[Анна] - последн^R[ий;яя;ее] ушл^R[;а;о]"), "Адам и Анна - последняя ушла");
 
     // Unknown Cyrillic names default to masculine, same as Latin ones.
     EXPECT_EQ(sprintfex("^Pi[Зорг] был^R[;а;о] здесь"), "Зорг был здесь");
@@ -131,8 +130,7 @@ UNIT_TEST(Mm7TextRu, SpecialNamesDeclension) {
 
 UNIT_TEST(Mm7TextRu, RealData) {
     // String 302 of the Buka global.txt, all four token kinds in one string.
-    EXPECT_EQ(sprintfex("^Pi[Анна] украл^R[;а;] ^I[41] золот^L[ой;ых;ых]!"),
-              "Анна украла 41 золотой!");
+    EXPECT_EQ(sprintfex("^Pi[Анна] украл^R[;а;] ^I[41] золот^L[ой;ых;ых]!"), "Анна украла 41 золотой!");
 
     // String 311, a token in the middle of a word.
     EXPECT_EQ(sprintfex("охотни^R[к;ца;]-следопыт"), "охотник-следопыт");
