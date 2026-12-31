@@ -625,6 +625,7 @@ static int genderOf(std::string_view name) {
         return 0; // The table has only Russian words.
 
     // Same semantics as the original mm7text.dll: a table entry matches if it starts with the looked-up name.
+    // TODO(captainurist): this is O(n), sort the table and use a binary search.
     for (const GenderTableEntry &entry : gender_table)
         if (entry.name.starts_with(name))
             return entry.gender;
