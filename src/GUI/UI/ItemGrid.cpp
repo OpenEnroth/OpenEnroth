@@ -77,6 +77,12 @@ void drawInventoryItem(Pointi pos, Item *item, Ptr<GraphicsImage> texture, bool 
     }
 }
 
+void startEnchantmentAnimation(Item *item, ItemFlag aura) {
+    item->ResetEnchantAnimation();
+    item->flags |= aura;
+    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
+}
+
 void updateEnchantmentAnimation(Duration dt) {
     if (ItemEnchantmentTimer) {
         ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - dt);

@@ -47,6 +47,14 @@ Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
 void drawInventoryItem(Pointi pos, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);
 
 /**
+ * Makes an item glow for two seconds, in place of a glow that it still has.
+ *
+ * @param item                          The item.
+ * @param aura                          Color of the glow, one of the `ITEM_AURA_EFFECT_*` flags.
+ */
+void startEnchantmentAnimation(Item *item, ItemFlag aura);
+
+/**
  * Counts down the time that enchanted items glow, and ends the glow of all of the party's items when it's over.
  *
  * @param dt                            Time that passed.

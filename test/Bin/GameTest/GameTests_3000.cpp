@@ -1080,6 +1080,36 @@ GAME_TEST(Issues, Issue3286) {
     }
 }
 
+GAME_TEST(Issues, Issue3297) {
+    // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
+    auto flagsAndChargesTape = tapes.custom([] {
+        InventoryEntry wand = pParty->pCharacters[0].inventory.find(ITEM_WAND_OF_FIRE);
+        return std::pair(wand->flags & (ITEM_ENCHANT_ANIMATION_MASK | ITEM_HARDENED), wand->numCharges);
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    Item wand(ITEM_WAND_OF_FIRE);
+    wand.maxCharges = 10;
+    wand.numCharges = 1;
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), wand);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the inventory.
+    game.tick();
+    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) { // A recharge potion without any power fills a wand to 30% of its maximum.
+        pParty->setHoldingItem(Item(potion));
+        game.pressButton(BUTTON_RIGHT, Pointi(30, 30)); // Pours the potion on the wand.
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, Pointi(30, 30));
+        game.tick();
+    }
+    game.tick(20); // Two seconds, and the glow ends.
+
+    EXPECT_EQ(flagsAndChargesTape, tape(std::pair(ItemFlags(), 1),
+                                        std::pair(ITEM_AURA_EFFECT_RED | ITEM_HARDENED, 1), // Hardened by the first potion, and glows from it.
+                                        std::pair(ITEM_AURA_EFFECT_GREEN | ITEM_HARDENED, 3), // Recharged by the second one. With the bug it glowed in both colors, and the game crashed.
+                                        std::pair(ItemFlags(ITEM_HARDENED), 3))); // The glow is over, and what the potions did stays.
+}
+
 GAME_TEST(Issues, Issue3298a) {
     // Two items enchanted one after the other glowed for one second instead of two.
     auto glowTape = tapes.custom([] {
