@@ -141,6 +141,8 @@ static constexpr IndexedArray<SoundId, MAP_FIRST, MAP_LAST> pDoorSoundIDsByLocat
 };
 
 void updateVisibleSectors() {
+    assert(uCurrentlyLoadedLevelType == LEVEL_INDOOR);
+
     pBLVRenderParams->Reset();
     pBspRenderer->Render();
 }
