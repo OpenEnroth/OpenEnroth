@@ -210,26 +210,25 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     return {state.header, std::move(blob)};
 }
 
-SaveGameHeader saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::string_view title) {
+bool saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::string_view title) {
     assert(isAutoSave || !title.empty());
     assert(engine->_currentLoadedMapId != MAP_ARENA || isAutoSave); // No manual saves in Arena.
 
     if (engine->_currentLoadedMapId == MAP_ARENA)
-        return {};
+        return false;
 
-    auto [header, blob] = createSaveData(resetWorld, title);
+    Blob blob = createSaveData(resetWorld, title).second;
 
     try {
         ufs->write(path, blob);
     } catch (const std::exception &e) {
-        if (isAutoSave) {
-            MM_WARNING("saveGame: failed to write autosave: {}", e.what());
-            return {};
-        }
-        throw;
+        pAudioPlayer->playUISound(SOUND_error);
+        engine->_statusBar->setEvent(LSTR_COULDNT_SAVE_THE_GAME);
+        MM_ERROR("Couldn't save the game: {}", e.what());
+        return false;
     }
 
-    return header;
+    return true;
 }
 
 void autoSave() {
@@ -247,7 +246,8 @@ void doSavegame(std::string fileName, std::string_view title) {
         }
     }
 
-    saveGame(false, false, fmt::format("saves/{}", fileName), title);
+    if (!saveGame(false, false, fmt::format("saves/{}", fileName), title))
+        return; // The player can pick another slot.
 
     GUI_UpdateWindows();
     pGUIWindow_CurrentMenu = nullptr;
@@ -275,8 +275,12 @@ void saveNewGame() {
 void quickSaveGame() {
     assert(engine->_currentLoadedMapId != MAP_ARENA); // Not Arena.
 
+    int lastQuickSave = engine->config->gameplay.QuickSavesCount.value();
     engine->config->gameplay.QuickSavesCount.cycleIncrement();
-    saveGame(false, false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE));
+    if (!saveGame(false, false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE))) {
+        engine->config->gameplay.QuickSavesCount.setValue(lastQuickSave); // A quick load still loads the last quicksave.
+        return;
+    }
     engine->_statusBar->setEvent(LSTR_GAME_SAVED);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }

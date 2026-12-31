@@ -699,9 +699,10 @@ enum class LstrId {
     LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE = 693, // "You are already inside the bottle!"
     LSTR_ITS_NOT_YOUR_TURN              = 694, // "It's not your turn"
     LSTR_YOU_CAN_ONLY_MOVE_NOW          = 695, // "You can only move now"
+    LSTR_COULDNT_SAVE_THE_GAME          = 696, // "Couldn't save the game!"
 
     LSTR_FIRST = LSTR_AC,
-    LSTR_LAST = LSTR_YOU_CAN_ONLY_MOVE_NOW,
+    LSTR_LAST = LSTR_COULDNT_SAVE_THE_GAME,
 
     LSTR_FIRST_MM7 = LSTR_AC,
     LSTR_LAST_MM7 = LSTR_EVIL_ENDING,
