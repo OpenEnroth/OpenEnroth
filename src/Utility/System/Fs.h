@@ -85,6 +85,17 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 void write(PathView path, const Blob &data);
 
 /**
+ * Renames the file at `srcPath`. A file that's already at `dstPath` is replaced in one step, so if this fails, it's still
+ * there. Missing parent directories of `dstPath` are created.
+ *
+ * @param srcPath                       Path to a file.
+ * @param dstPath                       New path for the file. A symlink there is replaced, not the file it points to.
+ * @throws Exception                    If there's no file at `srcPath`, if there's a directory or a write-protected
+ *                                      file at `dstPath`, and on other errors.
+ */
+void rename(PathView srcPath, PathView dstPath);
+
+/**
  * Removes the file or directory at `path`. A directory is removed with everything that's in it.
  *
  * @param path                          Path to remove.

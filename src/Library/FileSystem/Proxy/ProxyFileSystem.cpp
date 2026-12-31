@@ -33,6 +33,10 @@ std::unique_ptr<OutputStream> ProxyFileSystem::_openForWriting(NormalPathView pa
     return nonNullBase()->openForWriting(path);
 }
 
+void ProxyFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    nonNullBase()->rename(srcPath, dstPath);
+}
+
 bool ProxyFileSystem::_remove(NormalPathView path) {
     return nonNullBase()->remove(path);
 }

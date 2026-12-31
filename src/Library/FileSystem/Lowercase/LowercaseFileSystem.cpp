@@ -77,6 +77,14 @@ std::unique_ptr<OutputStream> LowercaseFileSystem::_openForWriting(NormalPathVie
     return result;
 }
 
+void LowercaseFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    NormalPath srcBasePath = locateForReading(srcPath);
+    const auto &[dstBasePath, dstNode, dstTail] = locateForWriting(dstPath);
+    _base->rename(srcBasePath, dstBasePath);
+    cacheInsert(dstNode, dstTail, FILE_REGULAR);
+    cacheRemove(_trie.find(srcPath));
+}
+
 bool LowercaseFileSystem::_remove(NormalPathView path) {
     assert(!path.isEmpty());
 

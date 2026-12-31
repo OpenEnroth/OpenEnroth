@@ -25,7 +25,8 @@
  * In the example above, repeated calls to `mount` create a hierarchy of virtual directories. These virtual directories
  * override everything with the same name that existed in the underlying file systems.
  *
- * Note that `remove` fails on virtual directories. If you want to tweak them, use `mount` and `unmount`.
+ * Note that `remove` fails on virtual directories. If you want to tweak them, use `mount` and `unmount`. `rename` fails
+ * when the two paths are in different file systems.
  */
 class MountingFileSystem : public FileSystem {
  public:
@@ -57,6 +58,7 @@ class MountingFileSystem : public FileSystem {
     virtual void _write(NormalPathView path, const Blob &data) override;
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
     virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) override;
+    virtual void _rename(NormalPathView srcPath, NormalPathView dstPath) override;
     virtual bool _remove(NormalPathView path) override;
     virtual std::string _displayPath(NormalPathView path) const noexcept override;
 

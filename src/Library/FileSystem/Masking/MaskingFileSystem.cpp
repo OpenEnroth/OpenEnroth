@@ -108,6 +108,14 @@ std::unique_ptr<OutputStream> MaskingFileSystem::_openForWriting(NormalPathView 
     return ProxyFileSystem::_openForWriting(path);
 }
 
+void MaskingFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    if (isMasked(srcPath))
+        FileSystemException::raise(this, FS_READ_FAILED_PATH_DOESNT_EXIST, srcPath);
+    if (isMasked(dstPath))
+        FileSystemException::raise(this, FS_WRITE_FAILED_PATH_NOT_WRITEABLE, dstPath);
+    ProxyFileSystem::_rename(srcPath, dstPath);
+}
+
 bool MaskingFileSystem::_remove(NormalPathView path) {
     if (isMasked(path))
         return false;
