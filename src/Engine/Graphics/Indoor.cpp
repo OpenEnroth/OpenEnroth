@@ -946,8 +946,8 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
 
     arrangeSpriteObjects();
 
-    // Monsters with `ACTOR_ON_ALERT_MAP` replace the usual ones while the map is on alert. No map in MM6, MM7 or MM8 has
-    // one with the flag.
+    // Monsters with `ACTOR_ON_ALERT_MAP` replace the usual ones while the map is on alert. No map in MM6, MM7 or MM8
+    // has one with the flag.
     bool alertStatus = false; // TODO(captainurist): Use `GetAlertStatus()`, like vanilla MM7.
     for (Actor &actor : pActors) {
         if (!!(actor.attributes & ACTOR_ON_ALERT_MAP) == alertStatus) {
