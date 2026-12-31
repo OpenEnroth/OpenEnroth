@@ -2055,8 +2055,8 @@ GAME_TEST(Issues, Issue3438b) {
 }
 
 GAME_TEST(Issues, Issue3464a) {
-    // The game ended when a quicksave couldn't be written. It should go on and say so, and a quick load should still load
-    // the quicksave before that.
+    // The game ended when a quicksave couldn't be written. It should go on and say so, and a quick load should still
+    // load the quicksave before that.
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
     auto goldTape = tapes.gold();
@@ -2086,7 +2086,7 @@ GAME_TEST(Issues, Issue3464b) {
     game.startNewGame();
     ufs->write("saves/save000.mm7", Blob::copy(ufs->read("saves/autosave.mm7")));
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
     ufs->remove("saves/save000.mm7");
@@ -2104,7 +2104,7 @@ GAME_TEST(Issues, Issue3464b) {
     game.tick(3);
 
     EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // Only the second save closed the menu.
-    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "Game Saved!")); // At first it's the hint of the button under the mouse.
+    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "Game Saved!")); // "Save Game" is the hint of the button that opened the menu.
 }
 
 GAME_TEST(Issues, Issue3464c) {
