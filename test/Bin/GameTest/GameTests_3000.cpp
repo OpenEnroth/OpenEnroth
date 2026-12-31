@@ -675,11 +675,11 @@ GAME_TEST(Issues, Issue3132) {
     game.skipLoadingScreen();
     game.tick(7); // The first turn starts.
 
-    EXPECT_EQ(stageTape, tape(std::tuple(TE_NONE, MAP_TATALIA, false),
-                              std::tuple(TE_NONE, MAP_TATALIA, true),
-                              std::tuple(TE_NONE, MAP_MERCENARY_GUILD, true),
-                              std::tuple(TE_WAIT, MAP_MERCENARY_GUILD, false), // Enter is handled on the first frame after the load, before the AI update.
-                              std::tuple(TE_ATTACK, MAP_MERCENARY_GUILD, false)));
+    EXPECT_EQ(stageTape, tape(std::tuple(TE_NONE, MAP_TATALIA, false), // At the guild's door.
+                              std::tuple(TE_NONE, MAP_TATALIA, true), // The loading screen comes up, and Enter is pressed.
+                              std::tuple(TE_NONE, MAP_MERCENARY_GUILD, true), // The guild loads.
+                              std::tuple(TE_WAIT, MAP_MERCENARY_GUILD, false), // Enter is handled before the first AI update. With the bug the game crashed here, looking up Tatalia's monsters.
+                              std::tuple(TE_ATTACK, MAP_MERCENARY_GUILD, false))); // The party's turn.
     EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the six monsters near the entrance, all in from the start.
     EXPECT_EQ(activeTape, tape(0, -1, 0)); // Nobody is active while the monsters move, then the party goes first.
 }
