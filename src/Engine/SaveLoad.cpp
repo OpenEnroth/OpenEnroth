@@ -211,7 +211,7 @@ Blob createSaveData(bool resetWorld, std::string_view title) {
 }
 
 /**
- * Writes a save. The file that's written over stays as it was if there's no space on the disk for the new one.
+ * Writes a save. If that fails, e.g. on a full disk, the file that would be replaced stays as it was.
  *
  * @param path                          Path of the file to write, e.g. "saves/save000.mm7".
  * @param save                          Contents of the file.
@@ -220,13 +220,12 @@ Blob createSaveData(bool resetWorld, std::string_view title) {
 static void writeSave(std::string_view path, const Blob &save) {
     std::string tempPath = fmt::format("{}.tmp", path);
     try {
-        ufs->write(tempPath, save); // Opening a file for writing empties it, so check first that the new save fits.
+        ufs->write(tempPath, save);
+        ufs->rename(tempPath, path);
     } catch (const std::exception &) {
         ufs->remove(tempPath);
         throw;
     }
-    ufs->remove(tempPath);
-    ufs->write(path, save);
 }
 
 /**

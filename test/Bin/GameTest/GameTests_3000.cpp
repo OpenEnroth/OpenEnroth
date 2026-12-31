@@ -58,19 +58,12 @@
 #include "GameTestCommon.h"
 
 class FullDiskFileSystem : public ProxyFileSystem {
-    // Takes the place of `ufs` for its lifetime. Only a part of each file fits on it.
  public:
-    FullDiskFileSystem() : ProxyFileSystem(ufs) {
-        ufs = this;
-    }
-
-    virtual ~FullDiskFileSystem() {
-        ufs = base();
-    }
+    using ProxyFileSystem::ProxyFileSystem;
 
  protected:
     virtual void _write(NormalPathView path, const Blob &data) override {
-        ProxyFileSystem::_write(path, data.subBlob(0, data.size() / 2));
+        ProxyFileSystem::_write(path, data.subBlob(0, data.size() / 2)); // Only a part of the file fits.
         throw Exception("No space left on device");
     }
 };
@@ -2150,24 +2143,20 @@ GAME_TEST(Issues, Issue3470) {
     // Saving on a full disk destroyed the save that was written over, and left a broken file for every new save.
     auto statusTape = tapes.statusBar();
     auto goldTape = tapes.gold();
-    auto filesTape = tapes.custom([] {
-        std::vector<std::string> result;
-        for (const DirectoryEntry &entry : ufs->ls("saves"))
-            result.push_back(entry.name);
-        std::ranges::sort(result);
-        return result;
-    });
+    auto soundsTape = tapes.sounds();
+    auto fileCountTape = tapes.custom([] { return ufs->ls("saves").size(); });
     game.startNewGame();
     ufs->write("saves/save000.mm7", Blob::copy(ufs->read("saves/autosave.mm7")));
-    ufs->remove("saves/autosave.mm7");
+    ufs->remove("saves/autosave.mm7"); // It would be the first slot in the load menu.
     pParty->SetGold(1);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
     game.tick();
-    game.pressGuiButton("GameMenu_SaveGame"); // Opens the save menu.
+    game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
     test.startTaping();
     {
-        FullDiskFileSystem fullDisk;
+        FullDiskFileSystem fullDisk(ufs);
+        ScopedRollback<FileSystem *> rollback(&ufs, &fullDisk);
         game.pressGuiButton("SaveMenu_Slot1"); // The old save, the slot above it is for a new one.
         game.tick();
         game.pressGuiButton("SaveMenu_Save"); // Fails.
@@ -2181,14 +2170,15 @@ GAME_TEST(Issues, Issue3470) {
     }
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game menu.
     game.tick(2);
-    game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
+    game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
     game.pressGuiButton("LoadMenu_Slot0"); // The old save.
     game.tick();
     game.pressGuiButton("LoadMenu_Load");
     game.tick(3); // The game loads.
 
-    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "")); // Both saves failed.
-    EXPECT_EQ(filesTape, tape({"save000.mm7"})); // With the bug there was a broken "save001.mm7" too.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 2); // Both saves failed.
+    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "")); // At first it's the hint of the button that opened the save menu. The load menu clears the text.
+    EXPECT_EQ(fileCountTape, tape(1)); // Only the old save. With the bug there was a broken new one too.
     EXPECT_EQ(goldTape, tape(1, 200)); // The old save still loads. With the bug it was broken.
 }
