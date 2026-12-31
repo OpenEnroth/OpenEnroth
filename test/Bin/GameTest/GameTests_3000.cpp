@@ -1869,7 +1869,7 @@ GAME_TEST(Issues, Issue3379a) {
         }
         for (Actor &actor : pActors)
             actor.buffs[ACTOR_BUFF_HASTE].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
-        auto woundedTape = actorTapes.idsWhere([](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
+        auto woundedTape = actorTapes.idsBy([](const Actor &actor) { return actor.hp < actor.monsterInfo.hp; });
         auto afraidTape = actorTapes.idsByBuff(ACTOR_BUFF_AFRAID);
         auto hastedTape = actorTapes.idsByBuff(ACTOR_BUFF_HASTE);
         auto partyHpTape = tapes.totalHp();
