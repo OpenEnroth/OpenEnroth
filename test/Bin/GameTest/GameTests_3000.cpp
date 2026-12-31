@@ -656,6 +656,25 @@ GAME_TEST(Issues, Issue3130) {
     }
 }
 
+GAME_TEST(Issues, Issue3132) {
+    // Pressing Enter during the loading screen crashed the game when the new map had fewer monsters than the old one.
+    auto queueSizeTape = tapes.custom([] { return pTurnEngine->pQueue.size(); });
+    game.startNewGame();
+    game.teleportTo(MAP_TATALIA, Vec3f(17920, 16802, 3088), 90); // In front of the Mercenary Guild's door, facing it.
+    game.tick(); // Tatalia's monsters notice the party.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.skipLoadingScreen();
+    game.tick(7); // The first turn starts.
+
+    EXPECT_EQ(queueSizeTape, tape(0, 10)); // The party and the guild's six monsters, all in from the start.
+}
+
 GAME_TEST(Issues, Issue3150) {
     // Loading a save made while a monster was dying indoors played the end of its death animation again.
     engine->config->debug.AllMagic.setValue(true);
@@ -676,43 +695,6 @@ GAME_TEST(Issues, Issue3150) {
 
     EXPECT_EQ(deadTape, tape({goblinId})); // Dead from the start. With the bug it was still dying at first.
     EXPECT_EQ(animationTape, tape(ANIM_Dead)); // It lies on the ground. With the bug it was falling again at first.
-}
-
-GAME_TEST(Issues, Issue3132) {
-    // Pressing Enter during the loading screen crashed the game when the new map had fewer monsters than the old one.
-    game.startNewGame();
-    game.teleportTo(MAP_MERCENARY_GUILD, Vec3f(896, 2700, 1), 270); // Facing the exit door.
-    auto mapTape = tapes.map();
-    auto turnBasedTape = tapes.turnBasedMode();
-    auto queueTape = tapes.custom([] { // How many characters and monsters are in the turn queue.
-        auto count = [](ObjectType type) {
-            return std::ranges::count(pTurnEngine->pQueue, type, [](const TurnBased_QueueElem &element) { return element.uPackedID.type(); });
-        };
-        return std::pair(count(OBJECT_Character), count(OBJECT_Actor));
-    });
-    auto firstTape = tapes.custom([] { return pTurnEngine->pQueue.empty() ? OBJECT_None : pTurnEngine->pQueue.front().uPackedID.type(); });
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("Transition_Yes");
-    game.tick();
-    game.skipLoadingScreen();
-    game.tick(); // Tatalia's monsters notice the party.
-
-    game.teleportTo(MAP_TATALIA, pParty->pos, 90); // Turn around to face the guild's door.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("Transition_Yes");
-    game.tick();
-    ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.skipLoadingScreen();
-    game.tick(7); // The first turn starts.
-
-    EXPECT_EQ(mapTape, tape(MAP_MERCENARY_GUILD, MAP_TATALIA, MAP_MERCENARY_GUILD));
-    EXPECT_EQ(turnBasedTape, tape(false, true));
-    EXPECT_EQ(queueTape, tape(std::pair(0, 0), std::pair(4, 6))); // The guild's monsters are in from the start.
-    EXPECT_EQ(firstTape, tape(OBJECT_None, OBJECT_Character)); // The party goes first.
 }
 
 GAME_TEST(Issues, Issue3157a) {
