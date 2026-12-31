@@ -223,7 +223,9 @@ static void writeSave(std::string_view path, const Blob &save) {
         ufs->write(tempPath, save);
         ufs->rename(tempPath, path);
     } catch (const std::exception &) {
-        ufs->remove(tempPath);
+        try {
+            ufs->remove(tempPath);
+        } catch (const std::exception &) {} // The first error is the one to report.
         throw;
     }
 }
