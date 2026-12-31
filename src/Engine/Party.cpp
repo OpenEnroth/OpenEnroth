@@ -264,6 +264,8 @@ void Party::switchToNextActiveCharacter() {
 }
 
 Character *Party::readyCharacter() {
+    // TODO(captainurist): In real time the active character can still be recovering or down, if they were picked on the
+    //                     character screen. Find the first one who's ready then, see #3111.
     if (!bTurnBasedModeOn)
         return hasActiveCharacter() ? &activeCharacter() : nullptr;
     if (pTurnEngine->turn_stage != TE_ATTACK)
