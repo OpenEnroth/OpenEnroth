@@ -133,11 +133,7 @@ void Actor::giveItem(signed int uActorID, ItemId uItemID, unsigned int bGive) {
 
 //----- (0040894B) --------------------------------------------------------
 bool Actor::CanAct() const {
-    bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
-    bool paralyzed = this->buffs[ACTOR_BUFF_PARALYZED].Active();
-    return !(stoned || paralyzed || this->aiState == Dying ||
-             this->aiState == Dead || this->aiState == Removed ||
-             this->aiState == Materializing || this->aiState == Disabled);
+    return isUnimpaired() && this->aiState != Thrown;
 }
 
 bool Actor::CanBeDamaged() const {
@@ -145,6 +141,10 @@ bool Actor::CanBeDamaged() const {
     bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
     return !(stoned || this->aiState == Dying || this->aiState == Dead ||
              this->aiState == Removed || this->aiState == Materializing || this->aiState == Disabled);
+}
+
+bool Actor::isUnimpaired() const {
+    return CanBeDamaged() && !this->buffs[ACTOR_BUFF_PARALYZED].Active();
 }
 
 //----- (004089C7) --------------------------------------------------------
@@ -664,7 +664,7 @@ void Actor::AggroSurroundingPeasants(unsigned int uActorID, int a2) {
 
     for (unsigned i = 0; i < pActors.size(); ++i) {
         Actor *actor = &pActors[i];
-        if (!actor->CanAct() || i == uActorID) continue;
+        if (!actor->isUnimpaired() || i == uActorID) continue;
 
         if (Actor::ArePeasantsOfSameFaction(victim, actor)) {
             int deltaX = actor->pos.x - victim->pos.x;
@@ -1617,6 +1617,7 @@ void Actor::AI_Pain(unsigned int uActorID, Pid edx0,
         pActors[uActorID].buffs[ACTOR_BUFF_AFRAID].Reset();
     if (painRegardlessOfState ||
         (pActors[uActorID].aiState != InPain &&
+         pActors[uActorID].aiState != Thrown &&
          pActors[uActorID].aiState != AttackingRanged1 &&
          pActors[uActorID].aiState != AttackingRanged2 &&
          pActors[uActorID].aiState != AttackingRanged3 &&
@@ -2152,6 +2153,7 @@ void Actor::UpdateAnimation() {
             break;
 
         case InPain:
+        case Thrown:
             currentActionAnimation = ANIM_GotHit;
             attributes |= ACTOR_ANIMATION;
             break;
@@ -2469,17 +2471,15 @@ void Actor::UpdateActorAI() {
         if (pActor->buffs[ACTOR_BUFF_PARALYZED].Active() || pActor->buffs[ACTOR_BUFF_STONED].Active())
             continue;
 
-        // If actor is stunned: skip - vanilla bug that causes stunned background actors to recover to idle motions
-        // Most apparent during armageddon spell, falling background actors will occasionally hover to perform action
-        if (pActor->aiState == AIState::InPain)
-            continue;
-
         // Calculate RecoveryTime
         pActor->monsterInfo.recoveryTime = std::max(pActor->monsterInfo.recoveryTime - gameTimer->dt(), 0_ticks); // was animTimer
 
         pActor->currentActionTime += gameTimer->dt(); // was animTimer
         if (pActor->currentActionTime < pActor->currentActionLength)
             continue;
+
+        if (pActor->aiState == Thrown)
+            continue; // UpdateActors_ODM ends the throw once it lands.
 
         if (pActor->aiState == Dying) {
             pActor->aiState = Dead;
@@ -2850,7 +2850,7 @@ void Actor::InitializeActors() {
     for (unsigned i = 0; i < pActors.size(); ++i) {
         Actor *actor = &pActors[i];
 
-        if (actor->CanAct() || actor->aiState == Disabled) {
+        if (actor->isUnimpaired() || actor->aiState == Disabled) {
             actor->pos.x = actor->initialPosition.x;
             actor->pos.y = actor->initialPosition.y;
             actor->pos.z = actor->initialPosition.z;
@@ -3109,8 +3109,7 @@ int Actor::DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const V
         if (engine->config->settings.ShowHits.value())
             engine->_statusBar->setEvent(LSTR_S_STUNS_S, character->name, pMonster->GetDisplayName());
     }
-    if (hit_will_paralyze && pMonster->CanAct() &&
-        pMonster->DoesDmgTypeDoDamage(DAMAGE_EARTH)) {
+    if (hit_will_paralyze && pMonster->isUnimpaired() && pMonster->DoesDmgTypeDoDamage(DAMAGE_EARTH)) {
         CombinedSkillValue maceSkill = character->getActualSkillValue(SKILL_MACE);
         pMonster->buffs[ACTOR_BUFF_PARALYZED].Apply(pParty->GetPlayingTime() + Duration::fromMinutes(maceSkill.level()), maceSkill.mastery(), 0, 0, -1);
         if (engine->config->settings.ShowHits.value())
@@ -3729,7 +3728,7 @@ void Actor::MakeActorAIList_ODM() {
 
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
-        if (!actor.CanAct()) {
+        if (!actor.CanBeDamaged()) {
             actor.ResetActive();
             continue;
         }
@@ -3746,10 +3745,19 @@ void Actor::MakeActorAIList_ODM() {
             actor.ResetHostile();
             if (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY) {
                 actor.attributes |= ACTOR_HOSTILE;
-                if (distance < 5120)
-                    pParty->SetYellowAlert();
-                if (distance < 307)
-                    pParty->SetRedAlert();
+                if (actor.isUnimpaired()) { // A paralyzed monster doesn't keep the party on alert, a thrown one does.
+                    if (distance < 5120)
+                        pParty->SetYellowAlert();
+                    if (distance < 307)
+                        pParty->SetRedAlert();
+                }
+            }
+            if (!actor.CanAct()) {
+                // TODO(captainurist): a monster that can't act gets on the minimap only from DamageMonsterFromParty
+                //                     or a script. One that can act also gets there through real-time full AI, and
+                //                     indoors when MakeActorAIList_BLV detects it. Both kinds need one rule.
+                actor.ResetActive();
+                continue; // Paralyzed or thrown, gets no AI.
             }
             actor.attributes |= ACTOR_ACTIVE;
             activeActorsDistances.push_back({actor.id, distance});
@@ -3783,7 +3791,7 @@ int Actor::MakeActorAIList_BLV() {
     // find actors that are in range and can act
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
-        if (!actor.CanAct()) {
+        if (!actor.CanBeDamaged()) {
             actor.ResetActive();
             continue;
         }
@@ -3801,10 +3809,16 @@ int Actor::MakeActorAIList_BLV() {
             actor.ResetHostile();
             if (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY) {
                 actor.attributes |= ACTOR_HOSTILE;
-                if (!(pParty->GetRedAlert()) && (double)distance < meleeRange)
-                    pParty->SetRedAlert();
-                if (!(pParty->GetYellowAlert()) && distance < 5120)
-                    pParty->SetYellowAlert();
+                if (actor.isUnimpaired()) { // A paralyzed monster doesn't keep the party on alert.
+                    if (!(pParty->GetRedAlert()) && (double)distance < meleeRange)
+                        pParty->SetRedAlert();
+                    if (!(pParty->GetYellowAlert()) && distance < 5120)
+                        pParty->SetYellowAlert();
+                }
+            }
+            if (!actor.CanAct()) {
+                actor.ResetActive();
+                continue; // Paralyzed, gets no AI.
             }
             activeActorsDistances.push_back({actor.id, distance});
         } else {
