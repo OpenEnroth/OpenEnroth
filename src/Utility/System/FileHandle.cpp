@@ -5,6 +5,7 @@
 #   include <Windows.h>
 #else
 #   include <fcntl.h>
+#   include <sys/mman.h>
 #   include <sys/stat.h>
 #   include <unistd.h>
 #endif
@@ -19,6 +20,7 @@
 #include <cstdint>
 #include <algorithm>
 #include <limits>
+#include <memory>
 #include <utility>
 
 static constexpr size_t MAX_CHUNK_SIZE = std::numeric_limits<int>::max(); // macOS fails a read or a write over INT_MAX, and Windows takes a DWORD.
@@ -233,4 +235,41 @@ std::expected<void, std::error_code> FileHandle::seek(int64_t offset) noexcept {
 #endif
 
     return {};
+}
+
+std::expected<Blob, std::error_code> FileHandle::map() const noexcept {
+    assert(isOpen());
+
+    auto fileSize = size();
+    if (!fileSize)
+        return std::unexpected(fileSize.error());
+    if (*fileSize == -1)
+        return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+    if (*fileSize == 0)
+        return Blob(); // The system calls below can't map an empty file.
+    if (!std::in_range<size_t>(*fileSize)) // Over 4 GiB in a 32-bit build.
+        return std::unexpected(std::make_error_code(std::errc::file_too_large));
+    size_t length = static_cast<size_t>(*fileSize);
+
+#ifdef _WINDOWS
+    HANDLE mapping = CreateFileMappingW(_handle, nullptr, PAGE_READONLY, 0, 0, nullptr); // Zero size stands for the whole file.
+    if (!mapping)
+        return std::unexpected(lastError());
+
+    void *data = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, length);
+    std::error_code error = lastError(); // Before `CloseHandle`, which can overwrite it.
+    (void) CloseHandle(mapping); // The view keeps the mapping alive.
+    if (!data)
+        return std::unexpected(error);
+
+    std::shared_ptr<void> state(data, [](void *view) { (void) UnmapViewOfFile(view); });
+#else
+    void *data = mmap(nullptr, length, PROT_READ, MAP_SHARED, _handle, 0);
+    if (data == MAP_FAILED)
+        return std::unexpected(lastError());
+
+    std::shared_ptr<void> state(data, [length](void *view) { (void) munmap(view, length); });
+#endif
+
+    return Blob::custom(data, length, std::move(state));
 }

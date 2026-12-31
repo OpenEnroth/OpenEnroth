@@ -80,7 +80,6 @@ target_link_libraries(utility
         Boost::lambda2
         PRIVATE
         ztd::text
-        mio::mio
         subprocess::subprocess)
 
 # Tweak ztd buffer size, default is 512Kb, but default stack size of non-main threads on MacOS is also 512Kb.

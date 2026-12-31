@@ -34,7 +34,8 @@ class LodFileSystem : public ReadOnlyFileSystem {
     /**
      * @param path                      Path to a file, or to an entry inside a LOD, VID or SND archive, as in
      *                                  `"games.lod/d.odm"`.
-     * @return                          Contents of the file, memory-mapped, or of the entry, as `read` gives it.
+     * @return                          Contents of the file, as `fs::read` gives it, or of the entry, as `read` gives
+     *                                  it.
      * @throws Exception                If there is no such file or entry, or the path goes on past a file that isn't
      *                                  an archive.
      */

@@ -13,7 +13,6 @@ add_subdirectory(glm EXCLUDE_FROM_ALL)
 add_subdirectory(magic_enum EXCLUDE_FROM_ALL)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
-add_subdirectory(mio EXCLUDE_FROM_ALL)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
 
 # sol2

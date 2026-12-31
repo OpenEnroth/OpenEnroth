@@ -2,17 +2,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <filesystem>
-#include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <utility>
 #include <vector>
 
-#include <mio/mmap.hpp>
-
 #include "Utility/Exception.h"
+#include "Utility/Memory/MemoryScratchpad.h"
 #include "Utility/System/FileHandle.h"
 
 [[noreturn]] static void throwError(std::string_view action, PathView path, std::error_code ec) {
@@ -29,6 +28,21 @@ static std::filesystem::path toStdPath(PathView path) {
 
 static Path fromStdPath(const std::filesystem::path &path) {
     return Path::fromNative(path.native());
+}
+
+static std::expected<Blob, std::error_code> readAll(FileHandle *file) {
+    MemoryScratchpad scratchpad;
+    size_t bytesTotal = 0;
+    while (true) {
+        std::span<char> chunk = scratchpad.next();
+        auto bytesRead = file->read(chunk.data(), chunk.size());
+        if (!bytesRead)
+            return std::unexpected(bytesRead.error());
+
+        bytesTotal += *bytesRead;
+        if (*bytesRead < chunk.size())
+            return scratchpad.finish(bytesTotal);
+    }
 }
 
 bool fs::exists(PathView path) noexcept {
@@ -124,25 +138,19 @@ Blob fs::read(PathView path) {
 
     std::string displayPath = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
-    FileStat stat = fs::stat(path);
+    FileHandle file;
+    if (auto opened = file.openForReading(path); !opened)
+        throwError("read", path, opened.error());
 
-    // On Mac mapping an empty file fails, so empty files don't get mapped.
-    // TODO(captainurist): most files in `/proc` report a size of 0 whatever they hold, so they read as empty here.
-    //                     `FileHandle::size()` has a workaround for them, read such files through `FileHandle`.
-    if (stat.type == FILE_REGULAR && stat.size == 0)
-        return Blob().withDisplayPath(displayPath);
+    auto size = file.size();
+    if (!size)
+        throwError("read", path, size.error());
 
-    // In a 32-bit build mio truncates the file size to `size_t`, so it maps only a part of a file over 4 GiB.
-    if (stat.type == FILE_REGULAR && !std::in_range<size_t>(stat.size))
-        throwError("read", path, std::make_error_code(std::errc::file_too_large));
+    auto data = *size == -1 ? readAll(&file) : file.map();
+    if (!data)
+        throwError("read", path, data.error());
 
-    std::error_code ec;
-    std::shared_ptr<mio::mmap_source> mmap = std::make_shared<mio::mmap_source>();
-    mmap->map(path.native(), ec); // `native()` is a `wchar_t` string on Windows, so a WTF-16 name is passed as-is.
-    if (ec)
-        throwError("read", path, ec);
-
-    return Blob::custom(mmap->data(), mmap->size(), mmap).withDisplayPath(displayPath);
+    return data->withDisplayPath(displayPath);
 }
 
 void fs::write(PathView path, const Blob &data) {

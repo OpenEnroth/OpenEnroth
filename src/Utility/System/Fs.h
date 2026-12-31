@@ -64,9 +64,12 @@ namespace fs {
 void ls(PathView path, std::vector<DirectoryEntry> *entries);
 
 /**
- * Memory-maps the file at `path`, unless it's empty. The blob reads the file as it is on disk: changes to the file show
- * up in it, and if the file gets truncated, reading past the new end crashes the process on Linux and macOS. Windows
- * doesn't let a mapped file be truncated, so writing it while the blob is alive throws there.
+ * Memory-maps the file at `path`. The blob reads the file as it is on disk: changes to the file show up in it, and if
+ * the file gets truncated, reading past the new end crashes the process on Linux and macOS. Windows doesn't let a
+ * mapped file be truncated, so writing it while the blob is alive throws there.
+ *
+ * An empty file gives an empty blob. A file that doesn't know its size, like a pipe or a file in `/proc`, isn't mapped,
+ * and is read into memory until it ends.
  *
  * @param path                          Path to a file.
  * @return                              Contents of the file, with its absolute path as the display path.

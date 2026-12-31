@@ -1,3 +1,7 @@
+#ifndef _WINDOWS
+#   include <unistd.h>
+#endif
+
 #include <cstddef>
 #include <cstdint>
 #include <algorithm>
@@ -159,7 +163,36 @@ UNIT_TEST(Fs, ReadErrors) {
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors'"))));
 }
 
+UNIT_TEST(Fs, ReadDevNull) {
+    // The null device should read as empty.
+#ifdef _WINDOWS
+    EXPECT_EQ(fs::read("NUL").size(), 0);
+#else
+    EXPECT_EQ(fs::read("/dev/null").size(), 0);
+#endif
+}
+
+#ifndef _WINDOWS
+UNIT_TEST(Fs, ReadPipe) {
+    // A pipe should be read up to where the writer closed it.
+    int fds[2] = {};
+    ASSERT_EQ(pipe(fds), 0);
+    ASSERT_EQ(write(fds[1], "hello", 5), 5);
+    close(fds[1]);
+
+    EXPECT_EQ(fs::read(Path("/dev/fd/" + std::to_string(fds[0]))).str(), "hello");
+    close(fds[0]);
+}
+#endif
+
 #ifdef __linux__
+UNIT_TEST(Fs, ReadProcFile) {
+    // A file in /proc should be read in full, though it reports a size of 0.
+    Blob blob = fs::read("/proc/self/status");
+    EXPECT_TRUE(blob.str().starts_with("Name:"));
+    EXPECT_TRUE(blob.str().contains("\nnonvoluntary_ctxt_switches:")); // Close to the end of the file.
+}
+
 UNIT_TEST(Fs, ReadOver4GiB) {
     // A file over 4 GiB should be read in full, or not at all in a 32-bit build, where it can't fit into memory.
     constexpr int64_t gib = 1024 * 1024 * 1024;

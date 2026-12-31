@@ -5,6 +5,8 @@
 #include <expected>
 #include <system_error>
 
+#include "Utility/Memory/Blob.h"
+
 #include "PathView.h"
 
 /**
@@ -83,6 +85,14 @@ class FileHandle {
      * @return                          Nothing on success, or the error.
      */
     [[nodiscard]] std::expected<void, std::error_code> seek(int64_t offset) noexcept;
+
+    /**
+     * Memory-maps the whole file for reading. Fails if its size is unknown.
+     *
+     * @return                          Mapped data, or the error. The data stays valid after this handle is closed. An
+     *                                  empty file gives an empty blob.
+     */
+    [[nodiscard]] std::expected<Blob, std::error_code> map() const noexcept;
 
  private:
 #ifdef _WINDOWS
