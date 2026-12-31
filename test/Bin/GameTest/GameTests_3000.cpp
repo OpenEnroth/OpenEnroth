@@ -41,12 +41,16 @@
 #include "Io/Mouse.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Lod/LodReader.h"
+#include "Library/Lod/LodWriter.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/ScopedRollback.h"
+#include "Utility/Memory/Blob.h"
+#include "Utility/Streams/BlobOutputStream.h"
 
 #include "GameTestCommon.h"
 
@@ -105,6 +109,22 @@ static Blob moveSaveToUnknownMap(const Blob &save) {
     state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
     Blob result;
     serialize(*state, &result, tags::via<SaveGame_MM7>);
+    return result;
+}
+
+static Blob damageMapsInSave(Blob save) {
+    LodReader reader(std::move(save));
+    Blob result;
+    BlobOutputStream stream(&result);
+    LodWriter writer(&stream, reader.info());
+    for (const std::string &name : reader.ls()) {
+        std::string data(reader.read(name).str());
+        if (name.ends_with(".ddm") || name.ends_with(".dlv"))
+            std::fill(data.begin() + data.size() / 2, data.end(), '\0'); // The compressed data no longer unpacks to the size it should.
+        writer.write(name, Blob::fromString(std::move(data)));
+    }
+    writer.close();
+    stream.close();
     return result;
 }
 
@@ -1162,6 +1182,33 @@ GAME_TEST(Issues, Issue3298b) {
 }
 
 // 3300
+
+GAME_TEST(Issues, Issue3316) {
+    // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
+    for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-5692, 11137, 1)), std::pair(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366))}) {
+        SCOPED_TRACE(fmt::format("map={}", std::to_underlying(map)));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto goldTape = tapes.gold();
+        auto titansTape = tapes.custom([] { return std::ranges::count(pActors, MONSTER_TITAN_A, [](const Actor &actor) { return actor.monsterInfo.id; }); });
+        game.startNewGame();
+        game.teleportTo(map, pos, 90);
+        game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_TITAN_A, SPAWN_DUMMY);
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+        game.tick();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        ufs->write(savePath, damageMapsInSave(ufs->read(savePath)));
+        test.startTaping();
+        pParty->SetGold(1);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+        game.skipLoadingScreen();
+
+        EXPECT_EQ(mapTape, tape(map)); // The party is still on the map of the save.
+        EXPECT_EQ(goldTape, tape(1, 200)); // The save did load, its gold is back.
+        EXPECT_EQ(titansTape, tape(1, 0)); // The titan was in the save, and is gone because the map was reset.
+    }
+}
 
 GAME_TEST(Issues, Issue3324) {
     // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow

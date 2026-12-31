@@ -445,9 +445,9 @@ void OutdoorLocation::Load(std::string_view filename, int days_played, int respa
     bool respawnInitial = false; // Perform initial location respawn?
     bool respawnTimed = false; // Perform timed location respawn?
     OutdoorDelta_MM7 delta;
-    if (Blob blob = lod::decodeMaybeCompressed(pMapDeltas.at(ddm_filename))) {
+    if (const Blob &blob = pMapDeltas.at(ddm_filename)) {
         try {
-            deserialize(blob, &delta, tags::context(location));
+            deserialize(lod::decodeMaybeCompressed(blob), &delta, tags::context(location));
 
             size_t totalFaces = 0;
             for (BSPModel &model : pBModels)
