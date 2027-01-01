@@ -87,7 +87,6 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
         return path;
     }
 
-    std::string_view lastSegment;
     for (std::string_view segment : path.split()) {
         PathView head = path.headAt(segment);
 
@@ -100,14 +99,14 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
                 *tail = path.tailAt(segment);
             return path.headBefore(segment);
         }
-        lastSegment = segment;
     }
 
-    if (tail) {
-        assert(lastSegment.empty() || detail::isPathSeparator(path.str().back()));
-        *tail = lastSegment.empty() ? "" : "."; // "." is for a file with a trailing separator.
-    }
-    return path.headAt(lastSegment);
+    // Only a root, an empty path, or a file with a trailing separator gets here.
+    assert(path.name().empty());
+    PathView head = path.parent(); // A root and an empty path are their own parents.
+    if (tail)
+        *tail = head == path ? "" : ".";
+    return head;
 }
 
 std::vector<DirectoryEntry> fs::ls(PathView path) {
