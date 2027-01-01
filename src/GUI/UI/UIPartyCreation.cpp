@@ -611,15 +611,13 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     static constexpr std::array<int, 4> rightArrowX = {74, 233, 391, 549};
     for (int i = 0; i < 4; i++) {
         pCreationUI_BtnPressLeft[i] = CreateButton(fmt::format("PartyCreation_FaceLeft{}", i), {leftArrowX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
-                                                   UIMSG_PlayerCreation_FacePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
+                                                   UIMSG_PlayerCreation_FacePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left}, "", SOUND_SelectingANewCharacter);
         pCreationUI_BtnPressRight[i] = CreateButton(fmt::format("PartyCreation_FaceRight{}", i), {rightArrowX[i], 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
-                                                    UIMSG_PlayerCreation_FaceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
+                                                    UIMSG_PlayerCreation_FaceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right}, "", SOUND_SelectingANewCharacter);
         pCreationUI_BtnPressLeft2[i] = CreateButton(fmt::format("PartyCreation_VoiceLeft{}", i), {leftArrowX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
-                                                    UIMSG_PlayerCreation_VoicePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
+                                                    UIMSG_PlayerCreation_VoicePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left}, "", SOUND_SelectingANewCharacter);
         pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight{}", i), {rightArrowX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
-                                                     UIMSG_PlayerCreation_VoiceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-        for (GUIButton *arrow : {pCreationUI_BtnPressLeft[i], pCreationUI_BtnPressRight[i], pCreationUI_BtnPressLeft2[i], pCreationUI_BtnPressRight2[i]})
-            arrow->sound = SOUND_SelectingANewCharacter;
+                                                     UIMSG_PlayerCreation_VoiceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right}, "", SOUND_SelectingANewCharacter);
     }
 
     uX = 8;
@@ -680,12 +678,10 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
                                               {ui_partycreation_buttmake2});
     pPlayerCreationUI_BtnMinus = CreateButton("PartyCreation_Minus", {523, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0,
                                               UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "",
-                                              {ui_partycreation_minus});
-    pPlayerCreationUI_BtnMinus->sound = SOUND_ClickPlus; // MM7 has the sounds of plus and minus the wrong way round.
+                                              {ui_partycreation_minus}, "", SOUND_ClickPlus); // MM7 has the sounds of plus and minus the wrong way round.
     pPlayerCreationUI_BtnPlus = CreateButton("PartyCreation_Plus", {613, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0,
                                              UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "",
-                                             {ui_partycreation_plus});
-    pPlayerCreationUI_BtnPlus->sound = SOUND_ClickMinus;
+                                             {ui_partycreation_plus}, "", SOUND_ClickMinus);
 
     ui_partycreation_font = GUIFont::LoadFont("cchar.fnt");
 }

@@ -46,7 +46,7 @@ class GUIButton {
     GUIWindow *pParent = nullptr;
     std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
-    SoundId sound = SOUND_StartMainChoice02; // Played when the button is shown as pressed.
+    SoundId sound = SOUND_Invalid; // Played when the button is shown as pressed. Books play the sounds of their buttons themselves.
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string text; // Shown on the button, see `drawText()`.
     std::string field_75 = "";

@@ -8,6 +8,7 @@
 #include <string>
 
 #include "Engine/Data/HouseEnums.h"
+#include "Engine/Data/SoundEnums.h"
 #include "Engine/GUIDialogues.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyEnums.h"
@@ -65,11 +66,13 @@ class GUIWindow {
 
     GUIButton *CreateButton(Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                             UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {}, std::string_view text = {});
+                            std::vector<std::shared_ptr<GraphicsImage>> textures = {}, std::string_view text = {},
+                            SoundId sound = SOUND_StartMainChoice02);
 
     GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                             UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {}, std::string_view text = {});
+                            std::vector<std::shared_ptr<GraphicsImage>> textures = {}, std::string_view text = {},
+                            SoundId sound = SOUND_StartMainChoice02);
 
     void CreateCharacterButtons();
 

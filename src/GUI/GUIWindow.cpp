@@ -362,7 +362,7 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
                                    unsigned int msg_param, InputAction action,
                                    std::string_view label,
                                    std::vector<std::shared_ptr<GraphicsImage>> textures,
-                                   std::string_view text) {
+                                   std::string_view text, SoundId sound) {
     GUIButton *pButton = new GUIButton();
 
     pButton->pParent = this;
@@ -379,6 +379,7 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     pButton->label = label;
     pButton->vTextures = std::move(textures);
     pButton->text = text;
+    pButton->sound = sound;
 
     vButtons.push_back(pButton);
 
@@ -387,8 +388,8 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
 
 GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                         UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label,
-                        std::vector<std::shared_ptr<GraphicsImage>> textures, std::string_view text) {
-    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures), text);
+                        std::vector<std::shared_ptr<GraphicsImage>> textures, std::string_view text, SoundId sound) {
+    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures), text, sound);
     result->id = std::move(id);
     return result;
 }
@@ -1120,8 +1121,8 @@ void UI_Create() {
                                                        localization->str(LSTR_QUICK_REFERENCE), { game_ui_btn_quickref });
     pBtn_GameSettings = pPrimaryWindow->CreateButton({602, 450}, game_ui_btn_settings->size(), BUTTON_TYPE_NORMAL, 0,
                                                      UIMSG_GameMenuButton, 0, INPUT_ACTION_INVALID,
-                                                     localization->str(LSTR_GAME_OPTIONS), { game_ui_btn_settings });
-    pBtn_GameSettings->sound = SOUND_Invalid; // Escape shows it as pressed too, and makes no sound.
+                                                     localization->str(LSTR_GAME_OPTIONS), { game_ui_btn_settings },
+                                                     "", SOUND_Invalid); // Only a click on it makes a sound, not Escape, which shows it as pressed too.
     pBtn_NPCLeft = pPrimaryWindow->CreateButton({469, 178}, ui_btn_npc_left->size(), BUTTON_TYPE_NORMAL, 0,
                                                 UIMSG_ScrollNPCPanel, 0, INPUT_ACTION_INVALID, "", {ui_btn_npc_left });
     pBtn_NPCRight = pPrimaryWindow->CreateButton({626, 178}, ui_btn_npc_right->size(), BUTTON_TYPE_NORMAL, 0,
