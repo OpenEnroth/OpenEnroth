@@ -1469,7 +1469,7 @@ GAME_TEST(Issues, Issue3318) {
             game.tick();
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
-            EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap);
+            EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap); // With the map there is a trip today.
             if (isKeyboard) {
                 game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first trip to the last one, Evenmorn Island.
                 game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
@@ -1481,14 +1481,14 @@ GAME_TEST(Issues, Issue3318) {
             game.tick(60); // The captain has his say, and the ship leaves.
 
             if (hasMap) {
-                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_EVENMORN_ISLAND));
-                EXPECT_EQ(goldTape, tape(1000, 750));
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_EVENMORN_ISLAND)); // The ship took the party there.
+                EXPECT_EQ(goldTape, tape(1000, 750)); // The trip costs 250 gold.
             } else {
-                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT));
-                EXPECT_EQ(goldTape, tape(1000));
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT)); // The party didn't travel. With the bug it went to Evenmorn Island for 250 gold.
+                EXPECT_EQ(goldTape, tape(1000)); // It didn't pay either.
                 EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
                 if (!isKeyboard)
-                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
+                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // The click did nothing. The Enter key still picks the closed trip, but it doesn't start.
             }
         }
     }
