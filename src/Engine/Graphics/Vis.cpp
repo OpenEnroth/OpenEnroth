@@ -145,7 +145,7 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
 
     std::span<const RenderBillboard> sprites = engine->_billboardList->sprites();
     std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
-    for (unsigned i = 0; i < billboards.size(); ++i) {
+    for (int i = billboards.size() - 1; i >= 0; --i) { // Nearest first.
         const RenderBillboardD3D *billboard = billboards[i];
         if (IsPointInsideD3DBillboard(billboard, x, y)) {
             if (!isPickableWithoutPointing(sprites[billboard->sParentBillboardID].object_pid))
@@ -238,7 +238,7 @@ void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
     std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
-    for (int i = 0; i < billboards.size(); ++i) {
+    for (int i = billboards.size() - 1; i >= 0; --i) { // Nearest first.
         const RenderBillboardD3D *d3d_billboard = billboards[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
             const RenderBillboard *billboard = &engine->_billboardList->sprites()[d3d_billboard->sParentBillboardID];
@@ -743,7 +743,7 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
     std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
-    for (int i = 0; i < billboards.size(); ++i) {
+    for (int i = billboards.size() - 1; i >= 0; --i) { // Nearest first.
         int billboardId = billboards[i]->sParentBillboardID;
         if (billboardId == -1)
             continue; // E.g. a spell particle.

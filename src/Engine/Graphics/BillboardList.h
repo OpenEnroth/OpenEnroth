@@ -35,7 +35,7 @@ class BillboardList {
 
     /**
      * @return                          Everything in the list as it goes to the screen, at most `MAX_BILLBOARDS`.
-     *                                  Nearest first once `SortBillboards()` was called.
+     *                                  Farthest first once `SortBillboards()` was called.
      */
     std::span<const RenderBillboardD3D *const> billboards() const {
         return std::span(_sortedBillboards).first(_numBillboards);

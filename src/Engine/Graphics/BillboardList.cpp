@@ -4,6 +4,8 @@
 #include <cassert>
 #include <cmath>
 #include <optional>
+#include <ranges>
+#include <span>
 
 #include "Engine/Engine.h"
 #include "Engine/SpellFxRenderer.h"
@@ -169,10 +171,8 @@ void BillboardList::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse)
 }
 
 void BillboardList::SortBillboards() {
-    std::stable_sort(_sortedBillboards.begin(), _sortedBillboards.begin() + _numBillboards,
-        [](const auto& a, const auto& b) {
-            return a->view_space_z < b->view_space_z;
-        });
+    // Sorted from the back, so that at the same depth the billboard that was added first is drawn on top.
+    std::ranges::stable_sort(std::span(_sortedBillboards).first(_numBillboards) | std::views::reverse, {}, &RenderBillboardD3D::view_space_z);
 }
 
 RenderBillboardD3D *BillboardList::nextBillboard() {

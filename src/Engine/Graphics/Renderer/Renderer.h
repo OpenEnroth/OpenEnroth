@@ -131,7 +131,9 @@ class Renderer {
     virtual bool ReloadShaders() = 0;
 
     /**
-     * @param billboards                Billboards to draw, nearest first.
+     * Draws billboards in the order they are passed, each one over those before it.
+     *
+     * @param billboards                Billboards to draw, farthest first.
      */
     virtual void DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) = 0;
 

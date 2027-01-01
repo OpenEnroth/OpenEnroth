@@ -8,7 +8,6 @@
 #include <array>
 #include <iterator>
 #include <memory>
-#include <ranges>
 #include <span>
 #include <utility>
 #include <map>
@@ -1712,7 +1711,7 @@ void OpenGLRenderer::DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *
     float oneon = 1.0f / (pCamera3D->GetNearClip() * 2.0f);
     float oneof = 1.0f / (pCamera3D->GetFarClip());
 
-    for (const RenderBillboardD3D *billboard : billboards | std::views::reverse) {
+    for (const RenderBillboardD3D *billboard : billboards) {
         int paletteId = billboard->paletteId;
 
         if (billboard->texture) {
