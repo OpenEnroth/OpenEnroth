@@ -12,22 +12,16 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Utility/Exception.h"
+#include "Utility/Streams/FileInputStream.h"
+#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/System/Fs.h"
 
 UNIT_TEST(Fs, ExistsStat) {
-    // `exists` and `stat` should find files and folders, but a file with a trailing slash should count as missing.
+    // Files and missing paths.
     ScopedTestFile tmp("tmp_fs_test.txt", "lol");
-    ScopedTestFolder dir("tmp_fs_test_dir");
 
     EXPECT_TRUE(fs::exists("tmp_fs_test.txt"));
     EXPECT_EQ(fs::stat("tmp_fs_test.txt"), FileStat(FILE_REGULAR, 3));
-    EXPECT_FALSE(fs::exists("tmp_fs_test.txt/"));
-    EXPECT_EQ(fs::stat("tmp_fs_test.txt/"), FileStat());
-
-    EXPECT_TRUE(fs::exists("tmp_fs_test_dir"));
-    EXPECT_EQ(fs::stat("tmp_fs_test_dir"), FileStat(FILE_DIRECTORY, -1));
-    EXPECT_TRUE(fs::exists("tmp_fs_test_dir/"));
-    EXPECT_EQ(fs::stat("tmp_fs_test_dir/"), FileStat(FILE_DIRECTORY, -1));
 
     EXPECT_FALSE(fs::exists("tmp_fs_doesnt_exist"));
     EXPECT_EQ(fs::stat("tmp_fs_doesnt_exist"), FileStat());
@@ -87,6 +81,14 @@ UNIT_TEST(Fs, LsRemoveMkdirs) {
     EXPECT_FALSE(fs::exists("tmp_fs_dir"));
 }
 
+UNIT_TEST(Fs, RemoveBelowFile) {
+    // Nothing can be below a file, so removing a path there should find nothing to remove.
+    ScopedTestFile file("tmp_fs_file.txt", "lol");
+
+    EXPECT_FALSE(fs::remove("tmp_fs_file.txt/a"));
+    EXPECT_TRUE(fs::exists("tmp_fs_file.txt"));
+}
+
 UNIT_TEST(Fs, LsNonAscii) {
     // Non-ASCII names have to come back from `ls` unchanged.
     std::string name = "\xD1\x84\xD0\xB0\xD0\xB9\xD0\xBB.txt"; // "файл.txt" in UTF-8.
@@ -127,6 +129,30 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
     EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
+}
+
+UNIT_TEST(Fs, TrailingSlash) {
+    // A folder should work with a trailing slash. A file shouldn't be found, read, written to or removed with one.
+    ScopedTestFolder dir("tmp_fs_slash");
+    ScopedTestFile file("tmp_fs_slash/file.txt", "lol");
+
+    EXPECT_FALSE(fs::exists("tmp_fs_slash/file.txt/"));
+    EXPECT_EQ(fs::stat("tmp_fs_slash/file.txt/"), FileStat());
+    EXPECT_THROW((void) fs::ls("tmp_fs_slash/file.txt/"), Exception);
+    EXPECT_THROW((void) fs::read("tmp_fs_slash/file.txt/"), Exception);
+    EXPECT_THROW(fs::write("tmp_fs_slash/file.txt/", Blob::view("new")), Exception);
+    EXPECT_THROW(fs::mkdirs("tmp_fs_slash/file.txt/"), Exception);
+    EXPECT_FALSE(fs::remove("tmp_fs_slash/file.txt/"));
+    EXPECT_THROW(FileInputStream("tmp_fs_slash/file.txt/"), Exception);
+    EXPECT_THROW(FileOutputStream("tmp_fs_slash/file.txt/"), Exception);
+    EXPECT_EQ(fs::read("tmp_fs_slash/file.txt").str(), "lol");
+
+    fs::mkdirs("tmp_fs_slash/a/");
+    EXPECT_TRUE(fs::exists("tmp_fs_slash/a/"));
+    EXPECT_EQ(fs::stat("tmp_fs_slash/a/"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs::ls("tmp_fs_slash/a/"), std::vector<DirectoryEntry>());
+    EXPECT_TRUE(fs::remove("tmp_fs_slash/a/"));
+    EXPECT_FALSE(fs::exists("tmp_fs_slash/a"));
 }
 
 UNIT_TEST(Fs, Read) {

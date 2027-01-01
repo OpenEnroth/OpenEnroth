@@ -193,6 +193,8 @@ bool fs::remove(PathView path) {
 
     std::error_code ec;
     std::uintmax_t removed = std::filesystem::remove_all(toStdPath(path), ec);
+    if (ec == std::errc::not_a_directory)
+        return false; // POSIX gives this error for `"file.txt/"` and `"file.txt/a"`, where there's nothing to remove.
     if (ec)
         throwError("remove", path, ec);
     return removed > 0;
