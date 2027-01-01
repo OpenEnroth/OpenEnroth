@@ -1442,8 +1442,9 @@ GAME_TEST(Issues, Issue3316) {
 }
 
 GAME_TEST(Issues, Issue3318) {
-    // On a day when a dock offers no trips, a click on its empty page still took the party to Evenmorn Island, even
-    // without the map of the island. The Up and Enter keys did the same. With the map the trip is on the page.
+    // On a day when a dock only has a trip to Evenmorn Island, a party without the map of the island was told to come
+    // back another day, but a click on the empty page still took the party there. The Up and Enter keys did the same.
+    // With the map the trip is on the page.
     for (bool isKeyboard : {false, true}) {
         for (bool hasMap : {false, true}) {
             SCOPED_TRACE(fmt::format("isKeyboard={}, hasMap={}", isKeyboard, hasMap));
@@ -1485,10 +1486,10 @@ GAME_TEST(Issues, Issue3318) {
                 EXPECT_EQ(goldTape, tape(1000, 750)); // The trip costs 250 gold.
             } else {
                 EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT)); // The party didn't travel. With the bug it went to Evenmorn Island for 250 gold.
-                EXPECT_EQ(goldTape, tape(1000)); // It didn't pay either.
+                EXPECT_EQ(goldTape, tape(1000)); // The party paid nothing.
                 EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
                 if (!isKeyboard)
-                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // The click did nothing. The Enter key still picks the closed trip, but it doesn't start.
+                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // The click did nothing. The Enter key still picks the trip to Evenmorn Island, but the ship doesn't leave.
             }
         }
     }
