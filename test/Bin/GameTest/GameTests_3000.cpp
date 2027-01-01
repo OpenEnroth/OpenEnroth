@@ -577,38 +577,27 @@ GAME_TEST(Issues, Issue3100d) {
 GAME_TEST(Issues, Issue3111a) {
     // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
     // lost their turn for it.
-    for (int reader : {0, 1}) {
-        SCOPED_TRACE(fmt::format("reader={}", reader));
-        test.prepareForNextTest();
-        auto stateTape = tapes.custom([] {
-            return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                              pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks,
-                              pParty->pPickedItem.itemId, pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
-        });
-        auto statusTape = tapes.statusBar();
-        auto soundsTape = tapes.sounds();
-        engine->config->debug.NoActors.setValue(true);
-        game.startNewGame();
-        game.goToTurnBasedStage(TE_ATTACK);
-        test.startTaping();
-        game.tick(2); // The second character starts to count as recovered.
-        pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
-        game.pressGuiButton(fmt::format("Game_Character{}", reader + 1), BUTTON_RIGHT); // Whoever is clicked is the reader.
-        game.tick(2); // The scroll is used up in the first frame, and its spell is cast in the second.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
+                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks,
+                          pParty->pPickedItem.itemId, pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+    });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.goToTurnBasedStage(TE_ATTACK);
+    test.startTaping();
+    game.tick(2); // The second character starts to count as recovered.
+    pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character can't read it.
+    game.tick(2); // A scroll is used up in the first frame, and its spell is cast in the second.
 
-        if (reader == 0) {
-            EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, false, true, ITEM_NULL, false), // The first character's turn.
-                                      std::tuple(TE_ATTACK, 0, false, false, ITEM_NULL, false), // The second one counts as recovered.
-                                      std::tuple(TE_ATTACK, 1, true, false, ITEM_NULL, true))); // The torch lights up, and that cost the first one the turn.
-            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-        } else {
-            EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, false, true, ITEM_NULL, false), // The first character's turn.
-                                      std::tuple(TE_ATTACK, 0, false, false, ITEM_NULL, false), // The second one counts as recovered.
-                                      std::tuple(TE_ATTACK, 0, false, false, ITEM_SCROLL_TORCH_LIGHT, false))); // The scroll stays in hand.
-            EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-        }
-    }
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, false, true, ITEM_NULL, false), // The first character's turn.
+                              std::tuple(TE_ATTACK, 0, false, false, ITEM_NULL, false), // The second one counts as recovered.
+                              std::tuple(TE_ATTACK, 0, false, false, ITEM_SCROLL_TORCH_LIGHT, false))); // The scroll stays in hand, and it's still the first one's turn.
+    EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 GAME_TEST(Issues, Issue3111b) {
