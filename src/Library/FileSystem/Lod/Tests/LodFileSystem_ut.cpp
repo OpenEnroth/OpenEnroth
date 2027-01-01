@@ -83,7 +83,7 @@ UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
     ScopedTestFile file("tmp_lodfs/test.lod", lod.str());
     EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod").str(), lod.str());
     EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/a.fnt").str(), "first");
-    EXPECT_THROW((void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/"), Exception); // A trailing slash asks for a directory.
+    EXPECT_THROW((void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/"), Exception); // A file can't have a trailing separator.
 }
 
 UNIT_TEST(LodFileSystem, NotAnArchive) {

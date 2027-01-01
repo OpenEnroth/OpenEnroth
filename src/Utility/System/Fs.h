@@ -26,8 +26,7 @@ namespace fs {
 [[nodiscard]] FileStat stat(PathView path) noexcept;
 
 /**
- * Splits `path` into the part that exists and the rest. If `path` doesn't exist, its prefixes are checked one segment
- * at a time, and the first one that doesn't exist ends that part, so `"games.lod/d.odm"` splits into `"games.lod"` and
+ * Splits `path` into the part that exists and the rest, so `"games.lod/d.odm"` splits into `"games.lod"` and
  * `"d.odm"`. Errors read as a missing path.
  *
  * Only a directory can have a trailing separator, so `"games.lod/"` splits into `"games.lod"` and `"."`.

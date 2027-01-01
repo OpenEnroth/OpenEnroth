@@ -81,7 +81,7 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
     // On Windows `exists` can say no to a folder that we have no permissions for, and still say yes to a path below it.
     // The loop below goes down from the top one folder at a time, so it would stop at that folder and report the rest
     // of the path as missing, although all of it exists. That's why the whole path is checked first.
-    if (exists(path)) {
+    if (path.split().empty() || exists(path)) { // A root and an empty path have nothing to split.
         if (tail)
             *tail = {};
         return path;
@@ -101,12 +101,11 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
         }
     }
 
-    // Only a root, an empty path, or a file with a trailing separator gets here.
+    // All segments of `path` exist, but `path` doesn't, so `path` is a file with a trailing separator.
     assert(path.name().empty());
-    PathView head = path.parent(); // A root and an empty path are their own parents.
     if (tail)
-        *tail = head == path ? "" : ".";
-    return head;
+        *tail = ".";
+    return path.parent();
 }
 
 std::vector<DirectoryEntry> fs::ls(PathView path) {
