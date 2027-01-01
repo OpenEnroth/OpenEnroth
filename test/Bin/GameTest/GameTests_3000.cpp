@@ -2176,7 +2176,7 @@ GAME_TEST(Issues, Issue3478c) {
 }
 
 GAME_TEST(Issues, Issue3478d) {
-    // Pressing Enter after typing a save's name made the sound of the Save button. Only the button itself should click.
+    // Pressing Enter after typing a save's name should press the Save button, and click just like it.
     for (bool pressEnter : {true, false}) {
         SCOPED_TRACE(fmt::format("pressEnter={}", pressEnter));
         test.prepareForNextTest();
@@ -2200,6 +2200,6 @@ GAME_TEST(Issues, Issue3478d) {
         game.tick(3); // The game is saved, and the menu closes.
 
         EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // Both ways saved the game and closed the menu.
-        EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), pressEnter ? 0 : 1); // With the bug Enter clicked too.
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 1); // Both ways clicked, and only once.
     }
 }

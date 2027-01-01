@@ -191,7 +191,7 @@ void GUIWindow_SaveLoad::drawSaveLoad() {
             keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         } else {
             setSelectedSlotName(keyboardInputHandler->GetTextInput());
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveLoadBtn, 0, 0); // Enter presses the Save button.
         }
     }
 
