@@ -21,6 +21,7 @@ include(ExternalProject)
 include(CppLint)
 include(ClangTidy)
 include(LlsLint)
+include(Licenses)
 include(Dependencies)
 include(CheckLinkerFlag)
 include(Assertions)
@@ -214,8 +215,7 @@ init_check_style()
 init_check_tidy()
 init_check_lua_style()
 
-set(OE_LICENSES_DIR ${PROJECT_BINARY_DIR}/licenses) # License files, one folder per library. Embedded as `licenses` in resources.
-configure_file(LICENSE ${OE_LICENSES_DIR}/OpenEnroth/LICENSE COPYONLY)
+add_license(OpenEnroth LICENSE)
 
 resolve_dependencies()
 
