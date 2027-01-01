@@ -1021,8 +1021,8 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
 
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN));
-    EXPECT_EQ(itemsTape.delta(), 1);
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN)); // The second click was on the main page.
+    EXPECT_EQ(itemsTape.delta(), 1); // Only the first book was bought. With the bug the second one was too.
     EXPECT_EQ(goldTape.size(), 2); // Paid once.
     EXPECT_LT(goldTape.delta(), 0);
 
@@ -1030,7 +1030,7 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Buy the second book, the shelf is open now.
     game.tick();
-    EXPECT_EQ(itemsTape.delta(), 2);
+    EXPECT_EQ(itemsTape.delta(), 2); // On the shelf the same click buys the book.
     EXPECT_EQ(goldTape.size(), 3);
 }
 
@@ -1062,8 +1062,8 @@ GAME_TEST(Issues, Issue3248b) {
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
-    EXPECT_EQ(goldTape, tape(10000));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN)); // The shelf was never opened after the load.
+    EXPECT_EQ(goldTape, tape(10000)); // The click bought nothing. With the bug it crashed the game.
     EXPECT_EQ(itemsTape.size(), 1);
 }
 
