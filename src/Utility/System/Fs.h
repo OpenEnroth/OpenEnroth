@@ -12,8 +12,7 @@ namespace fs {
  * Checks whether `path` exists. Errors read as a missing path.
  *
  * @param path                          Path to check.
- * @return                              Whether `path` exists. `false` for an empty path, and for a file with a
- *                                      trailing separator.
+ * @return                              Whether `path` exists. `false` for an empty path.
  */
 [[nodiscard]] bool exists(PathView path) noexcept;
 
@@ -21,9 +20,8 @@ namespace fs {
  * Looks up the type and size of `path`.
  *
  * @param path                          Path to stat.
- * @return                              Stats for `path`, or an empty `FileStat` on errors, for an empty path, for a
- *                                      file with a trailing separator, or if `path` is neither a file nor a
- *                                      directory.
+ * @return                              Stats for `path`, or an empty `FileStat` on errors, for an empty path, or
+ *                                      if `path` is neither a file nor a directory.
  */
 [[nodiscard]] FileStat stat(PathView path) noexcept;
 
