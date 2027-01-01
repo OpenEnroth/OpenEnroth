@@ -36,6 +36,10 @@ static std::string formatLicenses(const FileSystem &fs, const std::string &folde
     return files.empty() ? folders : formatHeader(folder) + files + folders;
 }
 
+bool hasLicenses() {
+    return !EmbeddedFileSystem(cmrc::licenses::get_filesystem(), "licenses").ls("").empty();
+}
+
 std::string licenseTexts() {
     EmbeddedFileSystem fs(cmrc::licenses::get_filesystem(), "licenses");
 

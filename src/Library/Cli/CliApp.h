@@ -6,8 +6,8 @@
 #include <CLI/CLI.hpp>
 
 /**
- * A thin wrapper around `CLI:App` that simplifies the code for our use cases. Adds a `--license` flag to every app,
- * which prints the license texts and exits the process.
+ * A thin wrapper around `CLI:App` that simplifies the code for our use cases. If the build added any license files,
+ * every app gets a `--license` flag, which prints them and exits the process.
  */
 class CliApp : public CLI::App {
     using base_type = CLI::App;
