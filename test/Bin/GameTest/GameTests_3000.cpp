@@ -2139,20 +2139,18 @@ GAME_TEST(Issues, Issue3478a) {
         game.pressGuiButton(button);
         game.tick(2); // The screen closes a frame after the click.
 
-        EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME));
+        EXPECT_EQ(screenTape, tape(screen, SCREEN_GAME)); // The button closed the screen.
         EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02)); // One click. With the bug there was no sound at all.
     }
 }
 
 GAME_TEST(Issues, Issue3478b) {
-    // The Load and Cancel buttons of the main menu's load screen made no sound.
+    // The Load and Cancel buttons of the main menu's load menu made no sound.
     for (const char *button : {"LoadMenu_Load", "LoadMenu_Cancel"}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
         auto soundsTape = tapes.sounds();
-        game.startNewGame(); // Makes an autosave, so there is something to load.
-        game.goToMainMenu();
-        game.pressGuiButton("MainMenu_LoadGame"); // Opens the load screen.
+        game.pressGuiButton("MainMenu_LoadGame"); // Opens the load menu.
         game.tick(2);
         test.startTaping();
         game.pressGuiButton(button);
@@ -2165,7 +2163,7 @@ GAME_TEST(Issues, Issue3478b) {
 GAME_TEST(Issues, Issue3478c) {
     // The Load button of the load menu made no sound during a game.
     auto soundsTape = tapes.sounds();
-    game.startNewGame(); // Makes an autosave, so there is something to load.
+    game.startNewGame();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
@@ -2180,6 +2178,7 @@ GAME_TEST(Issues, Issue3478c) {
 GAME_TEST(Issues, Issue3478d) {
     // Pressing Enter after typing a save's name made the sound of the Save button. Only the button itself should click.
     for (bool pressEnter : {true, false}) {
+        SCOPED_TRACE(fmt::format("pressEnter={}", pressEnter));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto soundsTape = tapes.sounds();
@@ -2187,7 +2186,7 @@ GAME_TEST(Issues, Issue3478d) {
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
         game.tick();
         game.pressGuiButton("GameMenu_SaveGame"); // Opens the save menu.
-        game.tick(3);
+        game.tick(2);
         game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_A); // The save's name.
@@ -2200,7 +2199,7 @@ GAME_TEST(Issues, Issue3478d) {
         }
         game.tick(3); // The game is saved, and the menu closes.
 
-        EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME));
+        EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // Both ways saved the game and closed the menu.
         EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), pressEnter ? 0 : 1); // With the bug Enter clicked too.
     }
 }
