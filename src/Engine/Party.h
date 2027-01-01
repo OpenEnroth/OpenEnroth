@@ -103,8 +103,8 @@ struct Party {
 
     /**
      * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another
-     * one is picked on the character screen, for example. On the monsters' turn, after the last turn of a round, and in
-     * the movement stage it's nobody. In real time it's the active one.
+     * one is picked on the character screen. On the monsters' turn, after the last turn of a round, and in the movement
+     * stage it's nobody. In real time it's the active one.
      *
      * @return                          That character, or `nullptr` if nobody can act now.
      */
