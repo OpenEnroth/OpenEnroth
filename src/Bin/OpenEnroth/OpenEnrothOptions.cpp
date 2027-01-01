@@ -61,13 +61,13 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     play->add_option(
         "TRACE", result.play.traces,
         "Path to trace file(s) to play.")->required()->option_text("...");
-    play->set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the command list.
+    play->set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the option list.
 
     CLI::App *retrace = app->add_subcommand("retrace", "Retrace traces and exit.", result.subcommand, SUBCOMMAND_RETRACE)->fallthrough();
     retrace->add_option(
         "TRACE", result.retrace.traces,
         "Path to trace file(s) to retrace.")->option_text("...");
-    retrace->set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the command list.
+    retrace->set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the option list.
 
     app->add_flag(
         "--exit-after-start", result.exitAfterStart,
