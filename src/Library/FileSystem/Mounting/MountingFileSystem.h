@@ -26,7 +26,7 @@
  * override everything with the same name that existed in the underlying file systems.
  *
  * Note that `remove` fails on virtual directories. If you want to tweak them, use `mount` and `unmount`. `rename` from
- * one mounted file system into another fails, because it can't be atomic.
+ * one mounted file system into another fails, because such a rename can't be atomic.
  */
 class MountingFileSystem : public FileSystem {
  public:
