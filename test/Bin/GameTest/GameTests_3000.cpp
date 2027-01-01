@@ -1115,7 +1115,7 @@ GAME_TEST(Issues, Issue3278) {
     auto animTape = tapes.custom([] { return animTimer->isPaused(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
-    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK)); // Nobody can play Arcomage without one.
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
     test.startTaping();
     game.tick();
@@ -1136,8 +1136,8 @@ GAME_TEST(Issues, Issue3278) {
     switchToAnotherWindowAndBack(game);
 
     EXPECT_EQ(arcomageTape, tape(false, true, false)); // The first window switch was during the game of Arcomage, the second one after it.
-    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused only in the tavern. With the bug the second window switch paused the time for good.
-    EXPECT_EQ(animTape, tape(false)); // With the bug the first window switch stopped the animations.
+    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused only in the tavern. With the bug the time stayed stopped after the second window switch.
+    EXPECT_EQ(animTape, tape(false)); // The animations never stopped. With the bug the first window switch stopped them.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // The party is outside again.
 }
 
