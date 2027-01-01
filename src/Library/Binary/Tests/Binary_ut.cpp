@@ -12,23 +12,23 @@
 
 #include "Library/Binary/BinarySerialization.h"
 
-#include "Utility/Streams/BlobInputStream.h"
+#include "Utility/Streams/MemoryInputStream.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
 
 UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
     // A garbage vector size that claims more elements than there are in the stream should throw a descriptive
     // serialization error, and shouldn't allocate much on the way there.
     constexpr std::string_view message = "expected 4 bytes, got only 0"; // The first missing element.
-    Blob blob = toBlob(std::array<uint32_t, 2>{0x7FFFFFFF, 42}); // The size and the only element.
+    std::array<uint32_t, 2> src = {0x7FFFFFFF, 42}; // The size and the only element.
     std::vector<uint32_t> dst;
 
-    BlobInputStream sized(Blob::share(blob));
+    MemoryInputStream sized(src.data(), sizeof(src));
     EXPECT_THROW_MESSAGE(deserialize(sized, &dst), message);
 
-    UnsizedInputStream unsized(blob.data(), blob.size());
+    UnsizedInputStream unsized(src.data(), sizeof(src));
     EXPECT_THROW_MESSAGE(deserialize(unsized, &dst), message);
 
-    BlobInputStream presized(Blob::share(blob));
+    MemoryInputStream presized(src.data(), sizeof(src));
     EXPECT_THROW_MESSAGE(deserialize(presized, &dst, tags::presized(std::numeric_limits<size_t>::max())), message);
 
     EXPECT_LE(dst.capacity(), 1'000'000); // Covers all three, capacity doesn't go down between the calls.
