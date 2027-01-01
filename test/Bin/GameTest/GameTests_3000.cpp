@@ -628,8 +628,8 @@ GAME_TEST(Issues, Issue3111b) {
     game.goToTurnBasedStage(TE_ATTACK);
     test.startTaping();
     game.tick(2); // The second and the third character start to count as recovered.
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the first character's screen.
-    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the first character's pack.
+    game.tick(2); // The pack opens in the second frame.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
     game.tick();
     pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
@@ -642,7 +642,7 @@ GAME_TEST(Issues, Issue3111b) {
 
     EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0}), ITEM_NULL, false), // The first character's turn.
                               std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The second and the third one count as recovered.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one's screen is open.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one's pack is open.
                               std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, std::vector({0, 1, 2}), ITEM_NULL, false), // The second one is picked.
                               std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, std::vector({0, 1, 2}), ITEM_SCROLL_TORCH_LIGHT, false), // The scroll stays in hand.
                               std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one reads it.
