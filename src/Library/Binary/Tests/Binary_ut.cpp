@@ -33,16 +33,20 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
 }
 
 UNIT_TEST(Binary, LargeVector) {
-    // A vector of several chunks should deserialize in full, and `tags::append` should keep what was there before.
-    std::vector<uint32_t> src(100'000);
+    // A vector of several chunks should deserialize in full and without spare capacity. `tags::append` should keep both
+    // the elements and the spare capacity that were there before.
+    std::vector<uint32_t> src(1'000'000);
     std::iota(src.begin(), src.end(), 0);
 
     std::vector<uint32_t> dst = {1, 2, 3};
     deserialize(toBlob(src), &dst);
     EXPECT_EQ(dst, src);
+    EXPECT_EQ(dst.capacity(), src.size());
 
+    dst.reserve(3 * src.size());
     deserialize(toBlob(src), &dst, tags::append);
     ASSERT_EQ(dst.size(), 2 * src.size());
+    EXPECT_EQ(dst.capacity(), 3 * src.size());
     EXPECT_TRUE(std::ranges::equal(std::span(dst).first(src.size()), src));
     EXPECT_TRUE(std::ranges::equal(std::span(dst).last(src.size()), src));
 }

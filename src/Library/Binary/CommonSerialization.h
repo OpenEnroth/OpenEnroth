@@ -36,6 +36,10 @@ struct AppendWrapper {
         _container->resize(_initialSize + size);
     }
 
+    void shrink_to_fit() {
+        // Does nothing, otherwise appending in a loop would reallocate every time, and take O(N^2) time.
+    }
+
  private:
     Container *_container = nullptr;
     size_t _initialSize = 0;
@@ -149,7 +153,7 @@ void serialize(const Src &src, OutputStream *dst, UnsizedTag, const Tags &... ta
 
 template<ResizableContiguousContainer Dst, class... Tags>
 void deserialize(InputStream &src, Dst *dst, PresizedTag tag, const Tags &... tags) {
-    constexpr size_t maxChunkSize = std::max<size_t>(64 * 1024 / sizeof(typename Dst::value_type), 1);
+    constexpr size_t maxChunkSize = std::max<size_t>(1024 * 1024 / sizeof(typename Dst::value_type), 1);
 
     // The size can be corrupted, so grow as the data arrives. This way we never allocate much more than what was read.
     dst->resize(0);
@@ -159,6 +163,7 @@ void deserialize(InputStream &src, Dst *dst, PresizedTag tag, const Tags &... ta
         std::span span = std::span(dst->data(), dst->size()).last(chunkSize);
         deserialize(src, &span, tags...);
     }
+    dst->shrink_to_fit();
 }
 
 template<ResizableContiguousContainer Dst, class... Tags>

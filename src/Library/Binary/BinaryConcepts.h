@@ -37,6 +37,7 @@ template<class Container>
 concept ResizableContiguousContainer = requires (Container &container, size_t newSize) {
     typename Container::value_type;
     { container.resize(newSize) } -> std::same_as<void>;
+    { container.shrink_to_fit() } -> std::same_as<void>;
     { container.size() } -> std::same_as<size_t>;
     { container.data() } -> std::convertible_to<const typename Container::value_type *>;
 }; // NOLINT
