@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <exception>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #ifdef _WINDOWS
@@ -22,10 +23,10 @@
 
 #ifndef __ANDROID__ // Stack traces are not supported on android.
 
-// On windows dedicated CRT hooks print the reasons asserted below. On posix there are no hooks - abort and
-// terminate arrive as SIGABRT with the abort machinery in the output, and a pure call is a plain crash - so
-// the posix side of each check probes for that instead. Mac needs its own spellings - its abort frame prints
-// with no name, and libc++abi says "terminating" rather than "terminate".
+// On windows dedicated CRT hooks print the reasons asserted below. On posix there are no hooks, so abort and
+// terminate arrive as SIGABRT, and a pure call aborts through the runtime or faults (see sigPureCall). The posix
+// side of each check matches the crash header's signal name, the C++ runtime's terminate message or a frame
+// instead. libc++abi on mac says "terminating" rather than "terminate".
 #ifdef _WINDOWS
 constexpr bool isWindows = true;
 #else
@@ -212,7 +213,7 @@ UNIT_TEST(StackTrace, CrashHandlerNamesTheCrashingFunction) {
         // exception filter, so on windows ours would never see the access violation below.
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceCrashingFunction();
     }, killedBy(SIGSEGV), testing::AllOf(HasFrame(0, "stackTraceCrashingFunction"), testing::HasSubstr("main")));
 }
@@ -223,7 +224,7 @@ UNIT_TEST(StackTrace, CrashOnAnotherThreadIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         std::thread(stackTraceCrashingFunction).join();
     // A worker's stack ends at the thread entry, so main being absent is what says we traced the thread that
     // crashed rather than the one that installed the handlers.
@@ -237,7 +238,7 @@ UNIT_TEST(StackTrace, NullFunctionCallIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceNullCallFunction();
     }, killedBy(SIGSEGV), testing::AllOf(HasFrame(0, "stackTraceNullCallFunction"), testing::HasSubstr("main")));
 }
@@ -248,7 +249,7 @@ UNIT_TEST(StackTrace, BadTargetCallIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceBadTargetCallFunction();
     }, killedBy(SIGSEGV), testing::AllOf(HasFrame(0, "stackTraceBadTargetCallFunction"), testing::HasSubstr("main")));
 }
@@ -258,7 +259,7 @@ UNIT_TEST(StackTrace, DivisionByZeroIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceDivisionFunction();
     }, killedBy(SIGFPE), testing::AllOf(HasFrame(0, "stackTraceDivisionFunction"), testing::HasSubstr("main")));
 }
@@ -269,7 +270,7 @@ UNIT_TEST(StackTrace, BuiltinTrapIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceTrapFunction();
     }, killedBy(SIG_BUILTIN_TRAP),
        testing::AllOf(HasFrame(0, "stackTraceTrapFunction"), testing::HasSubstr("main")));
@@ -281,30 +282,49 @@ UNIT_TEST(StackTrace, StackOverflowIsTraced) {
         GTEST_SKIP() << "Rosetta can't reliably deliver the guard page fault.";
 
     // The handlers run on an alternate stack, and this is what checks it. Without one the handler itself
-    // faults on the exhausted stack and the crash prints nothing at all.
+    // faults on the exhausted stack and the crash prints nothing at all. A forked child inherits the flag
+    // saying the handlers are installed, but on darwin not the alternate stack, so nothing would install one
+    // there. A re-exec'd child installs both in main.
+    if (isMac)
+        GTEST_FLAG_SET(death_test_style, "threadsafe");
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceOverflowFunction(0);
     }, killedBy(SIGSEGV), HasFrame(0, "stackTraceOverflowFunction"));
 }
 
-UNIT_TEST(StackTrace, CrashCallbackRunsAfterTheTrace) {
-    // The callback is what holds a console window open after a crash, so it has to fire after the trace is
-    // printed. Matching on order and not just presence is what guards that.
-    auto callbackAfterTrace = testing::Truly([](const std::string &output) {
-        size_t tracePos = output.find("stackTraceCrashingFunction");
-        size_t callbackPos = output.find("crash callback ran");
-        return tracePos != std::string::npos && callbackPos != std::string::npos && tracePos < callbackPos;
+UNIT_TEST(StackTrace, InitReturnsThePreviousCallback) {
+    // initStackTraceOnCrash should return the callback it replaced, with nullptr standing for printCrashChunk.
+    CrashCallback custom = [](std::string_view, bool) {};
+    CrashCallback previous = initStackTraceOnCrash(custom);
+    EXPECT_EQ(previous, &printCrashChunk);
+    EXPECT_EQ(initStackTraceOnCrash(nullptr), custom);
+    EXPECT_EQ(initStackTraceOnCrash(previous), &printCrashChunk);
+}
+
+UNIT_TEST(StackTrace, CrashArrivesAsHeaderThenTrace) {
+    // A crash should reach the callback as two chunks, the reason and then the trace as the final one.
+    auto headerThenTrace = testing::Truly([](const std::string &output) {
+        int chunks = 0;
+        for (size_t pos = output.find("chunk:"); pos != std::string::npos; pos = output.find("chunk:", pos + 1))
+            chunks++;
+        size_t reason = output.find("chunk:\n\nCrashed because of");
+        size_t trace = output.find("final chunk:\n");
+        return chunks == 2 && reason != std::string::npos && trace != std::string::npos && reason < trace &&
+               output.find("stackTraceCrashingFunction", trace) != std::string::npos;
     });
 
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler([] { std::fputs("crash callback ran", stderr); });
+        initStackTraceOnCrash([](std::string_view text, bool final) {
+            printCrashChunk(final ? "final chunk:" : "chunk:", false);
+            printCrashChunk(text, final);
+        });
         stackTraceCrashingFunction();
-    }, killedBy(SIGSEGV), callbackAfterTrace);
+    }, killedBy(SIGSEGV), headerThenTrace);
 }
 
 UNIT_TEST(StackTrace, AbortIsTraced) {
@@ -314,9 +334,9 @@ UNIT_TEST(StackTrace, AbortIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceAbortFunction();
-    }, killedBy(SIGABRT), testing::AllOf(testing::HasSubstr(isWindows ? "abort()" : isMac ? "Abort trap" : "abort"),
+    }, killedBy(SIGABRT), testing::AllOf(testing::HasSubstr(isWindows ? "abort()" : "Aborted"),
                                          testing::HasSubstr("stackTraceAbortFunction")));
 }
 
@@ -330,10 +350,10 @@ UNIT_TEST(StackTrace, AssertIsTraced) {
         GTEST_FLAG_SET(catch_exceptions, false);
         sendAssertReportsToStderr();
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceAssertFunction();
     }, killedBy(SIGABRT), testing::AllOf(testing::HasSubstr("Assertion"),
-                                         testing::HasSubstr(isWindows ? "abort()" : isMac ? "Abort trap" : "abort"),
+                                         testing::HasSubstr(isWindows ? "abort()" : "Aborted"),
                                          testing::HasSubstr("stackTraceAssertFunction")));
 }
 
@@ -344,7 +364,7 @@ UNIT_TEST(StackTrace, TerminateIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceTerminateFunction();
     }, killedBy(SIGABRT), testing::AllOf(testing::HasSubstr(isWindows ? "std::terminate()" : isMac ? "terminating" : "terminate"),
                                          testing::HasSubstr("stackTraceTerminateFunction")));
@@ -357,7 +377,7 @@ UNIT_TEST(StackTrace, PureVirtualCallIsTraced) {
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTracePureCallFunction();
     }, killedBy(sigPureCall()), testing::AllOf(testing::HasSubstr(isWindows ? "pure virtual function call" : "callPureIndirectly"),
                                                testing::HasSubstr("stackTracePureCallFunction")));
@@ -368,7 +388,7 @@ UNIT_TEST(StackTrace, InvalidParameterIsTraced) {
     EXPECT_DEATH({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        StackTraceOnCrash handler;
+        initStackTraceOnCrash();
         stackTraceInvalidParameterFunction();
     }, testing::AllOf(testing::HasSubstr("invalid parameter passed to a CRT function"),
                       testing::HasSubstr("stackTraceInvalidParameterFunction")));

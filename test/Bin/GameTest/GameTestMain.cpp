@@ -23,7 +23,7 @@
 int platformMain(int argc, char **argv) {
     int exitCode = 0;
     try {
-        StackTraceOnCrash st(nullptr, STACK_TRACE_LOAD_SYMBOLS_ON_CRASH);
+        initStackTraceOnCrash(nullptr, STACK_TRACE_LOAD_SYMBOLS_ON_CRASH);
         UnicodeCrt _(argc, argv);
         GameTestOptions opts = GameTestOptions::parse(argc, argv);
         if (opts.helpPrinted) {
