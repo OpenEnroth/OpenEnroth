@@ -117,9 +117,10 @@ static const PCXHeader *decodeHeader(const Blob &data) {
     unsigned int bytes_per_scanline = header->nplanes * header->bytes_per_row;
 
     //corruption check
-    // TODO(captainurist): broken heights still get through. Negative ones assert in `Image`, a zero one divides by zero
-    //                     right here, and huge ones make us allocate up to 8.6 GB. Check the height against the
-    //                     size of the data.
+    // TODO(captainurist): broken headers still get through. In a compressed image, a negative `bytes_per_row` overflows
+    //                     the scanline buffer in `decode`, a negative height asserts in `Image`, and a huge one makes us
+    //                     allocate up to 8.6 GB. In an uncompressed image, a zero height divides by zero right here.
+    //                     Check that the sizes are positive, and that the height fits the size of the data.
     if (bytes_per_scanline < (size.w * header->bpp * header->nplanes + 7) / 8 ||
         (!header->compression && bytes_per_scanline > (data.size() - sizeof(PCXHeader)) / size.h)) {
         throw Exception("PCX header corrupted in '{}'", data.displayPath());

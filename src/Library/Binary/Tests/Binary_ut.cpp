@@ -21,19 +21,19 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
     constexpr std::string_view message = "expected 4 bytes, got only 0"; // The first missing element.
     constexpr size_t maxCapacity = 1'000'000;
     std::array<uint32_t, 2> src = {0x7FFFFFFF, 42}; // The size and the only element.
-    std::vector<uint32_t> dst;
+    std::vector<uint32_t> dst1, dst2, dst3;
 
     MemoryInputStream sized(src.data(), sizeof(src));
-    EXPECT_THROW_MESSAGE(deserialize(sized, &dst), message);
-    EXPECT_LE(dst.capacity(), maxCapacity);
+    EXPECT_THROW_MESSAGE(deserialize(sized, &dst1), message);
+    EXPECT_LE(dst1.capacity(), maxCapacity);
 
     UnsizedInputStream unsized(src.data(), sizeof(src));
-    EXPECT_THROW_MESSAGE(deserialize(unsized, &dst), message);
-    EXPECT_LE(dst.capacity(), maxCapacity);
+    EXPECT_THROW_MESSAGE(deserialize(unsized, &dst2), message);
+    EXPECT_LE(dst2.capacity(), maxCapacity);
 
     MemoryInputStream presized(src.data(), sizeof(src));
-    EXPECT_THROW_MESSAGE(deserialize(presized, &dst, tags::presized(std::numeric_limits<size_t>::max())), message);
-    EXPECT_LE(dst.capacity(), maxCapacity);
+    EXPECT_THROW_MESSAGE(deserialize(presized, &dst3, tags::presized(std::numeric_limits<size_t>::max())), message);
+    EXPECT_LE(dst3.capacity(), maxCapacity);
 }
 
 UNIT_TEST(Binary, LargeVector) {
