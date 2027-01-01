@@ -72,7 +72,7 @@ std::unique_ptr<OutputStream> MemoryFileSystem::_openForWriting(NormalPathView p
 void MemoryFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
     const Node *srcNode = nodeForReading(srcPath);
     nodeForWriting(dstPath)->value()->blob = Blob::share(srcNode->value()->blob).withDisplayPath(displayPath(dstPath));
-    _trie.erase(srcPath);
+    _trie.erase(const_cast<Node *>(srcNode));
 }
 
 bool MemoryFileSystem::_remove(NormalPathView path) {
