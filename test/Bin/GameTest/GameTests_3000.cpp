@@ -90,8 +90,8 @@ static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
 }
 
-static std::vector<int> recoveredCharacters() {
-    std::vector<int> result;
+static AccessibleVector<int> recoveredCharacters() {
+    AccessibleVector<int> result;
     for (int i = 0; i < pParty->pCharacters.size(); i++)
         if (!pParty->pCharacters[i].timeToRecovery)
             result.push_back(i);
@@ -612,13 +612,13 @@ GAME_TEST(Issues, Issue3111a) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character can.
     game.tick(2); // The scroll is used up in the first frame, and its spell is cast in the second.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0}), ITEM_NULL, false), // The first character's turn.
-                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The second and the third one count as recovered.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one's pack is open.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, std::vector({0, 1, 2}), ITEM_NULL, false), // The second one is picked.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, std::vector({0, 1, 2}), ITEM_SCROLL_TORCH_LIGHT, false), // The scroll stays in hand.
-                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one reads it.
-                              std::tuple(SCREEN_GAME, TE_ATTACK, 1, std::vector({1, 2, 3}), ITEM_NULL, true))); // The torch lights up, and that cost the first one the turn.
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, TE_ATTACK, 0, tape(0), ITEM_NULL, false), // The first character's turn.
+                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, tape(0, 1, 2), ITEM_NULL, false), // The second and the third one count as recovered.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 0, tape(0, 1, 2), ITEM_NULL, false), // The first one's pack is open.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, tape(0, 1, 2), ITEM_NULL, false), // The second one is picked.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, tape(0, 1, 2), ITEM_SCROLL_TORCH_LIGHT, false), // The scroll stays in hand.
+                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, tape(0, 1, 2), ITEM_NULL, false), // The first one reads it.
+                              std::tuple(SCREEN_GAME, TE_ATTACK, 1, tape(1, 2, 3), ITEM_NULL, true))); // The torch lights up, and that cost the first one the turn.
 }
 
 GAME_TEST(Issues, Issue3111b) {
