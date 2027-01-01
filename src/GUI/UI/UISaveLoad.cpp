@@ -44,8 +44,8 @@ std::shared_ptr<GraphicsImage> saveload_ui_x_d;
 static std::shared_ptr<GraphicsImage> scrollstop;
 
 /**
- * @return                              Slots to show in the load menu - all saves from the saves folder, also corrupted
- *                                      ones, sorted by display name with file name as a tie-breaker.
+ * @return                          Slots to show in the load menu - all saves from the saves folder, sorted by
+ *                                  display name with file name as a tie-breaker.
  */
 static std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;
