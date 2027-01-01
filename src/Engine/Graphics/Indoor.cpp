@@ -150,7 +150,7 @@ void updateVisibleSectors() {
 //----- (0043F39E) --------------------------------------------------------
 void PrepareDrawLists_BLV() {
     updateVisibleSectors();
-    uNumBillboardsToDraw = 0;
+    pBillboardRenderList.clear();
 
     pMobileLightsStack->uNumLightsActive = 0;
     //pStationaryLightsStack->uNumLightsActive = 0;
@@ -1730,7 +1730,7 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
 
 //----- (0043F515) --------------------------------------------------------
 void FindBillboardsLightLevels_BLV() {
-    for (unsigned i = 0; i < uNumBillboardsToDraw; ++i) {
+    for (unsigned i = 0; i < pBillboardRenderList.size(); ++i) {
         if (pBillboardRenderList[i].flags & BILLBOARD_LIT ||
             uCurrentlyLoadedLevelType == LEVEL_INDOOR &&
                 !pBillboardRenderList[i].uIndoorSectorID) {

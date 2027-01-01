@@ -118,7 +118,7 @@ void PrepareActorsDrawList() {
         if (actor.aiState == Removed || actor.aiState == Disabled)
             continue;
 
-        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+        if (pBillboardRenderList.size() >= Renderer::MAX_SPRITES) {
             MM_WARNING("Billboards Full");
             return;
         }
@@ -139,7 +139,7 @@ void PrepareActorsDrawList() {
         if (render->AddBillboardIfVisible(sprite->image, sprite->frame->paletteId, sprite->pos, sprite->scale, sprite->flags, Pid(OBJECT_Actor, actor.id), actor.sectorId)) {
             actor.attributes |= ACTOR_VISIBLE;
             // TODO(pskelton): drop tint color anyway?
-            pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
+            pBillboardRenderList.back().sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
         }
     }
 }

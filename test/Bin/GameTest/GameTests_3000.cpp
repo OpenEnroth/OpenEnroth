@@ -3,7 +3,6 @@
 #include <iterator>
 #include <memory>
 #include <set>
-#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -62,7 +61,7 @@ static int droppedSwordCount() {
 }
 
 static int decorationBillboardCount() {
-    return static_cast<int>(std::ranges::count_if(std::span(pBillboardRenderList).first(uNumBillboardsToDraw), [](const RenderBillboard &billboard) {
+    return static_cast<int>(std::ranges::count_if(pBillboardRenderList, [](const RenderBillboard &billboard) {
         return billboard.object_pid.type() == OBJECT_Decoration;
     }));
 }
@@ -704,7 +703,7 @@ GAME_TEST(Issues, Issue3150) {
 
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
-    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto billboardsTape = tapes.custom([] { return pBillboardRenderList.size(); });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
     game.startNewGame();
@@ -719,7 +718,7 @@ GAME_TEST(Issues, Issue3157a) {
 
 GAME_TEST(Issues, Issue3157b) {
     // Indoors the game aborted when a decoration took the last billboard slot after the dropped swords.
-    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto billboardsTape = tapes.custom([] { return pBillboardRenderList.size(); });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
     game.startNewGame();
@@ -1932,7 +1931,7 @@ GAME_TEST(Issues, Issue3379c) {
 GAME_TEST(Issues, Issue3384) {
     // A peasant in front of the party vanished while the particles of four Meteor Showers filled the billboard list.
     test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // About 60 fps, the game's default. Longer frames make fewer particles.
-    auto billboardsTape = tapes.custom([] { return render->numBillboardsD3D; });
+    auto billboardsTape = tapes.custom([] { return render->pBillboardRenderListD3D.size(); });
     auto actorsTape = actorTapes.totalCount();
     auto firstSpriteTape = tapes.custom([] { return pBillboardRenderList[0].object_pid; });
     auto statusTape = tapes.statusBar();
