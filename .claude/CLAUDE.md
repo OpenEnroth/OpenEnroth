@@ -2,6 +2,14 @@
 
 *NEVER* use semicolons in prose - in comments, commit messages, PR descriptions or documentation. Write two sentences instead.
 
+Write for a reader who hasn't seen what you saw while you worked. The reader of a comment has the code next to it. The reader of anything else has only the text: a commit message, a PR description, an issue, a log or error message, documentation, a report or a question to the human. The reader should never have to ask what you mean. Spell out:
+* What "it", "they", "them", "this", "that", "some", "there", "then" or "too" stands for. A word like these is fine only when the same sentence or the previous one names the thing, and names nothing else that would fit. Otherwise write out what the word stands for. In "Could not rename a file to 'a' because it would not be atomic", write "the rename" for "it".
+* What you left out because you knew it. "All goblins have 5" leaves the reader asking "5 what?". "The key bindings close a frame after the key" leaves the reader asking "after the key what?".
+* What a vague word means exactly. Write "shops always show unidentified items in green", not "shops always mark unidentified items".
+* What an item in a report or in a list of questions is about. "Names fetched through two getters" tells the human nothing. Say which names, which getters, what is wrong, and what you are asking.
+
+Before every commit, read the prose in the diff and in the commit message one sentence at a time, as a separate step, and rewrite each sentence that would make the reader ask what you mean. Read a PR description, an issue, a report or a question the same way before it goes out. You *MUST* do this.
+
 # Workflow
 
 You *MUST* read `HACKING.md` before doing any changes in this repo. You *MUST* follow the guidelines in `HACKING.md`, consider it a part of this document.
