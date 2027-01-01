@@ -1030,7 +1030,7 @@ GAME_TEST(Issues, Issue3248a) {
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // The same place, the shelf is open now.
     game.tick();
     EXPECT_EQ(itemsTape.delta(), 1); // On the shelf the click buys the book.
-    EXPECT_LT(goldTape.delta(), 0); // It was paid for.
+    EXPECT_EQ(goldTape, tape(10000, 9800)); // Paid once.
 }
 
 GAME_TEST(Issues, Issue3248b) {
