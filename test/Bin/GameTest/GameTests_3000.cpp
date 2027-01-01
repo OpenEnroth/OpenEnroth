@@ -1085,7 +1085,7 @@ GAME_TEST(Issues, Issue3275a) {
         game.tick();
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find.");
+        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find."); // With the bug it was missing in the second conversation.
 
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
@@ -1093,8 +1093,8 @@ GAME_TEST(Issues, Issue3275a) {
 }
 
 GAME_TEST(Issues, Issue3275b) {
-    // More Information did nothing on the first click after another topic had replaced its text. A cook can't cook for a
-    // party whose packs are full, so the conversation goes on.
+    // More Information did nothing on the first click after another topic had replaced its text. A cook can't cook for
+    // a party whose packs are full, so the conversation goes on.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
@@ -1111,11 +1111,11 @@ GAME_TEST(Issues, Issue3275b) {
         SCOPED_TRACE(fmt::format("click={}", i));
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), explanation);
+        EXPECT_CONTAINS(textTape.back(), explanation); // With the bug the second click didn't bring it back.
 
         game.pressGuiButton("NpcDialogue_Option2"); // Cook.
         game.tick();
-        EXPECT_MISSES(textTape.back(), explanation);
+        EXPECT_MISSES(textTape.back(), explanation); // Now the text is "Your packs are already full!".
     }
 }
 
