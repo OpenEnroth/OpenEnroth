@@ -8,5 +8,5 @@ void CliApp::parse(int argc, const char *const *argv, bool *exitRequested) {
         base_type::exit(e);
         *exitRequested = true;
     }
-    // Other exception are propagated.
+    // Other exceptions are propagated.
 }

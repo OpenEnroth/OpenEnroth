@@ -15,7 +15,7 @@ struct LodToolOptions {
     Subcommand subcommand = SUBCOMMAND_LS;
     Path path; // Input path, can point into an archive, as in "games.lod/d.odm".
     Path output; // Output path for extract & convert.
-    bool exitRequested = false; // True means that a flag like --help has done its job, and the program should exit.
+    bool exitRequested = false; // True means that a flag like --help has already done its job.
     bool raw = false; // Raw flag, shared by cat & extract.
     Path palettesLodPath; // Path to bitmaps.lod for sprite palettes.
 

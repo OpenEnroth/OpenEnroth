@@ -28,7 +28,7 @@ struct OpenEnrothOptions : public GameStarterOptions {
     };
 
     Subcommand subcommand = SUBCOMMAND_GAME;
-    bool exitRequested = false; // True means that a flag like --help has done its job, and the program should exit.
+    bool exitRequested = false; // True means that a flag like --help has already done its job.
     RetraceOptions retrace;
     PlayOptions play;
 

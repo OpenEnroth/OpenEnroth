@@ -20,7 +20,7 @@ struct CodeGenOptions : GameStarterOptions {
     using enum Subcommand;
 
     Subcommand subcommand = SUBCOMMAND_NONE;
-    bool exitRequested = false; // True means that a flag like --help has done its job, and the program should exit.
+    bool exitRequested = false; // True means that a flag like --help has already done its job.
 
     static CodeGenOptions parse(int argc, char **argv);
 };

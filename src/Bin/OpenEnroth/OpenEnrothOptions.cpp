@@ -64,7 +64,6 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     retrace->add_option(
         "TRACE", result.retrace.traces,
         "Path to trace file(s) to retrace.")->option_text("...");
-    retrace->set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the option list.
 
     app->add_flag(
         "--exit-after-start", result.exitAfterStart,
