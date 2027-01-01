@@ -49,7 +49,6 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.");
-    app->set_help_flag("-h,--help", "Print help and exit.");
 
     CLI::App *play = app->add_subcommand("play", "Play provided traces.", result.subcommand, SUBCOMMAND_PLAY)->fallthrough();
     play->add_option(
@@ -58,7 +57,6 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     play->add_option(
         "TRACE", result.play.traces,
         "Path to trace file(s) to play.")->required()->option_text("...");
-    play->set_help_flag("-h,--help", "Print help and exit."); // This places --help last in the option list.
 
     CLI::App *retrace = app->add_subcommand("retrace", "Retrace traces and exit.", result.subcommand, SUBCOMMAND_RETRACE)->fallthrough();
     retrace->add_option(

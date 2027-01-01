@@ -6,12 +6,16 @@
 #include <CLI/CLI.hpp>
 
 /**
- * A thin wrapper around `CLI:App` that simplifies the code for our use cases.
+ * A thin wrapper around `CLI:App` that simplifies the code for our use cases. The app and its subcommands have a
+ * `-h,--help` flag, which is always listed last in its group.
  */
 class CliApp : public CLI::App {
     using base_type = CLI::App;
  public:
-    using base_type::base_type;
+    /**
+     * @param description               Text to print at the top of the help.
+     */
+    explicit CliApp(std::string description = {});
 
     template<class SubcommandEnum>
     CLI::App *add_subcommand(std::string name, std::string description, SubcommandEnum &target, SubcommandEnum targetValue) {
