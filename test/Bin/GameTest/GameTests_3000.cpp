@@ -961,7 +961,7 @@ GAME_TEST(Issues, Issue3250) {
         game.tick(2);
         game.pressAndReleaseButton(BUTTON_LEFT, 100, 319); // The bottom of the sixth row.
         game.tick(2);
-        EXPECT_EQ(selectedTape, expectedTape); // The save in the sixth row. With the bug the save menu picked save6, the one below it.
+        EXPECT_EQ(selectedTape, expectedTape); // It's save5, because the first row is a new save or the autosave. With the bug the save menu picked save6 from the seventh row.
     }
 }
 
