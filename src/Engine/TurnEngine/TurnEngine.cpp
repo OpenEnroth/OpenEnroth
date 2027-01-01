@@ -65,6 +65,10 @@ void stru262_TurnBased::updateActiveCharacter() {
 }
 
 void stru262_TurnBased::updateCharacterRecoveryTimes() {
+    // TODO(captainurist): These times are 4.5 times too short. The queue counts in recovery ticks divided by 2.13, so
+    //                     this should multiply, like `End()` does. A character whose turn is 1 or 2 away gets a 0 and
+    //                     counts as recovered, and a save in turn-based mode keeps the short times, see #3440. The
+    //                     queue can also count down after this call, and then the times are a frame late.
     for (int i = 0; i < this->pQueue.size(); ++i)
         if (pQueue[i].uPackedID.type() == OBJECT_Character)
             pParty->pCharacters[pQueue[i].uPackedID.id()].timeToRecovery =
