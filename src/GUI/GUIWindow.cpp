@@ -1122,7 +1122,7 @@ void UI_Create() {
     pBtn_GameSettings = pPrimaryWindow->CreateButton({602, 450}, game_ui_btn_settings->size(), BUTTON_TYPE_NORMAL, 0,
                                                      UIMSG_GameMenuButton, 0, INPUT_ACTION_INVALID,
                                                      localization->str(LSTR_GAME_OPTIONS), { game_ui_btn_settings },
-                                                     "", SOUND_Invalid); // Only a click on it makes a sound, not Escape, which shows it as pressed too.
+                                                     "", SOUND_Invalid); // Escape shows it as pressed without a sound. The handler of a click plays the sound, then sends an Escape.
     pBtn_NPCLeft = pPrimaryWindow->CreateButton({469, 178}, ui_btn_npc_left->size(), BUTTON_TYPE_NORMAL, 0,
                                                 UIMSG_ScrollNPCPanel, 0, INPUT_ACTION_INVALID, "", {ui_btn_npc_left });
     pBtn_NPCRight = pPrimaryWindow->CreateButton({626, 178}, ui_btn_npc_right->size(), BUTTON_TYPE_NORMAL, 0,
