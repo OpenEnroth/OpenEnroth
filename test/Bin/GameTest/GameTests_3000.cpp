@@ -1453,14 +1453,14 @@ GAME_TEST(Issues, Issue3320) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 555, 462); // End Conversation.
+    game.pressGuiButton("House_Exit"); // End Conversation.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
     game.pressGuiButton("Game_Character3");
     game.tick();
 
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN)); // The click led back to the first page of the bank.
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN)); // End Conversation led back to the first page of the bank.
     EXPECT_EQ(activeTape, tape(0, 1, 2)); // The key selected the second character, and the portrait the third one. With the bug the first one stayed selected.
 }
 
