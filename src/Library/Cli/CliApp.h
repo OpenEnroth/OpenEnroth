@@ -7,7 +7,7 @@
 
 /**
  * A thin wrapper around `CLI::App` that simplifies the code for our use cases. `parse` adds a `-h,--help` flag to
- * the app, unless it already has one, and to its subcommands. It is listed last.
+ * the app and to each of its subcommands, unless they already have one. It is listed last.
  */
 class CliApp : public CLI::App {
     using base_type = CLI::App;
