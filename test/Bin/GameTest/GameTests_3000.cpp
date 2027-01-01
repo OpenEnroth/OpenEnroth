@@ -1460,8 +1460,8 @@ GAME_TEST(Issues, Issue3320) {
     game.pressGuiButton("Game_Character3");
     game.tick();
 
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN));
-    EXPECT_EQ(activeTape, tape(0, 1, 2));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN)); // The click led back to the first page of the bank.
+    EXPECT_EQ(activeTape, tape(0, 1, 2)); // The key selected the second character, and the portrait the third one. With the bug the first one stayed selected.
 }
 
 GAME_TEST(Issues, Issue3324) {
