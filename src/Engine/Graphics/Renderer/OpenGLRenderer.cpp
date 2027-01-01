@@ -214,6 +214,8 @@ RgbaImage OpenGLRenderer::ReadScreenPixels() {
     glReadPixels(0, 0, outputRender.w, outputRender.h, GL_RGBA, GL_UNSIGNED_BYTE, result.pixels().data());
     if (outputRender != outputPresent)
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    for (Color &pixel : result.pixels())
+        pixel.a = 255; // The screen ignores alpha, picture files don't.
     return result;
 }
 
