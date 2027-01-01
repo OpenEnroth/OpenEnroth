@@ -152,7 +152,7 @@ void GameStarter::initialize() {
     //    component updates tick count in `swapBuffers()`, and then trace component stores the updated value in a
     //    recorded `PaintEvent`.
     // 4. `GameWindowHandler` takes some of the events. The trace components should come before it to see them all, and
-    //    the input controllers after it to see only what is left.
+    //    `InputTracker` after it to see only what is left.
     // 5. `GameTraceHandler` should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest menu.
     _application->installComponent(std::make_unique<EngineControlComponent>());
     _application->installComponent(std::make_unique<InputTracker>());
