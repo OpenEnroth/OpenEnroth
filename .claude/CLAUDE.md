@@ -77,6 +77,8 @@ When the issue doesn't say whether vanilla MM7 has the bug, check before choosin
 
 The default is no comment. Write one only for what the code can't say: a non-obvious runtime or domain fact, a hidden dependency, or a value that looks wrong but isn't. Most comments in this codebase are one line, and usually trail the code they're about, match that.
 
+A comment that states a fact has to make clear what the fact means for the code next to the comment. On `return result->CanAct() ? result : nullptr;`, "The queue isn't sorted again right after a character went down" is true, and the reader still can't tell why the code checks `CanAct()`. "A character can be down while still in the queue" is the fact that explains the check.
+
 A comment describes the code. It *NEVER* defends the change. A sentence about the game, the data, the platform or a library describes. A sentence about this diff defends, and so does one about what you didn't do. Delete it, it's commit message material. "Because" is fine when a fact about the world follows it.
 
 Every sentence in a comment must say something the code, the names and the previous sentence don't. A comment that repeats the name next to it is not needed. If a call site needs a comment to be readable, fix the code instead. An enum parameter reads at the call site. A bool doesn't.
