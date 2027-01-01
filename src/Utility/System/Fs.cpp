@@ -174,6 +174,8 @@ Blob fs::read(PathView path) {
 void fs::write(PathView path, const Blob &data) {
     if (path.isEmpty())
         throwEmptyPathError("write");
+    if (path.name().empty())
+        throwError("write", path, std::make_error_code(std::errc::is_a_directory)); // The parent of `"a/"` is `"a"`, so `mkdirs` below would create `"a"` as a folder.
 
     if (PathView parent = path.parent(); !parent.isEmpty())
         fs::mkdirs(parent);

@@ -147,6 +147,9 @@ UNIT_TEST(Fs, TrailingSlash) {
     EXPECT_THROW(FileOutputStream("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_EQ(fs::read("tmp_fs_slash/file.txt").str(), "lol");
 
+    EXPECT_THROW(fs::write("tmp_fs_slash/new/", Blob::view("new")), Exception);
+    EXPECT_FALSE(fs::exists("tmp_fs_slash/new")); // `fs::write` shouldn't create a folder in place of the file.
+
     EXPECT_TRUE(fs::exists("tmp_fs_slash/"));
     EXPECT_EQ(fs::stat("tmp_fs_slash/"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs::ls("tmp_fs_slash/"), std::vector<DirectoryEntry>({{"file.txt", FILE_REGULAR}}));
