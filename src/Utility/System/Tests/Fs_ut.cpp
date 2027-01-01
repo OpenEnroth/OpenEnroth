@@ -27,7 +27,7 @@ UNIT_TEST(Fs, ExistsStat) {
 }
 
 UNIT_TEST(Fs, Walk) {
-    // walk stops at the first segment that doesn't exist, and a file in the middle of the path ends the prefix.
+    // `walk` should split a path after the part that exists, and return the whole path if all of it exists.
     ScopedTestFolder dir("tmp_fs_walk");
     fs::mkdirs("tmp_fs_walk/a");
     ScopedTestFile file("tmp_fs_walk/a/b.lod", "lol");
@@ -39,10 +39,10 @@ UNIT_TEST(Fs, Walk) {
     EXPECT_EQ(tail, "c/d");
     EXPECT_EQ(fs::walk("tmp_fs_walk//a//x", &tail), "tmp_fs_walk//a");
     EXPECT_EQ(tail, "x");
-    EXPECT_EQ(fs::walk("tmp_fs_walk/a/", &tail), "tmp_fs_walk/a");
+    EXPECT_EQ(fs::walk("tmp_fs_walk/a/", &tail), "tmp_fs_walk/a/");
     EXPECT_EQ(tail, "");
     EXPECT_EQ(fs::walk("tmp_fs_walk/a/b.lod/", &tail), "tmp_fs_walk/a/b.lod");
-    EXPECT_EQ(tail, "");
+    EXPECT_EQ(tail, "."); // A file can't have a trailing separator.
     EXPECT_EQ(fs::walk("tmp_fs_doesnt_exist/a", &tail), "");
     EXPECT_EQ(tail, "tmp_fs_doesnt_exist/a");
     EXPECT_EQ(fs::walk("/tmp_fs_doesnt_exist/a", &tail), "/");
@@ -80,7 +80,7 @@ UNIT_TEST(Fs, LsRemoveMkdirs) {
 }
 
 UNIT_TEST(Fs, LsNonAscii) {
-    // Non-ASCII names have to come back from ls unchanged.
+    // Non-ASCII names have to come back from `ls` unchanged.
     std::string name = "\xD1\x84\xD0\xB0\xD0\xB9\xD0\xBB.txt"; // "файл.txt" in UTF-8.
     ScopedTestFolder dir("tmp_fs_non_ascii");
     ScopedTestFile tmp(Path("tmp_fs_non_ascii") / name, "");
@@ -89,7 +89,7 @@ UNIT_TEST(Fs, LsNonAscii) {
 }
 
 UNIT_TEST(Fs, LsNotADirectory) {
-    // ls throws for a path that isn't a directory.
+    // `ls` throws for a path that isn't a directory.
     ScopedTestFile file("tmp_fs_not_a_dir.txt", "lol");
 
     EXPECT_THROW_MESSAGE((void) fs::ls("tmp_fs_doesnt_exist"), "Couldn't list 'tmp_fs_doesnt_exist': ");

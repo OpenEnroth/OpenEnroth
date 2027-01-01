@@ -83,6 +83,7 @@ UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
     ScopedTestFile file("tmp_lodfs/test.lod", lod.str());
     EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod").str(), lod.str());
     EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/a.fnt").str(), "first");
+    EXPECT_THROW((void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/"), Exception); // This is the root folder of the archive, and not a file.
 }
 
 UNIT_TEST(LodFileSystem, NotAnArchive) {

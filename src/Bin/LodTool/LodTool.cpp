@@ -76,19 +76,18 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
 static int runLs(const LodToolOptions &options) {
     PathView tail;
     PathView head = fs::walk(options.path, &tail);
-    FileType headType = fs::stat(head).type;
     std::optional<LodFileSystem> archive;
-    if (Blob data = headType == FILE_REGULAR ? fs::read(head) : Blob(); isArchive(magic(data)))
+    if (Blob data = fs::stat(head).type == FILE_REGULAR ? fs::read(head) : Blob(); isArchive(magic(data)))
         archive.emplace(std::move(data));
 
-    FileType entryType = archive ? archive->stat(tail).type : FILE_INVALID;
+    FileType type = archive ? archive->stat(tail).type : fs::stat(options.path).type;
     std::vector<DirectoryEntry> entries;
-    if (tail.isEmpty() && headType == FILE_DIRECTORY) {
-        entries = fs::ls(head);
-    } else if (tail.isEmpty() && archive) {
-        entries = archive->ls("");
-    } else if (entryType == FILE_REGULAR || (tail.isEmpty() && headType == FILE_REGULAR)) {
-        entries.emplace_back(std::string(options.path.name()), FILE_REGULAR);
+    if (type == FILE_DIRECTORY) {
+        entries = archive ? archive->ls(tail) : fs::ls(options.path);
+    } else if (type == FILE_REGULAR) {
+        // We handle `"games.lod/d.odm/"` as a valid path to `d.odm`. `name()` of that path is empty because of the
+        // trailing slash, so we normalize the path first, and that drops the slash.
+        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR);
     } else {
         throw Exception("'{}' doesn't exist", options.path.displayString());
     }

@@ -1,5 +1,6 @@
 #include "Fs.h"
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -77,19 +78,36 @@ FileStat fs::stat(PathView path) noexcept {
 }
 
 PathView fs::walk(PathView path, PathView *tail) noexcept {
-    std::string_view lastSegment;
+    // On Windows `exists` can say no to a folder that we have no permissions for, and still say yes to a path below it.
+    // The loop below goes down from the top one folder at a time, so it would stop at that folder and report the rest
+    // of the path as missing, although all of it exists. That's why the whole path is checked first.
+    //
+    // If `path` has no segments, then `path` is empty or a root. We never put a root into `tail`.
+    if (exists(path) || path.split().empty()) {
+        if (tail)
+            *tail = {};
+        return path;
+    }
+
     for (std::string_view segment : path.split()) {
-        if (!exists(path.headAt(segment))) {
+        PathView head = path.headAt(segment);
+
+        // The last `head` is `path` itself, unless `path` ends in a separator. We already know that `path` doesn't
+        // exist, and checking `path` again would be a race. If `path` was created after the first check, then the
+        // second check would say yes, and the assert below would fail.
+        bool isWholePath = head.str().size() == path.str().size();
+        if (isWholePath || !exists(head)) {
             if (tail)
                 *tail = path.tailAt(segment);
             return path.headBefore(segment);
         }
-        lastSegment = segment;
     }
 
+    // All segments of `path` exist, but `path` doesn't, so `path` is a file with a trailing separator.
+    assert(path.name().empty());
     if (tail)
-        *tail = {};
-    return path.headAt(lastSegment); // TODO(captainurist): this drops a trailing slash, so "file.txt/" walks to an existing "file.txt", while `exists` refuses it on POSIX.
+        *tail = ".";
+    return path.parent();
 }
 
 std::vector<DirectoryEntry> fs::ls(PathView path) {
