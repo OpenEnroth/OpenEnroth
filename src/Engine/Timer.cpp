@@ -36,7 +36,7 @@ void Timer::setPaused(bool paused) {
 
     if (!_paused) {
         _lastFrameTime = platformTime();
-        _dt = 0_ticks; // The last frame was before the pause.
+        _dt = 0_ticks; // No frame has passed since the timer resumed.
     }
 }
 

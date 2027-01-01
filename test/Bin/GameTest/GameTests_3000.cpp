@@ -2303,14 +2303,13 @@ GAME_TEST(Issues, Issue3485b) {
     // A quick load with a gamepad's right stick held turned the party by all the time that the load took.
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
     game.startNewGame();
+    test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_F10); // Turns mouse look on, where the right stick turns the camera.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
     game.tick(30); // Three seconds, which shouldn't count either.
-    test.startTaping();
     game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT, 0.4f); // Stays there until the end of the test.
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
-    game.tick();
     game.skipLoadingScreen();
     game.tick(3); // The party starts to turn.
 
