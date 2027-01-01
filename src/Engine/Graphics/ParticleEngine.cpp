@@ -1,5 +1,7 @@
 #include "Engine/Graphics/ParticleEngine.h"
 
+#include "Engine/Engine.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Random/Random.h"
@@ -219,7 +221,7 @@ void ParticleEngine::DrawParticles_BLV() {
             p->uScreenSpaceY >= pBLVRenderParams->uViewportY &&
             p->uScreenSpaceY < pBLVRenderParams->uViewportW) { */
             if (p->type & ParticleType_Bitmap || p->type & ParticleType_Sprite || p->type & ParticleType_Diffuse) {
-                render->MakeParticleBillboardAndPush(*p);
+                engine->_billboardList->MakeParticleBillboardAndPush(*p);
             } else if (p->type & ParticleType_Line) { // Used only in MM6, for the trails of Mind Blast and Mass Fear.
                 if (pLines.uNumLines < 100) { // TODO(captainurist): #mm6 this overflows pLineVertices, it only fits 24 lines.
                     pLines.pLineVertices[2 * pLines.uNumLines].pos.x = p->uScreenSpaceX;

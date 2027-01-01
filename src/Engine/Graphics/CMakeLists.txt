@@ -4,6 +4,7 @@ add_subdirectory(Renderer)
 
 set(ENGINE_GRAPHICS_SOURCES
         ActorSprites.cpp
+        BillboardList.cpp
         BspRenderer.cpp
         Camera.cpp
         ClippingFunctions.cpp
@@ -30,6 +31,7 @@ set(ENGINE_GRAPHICS_HEADERS
         ActorSprites.h
         AtlasLayout.h
         BSPModel.h
+        BillboardList.h
         BspRenderer.h
         Camera.h
         ClippingFunctions.h

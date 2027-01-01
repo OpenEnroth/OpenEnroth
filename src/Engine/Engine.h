@@ -36,6 +36,7 @@ class GUIMessageQueue;
 class ResourceManager;
 class StatusBar;
 class EngineCallObserver;
+class BillboardList;
 struct IndoorLocation;
 struct OutdoorLocation;
 struct LightsStack_StationaryLight_;
@@ -164,6 +165,7 @@ class Engine {
     std::unique_ptr<OutdoorLocation> _outdoor;
     std::unique_ptr<LightsStack_StationaryLight_> _stationaryLights;
     std::unique_ptr<LightsStack_MobileLight_> _mobileLights;
+    std::unique_ptr<BillboardList> _billboardList;
 
  private:
     std::unique_ptr<ResourceManager> _resourceManager;

@@ -6,7 +6,6 @@
 #include <optional>
 
 #include "Engine/Engine.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
@@ -18,6 +17,7 @@
 
 #include "Utility/Math/TrigLut.h"
 
+#include "BillboardList.h"
 #include "BspRenderer.h"
 #include "Camera.h"
 #include "Lighting.h"
@@ -118,7 +118,7 @@ void PrepareActorsDrawList() {
         if (actor.aiState == Removed || actor.aiState == Disabled)
             continue;
 
-        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+        if (engine->_billboardList->sprites().size() >= BillboardList::MAX_SPRITES) {
             MM_WARNING("Billboards Full");
             return;
         }
@@ -136,10 +136,10 @@ void PrepareActorsDrawList() {
         if (sprite->frame->glowRadius)
             pMobileLightsStack->AddLight(sprite->pos, actor.sectorId, sprite->frame->glowRadius, colorTable.White, _4E94D3_light_type);
 
-        if (render->AddBillboardIfVisible(sprite->image, sprite->frame->paletteId, sprite->pos, sprite->scale, sprite->flags, Pid(OBJECT_Actor, actor.id), actor.sectorId)) {
+        if (engine->_billboardList->AddBillboardIfVisible(sprite->image, sprite->frame->paletteId, sprite->pos, sprite->scale, sprite->flags, Pid(OBJECT_Actor, actor.id), actor.sectorId)) {
             actor.attributes |= ACTOR_VISIBLE;
             // TODO(pskelton): drop tint color anyway?
-            pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
+            engine->_billboardList->sprites().back().sTintColor = pMonsterTable->monsters[actor.monsterInfo.id].tintColor;
         }
     }
 }

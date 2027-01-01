@@ -9,6 +9,7 @@
 #include "Engine/ArenaEnumFunctions.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
@@ -276,13 +277,15 @@ void prepareArenaFight(ArenaLevel level) {
     pParty->arenaLevel = level;
 
     // TODO(pskelton): This doesnt work properly and we dont want draw calls here
+    engine->_billboardList->clear();
     render->BeginScene3D();
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Draw();
     } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         pOutdoor->Draw();
     }
-    render->DoRenderBillboards_D3D();
+    engine->_billboardList->SortBillboards();
+    render->DoRenderBillboards_D3D(engine->_billboardList->billboards());
     engine->draw_debug_outlines();
     engine->spell_fx_renderer->RenderSpecialEffects();
     render->BeginScene2D();

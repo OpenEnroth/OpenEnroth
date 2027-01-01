@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <memory>
 
+#include "Engine/Engine.h"
 #include "Engine/Timer.h"
 #include "Engine/Party.h"
 #include "Engine/AssetsManager.h"
 
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Lighting.h"
@@ -258,7 +260,7 @@ void SpellFX_Billboard::drawSphere(Vec3f center, float radius, Color color) {
 
         uNumVertices = 3;
         if (SpellFXViewTransform() && SpellFXViewClip() && SpellFXProject())
-            render->BillboardSphereSpellFX(this, color);
+            engine->_billboardList->BillboardSphereSpellFX(this, color);
     }
 }
 

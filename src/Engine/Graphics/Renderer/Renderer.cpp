@@ -16,8 +16,6 @@ Renderer::Renderer(
     this->decal_builder = decal_builder;
     this->spell_fx_renderer = spellfx;
 
-    memset(pBillboardRenderListD3D, 0, sizeof(pBillboardRenderListD3D));
-    pSortedBillboardRenderListD3D.fill(nullptr);
     drawcalls = 0;
 }
 

@@ -19,6 +19,7 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -62,7 +63,7 @@ static int droppedSwordCount() {
 }
 
 static int decorationBillboardCount() {
-    return static_cast<int>(std::ranges::count_if(std::span(pBillboardRenderList).first(uNumBillboardsToDraw), [](const RenderBillboard &billboard) {
+    return static_cast<int>(std::ranges::count_if(engine->_billboardList->sprites(), [](const RenderBillboard &billboard) {
         return billboard.object_pid.type() == OBJECT_Decoration;
     }));
 }
@@ -704,7 +705,7 @@ GAME_TEST(Issues, Issue3150) {
 
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
-    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto billboardsTape = tapes.custom([] { return engine->_billboardList->sprites().size(); });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
     game.startNewGame();
@@ -719,7 +720,7 @@ GAME_TEST(Issues, Issue3157a) {
 
 GAME_TEST(Issues, Issue3157b) {
     // Indoors the game aborted when a decoration took the last billboard slot after the dropped swords.
-    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto billboardsTape = tapes.custom([] { return engine->_billboardList->sprites().size(); });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
     game.startNewGame();
@@ -1932,9 +1933,9 @@ GAME_TEST(Issues, Issue3379c) {
 GAME_TEST(Issues, Issue3384) {
     // A peasant in front of the party vanished while the particles of four Meteor Showers filled the billboard list.
     test.prepareForNextTest(16, RANDOM_ENGINE_MERSENNE_TWISTER); // About 60 fps, the game's default. Longer frames make fewer particles.
-    auto billboardsTape = tapes.custom([] { return render->numBillboardsD3D; });
+    auto billboardsTape = tapes.custom([] { return engine->_billboardList->billboards().size(); });
     auto actorsTape = actorTapes.totalCount();
-    auto firstSpriteTape = tapes.custom([] { return pBillboardRenderList[0].object_pid; });
+    auto firstSpriteTape = tapes.custom([] { return engine->_billboardList->sprites()[0].object_pid; });
     auto statusTape = tapes.statusBar();
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
@@ -1949,7 +1950,7 @@ GAME_TEST(Issues, Issue3384) {
     // Every sprite in view and every live particle takes a slot in the list. Four grandmaster casts drop 80 meteors.
     // Each one explodes for 8 frames with up to 24 new particles in every frame, and a particle lives for a second or
     // longer. A third of the meteors is enough to fill the list.
-    ASSERT_EQ(billboardsTape.back(), Renderer::MAX_BILLBOARDS_D3D);
+    ASSERT_EQ(billboardsTape.back(), BillboardList::MAX_BILLBOARDS);
     ASSERT_EQ(actorsTape, tape(1));
     ASSERT_EQ(firstSpriteTape, tape(Pid::actor(0))); // The bug hid only the first sprite in the list, so it has to be the peasant.
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.

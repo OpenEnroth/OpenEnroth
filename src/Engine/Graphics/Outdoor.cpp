@@ -13,6 +13,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/ActorSprites.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Collisions.h"
 #include "Engine/Graphics/DecalBuilder.h"
@@ -178,14 +179,12 @@ void OutdoorLocation::ExecDraw() {
     // engine->PrepareBloodsplats(); // not used?
     UpdateDiscoveredArea(worldToGrid(pParty->pos));
 
-    uNumBillboardsToDraw = 0;
-
     PrepareActorsDrawList();
 
     PrepareDecorationsRenderList_ODM();
 
     DrawSpriteObjects();
-    render->TransformBillboards();
+    engine->_billboardList->TransformBillboards();
 
     // temp hack to show snow every third day in winter
     switch (pParty->uCurrentMonth) {
@@ -656,7 +655,7 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
     BillboardFlags v38;
 
     for (unsigned int i = 0; i < pLevelDecorations.size(); ++i) {
-        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+        if (engine->_billboardList->sprites().size() >= BillboardList::MAX_SPRITES) {
             MM_WARNING("Billboards Full");
             return;
         }
@@ -732,7 +731,7 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
                     }
 
 
-                    render->AddBillboardIfVisible(frame->sprites[(int64_t)v37], frame->paletteId, pLevelDecorations[i].vPosition, { frame->scale, frame->scale },
+                    engine->_billboardList->AddBillboardIfVisible(frame->sprites[(int64_t)v37], frame->paletteId, pLevelDecorations[i].vPosition, { frame->scale, frame->scale },
                         v38, Pid(OBJECT_Decoration, i));
                 }
             } else {
@@ -747,7 +746,7 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
 void OutdoorLocation::DrawSpriteObjects() {
     for (unsigned int i = 0; i < pSpriteObjects.size(); ++i) {
         // exit if we are at max sprites
-        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+        if (engine->_billboardList->sprites().size() >= BillboardList::MAX_SPRITES) {
             MM_WARNING("Billboards Full");
             break;
         }
@@ -803,7 +802,7 @@ void OutdoorLocation::DrawSpriteObjects() {
                                              object->uSectorID, lightradius, color, _4E94D3_light_type);
             }
 
-            if (render->AddBillboardIfVisible(frame->sprites[octant], frame->paletteId, posMod, { frame->scale, frame->scale }, setflags, Pid(OBJECT_Sprite, i), object->uSectorID))
+            if (engine->_billboardList->AddBillboardIfVisible(frame->sprites[octant], frame->paletteId, posMod, { frame->scale, frame->scale }, setflags, Pid(OBJECT_Sprite, i), object->uSectorID))
                 object->uAttributes |= SPRITE_VISIBLE;
         }
     }
