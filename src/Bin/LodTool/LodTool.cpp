@@ -85,7 +85,9 @@ static int runLs(const LodToolOptions &options) {
     if (type == FILE_DIRECTORY) {
         entries = archive ? archive->ls(tail) : fs::ls(options.path);
     } else if (type == FILE_REGULAR) {
-        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR); // `name()` of `"games.lod/d.odm/"` is empty, although `archive` finds the entry.
+        // We handle `"games.lod/d.odm/"` as a valid path to `d.odm`. `name()` of that path is empty because of the
+        // trailing slash, so we normalize the path first, and that drops the slash.
+        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR);
     } else {
         throw Exception("'{}' doesn't exist", options.path.displayString());
     }
