@@ -1,6 +1,5 @@
 #include "Licenses.h"
 
-#include <cstdlib>
 #include <string>
 #include <string_view>
 
@@ -57,7 +56,7 @@ CLI::Option *addLicenseFlag(CliApp *app) {
     return app->add_flag_callback(
         "--license", [] {
             fmt::print("{}", licenseTexts());
-            std::exit(EXIT_SUCCESS);
+            throw CLI::Success();
         },
         "Print licenses and exit.");
 }

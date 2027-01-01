@@ -9,7 +9,7 @@
 struct GameTestOptions : GameStarterOptions {
     Path testPath;
     float speed = FLT_MAX; // Test playback speed.
-    bool helpPrinted = false;
+    bool exitRequested = false;
     bool listRequested = false;
 
     static GameTestOptions parse(int argc, char **argv);

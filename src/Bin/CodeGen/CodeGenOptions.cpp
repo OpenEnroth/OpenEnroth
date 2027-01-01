@@ -33,6 +33,6 @@ CodeGenOptions CodeGenOptions::parse(int argc, char **argv) {
     app->add_subcommand("speech_portraits", "Generate speech / portraits table.", result.subcommand, SUBCOMMAND_SPEECH_PORTRAITS)->fallthrough();
     app->add_subcommand("localization_strings", "Generate localization strings enum.", result.subcommand, SUBCOMMAND_LSTR_ID)->fallthrough();
 
-    app->parse(argc, argv, result.helpPrinted);
+    app->parse(argc, argv, result.exitRequested);
     return result;
 }

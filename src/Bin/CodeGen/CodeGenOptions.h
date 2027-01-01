@@ -20,7 +20,7 @@ struct CodeGenOptions : GameStarterOptions {
     using enum Subcommand;
 
     Subcommand subcommand = SUBCOMMAND_NONE;
-    bool helpPrinted = false; // True means that help message was already printed.
+    bool exitRequested = false; // True means that a flag like --help has done its job, and the program should exit.
 
     static CodeGenOptions parse(int argc, char **argv);
 };

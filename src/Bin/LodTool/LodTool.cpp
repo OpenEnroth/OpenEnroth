@@ -155,7 +155,7 @@ int main(int argc, char **argv) {
     try {
         UnicodeCrt _(argc, argv);
         LodToolOptions options = LodToolOptions::parse(argc, argv);
-        if (options.helpPrinted)
+        if (options.exitRequested)
             return 0;
 
         switch (options.subcommand) {

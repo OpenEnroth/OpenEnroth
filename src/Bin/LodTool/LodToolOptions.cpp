@@ -38,6 +38,6 @@ LodToolOptions LodToolOptions::parse(int argc, char **argv) {
     CLI::App *magic = app->add_subcommand("magic", "Print the format of a file.", result.subcommand, SUBCOMMAND_MAGIC)->fallthrough();
     magic->add_option("PATH", result.path, "Path to a file.")->required()->option_text(" ");
 
-    app->parse(argc, argv, result.helpPrinted);
+    app->parse(argc, argv, result.exitRequested);
     return result;
 }

@@ -4,7 +4,7 @@
 
 /**
  * Adds a `--license` flag, which prints the licenses of OpenEnroth and of the third-party software it includes, and
- * exits the process.
+ * makes `CliApp::parse` request an exit.
  *
  * @param app                           App to add the flag to.
  * @return                              The added flag.
