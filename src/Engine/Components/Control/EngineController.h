@@ -170,6 +170,8 @@ class EngineController {
 
     void resizeWindow(int w, int h);
 
+    void switchToAnotherWindowAndBack();
+
     /**
      * Opens up the rest menu, presses the "rest and heal for 8 hours" button, and waits out the rest period.
      */

@@ -315,6 +315,15 @@ void EngineController::resizeWindow(int w, int h) {
     postEvent(std::move(event));
 }
 
+void EngineController::switchToAnotherWindowAndBack() {
+    for (PlatformEventType type : {EVENT_WINDOW_DEACTIVATE, EVENT_WINDOW_ACTIVATE}) {
+        std::unique_ptr<PlatformWindowEvent> event = std::make_unique<PlatformWindowEvent>();
+        event->type = type;
+        event->window = ::application->window();
+        postEvent(std::move(event));
+    }
+}
+
 void EngineController::restAndHeal() {
     ThrowingTicker ticker(this, "Couldn't finish rest & heal");
 

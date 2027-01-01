@@ -15,7 +15,6 @@
 #include "Arcomage/Arcomage.h"
 
 #include "Engine/Engine.h"
-#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
@@ -49,7 +48,6 @@
 #include "Library/Color/ColorTable.h"
 #include "Library/Lod/LodReader.h"
 #include "Library/Lod/LodWriter.h"
-#include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
@@ -146,16 +144,6 @@ static Blob damageMapsInSave(Blob save) {
     writer.close();
     stream.close();
     return result;
-}
-
-static void switchToAnotherWindowAndBack(EngineController &game) {
-    for (PlatformEventType type : {EVENT_WINDOW_DEACTIVATE, EVENT_WINDOW_ACTIVATE}) {
-        std::unique_ptr<PlatformWindowEvent> event = std::make_unique<PlatformWindowEvent>();
-        event->type = type;
-        event->window = application->window();
-        game.postEvent(std::move(event));
-    }
-    game.tick();
 }
 
 // 3000
@@ -1111,9 +1099,8 @@ GAME_TEST(Issues, Issue3278) {
     // Switching to another window during a game of Arcomage stopped the time when the player switched windows again
     // later, outside of Arcomage.
     auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
-    auto gameTape = tapes.custom([] { return gameTimer->isPaused(); });
+    auto pauseTape = tapes.custom([] { return std::pair(current_screen_type, gameTimer->isPaused()); });
     auto animTape = tapes.custom([] { return animTimer->isPaused(); });
-    auto screenTape = tapes.screen();
     game.startNewGame();
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK)); // Nobody can play Arcomage without one.
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
@@ -1127,18 +1114,18 @@ GAME_TEST(Issues, Issue3278) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Play.
     game.tick();
-    switchToAnotherWindowAndBack(game);
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.switchToAnotherWindowAndBack();
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // Arcomage closes and hands back to the tavern.
-    game.goToGame();
-    switchToAnotherWindowAndBack(game);
+    game.goToGame(); // Leaves Arcomage and the tavern.
+    game.switchToAnotherWindowAndBack();
+    game.tick();
 
     EXPECT_EQ(arcomageTape, tape(false, true, false)); // The first window switch was during the game of Arcomage, the second one after it.
-    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused only in the tavern. With the bug the time stayed stopped after the second window switch.
+    EXPECT_EQ(pauseTape, tape(
+        std::pair(SCREEN_GAME, false),
+        std::pair(SCREEN_HOUSE, true), // The time stands still in the tavern, also during the game of Arcomage.
+        std::pair(SCREEN_GAME, false))); // With the bug the time stayed stopped after the second window switch.
     EXPECT_EQ(animTape, tape(false)); // The animations never stopped. With the bug the first window switch stopped them.
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // The party is outside again.
 }
 
 GAME_TEST(Issues, Issue3285a) {
