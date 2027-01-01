@@ -37,7 +37,7 @@ GameTestOptions GameTestOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.")->group(otherOptions);
-    addGoogleTestHelpFlag(app.get(), otherOptions);
+    addGoogleTestHelpFlag(app.get())->group(otherOptions);
     app->add_flag_callback(
         "--gtest_list_tests", [&] { testPathOption->required(false); },
         "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.

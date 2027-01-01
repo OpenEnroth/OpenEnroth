@@ -1,7 +1,5 @@
 #pragma once
 
-#include <string>
-
 #include "Library/Cli/CliApp.h"
 
 /**
@@ -9,6 +7,6 @@
  * `CliApp::parse` request an exit.
  *
  * @param app                           App to add the flag to.
- * @param group                         Option group to list the flag in.
+ * @return                              The added flag.
  */
-void addGoogleTestHelpFlag(CliApp *app, const std::string &group);
+CLI::Option *addGoogleTestHelpFlag(CliApp *app);

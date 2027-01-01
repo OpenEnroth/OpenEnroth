@@ -32,7 +32,7 @@ RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.")->group(otherOptions);
-    addGoogleTestHelpFlag(app.get(), otherOptions);
+    addGoogleTestHelpFlag(app.get())->group(otherOptions);
     app->allow_extras();
 
     app->parse(argc, argv, &result.exitRequested);

@@ -6,8 +6,8 @@
 
 #include "Utility/String/Format.h"
 
-void addGoogleTestHelpFlag(CliApp *app, const std::string &group) {
-    app->add_flag_callback(
+CLI::Option *addGoogleTestHelpFlag(CliApp *app) {
+    return app->add_flag_callback(
         "-h,--help",
         [app] {
             fmt::print("{}\n", app->help());
@@ -19,5 +19,5 @@ void addGoogleTestHelpFlag(CliApp *app, const std::string &group) {
             testing::InitGoogleTest(&argc, argv); // Prints Google Test's help when it gets --help.
             throw CLI::Success();
         },
-        "Print help and exit.")->group(group);
+        "Print help and exit.");
 }
