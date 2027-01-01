@@ -153,6 +153,7 @@ int Game::run() {
         if (!loop()) {
             break;
         } else {
+            pAudioPlayer->stopSounds(); // Those of the game that just ended.
             startingState = "MainMenu";
         }
     } while (true);
