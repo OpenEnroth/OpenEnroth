@@ -81,7 +81,10 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
     // On Windows `exists` can say no to a folder that we have no permissions for, and still say yes to a path below it.
     // The loop below goes down from the top one folder at a time, so it would stop at that folder and report the rest
     // of the path as missing, although all of it exists. That's why the whole path is checked first.
-    if (path.split().empty() || exists(path)) { // Only a root and an empty path have no segments, and a root always counts as existing.
+    //
+    // If `path` has no segments, then `path` is empty or a root. We never put a root into `tail`, although a root like
+    // `"X:/"` can be missing because there is no drive `X:`.
+    if (path.split().empty() || exists(path)) {
         if (tail)
             *tail = {};
         return path;
