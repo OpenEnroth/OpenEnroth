@@ -1005,12 +1005,9 @@ GAME_TEST(Issues, Issue3249) {
     auto textTape = tapes.allGUIWindowsText();
     auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
     auto isPrice = [](const std::string &text) { return text.starts_with("An excellent choice!"); };
-    auto itemPos = [](int index) {
-        return index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135); // Two rows of four items.
-    };
-    auto buyItem = [&](int index) {
-        game.pressAndReleaseButton(BUTTON_LEFT, itemPos(index));
-        game.tick();
+    std::vector<Pointi> itemPositions = { // Two rows of four items.
+        {86, 90}, {191, 90}, {296, 90}, {401, 90},
+        {90, 135}, {195, 135}, {300, 135}, {405, 135}
     };
     game.startNewGame();
     pParty->SetGold(100000);
@@ -1020,21 +1017,20 @@ GAME_TEST(Issues, Issue3249) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
-    for (int i = 0; i < 6; i++)
-        buyItem(i);
-    EXPECT_FALSE(textTape.back().contains(isPrice)); // The mouse is on an empty place.
+    for (Pointi itemPos : itemPositions) {
+        game.moveMouse(itemPos);
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), isPrice); // With the bug the last two items had no price.
+        EXPECT_MISSES(textTape.back(), isTryBack); // With the bug the shopkeeper said it when two items were left.
 
-    game.moveMouse(itemPos(6));
-    game.tick();
-    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
-    EXPECT_EQ(itemsTape.delta(), 6); // The first six were bought.
-    EXPECT_TRUE(textTape.back().contains(isPrice)); // The seventh item shows its price. With the bug the shopkeeper said to come back later instead.
-    EXPECT_FALSE(textTape.flatten().contains(isTryBack)); // There are still two items left.
+        game.pressAndReleaseButton(BUTTON_LEFT, itemPos); // Buy the item.
+        game.tick();
+        EXPECT_MISSES(textTape.back(), isPrice); // The item is gone.
+    }
 
-    buyItem(6);
-    buyItem(7);
-    EXPECT_EQ(itemsTape.delta(), 8); // The last two were bought as well.
-    EXPECT_TRUE(textTape.flatten().contains(isTryBack)); // Now the shop is empty.
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA)); // Went into the armor shop.
+    EXPECT_EQ(itemsTape.delta(), 8); // All eight items were bought.
+    EXPECT_CONTAINS(textTape.back(), isTryBack); // Now the shop is empty.
 }
 
 GAME_TEST(Issues, Issue3250) {
