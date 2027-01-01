@@ -67,6 +67,7 @@ about the rest of the time.
 | --- | --- | --- | --- |
 | Open the pack | A click on the active character's portrait or their number key opens it, so on the game screen it stays closed while nobody is active. | I opens it at any time. With nobody active it's the first character's pack, even if they are dead. Items in it can be moved and equipped. | Rule 1. [#3354] |
 | Mix potions | Works whenever the pack of a conscious character is open. An explosion hurts and closes the pack the way a potion does, but costs no recovery. | Works the same. An explosion also goes back to the game from a chest or a shop, and costs the mixer as much recovery as a potion, on top of what they have left. Out of turn it moves their next turn back. | Mixing costs nothing, so rule 1 applies. An explosion does, so rule 2 applies, but nobody plans one, so it isn't refused. [#3444] |
+| Use a potion on an item, to harden it, recharge a wand or enchant a weapon for a while | Costs nothing, and works whenever the pack of a conscious character is open. | Works the same. | Rule 1. |
 | Spell book (C) | Opens for the active character if they have recovered. Otherwise nothing happens, and in the movement stage neither. Underwater it shows a message. | Opens only for a character who can act now, and says why it doesn't. In a shop or a conversation nothing happens. | Rule 3. In OpenEnroth a character picked on the map could also cast on someone else's turn. [#3391], [#3429] |
 | Yell (Y) | Works while somebody is active, in the movement stage too. Otherwise nothing happens. | Says why it doesn't work, also in the movement stage. Works once per press. | Rules 3 and 5. The error sound would repeat while the key is held. [#3391] |
 | Rest (R) in turn-based mode | "You can't rest in turn-based mode!", without a sound. | The same text, with the error sound. | Rule 3. [#3391] |
@@ -105,7 +106,7 @@ source, for the functions that have one.
 | --- | --- |
 | Using an item | `0x4680ED`, refuses while the monsters walk and in the movement stage at `0x468107`, scrolls at `0x4685DA`, a potion's recovery at `0x468E2F` |
 | The first character pays when nobody is active | `0x49184D` puts them in the slot for nobody |
-| Mixing potions | `0x416196` |
+| Mixing potions, using a potion on an item | `0x416196` |
 | The end of an action in turn-based mode | `0x406457` |
 | Keys | `0x42FC4E` |
 | Attack, quick cast, spell book, rest | `0x433ECA`, `0x433D1D`, `0x43474B`, `0x433FE7` |
