@@ -139,18 +139,7 @@ template<ResizableContiguousContainer Dst, class... Tags>
 void deserialize(InputStream &src, Dst *dst, const Tags &... tags) {
     uint32_t size = 0;
     deserialize(src, &size);
-
-    // Best-effort check, so that corrupted data doesn't make us allocate terabytes - number of records required can't
-    // be larger than the number of bytes in the stream.
-    // TODO(captainurist): this doesn't work for unsized streams, as there's no size to check against, and counts passed
-    //                     through `tags::presized` aren't checked at all, though many come from the data. Rework it.
-    int64_t bytesLeft = src.size() - src.position();
-    if (src.size() != -1 && size > bytesLeft)
-        throwBinarySerializationNoMoreDataError(std::max<int64_t>(bytesLeft, 0), size, typeid(typename Dst::value_type).name());
-
-    dst->resize(size);
-    std::span span(dst->data(), dst->size());
-    deserialize(src, &span, tags...);
+    deserialize(src, dst, tags::presized(size), tags...);
 }
 
 template<ResizableContiguousContainer Src, class... Tags>
@@ -160,9 +149,16 @@ void serialize(const Src &src, OutputStream *dst, UnsizedTag, const Tags &... ta
 
 template<ResizableContiguousContainer Dst, class... Tags>
 void deserialize(InputStream &src, Dst *dst, PresizedTag tag, const Tags &... tags) {
-    dst->resize(tag.size);
-    std::span span(dst->data(), dst->size());
-    deserialize(src, &span, tags...);
+    constexpr size_t maxChunkSize = std::max<size_t>(64 * 1024 / sizeof(typename Dst::value_type), 1);
+
+    // The size can be corrupted, so grow as the data arrives. This way we never allocate much more than what was read.
+    dst->resize(0);
+    while (dst->size() < tag.size) {
+        size_t chunkSize = std::min(tag.size - dst->size(), maxChunkSize);
+        dst->resize(dst->size() + chunkSize); // Not O(N^2) in total, `resize` over-reserves when it has to reallocate.
+        std::span span = std::span(dst->data(), dst->size()).last(chunkSize);
+        deserialize(src, &span, tags...);
+    }
 }
 
 template<ResizableContiguousContainer Dst, class... Tags>
