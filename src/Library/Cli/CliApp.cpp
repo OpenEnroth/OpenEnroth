@@ -11,7 +11,7 @@ void CliApp::parse(int argc, const char *const *argv, bool *exitRequested) {
     try {
         base_type::parse(argc, argv);
     } catch (const CLI::Success &e) { // Includes CLI::CallForHelp and the like.
-        base_type::exit(e); // Prints the help if --help was given, doesn't exit the program.
+        base_type::exit(e); // Prints the help for CLI::CallForHelp, doesn't exit the program.
         *exitRequested = true;
     }
     // Other exceptions are propagated.
