@@ -175,7 +175,7 @@ void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
 void GUIWindow_SaveLoad::drawSaveLoad() {
     if (hasSelectedSlot() && selectedSlot().isCorrupted) {
         Recti pictureRect(frameRect.x + 276, frameRect.y + 171, 150, 112);
-        DrawTitleText(assets->pFontSmallnum.get(), 0, 40, colorTable.TorchRed, localization->str(LSTR_SAVE_IS_CORRUPTED), 3, pictureRect);
+        DrawTitleText(assets->pFontSmallnum.get(), 0, 40, colorTable.White, localization->str(LSTR_SAVE_IS_CORRUPTED), 3, pictureRect);
     } else if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
         const SavegameSlot &slot = selectedSlot();
         Recti titleRect(frameRect.x + 240, (frameRect.y - assets->pFontSmallnum->GetHeight()) + 157,
