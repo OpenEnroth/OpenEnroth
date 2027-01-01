@@ -1160,15 +1160,12 @@ GAME_TEST(Issues, Issue3286) {
     }
 }
 
-GAME_TEST(Issues, Issue3287) {
-    // Clicking a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
-    // cut in half wasn't in the menu at all. One without the party looked fine and failed to load with just a sound.
-    // The menu should list all three and say that they are corrupted.
-    for (auto breakSave : {&moveSaveToUnknownMap, &cutSaveInHalf, &removePartyFromSave}) { // The last one shows its damage only when it's loaded.
+GAME_TEST(Issues, Issue3287a) {
+    // Selecting a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
+    // cut in half wasn't in the menu at all. The menu should list both and say that they are corrupted.
+    for (auto breakSave : {&moveSaveToUnknownMap, &cutSaveInHalf}) {
         test.prepareForNextTest();
         auto textTape = tapes.allGUIWindowsText();
-        auto screenTape = tapes.screen();
-        auto soundsTape = tapes.sounds();
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
@@ -1180,15 +1177,37 @@ GAME_TEST(Issues, Issue3287) {
         game.tick(3);
         test.startTaping();
         game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
-        game.tick();
-        game.pressGuiButton("LoadMenu_Load");
-        game.tick(3); // The save doesn't load, and the menu is drawn again.
+        game.tick(2); // The menu handles the click a frame later.
 
         EXPECT_CONTAINS(textTape.front(), "Emerald Island"); // Nothing is wrong with the autosave, which is selected at first.
-        EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // In the place of the save's picture, which the save without the party still showed with the bug.
-        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
-        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Played when the save failed to load.
+        EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // With the bug the save from the mod's map crashed the game, and the other one couldn't be selected.
     }
+}
+
+GAME_TEST(Issues, Issue3287b) {
+    // A save without the party looked fine in the load menu, and failed to load with just a sound. The menu should stay
+    // open and say that the save is corrupted.
+    auto textTape = tapes.allGUIWindowsText();
+    auto screenTape = tapes.screen();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+    game.tick();
+    std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+    ufs->write(savePath, removePartyFromSave(ufs->read(savePath)));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
+    game.tick(3);
+    test.startTaping();
+    game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
+    game.tick();
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(3); // The save doesn't load, and the menu is drawn again.
+
+    EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // With the bug the save's map and date were still there.
+    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Played when the save failed to load.
 }
 
 GAME_TEST(Issues, Issue3288a) {
