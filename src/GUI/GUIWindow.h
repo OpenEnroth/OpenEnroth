@@ -126,23 +126,21 @@ class GUIWindow {
 
 class OnButtonClick : public GUIWindow {
  public:
-    OnButtonClick(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}, bool playSound = true) :
-        GUIWindow(WINDOW_PRESSED_BUTTON, position, dimensions, hint),
-        _playSound(playSound),
+    OnButtonClick(Pointi position, Sizei dimensions, GUIButton *button) :
+        GUIWindow(WINDOW_PRESSED_BUTTON, position, dimensions),
         _button(button)
     {}
 
     virtual void Update() override;
 
  private:
-    bool _playSound = false;
     GUIButton *_button = nullptr;
 };
 
 class OnButtonClick3 : public GUIWindow {
  public:
-    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(windowType, position, dimensions, hint),
+    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button) :
+        GUIWindow(windowType, position, dimensions),
         _button(button)
     {}
 
@@ -154,8 +152,8 @@ class OnButtonClick3 : public GUIWindow {
 
 class OnSaveLoad : public GUIWindow {
  public:
-    OnSaveLoad(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_SAVE_LOAD_BUTTON, position, dimensions, hint),
+    OnSaveLoad(Pointi position, Sizei dimensions, GUIButton *button) :
+        GUIWindow(WINDOW_SAVE_LOAD_BUTTON, position, dimensions),
         _button(button)
     {}
 
@@ -167,8 +165,8 @@ class OnSaveLoad : public GUIWindow {
 
 class OnCancel : public GUIWindow {
  public:
-    OnCancel(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_GENERIC_CANCEL, position, dimensions, hint),
+    OnCancel(Pointi position, Sizei dimensions, GUIButton *button) :
+        GUIWindow(WINDOW_GENERIC_CANCEL, position, dimensions),
         _button(button)
     {}
 
@@ -180,8 +178,8 @@ class OnCancel : public GUIWindow {
 
 class OnCancel2 : public GUIWindow {
  public:
-    OnCancel2(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_EXIT_CHARACTER_WINDOW, position, dimensions, hint),
+    OnCancel2(Pointi position, Sizei dimensions, GUIButton *button) :
+        GUIWindow(WINDOW_EXIT_CHARACTER_WINDOW, position, dimensions),
         _button(button)
     {}
 
@@ -193,8 +191,8 @@ class OnCancel2 : public GUIWindow {
 
 class OnCancel3 : public GUIWindow {
  public:
-    OnCancel3(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_LOAD_GAME_CANCEL_BUTTON, position, dimensions, hint),
+    OnCancel3(Pointi position, Sizei dimensions, GUIButton *button) :
+        GUIWindow(WINDOW_LOAD_GAME_CANCEL_BUTTON, position, dimensions),
         _button(button)
     {}
 

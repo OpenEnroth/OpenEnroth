@@ -403,6 +403,9 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions()
         CreateButton({0x13u, 0x144u}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleTint, 0);
     }
 
+    for (GUIButton *button : vButtons)
+        button->sound = SOUND_Invalid; // Moving a slider plays a sound itself.
+
     // update gamma preview
     gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 }
@@ -498,6 +501,9 @@ GUIWindow_GameOptions::GUIWindow_GameOptions()
     CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
     CreateButton("GameOptions_KeyBindings", {19, 140}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS);
     CreateButton({19, 194}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS);
+
+    for (GUIButton *button : vButtons)
+        button->sound = SOUND_Invalid; // Moving a slider plays a sound itself.
 }
 
 void GUIWindow_GameOptions::Update() {

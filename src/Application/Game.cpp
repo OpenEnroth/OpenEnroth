@@ -453,7 +453,7 @@ void Game::processQueuedMessages() {
 
                 if (current_screen_type == SCREEN_GAME) {
                     if (!pGUIWindow_CastTargetedSpell) { // Draw Menu
-                        new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings, std::string(), false);
+                        new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings);
 
                         engine->_messageQueue->clear();
                         _menu->MenuLoop();
@@ -1014,6 +1014,7 @@ void Game::processQueuedMessages() {
 
                 gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings);
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;

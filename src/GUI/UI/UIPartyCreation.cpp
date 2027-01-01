@@ -113,8 +113,7 @@ void CreateParty_EventLoop() {
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
             auto pButton = pCreationUI_BtnPressLeft2[param];
 
-            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton, std::string(), false);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
@@ -127,8 +126,7 @@ void CreateParty_EventLoop() {
                     (pParty->pCharacters[param].uVoiceID + 1) % 20;
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
             auto pButton = pCreationUI_BtnPressRight2[param];
-            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton, std::string(), false);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
@@ -152,8 +150,7 @@ void CreateParty_EventLoop() {
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
             new OnButtonClick(pCreationUI_BtnPressLeft[param]->rect.topLeft(), {0, 0},
-                pCreationUI_BtnPressLeft[param], std::string(), false);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+                pCreationUI_BtnPressLeft[param]);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
@@ -174,22 +171,19 @@ void CreateParty_EventLoop() {
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
             new OnButtonClick(pCreationUI_BtnPressRight[param]->rect.topLeft(), {0, 0},
-                pCreationUI_BtnPressRight[param], std::string(), false);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+                pCreationUI_BtnPressRight[param]);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
         case UIMSG_PlayerCreationClickPlus:
-            new OnButtonClick({613, 393}, {0, 0}, pPlayerCreationUI_BtnPlus, std::string(), false);
+            new OnButtonClick({613, 393}, {0, 0}, pPlayerCreationUI_BtnPlus);
             pPlayer[uPlayerCreationUI_SelectedCharacter].IncreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
-            pAudioPlayer->playUISound(SOUND_ClickMinus);
             break;
         case UIMSG_PlayerCreationClickMinus:
-            new OnButtonClick({523, 393}, {0, 0}, pPlayerCreationUI_BtnMinus, std::string(), false);
+            new OnButtonClick({523, 393}, {0, 0}, pPlayerCreationUI_BtnMinus);
             pPlayer[uPlayerCreationUI_SelectedCharacter].DecreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
-            pAudioPlayer->playUISound(SOUND_ClickPlus);
             break;
         case UIMSG_PlayerCreationSelectActiveSkill:
             if (pPlayer[uPlayerCreationUI_SelectedCharacter].GetSkillIdxByOrder(3) == SKILL_INVALID)
@@ -624,6 +618,8 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
                                                     UIMSG_PlayerCreation_VoicePrev, i, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
         pCreationUI_BtnPressRight2[i] = CreateButton(fmt::format("PartyCreation_VoiceRight{}", i), {rightArrowX[i], 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0,
                                                      UIMSG_PlayerCreation_VoiceNext, i, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
+        for (GUIButton *arrow : {pCreationUI_BtnPressLeft[i], pCreationUI_BtnPressRight[i], pCreationUI_BtnPressLeft2[i], pCreationUI_BtnPressRight2[i]})
+            arrow->sound = SOUND_SelectingANewCharacter;
     }
 
     uX = 8;
@@ -685,9 +681,11 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     pPlayerCreationUI_BtnMinus = CreateButton("PartyCreation_Minus", {523, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0,
                                               UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "",
                                               {ui_partycreation_minus});
+    pPlayerCreationUI_BtnMinus->sound = SOUND_ClickPlus; // MM7 has the sounds of plus and minus the wrong way round.
     pPlayerCreationUI_BtnPlus = CreateButton("PartyCreation_Plus", {613, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0,
                                              UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "",
                                              {ui_partycreation_plus});
+    pPlayerCreationUI_BtnPlus->sound = SOUND_ClickMinus;
 
     ui_partycreation_font = GUIFont::LoadFont("cchar.fnt");
 }

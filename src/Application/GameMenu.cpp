@@ -218,10 +218,10 @@ void Menu::EventLoop() {
                 int gammalevel = engine->config->graphics.Gamma.value();
                 if (param == 4) {
                     gammalevel--;
-                    new OnButtonClick({21, 161}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    new OnButtonClick({21, 161}, {0, 0}, pBtn_SliderLeft);
                 } else if (param == 5) {
                     gammalevel++;
-                    new OnButtonClick({213, 161}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    new OnButtonClick({213, 161}, {0, 0}, pBtn_SliderRight);
                 } else {
                     Pointi pt = mouse->position();
                     gammalevel = (pt.x - 42) / 17;
@@ -247,10 +247,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.MusicLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 216}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    new OnButtonClick({243, 216}, {0, 0}, pBtn_SliderLeft);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 216}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    new OnButtonClick({435, 216}, {0, 0}, pBtn_SliderRight);
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17; // for mouse
@@ -266,10 +266,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.SoundLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 162}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    new OnButtonClick({243, 162}, {0, 0}, pBtn_SliderLeft);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 162}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    new OnButtonClick({435, 162}, {0, 0}, pBtn_SliderRight);
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
@@ -297,10 +297,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.VoiceLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 270}, {0, 0}, pBtn_SliderLeft, std::string(), false);
+                    new OnButtonClick({243, 270}, {0, 0}, pBtn_SliderLeft);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 270}, {0, 0}, pBtn_SliderRight, std::string(), false);
+                    new OnButtonClick({435, 270}, {0, 0}, pBtn_SliderRight);
                 } else {
                     Pointi pt = mouse->position();
                     new_level = (pt.x - 263) / 17;
