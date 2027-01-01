@@ -1,5 +1,6 @@
 #include "PathResolver.h"
 
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,53 +25,36 @@ static const std::vector<std::string_view> globalValidateList = {
     {"sounds/audio.snd"}
 };
 
-struct PathResolutionConfig {
-    const char *overrideEnvKey = nullptr;
-    const std::vector<const char *> registryKeys;
-
-    constexpr PathResolutionConfig(const char* overrideEnvKey, std::initializer_list<const char*> registryKeys)
-        : overrideEnvKey(overrideEnvKey), registryKeys(registryKeys) {}
+static constexpr const char *mm6RegistryKeys[] = {
+    "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/Games/1207661253/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/GOGMM6/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/New World Computing/Might and Magic\xC2\xAE VI/1.0/AppPath", // \xC2\xAE is (R) in utf-8.
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/Games/1207661253/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/GOGMM6/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/New World Computing/Might and Magic\xC2\xAE VI/1.0/AppPath",
 };
 
-static const PathResolutionConfig mm6Config = {
-    mm6PathOverrideKey,
-    {
-        "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/Games/1207661253/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/GOGMM6/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/New World Computing/Might and Magic\xC2\xAE VI/1.0/AppPath", // \xC2\xAE is (R) in utf-8.
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/Games/1207661253/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/GOGMM6/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/New World Computing/Might and Magic\xC2\xAE VI/1.0/AppPath"
-    }
+static constexpr const char *mm7RegistryKeys[] = {
+    "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/Games/1207658916/Path",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/GOGMM7/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/New World Computing/Might and Magic VII/1.0/AppPath",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/Games/1207658916/Path",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/GOGMM7/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/New World Computing/Might and Magic VII/1.0/AppPath",
 };
 
-static const PathResolutionConfig mm7Config = {
-    mm7PathOverrideKey,
-    {
-        "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/Games/1207658916/Path",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/GOGMM7/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/New World Computing/Might and Magic VII/1.0/AppPath",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/Games/1207658916/Path",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/GOGMM7/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/New World Computing/Might and Magic VII/1.0/AppPath"
-    }
+static constexpr const char *mm8RegistryKeys[] = {
+    "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/GOGMM8/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/New World Computing/Might and Magic Day of the Destroyer/1.0/AppPath",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/GOGMM8/PATH",
+    "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/New World Computing/Might and Magic Day of the Destroyer/1.0/AppPath",
 };
 
-static const PathResolutionConfig mm8Config = {
-    mm8PathOverrideKey,
-    {
-        "HKEY_LOCAL_MACHINE/SOFTWARE/GOG.com/GOGMM8/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/New World Computing/Might and Magic Day of the Destroyer/1.0/AppPath",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/GOG.com/GOGMM8/PATH",
-        "HKEY_LOCAL_MACHINE/SOFTWARE/WOW6432Node/New World Computing/Might and Magic Day of the Destroyer/1.0/AppPath"
-    }
-};
-
-static std::vector<Path> resolvePaths(Environment *environment, const PathResolutionConfig &config) {
+static std::vector<Path> resolvePaths(Environment *environment, const char *overrideEnvKey, std::span<const char *const> registryKeys) {
     // If we have a path override then it'll be the only path we'll check.
-    std::string envPath = environment->getenv(config.overrideEnvKey);
+    std::string envPath = environment->getenv(overrideEnvKey);
     if (!envPath.empty()) {
-        MM_INFO("Path override provided, '{}={}'.", config.overrideEnvKey, envPath);
+        MM_INFO("Path override provided, '{}={}'.", overrideEnvKey, envPath);
         return {Path(std::move(envPath))};
     }
 
@@ -83,12 +67,10 @@ static std::vector<Path> resolvePaths(Environment *environment, const PathResolu
 #endif
 
     // Then we check paths from registry on Windows,...
-    for (const char *registryKey : config.registryKeys) {
-        if (registryKey) {
-            std::string registryPath = environment->queryRegistry(registryKey);
-            if (!registryPath.empty())
-                result.push_back(Path(std::move(registryPath)));
-        }
+    for (const char *registryKey : registryKeys) {
+        std::string registryPath = environment->queryRegistry(registryKey);
+        if (!registryPath.empty())
+            result.push_back(Path(std::move(registryPath)));
     }
 
 #ifdef __ANDROID__
@@ -112,15 +94,15 @@ static std::vector<Path> resolvePaths(Environment *environment, const PathResolu
 }
 
 std::vector<Path> resolveMm6Paths(Environment *environment) {
-    return resolvePaths(environment, mm6Config);
+    return resolvePaths(environment, mm6PathOverrideKey, mm6RegistryKeys);
 }
 
 std::vector<Path> resolveMm7Paths(Environment *environment) {
-    return resolvePaths(environment, mm7Config);
+    return resolvePaths(environment, mm7PathOverrideKey, mm7RegistryKeys);
 }
 
 std::vector<Path> resolveMm8Paths(Environment *environment) {
-    return resolvePaths(environment, mm8Config);
+    return resolvePaths(environment, mm8PathOverrideKey, mm8RegistryKeys);
 }
 
 bool validateMm7Path(PathView dataPath, std::string *missingFile) {
