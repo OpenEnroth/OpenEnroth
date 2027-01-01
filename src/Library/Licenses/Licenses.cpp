@@ -7,7 +7,7 @@
 
 #include "Utility/String/Format.h"
 
-CMRC_DECLARE(openenroth);
+CMRC_DECLARE(licenses);
 
 static std::string formatHeader(std::string_view title) {
     std::string line(80, '*');
@@ -16,19 +16,19 @@ static std::string formatHeader(std::string_view title) {
 
 /**
  * @param fs                            File system with the license files, in one folder per library.
- * @param folder                        Path of a folder in `licenses`, printed as the header.
+ * @param folder                        Path of the folder to format, printed as the header.
  * @return                              License texts in the folder, followed by the ones in its subfolders, which have
  *                                      headers of their own.
  */
 static std::string formatLicenses(const FileSystem &fs, const std::string &folder) {
     std::string files;
     std::string folders;
-    for (const DirectoryEntry &entry : fs.ls("licenses/" + folder)) {
+    for (const DirectoryEntry &entry : fs.ls(folder)) {
         std::string path = folder + "/" + entry.name;
         if (entry.type == FILE_DIRECTORY) {
             folders += formatLicenses(fs, path);
         } else {
-            std::string text(fs.read("licenses/" + path).str());
+            std::string text(fs.read(path).str());
             std::erase(text, '\r'); // Some libraries commit license files with CRLF.
             files += fmt::format("==== {} ====\n\n{}\n\n", entry.name, text);
         }
@@ -37,7 +37,7 @@ static std::string formatLicenses(const FileSystem &fs, const std::string &folde
 }
 
 std::string licenseTexts() {
-    EmbeddedFileSystem fs(cmrc::openenroth::get_filesystem(), "embedded");
+    EmbeddedFileSystem fs(cmrc::licenses::get_filesystem(), "licenses");
 
     std::string result = formatLicenses(fs, "OpenEnroth");
     result += formatHeader("Third-party software");
@@ -46,7 +46,7 @@ std::string licenseTexts() {
               "https://github.com/OpenEnroth/OpenEnroth. The source of FFmpeg and OpenAL Soft\n"
               "is linked from https://github.com/OpenEnroth/OpenEnroth_Dependencies, and the\n"
               "source of libdwarf is at https://github.com/jeremy-rifkin/libdwarf-lite.\n\n";
-    for (const DirectoryEntry &entry : fs.ls("licenses"))
+    for (const DirectoryEntry &entry : fs.ls(""))
         if (entry.name != "OpenEnroth")
             result += formatLicenses(fs, entry.name);
     return result;
