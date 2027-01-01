@@ -16,6 +16,7 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
@@ -25,6 +26,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/NPCTable.h"
@@ -1021,7 +1023,7 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
 
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN)); // The second click was on the main page.
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN)); // The click on the second book's place was on the main page.
     EXPECT_EQ(itemsTape.delta(), 1); // Only the first book was bought. With the bug the second one was too.
     EXPECT_EQ(goldTape.size(), 2); // Paid once.
     EXPECT_LT(goldTape.delta(), 0);
@@ -1030,8 +1032,8 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Buy the second book, the shelf is open now.
     game.tick();
-    EXPECT_EQ(itemsTape.delta(), 2); // On the shelf the same click buys the book.
-    EXPECT_EQ(goldTape.size(), 3);
+    EXPECT_EQ(itemsTape.delta(), 2); // Now the party has both books.
+    EXPECT_EQ(goldTape.size(), 3); // Paid once more.
 }
 
 GAME_TEST(Issues, Issue3248b) {
