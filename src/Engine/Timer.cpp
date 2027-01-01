@@ -34,8 +34,10 @@ void Timer::setPaused(bool paused) {
 
     _paused = paused;
 
-    if (!_paused)
+    if (!_paused) {
         _lastFrameTime = platformTime();
+        _dt = 0_ticks; // The last frame was before the pause.
+    }
 }
 
 void Timer::setTurnBased(bool turnBased) {
