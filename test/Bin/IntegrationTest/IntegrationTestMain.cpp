@@ -19,7 +19,7 @@ int main(int argc, char **argv) {
             return 0;
 
         testing::InitGoogleTest(&argc, argv);
-        if (!opts.listRequested)
+        if (!GTEST_FLAG_GET(list_tests))
             IntegrationTest::init(opts.binaryPath);
         return RUN_ALL_TESTS();
     } catch (const std::exception &e) {

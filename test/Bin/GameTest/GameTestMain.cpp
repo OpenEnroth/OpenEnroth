@@ -29,7 +29,7 @@ int platformMain(int argc, char **argv) {
             return 0;
 
         testing::InitGoogleTest(&argc, argv);
-        if (opts.listRequested)
+        if (GTEST_FLAG_GET(list_tests))
             return RUN_ALL_TESTS();
 
         GameStarter starter(opts);

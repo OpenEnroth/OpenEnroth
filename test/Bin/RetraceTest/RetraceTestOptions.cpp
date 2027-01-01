@@ -1,7 +1,6 @@
 #include "RetraceTestOptions.h"
 
 #include <memory>
-#include <optional>
 #include <string>
 
 #include "Testing/Extensions/GoogleTestHelp.h"
@@ -12,15 +11,15 @@ RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
     RetraceTestOptions result;
     result.ramFsUserData = true; // We want reproducible tests, so shouldn't depend on external user data.
     result.quickStart = true;
-    std::optional<std::string> testPath;
 
     std::unique_ptr<CliApp> app = std::make_unique<CliApp>();
 
     std::string requiredOptions = "Required Options";
     std::string otherOptions = "Other Options";
 
-    auto testPathOption = app->add_option("--test-path", testPath,
-                                          "Path to test data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(requiredOptions);
+    app->add_option(
+        "--test-path", result.testPath,
+        "Path to test data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(requiredOptions)->required();
     app->add_option(
         "--data-path", result.dataPath,
         "Path to game data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(otherOptions);
@@ -34,16 +33,9 @@ RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.")->group(otherOptions);
     addGoogleTestHelpFlag(app.get(), otherOptions);
-    app->add_flag(
-        "--gtest_list_tests", result.listRequested,
-        "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.
     app->allow_extras();
 
     app->parse(argc, argv, &result.exitRequested);
-
-    if (!result.listRequested && !result.exitRequested && !testPath)
-        throw CLI::RequiredError(testPathOption->get_name());
-    result.testPath = Path(testPath.value_or(""));
 
     return result;
 }
