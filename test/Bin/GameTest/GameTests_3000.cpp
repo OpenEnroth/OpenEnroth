@@ -615,11 +615,10 @@ GAME_TEST(Issues, Issue3111b) {
     // recovered as after a potion on their own next turn.
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     auto waitTape = tapes.custom([] {
-        auto timeToTurn = [](int characterIndex) {
-            return std::ranges::find(pTurnEngine->pQueue, Pid::character(characterIndex), &TurnBased_QueueElem::uPackedID)->actor_initiative;
-        };
-        return std::pair(timeToTurn(0),
-                         timeToTurn(1));
+        std::vector<int> result(4);
+        for (const TurnBased_QueueElem &element : pTurnEngine->pQueue)
+            result[element.uPackedID.id()] = element.actor_initiative;
+        return result;
     });
     auto hpTape = charTapes.hp(1);
     engine->config->debug.NoActors.setValue(true);
@@ -638,9 +637,9 @@ GAME_TEST(Issues, Issue3111b) {
 
     EXPECT_EQ(hpTape.delta(), 10);
     EXPECT_EQ(stageTape, tape(TE_ATTACK));
-    EXPECT_EQ(waitTape, tape(std::pair(0, 1), // The first character's turn.
-                             std::pair(99, 0), // The first one gave the potion, which costs 100. It's the second one's turn.
-                             std::pair(98, 59))); // The second one passed, which costs 60 like an attack. It's the third one's turn.
+    EXPECT_EQ(waitTape, tape(tape(0, 1, 2, 3), // The first character's turn.
+                             tape(99, 0, 1, 2), // The first one gave the potion, which costs 100. It's the second one's turn.
+                             tape(98, 59, 0, 1))); // The second one passed, which costs 60 like an attack. It's the third one's turn.
 }
 
 GAME_TEST(Issues, Issue3111c) {
