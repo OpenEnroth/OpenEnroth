@@ -40,10 +40,11 @@ target_compile_definitions(fmt INTERFACE FMT_USE_NONTYPE_TEMPLATE_ARGS) # Enable
 
 # glad
 add_subdirectory(glad EXCLUDE_FROM_ALL)
-file(DOWNLOAD https://raw.githubusercontent.com/Dav1dde/glad/v2.0.2/LICENSE ${OE_LICENSES_DIR}/glad/LICENSE
+file(DOWNLOAD https://raw.githubusercontent.com/Dav1dde/glad/v2.0.2/LICENSE ${CMAKE_CURRENT_BINARY_DIR}/glad/LICENSE
     EXPECTED_HASH SHA256=cbb325cd4ac5bd06717ffa34a322b984f9d285e4c67c8ca1b7380d6ef08c2a77 TIMEOUT 60) # glad/ holds only what glad 2.0.2 generated.
-file(DOWNLOAD https://raw.githubusercontent.com/apache/www-site/01b1be9fbc5cd93b6794f5653a58b9b863807f84/content/licenses/LICENSE-2.0.txt ${OE_LICENSES_DIR}/glad/LICENSE-2.0.txt
+file(DOWNLOAD https://raw.githubusercontent.com/apache/www-site/01b1be9fbc5cd93b6794f5653a58b9b863807f84/content/licenses/LICENSE-2.0.txt ${CMAKE_CURRENT_BINARY_DIR}/glad/LICENSE-2.0.txt
     EXPECTED_HASH SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 TIMEOUT 60) # glad's LICENSE only links to it.
+add_license(glad ${CMAKE_CURRENT_BINARY_DIR}/glad/LICENSE ${CMAKE_CURRENT_BINARY_DIR}/glad/LICENSE-2.0.txt)
 target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
 
 # luajit
