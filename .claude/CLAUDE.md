@@ -2,13 +2,13 @@
 
 *NEVER* use semicolons in prose - in comments, commit messages, PR descriptions or documentation. Write two sentences instead.
 
-Write for a reader who hasn't seen what you saw while you worked. The reader of a comment has the code next to it. The reader of anything else has only the text: a commit message, a PR description, an issue, a log or error message, documentation, a report or a question to the human. The reader should never have to ask what you mean. Spell out:
-* What "it", "they", "them", "this", "that", "some", "there", "then" or "too" stands for. A word like these is fine only when the same sentence or the previous one names the thing, and names nothing else that would fit. Otherwise write out what the word stands for. In "Could not rename a file to 'a' because it would not be atomic", write "the rename" for "it".
-* What you left out because you knew it. "All goblins have 5" leaves the reader asking "5 what?". "The key bindings close a frame after the key" leaves the reader asking "after the key what?".
-* What a vague word means exactly. Write "shops always show unidentified items in green", not "shops always mark unidentified items".
+Write for a reader who hasn't seen what you saw while you worked. The reader of a comment has the code next to the comment, so the comment can leave out what that code says. The reader of a commit message, a PR description, an issue, a log or error message, documentation, or a report or a question to the human has only that text. Spell out:
+* What a word that points at something else stands for, like "it", "they", "this" or "that". Such a word is fine only when the same sentence or the previous one names exactly one thing that the word could stand for. In a comment, that thing can also be the line of code that the comment sits on. "Then", "there" and "here" need their time or place named in the same sentence. In "Could not rename a file to 'a' because it would not be atomic", "it" reads as the file. Write "because the rename would not be atomic".
+* What you left out because you knew it. Write "goblins get +5 to fire and air resistance", not "all goblins have 5". Write "the key bindings menu closes a frame after Escape is pressed", not "the key bindings close a frame after the key".
+* The exact word in place of a vague one or of a description. Write "always show unidentified items in green", not "always mark them". Write "for pointer stability", not "a vector could grow then, and move the running function in memory".
 * What an item in a report or in a list of questions is about. "Names fetched through two getters" tells the human nothing. Say which names, which getters, what is wrong, and what you are asking.
 
-Before every commit, read the prose in the diff and in the commit message one sentence at a time, as a separate step, and rewrite each sentence that would make the reader ask what you mean. Read a PR description, an issue, a report or a question the same way before it goes out. You *MUST* do this.
+After the deletion pass that Workflow asks for before every commit, do a reading pass, as a separate step. Read the commit message and every sentence that you added or changed in a comment, in a log or error message or in documentation, one sentence at a time. Rewrite each sentence that the reader would have to read twice or ask about. Read everything else you write the same way before you send it. You *MUST* do this.
 
 # Workflow
 
