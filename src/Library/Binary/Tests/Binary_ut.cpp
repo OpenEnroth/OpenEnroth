@@ -17,7 +17,7 @@
 
 UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
     // A garbage vector size that claims more elements than there are in the stream should throw a descriptive
-    // serialization error, not std::bad_alloc or std::length_error.
+    // serialization error, and shouldn't allocate much on the way there.
     constexpr std::string_view message = "expected 4 bytes, got only 0"; // The first missing element.
     Blob blob = toBlob(std::array<uint32_t, 2>{0x7FFFFFFF, 42}); // The size and the only element.
     std::vector<uint32_t> dst;
@@ -30,23 +30,21 @@ UNIT_TEST(Binary, GarbageSizeThrowsInsteadOfBadAlloc) {
 
     BlobInputStream presized(Blob::share(blob));
     EXPECT_THROW_MESSAGE(deserialize(presized, &dst, tags::presized(std::numeric_limits<size_t>::max())), message);
+
+    EXPECT_LE(dst.capacity(), 1'000'000); // Covers all three, capacity doesn't go down between the calls.
 }
 
 UNIT_TEST(Binary, LargeVector) {
-    // A vector of several chunks should deserialize in full and without spare capacity. `tags::append` should keep both
-    // the elements and the spare capacity that were there before.
+    // A vector of several chunks should deserialize in full, and `tags::append` should keep what was there before.
     std::vector<uint32_t> src(1'000'000);
     std::iota(src.begin(), src.end(), 0);
 
     std::vector<uint32_t> dst = {1, 2, 3};
     deserialize(toBlob(src), &dst);
     EXPECT_EQ(dst, src);
-    EXPECT_EQ(dst.capacity(), src.size());
 
-    dst.reserve(3 * src.size());
     deserialize(toBlob(src), &dst, tags::append);
     ASSERT_EQ(dst.size(), 2 * src.size());
-    EXPECT_EQ(dst.capacity(), 3 * src.size());
     EXPECT_TRUE(std::ranges::equal(std::span(dst).first(src.size()), src));
     EXPECT_TRUE(std::ranges::equal(std::span(dst).last(src.size()), src));
 }

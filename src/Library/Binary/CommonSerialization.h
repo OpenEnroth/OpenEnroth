@@ -36,10 +36,6 @@ struct AppendWrapper {
         _container->resize(_initialSize + size);
     }
 
-    void shrink_to_fit() {
-        // Does nothing, otherwise appending in a loop would reallocate every time, and take O(N^2) time.
-    }
-
  private:
     Container *_container = nullptr;
     size_t _initialSize = 0;
@@ -163,7 +159,6 @@ void deserialize(InputStream &src, Dst *dst, PresizedTag tag, const Tags &... ta
         std::span span = std::span(dst->data(), dst->size()).last(chunkSize);
         deserialize(src, &span, tags...);
     }
-    dst->shrink_to_fit();
 }
 
 template<ResizableContiguousContainer Dst, class... Tags>
