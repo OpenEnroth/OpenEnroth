@@ -17,8 +17,7 @@ struct Particle;
 struct SpellFX_Billboard;
 
 /**
- * The sprites, particles and spell sphere triangles of the last drawn world. Kept until the world is drawn again,
- * because picking goes by what's on the screen.
+ * The sprites, particles and spell sphere triangles to draw. Kept after a frame is drawn, because picking reads them.
  */
 class BillboardList {
  public:
@@ -67,8 +66,9 @@ class BillboardList {
     /**
      * Adds one triangle of a spell sphere to `billboards()`.
      *
-     * @param a1                        Triangle, already projected to the screen.
-     * @param diffuse                   Color of the triangle.
+     * @param a1                        Triangle, clipped and projected to the screen. Can have four corners after the
+     *                                  clipping.
+     * @param diffuse                   Color of the sphere, the same as in `a1`.
      *
      * @offset 0x4A4CC9
      */

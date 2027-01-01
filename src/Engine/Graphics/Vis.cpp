@@ -143,7 +143,7 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     int v13 = -1;
     // v5 = 0;
 
-    std::span<RenderBillboard> sprites = engine->_billboardList->sprites();
+    std::span<const RenderBillboard> sprites = engine->_billboardList->sprites();
     std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
     for (unsigned i = 0; i < billboards.size(); ++i) {
         const RenderBillboardD3D *billboard = billboards[i];
@@ -241,7 +241,7 @@ void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
     for (int i = 0; i < billboards.size(); ++i) {
         const RenderBillboardD3D *d3d_billboard = billboards[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
-            RenderBillboard *billboard = &engine->_billboardList->sprites()[d3d_billboard->sParentBillboardID];
+            const RenderBillboard *billboard = &engine->_billboardList->sprites()[d3d_billboard->sParentBillboardID];
             if (isBillboardInSight(fPickDepth, *billboard)) {
                 Pid pid = billboard->object_pid;
                 if (pid.type() == OBJECT_Sprite && pSpriteObjects[pid.id()].uObjectDescID == 0)
@@ -749,7 +749,7 @@ void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
             continue; // E.g. a spell particle.
 
         if (isBillboardPartOfSelection(i, filter)) {
-            RenderBillboard *billboard = &engine->_billboardList->sprites()[billboardId];
+            const RenderBillboard *billboard = &engine->_billboardList->sprites()[billboardId];
             if (isPickableWithoutPointing(billboard->object_pid) && isBillboardInSight(pick_depth, *billboard))
                 list->AddObject(VisObjectType_Sprite, billboard->view_space_z, billboard->object_pid);
         }

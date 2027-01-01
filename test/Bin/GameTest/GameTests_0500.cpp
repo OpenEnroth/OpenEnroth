@@ -82,7 +82,7 @@ static void addHireling(NpcProfession profession) {
 }
 
 static std::string actorSpriteName(int actorId) {
-    // Empty if the actor wasn't drawn, and while a screen like the spellbook hides the world.
+    // Empty if the actor has no sprite in the list.
     for (const RenderBillboard &billboard : engine->_billboardList->sprites())
         if (billboard.object_pid == Pid::actor(actorId))
             return billboard.sprite->name();

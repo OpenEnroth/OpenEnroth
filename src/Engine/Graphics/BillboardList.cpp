@@ -12,8 +12,8 @@
 
 #include "Camera.h"
 #include "Image.h"
-#include "Indoor.h"
 #include "Lighting.h"
+#include "LocationFunctions.h"
 #include "ParticleEngine.h"
 
 static Color BlendColors(Color a1, Color a2) {
