@@ -156,7 +156,7 @@ UNIT_TEST(MountingFileSystem, Rename) {
     EXPECT_FALSE(mfs1.exists("a"));
     EXPECT_EQ(mfs1.read("b").str(), "123");
 
-    EXPECT_THROW_MESSAGE(fs.rename("1/b", "2/b"), "in another file system");
+    EXPECT_THROW_MESSAGE(fs.rename("1/b", "2/b"), "not be atomic");
     EXPECT_EQ(mfs1.read("b").str(), "123");
     EXPECT_FALSE(mfs2.exists("b"));
 }

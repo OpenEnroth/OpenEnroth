@@ -117,7 +117,7 @@ void MountingFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath)
     auto [srcMount, srcTail] = walkForReading(srcPath);
     auto [dstMount, dstTail] = walkForWriting(dstPath);
     if (srcMount != dstMount)
-        FileSystemException::raise(this, FS_RENAME_FAILED_PATH_IN_OTHER_FILE_SYSTEM, dstPath);
+        FileSystemException::raise(this, FS_RENAME_FAILED_NOT_ATOMIC, dstPath);
     dstMount->rename(srcTail, dstTail);
 }
 
