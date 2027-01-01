@@ -614,9 +614,12 @@ GAME_TEST(Issues, Issue3111b) {
     // In turn-based mode, a character who gave a potion to someone else recovered as after an attack, and the drinker
     // recovered as after a potion on their own next turn.
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto recoveryTape = tapes.custom([] {
-        return std::pair(pParty->pCharacters[0].timeToRecovery,
-                         pParty->pCharacters[1].timeToRecovery);
+    auto waitTape = tapes.custom([] {
+        auto timeToTurn = [](int characterIndex) {
+            return std::ranges::find(pTurnEngine->pQueue, Pid::character(characterIndex), &TurnBased_QueueElem::uPackedID)->actor_initiative;
+        };
+        return std::pair(timeToTurn(0),
+                         timeToTurn(1));
     });
     auto hpTape = charTapes.hp(1);
     engine->config->debug.NoActors.setValue(true);
@@ -635,9 +638,9 @@ GAME_TEST(Issues, Issue3111b) {
 
     EXPECT_EQ(hpTape.delta(), 10);
     EXPECT_EQ(stageTape, tape(TE_ATTACK));
-    EXPECT_EQ(recoveryTape, tape(std::pair(0_ticks, 1_ticks), // The first character's turn.
-                                 std::pair(46_ticks, 0_ticks), // The first one gave the potion, and it's the second one's turn.
-                                 std::pair(45_ticks, 27_ticks))); // The second one passed.
+    EXPECT_EQ(waitTape, tape(std::pair(0, 1), // The first character's turn.
+                             std::pair(99, 0), // The first one gave the potion, which costs 100. It's the second one's turn.
+                             std::pair(98, 59))); // The second one passed, which costs 60 like an attack. It's the third one's turn.
 }
 
 GAME_TEST(Issues, Issue3111c) {
