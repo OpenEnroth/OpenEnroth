@@ -1108,13 +1108,13 @@ GAME_TEST(Issues, Issue3274) {
         }
 
         if (wornOff) {
-            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-            EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME, ITEM_ENCHANTMENT_OF_FROST));
-            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING, ITEM_NULL));
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error); // With the bug the Freezing Potion was refused here too.
+            EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME, ITEM_ENCHANTMENT_OF_FROST)); // Both potions worked.
+            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING, ITEM_NULL)); // Both potions were used up.
         } else {
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-            EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME));
-            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING));
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // The Freezing Potion was refused.
+            EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME)); // Still a flaming sword.
+            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING)); // The Freezing Potion wasn't used up.
         }
     }
 }
