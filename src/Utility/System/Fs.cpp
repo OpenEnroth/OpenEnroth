@@ -205,8 +205,10 @@ void fs::write(PathView path, const Blob &data) {
 }
 
 void fs::rename(PathView srcPath, PathView dstPath) {
-    if (srcPath.isEmpty() || dstPath.isEmpty())
-        throwEmptyPathError("rename");
+    if (srcPath.isEmpty())
+        throwEmptyPathError("rename from");
+    if (dstPath.isEmpty())
+        throwEmptyPathError("rename to");
 
     PathView dstDir = dstPath.parent();
     PathView missingDirs;

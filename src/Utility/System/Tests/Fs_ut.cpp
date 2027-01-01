@@ -125,8 +125,8 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
     EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
-    EXPECT_THROW_MESSAGE(fs::rename("", "a"), "Couldn't rename '':");
-    EXPECT_THROW_MESSAGE(fs::rename("a", ""), "Couldn't rename '':");
+    EXPECT_THROW_MESSAGE(fs::rename("", "a"), "Couldn't rename from ''");
+    EXPECT_THROW_MESSAGE(fs::rename("a", ""), "Couldn't rename to ''");
 }
 
 UNIT_TEST(Fs, TrailingSlash) {
