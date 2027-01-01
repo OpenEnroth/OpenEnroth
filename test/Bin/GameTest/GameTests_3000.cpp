@@ -1069,8 +1069,8 @@ GAME_TEST(Issues, Issue3273) {
 }
 
 GAME_TEST(Issues, Issue3275a) {
-    // More Information did nothing on the first click in a hireling's conversation when it was open in the conversation
-    // before.
+    // If a hireling's conversation ended with the text of More Information on the screen, the first click on More
+    // Information in the next conversation did nothing.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
@@ -1085,7 +1085,7 @@ GAME_TEST(Issues, Issue3275a) {
         game.tick();
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find."); // With the bug it was missing in the second conversation.
+        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find."); // With the bug the second conversation didn't show this text.
 
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
@@ -1111,11 +1111,11 @@ GAME_TEST(Issues, Issue3275b) {
         SCOPED_TRACE(fmt::format("click={}", i));
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), explanation); // With the bug the second click didn't bring it back.
+        EXPECT_CONTAINS(textTape.back(), explanation); // With the bug the second click on More Information didn't bring the explanation back.
 
         game.pressGuiButton("NpcDialogue_Option2"); // Cook.
         game.tick();
-        EXPECT_MISSES(textTape.back(), explanation); // Now the text is "Your packs are already full!".
+        EXPECT_MISSES(textTape.back(), explanation); // The cook says "Back to stale bread and water, eh?" again.
     }
 }
 
