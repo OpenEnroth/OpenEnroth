@@ -37,7 +37,7 @@ RenderBillboardD3D *BaseRenderer::nextBillboard() {
 }
 
 void BaseRenderer::SortBillboards() {
-    std::ranges::stable_sort(pBillboardRenderListD3D, {}, &RenderBillboardD3D::view_space_z);
+    std::ranges::stable_sort(pBillboardRenderListD3D, {}, &RenderBillboardD3D::view_space_z); // Stable, picking takes the first one of equal depth.
 }
 
 
