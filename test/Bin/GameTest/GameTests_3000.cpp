@@ -1006,7 +1006,7 @@ GAME_TEST(Issues, Issue3249) {
     auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
     auto isPrice = [](const std::string &text) { return text.starts_with("An excellent choice!"); };
     auto itemPos = [](int index) {
-        return index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135);
+        return index < 4 ? Pointi(86 + 105 * index, 90) : Pointi(90 + 105 * (index - 4), 135); // Two rows of four items.
     };
     auto buyItem = [&](int index) {
         game.pressAndReleaseButton(BUTTON_LEFT, itemPos(index));
@@ -1028,7 +1028,7 @@ GAME_TEST(Issues, Issue3249) {
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
     EXPECT_EQ(itemsTape.delta(), 6); // The first six were bought.
-    EXPECT_TRUE(textTape.back().contains(isPrice)); // Of the seventh item. With the bug the shopkeeper said to come back later instead.
+    EXPECT_TRUE(textTape.back().contains(isPrice)); // The seventh item shows its price. With the bug the shopkeeper said to come back later instead.
     EXPECT_FALSE(textTape.flatten().contains(isTryBack)); // There are still two items left.
 
     buyItem(6);
