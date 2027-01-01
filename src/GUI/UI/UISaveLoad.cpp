@@ -66,7 +66,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
             if (!pGames_LOD->exists(save.header.locationName))
                 throw Exception("Map '{}' doesn't exist", save.header.locationName);
         } catch (const std::exception &e) {
-            MM_ERROR("Couldn't read savegame '{}': {}", entry.name, e.what());
+            MM_ERROR("Savegame '{}' is corrupted: {}", entry.name, e.what());
             slot.isCorrupted = true;
         }
         slot.header = save.header;
