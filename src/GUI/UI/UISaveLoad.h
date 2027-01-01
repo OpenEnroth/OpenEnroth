@@ -15,7 +15,7 @@ struct SavegameSlot {
     std::string fileName;
     SaveGameHeader header;
     std::unique_ptr<GraphicsImage> thumbnail;
-    std::string error; // What's wrong with the save. Empty if nothing is, or if only loading the save would show it.
+    bool isCorrupted = false; // Some damage shows only when the save is loaded, so this can change later.
 };
 
 class GUIWindow_SaveLoad : public GUIWindow {
@@ -48,7 +48,7 @@ class GUIWindow_SaveLoad : public GUIWindow {
     }
 
     /**
-     * Loads the save in the selected slot. If that fails, the menu shows that something is wrong with the save.
+     * Loads the save in the selected slot. If that fails, the menu shows that the save is corrupted.
      *
      * @return                          Whether the save was loaded. False if no slot is selected.
      */

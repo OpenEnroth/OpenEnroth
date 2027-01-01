@@ -700,11 +700,10 @@ enum class LstrId {
     LSTR_ITS_NOT_YOUR_TURN              = 694, // "It's not your turn"
     LSTR_YOU_CAN_ONLY_MOVE_NOW          = 695, // "You can only move now"
     LSTR_COULDNT_LOAD_THE_QUICKSAVE     = 696, // "Couldn't load the quicksave!"
-    LSTR_SAVE_CANT_BE_READ              = 697, // "This save can't be read"
-    LSTR_SAVE_NEEDS_MAP_S               = 698, // "This save needs the map '%s', which this game doesn't have"
+    LSTR_SAVE_IS_CORRUPTED              = 697, // "This save is corrupted"
 
     LSTR_FIRST = LSTR_AC,
-    LSTR_LAST = LSTR_SAVE_NEEDS_MAP_S,
+    LSTR_LAST = LSTR_SAVE_IS_CORRUPTED,
 
     LSTR_FIRST_MM7 = LSTR_AC,
     LSTR_LAST_MM7 = LSTR_EVIL_ENDING,

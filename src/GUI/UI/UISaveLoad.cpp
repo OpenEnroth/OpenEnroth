@@ -44,8 +44,8 @@ std::shared_ptr<GraphicsImage> saveload_ui_x_d;
 static std::shared_ptr<GraphicsImage> scrollstop;
 
 /**
- * @return                              Slots to show in the load menu - all saves from the saves folder, also the ones
- *                                      that can't be loaded, sorted by display name with file name as a tie-breaker.
+ * @return                              Slots to show in the load menu - all saves from the saves folder, also corrupted
+ *                                      ones, sorted by display name with file name as a tie-breaker.
  */
 static std::vector<SavegameSlot> loadMenuSlots() {
     std::vector<SavegameSlot> result;
@@ -64,10 +64,10 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         try {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
             if (!pGames_LOD->exists(save.header.locationName))
-                slot.error = localization->format(LSTR_SAVE_NEEDS_MAP_S, save.header.locationName);
+                throw Exception("Map '{}' doesn't exist", save.header.locationName);
         } catch (const std::exception &e) {
             MM_ERROR("Couldn't read savegame '{}': {}", entry.name, e.what());
-            slot.error = localization->str(LSTR_SAVE_CANT_BE_READ);
+            slot.isCorrupted = true;
         }
         slot.header = save.header;
 
@@ -147,8 +147,7 @@ bool GUIWindow_SaveLoad::loadSelectedSlot() {
     if (loadGame(slot.fileName))
         return true;
 
-    if (slot.error.empty())
-        slot.error = localization->str(LSTR_SAVE_CANT_BE_READ);
+    slot.isCorrupted = true;
     return false;
 }
 
@@ -174,9 +173,9 @@ void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
 }
 
 void GUIWindow_SaveLoad::drawSaveLoad() {
-    if (hasSelectedSlot() && !selectedSlot().error.empty()) {
+    if (hasSelectedSlot() && selectedSlot().isCorrupted) {
         Recti pictureRect(frameRect.x + 276, frameRect.y + 171, 150, 112);
-        DrawTitleText(assets->pFontSmallnum.get(), 0, 40, colorTable.TorchRed, selectedSlot().error, 3, pictureRect);
+        DrawTitleText(assets->pFontSmallnum.get(), 0, 40, colorTable.TorchRed, localization->str(LSTR_SAVE_IS_CORRUPTED), 3, pictureRect);
     } else if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
         const SavegameSlot &slot = selectedSlot();
         Recti titleRect(frameRect.x + 240, (frameRect.y - assets->pFontSmallnum->GetHeight()) + 157,
