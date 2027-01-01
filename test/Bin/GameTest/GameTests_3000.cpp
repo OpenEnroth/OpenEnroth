@@ -677,7 +677,7 @@ GAME_TEST(Issues, Issue3111c) {
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
-GAME_TEST(Issues, Issue3111e) {
+GAME_TEST(Issues, Issue3111d) {
     // In real time, a recovering character picked on the character screen could hand over potion after potion. The
     // active character should only do it while ready, and otherwise the first one who is.
     auto stateTape = tapes.custom([] {
@@ -710,7 +710,7 @@ GAME_TEST(Issues, Issue3111e) {
                               std::tuple(SCREEN_GAME, 2, true, true, false, ITEM_NULL))); // The first one gave the other potion.
 }
 
-GAME_TEST(Issues, Issue3111f) {
+GAME_TEST(Issues, Issue3111e) {
     // In real time, a dead character picked on the character screen could hand over a potion, and nobody else recovered
     // for it. The first one who is ready should do it.
     auto stateTape = tapes.custom([] {
