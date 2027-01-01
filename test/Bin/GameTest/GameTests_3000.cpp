@@ -1095,7 +1095,7 @@ GAME_TEST(Issues, Issue3276) {
 GAME_TEST(Issues, Issue3277) {
     // With Flip on Exit turned on, a quick load inside a house turned the party around. The party should face where it
     // did when the game was saved, and leaving the house should still turn it around.
-    for (bool loads : {false, true}) {
+    for (auto [loads, expectedYawTape] : {std::pair(false, tape(1536, 512)), std::pair(true, tape(1536))}) {
         SCOPED_TRACE(fmt::format("loads={}", loads));
         test.prepareForNextTest();
         auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
@@ -1116,7 +1116,7 @@ GAME_TEST(Issues, Issue3277) {
         }
         game.tick();
 
-        EXPECT_EQ(yawTape, loads ? tape(1536) : tape(1536, 512)); // Only leaving the house turns the party around. With the bug the quick load did too.
+        EXPECT_EQ(yawTape, expectedYawTape); // 1536 faces the tavern, and 512 faces away from it. With the bug the quick load turned the party around too.
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // Both ways led out of the tavern.
     }
 }
