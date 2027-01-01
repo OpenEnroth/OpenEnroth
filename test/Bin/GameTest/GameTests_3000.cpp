@@ -90,14 +90,6 @@ static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
 }
 
-static AccessibleVector<int> recoveredCharacters() {
-    AccessibleVector<int> result;
-    for (int i = 0; i < pParty->pCharacters.size(); i++)
-        if (!pParty->pCharacters[i].timeToRecovery)
-            result.push_back(i);
-    return result;
-}
-
 static bool isFireBoltInAir() {
     return std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) {
         return object.uObjectDescID != 0 && object.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT;
@@ -586,8 +578,12 @@ GAME_TEST(Issues, Issue3111a) {
     // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
     // lost their turn for it. It goes by whose turn it is, and not by who's picked on the character screen.
     auto stateTape = tapes.custom([] {
+        std::vector<int> recovered;
+        for (int i = 0; i < pParty->pCharacters.size(); i++)
+            if (!pParty->pCharacters[i].timeToRecovery)
+                recovered.push_back(i);
         return std::tuple(pParty->activeCharacterIndex(),
-                          recoveredCharacters(),
+                          recovered,
                           pParty->pPickedItem.itemId);
     });
     auto statusTape = tapes.statusBar();
