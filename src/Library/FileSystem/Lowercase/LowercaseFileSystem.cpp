@@ -57,7 +57,7 @@ void LowercaseFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *
 }
 
 Blob LowercaseFileSystem::_read(NormalPathView path) const {
-    const auto [basePath, node] = locateForReading(path);
+    const auto [basePath, _] = locateForReading(path);
     return _base->read(basePath);
 }
 
@@ -68,7 +68,7 @@ void LowercaseFileSystem::_write(NormalPathView path, const Blob &data) {
 }
 
 std::unique_ptr<InputStream> LowercaseFileSystem::_openForReading(NormalPathView path) const {
-    const auto [basePath, node] = locateForReading(path);
+    const auto [basePath, _] = locateForReading(path);
     return _base->openForReading(basePath);
 }
 
@@ -81,7 +81,7 @@ std::unique_ptr<OutputStream> LowercaseFileSystem::_openForWriting(NormalPathVie
 
 void LowercaseFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
     const auto [srcBasePath, srcNode] = locateForReading(srcPath);
-    const auto &[dstBasePath, dstNode, dstTail] = locateForWriting(dstPath);
+    const auto [dstBasePath, dstNode, dstTail] = locateForWriting(dstPath);
     _base->rename(srcBasePath, dstBasePath);
     cacheInsert(dstNode, dstTail, FILE_REGULAR);
     cacheRemove(srcNode);
