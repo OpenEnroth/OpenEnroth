@@ -13,7 +13,6 @@
 #include "Engine/Random/Random.h"
 
 #include "Io/KeyboardController.h"
-#include "Io/GamepadController.h"
 
 #include "Core/Trace/PaintEvent.h"
 #include "Core/Trace/EventTrace.h"
@@ -61,8 +60,7 @@ void EngineTracePlayer::playTrace(EngineController *game, const EngineTraceRecor
     game->loadGame(recording.save);
     checkAfterLoadRng(recording, _trace->header.afterLoadRandomState);
     component<EngineDeterministicComponent>()->restart(frameTimeMs, rngType);
-    component<KeyboardController>()->reset();
-    component<GamepadController>()->reset(); // Reset all pressed buttons.
+    component<KeyboardController>()->reset(); // Reset all pressed buttons.
 
     if (postLoadCallback)
         postLoadCallback();

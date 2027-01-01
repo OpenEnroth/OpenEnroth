@@ -73,14 +73,18 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             return std::copysign(remappedMagnitude, value);
         };
         float elapsedSeconds = animTimer->dt().realtimeSecondsFloat();
+        Pointf stick = keyboardController->rightStick();
         mouse->DoMouseLook(Pointf(
-            applyDeadzone(gamepadController->rightStickX()) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
-            applyDeadzone(gamepadController->rightStickY()) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds
+            applyDeadzone(stick.x) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
+            applyDeadzone(stick.y) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds
         ));
     }
 
-    auto isActionTriggered = [&](InputAction action, Duration *repeatTimer, bool *resetTimer, auto *inputController) {
+    for (InputAction action : allInputActions()) {
+        Duration &repeatTimer = _repeatTimers[action];
+        bool resetTimer = true;
         bool isTriggered = false;
+
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
             if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
                 key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
@@ -89,22 +93,22 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
             case TRIGGER_ONCE:
-                isTriggered = inputController->isKeyPressedThisFrame(key);
+                isTriggered = keyboardController->isKeyPressedThisFrame(key);
                 break;
             case TRIGGER_CONTINUOUSLY:
-                isTriggered = inputController->isKeyDownThisFrame(key);
+                isTriggered = keyboardController->isKeyDownThisFrame(key);
                 break;
             case TRIGGER_WITH_KEYREPEAT:
-                if (inputController->isKeyDownThisFrame(key)) {
-                    if (inputController->isKeyPressedThisFrame(key)) {
+                if (keyboardController->isKeyDownThisFrame(key)) {
+                    if (keyboardController->isKeyPressedThisFrame(key)) {
                         isTriggered = true;
                     } else {
-                        *resetTimer = false;
+                        resetTimer = false;
                     }
                     // Big delay after first press, then small delay for repeat.
-                    if (*repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
+                    if (repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
                         isTriggered = true;
-                        *repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
+                        repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
                     }
                 }
                 break;
@@ -113,18 +117,6 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             if (isTriggered)
                 break;
         }
-
-        return isTriggered;
-    };
-
-    for (InputAction action : allInputActions()) {
-        Duration &repeatTimer = _repeatTimers[action];
-        bool resetTimer = true;
-
-        // TODO(pskelton): only worth doing if gamepad is connected
-        bool isTriggered = isActionTriggered(action, &repeatTimer, &resetTimer, keyboardController);
-        if (!isTriggered)
-            isTriggered = isActionTriggered(action, &repeatTimer, &resetTimer, gamepadController);
 
         if (resetTimer) {
             repeatTimer = gameTimer->dt();

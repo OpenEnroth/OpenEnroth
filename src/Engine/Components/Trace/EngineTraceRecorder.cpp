@@ -11,7 +11,6 @@
 #include "Engine/Random/Random.h"
 
 #include "Io/KeyboardController.h"
-#include "Io/GamepadController.h"
 
 #include "Core/Trace/EventTrace.h"
 
@@ -50,7 +49,6 @@ void EngineTraceRecorder::startRecording(EngineController *game, const Blob &sav
     // Reset all pressed buttons. It's important to do this before loading the game b/c game loading peeks into pressed
     // buttons and does all kinds of weird stuff.
     component<KeyboardController>()->reset();
-    component<GamepadController>()->reset();
 
     engine->config->graphics.FPSLimit.setValue(0);
     game->goToMainMenu(); // This might call into a random engine.
