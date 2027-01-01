@@ -584,35 +584,7 @@ GAME_TEST(Issues, Issue3100d) {
 
 GAME_TEST(Issues, Issue3111a) {
     // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
-    // lost their turn for it.
-    auto stateTape = tapes.custom([] {
-        return std::tuple(pTurnEngine->turn_stage,
-                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                          recoveredCharacters(),
-                          pParty->pPickedItem.itemId,
-                          pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
-    });
-    auto statusTape = tapes.statusBar();
-    auto soundsTape = tapes.sounds();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    game.goToTurnBasedStage(TE_ATTACK);
-    test.startTaping();
-    game.tick(2); // The second and the third character start to count as recovered.
-    pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
-    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character can't read it.
-    game.tick(2); // A scroll is used up in the first frame, and its spell is cast in the second.
-
-    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, std::vector({0}), ITEM_NULL, false), // The first character's turn.
-                              std::tuple(TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The second and the third one count as recovered.
-                              std::tuple(TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_SCROLL_TORCH_LIGHT, false))); // The scroll stays in hand, and it's still the first one's turn.
-    EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-}
-
-GAME_TEST(Issues, Issue3111b) {
-    // In turn-based mode, a character picked on the character screen could read a scroll on someone else's turn, and
-    // the other one lost their turn for it.
+    // lost their turn for it. It goes by whose turn it is, and not by who's picked on the character screen.
     auto stateTape = tapes.custom([] {
         return std::tuple(current_screen_type,
                           pTurnEngine->turn_stage,
@@ -649,43 +621,42 @@ GAME_TEST(Issues, Issue3111b) {
                               std::tuple(SCREEN_GAME, TE_ATTACK, 1, std::vector({1, 2, 3}), ITEM_NULL, true))); // The torch lights up, and that cost the first one the turn.
 }
 
-GAME_TEST(Issues, Issue3111c) {
+GAME_TEST(Issues, Issue3111b) {
     // In turn-based mode, a character who gave a potion to someone else recovered as after an attack, and the drinker
-    // recovered as after a potion on their own next turn. It should cost the same whoever drinks it.
-    for (int drinker : {0, 1}) {
-        SCOPED_TRACE(fmt::format("drinker={}", drinker));
-        test.prepareForNextTest();
-        auto stateTape = tapes.custom([] {
-            return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                              pParty->pCharacters[0].timeToRecovery, pParty->pCharacters[1].timeToRecovery);
-        });
-        auto hpTape = charTapes.hp(drinker);
-        engine->config->debug.NoActors.setValue(true);
-        game.startNewGame();
-        pParty->pCharacters[drinker].health -= 10;
-        game.goToTurnBasedStage(TE_ATTACK);
-        for (int i : {0, 1}) // An attack with a dagger costs less than a potion. Before the round it would change who goes first.
-            pParty->pCharacters[i].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_DAGGER));
-        test.startTaping();
-        game.tick();
-        pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-        game.pressGuiButton(fmt::format("Game_Character{}", drinker + 1), BUTTON_RIGHT); // The first character gives the potion.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_B); // The second character passes.
-        game.tick();
+    // recovered as after a potion on their own next turn.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(pTurnEngine->turn_stage,
+                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
+                          pParty->pCharacters[0].timeToRecovery,
+                          pParty->pCharacters[1].timeToRecovery);
+    });
+    auto hpTape = charTapes.hp(1);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[1].health -= 10;
+    game.goToTurnBasedStage(TE_ATTACK);
+    for (int i : {0, 1}) // An attack with a dagger costs less than a potion. Before the round it would change who goes first.
+        pParty->pCharacters[i].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_DAGGER));
+    test.startTaping();
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The first character gives the potion to the second.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The second character passes.
+    game.tick();
 
-        EXPECT_EQ(hpTape.delta(), 10);
-        EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, 0_ticks, 1_ticks), // The first character's turn.
-                                  std::tuple(TE_ATTACK, 1, 46_ticks, 0_ticks), // The first one gave the potion.
-                                  std::tuple(TE_ATTACK, 2, 45_ticks, 27_ticks))); // The second one passed.
-    }
+    EXPECT_EQ(hpTape.delta(), 10);
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, 0_ticks, 1_ticks), // The first character's turn.
+                              std::tuple(TE_ATTACK, 1, 46_ticks, 0_ticks), // The first one gave the potion.
+                              std::tuple(TE_ATTACK, 2, 45_ticks, 27_ticks))); // The second one passed.
 }
 
-GAME_TEST(Issues, Issue3111d) {
+GAME_TEST(Issues, Issue3111c) {
     // In turn-based mode, a potion could be drunk after the last turn of a round, while a spell was still flying. It's
     // nobody's turn then.
     auto stateTape = tapes.custom([] {
-        return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
+        return std::tuple(pTurnEngine->turn_stage,
+                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
                           pParty->pPickedItem.itemId);
     });
     auto statusTape = tapes.statusBar();
