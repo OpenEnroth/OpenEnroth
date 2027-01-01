@@ -15,6 +15,7 @@ struct SavegameSlot {
     std::string fileName;
     SaveGameHeader header;
     std::unique_ptr<GraphicsImage> thumbnail;
+    bool isCorrupted = false; // Some damage shows only when the save is loaded, so this can change later.
 };
 
 class GUIWindow_SaveLoad : public GUIWindow {
@@ -45,6 +46,13 @@ class GUIWindow_SaveLoad : public GUIWindow {
         assert(hasSelectedSlot());
         _slots[_selectedSlot].header.name = name;
     }
+
+    /**
+     * Loads the save in the selected slot. If that fails, the menu shows that the save is corrupted.
+     *
+     * @return                          Whether the save was loaded. False if no slot is selected.
+     */
+    bool loadSelectedSlot();
 
     /**
      * Handles a click on one of the visible slot rows. A single click selects the slot, and a double click on

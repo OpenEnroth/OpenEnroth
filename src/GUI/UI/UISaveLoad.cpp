@@ -15,6 +15,7 @@
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Resources/LOD.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -62,9 +63,11 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         SaveGameLite save;
         try {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
+            if (!pGames_LOD->exists(save.header.locationName))
+                throw Exception("Map '{}' doesn't exist", save.header.locationName);
         } catch (const std::exception &e) {
-            MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
-            continue;
+            MM_ERROR("Savegame '{}' is corrupted: {}", entry.name, e.what());
+            slot.isCorrupted = true;
         }
         slot.header = save.header;
 
@@ -76,7 +79,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
             slot.header.name = localization->str(LSTR_QUICKSAVE);
         }
 
-        if (slot.header.name.empty()) // Foreign saves with blank titles - fall back to the file name.
+        if (slot.header.name.empty()) // Unreadable saves and foreign ones with blank titles - fall back to the file name.
             slot.header.name = slot.fileName.substr(0, slot.fileName.size() - 4);
 
         try {
@@ -136,6 +139,18 @@ void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
     _scrollPosition = std::min(_selectedSlot, std::max<int>(0, std::ssize(_slots) - 7));
 }
 
+bool GUIWindow_SaveLoad::loadSelectedSlot() {
+    if (!hasSelectedSlot())
+        return false;
+
+    SavegameSlot &slot = _slots[_selectedSlot];
+    if (loadGame(slot.fileName))
+        return true;
+
+    slot.isCorrupted = true;
+    return false;
+}
+
 void GUIWindow_SaveLoad::scrollUp() {
     _scrollPosition = std::max(0, _scrollPosition - 1);
 }
@@ -158,7 +173,10 @@ void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
 }
 
 void GUIWindow_SaveLoad::drawSaveLoad() {
-    if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
+    if (hasSelectedSlot() && selectedSlot().isCorrupted) {
+        Recti pictureRect(frameRect.x + 276, frameRect.y + 171, 150, 112);
+        DrawTitleText(assets->pFontSmallnum.get(), 0, 40, colorTable.White, localization->str(LSTR_SAVE_IS_CORRUPTED), 3, pictureRect);
+    } else if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
         const SavegameSlot &slot = selectedSlot();
         Recti titleRect(frameRect.x + 240, (frameRect.y - assets->pFontSmallnum->GetHeight()) + 157,
                         220, assets->pFontSmallnum->GetHeight());

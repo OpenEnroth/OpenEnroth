@@ -114,6 +114,19 @@ static Blob moveSaveToUnknownMap(Blob save) {
     return save;
 }
 
+static Blob removePartyFromSave(Blob save) {
+    LodReader reader(std::move(save));
+    Blob result;
+    BlobOutputStream stream(&result);
+    LodWriter writer(&stream, reader.info());
+    for (const std::string &name : reader.ls())
+        if (name != "party.bin")
+            writer.write(name, reader.read(name));
+    writer.close();
+    stream.close();
+    return result;
+}
+
 static Blob damageMapsInSave(Blob save) {
     LodReader reader(std::move(save));
     Blob result;
@@ -1171,6 +1184,43 @@ GAME_TEST(Issues, Issue3286) {
         EXPECT_EQ(goldTape, tape(1)); // The game was saved with 200 gold, a load would have brought that back.
         EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tells the player that the save can't be loaded.
         EXPECT_EQ(statusTape, tape("Couldn't load the quicksave!")); // Says it in words too. Another bug was that only the sound played.
+    }
+}
+
+GAME_TEST(Issues, Issue3287) {
+    // Selecting a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
+    // cut in half wasn't in the menu at all. One without the party looked fine and failed to load with just a sound.
+    // The menu should list all three and say that they are corrupted.
+    std::vector<std::pair<Blob (*)(Blob), std::string>> testCases = {
+        {&cutSaveInHalf, "This save is corrupted"},
+        {&moveSaveToUnknownMap, "This save is corrupted"},
+        {&removePartyFromSave, "Emerald Island"} // The menu doesn't read the party, so this save looks fine until it's loaded.
+    };
+    for (const auto &[breakSave, selectedText] : testCases) {
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        auto screenTape = tapes.screen();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+        game.tick();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        ufs->write(savePath, breakSave(ufs->read(savePath)));
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+        game.tick();
+        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
+        game.tick(3);
+        test.startTaping();
+        game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
+        game.tick(2); // The menu shows the selected save a frame after the click.
+        EXPECT_CONTAINS(textTape.front(), "Emerald Island"); // Nothing is wrong with the autosave, which is selected at first.
+        EXPECT_CONTAINS(textTape.back(), selectedText); // With the bug the save from the mod's map crashed the game, and the one that's cut in half couldn't be selected.
+
+        game.pressGuiButton("LoadMenu_Load");
+        game.tick(3); // The save doesn't load, and the menu is drawn again.
+        EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // With the bug the save without the party still looked fine.
+        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Played when the save failed to load.
     }
 }
 
