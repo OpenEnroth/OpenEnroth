@@ -31,10 +31,10 @@ RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
         "Run in headless mode.")->group(otherOptions);
     app->add_option(
         "--log-level", result.logLevel,
-        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL");
+        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL")->group(otherOptions);
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
-        "Set log level to 'trace'.");
+        "Set log level to 'trace'.")->group(otherOptions);
     addLicenseFlag(app.get())->group(otherOptions);
     addGoogleTestHelpFlag(app.get())->group(otherOptions);
     app->add_flag(
