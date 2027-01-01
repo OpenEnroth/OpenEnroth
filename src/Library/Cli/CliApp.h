@@ -27,5 +27,5 @@ class CliApp : public CLI::App {
      * @param[out] exitRequested        Set to `true` if a flag like `--help` has done its job and the program should
      *                                  exit. Callbacks of other flags can ask for the same by throwing `CLI::Success`.
      */
-    void parse(int argc, const char *const *argv, bool &exitRequested);
+    void parse(int argc, const char *const *argv, bool *exitRequested);
 };

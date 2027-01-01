@@ -73,7 +73,7 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
         "--exit-after-start", result.exitAfterStart,
         "Start the game, then exit through the main menu right away.")->group(""); // group("") hides the option. It's there for the integration tests.
 
-    app->parse(argc, argv, result.exitRequested);
+    app->parse(argc, argv, &result.exitRequested);
 
     if (!portable && fs::exists(".portable"))
         portable = true;

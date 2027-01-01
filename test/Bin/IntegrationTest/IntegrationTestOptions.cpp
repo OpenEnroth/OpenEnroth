@@ -28,7 +28,7 @@ IntegrationTestOptions IntegrationTestOptions::parse(int argc, char **argv) {
         "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.
     app->allow_extras();
 
-    app->parse(argc, argv, result.exitRequested);
+    app->parse(argc, argv, &result.exitRequested);
 
     if (!result.listRequested && !result.exitRequested && !binaryPath)
         throw CLI::RequiredError(binaryPathOption->get_name());
