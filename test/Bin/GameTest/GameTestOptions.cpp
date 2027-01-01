@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 
+#include "Testing/Extensions/GoogleTestHelp.h"
+
 #include "Library/Cli/CliApp.h"
 
 GameTestOptions GameTestOptions::parse(int argc, char **argv) {
@@ -36,7 +38,7 @@ GameTestOptions GameTestOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.");
-    app->set_help_flag("-h,--help", "Print help and exit.")->group(otherOptions);
+    addGoogleTestHelpFlag(app.get())->group(otherOptions);
     app->add_flag(
         "--gtest_list_tests", result.listRequested,
         "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.
