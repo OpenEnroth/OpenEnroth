@@ -219,7 +219,8 @@ void fs::rename(PathView srcPath, PathView dstPath) {
 
     PathView dstDir = dstPath.parent();
     PathView missingDirs;
-    (void) fs::walk(dstDir, &missingDirs);
+    if (!fs::exists(dstDir)) // `walk` takes a parent that we have no permissions for as missing.
+        (void) fs::walk(dstDir, &missingDirs);
 
     std::error_code ec;
     std::vector<std::filesystem::path> createdDirs;
