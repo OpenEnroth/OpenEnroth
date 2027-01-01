@@ -15,11 +15,19 @@
 #include "Utility/System/Fs.h"
 
 UNIT_TEST(Fs, ExistsStat) {
-    // Files and missing paths.
+    // `exists` and `stat` should find files and folders, but a file with a trailing slash should count as missing.
     ScopedTestFile tmp("tmp_fs_test.txt", "lol");
+    ScopedTestFolder dir("tmp_fs_test_dir");
 
     EXPECT_TRUE(fs::exists("tmp_fs_test.txt"));
     EXPECT_EQ(fs::stat("tmp_fs_test.txt"), FileStat(FILE_REGULAR, 3));
+    EXPECT_FALSE(fs::exists("tmp_fs_test.txt/"));
+    EXPECT_EQ(fs::stat("tmp_fs_test.txt/"), FileStat());
+
+    EXPECT_TRUE(fs::exists("tmp_fs_test_dir"));
+    EXPECT_EQ(fs::stat("tmp_fs_test_dir"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_TRUE(fs::exists("tmp_fs_test_dir/"));
+    EXPECT_EQ(fs::stat("tmp_fs_test_dir/"), FileStat(FILE_DIRECTORY, -1));
 
     EXPECT_FALSE(fs::exists("tmp_fs_doesnt_exist"));
     EXPECT_EQ(fs::stat("tmp_fs_doesnt_exist"), FileStat());
