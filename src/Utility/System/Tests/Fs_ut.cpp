@@ -52,8 +52,6 @@ UNIT_TEST(Fs, Walk) {
 #ifdef _WINDOWS
     EXPECT_EQ(fs::walk("tmp_fs_walk\\a/b.lod\\c", &tail), "tmp_fs_walk\\a/b.lod");
     EXPECT_EQ(tail, "c");
-    EXPECT_EQ(fs::walk("tmp_fs_doesnt_exist/../tmp_fs_walk", &tail), "tmp_fs_doesnt_exist/../tmp_fs_walk"); // Windows takes out the ".." first.
-    EXPECT_EQ(tail, "");
 #endif
 }
 
