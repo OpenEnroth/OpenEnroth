@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "Core/Licenses/Licenses.h"
+
 #include "Library/Cli/CliApp.h"
 
 CodeGenOptions CodeGenOptions::parse(int argc, char **argv) {
@@ -15,6 +17,7 @@ CodeGenOptions CodeGenOptions::parse(int argc, char **argv) {
 
     app->add_option("--data-path", result.dataPath,
                     "Path to game data dir")->check(CLI::ExistingDirectory)->option_text("PATH");
+    addLicenseFlag(app.get());
     app->set_help_flag("-h,--help", "Print help and exit.");
     app->require_subcommand();
 

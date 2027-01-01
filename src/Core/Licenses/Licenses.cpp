@@ -1,5 +1,6 @@
 #include "Licenses.h"
 
+#include <cstdlib>
 #include <string>
 #include <string_view>
 
@@ -36,11 +37,7 @@ static std::string formatLicenses(const FileSystem &fs, const std::string &folde
     return files.empty() ? folders : formatHeader(folder) + files + folders;
 }
 
-bool hasLicenses() {
-    return !EmbeddedFileSystem(cmrc::licenses::get_filesystem(), "licenses").ls("").empty();
-}
-
-std::string licenseTexts() {
+static std::string licenseTexts() {
     EmbeddedFileSystem fs(cmrc::licenses::get_filesystem(), "licenses");
 
     std::string result = formatLicenses(fs, "OpenEnroth");
@@ -54,4 +51,13 @@ std::string licenseTexts() {
         if (entry.name != "OpenEnroth")
             result += formatLicenses(fs, entry.name);
     return result;
+}
+
+CLI::Option *addLicenseFlag(CliApp *app) {
+    return app->add_flag_callback(
+        "--license", [] {
+            fmt::print("{}", licenseTexts());
+            std::exit(EXIT_SUCCESS);
+        },
+        "Print licenses and exit.");
 }

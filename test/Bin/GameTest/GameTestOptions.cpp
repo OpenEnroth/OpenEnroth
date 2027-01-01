@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 
+#include "Core/Licenses/Licenses.h"
+
 #include "Library/Cli/CliApp.h"
 
 GameTestOptions GameTestOptions::parse(int argc, char **argv) {
@@ -36,6 +38,7 @@ GameTestOptions GameTestOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.");
+    addLicenseFlag(app.get())->group(otherOptions);
     app->set_help_flag("-h,--help", "Print help and exit.")->group(otherOptions);
     app->add_flag(
         "--gtest_list_tests", result.listRequested,

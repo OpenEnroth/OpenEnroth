@@ -7,6 +7,8 @@
 
 #include "Application/Startup/PathResolver.h"
 
+#include "Core/Licenses/Licenses.h"
+
 #include "Library/Cli/CliApp.h"
 #include "Library/Environment/Interface/Environment.h"
 
@@ -49,6 +51,7 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.");
+    addLicenseFlag(app.get());
     app->set_help_flag("-h,--help", "Print help and exit.");
 
     CLI::App *play = app->add_subcommand("play", "Play provided traces.", result.subcommand, SUBCOMMAND_PLAY)->fallthrough();

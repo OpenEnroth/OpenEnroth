@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "Core/Licenses/Licenses.h"
+
 #include "Library/Cli/CliApp.h"
 
 LodToolOptions LodToolOptions::parse(int argc, char **argv) {
@@ -11,6 +13,7 @@ LodToolOptions LodToolOptions::parse(int argc, char **argv) {
         "\n"
         "Paths can point into archives, as in 'data/games.lod/d.odm'.\n");
 
+    addLicenseFlag(app.get());
     app->set_help_flag("-h,--help", "Print help and exit.");
     app->require_subcommand();
 

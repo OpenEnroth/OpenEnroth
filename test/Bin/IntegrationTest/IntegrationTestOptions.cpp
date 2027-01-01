@@ -4,6 +4,8 @@
 #include <optional>
 #include <string>
 
+#include "Core/Licenses/Licenses.h"
+
 #include "Library/Cli/CliApp.h"
 
 IntegrationTestOptions IntegrationTestOptions::parse(int argc, char **argv) {
@@ -17,6 +19,7 @@ IntegrationTestOptions IntegrationTestOptions::parse(int argc, char **argv) {
 
     auto binaryPathOption = app->add_option("--binary-path", binaryPath,
                                             "Path to the OpenEnroth binary to test.")->check(CLI::ExistingFile)->option_text("PATH")->group(requiredOptions);
+    addLicenseFlag(app.get())->group(otherOptions);
     app->set_help_flag("-h,--help", "Print help and exit.")->group(otherOptions);
     app->add_flag(
         "--gtest_list_tests", result.listRequested,
