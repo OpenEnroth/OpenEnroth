@@ -196,7 +196,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
         BLVFace *pFace = &dst->faces[i];
 
         std::string texName;
-        reconstruct(src.faceTextures[i], &texName);
+        reconstruct(src.faceTextures[i], &texName, tags::encoding(ENCODING_ASCII));
         pFace->SetTexture(texName);
     }
 
@@ -206,7 +206,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
 
     std::string textureName;
     for (unsigned i = 0; i < faceExtras.size(); ++i) {
-        reconstruct(src.faceExtraTextures[i], &textureName);
+        reconstruct(src.faceExtraTextures[i], &textureName, tags::encoding(ENCODING_ASCII));
 
         if (textureName.empty()) {
             faceExtras[i].additionalBitmapId = -1;
@@ -287,7 +287,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
 
     std::string decorationName;
     for (size_t i = 0; i < pLevelDecorations.size(); ++i) {
-        reconstruct(src.decorationNames[i], &decorationName);
+        reconstruct(src.decorationNames[i], &decorationName, tags::encoding(ENCODING_ASCII));
         pLevelDecorations[i].uDecorationDescID = pDecorationTable->decorationId(decorationName);
     }
 
@@ -317,7 +317,7 @@ void deserialize(InputStream &src, IndoorLocation_MM7 *dst) {
     deserialize(src, &dst->mapOutlines);
 }
 
-void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst) {
+void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst, EncodingTag encoding) {
     snapshot(src.dlv, &dst->header.info);
     dst->header.totalFacesCount = src.faces.size();
     dst->header.bmodelCount = 0;
@@ -336,7 +336,7 @@ void snapshot(const IndoorLocation &src, IndoorDelta_MM7 *dst) {
 
     // TODO(captainurist): vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at
     //                     runtime. We should either cap these or fail gracefully on save to maintain compatibility.
-    snapshot(pActors, &dst->actors);
+    snapshot(pActors, &dst->actors, encoding);
     snapshot(pSpriteObjects, &dst->spriteObjects);
     snapshot(vChests, &dst->chests);
     snapshot(src.doors, &dst->doors);
@@ -515,7 +515,7 @@ void reconstruct(std::tuple<const BSPModelData_MM7 &, const BSPModelExtras_MM7 &
 
     std::string textureName;
     for (size_t i = 0; i < faces.size(); ++i) {
-        reconstruct(srcExtras.faceTextures[i], &textureName);
+        reconstruct(srcExtras.faceTextures[i], &textureName, tags::encoding(ENCODING_ASCII));
         faces[i].SetTexture(textureName);
 
         if (faces[i].eventId) {
@@ -573,7 +573,7 @@ void reconstruct(const OutdoorLocation_MM7 &src, OutdoorTerrain *dst) {
 }
 
 void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst, ContextTag<std::string_view> mapFileName) {
-    reconstruct(src.skyTexture, &dst->sky_texture_filename);
+    reconstruct(src.skyTexture, &dst->sky_texture_filename, tags::encoding(ENCODING_ASCII));
     reconstruct(src, &dst->pTerrain);
 
     dst->pBModels.clear();
@@ -601,7 +601,7 @@ void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst, ContextTa
 
     std::string decorationName;
     for (size_t i = 0; i < pLevelDecorations.size(); ++i) {
-        reconstruct(src.decorationNames[i], &decorationName);
+        reconstruct(src.decorationNames[i], &decorationName, tags::encoding(ENCODING_ASCII));
         pLevelDecorations[i].uDecorationDescID = pDecorationTable->decorationId(decorationName);
     }
 
@@ -643,7 +643,7 @@ void deserialize(InputStream &src, OutdoorLocation_MM7 *dst) {
     deserialize(src, &dst->spawnPoints);
 }
 
-void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst) {
+void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst, EncodingTag encoding) {
     snapshot(src.ddm, &dst->header.info);
     dst->header.totalFacesCount = src.faces.size();
     dst->header.bmodelCount = src.pBModels.size();
@@ -663,7 +663,7 @@ void snapshot(const OutdoorLocation &src, OutdoorDelta_MM7 *dst) {
 
     // TODO(captainurist): vanilla MM7 only allocated memory for 500 actors, 1000 sprite objects, and 20 chests at
     //                     runtime. We should either cap these or fail gracefully on save to maintain compatibility.
-    snapshot(pActors, &dst->actors);
+    snapshot(pActors, &dst->actors, encoding);
     snapshot(pSpriteObjects, &dst->spriteObjects);
     snapshot(vChests, &dst->chests);
     snapshot(engine->_persistentVariables, &dst->eventVariables);
@@ -734,9 +734,9 @@ void deserialize(InputStream &src, OutdoorDelta_MM7 *dst, ContextTag<OutdoorLoca
     deserialize(src, &dst->weather);
 }
 
-void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
-    snapshot(src.header, &dst->header);
-    snapshot(src.party, &dst->party);
+void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding) {
+    snapshot(src.header, &dst->header, encoding);
+    snapshot(src.party, &dst->party, encoding);
     snapshot(src.eventTimer, &dst->eventTimer);
     snapshot(src.overlays, &dst->overlays);
     snapshot(src.npcData, &dst->npcData);
@@ -762,9 +762,9 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
     dst->thumbnail = Blob::share(src.thumbnail);
 }
 
-void reconstruct(const SaveGame_MM7 &src, SaveGame *dst) {
-    reconstruct(src.header, &dst->header);
-    reconstruct(src.party, &dst->party);
+void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, EncodingTag encoding) {
+    reconstruct(src.header, &dst->header, encoding);
+    reconstruct(src.party, &dst->party, encoding);
     reconstruct(src.eventTimer, &dst->eventTimer);
     reconstruct(src.overlays, &dst->overlays);
     reconstruct(src.npcData, &dst->npcData);
@@ -849,8 +849,8 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst) {
     dst->thumbnail = lodReader.read("image.pcx");
 }
 
-void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst) {
-    reconstruct(src.header, &dst->header);
+void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, EncodingTag encoding) {
+    reconstruct(src.header, &dst->header, encoding);
     dst->thumbnail = Blob::share(src.thumbnail);
 }
 
