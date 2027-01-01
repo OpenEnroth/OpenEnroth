@@ -113,8 +113,7 @@ class FileSystem {
      *
      * @param srcPath                   Path to an existing file.
      * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created
-     *                                  first, and it stays if the rename then fails. A symlink at this path is replaced
-     *                                  itself, not the file that it points to.
+     *                                  first, and it stays if the rename then fails.
      * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, if `dstPath` is a directory or a
      *                                  write-protected file, or on any other error.
      */
