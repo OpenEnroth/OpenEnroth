@@ -29,6 +29,10 @@
     throwError(action, PathView(), std::make_error_code(std::errc::invalid_argument));
 }
 
+[[noreturn]] static void throwRenameError(PathView srcPath, PathView dstPath, std::error_code ec) {
+    Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
+}
+
 static std::filesystem::path toStdPath(PathView path) {
     return std::filesystem::path(path.native()); // A wchar_t string on Windows, so no C locale conversion.
 }
@@ -205,10 +209,8 @@ void fs::write(PathView path, const Blob &data) {
 }
 
 void fs::rename(PathView srcPath, PathView dstPath) {
-    if (srcPath.isEmpty())
-        throwEmptyPathError("rename from");
-    if (dstPath.isEmpty())
-        throwEmptyPathError("rename to");
+    if (srcPath.isEmpty() || dstPath.isEmpty())
+        throwRenameError(srcPath, dstPath, std::make_error_code(std::errc::invalid_argument));
 
     PathView dstDir = dstPath.parent();
     PathView missingDirs;
@@ -233,7 +235,7 @@ void fs::rename(PathView srcPath, PathView dstPath) {
     std::error_code ignored;
     for (const std::filesystem::path &dir : createdDirs | std::views::reverse)
         std::filesystem::remove(dir, ignored);
-    Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
+    throwRenameError(srcPath, dstPath, ec);
 }
 
 bool fs::remove(PathView path) {
