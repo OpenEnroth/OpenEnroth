@@ -16,7 +16,7 @@
 
 #include "GUI/GUIMessageQueue.h"
 
-#include "Io/KeyboardController.h"
+#include "Io/InputTracker.h"
 #include "Io/Mouse.h"
 
 #include "Library/FileSystem/Interface/FileSystem.h"
@@ -134,7 +134,7 @@ void TestController::prepareForNextTestInternal() {
     _callObserver.reset();
     _tapeCallbacks.clear();
     mouse->SetMouseLook(Io::Mouse::MouseLookState::Disabled);
-    ::application->component<KeyboardController>()->reset();
+    ::application->component<InputTracker>()->reset();
 
     // Clear the message queue, otherwise spells can roll over between test runs.
     // TODO(captainurist): this should really happen somewhere in the main loop, when a new game is started.

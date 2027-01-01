@@ -73,7 +73,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             return std::copysign(remappedMagnitude, value);
         };
         float elapsedSeconds = animTimer->dt().realtimeSecondsFloat();
-        Pointf stick = keyboardController->rightStick();
+        Pointf stick = inputTracker->rightStick();
         mouse->DoMouseLook(Pointf(
             applyDeadzone(stick.x) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
             applyDeadzone(stick.y) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds
@@ -93,14 +93,14 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
             case TRIGGER_ONCE:
-                isTriggered = keyboardController->isKeyPressedThisFrame(key);
+                isTriggered = inputTracker->isKeyPressedThisFrame(key);
                 break;
             case TRIGGER_CONTINUOUSLY:
-                isTriggered = keyboardController->isKeyDownThisFrame(key);
+                isTriggered = inputTracker->isKeyDownThisFrame(key);
                 break;
             case TRIGGER_WITH_KEYREPEAT:
-                if (keyboardController->isKeyDownThisFrame(key)) {
-                    if (keyboardController->isKeyPressedThisFrame(key)) {
+                if (inputTracker->isKeyDownThisFrame(key)) {
+                    if (inputTracker->isKeyPressedThisFrame(key)) {
                         isTriggered = true;
                     } else {
                         resetTimer = false;
@@ -452,29 +452,29 @@ void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
 
 bool Io::KeyboardInputHandler::IsTurnStrafingToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_CONTROL) || mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled;
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_CONTROL) || mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled;
 }
 
 bool Io::KeyboardInputHandler::IsStealingToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
 }
 
 bool Io::KeyboardInputHandler::IsTakeAllToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_CONTROL);
 }
 
 bool Io::KeyboardInputHandler::IsAdventurerBackcycleToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
 
 bool Io::KeyboardInputHandler::IsSpellBackcycleToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
 
 bool Io::KeyboardInputHandler::IsCastOnClickToggled() const {
-    return keyboardController->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+    return inputTracker->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
