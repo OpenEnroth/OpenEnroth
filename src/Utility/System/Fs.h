@@ -34,11 +34,11 @@ namespace fs {
  *
  * @param path                          Path to walk.
  * @param[out] tail                     If not null, receives the rest of `path`. Empty if all of `path` exists.
+ *                                      Points into the string that `path` views, unless empty or `"."`.
  * @return                              `path` if it exists, otherwise its existing prefix without trailing
  *                                      separators. A root is taken to exist without a check, so `"/nope"` gives
  *                                      `"/"`. Empty if there is no root and the first segment doesn't exist.
- *                                      Non-empty results point into the string that `path` views, except for the
- *                                      `"."` above.
+ *                                      Points into the string that `path` views, unless empty.
  */
 [[nodiscard]] PathView walk(PathView path, PathView *tail = nullptr) noexcept;
 
