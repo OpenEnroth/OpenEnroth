@@ -25,8 +25,8 @@
  * In the example above, repeated calls to `mount` create a hierarchy of virtual directories. These virtual directories
  * override everything with the same name that existed in the underlying file systems.
  *
- * Note that `remove` fails on virtual directories. If you want to tweak them, use `mount` and `unmount`. `rename` fails
- * when the two paths are in different file systems.
+ * Note that `remove` fails on virtual directories. If you want to tweak them, use `mount` and `unmount`. `rename` from
+ * one mounted file system into another fails, because it can't be atomic.
  */
 class MountingFileSystem : public FileSystem {
  public:

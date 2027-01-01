@@ -126,8 +126,8 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
     EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
-    EXPECT_THROW_MESSAGE(fs::rename("", "a"), "Couldn't rename ''");
-    EXPECT_THROW_MESSAGE(fs::rename("a", ""), "Couldn't rename ''");
+    EXPECT_THROW_MESSAGE(fs::rename("", "a"), "Couldn't rename '':");
+    EXPECT_THROW_MESSAGE(fs::rename("a", ""), "Couldn't rename '':");
 }
 
 UNIT_TEST(Fs, TrailingSlash) {
@@ -280,6 +280,21 @@ UNIT_TEST(Fs, Rename) {
     EXPECT_EQ(fs::read("tmp_fs_rename/b/2.txt").str(), "new");
 
     EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename/a", "tmp_fs_rename/c"), "'tmp_fs_rename/a' to 'tmp_fs_rename/c'"); // Missing path.
+}
+
+UNIT_TEST(Fs, RenameIntoMissingDirectory) {
+    // Renaming into a missing directory should create it. If the rename fails, the new directories should go away.
+    ScopedTestFolder dir("tmp_fs_rename_dir");
+    fs::write("tmp_fs_rename_dir/1.txt", Blob::view("1"));
+    fs::mkdirs("tmp_fs_rename_dir/a");
+
+    EXPECT_ANY_THROW(fs::rename("tmp_fs_rename_dir/2.txt", "tmp_fs_rename_dir/a/b/c/2.txt")); // Missing file.
+    EXPECT_TRUE(fs::exists("tmp_fs_rename_dir/a")); // It was there before.
+    EXPECT_FALSE(fs::exists("tmp_fs_rename_dir/a/b"));
+
+    fs::rename("tmp_fs_rename_dir/1.txt", "tmp_fs_rename_dir/a/b/c/1.txt");
+    EXPECT_FALSE(fs::exists("tmp_fs_rename_dir/1.txt"));
+    EXPECT_EQ(fs::read("tmp_fs_rename_dir/a/b/c/1.txt").str(), "1");
 }
 
 UNIT_TEST(Fs, Tmp) {

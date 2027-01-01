@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -49,6 +50,17 @@ static std::expected<Blob, std::error_code> readAll(FileHandle *file) {
         if (*bytesRead < chunk.size())
             return scratchpad.finish(bytesTotal);
     }
+}
+
+static std::error_code renameAtomically(PathView srcPath, PathView dstPath) {
+    std::error_code ec;
+#ifdef _WINDOWS
+    if (!MoveFileExW(srcPath.native().c_str(), dstPath.native().c_str(), MOVEFILE_REPLACE_EXISTING)) // `std::filesystem::rename` copies a file to another drive.
+        ec.assign(static_cast<int>(GetLastError()), std::system_category());
+#else
+    std::filesystem::rename(toStdPath(srcPath), toStdPath(dstPath), ec);
+#endif
+    return ec;
 }
 
 bool fs::exists(PathView path) noexcept {
@@ -205,15 +217,29 @@ void fs::rename(PathView srcPath, PathView dstPath) {
     if (srcPath.isEmpty() || dstPath.isEmpty())
         throwEmptyPathError("rename");
 
+    PathView dstDir = dstPath.parent();
+    PathView missingDirs;
+    (void) fs::walk(dstDir, &missingDirs);
+
     std::error_code ec;
-#ifdef _WINDOWS
-    if (!MoveFileExW(srcPath.native().c_str(), dstPath.native().c_str(), MOVEFILE_REPLACE_EXISTING)) // `std::filesystem::rename` copies a file to another drive.
-        ec.assign(static_cast<int>(GetLastError()), std::system_category());
-#else
-    std::filesystem::rename(toStdPath(srcPath), toStdPath(dstPath), ec);
-#endif
-    if (ec)
-        Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
+    std::vector<std::filesystem::path> createdDirs;
+    for (std::string_view segment : missingDirs.split()) {
+        std::filesystem::path dir = toStdPath(dstDir.headAt(segment));
+        if (std::filesystem::create_directory(dir, ec))
+            createdDirs.push_back(dir);
+        if (ec)
+            break;
+    }
+
+    if (!ec)
+        ec = renameAtomically(srcPath, dstPath);
+    if (!ec)
+        return;
+
+    std::error_code ignored;
+    for (const std::filesystem::path &dir : createdDirs | std::views::reverse)
+        std::filesystem::remove(dir, ignored);
+    Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
 }
 
 bool fs::remove(PathView path) {

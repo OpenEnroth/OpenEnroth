@@ -112,8 +112,7 @@ class FileSystem {
      * file that's already at `dstPath` is replaced. Does nothing if both paths are the same.
      *
      * @param srcPath                   Path to an existing file.
-     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created
-     *                                  first, and it stays if the rename then fails.
+     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created.
      * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, if `dstPath` is a directory or a
      *                                  write-protected file, if the file can't be renamed atomically, or on any other
      *                                  error.

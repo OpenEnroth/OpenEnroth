@@ -97,7 +97,7 @@ void write(PathView path, const Blob &data);
  * file is replaced too, and a directory can replace an empty one.
  *
  * @param srcPath                       Path to rename.
- * @param dstPath                       New path. Its parent directory has to exist.
+ * @param dstPath                       New path. Missing parent directories are created.
  * @throws Exception                    On errors, and for an empty path.
  */
 void rename(PathView srcPath, PathView dstPath);
