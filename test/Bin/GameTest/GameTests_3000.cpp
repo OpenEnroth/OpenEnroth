@@ -1027,14 +1027,14 @@ GAME_TEST(Issues, Issue3249) {
     game.moveMouse(itemPos(6));
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
-    EXPECT_EQ(itemsTape.delta(), 6);
-    EXPECT_TRUE(textTape.back().contains(isPrice));
-    EXPECT_FALSE(textTape.flatten().contains(isTryBack));
+    EXPECT_EQ(itemsTape.delta(), 6); // The first six were bought.
+    EXPECT_TRUE(textTape.back().contains(isPrice)); // Of the seventh item. With the bug the shopkeeper said to come back later instead.
+    EXPECT_FALSE(textTape.flatten().contains(isTryBack)); // There are still two items left.
 
     buyItem(6);
     buyItem(7);
-    EXPECT_EQ(itemsTape.delta(), 8);
-    EXPECT_TRUE(textTape.flatten().contains(isTryBack));
+    EXPECT_EQ(itemsTape.delta(), 8); // The last two were bought as well.
+    EXPECT_TRUE(textTape.flatten().contains(isTryBack)); // Now the shop is empty.
 }
 
 GAME_TEST(Issues, Issue3250) {
