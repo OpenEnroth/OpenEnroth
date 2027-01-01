@@ -33,8 +33,8 @@ namespace fs {
  *
  * @param path                          Path to walk.
  * @param[out] tail                     If not null, receives the rest of `path`. Empty if all of `path` exists.
- * @return                              The part of `path` that exists, or an empty path if nothing does. A root
- *                                      never goes into `tail`.
+ * @return                              The part of `path` that exists. If nothing exists, then the root of `path`, or
+ *                                      an empty path if `path` has no root.
  */
 [[nodiscard]] PathView walk(PathView path, PathView *tail = nullptr) noexcept;
 
