@@ -1135,10 +1135,10 @@ GAME_TEST(Issues, Issue3278) {
     game.goToGame();
     switchToAnotherWindowAndBack(game);
 
-    EXPECT_EQ(arcomageTape, tape(false, true, false));
-    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused in the tavern.
-    EXPECT_EQ(animTape, tape(false));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(arcomageTape, tape(false, true, false)); // The first window switch was during the game of Arcomage, the second one after it.
+    EXPECT_EQ(gameTape, tape(false, true, false)); // Paused only in the tavern. With the bug the second window switch paused the time for good.
+    EXPECT_EQ(animTape, tape(false)); // With the bug the first window switch stopped the animations.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // The party is outside again.
 }
 
 GAME_TEST(Issues, Issue3285a) {
