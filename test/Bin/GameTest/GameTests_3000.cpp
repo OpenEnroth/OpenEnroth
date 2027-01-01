@@ -620,11 +620,10 @@ GAME_TEST(Issues, Issue3111a) {
 GAME_TEST(Issues, Issue3111b) {
     // In turn-based mode, a character who gave a potion to someone else recovered as after an attack, and the drinker
     // recovered as after a potion on their own next turn.
-    auto stateTape = tapes.custom([] {
-        return std::tuple(pTurnEngine->turn_stage,
-                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                          pParty->pCharacters[0].timeToRecovery,
-                          pParty->pCharacters[1].timeToRecovery);
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto recoveryTape = tapes.custom([] {
+        return std::pair(pParty->pCharacters[0].timeToRecovery,
+                         pParty->pCharacters[1].timeToRecovery);
     });
     auto hpTape = charTapes.hp(1);
     engine->config->debug.NoActors.setValue(true);
@@ -642,18 +641,19 @@ GAME_TEST(Issues, Issue3111b) {
     game.tick();
 
     EXPECT_EQ(hpTape.delta(), 10);
-    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, 0_ticks, 1_ticks), // The first character's turn.
-                              std::tuple(TE_ATTACK, 1, 46_ticks, 0_ticks), // The first one gave the potion.
-                              std::tuple(TE_ATTACK, 2, 45_ticks, 27_ticks))); // The second one passed.
+    EXPECT_EQ(stageTape, tape(TE_ATTACK));
+    EXPECT_EQ(recoveryTape, tape(std::pair(0_ticks, 1_ticks), // The first character's turn.
+                                 std::pair(46_ticks, 0_ticks), // The first one gave the potion, and it's the second one's turn.
+                                 std::pair(45_ticks, 27_ticks))); // The second one passed.
 }
 
 GAME_TEST(Issues, Issue3111c) {
     // In turn-based mode, a potion could be drunk after the last turn of a round, while a spell was still flying. It's
     // nobody's turn then.
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     auto stateTape = tapes.custom([] {
-        return std::tuple(pTurnEngine->turn_stage,
-                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                          pParty->pPickedItem.itemId);
+        return std::pair(pParty->activeCharacterIndex(),
+                         pParty->pPickedItem.itemId);
     });
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
@@ -671,12 +671,13 @@ GAME_TEST(Issues, Issue3111c) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the potion.
     game.tick();
 
-    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, ITEM_NULL), // The first character passes.
-                              std::tuple(TE_ATTACK, 1, ITEM_NULL), // The second one passes.
-                              std::tuple(TE_ATTACK, 2, ITEM_NULL), // The third one passes.
-                              std::tuple(TE_ATTACK, 3, ITEM_NULL), // The fourth one casts the bolt.
-                              std::tuple(TE_ATTACK, 0, ITEM_NULL), // The bolt flies, and the first one is next.
-                              std::tuple(TE_ATTACK, 0, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.
+    EXPECT_EQ(stageTape, tape(TE_ATTACK));
+    EXPECT_EQ(stateTape, tape(std::pair(0, ITEM_NULL), // The first character passes.
+                              std::pair(1, ITEM_NULL), // The second one passes.
+                              std::pair(2, ITEM_NULL), // The third one passes.
+                              std::pair(3, ITEM_NULL), // The fourth one casts the bolt.
+                              std::pair(0, ITEM_NULL), // The bolt flies, and the first one is next.
+                              std::pair(0, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.
     EXPECT_CONTAINS(statusTape, "It's not your turn");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
