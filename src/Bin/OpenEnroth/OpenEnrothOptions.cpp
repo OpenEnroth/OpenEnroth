@@ -49,6 +49,9 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.");
+    app->add_flag(
+        "--exit-after-start", result.exitAfterStart,
+        "Start the game, then exit through the main menu right away.")->group(""); // group("") hides the option. It's there for the integration tests.
 
     CLI::App *play = app->add_subcommand("play", "Play provided traces.", result.subcommand, SUBCOMMAND_PLAY)->fallthrough();
     play->add_option(
@@ -62,10 +65,6 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     retrace->add_option(
         "TRACE", result.retrace.traces,
         "Path to trace file(s) to retrace.")->option_text("...");
-
-    app->add_flag(
-        "--exit-after-start", result.exitAfterStart,
-        "Start the game, then exit through the main menu right away.")->group(""); // group("") hides the option. It's there for the integration tests.
 
     app->parse(argc, argv, &result.exitRequested);
 
