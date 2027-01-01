@@ -147,10 +147,17 @@ UNIT_TEST(Fs, TrailingSlash) {
     EXPECT_THROW(FileOutputStream("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_EQ(fs::read("tmp_fs_slash/file.txt").str(), "lol");
 
+    EXPECT_TRUE(fs::exists("tmp_fs_slash/"));
+    EXPECT_EQ(fs::stat("tmp_fs_slash/"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs::ls("tmp_fs_slash/"), std::vector<DirectoryEntry>({{"file.txt", FILE_REGULAR}}));
+    EXPECT_TRUE(fs::exists(fs::absolute("tmp_fs_slash/")));
+    EXPECT_FALSE(fs::exists(fs::absolute("tmp_fs_slash/file.txt/")));
     fs::mkdirs("tmp_fs_slash/a/");
-    EXPECT_TRUE(fs::exists("tmp_fs_slash/a/"));
-    EXPECT_EQ(fs::stat("tmp_fs_slash/a/"), FileStat(FILE_DIRECTORY, -1));
-    EXPECT_EQ(fs::ls("tmp_fs_slash/a/"), std::vector<DirectoryEntry>());
+    EXPECT_TRUE(fs::exists("tmp_fs_slash/a"));
+#ifndef _WINDOWS
+    std::filesystem::create_directory_symlink("a", "tmp_fs_slash/link");
+    EXPECT_THROW(fs::remove("tmp_fs_slash/link/"), Exception); // The link exists, so failing to remove it should throw.
+#endif
     EXPECT_TRUE(fs::remove("tmp_fs_slash/a/"));
     EXPECT_FALSE(fs::exists("tmp_fs_slash/a"));
 }
