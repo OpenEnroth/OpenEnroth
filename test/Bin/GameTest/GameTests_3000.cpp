@@ -607,7 +607,7 @@ GAME_TEST(Issues, Issue3111a) {
                               std::tuple(0, 1, ITEM_SCROLL_TORCH_LIGHT), // The scroll stays in hand.
                               std::tuple(0, 0, ITEM_NULL), // The first one reads it.
                               std::tuple(1, 1, ITEM_NULL))); // The spell is cast, and that cost the first one the turn.
-    EXPECT_EQ(torchTape, tape(false, true)); // Only the first one's spell was cast.
+    EXPECT_EQ(torchTape, tape(false, true)); // The scroll's spell was cast.
 }
 
 GAME_TEST(Issues, Issue3111b) {
