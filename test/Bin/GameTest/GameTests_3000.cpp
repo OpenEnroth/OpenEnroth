@@ -2280,3 +2280,21 @@ GAME_TEST(Issues, Issue3478d) {
         EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), pressEnter ? 0 : 1); // With the bug Enter clicked too.
     }
 }
+
+GAME_TEST(Issues, Issue3485) {
+    // Holding a gamepad's right stick while the game menu closed turned the party by all the time spent in the menu.
+    auto screenTape = tapes.screen();
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F10); // Turns mouse look on, where the right stick turns the camera.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick(30); // Three seconds.
+    game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT, 0.4f); // Stays there until the end of the test.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game.
+    game.tick(5); // The menu closes, and the party starts to turn.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_GAME)); // The menu was opened and closed.
+    EXPECT_EQ(yawTape, tape(512, 502, 492)); // Turns by ten units per frame. With the bug the first frame turned the party by 319 units.
+}

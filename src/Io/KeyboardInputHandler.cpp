@@ -72,7 +72,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
             float remappedMagnitude = (magnitude - GAMEPAD_MOUSE_LOOK_DEADZONE) / (1.0f - GAMEPAD_MOUSE_LOOK_DEADZONE);
             return std::copysign(remappedMagnitude, value);
         };
-        float elapsedSeconds = animTimer->dt().realtimeSecondsFloat();
+        float elapsedSeconds = gameTimer->dt().realtimeSecondsFloat(); // Unlike `animTimer`, it doesn't count the time spent in a menu.
         Pointf stick = inputTracker->rightStick();
         mouse->DoMouseLook(Pointf(
             applyDeadzone(stick.x) * GAMEPAD_MOUSE_LOOK_SPEED * elapsedSeconds,
