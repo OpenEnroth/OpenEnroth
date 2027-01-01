@@ -193,9 +193,13 @@ bool fs::remove(PathView path) {
 
     std::filesystem::path stdPath = toStdPath(path);
 
+    // Nothing exists at `"file.txt/"` or `"file.txt/a"` if `file.txt` is a file. On POSIX `remove_all` fails for both
+    // paths with "Not a directory", although it returns 0 for a missing path like `"missing.txt"`. That's why missing
+    // paths are caught here, before `remove_all`. `exists` follows links, so it would also say no to a broken link, and
+    // `remove_all` can remove a broken link. `symlink_status` looks at the link itself.
     std::error_code ec;
-    if (std::filesystem::symlink_status(stdPath, ec).type() == std::filesystem::file_type::not_found) // `exists` is false for a broken link, which can still be removed.
-        return false; // On POSIX, `remove_all` gives an error for `"file.txt/"` and `"file.txt/a"`, although neither exists.
+    if (std::filesystem::symlink_status(stdPath, ec).type() == std::filesystem::file_type::not_found)
+        return false;
 
     std::uintmax_t removed = std::filesystem::remove_all(stdPath, ec);
     if (ec)
