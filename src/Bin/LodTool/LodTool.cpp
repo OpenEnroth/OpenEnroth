@@ -76,17 +76,16 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
 static int runLs(const LodToolOptions &options) {
     PathView tail;
     PathView head = fs::walk(options.path, &tail);
-    FileType headType = fs::stat(head).type;
     std::optional<LodFileSystem> archive;
-    if (Blob data = headType == FILE_REGULAR ? fs::read(head) : Blob(); isArchive(magic(data)))
+    if (Blob data = fs::stat(head).type == FILE_REGULAR ? fs::read(head) : Blob(); isArchive(magic(data)))
         archive.emplace(std::move(data));
 
-    FileType type = archive ? archive->stat(tail).type : tail.isEmpty() ? headType : FILE_INVALID;
+    FileType type = archive ? archive->stat(tail).type : fs::stat(options.path).type;
     std::vector<DirectoryEntry> entries;
     if (type == FILE_DIRECTORY) {
-        entries = archive ? archive->ls(tail) : fs::ls(head);
+        entries = archive ? archive->ls(tail) : fs::ls(options.path);
     } else if (type == FILE_REGULAR) {
-        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR); // `LodFileSystem` ignores a trailing slash.
+        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR); // `name()` of `"games.lod/d.odm/"` is empty, although `archive` finds the entry.
     } else {
         throw Exception("'{}' doesn't exist", options.path.displayString());
     }
