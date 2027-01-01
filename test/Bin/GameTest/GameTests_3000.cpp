@@ -1115,7 +1115,7 @@ GAME_TEST(Issues, Issue3275b) {
 
         game.pressGuiButton("NpcDialogue_Option2"); // Cook.
         game.tick();
-        EXPECT_MISSES(textTape.back(), explanation); // The cook says "Back to stale bread and water, eh?" again.
+        EXPECT_CONTAINS(textTape.back(), "Back to stale bread and water, eh?  <grumble>\nfine by me."); // In the place of the explanation.
     }
 }
 
