@@ -1,8 +1,8 @@
-#include "KeyboardController.h"
+#include "InputTracker.h"
 
 #include "Library/Platform/Interface/PlatformEvents.h"
 
-KeyboardController::KeyboardController() : PlatformEventFilter({
+InputTracker::InputTracker() : PlatformEventFilter({
     EVENT_KEY_PRESS,
     EVENT_KEY_RELEASE,
     EVENT_GAMEPAD_KEY_PRESS,
@@ -10,41 +10,41 @@ KeyboardController::KeyboardController() : PlatformEventFilter({
     EVENT_GAMEPAD_AXIS
 }) {}
 
-bool KeyboardController::isKeyPressedThisFrame(PlatformKey key) const {
+bool InputTracker::isKeyPressedThisFrame(PlatformKey key) const {
     if (key == PlatformKey::KEY_NONE)
         return false;
 
     return _isKeyPressedThisFrame[key];
 }
 
-bool KeyboardController::isKeyDownThisFrame(PlatformKey key) const {
+bool InputTracker::isKeyDownThisFrame(PlatformKey key) const {
     if (key == PlatformKey::KEY_NONE)
         return false;
 
     return _isKeyDown[key] || _isKeyPressedThisFrame[key];
 }
 
-bool KeyboardController::keyPressEvent(const PlatformKeyEvent *event) {
+bool InputTracker::keyPressEvent(const PlatformKeyEvent *event) {
     keyPress(event->key);
     return false;
 }
 
-bool KeyboardController::keyReleaseEvent(const PlatformKeyEvent *event) {
+bool InputTracker::keyReleaseEvent(const PlatformKeyEvent *event) {
     keyRelease(event->key);
     return false;
 }
 
-bool KeyboardController::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
+bool InputTracker::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
     keyPress(event->key);
     return false;
 }
 
-bool KeyboardController::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) {
+bool InputTracker::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) {
     keyRelease(event->key);
     return false;
 }
 
-bool KeyboardController::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
+bool InputTracker::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
     PlatformKey positiveKey = event->axis;
     PlatformKey negativeKey = PlatformKey::KEY_NONE;
     switch (event->axis) {
@@ -87,12 +87,12 @@ bool KeyboardController::gamepadAxisEvent(const PlatformGamepadAxisEvent *event)
     return false;
 }
 
-void KeyboardController::processMessages(PlatformEventHandler *eventHandler) {
+void InputTracker::processMessages(PlatformEventHandler *eventHandler) {
     _isKeyPressedThisFrame.fill(false);
     ProxyEventLoop::processMessages(eventHandler);
 }
 
-void KeyboardController::keyPress(PlatformKey key) {
+void InputTracker::keyPress(PlatformKey key) {
     if (_isKeyDown[key])
         return; // Auto repeat, or a held stick that moved.
 
@@ -100,11 +100,11 @@ void KeyboardController::keyPress(PlatformKey key) {
     _isKeyPressedThisFrame[key] = true;
 }
 
-void KeyboardController::keyRelease(PlatformKey key) {
+void InputTracker::keyRelease(PlatformKey key) {
     _isKeyDown[key] = false;
 }
 
-void KeyboardController::reset() {
+void InputTracker::reset() {
     _isKeyDown.fill(false);
     _isKeyPressedThisFrame.fill(false);
     _rightStick = Pointf();

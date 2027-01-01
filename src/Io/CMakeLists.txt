@@ -1,16 +1,16 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(IO_SOURCES
-        KeyboardController.cpp
         InputEnumFunctions.cpp
+        InputTracker.cpp
         KeyboardActionMapping.cpp
         KeyboardInputHandler.cpp
         Mouse.cpp)
 
 set(IO_HEADERS
-        KeyboardController.h
         InputEnums.h
         InputEnumFunctions.h
+        InputTracker.h
         KeyboardActionMapping.h
         KeyboardInputHandler.h
         Mouse.h)

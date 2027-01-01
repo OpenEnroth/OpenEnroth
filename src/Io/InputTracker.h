@@ -8,11 +8,11 @@
 
 /**
  * Keeps track of the keys that were pressed this frame or are held down, on the keyboard and on the gamepad, and of the
- * position of the gamepad's right stick.
+ * position of the gamepad's right stick. The mouse isn't included.
  */
-class KeyboardController: public PlatformEventFilter, public ProxyEventLoop {
+class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
  public:
-    KeyboardController();
+    InputTracker();
 
     /**
      * @param key                       Key to check.
