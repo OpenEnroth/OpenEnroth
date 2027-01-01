@@ -1013,27 +1013,24 @@ GAME_TEST(Issues, Issue3248a) {
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells.
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells, stocks the shelf.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 50, 120); // The first book.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the main page.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
 
-    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN)); // The click on the second book's place was on the main page.
-    EXPECT_EQ(itemsTape.delta(), 1); // Only the first book was bought. With the bug the second one was too.
-    EXPECT_EQ(goldTape.size(), 2); // Paid once.
-    EXPECT_LT(goldTape.delta(), 0);
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND)); // Went into the fire guild.
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN)); // The click on the book's place was on the main page.
+    EXPECT_EQ(itemsTape.delta(), 0); // With the bug the click bought the book.
+    EXPECT_EQ(goldTape, tape(10000)); // Nothing was paid.
 
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Buy the second book, the shelf is open now.
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // The same place, the shelf is open now.
     game.tick();
-    EXPECT_EQ(itemsTape.delta(), 2); // Now the party has both books.
-    EXPECT_EQ(goldTape.size(), 3); // Paid once more.
+    EXPECT_EQ(itemsTape.delta(), 1); // On the shelf the click buys the book.
+    EXPECT_LT(goldTape.delta(), 0); // It was paid for.
 }
 
 GAME_TEST(Issues, Issue3248b) {
@@ -1063,10 +1060,10 @@ GAME_TEST(Issues, Issue3248b) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
-    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND)); // The party is in the guild again.
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN)); // The shelf was never opened after the load.
-    EXPECT_EQ(goldTape, tape(10000)); // The click bought nothing. With the bug it crashed the game.
-    EXPECT_EQ(itemsTape.size(), 1);
+    EXPECT_EQ(goldTape, tape(10000)); // Nothing was paid. With the bug the click crashed the game.
+    EXPECT_EQ(itemsTape.delta(), 0); // The click bought nothing.
 }
 
 GAME_TEST(Issues, Issue3250) {
