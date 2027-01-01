@@ -9,7 +9,8 @@
 void addGoogleTestHelpFlag(CliApp *app, const std::string &group) {
     app->set_help_flag(); // Removes the default flag.
     app->add_flag_callback(
-        "-h,--help", [app] {
+        "-h,--help",
+        [app] {
             fmt::print("{}\n", app->help());
 
             int argc = 2;
