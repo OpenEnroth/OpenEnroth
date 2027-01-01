@@ -1116,8 +1116,8 @@ GAME_TEST(Issues, Issue3277) {
         }
         game.tick();
 
-        EXPECT_EQ(yawTape, loads ? tape(1536) : tape(1536, 512));
-        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+        EXPECT_EQ(yawTape, loads ? tape(1536) : tape(1536, 512)); // Only leaving the house turns the party around. With the bug the quick load did too.
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // Both ways led out of the tavern.
     }
 }
 
