@@ -79,8 +79,8 @@ float OutdoorTerrain::heightByPos(const Vec3f &pos) const {
             rpos = tile.v0.y - pos.y;
         }
 
-        assert(lpos >= 0 && lpos < 512);
-        assert(rpos >= 0 && rpos < 512);
+        assert(lpos >= 0 && lpos <= 512); // Just below a tile border the subtraction rounds up to 512.
+        assert(rpos >= 0 && rpos <= 512);
 
         return originz + rpos * (rz - originz) / 512 + lpos * (lz - originz) / 512;
     } else {
