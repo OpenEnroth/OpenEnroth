@@ -82,9 +82,8 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
     // The loop below goes down from the top one folder at a time, so it would stop at that folder and report the rest
     // of the path as missing, although all of it exists. That's why the whole path is checked first.
     //
-    // If `path` has no segments, then `path` is empty or a root. We never put a root into `tail`, although a root like
-    // `"X:/"` can be missing because there is no drive `X:`.
-    if (path.split().empty() || exists(path)) {
+    // If `path` has no segments, then `path` is empty or a root. We never put a root into `tail`.
+    if (exists(path) || path.split().empty()) {
         if (tail)
             *tail = {};
         return path;
