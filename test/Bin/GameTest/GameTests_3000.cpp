@@ -578,9 +578,12 @@ GAME_TEST(Issues, Issue3111a) {
     // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
     // lost their turn for it.
     auto stateTape = tapes.custom([] {
-        return std::tuple(pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks,
-                          pParty->pPickedItem.itemId, pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+        return std::tuple(pTurnEngine->turn_stage,
+                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
+                          pParty->pCharacters[0].timeToRecovery > 0_ticks,
+                          pParty->pCharacters[1].timeToRecovery > 0_ticks,
+                          pParty->pPickedItem.itemId,
+                          pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
     });
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
