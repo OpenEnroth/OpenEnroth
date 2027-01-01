@@ -387,7 +387,7 @@ class GameConfig : public Config {
         Key Stats = {this, INPUT_ACTION_OPEN_STATS, "stats", PlatformKey::KEY_GAMEPAD_A, "Stats tab key."};
         Key Skills = {this, INPUT_ACTION_OPEN_SKILLS, "skills", PlatformKey::KEY_GAMEPAD_Y, "Skills tab key."};
         Key Inventory = {this, INPUT_ACTION_OPEN_INVENTORY, "inventory", PlatformKey::KEY_GAMEPAD_X, "Inventory tab key."};
-        Key Awards = {this, INPUT_ACTION_OPEN_AWARDS, "awards", PlatformKey::KEY_GAMEPAD_L1, "Stats tab key."};
+        Key Awards = {this, INPUT_ACTION_OPEN_AWARDS, "awards", PlatformKey::KEY_GAMEPAD_L1, "Awards tab key."};
         Key NewGame = {this, INPUT_ACTION_NEW_GAME, "new_game", PlatformKey::KEY_GAMEPAD_A, "New Game menu key."};
         Key SaveGame = {this, INPUT_ACTION_SAVE_GAME, "save_game", PlatformKey::KEY_GAMEPAD_Y, "Save Game menu key."};
         Key LoadGame = {this, INPUT_ACTION_LOAD_GAME, "load_game", PlatformKey::KEY_GAMEPAD_X, "Load Game menu key."};
@@ -577,7 +577,7 @@ class GameConfig : public Config {
         Key Stats = {this, INPUT_ACTION_OPEN_STATS, "stats", PlatformKey::KEY_C, "Stats tab key."};
         Key Skills = {this, INPUT_ACTION_OPEN_SKILLS, "skills", PlatformKey::KEY_S, "Skills tab key."};
         Key Inventory = {this, INPUT_ACTION_OPEN_INVENTORY, "inventory", PlatformKey::KEY_I, "Inventory tab key."};
-        Key Awards = {this, INPUT_ACTION_OPEN_AWARDS, "awards", PlatformKey::KEY_A, "Stats tab key."};
+        Key Awards = {this, INPUT_ACTION_OPEN_AWARDS, "awards", PlatformKey::KEY_A, "Awards tab key."};
         Key NewGame = {this, INPUT_ACTION_NEW_GAME, "new_game", PlatformKey::KEY_N, "New Game menu key."};
         Key SaveGame = {this, INPUT_ACTION_SAVE_GAME, "save_game", PlatformKey::KEY_S, "Save Game menu key."};
         Key LoadGame = {this, INPUT_ACTION_LOAD_GAME, "load_game", PlatformKey::KEY_L, "Load Game menu key."};
