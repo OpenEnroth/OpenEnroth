@@ -678,7 +678,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
                                               {ui_partycreation_buttmake2});
     pPlayerCreationUI_BtnMinus = CreateButton("PartyCreation_Minus", {523, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0,
                                               UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "",
-                                              {ui_partycreation_minus}, "", SOUND_ClickPlus); // MM7 has the sounds of plus and minus the wrong way round.
+                                              {ui_partycreation_minus}, "", SOUND_ClickPlus); // MM6 and MM7 also play the sound called `ClickPlus` for minus, and `ClickMinus` for plus.
     pPlayerCreationUI_BtnPlus = CreateButton("PartyCreation_Plus", {613, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0,
                                              UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "",
                                              {ui_partycreation_plus}, "", SOUND_ClickMinus);
