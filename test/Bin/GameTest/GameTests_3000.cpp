@@ -1021,7 +1021,7 @@ GAME_TEST(Issues, Issue3249) {
         game.moveMouse(itemPos);
         game.tick();
         EXPECT_CONTAINS(textTape.back(), isPrice); // With the bug the last two items had no price.
-        EXPECT_MISSES(textTape.back(), isTryBack); // With the bug the shopkeeper said it when two items were left.
+        EXPECT_MISSES(textTape.back(), isTryBack); // With the bug the shopkeeper said to come back later when two items were left.
 
         game.pressAndReleaseButton(BUTTON_LEFT, itemPos); // Buy the item.
         game.tick();
