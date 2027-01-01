@@ -31,7 +31,6 @@
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Vis.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -83,7 +82,7 @@ static void addHireling(NpcProfession profession) {
 }
 
 static std::string actorSpriteName(int actorId) {
-    // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
+    // Empty if the actor wasn't drawn, and while a screen like the spellbook hides the world.
     for (const RenderBillboard &billboard : engine->_billboardList->sprites())
         if (billboard.object_pid == Pid::actor(actorId))
             return billboard.sprite->name();

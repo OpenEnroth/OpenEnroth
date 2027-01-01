@@ -18,7 +18,6 @@
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
@@ -145,9 +144,9 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     // v5 = 0;
 
     std::span<RenderBillboard> sprites = engine->_billboardList->sprites();
-    std::span<RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
+    std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
     for (unsigned i = 0; i < billboards.size(); ++i) {
-        RenderBillboardD3D *billboard = billboards[i];
+        const RenderBillboardD3D *billboard = billboards[i];
         if (IsPointInsideD3DBillboard(billboard, x, y)) {
             if (!isPickableWithoutPointing(sprites[billboard->sParentBillboardID].object_pid))
                 continue; // Space can't pick this monster, so it shouldn't hide a door from Space either.
@@ -238,9 +237,9 @@ void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
 void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
-    std::span<RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
+    std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
     for (int i = 0; i < billboards.size(); ++i) {
-        RenderBillboardD3D *d3d_billboard = billboards[i];
+        const RenderBillboardD3D *d3d_billboard = billboards[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
             RenderBillboard *billboard = &engine->_billboardList->sprites()[d3d_billboard->sParentBillboardID];
             if (isBillboardInSight(fPickDepth, *billboard)) {
@@ -255,7 +254,7 @@ void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
 }
 
 //----- (004C1607) --------------------------------------------------------
-bool Vis::IsPointInsideD3DBillboard(RenderBillboardD3D *billboard, float x, float y) {
+bool Vis::IsPointInsideD3DBillboard(const RenderBillboardD3D *billboard, float x, float y) {
     /*Not the original implementation.
     This function is redone to use GrayFace's mouse pick implementation to take
     only the visible
@@ -743,7 +742,7 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
 //----- (004C06F8) --------------------------------------------------------
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
-    std::span<RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
+    std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
     for (int i = 0; i < billboards.size(); ++i) {
         int billboardId = billboards[i]->sParentBillboardID;
         if (billboardId == -1)

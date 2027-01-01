@@ -17,9 +17,8 @@ struct Particle;
 struct SpellFX_Billboard;
 
 /**
- * Everything in the last drawn frame that always faces the camera: the sprites of actors, decorations and items, the
- * particles, and the triangles of spell spheres. Stays as it is until the next frame, because picking goes by what's on
- * the screen.
+ * The sprites, particles and spell sphere triangles of the last drawn world. Kept until the world is drawn again,
+ * because picking goes by what's on the screen.
  */
 class BillboardList {
  public:
@@ -36,10 +35,10 @@ class BillboardList {
     }
 
     /**
-     * @return                          Corners on the screen of everything there is to draw. Nearest first once
-     *                                  `SortBillboards()` was called.
+     * @return                          Everything in the list as it goes to the screen, at most `MAX_BILLBOARDS`.
+     *                                  Nearest first once `SortBillboards()` was called.
      */
-    std::span<RenderBillboardD3D *const> billboards() const {
+    std::span<const RenderBillboardD3D *const> billboards() const {
         return std::span(_sortedBillboards).first(_numBillboards);
     }
 
@@ -65,6 +64,14 @@ class BillboardList {
 
     void MakeParticleBillboardAndPush(const Particle& p);
 
+    /**
+     * Adds one triangle of a spell sphere to `billboards()`.
+     *
+     * @param a1                        Triangle, already projected to the screen.
+     * @param diffuse                   Color of the triangle.
+     *
+     * @offset 0x4A4CC9
+     */
     void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse);
 
     void SortBillboards();
@@ -77,6 +84,6 @@ class BillboardList {
     std::array<RenderBillboard, MAX_SPRITES> _sprites;
     int _numSprites = 0;
     std::array<RenderBillboardD3D, MAX_BILLBOARDS> _billboards;
-    std::array<RenderBillboardD3D *, MAX_BILLBOARDS> _sortedBillboards = {};
+    std::array<const RenderBillboardD3D *, MAX_BILLBOARDS> _sortedBillboards = {};
     int _numBillboards = 0;
 };

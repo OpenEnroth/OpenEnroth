@@ -133,7 +133,7 @@ class Renderer {
     /**
      * @param billboards                Billboards to draw, nearest first.
      */
-    virtual void DoRenderBillboards_D3D(std::span<RenderBillboardD3D *const> billboards) = 0;
+    virtual void DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) = 0;
 
     virtual void flushAndScale() = 0;
     virtual void swapBuffers() = 0;

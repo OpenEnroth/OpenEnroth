@@ -91,7 +91,7 @@ void NullRenderer::ReleaseBSP() {}
 void NullRenderer::DrawTwodVerts() {}
 
 bool NullRenderer::ReloadShaders() { return true; }
-void NullRenderer::DoRenderBillboards_D3D(std::span<RenderBillboardD3D *const> billboards) {}
+void NullRenderer::DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) {}
 
 bool NullRenderer::initOverlays() { return false; }
 void NullRenderer::shutdownOverlays() {}

@@ -101,7 +101,7 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void endOverlays() override;
 
  protected:
-    virtual void DoRenderBillboards_D3D(std::span<RenderBillboardD3D *const> billboards) override;
+    virtual void DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) override;
 
     void DrawIndoorSky(int uFaceID);
     void DrawOutdoorSkyPolygon(int numVertices, Ptr<GraphicsImage> texture, int dimmingLevel);

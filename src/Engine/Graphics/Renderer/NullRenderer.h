@@ -67,7 +67,7 @@ class NullRenderer : public BaseRenderer {
     virtual void DrawTwodVerts() override;
 
     virtual bool ReloadShaders() override;
-    virtual void DoRenderBillboards_D3D(std::span<RenderBillboardD3D *const> billboards) override;
+    virtual void DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) override;
 
     virtual void flushAndScale() override;
     virtual void swapBuffers() override;

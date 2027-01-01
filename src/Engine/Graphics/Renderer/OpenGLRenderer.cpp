@@ -35,7 +35,6 @@
 #include "Engine/Graphics/LightsStack.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Tables/TextureFrameTable.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Vis.h"
@@ -1696,7 +1695,7 @@ void OpenGLRenderer::SetFogParametersGL() {
 }
 
 //----- (004A1C1E) --------------------------------------------------------
-void OpenGLRenderer::DoRenderBillboards_D3D(std::span<RenderBillboardD3D *const> billboards) {
+void OpenGLRenderer::DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) {
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE); // in theory billboards all sorted by depth so dont cull by depth test
     glDisable(GL_CULL_FACE); // some quads are reversed to reuse sprites opposite hand
