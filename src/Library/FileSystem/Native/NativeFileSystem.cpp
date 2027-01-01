@@ -79,8 +79,6 @@ void NativeFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
         FileSystemException::raise(this, FS_READ_FAILED_PATH_IS_DIR, srcPath);
     if (fs::stat(dstBasePath).type == FILE_DIRECTORY)
         FileSystemException::raise(this, FS_WRITE_FAILED_PATH_IS_DIR, dstPath);
-    if (fs::isWriteProtected(dstBasePath))
-        FileSystemException::raise(this, FS_WRITE_FAILED_PATH_NOT_WRITEABLE, dstPath); // POSIX would replace it.
     fs::rename(srcBasePath, dstBasePath);
 }
 

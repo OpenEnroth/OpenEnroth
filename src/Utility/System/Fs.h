@@ -26,14 +26,6 @@ namespace fs {
 [[nodiscard]] FileStat stat(PathView path) noexcept;
 
 /**
- * Checks whether the owner of `path` isn't allowed to write it. Errors read as a missing path.
- *
- * @param path                          Path to check.
- * @return                              Whether `path` is write-protected. `false` for a missing or an empty path.
- */
-[[nodiscard]] bool isWriteProtected(PathView path) noexcept;
-
-/**
  * Splits `path` into the part that exists and the rest, so `"games.lod/d.odm"` splits into `"games.lod"` and
  * `"d.odm"`. Errors read as a missing path.
  *

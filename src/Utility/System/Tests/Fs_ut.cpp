@@ -119,7 +119,6 @@ UNIT_TEST(Fs, EmptyPath) {
     // An empty path is invalid, and behaves as a path that doesn't exist and can't be created.
     EXPECT_FALSE(fs::exists(""));
     EXPECT_EQ(fs::stat(""), FileStat());
-    EXPECT_FALSE(fs::isWriteProtected(""));
     EXPECT_THROW((void) fs::ls(""), Exception);
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);

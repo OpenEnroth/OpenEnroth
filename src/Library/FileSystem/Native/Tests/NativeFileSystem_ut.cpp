@@ -1,4 +1,3 @@
-#include <filesystem>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -158,18 +157,13 @@ UNIT_TEST(NativeFileSystem, RenameErrors) {
     ScopedTestFolder dir("tmp_native_rename_errors");
     NativeFileSystem fs("tmp_native_rename_errors");
     fs.write("1.txt", Blob::view("new"));
-    fs.write("2.txt", Blob::view("old"));
-    fs.write("dir/3.txt", Blob());
+    fs.write("dir/2.txt", Blob());
 
-    EXPECT_ANY_THROW(fs.rename("4.txt", "new/4.txt")); // Missing file.
+    EXPECT_ANY_THROW(fs.rename("3.txt", "new/3.txt")); // Missing file.
     EXPECT_FALSE(fs.exists("new"));
     EXPECT_ANY_THROW(fs.rename("dir", "dir2"));
     EXPECT_ANY_THROW(fs.rename("1.txt", "dir"));
 
-    std::filesystem::permissions("tmp_native_rename_errors/2.txt", std::filesystem::perms::owner_read);
-    EXPECT_ANY_THROW(fs.rename("1.txt", "2.txt")); // Write-protected.
-
     EXPECT_EQ(fs.read("1.txt").str(), "new");
-    EXPECT_EQ(fs.read("2.txt").str(), "old");
-    EXPECT_TRUE(fs.exists("dir/3.txt"));
+    EXPECT_TRUE(fs.exists("dir/2.txt"));
 }
