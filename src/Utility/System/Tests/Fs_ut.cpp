@@ -41,10 +41,6 @@ UNIT_TEST(Fs, Walk) {
     EXPECT_EQ(tail, "c/d");
     EXPECT_EQ(fs::walk("tmp_fs_walk//a//x", &tail), "tmp_fs_walk//a");
     EXPECT_EQ(tail, "x");
-    EXPECT_EQ(fs::walk("tmp_fs_walk/a/", &tail), "tmp_fs_walk/a/");
-    EXPECT_EQ(tail, "");
-    EXPECT_EQ(fs::walk("tmp_fs_walk/a/b.lod/", &tail), "tmp_fs_walk/a/b.lod");
-    EXPECT_EQ(tail, "."); // A file can't have a trailing separator.
     EXPECT_EQ(fs::walk("tmp_fs_doesnt_exist/a", &tail), "");
     EXPECT_EQ(tail, "tmp_fs_doesnt_exist/a");
     EXPECT_EQ(fs::walk("/tmp_fs_doesnt_exist/a", &tail), "/");
@@ -138,6 +134,9 @@ UNIT_TEST(Fs, TrailingSlash) {
 
     EXPECT_FALSE(fs::exists("tmp_fs_slash/file.txt/"));
     EXPECT_EQ(fs::stat("tmp_fs_slash/file.txt/"), FileStat());
+    PathView tail;
+    EXPECT_EQ(fs::walk("tmp_fs_slash/file.txt/", &tail), "tmp_fs_slash/file.txt");
+    EXPECT_EQ(tail, ".");
     EXPECT_THROW((void) fs::ls("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_THROW((void) fs::read("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_THROW(fs::write("tmp_fs_slash/file.txt/", Blob::view("new")), Exception);
@@ -149,6 +148,8 @@ UNIT_TEST(Fs, TrailingSlash) {
 
     EXPECT_TRUE(fs::exists("tmp_fs_slash/"));
     EXPECT_EQ(fs::stat("tmp_fs_slash/"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs::walk("tmp_fs_slash/", &tail), "tmp_fs_slash/");
+    EXPECT_EQ(tail, "");
     EXPECT_EQ(fs::ls("tmp_fs_slash/"), std::vector<DirectoryEntry>({{"file.txt", FILE_REGULAR}}));
     EXPECT_EQ(fs::absolute("tmp_fs_slash/").name(), ""); // The slash should stay.
     fs::mkdirs("tmp_fs_slash/a/");
