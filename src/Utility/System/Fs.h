@@ -92,10 +92,9 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 void write(PathView path, const Blob &data);
 
 /**
- * Renames the file or directory at `srcPath`, like the OS does it. A file that's already at `dstPath` is replaced in
- * one step, so if this fails, it's still there. On POSIX a write-protected file is replaced too, and a directory can
- * replace an empty one. On Windows a file can also be renamed to another drive, but then it's copied, and that takes
- * more than one step.
+ * Atomically renames the file or directory at `srcPath`, like the OS does it. Fails if it can't be renamed atomically,
+ * like when `dstPath` is on another drive. A file that's already at `dstPath` is replaced. On POSIX a write-protected
+ * file is replaced too, and a directory can replace an empty one.
  *
  * @param srcPath                       Path to rename.
  * @param dstPath                       New path. Its parent directory has to exist.

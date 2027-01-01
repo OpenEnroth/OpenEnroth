@@ -108,12 +108,13 @@ class FileSystem {
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(PathView path);
 
     /**
-     * Renames a file. A file that's already at `dstPath` is replaced in one step, so if this fails, it's still there.
-     * Does nothing if both paths are the same.
+     * Atomically renames a file, so it either moves or stays where it was. Fails if it can't be renamed atomically. A
+     * file that's already at `dstPath` is replaced. Does nothing if both paths are the same.
      *
      * @param srcPath                   Path to an existing file.
-     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created. A
-     *                                  symlink there is replaced itself, not the file that it points to.
+     * @param dstPath                   New path for the file. If parent directory doesn't exist, it will be created
+     *                                  first, and it stays if the rename then fails. A symlink at this path is replaced
+     *                                  itself, not the file that it points to.
      * @throws std::runtime_error       If `srcPath` doesn't exist or is a directory, if `dstPath` is a directory or a
      *                                  write-protected file, or on any other error.
      */

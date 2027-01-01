@@ -1,5 +1,10 @@
 #include "Fs.h"
 
+#ifdef _WINDOWS
+#   define WIN32_LEAN_AND_MEAN
+#   include <Windows.h>
+#endif
+
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -201,7 +206,12 @@ void fs::rename(PathView srcPath, PathView dstPath) {
         throwEmptyPathError("rename");
 
     std::error_code ec;
+#ifdef _WINDOWS
+    if (!MoveFileExW(srcPath.native().c_str(), dstPath.native().c_str(), MOVEFILE_REPLACE_EXISTING)) // `std::filesystem::rename` copies a file to another drive.
+        ec.assign(static_cast<int>(GetLastError()), std::system_category());
+#else
     std::filesystem::rename(toStdPath(srcPath), toStdPath(dstPath), ec);
+#endif
     if (ec)
         Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
 }
