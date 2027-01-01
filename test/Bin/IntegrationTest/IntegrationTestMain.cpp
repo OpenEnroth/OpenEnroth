@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
         StackTraceOnCrash st;
         UnicodeCrt _(argc, argv);
         IntegrationTestOptions opts = IntegrationTestOptions::parse(argc, argv);
-        if (opts.helpPrinted) {
+        if (opts.exitRequested) {
             printGoogleTestHelp(argv[0]);
             return 0;
         }

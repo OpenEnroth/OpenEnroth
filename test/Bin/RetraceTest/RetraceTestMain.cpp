@@ -22,7 +22,7 @@ int platformMain(int argc, char **argv) {
         StackTraceOnCrash st(nullptr, STACK_TRACE_LOAD_SYMBOLS_ON_CRASH);
         UnicodeCrt _(argc, argv);
         RetraceTestOptions opts = RetraceTestOptions::parse(argc, argv);
-        if (opts.helpPrinted) {
+        if (opts.exitRequested) {
             printGoogleTestHelp(argv[0]);
             return 0;
         }
