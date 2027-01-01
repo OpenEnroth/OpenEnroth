@@ -90,6 +90,14 @@ static void enterThreeBillion(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
 }
 
+static std::vector<int> recoveredCharacters() {
+    std::vector<int> result;
+    for (int i = 0; i < pParty->pCharacters.size(); i++)
+        if (!pParty->pCharacters[i].timeToRecovery)
+            result.push_back(i);
+    return result;
+}
+
 static bool isFireBoltInAir() {
     return std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) {
         return object.uObjectDescID != 0 && object.spriteId == SPRITE_SPELL_FIRE_FIRE_BOLT;
@@ -580,8 +588,7 @@ GAME_TEST(Issues, Issue3111a) {
     auto stateTape = tapes.custom([] {
         return std::tuple(pTurnEngine->turn_stage,
                           pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                          pParty->pCharacters[0].timeToRecovery > 0_ticks,
-                          pParty->pCharacters[1].timeToRecovery > 0_ticks,
+                          recoveredCharacters(),
                           pParty->pPickedItem.itemId,
                           pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
     });
@@ -591,14 +598,14 @@ GAME_TEST(Issues, Issue3111a) {
     game.startNewGame();
     game.goToTurnBasedStage(TE_ATTACK);
     test.startTaping();
-    game.tick(2); // The second character starts to count as recovered.
+    game.tick(2); // The second and the third character start to count as recovered.
     pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
     game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character can't read it.
     game.tick(2); // A scroll is used up in the first frame, and its spell is cast in the second.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, false, true, ITEM_NULL, false), // The first character's turn.
-                              std::tuple(TE_ATTACK, 0, false, false, ITEM_NULL, false), // The second one counts as recovered.
-                              std::tuple(TE_ATTACK, 0, false, false, ITEM_SCROLL_TORCH_LIGHT, false))); // The scroll stays in hand, and it's still the first one's turn.
+    EXPECT_EQ(stateTape, tape(std::tuple(TE_ATTACK, 0, std::vector({0}), ITEM_NULL, false), // The first character's turn.
+                              std::tuple(TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The second and the third one count as recovered.
+                              std::tuple(TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_SCROLL_TORCH_LIGHT, false))); // The scroll stays in hand, and it's still the first one's turn.
     EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
@@ -607,9 +614,12 @@ GAME_TEST(Issues, Issue3111b) {
     // In turn-based mode, a character picked on the character screen could read a scroll on someone else's turn, and
     // the other one lost their turn for it.
     auto stateTape = tapes.custom([] {
-        return std::tuple(current_screen_type, pTurnEngine->turn_stage, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
-                          pParty->pCharacters[0].timeToRecovery > 0_ticks, pParty->pCharacters[1].timeToRecovery > 0_ticks,
-                          pParty->pPickedItem.itemId, pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
+        return std::tuple(current_screen_type,
+                          pTurnEngine->turn_stage,
+                          pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1,
+                          recoveredCharacters(),
+                          pParty->pPickedItem.itemId,
+                          pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active());
     });
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
@@ -617,7 +627,7 @@ GAME_TEST(Issues, Issue3111b) {
     game.startNewGame();
     game.goToTurnBasedStage(TE_ATTACK);
     test.startTaping();
-    game.tick(2); // The second character starts to count as recovered.
+    game.tick(2); // The second and the third character start to count as recovered.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the first character's screen.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
@@ -630,13 +640,13 @@ GAME_TEST(Issues, Issue3111b) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character can.
     game.tick(2); // The scroll is used up in the first frame, and its spell is cast in the second.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, TE_ATTACK, 0, false, true, ITEM_NULL, false), // The first character's turn.
-                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, false, false, ITEM_NULL, false), // The second one counts as recovered.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 0, false, false, ITEM_NULL, false), // The first one's screen is open.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, false, false, ITEM_NULL, false), // The second one is picked.
-                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, false, false, ITEM_SCROLL_TORCH_LIGHT, false), // The scroll stays in hand.
-                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, false, false, ITEM_NULL, false), // The first one reads it.
-                              std::tuple(SCREEN_GAME, TE_ATTACK, 1, true, false, ITEM_NULL, true))); // The torch lights up, and that cost the first one the turn.
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0}), ITEM_NULL, false), // The first character's turn.
+                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The second and the third one count as recovered.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one's screen is open.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, std::vector({0, 1, 2}), ITEM_NULL, false), // The second one is picked.
+                              std::tuple(SCREEN_CHARACTERS, TE_ATTACK, 1, std::vector({0, 1, 2}), ITEM_SCROLL_TORCH_LIGHT, false), // The scroll stays in hand.
+                              std::tuple(SCREEN_GAME, TE_ATTACK, 0, std::vector({0, 1, 2}), ITEM_NULL, false), // The first one reads it.
+                              std::tuple(SCREEN_GAME, TE_ATTACK, 1, std::vector({1, 2, 3}), ITEM_NULL, true))); // The torch lights up, and that cost the first one the turn.
 }
 
 GAME_TEST(Issues, Issue3111c) {
