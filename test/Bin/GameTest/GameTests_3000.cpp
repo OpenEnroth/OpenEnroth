@@ -1160,12 +1160,20 @@ GAME_TEST(Issues, Issue3286) {
     }
 }
 
-GAME_TEST(Issues, Issue3287a) {
+GAME_TEST(Issues, Issue3287) {
     // Selecting a save from a mod's map in the load menu ended the program when the mod wasn't there. A save that was
-    // cut in half wasn't in the menu at all. The menu should list both and say that they are corrupted.
-    for (auto breakSave : {&moveSaveToUnknownMap, &cutSaveInHalf}) {
+    // cut in half wasn't in the menu at all. One without the party looked fine and failed to load with just a sound.
+    // The menu should list all three and say that they are corrupted.
+    std::vector<std::pair<Blob (*)(Blob), std::string>> testCases = {
+        {&cutSaveInHalf, "This save is corrupted"},
+        {&moveSaveToUnknownMap, "This save is corrupted"},
+        {&removePartyFromSave, "Emerald Island"} // The menu doesn't read the party, so this save looks fine until it's loaded.
+    };
+    for (const auto &[breakSave, selectedText] : testCases) {
         test.prepareForNextTest();
         auto textTape = tapes.allGUIWindowsText();
+        auto screenTape = tapes.screen();
+        auto soundsTape = tapes.sounds();
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
         game.tick();
@@ -1177,37 +1185,16 @@ GAME_TEST(Issues, Issue3287a) {
         game.tick(3);
         test.startTaping();
         game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
-        game.tick(2); // The menu handles the click a frame later.
-
+        game.tick(2); // The menu shows the selected save a frame after the click.
         EXPECT_CONTAINS(textTape.front(), "Emerald Island"); // Nothing is wrong with the autosave, which is selected at first.
-        EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // With the bug the save from the mod's map crashed the game, and the other one couldn't be selected.
+        EXPECT_CONTAINS(textTape.back(), selectedText); // With the bug the save from the mod's map crashed the game, and the one that's cut in half couldn't be selected.
+
+        game.pressGuiButton("LoadMenu_Load");
+        game.tick(3); // The save doesn't load, and the menu is drawn again.
+        EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // With the bug the save without the party still looked fine.
+        EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Played when the save failed to load.
     }
-}
-
-GAME_TEST(Issues, Issue3287b) {
-    // A save without the party looked fine in the load menu, and failed to load with just a sound. The menu should stay
-    // open and say that the save is corrupted.
-    auto textTape = tapes.allGUIWindowsText();
-    auto screenTape = tapes.screen();
-    auto soundsTape = tapes.sounds();
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
-    game.tick();
-    std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-    ufs->write(savePath, removePartyFromSave(ufs->read(savePath)));
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
-    game.tick();
-    game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
-    game.tick(3);
-    test.startTaping();
-    game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
-    game.tick();
-    game.pressGuiButton("LoadMenu_Load");
-    game.tick(3); // The save doesn't load, and the menu is drawn again.
-
-    EXPECT_CONTAINS(textTape.back(), "This save is corrupted"); // With the bug the save's map and date were still there.
-    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Played when the save failed to load.
 }
 
 GAME_TEST(Issues, Issue3288a) {
