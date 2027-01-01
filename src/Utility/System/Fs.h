@@ -26,19 +26,19 @@ namespace fs {
 [[nodiscard]] FileStat stat(PathView path) noexcept;
 
 /**
- * Splits `path` into its longest existing prefix and the rest. Prefixes are checked one segment at a time, so a file
- * in the middle of `path` ends the prefix, and `"games.lod/d.odm"` splits into `"games.lod"` and `"d.odm"`. Errors
- * read as a missing path.
+ * Splits `path` into the part that exists and the rest. If `path` doesn't exist, its prefixes are checked one segment
+ * at a time, and the first one that doesn't exist ends that part, so `"games.lod/d.odm"` splits into `"games.lod"` and
+ * `"d.odm"`. Errors read as a missing path.
  *
- * Trailing separators are not checked, so `"games.lod/"` gives `"games.lod"` with an empty tail.
+ * Only a directory can have a trailing separator, so `"games.lod/"` splits into `"games.lod"` and `"."`.
  *
  * @param path                          Path to walk.
- * @param[out] tail                     If not null, receives the part of `path` that doesn't exist, starting at its
- *                                      first segment. Empty if all of `path` exists.
- * @return                              The existing prefix of `path`, without trailing separators. A root is taken
- *                                      to exist without a check, so `"/nope"` gives `"/"`. Empty if not even the
- *                                      first segment exists. Non-empty results point into the string that `path`
- *                                      views.
+ * @param[out] tail                     If not null, receives the rest of `path`. Empty if all of `path` exists.
+ * @return                              `path` if it exists, otherwise its existing prefix without trailing
+ *                                      separators. A root is taken to exist without a check, so `"/nope"` gives
+ *                                      `"/"`. Empty if there is no root and the first segment doesn't exist.
+ *                                      Non-empty results point into the string that `path` views, except for the
+ *                                      `"."` above.
  */
 [[nodiscard]] PathView walk(PathView path, PathView *tail = nullptr) noexcept;
 

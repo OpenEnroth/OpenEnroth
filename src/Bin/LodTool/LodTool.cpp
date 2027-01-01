@@ -81,14 +81,12 @@ static int runLs(const LodToolOptions &options) {
     if (Blob data = headType == FILE_REGULAR ? fs::read(head) : Blob(); isArchive(magic(data)))
         archive.emplace(std::move(data));
 
-    FileType entryType = archive ? archive->stat(tail).type : FILE_INVALID;
+    FileType type = archive ? archive->stat(tail).type : tail.isEmpty() ? headType : FILE_INVALID;
     std::vector<DirectoryEntry> entries;
-    if (tail.isEmpty() && headType == FILE_DIRECTORY) {
-        entries = fs::ls(head);
-    } else if (tail.isEmpty() && archive) {
-        entries = archive->ls("");
-    } else if (entryType == FILE_REGULAR || (tail.isEmpty() && headType == FILE_REGULAR)) {
-        entries.emplace_back(std::string(options.path.name()), FILE_REGULAR);
+    if (type == FILE_DIRECTORY) {
+        entries = archive ? archive->ls(tail) : fs::ls(head);
+    } else if (type == FILE_REGULAR) {
+        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR); // `LodFileSystem` ignores a trailing slash.
     } else {
         throw Exception("'{}' doesn't exist", options.path.displayString());
     }

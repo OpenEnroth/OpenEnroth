@@ -1,5 +1,6 @@
 #include "Fs.h"
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -77,9 +78,24 @@ FileStat fs::stat(PathView path) noexcept {
 }
 
 PathView fs::walk(PathView path, PathView *tail) noexcept {
+    // On Windows `exists` can say no to a folder that we have no permissions for, and still say yes to a path below it.
+    // The loop below goes down from the top one folder at a time, so it would stop at that folder and report the rest
+    // of the path as missing, although all of it exists. That's why the whole path is checked first.
+    if (exists(path)) {
+        if (tail)
+            *tail = {};
+        return path;
+    }
+
     std::string_view lastSegment;
     for (std::string_view segment : path.split()) {
-        if (!exists(path.headAt(segment))) {
+        PathView head = path.headAt(segment);
+
+        // The last `head` is `path` itself, unless `path` ends in a separator. We already know that `path` doesn't
+        // exist, so we don't ask the disk again. A network drive that was gone for a moment could give another answer
+        // now, and then the assert below would fail.
+        bool isWholePath = head.str().size() == path.str().size();
+        if (isWholePath || !exists(head)) {
             if (tail)
                 *tail = path.tailAt(segment);
             return path.headBefore(segment);
@@ -87,9 +103,11 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
         lastSegment = segment;
     }
 
-    if (tail)
-        *tail = {};
-    return path.headAt(lastSegment); // TODO(captainurist): this drops a trailing slash, so "file.txt/" walks to an existing "file.txt", while `exists` refuses it on POSIX.
+    if (tail) {
+        assert(lastSegment.empty() || detail::isPathSeparator(path.str().back()));
+        *tail = lastSegment.empty() ? "" : "."; // "." is for a file with a trailing separator.
+    }
+    return path.headAt(lastSegment);
 }
 
 std::vector<DirectoryEntry> fs::ls(PathView path) {
