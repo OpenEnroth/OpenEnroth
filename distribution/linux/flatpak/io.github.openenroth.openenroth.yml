@@ -1,6 +1,6 @@
 app-id: io.github.openenroth.openenroth
 runtime: org.freedesktop.Platform
-runtime-version: &runtime-version '25.08'
+runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 command: io.github.openenroth.openenroth.sh
 
@@ -17,43 +17,20 @@ finish-args:
   # Audio
   - --socket=pulseaudio
 
-cleanup-commands:
-  - mkdir -p ${FLATPAK_DEST}/lib/ffmpeg
-
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.llvm20
 
-add-extensions:
-  org.freedesktop.Platform.ffmpeg-full:
-    directory: lib/ffmpeg
-    add-ld-path: .
-    version: *runtime-version
-    no-autodownload: false
-    autodelete: false
-
 modules:
-  - name: sdl3
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DSDL_TESTS=OFF
-      - -DSDL_EXAMPLES=OFF
-    sources:
-      - type: archive
-        url: https://github.com/libsdl-org/SDL/releases/download/release-3.2.22/SDL3-3.2.22.tar.gz
-        mirror-urls:
-          - https://libsdl.org/release/SDL3-3.2.22.tar.gz
-        sha256: f29d00cbcee273c0a54f3f32f86bf5c595e8823a96b1d92a145aac40571ebfcc
-
   - name: openenroth
     buildsystem: cmake-ninja
     builddir: true
     build-options:
       append-path: /usr/lib/sdk/llvm20/bin
       prepend-ld-library-path: /usr/lib/sdk/llvm20/lib
-      strip: false # Do not strip binaries to keep debug symbols.
-      no-debuginfo: false # Ensure debug info is generated.
+      strip: false # Skips a plain `strip`, which drops the symbol table.
+      no-debuginfo: true # Skips moving DWARF and the symbol table into the .Debug extension, which isn't bundled.
     cleanup:
+      - /bin/OpenEnroth_UnitTest # Installed only for the tests, see the comment above run-tests.
       - /share/cmake
       - /lib/cmake
       - /share/man
@@ -61,21 +38,30 @@ modules:
       - '*.a'
       - /include
     config-opts:
-      - -DOE_BUILD_TESTS=OFF
       - -DOE_BUILD_TOOLS=OFF
       - -DOE_CHECK_STYLE=OFF
       - -DOE_CHECK_TIDY=OFF
       - -DOE_CHECK_LUA_STYLE=OFF
-      - -DOE_USE_PREBUILT_DEPENDENCIES=OFF
       - -DOE_DISTRIBUTION_BUILD=ON
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DCMAKE_LINKER=lld
     sources:
-       - type: git
-         url: https://github.com/OpenEnroth/OpenEnroth.git
-         tag: v0.1
+      - type: dir
+        path: ../../../
+    # The unit tests run on a binary stripped like the shipped OpenEnroth, so if stripping removes function names,
+    # the stack trace tests fail. flatpak-builder runs post-install, then the tests, then cleanup:
+    # * post-install copies OpenEnroth_UnitTest next to OpenEnroth and strips both with one command.
+    # * test-commands runs the stripped copy.
+    # * cleanup deletes the copy before export, so it doesn't ship.
+    # TODO(captainurist): would be cool to run game tests here too!
+    run-tests: true
+    test-rule: '' # Skips "ninja test", which doesn't exist. Run_UnitTest would test the unstripped binary.
+    test-commands:
+      - OpenEnroth_UnitTest
     post-install:
       - install -Dm755 src/Bin/OpenEnroth/OpenEnroth /app/bin/OpenEnroth
+      - install -Dm755 test/Bin/UnitTest/OpenEnroth_UnitTest /app/bin/OpenEnroth_UnitTest
+      - strip --strip-debug /app/bin/OpenEnroth /app/bin/OpenEnroth_UnitTest # Drop DWARF, keep function names.
       # launcher script
       - install -Dm755 ../distribution/linux/flatpak/${FLATPAK_ID}.sh /app/bin/${FLATPAK_ID}.sh
       # Icon
