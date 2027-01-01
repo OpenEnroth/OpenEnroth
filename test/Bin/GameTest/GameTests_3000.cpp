@@ -1108,7 +1108,7 @@ GAME_TEST(Issues, Issue3274) {
         }
 
         if (wornOff) {
-            EXPECT_MISSES(soundsTape.flatten(), SOUND_error); // With the bug the Freezing Potion was refused here too.
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error); // No potion was refused. With the bug the Freezing Potion was.
             EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_FLAME, ITEM_ENCHANTMENT_OF_FROST)); // Both potions worked.
             EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_FLAMING, ITEM_NULL, ITEM_POTION_FREEZING, ITEM_NULL)); // Both potions were used up.
         } else {
