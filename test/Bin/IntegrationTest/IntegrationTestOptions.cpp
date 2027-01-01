@@ -14,12 +14,11 @@ IntegrationTestOptions IntegrationTestOptions::parse(int argc, char **argv) {
 
     std::unique_ptr<CliApp> app = std::make_unique<CliApp>();
 
-    std::string requiredOptions = "Required Options";
-    std::string otherOptions = "Other Options";
+    app->option_defaults()->group("Other Options");
 
     auto binaryPathOption = app->add_option("--binary-path", binaryPath,
-                                            "Path to the OpenEnroth binary to test.")->check(CLI::ExistingFile)->option_text("PATH")->group(requiredOptions);
-    addGoogleTestHelpFlag(app.get())->group(otherOptions);
+                                            "Path to the OpenEnroth binary to test.")->check(CLI::ExistingFile)->option_text("PATH")->group("Required Options");
+    addGoogleTestHelpFlag(app.get());
     app->add_flag(
         "--gtest_list_tests", result.listRequested,
         "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.

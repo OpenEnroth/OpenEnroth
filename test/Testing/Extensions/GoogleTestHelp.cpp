@@ -6,9 +6,9 @@
 
 #include "Utility/String/Format.h"
 
-CLI::Option *addGoogleTestHelpFlag(CliApp *app) {
+void addGoogleTestHelpFlag(CliApp *app) {
     app->set_help_flag(); // Removes the flag that CLI11 adds by default.
-    return app->add_flag_callback(
+    app->add_flag_callback(
         "-h,--help", [app] {
             fmt::print("{}\n", app->help());
 

@@ -16,24 +16,23 @@ RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
 
     std::unique_ptr<CliApp> app = std::make_unique<CliApp>();
 
-    std::string requiredOptions = "Required Options";
-    std::string otherOptions = "Other Options";
+    app->option_defaults()->group("Other Options");
 
     auto testPathOption = app->add_option("--test-path", testPath,
-                                          "Path to test data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(requiredOptions);
+                                          "Path to test data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group("Required Options");
     app->add_option(
         "--data-path", result.dataPath,
-        "Path to game data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(otherOptions);
+        "Path to game data dir.")->check(CLI::ExistingDirectory)->option_text("PATH");
     app->add_flag(
         "--headless", result.headless,
-        "Run in headless mode.")->group(otherOptions);
+        "Run in headless mode.");
     app->add_option(
         "--log-level", result.logLevel,
-        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL")->group(otherOptions);
+        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL");
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
-        "Set log level to 'trace'.")->group(otherOptions);
-    addGoogleTestHelpFlag(app.get())->group(otherOptions);
+        "Set log level to 'trace'.");
+    addGoogleTestHelpFlag(app.get());
     app->add_flag(
         "--gtest_list_tests", result.listRequested,
         "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.
