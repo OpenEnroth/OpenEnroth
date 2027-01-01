@@ -28,16 +28,16 @@ GameTestOptions GameTestOptions::parse(int argc, char **argv) {
         "Run in headless mode.")->group(otherOptions);
     app->add_option(
         "--speed", result.speed,
-        "Playback speed, default is infinite, use '1.0' for realtime playback.")->option_text("SPEED");
+        "Playback speed, default is infinite, use '1.0' for realtime playback.")->option_text("SPEED")->group(otherOptions);
     app->add_flag(
         "--tracing-rng", result.tracingRng,
         "Use random number generators that print stack trace on each call.")->group(otherOptions);
     app->add_option(
         "--log-level", result.logLevel,
-        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL");
+        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL")->group(otherOptions);
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
-        "Set log level to 'trace'.");
+        "Set log level to 'trace'.")->group(otherOptions);
     addGoogleTestHelpFlag(app.get())->group(otherOptions);
     app->add_flag(
         "--gtest_list_tests", result.listRequested,
