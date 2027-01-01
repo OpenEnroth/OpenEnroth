@@ -578,12 +578,8 @@ GAME_TEST(Issues, Issue3111a) {
     // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
     // lost their turn for it. It goes by whose turn it is, and not by who's picked on the character screen.
     auto stateTape = tapes.custom([] {
-        std::vector<int> recovered;
-        for (int i = 0; i < pParty->pCharacters.size(); i++)
-            if (!pParty->pCharacters[i].timeToRecovery)
-                recovered.push_back(i);
-        return std::tuple(pParty->activeCharacterIndex(),
-                          recovered,
+        return std::tuple(pTurnEngine->pQueue[0].uPackedID.id(), // Whose turn it is.
+                          pParty->activeCharacterIndex(),
                           pParty->pPickedItem.itemId);
     });
     auto statusTape = tapes.statusBar();
@@ -592,7 +588,7 @@ GAME_TEST(Issues, Issue3111a) {
     game.startNewGame();
     game.goToTurnBasedStage(TE_ATTACK);
     test.startTaping();
-    game.tick(2); // The second and the third character start to count as recovered.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the first character's pack.
     game.tick(2); // The pack opens in the second frame.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
@@ -605,12 +601,11 @@ GAME_TEST(Issues, Issue3111a) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character can.
     game.tick(2); // The scroll is used up in the first frame, and its spell is cast in the second.
 
-    EXPECT_EQ(stateTape, tape(std::tuple(0, tape(0), ITEM_NULL), // The first character's turn.
-                              std::tuple(0, tape(0, 1, 2), ITEM_NULL), // The second and the third one count as recovered.
-                              std::tuple(1, tape(0, 1, 2), ITEM_NULL), // The second one is picked on the character screen.
-                              std::tuple(1, tape(0, 1, 2), ITEM_SCROLL_TORCH_LIGHT), // The scroll stays in hand.
-                              std::tuple(0, tape(0, 1, 2), ITEM_NULL), // The first one reads it.
-                              std::tuple(1, tape(1, 2, 3), ITEM_NULL))); // The spell is cast, and that cost the first one the turn.
+    EXPECT_EQ(stateTape, tape(std::tuple(0, 0, ITEM_NULL), // The first character's turn.
+                              std::tuple(0, 1, ITEM_NULL), // The second one is picked on the character screen.
+                              std::tuple(0, 1, ITEM_SCROLL_TORCH_LIGHT), // The scroll stays in hand.
+                              std::tuple(0, 0, ITEM_NULL), // The first one reads it.
+                              std::tuple(1, 1, ITEM_NULL))); // The spell is cast, and that cost the first one the turn.
 }
 
 GAME_TEST(Issues, Issue3111b) {
