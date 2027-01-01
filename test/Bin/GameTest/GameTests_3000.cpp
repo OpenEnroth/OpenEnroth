@@ -2126,7 +2126,7 @@ GAME_TEST(Issues, Issue3438b) {
 
 GAME_TEST(Issues, Issue3478a) {
     // The Exit buttons of the character screen and of the rest screen made no sound.
-    for (auto [key, screen, button] : {std::tuple(PlatformKey::KEY_DIGIT_1, SCREEN_CHARACTERS, "CharacterScreen_Exit"),
+    for (auto [key, screen, button] : {std::tuple(PlatformKey::KEY_I, SCREEN_CHARACTERS, "CharacterScreen_Exit"),
                                        std::tuple(PlatformKey::KEY_R, SCREEN_REST, "Rest_Exit")}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
@@ -2134,7 +2134,7 @@ GAME_TEST(Issues, Issue3478a) {
         auto soundsTape = tapes.sounds();
         game.startNewGame();
         game.pressAndReleaseKey(key); // Opens the screen.
-        game.tick();
+        game.tick(2); // The inventory opens a frame after the key.
         test.startTaping();
         game.pressGuiButton(button);
         game.tick(2); // The screen closes a frame after the click.
