@@ -1192,7 +1192,7 @@ GAME_TEST(Issues, Issue3287) {
         EXPECT_CONTAINS(textTape.front(), "Emerald Island"); // Nothing is wrong with the autosave, which is selected at first.
         EXPECT_CONTAINS(textTape.back(), error); // In the place of the save's picture, which the save without the party still showed with the bug.
         EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME)); // The menu stayed open.
-        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1);
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // Played when the save failed to load.
     }
 }
 
