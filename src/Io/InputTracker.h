@@ -8,7 +8,7 @@
 
 /**
  * Keeps track of the keys that were pressed this frame or are held down, on the keyboard and on the gamepad, and of the
- * position of the gamepad's right stick. The mouse isn't included, see `Io::Mouse`.
+ * position of the gamepad's right stick. The mouse isn't included.
  */
 class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
  public:
