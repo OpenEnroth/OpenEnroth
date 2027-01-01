@@ -1477,7 +1477,7 @@ GAME_TEST(Issues, Issue3318) {
             } else if (hasMap) {
                 game.pressGuiButton("HouseDialogue_Option3"); // Evenmorn Island.
             } else {
-                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // The middle of the empty page.
+                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Below the text, where the trip to Evenmorn Island could still be clicked with the bug.
             }
             game.tick(60); // The captain has his say, and the ship leaves.
 
@@ -1488,8 +1488,11 @@ GAME_TEST(Issues, Issue3318) {
                 EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT)); // The party didn't travel. With the bug it went to Evenmorn Island for 250 gold.
                 EXPECT_EQ(goldTape, tape(1000)); // The party paid nothing.
                 EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
-                if (!isKeyboard)
-                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // The click did nothing. The Enter key still picks the trip to Evenmorn Island, but the ship doesn't leave.
+                if (isKeyboard) {
+                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_TRANSPORT_SCHEDULE_4, DIALOGUE_MAIN)); // The Enter key picks the trip to Evenmorn Island, but the ship stays.
+                } else {
+                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // The click did nothing.
+                }
             }
         }
     }
