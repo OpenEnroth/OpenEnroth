@@ -8,6 +8,7 @@
 #include <array>
 #include <iterator>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <map>
 #include <string>
@@ -1713,7 +1714,7 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
     float oneon = 1.0f / (pCamera3D->GetNearClip() * 2.0f);
     float oneof = 1.0f / (pCamera3D->GetFarClip());
 
-    for (const RenderBillboardD3D &billboard : pBillboardRenderListD3D) {
+    for (const RenderBillboardD3D &billboard : pBillboardRenderListD3D | std::views::reverse) { // Farthest first.
         int paletteId = billboard.paletteId;
 
         if (billboard.texture) {

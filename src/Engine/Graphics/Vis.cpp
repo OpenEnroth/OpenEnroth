@@ -142,7 +142,7 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     int v13 = -1;
     // v5 = 0;
 
-    for (int i = render->pBillboardRenderListD3D.size() - 1; i >= 0; --i) { // Topmost first, it wins when depths are equal.
+    for (int i = 0; i < render->pBillboardRenderListD3D.size(); ++i) {
         RenderBillboardD3D *billboard = &render->pBillboardRenderListD3D[i];
         if (IsPointInsideD3DBillboard(billboard, x, y)) {
             if (!isPickableWithoutPointing(pBillboardRenderList[billboard->sParentBillboardID].object_pid))
@@ -234,7 +234,7 @@ void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
 void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
-    for (int i = render->pBillboardRenderListD3D.size() - 1; i >= 0; --i) { // Topmost first, the caller's sort by depth keeps ties in this order.
+    for (int i = 0; i < render->pBillboardRenderListD3D.size(); ++i) {
         RenderBillboardD3D *d3d_billboard = &render->pBillboardRenderListD3D[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
             RenderBillboard *billboard = &pBillboardRenderList[d3d_billboard->sParentBillboardID];
@@ -738,7 +738,7 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
 //----- (004C06F8) --------------------------------------------------------
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
-    for (int i = render->pBillboardRenderListD3D.size() - 1; i >= 0; --i) { // Topmost first, the caller's sort by depth keeps ties in this order.
+    for (int i = 0; i < render->pBillboardRenderListD3D.size(); ++i) {
         int billboardId = render->pBillboardRenderListD3D[i].sParentBillboardID;
         if (billboardId == -1)
             continue; // E.g. a spell particle.

@@ -151,7 +151,7 @@ class Renderer {
 
     static constexpr int MAX_SPRITES = 500; // In `pBillboardRenderList`.
     static constexpr int MAX_BILLBOARDS_D3D = 5000;
-    std::vector<RenderBillboardD3D> pBillboardRenderListD3D; // Farthest first once sorted.
+    std::vector<RenderBillboardD3D> pBillboardRenderListD3D; // Nearest first once sorted.
 
     int drawcalls = 0;
 
