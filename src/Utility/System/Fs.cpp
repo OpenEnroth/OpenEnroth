@@ -92,8 +92,8 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
         PathView head = path.headAt(segment);
 
         // The last `head` is `path` itself, unless `path` ends in a separator. We already know that `path` doesn't
-        // exist, so we don't ask the disk again. A network drive that was gone for a moment could give another answer
-        // now, and then the assert below would fail.
+        // exist, and checking `path` again would be a race. If `path` was created after the first check, then the
+        // second check would say yes, and the assert below would fail.
         bool isWholePath = head.str().size() == path.str().size();
         if (isWholePath || !exists(head)) {
             if (tail)
