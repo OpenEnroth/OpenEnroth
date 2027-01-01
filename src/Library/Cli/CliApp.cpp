@@ -1,12 +1,11 @@
 #include "CliApp.h"
 
 void CliApp::parse(int argc, const char *const *argv, bool *exitRequested) {
-    if (get_help_ptr()) { // Null if the app has a --help flag of its own.
-        // Options are listed in the order they were added, so this places --help last.
+    // Options are listed in the order they were added, so --help is added last.
+    if (!get_option_no_throw("--help"))
         set_help_flag("-h,--help", "Print help and exit.");
-        for (CLI::App *subcommand : get_subcommands({})) // An empty filter returns all subcommands.
-            subcommand->set_help_flag("-h,--help", "Print help and exit.");
-    }
+    for (CLI::App *subcommand : get_subcommands({})) // An empty filter returns all subcommands.
+        subcommand->set_help_flag("-h,--help", "Print help and exit.");
 
     // Note: we don't call base_type::ensure_utf8 here, it's the caller's responsibility.
     try {

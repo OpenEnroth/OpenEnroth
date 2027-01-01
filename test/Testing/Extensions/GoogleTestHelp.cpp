@@ -7,7 +7,6 @@
 #include "Utility/String/Format.h"
 
 void addGoogleTestHelpFlag(CliApp *app, const std::string &group) {
-    app->set_help_flag(); // Removes the default flag.
     app->add_flag_callback(
         "-h,--help",
         [app] {
