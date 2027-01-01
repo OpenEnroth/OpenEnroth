@@ -18,7 +18,7 @@ GameTestOptions GameTestOptions::parse(int argc, char **argv) {
     std::string otherOptions = "Other Options";
 
     auto testPathOption = app->add_option("--test-path", result.testPath,
-                                          "Path to test data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(requiredOptions)->required();
+                                          "Path to test data dir.")->check(CLI::ExistingDirectory)->required()->option_text("PATH")->group(requiredOptions);
     app->add_option(
         "--data-path", result.dataPath,
         "Path to game data dir.")->check(CLI::ExistingDirectory)->option_text("PATH")->group(otherOptions);
