@@ -712,7 +712,7 @@ GAME_TEST(Issues, Issue3157a) {
     dropSwords(game, 600);
 
     ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
-    EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
+    EXPECT_EQ(billboardsTape.back(), Renderer::MAX_SPRITES); // The list is full, the swords that don't fit aren't drawn.
     EXPECT_EQ(decorationsTape, tape(47)); // Outdoors decorations go into the list before items.
 }
 
@@ -728,7 +728,7 @@ GAME_TEST(Issues, Issue3157b) {
     dropSwords(game, 600);
 
     ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
-    EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
+    EXPECT_EQ(billboardsTape.back(), Renderer::MAX_SPRITES); // The list is full, the swords that don't fit aren't drawn.
     EXPECT_EQ(decorationsTape.frontBack(), tape(19, 0)); // Indoors decorations go into the list after items, so a list full of swords turns them all away.
 }
 

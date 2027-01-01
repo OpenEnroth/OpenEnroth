@@ -1730,14 +1730,11 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
 
 //----- (0043F515) --------------------------------------------------------
 void FindBillboardsLightLevels_BLV() {
-    for (unsigned i = 0; i < pBillboardRenderList.size(); ++i) {
-        if (pBillboardRenderList[i].flags & BILLBOARD_LIT ||
-            uCurrentlyLoadedLevelType == LEVEL_INDOOR &&
-                !pBillboardRenderList[i].uIndoorSectorID) {
-            pBillboardRenderList[i].dimming_level = 0;
+    for (RenderBillboard &billboard : pBillboardRenderList) {
+        if (billboard.flags & BILLBOARD_LIT || uCurrentlyLoadedLevelType == LEVEL_INDOOR && !billboard.uIndoorSectorID) {
+            billboard.dimming_level = 0;
         } else {
-            pBillboardRenderList[i].dimming_level =
-                _43F55F_get_billboard_light_level(&pBillboardRenderList[i], -1);
+            billboard.dimming_level = _43F55F_get_billboard_light_level(&billboard, -1);
         }
     }
 }
