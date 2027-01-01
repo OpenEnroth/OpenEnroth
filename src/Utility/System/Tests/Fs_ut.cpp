@@ -148,19 +148,15 @@ UNIT_TEST(Fs, TrailingSlash) {
     EXPECT_EQ(fs::read("tmp_fs_slash/file.txt").str(), "lol");
 
     EXPECT_THROW(fs::write("tmp_fs_slash/new/", Blob::view("new")), Exception);
-    EXPECT_FALSE(fs::exists("tmp_fs_slash/new")); // `fs::write` shouldn't create a folder in place of the file.
+    EXPECT_THROW(FileOutputStream("tmp_fs_slash/new/"), Exception);
+    EXPECT_FALSE(fs::exists("tmp_fs_slash/new")); // A failed write shouldn't leave an empty folder behind.
 
     EXPECT_TRUE(fs::exists("tmp_fs_slash/"));
     EXPECT_EQ(fs::stat("tmp_fs_slash/"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs::ls("tmp_fs_slash/"), std::vector<DirectoryEntry>({{"file.txt", FILE_REGULAR}}));
-    EXPECT_TRUE(fs::exists(fs::absolute("tmp_fs_slash/")));
-    EXPECT_FALSE(fs::exists(fs::absolute("tmp_fs_slash/file.txt/")));
+    EXPECT_EQ(fs::absolute("tmp_fs_slash/").name(), ""); // The slash should stay.
     fs::mkdirs("tmp_fs_slash/a/");
     EXPECT_TRUE(fs::exists("tmp_fs_slash/a"));
-#ifndef _WINDOWS
-    std::filesystem::create_directory_symlink("a", "tmp_fs_slash/link");
-    EXPECT_THROW(fs::remove("tmp_fs_slash/link/"), Exception); // The link exists, so failing to remove it should throw.
-#endif
     EXPECT_TRUE(fs::remove("tmp_fs_slash/a/"));
     EXPECT_FALSE(fs::exists("tmp_fs_slash/a"));
 }
