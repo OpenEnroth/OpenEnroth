@@ -625,7 +625,7 @@ GAME_TEST(Issues, Issue3111b) {
     game.startNewGame();
     pParty->pCharacters[1].health -= 10;
     game.goToTurnBasedStage(TE_ATTACK);
-    for (int i : {0, 1}) // An attack with a dagger costs less than a potion. Before the round it would change who goes first.
+    for (int i : {0, 1}) // An attack with a dagger costs less than a potion.
         pParty->pCharacters[i].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_DAGGER));
     test.startTaping();
     game.tick();
@@ -660,7 +660,7 @@ GAME_TEST(Issues, Issue3111c) {
     test.startTaping();
     game.tick();
     game.spamKey(PlatformKey::KEY_B, 3); // The first three characters pass.
-    game.pressAndReleaseKey(PlatformKey::KEY_S); // The fourth one casts a fire bolt, which ends the round.
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The fourth one casts a fire bolt on the last turn of the round.
     game.tick(2);
     pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the potion.
