@@ -1015,7 +1015,6 @@ void Game::processQueuedMessages() {
                 gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings);
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_ClickAwardScrollBar:
