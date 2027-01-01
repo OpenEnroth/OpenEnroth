@@ -74,7 +74,7 @@ class LowercaseFileSystem : public FileSystem {
     void cacheRemove(Node *node) const;
     void cacheInsert(Node *node, NormalPathView tail, FileType type) const;
 
-    NormalPath locateForReading(NormalPathView path) const;
+    std::tuple<NormalPath, Node *> locateForReading(NormalPathView path) const;
     std::tuple<NormalPath, Node *, NormalPathView> locateForWriting(NormalPathView path);
 
  private:
