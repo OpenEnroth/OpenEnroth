@@ -490,8 +490,7 @@ void OnButtonClick3::Update() {
 }
 
 void OnSaveLoad::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -505,8 +504,7 @@ void OnSaveLoad::Update() {
 }
 
 void OnCancel::Update() {
-    if (_button->text.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -516,8 +514,7 @@ void OnCancel::Update() {
 }
 
 void OnCancel2::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -527,8 +524,7 @@ void OnCancel2::Update() {
 }
 
 void OnCancel3::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);

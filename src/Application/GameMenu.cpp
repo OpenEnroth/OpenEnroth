@@ -130,7 +130,6 @@ void Menu::EventLoop() {
                     uGameState = GAME_STATE_LOADING_GAME;
                 continue;
             case UIMSG_SaveGame: {
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 GUIWindow_SaveLoad *menu = saveLoadMenu();
                 if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
                     if (keyboardInputHandler->GetTextInput().empty())
