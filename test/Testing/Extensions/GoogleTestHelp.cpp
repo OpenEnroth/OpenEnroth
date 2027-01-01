@@ -6,8 +6,8 @@
 
 #include "Utility/String/Format.h"
 
-void addGoogleTestHelpFlag(CliApp *app) {
-    app->set_help_flag(); // Removes the flag that CLI11 adds by default.
+void addGoogleTestHelpFlag(CliApp *app, const std::string &group) {
+    app->set_help_flag(); // Removes the default flag.
     app->add_flag_callback(
         "-h,--help", [app] {
             fmt::print("{}\n", app->help());
@@ -19,5 +19,5 @@ void addGoogleTestHelpFlag(CliApp *app) {
             testing::InitGoogleTest(&argc, argv);
             throw CLI::Success();
         },
-        "Print help and exit.");
+        "Print help and exit.")->group(group);
 }
