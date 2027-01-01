@@ -16,7 +16,7 @@ void addGoogleTestHelpFlag(CliApp *app, const std::string &group) {
             std::string name = app->get_name();
             char help[] = "--help";
             char *argv[] = { name.data(), help, nullptr };
-            testing::InitGoogleTest(&argc, argv);
+            testing::InitGoogleTest(&argc, argv); // Prints Google Test's help when it gets --help.
             throw CLI::Success();
         },
         "Print help and exit.")->group(group);
