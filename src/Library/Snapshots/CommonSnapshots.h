@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <string_view>
 #include <span>
 #include <type_traits>
 #include <deque>
@@ -79,8 +80,8 @@ void snapshot(const std::string &src, std::array<char, N> *dst, EncodingTag enco
 template<size_t N>
 void reconstruct(const std::array<char, N> &src, std::string *dst, EncodingTag encoding) {
     const char *end = static_cast<const char *>(memchr(src.data(), 0, N));
-    std::string bytes(src.data(), end == nullptr ? N : end - src.data());
-    *dst = *encoding == ENCODING_BYTES ? bytes : txt::encodedToUtf8(bytes, *encoding);
+    std::string_view bytes(src.data(), end == nullptr ? N : end - src.data());
+    *dst = *encoding == ENCODING_BYTES ? std::string(bytes) : txt::encodedToUtf8(bytes, *encoding);
 }
 
 
