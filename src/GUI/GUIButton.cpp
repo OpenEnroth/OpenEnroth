@@ -4,7 +4,12 @@
 #include <vector>
 
 #include "Engine/AssetsManager.h"
+#include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+
+#include "GUI/GUIMessageQueue.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 
 GUIButton *pBtn_CloseBook;
@@ -64,9 +69,6 @@ GUIButton *pBtn_LoadGame;
 GUIButton *pBtn_SaveGame;
 GUIButton *pBtn_NewGame;
 
-GUIButton *pBtn_SliderRight;
-GUIButton *pBtn_SliderLeft;
-
 GUIButton *pBtn_ZoomOut;
 GUIButton *pBtn_ZoomIn;
 
@@ -74,6 +76,34 @@ GUIButton *pBtnDownArrow;
 GUIButton *pBtnArrowUp;
 GUIButton *pBtnCancel;
 GUIButton *pBtnLoadSlot;
+
+/**
+ * Draws a pressed button in the next `GUI_UpdateWindows()`, and deletes itself.
+ */
+class PressedButtonWindow : public GUIWindow {
+ public:
+    PressedButtonWindow(GUIButton *button, UIMessageType message, Pointi offset) :
+        GUIWindow(WINDOW_PRESSED_BUTTON, button->rect.topLeft(), message == UIMSG_0 ? Sizei() : button->rect.size()), // Takes the clicks on the button until the message is sent.
+        _button(button),
+        _message(message),
+        _offset(offset)
+    {}
+
+    virtual void Update() override {
+        pAudioPlayer->playUISound(_button->sound);
+        render->DrawQuad2D(_button->vTextures.back(), frameRect.topLeft() + _offset);
+        _button->drawText(colorTable.White);
+        if (_message != UIMSG_0)
+            engine->_messageQueue->addMessageCurrentFrame(_message, 0, 0);
+
+        delete this;
+    }
+
+ private:
+    GUIButton *_button = nullptr;
+    UIMessageType _message = UIMSG_0;
+    Pointi _offset;
+};
 
 void GUIButton::Release() {
     std::vector<GUIButton *>::iterator it =
@@ -108,4 +138,10 @@ bool GUIButton::containsOval(Pointi position) const {
 void GUIButton::drawText(Color color, Color shadowColor) const {
     if (!text.empty())
         GUIWindow::drawCenteredText(assets->pFontCreate.get(), rect, color, text, shadowColor);
+}
+
+void GUIButton::showPressed(UIMessageType message, Pointi offset) {
+    assert(!vTextures.empty());
+
+    new PressedButtonWindow(this, message, offset);
 }
