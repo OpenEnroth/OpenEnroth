@@ -1019,7 +1019,6 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the main page.
     game.tick();
-
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
 
@@ -1059,11 +1058,9 @@ GAME_TEST(Issues, Issue3248b) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the guild.
     game.tick();
-
     game.loadGame(game.saveGame());
     shop_ui_items_in_store.fill(nullptr); // A load keeps the icons, but a program that has just started has none.
     test.startTaping();
-
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
