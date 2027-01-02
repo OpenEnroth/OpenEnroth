@@ -42,3 +42,10 @@ void GUIFrameMessageQueue::addGUIMessage(UIMessageType msg, int param, int param
     message.param2 = param2;
     messageQueue.push(message);
 }
+
+void GUIMessageQueue::deliverNextFrameMessages() {
+    while (!_nextFrameQueue.empty()) {
+        _currentFrameQueue.messageQueue.push(_nextFrameQueue.messageQueue.front());
+        _nextFrameQueue.messageQueue.pop();
+    }
+}

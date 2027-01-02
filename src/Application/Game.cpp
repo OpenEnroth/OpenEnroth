@@ -320,10 +320,6 @@ void Game::processQueuedMessages() {
                 // case UIMSG_Game_OpenLoadGameDialog:
                 // Game_OpenLoadGameDialog(); continue; case UIMSG_Quit:
                 // Game_QuitGameWhilePlaying(uMessageParam); continue;
-            case UIMSG_Cancel:
-                new OnButtonClick({350, 302}, {106, 42}, pBtnCancel);
-                engine->_messageQueue->addMessageNextFrame(UIMSG_Escape);
-                continue;
             case UIMSG_OpenQuestBook:
                 engine->_messageQueue->clear();
                 // toggle
@@ -1144,7 +1140,7 @@ void Game::processQueuedMessages() {
         }
     }
 
-    engine->_messageQueue->swapFrames();
+    engine->_messageQueue->deliverNextFrameMessages();
 
     if (AfterEnchClickEventId != UIMSG_0) {
         AfterEnchClickEventTimeout = std::max(0_ticks, AfterEnchClickEventTimeout - gameTimer->dt());

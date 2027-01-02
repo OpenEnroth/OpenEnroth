@@ -89,6 +89,7 @@ Menu::Menu() {
 Menu::~Menu() = default;
 
 void Menu::EventLoop() {
+    engine->_messageQueue->deliverNextFrameMessages();
     while (engine->_messageQueue->haveMessages()) {
         UIMessageType msg;
         int param, param2;
@@ -359,12 +360,13 @@ void Menu::EventLoop() {
             case UIMSG_QuickLoad:
                 quickLoadGame();
                 break;
+            case UIMSG_SpellScrollUse:
+                engine->_messageQueue->addMessageNextFrame(msg, param, param2);
+                break;
             default:
                 break;
         }
     }
-
-    engine->_messageQueue->swapFrames();
 }
 
 void Menu::MenuLoop() {
