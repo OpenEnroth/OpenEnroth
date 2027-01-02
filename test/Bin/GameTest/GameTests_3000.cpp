@@ -2421,7 +2421,7 @@ GAME_TEST(Issues, Issue3497) {
         ufs->write(savePath, breakThumbnailInSave(ufs->read(savePath), offset, value));
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
         game.tick();
-        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
+        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu. With the bug the game crashed here.
         game.tick(3);
         test.startTaping();
         game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
