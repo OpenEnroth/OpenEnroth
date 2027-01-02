@@ -7,8 +7,6 @@
 enum UIMessageType : uint32_t {
     UIMSG_0 = 0,
 
-    UIMSG_ChangeGameState = 5,
-
     UIMSG_MouseLeftClickInGame = 10,
 
     UIMSG_CHEST_ClickItem = 12,

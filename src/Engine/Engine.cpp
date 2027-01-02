@@ -914,8 +914,6 @@ void Engine::MM7_Initialize() {
 
     if (engine->config->graphics.GenerateTiles.value())
         engine->resources()->addGeneratedTiles(pTileTable);
-
-    engineFlags |= ENGINE_ESCAPE_ENABLED;
 }
 
 //----- (00465D0B) --------------------------------------------------------

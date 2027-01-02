@@ -2137,6 +2137,59 @@ GAME_TEST(Issues, Issue3384) {
 
 // 3400
 
+GAME_TEST(Prs, Pr3401a) {
+    // New Game in the game menu should open party creation. Escape there should lead to the main menu, even with a
+    // button clicked in the same frame, and the next new game should start with a new party.
+    auto screenTape = tapes.custom([] { return std::pair(current_screen_type, GetCurrentMenuID() == MENU_MAIN); });
+    auto itemsTape = tapes.totalItemCount();
+    auto hpTape = tapes.totalHp();
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_NewGame"); // Asks to click again.
+    game.tick();
+    game.pressGuiButton("GameMenu_NewGame"); // Confirms.
+    game.tick(2); // The game menu handles the click a frame later, then party creation opens.
+    game.pressGuiButton("PartyCreation_Clear"); // Takes back the default party's spent points and picked skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaves in the same frame, so the pressed button is never seen.
+    game.tick();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK"); // Accepts the default party, which has its points spent again.
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(screenTape, tape(std::pair(SCREEN_GAME, false),
+                               std::pair(SCREEN_MENU, false),
+                               std::pair(SCREEN_PARTY_CREATION, false), // From the game menu.
+                               std::pair(SCREEN_GAME, true), // The main menu, after Escape.
+                               std::pair(SCREEN_PARTY_CREATION, false), // From the main menu.
+                               std::pair(SCREEN_GAME, false))); // The new game.
+    EXPECT_EQ(itemsTape, tape(18, 0, 18)); // The old party is gone in party creation, and the new one gets its items when its game starts.
+    EXPECT_EQ(hpTape, tape(141, 55, 141)); // Clear left the party with 55 health, but the new game started with the default party again.
+}
+
+GAME_TEST(Prs, Pr3401b) {
+    // Enter should accept the party even while the right mouse button holds a popup open.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick();
+    test.startTaping();
+
+    game.hoverGuiButton("PartyCreation_OK");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the OK button.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Accepts the default party.
+    game.skipLoadingScreen();
+
+    EXPECT_CONTAINS(textTape.flatten(), "Click here to accept this party and continue to the game."); // The popup was open.
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION, SCREEN_GAME)); // Enter started the game.
+}
+
 GAME_TEST(Issues, Issue3402) {
     // Accepting the party while a character's name was being edited left the text input on in the game. M and the other
     // book keys did nothing there, and the first Enter or Escape wrote into the deleted party creation window.
