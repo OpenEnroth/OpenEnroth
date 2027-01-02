@@ -145,7 +145,8 @@ void GUIWindow_Rest::Update() {
         if (currentRestType != REST_NONE)
             Party::restOneFrame();
     } else {
-        new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit);
+        new OnButtonClick(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit);
+        engine->_messageQueue->addMessageNextFrame(UIMSG_Escape);
     }
 }
 

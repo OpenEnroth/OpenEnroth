@@ -488,50 +488,6 @@ void OnButtonClick3::Update() {
     delete this;
 }
 
-void OnSaveLoad::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    if (current_screen_type == SCREEN_SAVEGAME) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
-    } else {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-    }
-
-    delete this;
-}
-
-void OnCancel::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel2::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel3::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
 void GUI_UpdateWindows() {
     if (GetCurrentMenuID() != MENU_CREATEPARTY) {
         extern bool UI_OnKeyDown(PlatformKey key);

@@ -41,10 +41,11 @@ class GUIMessageQueue {
         _nextFrameQueue.clear();
     }
 
-    void swapFrames() {
-        _nextFrameQueue.messageQueue.swap(_currentFrameQueue.messageQueue);
-        assert(_nextFrameQueue.empty());
-    }
+    /**
+     * Puts the messages from `addMessageNextFrame()` behind the ones that are already waiting. Call this once per
+     * frame.
+     */
+    void deliverNextFrameMessages();
 
     void addMessageCurrentFrame(UIMessageType msg, int param = 0, int param2 = 0) {
         _currentFrameQueue.addGUIMessage(msg, param, param2);

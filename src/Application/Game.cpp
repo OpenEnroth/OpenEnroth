@@ -320,9 +320,6 @@ void Game::processQueuedMessages() {
                 // case UIMSG_Game_OpenLoadGameDialog:
                 // Game_OpenLoadGameDialog(); continue; case UIMSG_Quit:
                 // Game_QuitGameWhilePlaying(uMessageParam); continue;
-            case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
-                continue;
             case UIMSG_OpenQuestBook:
                 engine->_messageQueue->clear();
                 // toggle
@@ -841,7 +838,8 @@ void Game::processQueuedMessages() {
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
             case UIMSG_ExitRest:
-                new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit);
+                new OnButtonClick(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit);
+                engine->_messageQueue->addMessageNextFrame(UIMSG_Escape);
                 continue;
             case UIMSG_Wait5Minutes:
                 wait5Minutes();
@@ -1065,7 +1063,8 @@ void Game::processQueuedMessages() {
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
-                new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
+                new OnButtonClick3(WINDOW_PRESSED_BUTTON, pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
+                engine->_messageQueue->addMessageNextFrame(UIMSG_Escape);
                 continue;
             case UIMSG_ClickBooksBtn:
                 assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");
@@ -1141,7 +1140,7 @@ void Game::processQueuedMessages() {
         }
     }
 
-    engine->_messageQueue->swapFrames();
+    engine->_messageQueue->deliverNextFrameMessages();
 
     if (AfterEnchClickEventId != UIMSG_0) {
         AfterEnchClickEventTimeout = std::max(0_ticks, AfterEnchClickEventTimeout - gameTimer->dt());
