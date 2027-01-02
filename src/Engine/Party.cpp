@@ -215,8 +215,7 @@ void Party::setActiveToFirstCanAct() { // added to fix some nzi problems enterin
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act
-    if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
-        this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks)
+    if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].isReadyToAct())
         return;
 
     if (pParty->bTurnBasedModeOn) {
@@ -235,8 +234,7 @@ void Party::switchToNextActiveCharacter() {
         playerAlreadyPicked.fill(false);
 
     for (int i = 0; i < this->pCharacters.size(); i++) {
-        if (!this->pCharacters[i].CanAct() ||
-            this->pCharacters[i].timeToRecovery > 0_ticks) {
+        if (!this->pCharacters[i].isReadyToAct()) {
             playerAlreadyPicked[i] = true;
         } else if (!playerAlreadyPicked[i]) {
             playerAlreadyPicked[i] = true;
@@ -252,7 +250,7 @@ void Party::switchToNextActiveCharacter() {
     int selectedChar = -1;
     int highestSpeed = 0;
     for (int i = 0; i < this->pCharacters.size(); i++) {
-        if (this->pCharacters[i].CanAct() && !this->pCharacters[i].timeToRecovery) {
+        if (this->pCharacters[i].isReadyToAct()) {
             if (selectedChar == -1 || this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED] > highestSpeed) {
                 highestSpeed = this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED];
                 selectedChar = i;

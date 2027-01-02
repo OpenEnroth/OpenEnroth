@@ -211,6 +211,18 @@ class Character {
 
     bool HasSkill(Skill skill) const;
     bool CanAct() const;
+
+    /**
+     * This doesn't say whose turn it is in turn-based mode, `Party::readyCharacter()` does. The recovery time can also
+     * be wrong there, because the turn queue does the counting.
+     *
+     * TODO(captainurist): count recovery in one place in both modes. This would also fix saves made in turn-based mode,
+     *                     where the recovery times are too short, see #3440.
+     *
+     * @return                          Whether the character can act and isn't recovering.
+     */
+    bool isReadyToAct() const;
+
     bool CanSteal() const;
     bool CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const;
 
