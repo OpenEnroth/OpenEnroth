@@ -102,8 +102,7 @@ bool loadGame(std::string_view fileName) {
         }
     }
 
-    pParty->setActiveCharacterIndex(-1);
-    pParty->setActiveToFirstCanAct();
+    pParty->setActiveToFirstReadyToAct();
 
 /*
     for (int i = 0; i < 4; ++i) {

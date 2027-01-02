@@ -1623,6 +1623,92 @@ GAME_TEST(Issues, Issue3334b) {
     EXPECT_EQ(swordTape.unique(), tape(false, true, false, true));
 }
 
+GAME_TEST(Issues, Issue3347a) {
+    // After loading a save in which everyone was recovering, the first character was active and could attack at once.
+    auto stateTape = tapes.custom([] {
+        std::vector<int> recovering;
+        for (int i = 0; i < 4; i++)
+            if (pParty->pCharacters[i].timeToRecovery > 0_ticks)
+                recovering.push_back(i);
+        return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // One character after the other attacks.
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)
+        game.tick(); // Wait for the first character to recover.
+
+    EXPECT_EQ(stateTape, tape(std::pair(0, std::vector<int>()),
+                              std::pair(1, std::vector({0})),
+                              std::pair(2, std::vector({0, 1})),
+                              std::pair(3, std::vector({0, 1, 2})),
+                              std::pair(-1, std::vector({0, 1, 2, 3})), // Before the save and after the load. With the bug the first character was active after the load.
+                              std::pair(0, std::vector({1, 2, 3})))); // The first character is active again after recovering.
+}
+
+GAME_TEST(Issues, Issue3347b) {
+    // The last character standing was active right after waking up, even if they were still recovering, and could
+    // attack again.
+    auto stateTape = tapes.custom([] {
+        return std::pair(pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, pParty->pCharacters[0].timeToRecovery > 0_ticks);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (int i : {1, 2, 3})
+        pParty->pCharacters[i].SetCondition(CONDITION_DEAD, 0);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The first character attacks and has to recover.
+    game.tick();
+    pParty->pCharacters[0].SetCondition(CONDITION_SLEEP, 0);
+    game.tick(); // The game wakes the first character up, because everybody else is dead.
+    EXPECT_FALSE(pParty->pCharacters[0].conditions.has(CONDITION_SLEEP));
+    for (int i = 0; i < 50 && !pParty->hasActiveCharacter(); i++)
+        game.tick(); // Wait for the first character to recover.
+
+    EXPECT_EQ(stateTape, tape(std::pair(0, false),
+                              std::pair(-1, true), // Before the sleep and after it. With the bug the character was active after waking up.
+                              std::pair(0, false)));
+}
+
+GAME_TEST(Issues, Issue3347c) {
+    // After the party died and came back a week later, its characters were still recovering from the last fight.
+    auto stateTape = tapes.custom([] {
+        std::vector<int> recovering;
+        for (int i = 0; i < 4; i++)
+            if (pParty->pCharacters[i].timeToRecovery > 0_ticks)
+                recovering.push_back(i);
+        return std::tuple(pParty->uNumDeaths, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1, recovering);
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // One character after the other attacks.
+        game.tick();
+    }
+    for (Character &character : pParty->pCharacters)
+        character.SetCondition(CONDITION_DEAD, 0);
+    game.tick(); // The party dies and is back.
+
+    EXPECT_EQ(stateTape, tape(std::tuple(0, 0, std::vector<int>()),
+                              std::tuple(0, 1, std::vector({0})),
+                              std::tuple(0, 2, std::vector({0, 1})),
+                              std::tuple(0, 3, std::vector({0, 1, 2})),
+                              std::tuple(0, -1, std::vector({0, 1, 2, 3})),
+                              std::tuple(1, 0, std::vector<int>()))); // With the bug everyone was still recovering.
+}
+
 GAME_TEST(Issues, Issue3352a) {
     // A quick load in the frame in which a quick spell goes off made the party from the save cast the spell, and pay
     // for it with its mana.
@@ -1780,7 +1866,7 @@ GAME_TEST(Issues, Issue3359b) {
     EXPECT_EQ(fightTape, tape(std::tuple(TE_WAIT, -1, false),
                               std::tuple(TE_ATTACK, 0, false), // Casts Fire Bolt.
                               std::tuple(TE_ATTACK, 1, true),
-                              std::tuple(TE_NONE, 0, true), // The loaded game isn't in turn-based mode, but it has the bolt.
+                              std::tuple(TE_NONE, 1, true), // The loaded game isn't in turn-based mode, but it has the bolt.
                               std::tuple(TE_WAIT, -1, true),
                               std::tuple(TE_ATTACK, 1, true),
                               std::tuple(TE_ATTACK, 1, false), // The bolt flew out of range. Everyone passes.
@@ -2277,6 +2363,29 @@ GAME_TEST(Issues, Issue3432) {
                                   std::tuple(SCREEN_GAME, TE_ATTACK, 1, true, ITEM_ENCHANTMENT_OF_FLAME, ItemFlags()))); // The second character's turn comes up.
         EXPECT_EQ(manaTape, tape(100, 96)); // Fire Aura was cast.
     }
+}
+
+GAME_TEST(Issues, Issue3436) {
+    // Loading a quicksave made in the frame after the last character went down crashed the game. The party should die
+    // again in the loaded game.
+    auto deathsTape = tapes.custom([] { return std::pair(pParty->uNumDeaths, pParty->canActCount()); });
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 4200), 90); // High above the dock.
+    test.startTaping();
+    for (int i = 0; i < 50 && pParty->canActCount() > 0; i++)
+        game.tick(); // The party falls, and after the landing nobody can act.
+    ASSERT_EQ(pParty->canActCount(), 0);
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // The party dies in the same frame, right after the save.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
+    game.tick(5); // Wait for the party of the loaded game to die.
+
+    EXPECT_EQ(deathsTape, tape(std::pair(0, 4), // Falling.
+                               std::pair(0, 0), // Down.
+                               std::pair(1, 4), // The party died and is back.
+                               std::pair(0, 0), // The loaded game, everybody is still down.
+                               std::pair(1, 4))); // It died again and is back.
 }
 
 GAME_TEST(Issues, Issue3438a) {
