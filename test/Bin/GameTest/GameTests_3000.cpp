@@ -1105,7 +1105,6 @@ GAME_TEST(Issues, Issue3277) {
         game.startNewGame();
         game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
         test.startTaping();
-
         game.pressAndReleaseKey(PlatformKey::KEY_F5);
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
