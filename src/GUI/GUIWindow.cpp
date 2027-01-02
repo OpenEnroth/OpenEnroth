@@ -371,7 +371,6 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     // uWidth + 1 pixels. With standard half-open Rect semantics [x, x+w), we store w + 1 to match.
     pButton->rect = Recti(position.x + frameRect.x, position.y + frameRect.y, dimensions.w + 1, dimensions.h + 1);
     pButton->uButtonType = uButtonType;
-    pButton->field_2C_is_pushed = false;
     pButton->uData = uData;
     pButton->msg = msg;
     pButton->msg_param = msg_param;
@@ -470,66 +469,6 @@ void onEscape() {
 
     gameTimer->setPaused(false);
     current_screen_type = SCREEN_GAME;
-}
-
-void OnButtonClick::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    delete this;
-}
-
-void OnButtonClick3::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    delete this;
-}
-
-void OnSaveLoad::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    if (current_screen_type == SCREEN_SAVEGAME) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
-    } else {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-    }
-
-    delete this;
-}
-
-void OnCancel::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel2::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel3::Update() {
-    pAudioPlayer->playUISound(_button->sound);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    _button->drawText(colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
 }
 
 void GUI_UpdateWindows() {

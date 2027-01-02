@@ -7,8 +7,10 @@
 
 #include "Engine/Data/SoundEnums.h"
 
+#include "GUI/GUIEnums.h"
 #include "GUI/GUIWindow.h"
 
+#include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
 
 class GraphicsImage;
@@ -33,6 +35,24 @@ class GUIButton {
     // TODO(captainurist): Drop this once the button presses are reworked.
     void drawText(Color color, Color shadowColor = colorTable.Black) const;
 
+    /**
+     * Shows this button as pressed for one frame, with the last of `vTextures`, and plays its `sound`.
+     *
+     * TODO(captainurist): Don't crash when the button is deleted before that frame is drawn, see #3255.
+     *
+     * TODO(captainurist): Send `message` from the call sites, with `addMessageNextFrame()`. For that the save and load
+     *                     menus have to read the messages of the next frame, and a screen that closes has to drop its
+     *                     own.
+     *
+     * TODO(captainurist): Drop `offset`. Create the arrows of the follower list where their pressed pictures go, and
+     *                     draw the up arrow of the main menu's load screen at its button.
+     *
+     * @param message                   Message to send after drawing, so that the player sees the press before the
+     *                                  screen changes. `UIMSG_0` for none.
+     * @param offset                    Where to draw the texture, from the top left corner of the button.
+     */
+    void showPressed(UIMessageType message = UIMSG_0, Pointi offset = {});
+
     void Release();
 
     std::string id = {}; // Button id, so that buttons can be referenced from tests.
@@ -42,11 +62,10 @@ class GUIButton {
     UIMessageType msg = UIMSG_0;
     unsigned int  msg_param = 0;
     int field_28 = 0;
-    bool field_2C_is_pushed = false;
     GUIWindow *pParent = nullptr;
     std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
-    SoundId sound = SOUND_Invalid; // Played by `OnButtonClick` and the other windows that show the button as pressed.
+    SoundId sound = SOUND_Invalid; // Played by `showPressed()`.
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string text; // Shown on the button, see `drawText()`.
     std::string field_75 = "";
@@ -112,9 +131,6 @@ extern GUIButton *pBtn_GameControls;
 extern GUIButton *pBtn_LoadGame;
 extern GUIButton *pBtn_SaveGame;
 extern GUIButton *pBtn_NewGame;
-
-extern GUIButton *pBtn_SliderRight;
-extern GUIButton *pBtn_SliderLeft;
 
 extern GUIButton *pBtnDownArrow;
 extern GUIButton *pBtnArrowUp;

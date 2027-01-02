@@ -113,7 +113,7 @@ void CreateParty_EventLoop() {
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
             auto pButton = pCreationUI_BtnPressLeft2[param];
 
-            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton);
+            pButton->showPressed();
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
@@ -126,7 +126,7 @@ void CreateParty_EventLoop() {
                     (pParty->pCharacters[param].uVoiceID + 1) % 20;
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
             auto pButton = pCreationUI_BtnPressRight2[param];
-            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton);
+            pButton->showPressed();
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
@@ -149,8 +149,7 @@ void CreateParty_EventLoop() {
                 7 +
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
-            new OnButtonClick(pCreationUI_BtnPressLeft[param]->rect.topLeft(), {0, 0},
-                pCreationUI_BtnPressLeft[param]);
+            pCreationUI_BtnPressLeft[param]->showPressed();
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
@@ -170,18 +169,17 @@ void CreateParty_EventLoop() {
                 7 +
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
-            new OnButtonClick(pCreationUI_BtnPressRight[param]->rect.topLeft(), {0, 0},
-                pCreationUI_BtnPressRight[param]);
+            pCreationUI_BtnPressRight[param]->showPressed();
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
         case UIMSG_PlayerCreationClickPlus:
-            new OnButtonClick({613, 393}, {0, 0}, pPlayerCreationUI_BtnPlus);
+            pPlayerCreationUI_BtnPlus->showPressed();
             pPlayer[uPlayerCreationUI_SelectedCharacter].IncreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
             break;
         case UIMSG_PlayerCreationClickMinus:
-            new OnButtonClick({523, 393}, {0, 0}, pPlayerCreationUI_BtnMinus);
+            pPlayerCreationUI_BtnMinus->showPressed();
             pPlayer[uPlayerCreationUI_SelectedCharacter].DecreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
             break;
@@ -196,7 +194,7 @@ void CreateParty_EventLoop() {
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             break;
         case UIMSG_PlayerCreationClickOK:
-            new OnButtonClick({580, 431}, {0, 0}, pPlayerCreationUI_BtnOK);
+            pPlayerCreationUI_BtnOK->showPressed();
             if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
                 errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
             } else {
@@ -204,7 +202,7 @@ void CreateParty_EventLoop() {
             }
             break;
         case UIMSG_PlayerCreationClickReset:
-            new OnButtonClick({527, 431}, {0, 0}, pPlayerCreationUI_BtnReset);
+            pPlayerCreationUI_BtnReset->showPressed();
             pParty->Reset();
             break;
         case UIMSG_PlayerCreationRemoveUpSkill:

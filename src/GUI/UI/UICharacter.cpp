@@ -309,8 +309,7 @@ void GUIWindow_CharacterRecord::ShowStatsTab() {
     current_character_screen_window = WINDOW_CHARACTER_STATS;
     CharacterUI_ReleaseButtons();
     releaseAwardsScrollBar();
-    new OnButtonClick3(WINDOW_CHARACTER_STATS,
-        pCharacterScreen_StatsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_StatsBtn);
+    pCharacterScreen_StatsBtn->showPressed();
 }
 
 void GUIWindow_CharacterRecord::ShowSkillsTab() {
@@ -318,16 +317,14 @@ void GUIWindow_CharacterRecord::ShowSkillsTab() {
     CharacterUI_ReleaseButtons();
     releaseAwardsScrollBar();
     CharacterUI_SkillsTab_CreateButtons();
-    new OnButtonClick3(WINDOW_CHARACTER_SKILLS,
-        pCharacterScreen_SkillsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_SkillsBtn);
+    pCharacterScreen_SkillsBtn->showPressed();
 }
 
 void GUIWindow_CharacterRecord::ShowInventoryTab() {
     current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
     releaseAwardsScrollBar();
     CharacterUI_ReleaseButtons();
-    new OnButtonClick3(WINDOW_CHARACTER_INVENTORY,
-        pCharacterScreen_InventoryBtn->rect.topLeft(), {0, 0}, pCharacterScreen_InventoryBtn);
+    pCharacterScreen_InventoryBtn->showPressed();
 }
 
 void GUIWindow_CharacterRecord::ShowAwardsTab() {
@@ -335,8 +332,7 @@ void GUIWindow_CharacterRecord::ShowAwardsTab() {
     CharacterUI_ReleaseButtons();
     createAwardsScrollBar();
     current_character_screen_window = WINDOW_CHARACTER_AWARDS;
-    new OnButtonClick3(WINDOW_CHARACTER_AWARDS,
-        pCharacterScreen_AwardsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_AwardsBtn);
+    pCharacterScreen_AwardsBtn->showPressed();
     fillAwardsData();
 }
 
