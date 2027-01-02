@@ -791,7 +791,6 @@ int Character::GetActualLuck() const {
     return GetActualStat(ATTRIBUTE_LUCK);
 }
 
-//----- (new function) --------------------------------------------------------
 int Character::GetActualStat(Attribute stat) const {
     int attrValue = _stats[stat];
     int attrBonus = _statBonuses[stat];
@@ -3621,7 +3620,6 @@ void Character::giveAutonote(int autonote) {
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound() {
     //int playerIndex = characterIndex();
     //int v25 = Pid(OBJECT_Character, playerIndex + 48);
@@ -3629,40 +3627,34 @@ void Character::PlayAwardSound() {
     pAudioPlayer->playUISound(SOUND_quest);
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(BECOME_MAGIC_GUILD_MEMBER, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim_Face(SpeechId speech) {
     this->playReaction(speech);
     PlayAwardSound_Anim();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::SetSkillReaction() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(BECOME_MAGIC_GUILD_MEMBER, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim97() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim97_Face(SpeechId speech) {
     this->playReaction(speech);
     PlayAwardSound_Anim97();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::AddSkillByEvent(Skill skill, int level, Mastery mastery) {
     int newLevel = std::min(pActiveSkills[skill].level() + level, skills_max_level[skill]);
     Mastery newMastery = std::max(pActiveSkills[skill].mastery(), mastery);
@@ -3672,20 +3664,17 @@ void Character::AddSkillByEvent(Skill skill, int level, Mastery mastery) {
     pActiveSkills[skill] = CombinedSkillValue(newLevel, newMastery);
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_AnimSubtract() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(SPELL_STAT_DECREASE, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_AnimSubtract_Face(SpeechId speech) {
     this->playReaction(speech);
     PlayAwardSound_AnimSubtract();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::SubtractSkillByEvent(Skill skill, int level) {
     if (pActiveSkills[skill] == CombinedSkillValue::none())
         return; // Already at zero!
