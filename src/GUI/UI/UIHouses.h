@@ -97,6 +97,15 @@ struct HouseNpcDesc {
     NPCData *npc = nullptr;
 };
 
+/**
+ * What a topic of the proprietor's did when the player picked it, see `GUIWindow_House::houseDialogueOptionSelected()`.
+ */
+enum class TopicResult {
+    TOPIC_OPENED, // Opened its page.
+    TOPIC_ACTED,  // Acted and left the current page open.
+};
+using enum TopicResult;
+
 class GUIWindow_House : public GUIWindow {
  public:
     explicit GUIWindow_House(HouseId houseId);
@@ -125,14 +134,20 @@ class GUIWindow_House : public GUIWindow {
     void initializeProprietorDialogue();
     void initializeNPCDialogue(int npc);
     void initializeNPCDialogueButtons(std::vector<DialogueId> optionList);
-    void learnSelectedSkill(Skill skill);
     void reinitDialogueWindow();
     bool checkIfPlayerCanInteract();
 
     void drawOptions(std::vector<std::string> &optionsText, Color selectColor,
                      int topOptionShift = 0, bool denseSpacing = false) const;
 
-    virtual void houseDialogueOptionSelected(DialogueId option);
+    /**
+     * Opens the page of a proprietor's topic, or acts right away if the topic has no page. The base class does the
+     * latter for a skill, which the active character learns.
+     *
+     * @param option                    The topic.
+     * @return                          What the topic did.
+     */
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option);
     virtual void houseSpecificDialogue();
     virtual std::vector<DialogueId> listDialogueOptions();
     virtual void updateDialogueOnEscape();
@@ -140,6 +155,7 @@ class GUIWindow_House : public GUIWindow {
     virtual void playHouseGoodbyeSpeech();
 
  private:
+    void learnSelectedSkill(Skill skill);
     void drawNpcHouseNameAndTitle(NPCData *npcData);
     void drawNpcHouseGreetingMessage(NPCData *npcData);
     void drawNpcHouseDialogueOptions(NPCData *npcData) const;
