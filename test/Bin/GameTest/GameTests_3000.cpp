@@ -2338,6 +2338,7 @@ GAME_TEST(Issues, Issue3464b) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
+    game.moveMouse(240, 180); // Away from the button, its hint would stay in the status bar.
     game.tick(2);
     ufs->remove("saves/save000.mm7");
     ufs->write("saves/save000.mm7/file.txt", Blob()); // A folder in the place of the save, so it can't be written.
@@ -2354,7 +2355,7 @@ GAME_TEST(Issues, Issue3464b) {
     game.tick(3);
 
     EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // The menu closed in the end.
-    EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "Game Saved!")); // "Save Game" is the hint of the button that opened the menu.
+    EXPECT_EQ(statusTape, tape("", "Couldn't save the game!", "Game Saved!")); // The first save failed, the second one worked.
 }
 
 GAME_TEST(Issues, Issue3464c) {
