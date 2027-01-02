@@ -1000,7 +1000,8 @@ GAME_TEST(Issues, Issue3219) {
 }
 
 GAME_TEST(Issues, Issue3248a) {
-    // Clicking the place of a book on the shelf bought the book from the guild's main page too, where no shelf shows.
+    // Clicking the place of a book on the shelf used to buy the book from the guild's main page too, where no shelf
+    // shows.
     auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
@@ -1037,7 +1038,7 @@ GAME_TEST(Issues, Issue3248a) {
 }
 
 GAME_TEST(Issues, Issue3248b) {
-    // The game crashed on a click on a guild's main page if a save with a stocked shelf was loaded right after the
+    // A click on a guild's main page used to crash the game if a save with a stocked shelf was loaded right after the
     // program started. The books' icons are loaded when a shelf opens.
     auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
