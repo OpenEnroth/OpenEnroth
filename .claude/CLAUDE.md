@@ -132,9 +132,14 @@ In general, your workflow should be as follows:
 3. Run one or two review rounds, fix what they find, and run the full test suite after each round.
 4. Sometimes that's the end of it – because you might not want the human to look at the PR yet.
 5. If the PR is ready for the human to look at – put on the `🤖 Human Needed` label and take the pull request out of draft.
-6. The human reviews the PR. Fix what he finds, and push each fix once it's implemented and the tests it touches pass. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in step 8.
-7. Once the human is done with the review (he will usually tell you), or 10 min after his last comment (in case he got distracted), decide if another round of agent reviews is needed. Use your best judgement, small changes generally don't need to be reviewed. If another round of reviews is needed, go to step 3.
-8. Take the PR out of draft. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review`, `👍 Approved` or `👍👍 Very Approved` label, and the PR is ready to be merged. If there are changes he has not seen, or the PR has none of these three labels – put on the `🤖 Human Needed` label. When you put the label on, say which changes no agent review has read.
+6. The human reviews the PR and posts what needs to be fixed.
+7. Take the `🤖 Human Needed` label off and put the PR back into draft.
+8. Fix the problem, and push the fix once it's implemented and the tests it touches pass. Do not wait for the full test suite, start it detached, stopping the previous detached run if it's not relevant anymore.
+9. If you believe the change you did is substantial – start another round of reviews. Don't start a review round on every small change.
+10. If the human asked for more fixes - go back to step 8.
+11. Put the `🤖 Human Needed` label back on, and take the PR out of draft.
+12. Wait for the test suite run to finish. If the human reported more problems to be fixed while you were waiting, or if the test suite failed – go back to step 7.
+13. At this point you are likely done and is either waiting for more comments from the human or for the PR to be merged. Say which changes no agent review has read, so that the human knows it when he returns to the session. If the human requests more fixes – go back to step 7.
 
 
 
