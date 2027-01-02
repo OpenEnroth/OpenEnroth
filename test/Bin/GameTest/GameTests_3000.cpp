@@ -1442,9 +1442,9 @@ GAME_TEST(Issues, Issue3316) {
 }
 
 GAME_TEST(Issues, Issue3318) {
-    // On a day when a dock only has a trip to Evenmorn Island, a party without the map of the island was told to come
-    // back another day, but a click on the empty page still took the party there. The Up and Enter keys did the same.
-    // With the map the trip is on the page.
+    // A party without the map of Evenmorn Island used to be able to sail there from a dock that had no other trip that
+    // day. The dock said to come back another day, but a click on the empty page or the Up and Enter keys still took
+    // the party there. With the map the trip should be on the page.
     for (bool isKeyboard : {false, true}) {
         for (bool hasMap : {false, true}) {
             SCOPED_TRACE(fmt::format("isKeyboard={}, hasMap={}", isKeyboard, hasMap));
