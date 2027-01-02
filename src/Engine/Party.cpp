@@ -263,6 +263,21 @@ void Party::switchToNextActiveCharacter() {
     return;
 }
 
+Character *Party::readyCharacter() {
+    // TODO(captainurist): In real time the active character can still be recovering or down, for example when they were
+    //                     picked on the character screen. Use the first one who's ready instead, see #3111.
+    if (!bTurnBasedModeOn)
+        return hasActiveCharacter() ? &activeCharacter() : nullptr;
+    if (pTurnEngine->turn_stage != TE_ATTACK)
+        return nullptr;
+
+    const TurnBased_QueueElem &head = pTurnEngine->pQueue[0];
+    if (head.uPackedID.type() != OBJECT_Character || head.actor_initiative > 0) // Initiative is the time left until their turn.
+        return nullptr;
+    Character *result = &pCharacters[head.uPackedID.id()];
+    return result->CanAct() ? result : nullptr; // A character can be down while still in the queue.
+}
+
 bool Party::hasItem(ItemId uItemID) {
     for (Character &player : this->pCharacters)
         if (player.inventory.find(uItemID))

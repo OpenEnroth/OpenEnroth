@@ -574,6 +574,109 @@ GAME_TEST(Issues, Issue3100d) {
     }
 }
 
+GAME_TEST(Issues, Issue3111a) {
+    // In turn-based mode, a character who had recovered could read a scroll on someone else's turn, and the other one
+    // lost their turn for it. It goes by whose turn it is, and not by who's picked on the character screen.
+    auto stateTape = tapes.custom([] {
+        return std::tuple(pTurnEngine->pQueue[0].uPackedID.id(), // Whose turn it is.
+                          pParty->activeCharacterIndex(),
+                          pParty->pPickedItem.itemId);
+    });
+    auto torchTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active(); });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.goToTurnBasedStage(TE_ATTACK);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_I); // Opens the first character's pack.
+    game.tick(2); // The pack opens in the second frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_TORCH_LIGHT));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character can't read it.
+    game.tick();
+    EXPECT_CONTAINS(statusTape, "It's not Roderick's turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character can.
+    game.tick(2); // The scroll is used up in the first frame, and its spell is cast in the second.
+
+    EXPECT_EQ(stateTape, tape(std::tuple(0, 0, ITEM_NULL), // The first character's turn.
+                              std::tuple(0, 1, ITEM_NULL), // The second one is picked on the character screen.
+                              std::tuple(0, 1, ITEM_SCROLL_TORCH_LIGHT), // The scroll stays in hand.
+                              std::tuple(0, 0, ITEM_NULL), // The first one reads it.
+                              std::tuple(1, 1, ITEM_NULL))); // The spell is cast, and that cost the first one the turn.
+    EXPECT_EQ(torchTape, tape(false, true)); // The scroll's spell was cast.
+}
+
+GAME_TEST(Issues, Issue3111b) {
+    // In turn-based mode, a character who gave a potion to someone else recovered as after an attack, and the drinker
+    // recovered as after a potion on their own next turn.
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto waitTape = tapes.custom([] {
+        std::vector<int> result(4);
+        for (const TurnBased_QueueElem &element : pTurnEngine->pQueue)
+            result[element.uPackedID.id()] = element.actor_initiative;
+        return result;
+    });
+    auto hpTape = charTapes.hp(1);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[1].health -= 10;
+    game.goToTurnBasedStage(TE_ATTACK);
+    for (int i : {0, 1}) // An attack with a dagger costs less than a potion.
+        pParty->pCharacters[i].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_DAGGER));
+    test.startTaping();
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The first character gives the potion to the second.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The second character passes.
+    game.tick();
+
+    EXPECT_EQ(hpTape.delta(), 10);
+    EXPECT_EQ(stageTape, tape(TE_ATTACK));
+    EXPECT_EQ(waitTape, tape(tape(0, 1, 2, 3), // The first character's turn.
+                             tape(99, 0, 1, 2), // The first one gave the potion, which costs 100. It's the second one's turn.
+                             tape(98, 59, 0, 1))); // The second one passed, which costs 60 like an attack. It's the third one's turn.
+}
+
+GAME_TEST(Issues, Issue3111c) {
+    // In turn-based mode, a potion could be drunk after the last turn of a round, while a spell was still flying. It's
+    // nobody's turn then.
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto stateTape = tapes.custom([] {
+        return std::pair(pParty->activeCharacterIndex(),
+                         pParty->pPickedItem.itemId);
+    });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[3].bHaveSpell[SPELL_FIRE_FIRE_BOLT] = true;
+    pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_FIRE_BOLT;
+    game.goToTurnBasedStage(TE_ATTACK);
+    test.startTaping();
+    game.tick();
+    game.spamKey(PlatformKey::KEY_B, 3); // The first three characters pass.
+    game.pressAndReleaseKey(PlatformKey::KEY_S); // The fourth one casts a fire bolt on the last turn of the round.
+    game.tick(2);
+    pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character is given the potion.
+    game.tick();
+
+    EXPECT_EQ(stageTape, tape(TE_ATTACK));
+    EXPECT_EQ(stateTape, tape(std::pair(0, ITEM_NULL), // The first character passes.
+                              std::pair(1, ITEM_NULL), // The second one passes.
+                              std::pair(2, ITEM_NULL), // The third one passes.
+                              std::pair(3, ITEM_NULL), // The fourth one casts the bolt.
+                              std::pair(0, ITEM_NULL), // The bolt flies, and the first one is next.
+                              std::pair(0, ITEM_POTION_CURE_WOUNDS))); // The potion stays in hand.
+    EXPECT_CONTAINS(statusTape, "It's not your turn");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
     // with the error sound.

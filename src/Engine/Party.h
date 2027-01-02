@@ -102,6 +102,15 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
+     * Finds the character who can act right now. In turn-based mode that's the one whose turn it is, even if another
+     * one is picked on the character screen. On the monsters' turn, after the last turn of a round, and in the movement
+     * stage it's nobody. In real time it's the active one.
+     *
+     * @return                          That character, or `nullptr` if nobody can act now.
+     */
+    Character *readyCharacter();
+
+    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();
@@ -346,6 +355,9 @@ struct Party {
     // Keeps track of how many impulses have been applied to actors during armeggeddon
     // Stops actors being yeeted high in the air at high fps
     int armageddonForceCount = 0;
+    // TODO(captainurist): Drop this. Pass the character and the recovery time of their action to ApplyPlayerAction(),
+    //                     and assert in it that it's their turn. A spell on an item takes the turn only when its
+    //                     screen closes, so its recovery time has to be kept until then.
     std::array<Duration, 4> pTurnBasedCharacterRecoveryTimes;
     IndexedArray<int, HOUSE_FIRST_SHOP, HOUSE_LAST_SHOP> InTheShopFlags;
     int uFine = 0;
