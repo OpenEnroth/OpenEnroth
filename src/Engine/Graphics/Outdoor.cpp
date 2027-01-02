@@ -178,7 +178,7 @@ void OutdoorLocation::ExecDraw() {
     // engine->PrepareBloodsplats(); // not used?
     UpdateDiscoveredArea(worldToGrid(pParty->pos));
 
-    uNumBillboardsToDraw = 0;
+    pBillboardRenderList.clear();
 
     PrepareActorsDrawList();
 
@@ -656,7 +656,7 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
     BillboardFlags v38;
 
     for (unsigned int i = 0; i < pLevelDecorations.size(); ++i) {
-        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+        if (pBillboardRenderList.size() >= Renderer::MAX_SPRITES) {
             MM_WARNING("Billboards Full");
             return;
         }
@@ -746,8 +746,7 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
 // combined with IndoorLocation::PrepareItemsRenderList_BLV() (0044028F)
 void OutdoorLocation::DrawSpriteObjects() {
     for (unsigned int i = 0; i < pSpriteObjects.size(); ++i) {
-        // exit if we are at max sprites
-        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+        if (pBillboardRenderList.size() >= Renderer::MAX_SPRITES) {
             MM_WARNING("Billboards Full");
             break;
         }

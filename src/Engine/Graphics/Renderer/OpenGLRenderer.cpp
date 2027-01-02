@@ -8,6 +8,7 @@
 #include <array>
 #include <iterator>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <map>
 #include <string>
@@ -69,8 +70,7 @@ static constexpr int DEFAULT_AMBIENT_LIGHT_LEVEL = 0;
 
 // globals
 //TODO(pskelton): Combine and contain
-std::array<RenderBillboard, 500> pBillboardRenderList;
-int uNumBillboardsToDraw;
+std::vector<RenderBillboard> pBillboardRenderList;
 static RenderVertexSoft array_73D150[20];
 static RenderVertexSoft VertexRenderList[50];
 
@@ -1714,14 +1714,11 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
     float oneon = 1.0f / (pCamera3D->GetNearClip() * 2.0f);
     float oneof = 1.0f / (pCamera3D->GetFarClip());
 
-    for (int i = numBillboardsD3D - 1; i >= 0; --i) {
-        RenderBillboardD3D* billboard = pSortedBillboardRenderListD3D[i];
+    for (const RenderBillboardD3D &billboard : pBillboardRenderListD3D | std::views::reverse) { // Farthest first.
+        int paletteId = billboard.paletteId;
 
-        //int palette{ pBillboardRenderListD3D[i].PaletteID};
-        int paletteId = billboard->paletteId;
-
-        if (billboard->texture) {
-            auto texture = billboard->texture;
+        if (billboard.texture) {
+            auto texture = billboard.texture;
             gltexid = texture->renderId().value();
         } else {
             gltexid = static_cast<float>(spell_fx_renderer->effpar03->renderId().value());
@@ -1733,70 +1730,70 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
         //}
 
 
-        float oneoz = 1.0f / billboard->view_space_z;
+        float oneoz = 1.0f / billboard.view_space_z;
         float thisdepth = (oneoz - oneon) / (oneof - oneon);
 
-        float thisblend = static_cast<float>(billboard->opacity);
+        float thisblend = static_cast<float>(billboard.opacity);
 
         // Triangle 1: vertices 0, 1, 2
         BillboardVertex &v0 = _billboardVertices.emplace_back();
-        v0.pos = Vec3f(billboard->pQuads[0].pos.x, billboard->pQuads[0].pos.y, thisdepth);
-        v0.texuv = Vec2f(std::clamp(billboard->pQuads[0].texcoord.x, 0.01f, 0.99f),
-                         std::clamp(billboard->pQuads[0].texcoord.y, 0.01f, 0.99f));
-        v0.color = billboard->pQuads[0].diffuse.toColorf();
-        v0.screenspace = billboard->view_space_L2;
+        v0.pos = Vec3f(billboard.pQuads[0].pos.x, billboard.pQuads[0].pos.y, thisdepth);
+        v0.texuv = Vec2f(std::clamp(billboard.pQuads[0].texcoord.x, 0.01f, 0.99f),
+                         std::clamp(billboard.pQuads[0].texcoord.y, 0.01f, 0.99f));
+        v0.color = billboard.pQuads[0].diffuse.toColorf();
+        v0.screenspace = billboard.view_space_L2;
         v0.texid = gltexid;
         v0.blend = thisblend;
         v0.paletteId = paletteId;
 
         BillboardVertex &v1 = _billboardVertices.emplace_back();
-        v1.pos = Vec3f(billboard->pQuads[1].pos.x, billboard->pQuads[1].pos.y, thisdepth);
-        v1.texuv = Vec2f(std::clamp(billboard->pQuads[1].texcoord.x, 0.01f, 0.99f),
-                         std::clamp(billboard->pQuads[1].texcoord.y, 0.01f, 0.99f));
-        v1.color = billboard->pQuads[1].diffuse.toColorf();
-        v1.screenspace = billboard->view_space_L2;
+        v1.pos = Vec3f(billboard.pQuads[1].pos.x, billboard.pQuads[1].pos.y, thisdepth);
+        v1.texuv = Vec2f(std::clamp(billboard.pQuads[1].texcoord.x, 0.01f, 0.99f),
+                         std::clamp(billboard.pQuads[1].texcoord.y, 0.01f, 0.99f));
+        v1.color = billboard.pQuads[1].diffuse.toColorf();
+        v1.screenspace = billboard.view_space_L2;
         v1.texid = gltexid;
         v1.blend = thisblend;
         v1.paletteId = paletteId;
 
         BillboardVertex &v2 = _billboardVertices.emplace_back();
-        v2.pos = Vec3f(billboard->pQuads[2].pos.x, billboard->pQuads[2].pos.y, thisdepth);
-        v2.texuv = Vec2f(std::clamp(billboard->pQuads[2].texcoord.x, 0.01f, 0.99f),
-                         std::clamp(billboard->pQuads[2].texcoord.y, 0.01f, 0.99f));
-        v2.color = billboard->pQuads[2].diffuse.toColorf();
-        v2.screenspace = billboard->view_space_L2;
+        v2.pos = Vec3f(billboard.pQuads[2].pos.x, billboard.pQuads[2].pos.y, thisdepth);
+        v2.texuv = Vec2f(std::clamp(billboard.pQuads[2].texcoord.x, 0.01f, 0.99f),
+                         std::clamp(billboard.pQuads[2].texcoord.y, 0.01f, 0.99f));
+        v2.color = billboard.pQuads[2].diffuse.toColorf();
+        v2.screenspace = billboard.view_space_L2;
         v2.texid = gltexid;
         v2.blend = thisblend;
         v2.paletteId = paletteId;
 
         // Triangle 2: vertices 0, 2, 3 (if quad has 4 vertices)
-        if (billboard->pQuads[3].pos.x != 0.0f && billboard->pQuads[3].pos.y != 0.0f && billboard->pQuads[3].pos.z != 0.0f) {
+        if (billboard.pQuads[3].pos.x != 0.0f && billboard.pQuads[3].pos.y != 0.0f && billboard.pQuads[3].pos.z != 0.0f) {
             BillboardVertex &v3 = _billboardVertices.emplace_back();
-            v3.pos = Vec3f(billboard->pQuads[0].pos.x, billboard->pQuads[0].pos.y, thisdepth);
-            v3.texuv = Vec2f(std::clamp(billboard->pQuads[0].texcoord.x, 0.01f, 0.99f),
-                             std::clamp(billboard->pQuads[0].texcoord.y, 0.01f, 0.99f));
-            v3.color = billboard->pQuads[0].diffuse.toColorf();
-            v3.screenspace = billboard->view_space_L2;
+            v3.pos = Vec3f(billboard.pQuads[0].pos.x, billboard.pQuads[0].pos.y, thisdepth);
+            v3.texuv = Vec2f(std::clamp(billboard.pQuads[0].texcoord.x, 0.01f, 0.99f),
+                             std::clamp(billboard.pQuads[0].texcoord.y, 0.01f, 0.99f));
+            v3.color = billboard.pQuads[0].diffuse.toColorf();
+            v3.screenspace = billboard.view_space_L2;
             v3.texid = gltexid;
             v3.blend = thisblend;
             v3.paletteId = paletteId;
 
             BillboardVertex &v4 = _billboardVertices.emplace_back();
-            v4.pos = Vec3f(billboard->pQuads[2].pos.x, billboard->pQuads[2].pos.y, thisdepth);
-            v4.texuv = Vec2f(std::clamp(billboard->pQuads[2].texcoord.x, 0.01f, 0.99f),
-                             std::clamp(billboard->pQuads[2].texcoord.y, 0.01f, 0.99f));
-            v4.color = billboard->pQuads[2].diffuse.toColorf();
-            v4.screenspace = billboard->view_space_L2;
+            v4.pos = Vec3f(billboard.pQuads[2].pos.x, billboard.pQuads[2].pos.y, thisdepth);
+            v4.texuv = Vec2f(std::clamp(billboard.pQuads[2].texcoord.x, 0.01f, 0.99f),
+                             std::clamp(billboard.pQuads[2].texcoord.y, 0.01f, 0.99f));
+            v4.color = billboard.pQuads[2].diffuse.toColorf();
+            v4.screenspace = billboard.view_space_L2;
             v4.texid = gltexid;
             v4.blend = thisblend;
             v4.paletteId = paletteId;
 
             BillboardVertex &v5 = _billboardVertices.emplace_back();
-            v5.pos = Vec3f(billboard->pQuads[3].pos.x, billboard->pQuads[3].pos.y, thisdepth);
-            v5.texuv = Vec2f(std::clamp(billboard->pQuads[3].texcoord.x, 0.01f, 0.99f),
-                             std::clamp(billboard->pQuads[3].texcoord.y, 0.01f, 0.99f));
-            v5.color = billboard->pQuads[3].diffuse.toColorf();
-            v5.screenspace = billboard->view_space_L2;
+            v5.pos = Vec3f(billboard.pQuads[3].pos.x, billboard.pQuads[3].pos.y, thisdepth);
+            v5.texuv = Vec2f(std::clamp(billboard.pQuads[3].texcoord.x, 0.01f, 0.99f),
+                             std::clamp(billboard.pQuads[3].texcoord.y, 0.01f, 0.99f));
+            v5.color = billboard.pQuads[3].diffuse.toColorf();
+            v5.screenspace = billboard.view_space_L2;
             v5.texid = gltexid;
             v5.blend = thisblend;
             v5.paletteId = paletteId;

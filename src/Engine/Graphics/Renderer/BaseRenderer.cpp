@@ -26,30 +26,23 @@ void BaseRenderer::Initialize() {
 }
 
 void BaseRenderer::BeginScene3D() {
-    numBillboardsD3D = 0;
+    pBillboardRenderListD3D.clear();
 }
 
 RenderBillboardD3D *BaseRenderer::nextBillboard() {
-    if (numBillboardsD3D >= MAX_BILLBOARDS_D3D)
+    if (pBillboardRenderListD3D.size() >= MAX_BILLBOARDS_D3D)
         return nullptr;
 
-    int index = numBillboardsD3D++;
-    pSortedBillboardRenderListD3D[index] = &pBillboardRenderListD3D[index];
-
-    return &pBillboardRenderListD3D[index];
+    return &pBillboardRenderListD3D.emplace_back();
 }
 
 void BaseRenderer::SortBillboards() {
-    // we need to loop over all billboards from farthest to nearest
-    std::stable_sort(pSortedBillboardRenderListD3D.begin(), pSortedBillboardRenderListD3D.begin() + numBillboardsD3D,
-        [](const auto& a, const auto& b) {
-            return a->view_space_z < b->view_space_z;
-        });
+    std::ranges::stable_sort(pBillboardRenderListD3D, {}, &RenderBillboardD3D::view_space_z); // Stable, picking takes the first one of equal depth.
 }
 
 
 void BaseRenderer::TransformBillboards() {
-    for (unsigned int i = 0; i < uNumBillboardsToDraw; ++i) {
+    for (unsigned int i = 0; i < pBillboardRenderList.size(); ++i) {
         RenderBillboard *p = &pBillboardRenderList[i];
         if (p->sprite) {
             TransformBillboard(p, i);
@@ -152,7 +145,7 @@ void BaseRenderer::TransformBillboard(const RenderBillboard *pBillboard, int par
 bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector) {
     assert(sprite != nullptr); // TODO(pskelton): replace with a warning and return false.
 
-    if (uNumBillboardsToDraw >= pBillboardRenderList.size())
+    if (pBillboardRenderList.size() >= MAX_SPRITES)
         return false;
 
     std::optional<RenderBillboard> billboard = pCamera3D->projectSprite(sprite, pos, scale);
@@ -163,7 +156,7 @@ bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette,
     billboard->flags = flags;
     billboard->uIndoorSectorID = sector;
     billboard->object_pid = id;
-    pBillboardRenderList[uNumBillboardsToDraw++] = *billboard;
+    pBillboardRenderList.push_back(*billboard);
     return true;
 }
 

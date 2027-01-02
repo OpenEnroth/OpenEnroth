@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <vector>
 
 #include "Library/Image/Image.h"
 #include "Library/Color/Color.h"
@@ -148,11 +149,9 @@ class Renderer {
 
     std::shared_ptr<GameConfig> config = nullptr;
 
+    static constexpr int MAX_SPRITES = 500; // In `pBillboardRenderList`.
     static constexpr int MAX_BILLBOARDS_D3D = 5000;
-    RenderBillboardD3D pBillboardRenderListD3D[MAX_BILLBOARDS_D3D];
-    std::array<RenderBillboardD3D*, MAX_BILLBOARDS_D3D> pSortedBillboardRenderListD3D;
-    unsigned int numBillboardsD3D = 0; // TODO(captainurist): this is not properly cleared if BeginScene3D is not called,
-                                       //                     resulting in dangling textures in pBillboardRenderListD3D.
+    std::vector<RenderBillboardD3D> pBillboardRenderListD3D; // Nearest first once sorted.
 
     int drawcalls = 0;
 
@@ -173,8 +172,7 @@ class Renderer {
 
 extern Renderer *render;
 
-extern std::array<RenderBillboard, 500> pBillboardRenderList;
-extern int uNumBillboardsToDraw;
+extern std::vector<RenderBillboard> pBillboardRenderList;
 
 struct SkyBillboardStruct {
     void CalcSkyFrustumVec(int a2, int a3, int a4, int a5, int a6, int a7);

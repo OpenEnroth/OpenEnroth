@@ -142,9 +142,8 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     int v13 = -1;
     // v5 = 0;
 
-    // v6 = render->pBillboardRenderListD3D;
-    for (unsigned i = 0; i < render->numBillboardsD3D; ++i) {
-        RenderBillboardD3D *billboard = render->pSortedBillboardRenderListD3D[i];
+    for (int i = 0; i < render->pBillboardRenderListD3D.size(); ++i) {
+        RenderBillboardD3D *billboard = &render->pBillboardRenderListD3D[i];
         if (IsPointInsideD3DBillboard(billboard, x, y)) {
             if (!isPickableWithoutPointing(pBillboardRenderList[billboard->sParentBillboardID].object_pid))
                 continue; // Space can't pick this monster, so it shouldn't hide a door from Space either.
@@ -152,7 +151,7 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
             if (v13 == -1) {
                 v13 = i;
             } else if (pBillboardRenderList[billboard->sParentBillboardID].view_space_z <
-                     pBillboardRenderList[render->pSortedBillboardRenderListD3D[v13]->sParentBillboardID].view_space_z) {
+                     pBillboardRenderList[render->pBillboardRenderListD3D[v13].sParentBillboardID].view_space_z) {
                 v13 = i;
             }
         }
@@ -179,10 +178,10 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     }
     // //--------------------------------
 
-    if (min_x < render->pSortedBillboardRenderListD3D[v13]->pQuads[0].pos.x ||
-        render->pSortedBillboardRenderListD3D[v13]->pQuads[0].pos.y > min_y ||
-        render->pSortedBillboardRenderListD3D[v13]->pQuads[3].pos.x < max_x ||
-        render->pSortedBillboardRenderListD3D[v13]->pQuads[1].pos.y < max_y)
+    if (min_x < render->pBillboardRenderListD3D[v13].pQuads[0].pos.x ||
+        render->pBillboardRenderListD3D[v13].pQuads[0].pos.y > min_y ||
+        render->pBillboardRenderListD3D[v13].pQuads[3].pos.x < max_x ||
+        render->pBillboardRenderListD3D[v13].pQuads[1].pos.y < max_y)
         return false;
 
     return true;
@@ -235,8 +234,8 @@ void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
 void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
-    for (int i = 0; i < render->numBillboardsD3D; ++i) {
-        RenderBillboardD3D *d3d_billboard = render->pSortedBillboardRenderListD3D[i];
+    for (int i = 0; i < render->pBillboardRenderListD3D.size(); ++i) {
+        RenderBillboardD3D *d3d_billboard = &render->pBillboardRenderListD3D[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
             RenderBillboard *billboard = &pBillboardRenderList[d3d_billboard->sParentBillboardID];
             if (isBillboardInSight(fPickDepth, *billboard)) {
@@ -739,8 +738,8 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
 //----- (004C06F8) --------------------------------------------------------
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
-    for (int i = 0; i < render->numBillboardsD3D; ++i) {
-        int billboardId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
+    for (int i = 0; i < render->pBillboardRenderListD3D.size(); ++i) {
+        int billboardId = render->pBillboardRenderListD3D[i].sParentBillboardID;
         if (billboardId == -1)
             continue; // E.g. a spell particle.
 
@@ -760,7 +759,7 @@ bool Vis::isBillboardPartOfSelection(int billboardId, Vis_SelectionFilter *filte
         return true;
     assert(filter->vis_object_type == VisObjectType_Sprite);
 
-    int parentBillboardId = render->pSortedBillboardRenderListD3D[billboardId]->sParentBillboardID;
+    int parentBillboardId = render->pBillboardRenderListD3D[billboardId].sParentBillboardID;
 
     if (parentBillboardId == -1)
         return false;

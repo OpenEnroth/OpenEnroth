@@ -829,8 +829,6 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     Actor::makeActorAIList(); // Input is handled before the first AI update, and Enter reads this list.
 
     pGameLoadingUI_ProgressBar->Progress();
-    memset(&render->pBillboardRenderListD3D, 0, sizeof(render->pBillboardRenderListD3D));
-    render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
 
     assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
@@ -1005,8 +1003,8 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
         mouse->SetCursorImage("MICON1");
 
     // Billboards are used in hit tests, and they point at images that the next level load can free.
-    uNumBillboardsToDraw = 0; // Entries used in `pBillboardRenderList`.
-    render->numBillboardsD3D = 0; // Entries used in `pBillboardRenderListD3D`.
+    pBillboardRenderList.clear();
+    render->pBillboardRenderListD3D.clear();
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Release();
