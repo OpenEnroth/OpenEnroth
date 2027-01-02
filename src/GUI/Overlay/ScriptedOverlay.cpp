@@ -1,6 +1,7 @@
 #include "ScriptedOverlay.h"
 
 #include "Library/Logger/Logger.h"
+#include "Scripting/GlobalFunctions.h"
 #include "Scripting/ScriptingSystem.h"
 
 ScriptedOverlay::ScriptedOverlay(std::string_view name, sol::state_view &solState, sol::table luaOverlay)
@@ -44,7 +45,7 @@ sol::protected_function ScriptedOverlay::_prepareFunction(sol::reference &functi
 }
 
 void ScriptedOverlay::_setErrorHandler(sol::protected_function &function) {
-    sol::function errorHandler = _solState["_globalErrorHandler"];
+    sol::function errorHandler = findGlobalFunction(_solState, "_globalErrorHandler");
     if (errorHandler.valid())
         function.set_error_handler(errorHandler);
 }

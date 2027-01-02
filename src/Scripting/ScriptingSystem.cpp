@@ -12,6 +12,7 @@
 #include "Library/Logger/DistLogSink.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 
+#include "Utility/Exception.h"
 #include "Utility/String/Transformations.h"
 
 #include "IBindings.h"
@@ -19,6 +20,22 @@
 #include "ScriptLogSink.h"
 
 LogCategory ScriptingSystem::ScriptingLogCategory("script");
+
+/**
+ * Compiles the code of a Lua module.
+ *
+ * @param solState                      Lua state to compile in.
+ * @param code                          Lua code of the module.
+ * @param module                        Name of the module, for error messages.
+ * @return                              Function that runs the module.
+ * @throws Exception                    If there's a syntax error in the code.
+ */
+static sol::object loadModule(sol::state &solState, std::string_view code, const std::string &module) {
+    sol::load_result result = solState.load(code, module);
+    if (!result.valid())
+        throw Exception("Can't load module '{}': {}", module, result.get<sol::error>().what());
+    return result.get<sol::object>();
+}
 
 ScriptingSystem::ScriptingSystem(std::string_view scriptFolder, std::string_view entryPointFile, PlatformApplication &platformApplication, DistLogSink &distLogSink)
     : _scriptFolder(scriptFolder), _entryPointFile(entryPointFile), _platformApplication(platformApplication), _distLogSink(distLogSink) {
@@ -67,7 +84,7 @@ void ScriptingSystem::_initPackageTable() {
     // See https://sol2.readthedocs.io/en/latest/functions.html#working-with-callables-lambdas
     _solState->add_package_loader(sol::as_function([this](const std::string &module) {
         if (module.starts_with("bindings.")) {
-            return _solState->load(fmt::format("return _createBindingTable('{}')", module), module).get<sol::object>();
+            return loadModule(*_solState, fmt::format("return _createBindingTable('{}')", module), module);
         } else {
             // Note that "\n\t" is needed here so that the error message is properly formatted, see `searchpath`
             // function in lua sources.
@@ -79,7 +96,7 @@ void ScriptingSystem::_initPackageTable() {
     _solState->add_package_loader(sol::as_function([this](const std::string &module) {
         std::string path = fmt::format("{}/{}.lua", _scriptFolder, replaceAll(module, '.', '/'));
         if (dfs->exists(path)) {
-            return _solState->load(dfs->read(path).str(), module).get<sol::object>();
+            return loadModule(*_solState, dfs->read(path).str(), module);
         } else {
             return sol::make_object(*_solState, fmt::format("\n\tno file '{}'", dfs->displayPath(path)));
         }
