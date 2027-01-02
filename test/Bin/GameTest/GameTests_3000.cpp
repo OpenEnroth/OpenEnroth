@@ -13,11 +13,13 @@
 #include "Testing/Game/GameTest.h"
 
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Components/Trace/EngineTraceSimpleRecorder.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -45,6 +47,7 @@
 #include "Library/Color/ColorTable.h"
 #include "Library/Lod/LodReader.h"
 #include "Library/Lod/LodWriter.h"
+#include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
@@ -1413,6 +1416,52 @@ GAME_TEST(Issues, Issue3298b) {
 }
 
 // 3300
+
+GAME_TEST(Prs, Pr3315a) {
+    // The screenshot key, pressed while the key bindings menu waited for the new key of an action, took a screenshot
+    // and also became that key.
+    auto screenTape = tapes.screen();
+    auto screenshotTape = tapes.config(engine->config->settings.ScreenshotNumber);
+    auto yellKeyTape = tapes.config(engine->config->keybindings.Yell);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls"); // Opens the controls menu.
+    game.tick(2); // The controls menu opens a frame after the click.
+    game.pressGuiButton("GameOptions_KeyBindings"); // Opens the key bindings from there.
+    game.tick(2);
+    game.pressGuiButton("KeyBinding_Key4"); // Selects the key for yelling. The menu waits for a new one.
+    game.tick();
+    game.pressKey(PlatformKey::KEY_F2); // Takes a screenshot.
+    game.pressAutoRepeatedKey(PlatformKey::KEY_F2); // Holding the key takes no second screenshot.
+    game.releaseKey(PlatformKey::KEY_F2);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_J); // Yells with J from now on.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Goes back to the game menu, this saves the new key.
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_MENU));
+    EXPECT_EQ(screenshotTape.delta(), 1);
+    EXPECT_EQ(yellKeyTape, tape(PlatformKey::KEY_Y, PlatformKey::KEY_J));
+}
+
+GAME_TEST(Prs, Pr3315b) {
+    // A recorded trace should have the screenshot key too, though nothing else sees it after the window handler.
+    game.startNewGame();
+    EngineTraceSimpleRecorder *recorder = ::application->component<EngineTraceSimpleRecorder>();
+    recorder->startRecording();
+    game.pressAndReleaseKey(PlatformKey::KEY_F2);
+    game.pressAndReleaseKey(PlatformKey::KEY_J);
+    game.tick();
+
+    std::vector<PlatformKey> pressedKeys;
+    for (const std::unique_ptr<PlatformEvent> &event : recorder->finishRecording())
+        if (event->type == EVENT_KEY_PRESS)
+            pressedKeys.push_back(static_cast<const PlatformKeyEvent *>(event.get())->key);
+    EXPECT_EQ(pressedKeys, std::vector({PlatformKey::KEY_F2, PlatformKey::KEY_J}));
+}
 
 GAME_TEST(Issues, Issue3316) {
     // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
