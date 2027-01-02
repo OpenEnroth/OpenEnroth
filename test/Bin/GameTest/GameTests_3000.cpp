@@ -33,6 +33,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
+#include "GUI/UI/Houses/Shops.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -1099,6 +1100,80 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR, ITEM_NULL));
     EXPECT_EQ(heldDrawPosTape, tape(Pointi(-1, -1), Pointi(79, 75), Pointi(-1, -1))); // Same as in the chest. Cell (1, 1) starts at (74, 66), and centering the armor in its cells adds (5, 9) pixels.
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
+}
+
+GAME_TEST(Issues, Issue3248a) {
+    // Clicking the place of a book on the shelf used to buy the book from the guild's main page too, where no shelf
+    // shows.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    auto itemsTape = tapes.totalItemCount();
+
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(10000);
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    test.startTaping();
+
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells, stocks the shelf.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the main page.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_FIRE_GUILD_EMERALD_ISLAND)); // Went into the fire guild.
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS, DIALOGUE_MAIN)); // The click on the book's place was on the main page.
+    EXPECT_EQ(itemsTape.delta(), 0); // With the bug the click bought the book.
+    EXPECT_EQ(goldTape, tape(10000)); // Nothing was paid.
+
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // The same place, the shelf is open now.
+    game.tick();
+
+    EXPECT_EQ(itemsTape.delta(), 1); // On the shelf the click buys the book.
+    EXPECT_EQ(goldTape, tape(10000, 9800)); // Paid once.
+}
+
+GAME_TEST(Issues, Issue3248b) {
+    // A click on a guild's main page used to crash the game if a save with a stocked shelf was loaded right after the
+    // program started. The books' icons are loaded when a shelf opens.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    auto itemsTape = tapes.totalItemCount();
+
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->SetGold(10000);
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Spells, stocks the shelf.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the main page.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the guild.
+    game.tick();
+    game.loadGame(game.saveGame());
+    shop_ui_items_in_store.fill(nullptr); // A load keeps the icons, but a program that has just started has none.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND)); // The party is in the guild again.
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN)); // The shelf was never opened after the load.
+    EXPECT_EQ(goldTape, tape(10000)); // Nothing was paid. With the bug the click crashed the game.
+    EXPECT_EQ(itemsTape.delta(), 0); // The click bought nothing.
 }
 
 GAME_TEST(Issues, Issue3250) {
