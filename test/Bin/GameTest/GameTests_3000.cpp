@@ -1096,8 +1096,8 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3278) {
-    // Switching to another window during a game of Arcomage stopped the time when the player switched windows again
-    // later, outside of Arcomage.
+    // Switching to another window during a game of Arcomage used to stop the time when the player switched windows
+    // again later, outside of Arcomage.
     auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
     auto pauseTape = tapes.custom([] { return std::pair(current_screen_type, gameTimer->isPaused()); });
     auto animTape = tapes.custom([] { return animTimer->isPaused(); });
