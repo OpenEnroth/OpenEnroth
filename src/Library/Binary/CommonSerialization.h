@@ -173,8 +173,7 @@ void deserialize(InputStream &src, Dst *dst, AppendTag, const Tags &... tags) {
 //
 
 inline void deserialize(InputStream &src, std::string *dst, NullTerminatedTag) {
-    size_t bytesRead = src.readUntil('\0', dst); // Includes the terminator, if there is one.
-    bool hasTerminator = bytesRead > dst->size();
-    if (!hasTerminator)
+    size_t bytesRead = src.readUntil('\0', dst);
+    if (bytesRead == dst->size()) // If there was a terminator, `bytesRead` would be `dst->size() + 1`.
         throwBinarySerializationNoMoreDataError(bytesRead, bytesRead + 1, "null-terminated string");
 }
