@@ -3,15 +3,20 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <utility>
 #include <thread>
 #include <string>
 #include <memory>
 #include <vector>
 
-#include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/Toolkit/Widget.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -124,18 +129,41 @@ void EngineController::releaseButton(PlatformMouseButton button) {
 }
 
 void EngineController::moveMouse(int x, int y) {
+    moveMouse(Pointi(x, y));
+}
+
+void EngineController::moveMouse(Pointi point, Pointi rel) {
     std::unique_ptr<PlatformMouseEvent> event = std::make_unique<PlatformMouseEvent>();
     event->type = EVENT_MOUSE_MOVE;
     event->window = ::application->window();
     event->button = BUTTON_NONE;
-    event->buttons = BUTTON_NONE;
-    event->pos = render->MapToPresent({ x, y });
+    event->buttons = _heldButtons;
+    event->pos = point;
+    event->rel = Pointf(rel.x, rel.y);
     event->isDoubleClick = false;
     postEvent(std::move(event));
 }
 
-void EngineController::moveMouse(Pointi point) {
-    moveMouse(point.x, point.y);
+void EngineController::turnWheel(int notches) {
+    postWheelEvent(notches * WHEEL_NOTCH, 0, false);
+}
+
+void EngineController::startSwipe(int pixels) {
+    postWheelEvent(pixels > 0 ? WHEEL_NOTCH : -WHEEL_NOTCH, pixels, true);
+}
+
+void EngineController::continueSwipe(int pixels) {
+    postWheelEvent(0, pixels, false);
+}
+
+void EngineController::postWheelEvent(int angle, int pixels, bool isSwipeStart) {
+    std::unique_ptr<PlatformWheelEvent> event = std::make_unique<PlatformWheelEvent>();
+    event->type = EVENT_MOUSE_WHEEL;
+    event->window = ::application->window();
+    event->angleDelta = Pointi(0, angle);
+    event->pixelDelta = Pointf(0, pixels);
+    event->isSwipeStart = isSwipeStart;
+    postEvent(std::move(event));
 }
 
 void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mods) {
@@ -143,6 +171,23 @@ void EngineController::pressAndReleaseKey(PlatformKey key, PlatformModifiers mod
 
     pressOrReleaseKey(EVENT_KEY_PRESS, key, mods, false);
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, mods, false);
+}
+
+void EngineController::pressAndReleaseGamepadKey(PlatformKey key) {
+    for (PlatformEventType type : {EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE}) {
+        std::unique_ptr<PlatformGamepadKeyEvent> event = std::make_unique<PlatformGamepadKeyEvent>();
+        event->type = type;
+        event->key = key;
+        postEvent(std::move(event));
+    }
+}
+
+void EngineController::moveGamepadAxis(PlatformKey axis, float value) {
+    std::unique_ptr<PlatformGamepadAxisEvent> event = std::make_unique<PlatformGamepadAxisEvent>();
+    event->type = EVENT_GAMEPAD_AXIS;
+    event->axis = axis;
+    event->value = value;
+    postEvent(std::move(event));
 }
 
 void EngineController::pressAndReleaseButton(PlatformMouseButton button, int x, int y) {
@@ -178,35 +223,34 @@ void EngineController::spamKey(PlatformKey key, int count) {
     }
 }
 
-void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
-    pressAndReleaseButton(button, existingButton(buttonId)->rect.center());
+void EngineController::pressGuiButton(std::string_view widgetId, PlatformMouseButton button) {
+    pressAndReleaseButton(button, guiWidgetRect(widgetId).center());
 }
 
-void EngineController::doubleClickGuiButton(std::string_view buttonId) {
-    GUIButton *button = existingButton(buttonId);
-    Pointi center = button->rect.center();
+void EngineController::doubleClickGuiButton(std::string_view widgetId) {
+    Pointi center = guiWidgetRect(widgetId).center();
     pressAndReleaseButton(BUTTON_LEFT, center.x, center.y);
     tick(1);
     pressButton(BUTTON_LEFT, center.x, center.y, true);
     releaseButton(BUTTON_LEFT, center.x, center.y);
 }
 
-void EngineController::hoverGuiButton(std::string_view buttonId) {
-    moveMouse(existingButton(buttonId)->rect.center());
+void EngineController::hoverGuiButton(std::string_view widgetId) {
+    moveMouse(guiWidgetRect(widgetId).center());
 }
 
 void EngineController::goToGame() {
     goToGameOrMainMenu();
-    if (GetCurrentMenuID() == MENU_MAIN)
+    if (currentScreenType() == SCREEN_MAIN_MENU)
         throw Exception("Can't go to game from the main menu");
 }
 
 void EngineController::goToInventory(int characterIndex) {
     activateCharacter(characterIndex);
     pressAndReleaseKey(PlatformKey::KEY_I);
-    tick(2); // Need two ticks for inventory to be shown.
+    tick(1);
 
-    if (current_screen_type != SCREEN_CHARACTERS || current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
+    if (!characterScreen() || characterScreen()->shownPage() != CHARACTER_PAGE_INVENTORY)
         throw Exception("Couldn't to go to inventory");
 }
 
@@ -226,14 +270,13 @@ void EngineController::goToTurnBasedStage(TurnEngineStep stage) {
 
 void EngineController::goToMainMenu() {
     goToGameOrMainMenu();
-    if (GetCurrentMenuID() == MENU_MAIN)
+    if (currentScreenType() == SCREEN_MAIN_MENU)
         return;
-    assert(GetCurrentMenuID() == MENU_NONE);
 
     ThrowingTicker ticker(this, "Couldn't return to main menu");
 
     // Go to in-game menu.
-    while (current_screen_type != SCREEN_MENU) {
+    while (currentScreenType() != SCREEN_MENU) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick();
     }
@@ -242,7 +285,7 @@ void EngineController::goToMainMenu() {
     pressGuiButton("GameMenu_Quit");
     tick(1);
     pressGuiButton("GameMenu_Quit");
-    while (GetCurrentMenuID() != MENU_MAIN)
+    while (currentScreenType() != SCREEN_MAIN_MENU)
         ticker.tick();
 }
 
@@ -252,6 +295,7 @@ void EngineController::exitGame() {
 }
 
 void EngineController::startNewGame() {
+    _heldButtons = {};
     goToMainMenu();
     pressGuiButton("MainMenu_NewGame");
     tick(2);
@@ -277,7 +321,7 @@ Blob EngineController::saveGame() {
     // the control thread. One option is to unbind every time we switch to control thread, but this is slow, and not
     // needed 99% of the time. So we just call back into the game thread.
     Blob result;
-    runGameRoutine([&] { result = createSaveData(false, "").second; });
+    runGameRoutine([&] { result = createSaveData(false, ""); });
     return result;
 }
 
@@ -291,7 +335,7 @@ void EngineController::loadGame(const Blob &savedGame) {
     pressGuiButton("MainMenu_LoadGame");
     tick(4);
     pressGuiButton("LoadMenu_Slot0");
-    tick(2);
+    tick(3); // The traces were recorded with this many frames before the load. With another number their frames round to other game ticks.
     pressGuiButton("LoadMenu_Load");
     skipLoadingScreen();
 }
@@ -305,7 +349,11 @@ void EngineController::runGameRoutine(GameRoutine routine) {
 }
 
 void EngineController::resizeWindow(int w, int h) {
-    runGameRoutine([=] { ::application->window()->resize({w, h});});
+    runGameRoutine([=] {
+        PlatformWindow *window = ::application->window();
+        float unitsPerPixel = static_cast<float>(window->size().w) / window->sizeInPixels().w;
+        window->resize(Sizei(std::lround(w * unitsPerPixel), std::lround(h * unitsPerPixel)));
+    });
 
     // Spontaneous events are ignored, gotta post one.
     std::unique_ptr<PlatformResizeEvent> event = std::make_unique<PlatformResizeEvent>();
@@ -322,7 +370,7 @@ void EngineController::restAndHeal() {
     pressGuiButton("Game_Rest");
     tick();
     pressGuiButton("Rest_RestAndHeal");
-    while (current_screen_type != SCREEN_GAME)
+    while (currentScreenType() != SCREEN_GAME)
         ticker.tick();
     tick(); // This is when the characters actually wake up.
 }
@@ -416,9 +464,7 @@ void EngineController::castQuickSpell(int characterIndex, SpellId spell) {
     SpellId oldQuickSpell = character.uQuickSpell;
     character.uQuickSpell = spell;
     pressAndReleaseKey(PlatformKey::KEY_S);
-    // UIMSG_CastQuickSpell is processed in the next frame, and we need to wait for it to be processed before we can
-    // roll back the quick spell. Thus two ticks.
-    tick(2);
+    tick(1);
     character.uQuickSpell = oldQuickSpell;
 }
 
@@ -432,7 +478,7 @@ void EngineController::castQuickSpellAtActor(int characterIndex, SpellId spell, 
     character.uQuickSpell = spell;
     pointMouseAtActor(actorId);
     pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
-    tick(2); // The click is a queued event, so the quick spell must stay set until the tick that processes it.
+    tick(1); // The click is a queued event, so the quick spell must stay set until the tick that processes it.
     character.uQuickSpell = oldQuickSpell;
 }
 
@@ -456,8 +502,6 @@ void EngineController::activateCharacter(int characterIndex) {
     assert(characterIndex >= 0 && characterIndex < std::ssize(pParty->pCharacters));
 
     goToGame();
-    if (GetCurrentMenuID() != MENU_NONE)
-        throw Exception("Can't activate a character from the main menu");
 
     if (!pParty->hasActiveCharacter() || pParty->activeCharacterIndex() != characterIndex) {
         pressAndReleaseKey(platformKeyForDigit(characterIndex + 1));
@@ -470,27 +514,23 @@ void EngineController::activateCharacter(int characterIndex) {
 void EngineController::goToGameOrMainMenu() {
     ThrowingTicker ticker(this, "Couldn't return to game");
 
-    // Skip movies.
-    while (current_screen_type == SCREEN_VIDEO) {
+    // Skip movies, and wait for the main menu if the game is starting up.
+    while (currentScreenType() == SCREEN_VIDEO) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick();
     }
 
     // Can't always leave key settings menu by pressing ESC, so need custom handling.
-    if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
+    if (currentScreenType() == SCREEN_KEYBOARD_OPTIONS) {
         pressGuiButton("KeyBinding_Default");
         ticker.tick();
     }
 
     // Leave to game screen if we're in the game, or to main menu if we're in menus.
-    while (current_screen_type != SCREEN_GAME || (GetCurrentMenuID() != MENU_MAIN && GetCurrentMenuID() != MENU_NONE)) {
+    while (currentScreenType() != SCREEN_GAME && currentScreenType() != SCREEN_MAIN_MENU) {
         pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         ticker.tick(2); // Somehow tick(1) is not enough when we're trying to leave the game loading menu.
     }
-
-    // If game is starting up - wait for main menu to appear.
-    while (GetCurrentMenuID() == MENU_MAIN && lWindowList.empty())
-        ticker.tick();
 }
 
 void EngineController::pressOrReleaseKey(PlatformEventType type, PlatformKey key, PlatformModifiers mods,
@@ -514,43 +554,28 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     event->type = type;
     event->window = ::application->window();
     event->button = button;
-    if (type == EVENT_MOUSE_BUTTON_RELEASE)
-        event->buttons = button;
-    event->pos = render->MapToPresent({ x, y });
+    if (type == EVENT_MOUSE_BUTTON_PRESS) {
+        _heldButtons |= button;
+    } else {
+        _heldButtons &= ~PlatformMouseButtons(button);
+    }
+    event->buttons = _heldButtons;
+    event->pos = Pointi(x, y);
     event->isDoubleClick = isDoubleClick;
     postEvent(std::move(event));
 }
 
-GUIButton *EngineController::existingButton(std::string_view buttonId) {
-    auto findButton = [](std::string_view buttonId) -> GUIButton * {
-        for (GUIWindow *window : lWindowList)
-            for (GUIButton *button : window->vButtons)
-                if (button->id == buttonId)
-                    return button;
-        return nullptr;
-    };
-
-    GUIButton *result = findButton(buttonId);
-    if (!result)
-        throw Exception("GUI button '{}' not found", buttonId);
-
-    auto checkButton = [](GUIButton *button) {
-        Pointi point = button->rect.center();
-
-        for (GUIWindow *window : lWindowList) {
-            for (GUIButton *otherButton : window->vButtons) {
-                if (otherButton->Contains(point)) {
-                    if (button != otherButton)
-                        throw Exception("Coundn't press GUI button '{}' because it's overlapping with another GUI button", button->id);
-                    return;
-                }
-            }
-        }
-    };
-
-    checkButton(result);
-
-    return result;
+Recti EngineController::guiWidgetRect(std::string_view widgetId) {
+    Widget *widget = gui()->root()->findWidget<Widget>(widgetId);
+    if (!widget)
+        throw Exception("GUI widget '{}' not found", widgetId);
+    if (!widget->isVisible())
+        throw Exception("GUI widget '{}' is hidden", widgetId);
+    if (!widget->isPlaced())
+        throw Exception("GUI widget '{}' was not in the last frame", widgetId);
+    if (gui()->widgetAt(widget->rect().center()) != widget)
+        throw Exception("GUI widget '{}' is covered or not in the active screen", widgetId);
+    return widget->rect();
 }
 
 void EngineController::pointMouseAt(Pid target) {
@@ -583,18 +608,18 @@ void EngineController::pointMouseAt(Pid target) {
         throw Exception("Can't point mouse at {}, it's behind the camera", targetName);
     Pointi screenPos = pCamera3D->Project(viewPos).toInt();
 
-    // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
-    // viewport button are skipped, because a pick still works there but a click doesn't reach the game.
-    auto viewport = std::ranges::find(pPrimaryWindow->vButtons, "Game_Viewport", &GUIButton::id);
-    if (viewport == pPrimaryWindow->vButtons.end())
-        throw Exception("GUI button 'Game_Viewport' not found");
+    // Sprites can be transparent in places, and a pick there goes through to whatever is behind. A pick works outside
+    // the 3D view too, but clicks reach the game only through the widget over the view. While a spell waits for its
+    // target, that's `CastSpell_View`.
+    Widget *spellView = gui()->root()->findWidget<Widget>("CastSpell_View");
+    Recti viewport = guiWidgetRect(spellView && spellView->isVisible() ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;
     };
     std::vector<Pointi> points = {screenPos};
     for (int distance = 5; distance <= 50; distance += 5)
         points.insert(points.end(), {screenPos - Pointi(0, distance), screenPos + Pointi(0, distance), screenPos - Pointi(distance, 0), screenPos + Pointi(distance, 0)});
-    auto point = std::ranges::find_if(points, [&](Pointi point) { return (*viewport)->Contains(point) && pickAt(point) == target; });
+    auto point = std::ranges::find_if(points, [&](Pointi point) { return viewport.contains(point) && pickAt(point) == target; });
     if (point == points.end())
         throw Exception("Failed to point mouse at {}", targetName);
 

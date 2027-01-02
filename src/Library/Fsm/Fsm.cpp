@@ -18,7 +18,18 @@ void Fsm::update() {
         return;
 
     FsmAction action = _currentState->state->update();
+    FsmAction requested = _currentState->state->takeRequestedTransition();
+    if (!action)
+        action = std::move(requested);
     _performAction(action);
+}
+
+void Fsm::stop() {
+    if (_hasReachedExitState)
+        return;
+
+    _hasReachedExitState = true;
+    _currentState->state->exit();
 }
 
 void Fsm::_goToState(std::string_view stateName) {
@@ -30,6 +41,7 @@ void Fsm::_goToState(std::string_view stateName) {
         _currentState->state->exit();
     _currentState = nextState;
     nextState = nullptr;
+    (void) _currentState->state->takeRequestedTransition(); // Asked for on an earlier visit.
     FsmAction action = _currentState->state->enter();
     _performAction(action);
 }
@@ -74,10 +86,4 @@ FsmStateEntry *Fsm::_getStateByName(std::string_view stateName) {
     if (auto itr = _states.find(stateName); itr != _states.end())
         return itr->second.get();
     return nullptr;
-}
-
-bool Fsm::event(const PlatformEvent *event) {
-    if (_currentState)
-        return _currentState->state->event(event);
-    return false;
 }

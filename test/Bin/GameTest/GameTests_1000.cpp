@@ -7,11 +7,14 @@
 
 #include "Testing/Game/GameTest.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIRest.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Screens/BookScreen.h"
+#include "GUI/Screens/GameScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/RestScreen.h"
 
 #include "Engine/Tables/TextureFrameTable.h"
 #include "Engine/Tables/NPCTable.h"
@@ -23,6 +26,7 @@
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/AssetsManager.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/PriceCalculator.h"
@@ -36,6 +40,7 @@
 #include "Io/Mouse.h"
 
 #include "Utility/Lambda.h"
+#include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
 
@@ -515,16 +520,16 @@ GAME_TEST(Issues, Issue1251b) {
 
 GAME_TEST(Issues, Issue1253) {
     // Right clicking on a hireling asserts if there is no active character
-    auto messageBoxesTape = tapes.messageBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
+    auto popupBoxesTape = tapes.popupBoxes();
+    auto textTape = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1253.mm7", "issue_1253.json");
-    // message box text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
+    // A popup was shown, and the text was drawn.
+    auto flatPopupBoxes = popupBoxesTape.flatten();
+    auto flatText = textTape.flatten();
+    EXPECT_GT(flatPopupBoxes.size(), 0);
+    EXPECT_GT(flatText.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
     EXPECT_FALSE(pParty->hasActiveCharacter());
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
 }
 
 GAME_TEST(Issues, Issue1255) {
@@ -558,7 +563,7 @@ GAME_TEST(Issues, Issue1272) {
     auto deathsTape = tapes.deaths();
     auto screenTape = tapes.screen();
     auto actorWiggleAfterDeath = tapes.custom([] {
-        if (pParty->uNumDeaths == 0 || current_screen_type != SCREEN_GAME)
+        if (pParty->uNumDeaths == 0 || currentScreenType() != SCREEN_GAME)
             return 0;
 
         int result = 0;
@@ -579,9 +584,10 @@ GAME_TEST(Issues, Issue1273) {
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
 }
 
-GAME_TEST(Issues, Issue1274) {
+GAME_TEST(Issues, Issue1274a) {
     // Right clicking in guild when not member brings up skill tooltips
-    for (bool isMember : {false, true}) {
+    Pointi learning; // Where a member sees Learning, which Zoltan can learn.
+    for (bool isMember : {true, false}) {
         test.prepareForNextTest();
         auto houseTape = tapes.house();
         auto textTape = tapes.allGUIWindowsText();
@@ -592,7 +598,9 @@ GAME_TEST(Issues, Issue1274) {
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
         test.startTaping();
-        game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan can learn.
+        if (isMember)
+            learning = game.guiWidgetRect("HouseDialogue_Option2").center();
+        game.moveMouse(learning);
         game.tick();
         game.pressButton(BUTTON_RIGHT);
         game.tick();
@@ -600,6 +608,41 @@ GAME_TEST(Issues, Issue1274) {
         EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
         EXPECT_EQ(textTape.flatten().contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); }), isMember);
     }
+}
+
+GAME_TEST(Issues, Issue1274b) {
+    // The guild's topics go away after switching to a character who isn't a member. A right click where one had been
+    // still brought up the skill's popup.
+    auto houseTape = tapes.house();
+    auto activeTape = tapes.activeCharacterIndex();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    pParty->pCharacters[1]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    test.startTaping();
+    game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan and Roderick can both learn.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // Zoltan is a member and sees the skill's popup.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // Roderick isn't, and the topics are gone.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    auto popupTape = textTape.map([](const auto &frame) {
+        return frame.contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); });
+    });
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(popupTape.unique(), tape(false, true, false));
 }
 
 GAME_TEST(Issues, Issue1275) {
@@ -617,7 +660,7 @@ GAME_TEST(Issues, Issue1275) {
 GAME_TEST(Issues, Issue1277) {
     // Crash when press enter on character skills tab
     test.playTraceFromTestData("issue_1277.mm7", "issue_1277.json");
-    EXPECT_EQ(current_screen_type, SCREEN_CHARACTERS);
+    EXPECT_EQ(currentScreenType(), SCREEN_CHARACTERS);
 }
 
 GAME_TEST(Issues, Issue1281) {
@@ -741,6 +784,7 @@ GAME_TEST(Issues, Issue1290d) {
 GAME_TEST(Issues, Issue1293) {
     // Hovering the black bars of a letterboxed window with the spellbook open asserted. The highlight code indexed the
     // Z-buffer with a mouse position outside the render area.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
     for (int y : {-30, 510}) { // Top bar, bottom bar.
         SCOPED_TRACE(fmt::format("y={}", y));
         test.prepareForNextTest();
@@ -750,7 +794,7 @@ GAME_TEST(Issues, Issue1293) {
         pParty->setActiveCharacterIndex(3); // The sorcerer, so the spellbook has pages to draw.
         game.pressAndReleaseKey(PlatformKey::KEY_C);
         game.tick(2);
-        ASSERT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+        ASSERT_EQ(currentScreenType(), SCREEN_SPELL_BOOK);
 
         auto texturesTape = tapes.hudTextures();
         test.startTaping();
@@ -758,7 +802,7 @@ GAME_TEST(Issues, Issue1293) {
         game.tick(2);
         test.stopTaping();
         ASSERT_EQ(mouse->position().y, y); // Not clamped to the render area.
-        EXPECT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+        EXPECT_EQ(currentScreenType(), SCREEN_SPELL_BOOK);
         EXPECT_CONTAINS(texturesTape.back(), "sbfs03"); // Torch Light's icon, drawn by the highlight code that crashed.
     }
 }
@@ -1166,7 +1210,7 @@ GAME_TEST(Issues, Issue1389) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // The character is active, so this opens the stats screen.
     game.tick();
-    game.pressButton(BUTTON_RIGHT, 366, 169); // The Shoot Bonus row. The tooltip shows while the button is held.
+    game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("CharacterScreen_StatArea17").center()); // The Shoot Bonus. The tooltip shows while the button is held.
     game.tick();
     EXPECT_CONTAINS(textTape.back(), "Shoot Bonus is the sum of all factors (skill, spells, Accuracy, etc.) that influence your "
                                      "character's chance to hit monsters with an equipped bow.\n\nRecovery time: 30");
@@ -1337,11 +1381,11 @@ GAME_TEST(Issues, Issue1454) {
     game.tick(1);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(1);
-    EXPECT_EQ(current_screen_type, ScreenType::SCREEN_BOOKS);
-    EXPECT_EQ(pGUIWindow_CurrentMenu->eWindowType, WINDOW_MAPS_BOOK);
+    EXPECT_EQ(currentScreenType(), ScreenType::SCREEN_BOOKS);
+    EXPECT_EQ(currentBook(), BOOK_MAPS);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick(1);
-    EXPECT_EQ(current_screen_type, ScreenType::SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), ScreenType::SCREEN_GAME);
     EXPECT_EQ(pGUIWindow_CurrentMenu, nullptr);
 }
 
@@ -1396,16 +1440,16 @@ GAME_TEST(Issues, Issue1464) {
 
 GAME_TEST(Issues, Issue1466) {
     // Assert in spellbook popups
-    auto messageBoxesTape = tapes.messageBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
+    auto popupBoxesTape = tapes.popupBoxes();
+    auto textTape = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1466.mm7", "issue_1466.json");
-    // message box body text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
+    // A popup was shown, and the text was drawn.
+    auto flatPopupBoxes = popupBoxesTape.flatten();
+    auto flatText = textTape.flatten();
+    EXPECT_GT(flatPopupBoxes.size(), 0);
+    EXPECT_GT(flatText.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
     EXPECT_FALSE(pParty->pCharacters[0].HasSkill(SKILL_FIRE));
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
 }
 
 GAME_TEST(Issues, Issue1467) {
@@ -1484,7 +1528,7 @@ GAME_TEST(Issues, Issue1474) {
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_REST);
+    ASSERT_EQ(currentScreenType(), SCREEN_REST);
     game.pressGuiButton("Rest_WaitTillDawn");
     game.tick();
     ASSERT_EQ(currentRestType, REST_WAIT);
@@ -1544,10 +1588,8 @@ GAME_TEST(Issues, Issue1478) {
     game.tick();
     EXPECT_EQ(pParty->alignment, PartyAlignment_Evil);
     // Check buttons have correct texture set.
-    const auto quickRefButton = std::ranges::find_if(pPrimaryWindow->vButtons, [](const GUIButton* but) { return but->msg == UIMSG_QuickReference; });
-    EXPECT_EQ((*quickRefButton)->vTextures[0]->name(), "ib-m3d-c");
-    const auto npcLeftButton = std::ranges::find_if(pPrimaryWindow->vButtons, [](const GUIButton* but) { return but->msg == UIMSG_ScrollNPCPanel && but->msg_param == 0; });
-    EXPECT_EQ((*npcLeftButton)->vTextures[0]->name(), "ib-npcld-c");
+    EXPECT_EQ(gui()->root()->findWidget<Button>("Game_QuickReference")->pressedImage()->name(), "ib-m3d-c");
+    EXPECT_EQ(gui()->root()->findWidget<Button>("Game_HirelingsLeft")->pressedImage()->name(), "ib-npcld-c");
 }
 
 GAME_TEST(Issues, Issue1479) {
@@ -1657,7 +1699,7 @@ GAME_TEST(Issues, Issue1489) {
     takeOffAndPutOn({561, 65}); // Helmet.
     takeOffAndPutOn({585, 193}); // Belt.
     takeOffAndPutOn({563, 131}); // Cloak.
-    game.pressAndReleaseButton(BUTTON_LEFT, 615, 315); // The magnifying glass, it shows the gauntlets and the amulet.
+    game.pressGuiButton("CharacterScreen_Detail"); // The magnifying glass, it shows the gauntlets and the amulet.
     game.tick();
     takeOffAndPutOn({602, 120}); // Gauntlets.
     takeOffAndPutOn({509, 123}); // Amulet.

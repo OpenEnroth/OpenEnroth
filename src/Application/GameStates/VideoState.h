@@ -1,33 +1,31 @@
 #pragma once
 
 #include <Library/Fsm/FsmState.h>
-#include <GUI/GUIEnums.h>
-#include <Media/Movie.h>
+#include <GUI/Screens/MovieScreen.h>
+#include <GUI/Screens/ScreenDeleter.h>
 
 #include <string>
-#include <memory>
 
+/**
+ * Plays a movie, or passes on at once when the config turns it off or there's no such movie.
+ */
 class VideoState : public FsmState {
  public:
     enum class Type {
-        VIDEO_LOGO,
-        VIDEO_INTRO
+        VIDEO_LOGO, // Turned off by `debug.no_logo`.
+        VIDEO_INTRO, // Turned off by `debug.no_intro`.
+        VIDEO_STORY // Turned off only by `debug.no_video`, like all of them.
     };
     using enum Type;
 
     explicit VideoState(Type type, std::string_view videoFileName);
+    virtual ~VideoState();
     virtual FsmAction update() override;
     virtual FsmAction enter() override;
     virtual void exit() override;
 
  private:
-    virtual bool mousePressEvent(const PlatformMouseEvent *event) override;
-    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
-
     Type _type;
     std::string _videoFileName;
-    std::unique_ptr<IMovie> _movie;
-    ScreenType _previousScreenType = SCREEN_GAME;
-    bool _isPaused = false;
-    bool _skipVideo = false;
+    ScreenPtr<MovieScreen> _screen;
 };

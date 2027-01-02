@@ -9,11 +9,6 @@
 
 class PlatformApplication;
 
-namespace detail {
-void globalProcessMessages();
-void globalWaitForMessages();
-} // namespace detail
-
 extern EngineFlags engineFlags;
 
 // TODO(captainurist): drop all of these, they are accessible through PlatformApplication
@@ -25,11 +20,3 @@ extern PlatformOpenGLContext *openGLContext;
 
 // TODO(captainurist): this global should go, together with this header file.
 extern PlatformApplication *application;
-
-#define MessageLoopWithWait() {                                                                                         \
-    detail::globalProcessMessages();                                                                                    \
-    if (engineFlags & ENGINE_APP_INACTIVE) {                                                                            \
-        detail::globalWaitForMessages();                                                                                \
-        continue;                                                                                                       \
-    }                                                                                                                   \
-}

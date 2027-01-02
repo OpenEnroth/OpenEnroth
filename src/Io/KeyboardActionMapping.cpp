@@ -1,6 +1,5 @@
 #include "KeyboardActionMapping.h"
 
-#include <unordered_set>
 #include <memory>
 
 #include "Utility/MapAccess.h"
@@ -8,8 +7,6 @@
 #include "InputEnumFunctions.h"
 
 std::shared_ptr<Io::KeyboardActionMapping> keyboardActionMapping = nullptr;
-
-extern std::unordered_set<InputAction> key_map_conflicted; // 506E6C
 
 //----- (00459C8D) --------------------------------------------------------
 Io::KeyboardActionMapping::KeyboardActionMapping(std::shared_ptr<GameConfig> config) : _config(config) {
@@ -33,7 +30,8 @@ PlatformKey Io::KeyboardActionMapping::gamepadKeyFor(InputAction action) const {
     return entry ? entry->value() : PlatformKey::KEY_NONE;
 }
 
-// TODO(captainurist): maybe we need to split InputActions to sets by WindowType so guarantee of only one InputAction per key is restored.
+// TODO(captainurist): maybe we need to split InputActions to sets by screen so guarantee of only one InputAction per
+// key is restored.
 bool Io::KeyboardActionMapping::isBound(InputAction action, PlatformKey key) const {
     if (action == INPUT_ACTION_INVALID || key == PlatformKey::KEY_NONE)
         return false;

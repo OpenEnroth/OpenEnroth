@@ -3,13 +3,12 @@
 #include <Utility/String/TransparentFunctors.h>
 #include <Library/Logger/LogCategory.h>
 
-#include "FsmEventHandler.h"
 #include "FsmTypes.h"
 
 #include <string>
 #include <memory>
 
-class Fsm : public FsmEventHandler {
+class Fsm {
  public:
     Fsm(FsmStateEntries states, std::string_view startStateName);
 
@@ -17,6 +16,12 @@ class Fsm : public FsmEventHandler {
      * @brief Updates the current state of the Fsm and executes any transition.
      */
     void update();
+
+    /**
+     * Leaves the current state and ends the machine, whatever transitions the state has. Does nothing once the machine
+     * has reached `exitState`.
+     */
+    void stop();
 
     /*
     * @brief Check if the Fsm has reached its internal Fsm::exitState.
@@ -32,9 +37,6 @@ class Fsm : public FsmEventHandler {
     static const LogCategory fsmLogCategory;
 
  private:
-    // FsmEventHandler implementation
-    virtual bool event(const PlatformEvent *event) override;
-
     void _goToState(std::string_view stateName);
     void _performAction(FsmAction &action);
     void _executeTransition(std::string_view transition);

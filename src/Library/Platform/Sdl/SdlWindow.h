@@ -22,6 +22,7 @@ class SdlWindow : public PlatformWindow {
 
     virtual void resize(const Sizei &size) override;
     virtual Sizei size() const override;
+    virtual Sizei sizeInPixels() const override;
 
     virtual void setPosition(const Pointi &pos) override;
     virtual Pointi position() const override;
@@ -53,6 +54,11 @@ class SdlWindow : public PlatformWindow {
     virtual void warpMouse(Pointi position) override;
 
     virtual std::unique_ptr<PlatformOpenGLContext> createOpenGLContext(const PlatformOpenGLOptions &options) override;
+
+    /**
+     * @return                          Pixels in a unit of the desktop, see `size()`. SDL gives the mouse in the units.
+     */
+    [[nodiscard]] float pixelDensity() const;
 
     uint32_t id() const {
         return _id;

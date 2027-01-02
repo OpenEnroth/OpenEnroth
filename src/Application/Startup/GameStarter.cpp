@@ -27,8 +27,15 @@
 #include "Engine/Components/Deterministic/EngineDeterministicComponent.h"
 #include "Engine/Components/Random/EngineRandomComponent.h"
 
+#include "GUI/GuiAdapters.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/PopupFilter.h"
 
+#include "Io/GamepadKeyFilter.h"
 #include "Io/InputTracker.h"
 
 #include "Library/Environment/Interface/Environment.h"
@@ -65,6 +72,7 @@ GameStarter::GameStarter(GameStarterOptions options): _options(std::move(options
         initialize();
     } catch (const std::exception &e) {
         MM_CRITICAL("Terminated with exception: {}", e.what());
+        releaseGui();
         throw;
     }
 }
@@ -151,17 +159,20 @@ void GameStarter::initialize() {
     // 3. `EngineTraceSimpleRecorder` should be placed in the chain after `EngineDeterministicComponent`. Deterministic
     //    component updates tick count in `swapBuffers()`, and then trace component stores the updated value in a
     //    recorded `PaintEvent`.
-    // 4. `InputTracker` should be placed after `GameWindowHandler`.
-    // 5. `GameTraceHandler` should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest menu.
+    // 4. `GameWindowHandler` takes the events that the interface uses. The trace components should come before it to
+    //    see them all, and `InputTracker` after it to see only the keys that are left for the world.
+    // 5. `GamepadKeyFilter` should come before `GameWindowHandler`, which knows only keys.
+    // 6. `GameTraceHandler` should come before other input handlers, otherwise Ctrl+Shift+R will open up the rest menu.
     _application->installComponent(std::make_unique<EngineControlComponent>());
+    _application->installComponent(std::make_unique<InputTracker>());
+    _application->installComponent(std::make_unique<GameWindowHandler>());
+    _application->installComponent(std::make_unique<GamepadKeyFilter>());
     _application->installComponent(std::make_unique<EngineTraceSimpleRecorder>());
     _application->installComponent(std::make_unique<EngineTraceSimplePlayer>());
     _application->installComponent(std::make_unique<EngineDeterministicComponent>());
     _application->installComponent(std::make_unique<EngineTraceRecorder>());
     _application->installComponent(std::make_unique<EngineTracePlayer>());
     _application->installComponent(std::make_unique<EngineRandomComponent>());
-    _application->installComponent(std::make_unique<InputTracker>());
-    _application->installComponent(std::make_unique<GameWindowHandler>());
     _application->installComponent(std::make_unique<GameTraceHandler>());
     _application->component<EngineRandomComponent>()->setTracing(_options.tracingRng);
 
@@ -185,13 +196,21 @@ void GameStarter::initialize() {
     );
     ::mouse = EngineIocContainer::ResolveMouse();
 
+    // Init the interface.
+    _keyLookup = std::make_unique<KeyBindingLookup>();
+    _clock = std::make_unique<PlatformClock>();
+    _gui = std::make_unique<Gui>(_renderer->GetPresentDimensions(), _keyLookup.get(), _clock.get());
+    ::setGui(_gui.get());
+    _popupFilter = std::make_unique<PopupFilter>(_gui.get(), &popupView);
+    ::setPopupFilter(_popupFilter.get());
+
     // Init engine.
     _engine = std::make_unique<Engine>(_config, *_overlaySystem);
     ::engine = _engine.get();
     _engine->Initialize();
 
     // Init game.
-    _game = std::make_unique<Game>(_application.get(), _config);
+    _game = std::make_unique<Game>(_application.get());
 
     // Init scripting system.
     _scriptingSystem = std::make_unique<ScriptingSystem>("scripts", "init.lua", *_application, *_logStarter.rootSink());
@@ -210,6 +229,7 @@ GameStarter::~GameStarter() {
     _application->removeComponent<EngineControlComponent>(); // Join the control thread first.
 
     _game.reset();
+    releaseGui();
     _engine.reset();
     _overlaySystem.reset();
     _scriptingSystem.reset();
@@ -223,6 +243,17 @@ GameStarter::~GameStarter() {
     ::window = nullptr;
     ::eventHandler = nullptr;
     ::openGLContext = nullptr;
+}
+
+void GameStarter::releaseGui() {
+    if (pPrimaryWindow) { // `Game::run()` was never called, or it threw.
+        closeAllScreens();
+        pPrimaryWindow.reset();
+    }
+    _popupFilter.reset();
+    ::setPopupFilter(nullptr);
+    _gui.reset();
+    ::setGui(nullptr);
 }
 
 void GameStarter::resolveUserPath(Environment *environment, GameStarterOptions *options) {

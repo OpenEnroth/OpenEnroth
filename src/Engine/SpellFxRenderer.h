@@ -9,8 +9,9 @@
 #include "Core/Time/Duration.h"
 
 #include "Library/Color/ColorTable.h"
-
+#include "Library/Geometry/Point.h"
 #include "Library/Geometry/Vec.h"
+#include "Library/Layout/ArtScale.h"
 
 #include "Utility/Ptr.h"
 
@@ -225,8 +226,23 @@ struct SpellFxRenderer {
      * @offset 0x4A8BFC
      */
     void startPrismaticLight();
+
+    /**
+     * Passes the time of the screen fade, of Prismatic Light, and of the buff animations over the portraits.
+     *
+     * @param dt                        Time that passed.
+     */
+    void passTime(Duration dt);
+
     void RenderSpecialEffects();
-    void DrawPlayerBuffAnims();
+
+    /**
+     * Draws the buff animation over a character's portrait, if there is one.
+     *
+     * @param characterIndex            Index of the character.
+     * @param art                       Where the animation goes.
+     */
+    void drawCharacterBuffAnim(int characterIndex, const ArtScale &art);
     void loadEffectBitmaps();
 
     int field_0 = 0; // count of have many stored in array_4

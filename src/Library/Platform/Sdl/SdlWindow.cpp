@@ -63,6 +63,15 @@ Sizei SdlWindow::size() const {
     return result;
 }
 
+Sizei SdlWindow::sizeInPixels() const {
+    Sizei result;
+    if (!SDL_GetWindowSizeInPixels(_window, &result.w, &result.h)) {
+        _state->logSdlError("SDL_GetWindowSizeInPixels");
+        return {};
+    }
+    return result;
+}
+
 void SdlWindow::setPosition(const Pointi &pos) {
     if (!SDL_SetWindowPosition(_window, pos.x, pos.y))
         _state->logSdlError("SDL_SetWindowPosition");
@@ -183,7 +192,7 @@ void SdlWindow::activate() {
 }
 
 void SdlWindow::warpMouse(Pointi position) {
-    SDL_WarpMouseInWindow(_window, position.x, position.y);
+    SDL_WarpMouseInWindow(_window, position.x / pixelDensity(), position.y / pixelDensity());
 }
 
 std::unique_ptr<PlatformOpenGLContext> SdlWindow::createOpenGLContext(const PlatformOpenGLOptions &options) {
@@ -218,4 +227,13 @@ std::unique_ptr<PlatformOpenGLContext> SdlWindow::createOpenGLContext(const Plat
         _state->logSdlError("SDL_GL_SetSwapInterval"); // Not a critical error, we still return context in this case.
 
     return std::make_unique<SdlOpenGLContext>(_state, _window, ctx);
+}
+
+float SdlWindow::pixelDensity() const {
+    float result = SDL_GetWindowPixelDensity(_window);
+    if (result <= 0.0f) {
+        _state->logSdlError("SDL_GetWindowPixelDensity");
+        return 1.0f;
+    }
+    return result;
 }

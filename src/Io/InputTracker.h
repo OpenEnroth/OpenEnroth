@@ -7,18 +7,13 @@
 #include "Library/Platform/Proxy/ProxyEventLoop.h"
 
 /**
- * Keeps track of the keys that were pressed this frame or are held down, on the keyboard and on the gamepad, and of the
- * position of the gamepad's right stick. The mouse isn't included.
+ * Keeps track of the keys that are held down and that the interface didn't take, and of the position of the gamepad's
+ * right stick. It has to be asked for events after the interface. The gamepad's buttons and sticks are keys here too,
+ * see `GamepadKeyFilter`. The mouse isn't included.
  */
 class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
  public:
     InputTracker();
-
-    /**
-     * @param key                       Key to check.
-     * @return                          Whether the key was pressed at least once this frame.
-     */
-    [[nodiscard]] bool isKeyPressedThisFrame(PlatformKey key) const;
 
     /**
      * @param key                       Key to check.
@@ -39,14 +34,9 @@ class InputTracker: public PlatformEventFilter, public ProxyEventLoop {
  private:
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;
-    virtual bool gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) override;
-    virtual bool gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) override;
-    // TODO(captainurist): Share the mapping from sticks to keys with GameWindowHandler::gamepadAxisEvent.
     virtual bool gamepadAxisEvent(const PlatformGamepadAxisEvent *event) override;
+    virtual bool activationEvent(const PlatformWindowEvent *event) override;
     virtual void processMessages(PlatformEventHandler *eventHandler) override;
-
-    void keyPress(PlatformKey key);
-    void keyRelease(PlatformKey key);
 
  private:
     /** Whether the key is currently held down. */

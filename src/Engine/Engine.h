@@ -8,6 +8,7 @@
 
 #include "Application/GameConfig.h"
 
+#include "Engine/Evt/EvtContinuation.h"
 #include "Engine/Evt/EvtProgram.h"
 #include "Engine/MapEnums.h"
 #include "Engine/PartyPlacement.h"
@@ -32,7 +33,6 @@ struct SpellFxRenderer;
 class Vis;
 class ParticleEngine;
 struct ClippingFunctions;
-class GUIMessageQueue;
 class ResourceManager;
 class StatusBar;
 class EngineCallObserver;
@@ -44,16 +44,11 @@ class OverlaySystem;
 
 enum class GameState {
     GAME_STATE_PLAYING = 0,
-    GAME_FINISHED = 1,
     GAME_STATE_CHANGE_LOCATION = 2,
     GAME_STATE_LOADING_GAME = 3,
     GAME_STATE_NEWGAME_OUT_GAMEMENU = 4,
-    GAME_STATE_5 = 5,
-    GAME_STATE_STARTING_NEW_GAME = 6,
     GAME_STATE_GAME_QUITTING_TO_MAIN_MENU = 7,
-    GAME_STATE_PARTY_DIED = 8,
-    GAME_STATE_FINAL_WINDOW = 9,
-    GAME_STATE_A = 10
+    GAME_STATE_PARTY_DIED = 8
 };
 using enum GameState;
 
@@ -108,16 +103,23 @@ class Engine {
     bool draw_debug_outlines();
     void StackPartyTorchLight();
     void DrawParticles();
-    void Draw();
 
     /**
      * Puts the camera just behind the party's eyes, looking where the party looks.
      */
     void updateCamera();
+
+    /**
+     * Draws the loaded level into the 3D view, as seen by the party.
+     */
     void drawWorld();
-    void drawHUD();
     void drawOverlay();
-    void DrawGUI();
+
+    /**
+     * Counts the frame, and shows the frame rate, the draw calls and where the party is, if the config asks for that.
+     */
+    void drawDebugText();
+
     void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
     void SecondaryInitialization();
     void _461103_load_level_sub();
@@ -155,10 +157,12 @@ class Engine {
     std::array<unsigned char, 50> _OE_transientVariables; // These are cleared on loading a new map
     MapId _currentLoadedMapId = MAP_INVALID;
     std::optional<MapDestination> _pendingTransition; // Set while a map change is in flight, consumed by the loaders.
+    std::optional<int> _pendingDialogueNpcId; // NPC that a `SpeakNPC` run by a map load talks to, in the level's first frame.
+    std::optional<EvtContinuation> _pendingEvent; // Event of a map load that goes on with a movie in the level's first frame.
     std::string _lastLoadedSaveFileName; // File name of the last loaded savegame, pre-selected in the save & load menus.
+    std::string _pendingLoadFileName; // Savegame for `PlayingState` to load, or empty.
     OverlaySystem &_overlaySystem;
 
-    std::unique_ptr<GUIMessageQueue> _messageQueue;
     std::unique_ptr<StatusBar> _statusBar;
     std::unique_ptr<IndoorLocation> _indoor;
     std::unique_ptr<OutdoorLocation> _outdoor;
@@ -175,7 +179,6 @@ extern Engine *engine;
  * @offset 0x42FC15
  */
 void PlayButtonClickSound();
-void back_to_game();
 
 void UpdateUserInput_and_MapSpecificStuff();
 void PrepareWorld(int _0_box_loading_1_fullscreen);
@@ -232,7 +235,6 @@ void initLevelStrings(const Blob &blob);
 std::string levelString(int index);
 
 void loadMapEventsAndStrings(MapId mapid);
-bool _44100D_should_alter_right_panel();
 
 /**
  * Stops all sounds, autosaves if the party is leaving the current map, and flags the game loop to load the target

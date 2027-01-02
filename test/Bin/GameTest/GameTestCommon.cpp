@@ -5,6 +5,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/Party.h"
+#include "Engine/Graphics/Indoor.h"
 
 static int faceForRace(Race race) {
     switch (race) {
@@ -51,4 +52,14 @@ void prepareForBattleTest(const std::vector<CharacterPreset> &presets) {
         c.health = c.GetMaxHealth();
         c._stats[ATTRIBUTE_LUCK] = 0; // We don't want luck rolls that decrease damage dealt.
     }
+}
+
+void scriptHiddenTombExit(std::vector<EvtInstruction> script) {
+    assert(engine->_localEventMap.instruction(pIndoor->faces[85].eventId, 0).opcode == EVENT_MoveToMap);
+    int eventId = 9000;
+    for (int step = 0; step < script.size(); step++) {
+        script[step].step = step;
+        engine->_localEventMap.add(eventId, script[step]);
+    }
+    pIndoor->faces[85].eventId = eventId; // The exit.
 }

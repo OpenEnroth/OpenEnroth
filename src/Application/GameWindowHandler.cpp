@@ -1,30 +1,28 @@
 #include "GameWindowHandler.h"
 
 #include <algorithm>
+#include <memory>
 #include <vector>
 #include <tuple>
 #include <string>
+#include <utility>
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/UI/UIPopup.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/PopupFilter.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/Components/Control/EngineControlComponent.h"
-#include "Engine/Components/Control/EngineController.h"
-#include "Engine/Graphics/Camera.h"
-#include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
+#include "GUI/Toolkit/Gui.h"
 
-#include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
@@ -37,23 +35,6 @@
 #include "Library/Platform/Interface/PlatformGamepad.h"
 
 #include "Utility/Streams/FileOutputStream.h"
-
-static char PlatformKeyToChar(PlatformKey key, PlatformModifiers mods) {
-    if (key >= PlatformKey::KEY_DIGIT_0 && key <= PlatformKey::KEY_DIGIT_9) {
-        return std::to_underlying(key) - std::to_underlying(PlatformKey::KEY_DIGIT_0) + '0';
-    } else if (key >= PlatformKey::KEY_NUMPAD_0 && key <= PlatformKey::KEY_NUMPAD_9 && (mods & MOD_NUM)) {
-        return std::to_underlying(key) - std::to_underlying(PlatformKey::KEY_NUMPAD_0) + '0';
-    } else if (key >= PlatformKey::KEY_A && key <= PlatformKey::KEY_Z) {
-        if (mods & MOD_SHIFT) {
-            return std::to_underlying(key) - std::to_underlying(PlatformKey::KEY_A) + 'A';
-        } else {
-            return std::to_underlying(key) - std::to_underlying(PlatformKey::KEY_A) + 'a';
-        }
-    }
-
-    return 0;
-}
-
 
 GameWindowHandler::GameWindowHandler() : PlatformEventFilter(EVENTS_ALL) {
     this->mouse = EngineIocContainer::ResolveMouse();
@@ -162,214 +143,25 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-bool GameWindowHandler::OnChar(PlatformKey key, int c) {
-    bool textInputHandled = false;
-
-    if (!keyboardInputHandler)
-        return false;
-
-    // backspace, enter, esc (text input), controls binding
-    textInputHandled |= keyboardInputHandler->ProcessTextInput(key, c);
-
-    // regular text input
-    if (c != -1)
-        textInputHandled |= keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
-
-    if (!textInputHandled)
-        return GUI_HandleHotkey(key); // try other hotkeys
-    return false;
-}
-
-void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
-    if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(0, true);
-    } else {
-        pMediaPlayer->StopMovie();
-
-        position = mouse->setPosition(position);
-
-        if (GetCurrentMenuID() == MENU_CREATEPARTY)
-            UI_OnKeyDown(PlatformKey::KEY_SELECT);
-
-        if (engine) {
-            engine->PickMouse(engine->config->gameplay.MouseInteractionDepth.value(), position.x, position.y,
-                              &vis_decoration_noevent_filter, &vis_door_filter);
-        }
-
-        mouse->UI_OnMouseLeftClick(isDoubleClick);
-    }
-}
-
-void GameWindowHandler::OnMouseRightClick(Pointi position) {
-    if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(1, true);
-        return;
-    }
-
-    pMediaPlayer->StopMovie();
-    position = mouse->setPosition(position);
-
-    if (engine)
-        engine->PickMouse(pCamera3D->GetMouseInfoDepth(), position.x, position.y, &vis_anything_filter, &vis_door_filter);
-
-    // Decide here whether the right-press should enter "show popup" mode.
-    if (current_screen_type == SCREEN_VIDEO || GetCurrentMenuID() == MENU_MAIN)
-        return; // No popup mode on these screens.
-
-    if (position.x < 1 || position.y < 1 || position.x > 638 || position.y > 478) {
-        back_to_game(); // Explicit cancel via edge of screen.
-        return;
-    }
-
-    // TODO(captainurist): `UI_OnMouseRightClick` is a mixed-concern dispatcher — it both draws popups and runs actions
-    // (potion mixing, identify/repair, monster-id speech). It should be split into two functions: one for popup
-    // rendering (called from `GUI_UpdateWindows`) and one for press-time actions (called from here). When that split
-    // happens, this `tryUseItemOnPortrait` call should be folded into the actions function so all "right-click
-    // mutates something" paths sit alongside each other in the press handler.
-    if (tryUseItemOnPortrait(position))
-        return; // Item used on character, do not enter popup mode.
-
-    // OK, enter popup mode!
-    gameTimer->setPaused(true);
-    holdingMouseRightButton = true;
-}
-
-void GameWindowHandler::OnMouseLeftUp() {
-    if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(0, 0);
-    } else if (!isHoldingMouseRightButton()) {
-        back_to_game();
-    }
-}
-
-void GameWindowHandler::OnMouseRightUp() {
-    if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(1, false);
-    } else {
-        back_to_game();
-    }
-}
-
-void GameWindowHandler::OnMouseLeftDoubleClick(Pointi position) {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->OnMouseClick(0, true);
-    } else {
-        OnMouseLeftClick(position, true);
-    }
-}
-
-void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->OnMouseClick(1, true);
-    } else {
-        OnMouseRightClick(position);
-    }
-}
-
-void GameWindowHandler::OnMouseMove(Pointi position, Pointf relative, bool left_button, bool right_button) {
-    if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseMove(position);
-        ArcomageGame::OnMouseClick(0, left_button);
-        ArcomageGame::OnMouseClick(1, right_button);
-    } else {
-        if (mouse) {
-            mouse->setPosition(position);
-            mouse->DoMouseLook(relative);
-        }
-    }
-}
-
-
-extern InputAction currently_selected_action_for_binding;
-
-void GameWindowHandler::OnKey(PlatformKey key) {
-    if (!keyboardInputHandler || !keyboardActionMapping)
-        return;
-
-    if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
-        OnScreenshot();
-        return;
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
-        OnToggleWindowMode();
-        return;
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
-        if (current_screen_type == SCREEN_GAME)
-            mouse->ToggleMouseLook();
-        return;
-    }
-
-    if (currently_selected_action_for_binding != INPUT_ACTION_INVALID) {
-        // we're setting a key binding in options
-        keyboardInputHandler->ProcessTextInput(key, -1);
-    } else if (pArcomageGame->_gameInProgress) {
-        if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
-            OnToggleWindowMode();
-        } else {
-            pArcomageGame->onKeyPress(key);
-        }
-    } else {
-        pMediaPlayer->StopMovie();
-        if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
-            UI_OnKeyDown(key);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, window_SpeakInHouse != 0, 0);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
-            OnToggleWindowMode();
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
-            engine->toggleOverlays();
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key) && current_screen_type == SCREEN_GAME) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_QuickSave, window_SpeakInHouse != 0, 0);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, key)) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_QuickLoad, window_SpeakInHouse != 0, 0);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)
-            || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)
-            || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
-            if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_GAMEOVER_WINDOW)
-                UI_OnKeyDown(key);
-        }
-    }
-}
-
-void GameWindowHandler::OnFocus() {
-    assert(false);
-}
-
-void GameWindowHandler::OnFocusLost() {
-    assert(false);
-}
-
-void GameWindowHandler::OnPaint() {
-    if (render)
-        render->Present();
-}
-
 void GameWindowHandler::OnActivated() {
     if (engineFlags & ENGINE_APP_INACTIVE) {
-        // dword_4E98BC_bApplicationActive = 1;
-        //        Resume video playback
-        //          pMediaPlayer->
-        //          if (pMovie_Track)
-        //            pMediaPlayer->bPlaying_Movie = true;
-
-        render->Reinitialize();
+        updateRenderSize();
 
         engineFlags &= ~ENGINE_APP_INACTIVE;
 
-        if (!pArcomageGame->_gameInProgress) {
-            if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
-                engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
-            } else {
-                gameTimer->setPaused(false);
-            }
-            if (engineFlags & ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE) {
-                engineFlags &= ~ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE;
-            } else {
-                animTimer->setPaused(false);
-            }
+        if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
+            engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
+        } else {
+            gameTimer->setPaused(false);
+        }
+        if (engineFlags & ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE) {
+            engineFlags &= ~ENGINE_ANIM_TIMER_PAUSED_BEFORE_DEACTIVATE;
+        } else {
+            animTimer->setPaused(false);
         }
 
         pAudioPlayer->resumeSounds();
-        if (!GameOverNoSound && !pMovie_Track) // continue an audio track
+        if (!GameOverNoSound && !pMovie_Track && !pMovieWindow) // continue an audio track
             pAudioPlayer->MusicResume();
     }
 }
@@ -425,70 +217,100 @@ void GameWindowHandler::OnToggleWindowMode() {
         window->resize({engine->config->window.Width.value(), engine->config->window.Height.value()});
         window->setPosition(std::get<1>(GetWindowConfigPosition(engine->config.get())));
     }
+    updateRenderSize();
+}
+
+void GameWindowHandler::updateRenderSize() {
     render->Reinitialize();
+    PlatformResizeEvent resize;
+    resize.type = EVENT_WINDOW_RESIZE;
+    resize.window = window;
+    resize.size = render->GetPresentDimensions();
+    gui()->event(&resize);
 }
 
-void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
-    bool hotkeyHandled = OnChar(key, -1);
-
-    if (!isAutoRepeat) // Do not use autorepeat for game actions, only for text input.
-        OnKey(key);
-
-    char c = PlatformKeyToChar(key, mods);
-
-    // Skip the char call when a button hotkey already consumed the key, both calls fall through to
-    // GUI_HandleHotkey and the button message would be posted twice.
-    if (c != 0 && !hotkeyHandled)
-        OnChar(key, c);
+PlatformMouseEvent GameWindowHandler::atCursor(const PlatformMouseEvent *event) const {
+    PlatformMouseEvent result = *event;
+    result.pos = mouse->position();
+    return result;
 }
 
-void GameWindowHandler::handleKeyRelease(PlatformKey key) {
-    (void) key;
+bool GameWindowHandler::handleGlobalKey(PlatformKey key, bool isAutoRepeat) {
+    if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
+        if (!isAutoRepeat)
+            OnScreenshot();
+        return true;
+    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
+        if (!isAutoRepeat)
+            OnToggleWindowMode();
+        return true;
+    }
+    return false;
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
-    return false;
+    if (handleGlobalKey(event->key, event->isAutoRepeat))
+        return true;
+    if (gui()->event(event))
+        return true;
+    if (event->isAutoRepeat || !keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, event->key))
+        return false;
+    engine->toggleOverlays();
+    return true;
 }
 
 bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
-    handleKeyRelease(event->key);
-    return false;
+    return gui()->event(event);
+}
+
+/**
+ * Passes an event to the popups. The game stands still while the right button is held for them on the game screen.
+ *
+ * @param event                         Event that the interface has seen.
+ */
+static void sendToPopups(const PlatformEvent *event) {
+    bool wasHeld = popupFilter()->isHeld();
+    popupFilter()->event(event);
+    if (currentScreenType() != SCREEN_GAME)
+        return;
+
+    if (popupFilter()->isHeld()) {
+        gameTimer->setPaused(true);
+    } else if (wasHeld && !pGUIWindow_CastTargetedSpell) {
+        gameTimer->setPaused(false);
+    }
 }
 
 bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
-    OnMouseMove(render->MapToRender(event->pos), event->rel, event->buttons & BUTTON_LEFT, event->buttons & BUTTON_RIGHT);
+    mouse->setPosition(event->pos);
+    if (!pArcomageGame->isInProgress())
+        mouse->DoMouseLook(event->rel);
+    PlatformMouseEvent move = atCursor(event);
+    gui()->event(&move);
+    sendToPopups(&move);
     return false;
 }
 
 bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
-    Pointi position = render->MapToRender(event->pos);
-    if (event->button == BUTTON_LEFT) {
-        if (event->isDoubleClick) {
-            OnMouseLeftDoubleClick(position);
-        } else {
-            OnMouseLeftClick(position, false);
-        }
-    } else if (event->button == BUTTON_RIGHT) {
-        if (event->isDoubleClick) {
-            OnMouseRightDoubleClick(position);
-        } else {
-            OnMouseRightClick(position);
-        }
-    }
+    mouse->setPosition(event->pos);
+    PlatformMouseEvent press = atCursor(event);
+    if (event->button == BUTTON_LEFT && (popupFilter()->popup() || (popupFilter()->isHeld() && currentScreenType() == SCREEN_GAME)))
+        return false; // A click does nothing while a popup is open, and nothing on the game screen while a held right button stops the time.
+    if (!gui()->event(&press))
+        sendToPopups(&press);
     return false;
 }
 
 bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
-    if (event->button == BUTTON_LEFT) {
-        OnMouseLeftUp();
-    } else if (event->button == BUTTON_RIGHT) {
-        OnMouseRightUp();
-    }
+    mouse->setPosition(event->pos);
+    PlatformMouseEvent release = atCursor(event);
+    gui()->event(&release);
+    sendToPopups(&release);
     return false;
 }
 
 bool GameWindowHandler::wheelEvent(const PlatformWheelEvent *event) {
+    gui()->event(event);
     return false;
 }
 
@@ -508,7 +330,7 @@ bool GameWindowHandler::moveEvent(const PlatformMoveEvent *event) {
 }
 
 bool GameWindowHandler::resizeEvent(const PlatformResizeEvent *event) {
-    render->Reinitialize();
+    updateRenderSize();
     PlatformWindowMode mode = window->windowMode();
     if (mode == WINDOW_MODE_WINDOWED || mode == WINDOW_MODE_BORDERLESS) {
         auto [display, relativePos, wsize] = GetWindowRelativePosition();
@@ -526,22 +348,15 @@ bool GameWindowHandler::activationEvent(const PlatformWindowEvent *event) {
     if (event->type == EVENT_WINDOW_ACTIVATE) {
         OnActivated();
     } else if (event->type == EVENT_WINDOW_DEACTIVATE) {
+        gui()->event(event);
+        sendToPopups(event); // Lets go of the right button, which starts the time again, so it comes before `OnDeactivated()` stops the time.
         OnDeactivated();
     }
     return false;
 }
 
 bool GameWindowHandler::closeEvent(const PlatformWindowEvent *event) {
-    if (_closing)
-        return false;
-    _closing = true;
-
-    // TODO(captainurist): That's a very convoluted way to exit the game, redo this properly once we have a unified
-    //                     event loop.
-    engineFlags &= ~ENGINE_APP_INACTIVE;
-    component<EngineControlComponent>()->runControlRoutine([] (EngineController *game) {
-        game->exitGame();
-    });
+    _isClosing = true;
     return false;
 }
 
@@ -549,49 +364,5 @@ bool GameWindowHandler::gamepadConnectionEvent(const PlatformGamepadEvent *event
     MM_INFO("Gamepad {}, model='{}', serial='{}'",
             event->type == EVENT_GAMEPAD_CONNECTED ? "connected" : "disconnected",
             event->gamepad->model(), event->gamepad->serial());
-    return false;
-}
-
-bool GameWindowHandler::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyPress(event->key, 0, false);
-    return false;
-}
-
-bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyRelease(event->key);
-    return false;
-}
-
-bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
-    // Mouse-look consumes the right stick as continuous camera input. Don't also interpret it as discrete game actions.
-    if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
-        event->axis >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && event->axis <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
-        return false;
-
-    PlatformKey key = event->axis;
-    float value = event->value;
-
-    // TODO(captainurist): this is temporary, we need separate axis enum and proper axis handling
-    if (value < 0) {
-        if (key == PlatformKey::KEY_GAMEPAD_LEFTSTICK_RIGHT) {
-            key = PlatformKey::KEY_GAMEPAD_LEFTSTICK_LEFT;
-        } else if (key == PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT) {
-            key = PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT;
-        } else if (key == PlatformKey::KEY_GAMEPAD_LEFTSTICK_DOWN) {
-            key = PlatformKey::KEY_GAMEPAD_LEFTSTICK_UP;
-        } else if (key == PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN) {
-            key = PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP;
-        }
-
-        value = -value;
-    }
-
-    // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
-    if (value >= 0.5) {
-        handleKeyPress(key, 0, false);
-    } else {
-        handleKeyRelease(key);
-    }
-
     return false;
 }

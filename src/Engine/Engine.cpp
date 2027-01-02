@@ -74,13 +74,14 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
 
-#include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIStatusBar.h"
-#include "GUI/UI/UIPopup.h"
-#include "GUI/UI/UIMessageScroll.h"
-#include "GUI/GUIMessageQueue.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/InterfaceArt.h"
+#include "GUI/Widgets/StatusBar.h"
+#include "GUI/Toolkit/Gui.h"
 #include "GUI/Overlay/OverlaySystem.h"
+#include "GUI/ProgramGui.h"
 #include "GUI/Widgets/MinimapWidget.h"
 #include "GUI/Widgets/PaperdollWidget.h"
 
@@ -88,8 +89,11 @@
 #include "Media/Audio/SoundList.h"
 #include "Media/MediaPlayer.h"
 
+#include "Io/KeyboardActionMapping.h"
+#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Logger/Logger.h"
 #include "Library/BuildInfo/BuildInfo.h"
 
@@ -146,89 +150,32 @@ void Engine::updateCamera() {
 }
 
 void Engine::drawWorld() {
-    engine->SetSaturateFaces(pParty->checkPartyPerceptionAgainstCurrentMap());
     updateCamera();
-
-    if (!pMovie_Track) {
-        render->BeginScene3D();
-
-        // if ( !render->pRenderD3D )
-        // pMouse->DrawCursorToTarget();
-        if (!PauseGameDrawing()) {
-            if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-                pIndoor->Draw();
-            } else {
-                assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
-                pOutdoor->Draw();
-            }
-
-            decal_builder->DrawBloodsplats();
-        }
-        render->DoRenderBillboards_D3D();
-        draw_debug_outlines();
-        spell_fx_renderer->RenderSpecialEffects();
+    render->BeginScene3D();
+    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
+        pIndoor->Draw();
+    } else {
+        assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
+        pOutdoor->Draw();
     }
+    decal_builder->DrawBloodsplats();
+    render->DoRenderBillboards_D3D();
+    draw_debug_outlines();
+    spell_fx_renderer->RenderSpecialEffects();
 }
 
 void Engine::drawOverlay() {
+    render->flush2D(); // The overlays go over the interface's text too.
     _overlaySystem.drawOverlays();
 }
 
-void Engine::drawHUD() {
-    // 2d from now on
-    render->BeginScene2D();
-
-    DrawGUI();
-    GUI_UpdateWindows();
-    pParty->updateCharactersAndHirelingsEmotions();
-
-    // mouse->DrawPickedItem();
-    mouse->DrawCursor();
-}
-
-//----- (0044103C) --------------------------------------------------------
-void Engine::Draw() {
-    drawWorld();
-    drawHUD();
-    render->flushAndScale();
-    drawOverlay();
-    render->swapBuffers();
-}
-
-
-void Engine::DrawGUI() {
-    render->ResetUIClipRect();
-
-    GameUI_DrawRightPanelFrames();
-    _statusBar->draw();
-
-    if (!pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION) // ! pVideoPlayer->pSmackerMovie)
-        GameUI_DrawMinimap(Recti(488, 16, 137, 117), viewparams->uMinimapZoom);
-
-    GameUI_DrawPartySpells();
-    GameUI_DrawHiredNPCs();
-
-    GameUI_DrawPortraits();
-    GameUI_DrawLifeManaBars();
-    GameUI_DrawCharacterSelectionFrame();
-    if (_44100D_should_alter_right_panel()) GameUI_DrawRightPanel();
-
-    if (!pMovie_Track) {
-        spell_fx_renderer->DrawPlayerBuffAnims();
-        turnBasedOverlay.draw();
-        GameUI_DrawTorchlightAndWizardEye();
-    }
-
+void Engine::drawDebugText() {
     // TODO(captainurist): function-local statics, move the FPS counter state into Engine.
     static bool render_framerate = false;
     static float framerate = 0.0f;
     static unsigned frames_this_second = 0;
     static unsigned last_frame_time = platform->tickCount();
     static unsigned framerate_time_elapsed = 0;
-
-    if (current_screen_type == SCREEN_GAME &&
-        uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
-        pWeather->Draw(); // Ritor1: my include
 
     // while(GetTickCount() - last_frame_time < 33 ); //FPS control
     unsigned frame_dt = platform->tickCount() - last_frame_time;
@@ -245,26 +192,27 @@ void Engine::DrawGUI() {
     ++frames_this_second;
 
     if (engine->config->debug.ShowFPS.value()) {
+        ArtScale art = gui()->root()->art();
+        Recti screen(Pointi(0, 0), gui()->root()->artSize());
         if (render_framerate)
-            GUIWindow::DrawText(assets->pFontArrus.get(), {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), pPrimaryWindow->frameRect);
+            assets->pFontArrus->DrawText(art, screen, {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate));
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), pPrimaryWindow->frameRect);
+        assets->pFontArrus->DrawText(art, screen, {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls));
         render->drawcalls = 0;
 
-
         int debug_info_offset = 16;
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White,
-                                 fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z), pPrimaryWindow->frameRect);
+        assets->pFontArrus->DrawText(art, screen, {16, debug_info_offset}, colorTable.White,
+                                 fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z));
         debug_info_offset += 16;
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White,
-                                 fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch), pPrimaryWindow->frameRect);
+        assets->pFontArrus->DrawText(art, screen, {16, debug_info_offset}, colorTable.White,
+                                 fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch));
         debug_info_offset += 16;
 
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
             int sector_id = pBLVRenderParams->uPartySectorID;
-            GUIWindow::DrawText(assets->pFontArrus.get(), { 16, debug_info_offset }, colorTable.White,
-                                     fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID), pPrimaryWindow->frameRect);
+            assets->pFontArrus->DrawText(art, screen, { 16, debug_info_offset }, colorTable.White,
+                                     fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID));
             debug_info_offset += 16;
         }
 
@@ -292,13 +240,13 @@ void Engine::DrawGUI() {
             );
         }
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White, floor_level_str, pPrimaryWindow->frameRect);
+        assets->pFontArrus->DrawText(art, screen, {16, debug_info_offset}, colorTable.White, floor_level_str);
     }
 }
 
 //----- (0047A815) --------------------------------------------------------
 void Engine::DrawParticles() {
-    particle_engine->Draw();
+    particle_engine->Draw(std::max(1, static_cast<int>(gui()->scaleFactor())));
 }
 
 void Engine::StackPartyTorchLight() {
@@ -417,7 +365,6 @@ Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem)
 
 //----- (0044E7F3) --------------------------------------------------------
 Engine::~Engine() {
-    pPrimaryWindow.reset(); // Still alive if Game::run was never called.
     delete gameTimer;
     pCamera3D.reset();
     pAudioPlayer.reset();
@@ -441,7 +388,7 @@ Vis_PIDAndDepth Engine::PickMouse(float fPickDepth, int uMouseX, int uMouseY,
 
 //----- (0044EB12) --------------------------------------------------------
 Vis_PIDAndDepth Engine::PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter) {
-    if (current_screen_type == SCREEN_GAME) {
+    if (currentScreenType() == SCREEN_GAME) {
         return vis->PickKeyboard(pick_depth, sprite_filter, face_filter);
     } else {
         return Vis_PIDAndDepth();
@@ -468,16 +415,16 @@ void Engine::onGameViewportClick() {
 
     // bug fix - stops you entering shops while dialog still open.
     // was SCREEN_NPC_DIALOGUE
-    if (current_screen_type != SCREEN_GAME)
+    if (currentScreenType() != SCREEN_GAME)
         return;
 
     if (keyboardInputHandler->IsStealingToggled()) {
         Pid pid = engine->PickMouseForInteraction().pid;
         if (pid.type() == OBJECT_Actor && pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() &&
             pParty->activeCharacter().CanSteal()) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_STEALFROMACTOR, pid.id(), 0);
             if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT)
                 pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
+            stealFromActor(pid.id());
         }
         return;
     }
@@ -527,16 +474,16 @@ void Engine::onGameViewportClick() {
                 pTurnEngine->flags |= TE_END_MOVEMENT_EARLY;
             }
         } else if (!keyboardInputHandler->IsCastOnClickToggled()) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+            attackWithActiveCharacter();
         } else if (quickSpell != SPELL_NONE && IsSpellQuickCastableOnShiftClick(quickSpell)) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_CastQuickSpellAtActor, mon_id, 0);
+            castQuickSpell(Pid(OBJECT_Actor, mon_id));
         } else if (pParty->pPickedItem.itemId != ITEM_NULL) {
             pParty->dropHeldItem();
         } else if (!pParty->hasActiveCharacter()) {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             pAudioPlayer->playUISound(SOUND_error);
         } else {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+            attackWithActiveCharacter();
         }
     } else if (pid.type() == OBJECT_Decoration) {
         int id = pid.id();
@@ -590,15 +537,7 @@ void Engine::onGameViewportClick() {
 }
 
 void Engine::toggleOverlays() {
-    bool isEnabled = _overlaySystem.isEnabled();
-    _overlaySystem.setEnabled(!isEnabled);
-    if (!isEnabled) {
-        // Opening overlay: suspend mouselook. No-op if it was already Disabled.
-        mouse->SetMouseLook(Io::Mouse::MouseLookState::Suspended);
-    } else {
-        // Closing overlay: restore mouselook if it was suspended before we opened.
-        mouse->RestoreMouseLook();
-    }
+    _overlaySystem.setEnabled(!_overlaySystem.isEnabled());
 }
 
 bool Engine::isOverlayOpen() const {
@@ -622,7 +561,6 @@ Game_outline_selection((int)this);
 return Result::Success;
 }
 */
-// 4E28F8: using guessed type int current_screen_type;
 
 void PlayButtonClickSound() {
     pAudioPlayer->playNonResetableSound(SOUND_StartMainChoice02);
@@ -809,7 +747,8 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
             if (actor.monsterInfo.spell2Id == SPELL_SPIRIT_SPIRIT_LASH)
                 actor.monsterInfo.spell2Id = SPELL_SPIRIT_BLESS;
 
-    bDialogueUI_InitializeActor_NPC_ID = 0;
+    engine->_pendingDialogueNpcId.reset();
+    engine->_pendingEvent.reset();
     engine->_pendingTransition.reset();
     onMapLoad();
 
@@ -865,8 +804,6 @@ void Engine::MM7_Initialize() {
     pParty->height = engine->config->gameplay.PartyHeight.value();
     pParty->walkSpeed = engine->config->gameplay.PartyWalkSpeed.value();
 
-    _messageQueue = std::make_unique<GUIMessageQueue>();
-
     MM6_Initialize();
 
     _statusBar = std::make_unique<StatusBar>();
@@ -914,8 +851,6 @@ void Engine::MM7_Initialize() {
 
     if (engine->config->graphics.GenerateTiles.value())
         engine->resources()->addGeneratedTiles(pTileTable);
-
-    engineFlags |= ENGINE_ESCAPE_ENABLED;
 }
 
 //----- (00465D0B) --------------------------------------------------------
@@ -990,7 +925,8 @@ void Engine::Initialize() {
 
     gameTimer->setPaused(true);
 
-    GUIWindow::InitializeGUI();
+    loadInterfaceFonts();
+    SetUserInterface(PartyAlignment_Neutral);
 }
 
 //----- (00466082) --------------------------------------------------------
@@ -1023,8 +959,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     uCurrentlyLoadedLevelType = LEVEL_NULL;
     pParty->armageddon_timer = 0_ticks;
 
-    windowManager.DeleteAllVisibleWindows();
-    equipmentHitMap.clear();
+    closeAllScreens();
 }
 
 //----- (00461103) --------------------------------------------------------
@@ -1160,19 +1095,6 @@ void setDecorationSprite(uint16_t uCog, bool isVisible, std::string_view pFileNa
             }
         }
     }
-}
-
-//----- (004356FF) --------------------------------------------------------
-void back_to_game() {
-    holdingMouseRightButton = false;
-    rightClickItemActionPerformed = false;
-    identifyOrRepairReactionPlayed = false;
-    monsterIdReactionPlayed = false;
-
-    pGUIWindow_ScrollWindow = nullptr;
-
-    if (current_screen_type == SCREEN_GAME && sCurrentMenuID == MENU_NONE && !pGUIWindow_CastTargetedSpell)
-        gameTimer->setPaused(false);
 }
 
 //----- (00494035) --------------------------------------------------------
@@ -1320,7 +1242,7 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
 }
 
 void maybeWakeSoloSurvivor() {
-    if (current_screen_type == SCREEN_REST)
+    if (currentScreenType() == SCREEN_REST)
         return;
 
     if (pParty->canActCount() != 0)
@@ -1339,12 +1261,12 @@ void maybeWakeSoloSurvivor() {
 }
 
 void updatePartyDeathState() {
-    if (current_screen_type != SCREEN_REST && pParty->canActCount() == 0)
+    if (currentScreenType() != SCREEN_REST && pParty->canActCount() == 0)
         uGameState = GAME_STATE_PARTY_DIED;
 }
 
 void dropFocusFromIncapacitatedCharacter() {
-    if (current_screen_type != SCREEN_REST && pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct())
+    if (currentScreenType() != SCREEN_REST && pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct())
         pParty->switchToNextActiveCharacter();
 }
 
@@ -1571,6 +1493,21 @@ void RegeneratePartyHealthMana() {
     pParty->last_regenerated = pParty->GetPlayingTime();
 }
 
+//----- (00495430) --------------------------------------------------------
+std::string GetReputationString(int reputation) {
+    if (reputation >= 25) {
+        return localization->str(LSTR_REPUTATION_HATED);
+    } else if (reputation >= 6) {
+        return localization->str(LSTR_REPUTATION_UNFRIENDLY);
+    } else if (reputation >= -5) {
+        return localization->str(LSTR_REPUTATION_NEUTRAL);
+    } else if (reputation >= -24) {
+        return localization->str(LSTR_REPUTATION_FRIENDLY);
+    } else {
+        return localization->str(LSTR_REPUTATION_LIKED);
+    }
+}
+
 Duration timeUntilDawn() {
     Time now = pParty->GetPlayingTime();
     Time next5am = Time::fromDurationSinceSilence((now.toDurationSinceSilence() - Duration::fromHours(5) + 1_ticks).roundedUp(Duration::fromDays(1)) + Duration::fromHours(5));
@@ -1603,16 +1540,6 @@ void loadMapEventsAndStrings(MapId mapid) {
     engine->_localEventMap = EvtProgram::load(engine->resources()->eventsData(fmt::format("{}.evt", mapNameWithoutExt)));
 }
 
-bool _44100D_should_alter_right_panel() {
-    return current_screen_type == SCREEN_NPC_DIALOGUE ||
-           current_screen_type == SCREEN_CHARACTERS ||
-           current_screen_type == SCREEN_HOUSE ||
-           current_screen_type == SCREEN_SHOP_INVENTORY ||
-           current_screen_type == SCREEN_CHANGE_LOCATION ||
-           current_screen_type == SCREEN_INPUT_BLV ||
-           current_screen_type == SCREEN_CASTING;
-}
-
 // TODO(captainurist): six more sites set _pendingTransition and uGameState by hand, route them through here.
 void startMapTransition(const MapDestination &destination) {
     assert(destination.map() != MAP_INVALID);
@@ -1633,5 +1560,6 @@ void TeleportToNWCDungeon() {
     // start tranistion to dungeon
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));
-    current_screen_type = SCREEN_GAME;
+    pGUIWindow_CurrentMenu = nullptr;
+    pParty->switchToNextActiveCharacter(); // The inventory can be open for a character who is still recovering.
 }

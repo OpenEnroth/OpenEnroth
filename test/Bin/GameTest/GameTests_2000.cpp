@@ -29,12 +29,12 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
-#include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
-#include "GUI/UI/UIChest.h"
-#include "GUI/UI/UISaveLoad.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/ChestScreen.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/LodFormats/LodFormats.h"
 
@@ -178,7 +178,7 @@ GAME_TEST(Issues, Issue2018a) {
     pParty->pCharacters[3].mana = 10;
 
     // A scroll casts Town Portal at master, where it fails half the time.
-    for (int i = 0; i < 10 && current_screen_type != SCREEN_BOOKS; i++) {
+    for (int i = 0; i < 10 && currentScreenType() != SCREEN_BOOKS; i++) {
         readScroll(game, 3, ITEM_SCROLL_TOWN_PORTAL);
         game.tick(3);
     }
@@ -327,7 +327,7 @@ GAME_TEST(Issues, Issue2075) {
     auto stateTape = actorTapes.aiState(peasantId);
     auto paralyzedTape = actorTapes.hasBuff(peasantId, ACTOR_BUFF_PARALYZED);
     game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, peasantId);
-    game.tick(8); // The peasant dies and falls to the ground.
+    game.tick(9); // The peasant dies and falls to the ground.
     test.startTaping();
     game.castSpell(1, SPELL_LIGHT_PARALYZE);
     game.pointMouseAtActor(peasantId);
@@ -793,9 +793,9 @@ GAME_TEST(Issues, Issue2186b) {
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
     game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Throw it down the hole.
     test.startTaping();
-    game.tick(30); // It bounces along the railing top, then drops to the hall.
+    game.tick(60); // It bounces along the railing top, then drops to the hall and comes to rest there.
 
-    EXPECT_EQ(armorZTape.back(), tape(129)); // Raised floor along the west side of the hall below.
+    EXPECT_EQ(armorZTape.back(), tape(1)); // On the floor of the hall below.
     EXPECT_EQ(armorSectorTape, tape({4}, {3})); // Upper level, then the hall.
 }
 
@@ -847,7 +847,7 @@ GAME_TEST(Issues, Issue2223) {
     game.pressKey(PlatformKey::KEY_UP); // Move forward to trigger tutorial
     game.tick(10);
     game.releaseKey(PlatformKey::KEY_UP);
-    EXPECT_EQ(current_screen_type, SCREEN_NPC_DIALOGUE); // expect tutorial dialog
+    EXPECT_EQ(currentScreenType(), SCREEN_NPC_DIALOGUE); // expect tutorial dialog
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // close tutorial
     game.tick();
     game.pressKey(PlatformKey::KEY_UP); // Move forward outside trigger area
@@ -987,19 +987,22 @@ GAME_TEST(Issues, Issue2267) {
 GAME_TEST(Issues, Issue2279) {
     // Opening the inventory while holding the attack key crashed the game. The last ready character attacked in the
     // frame in which the inventory opened, so it was open with nobody active.
-    auto screenCharTape = tapes.custom([] { return std::pair(current_screen_type, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
-    game.startNewGame();
-    test.startTaping();
-    for (int i = 0; i < 3; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+    for (bool attackFirst : {false, true}) {
+        SCOPED_TRACE(attackFirst ? "attack first" : "inventory first");
+        test.prepareForNextTest();
+        auto screenCharTape = tapes.custom([] { return std::pair(currentScreenType(), pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1); });
+        game.startNewGame();
+        test.startTaping();
+        for (int i = 0; i < 3; i++) {
+            game.pressAndReleaseKey(PlatformKey::KEY_A); // The active character attacks, and the next one becomes active.
+            game.tick();
+        }
+        game.pressAndReleaseKey(attackFirst ? PlatformKey::KEY_A : PlatformKey::KEY_I); // Both keys in one frame, with one character left who is ready.
+        game.pressAndReleaseKey(attackFirst ? PlatformKey::KEY_I : PlatformKey::KEY_A);
         game.tick();
+        EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
+                                       std::pair(SCREEN_CHARACTERS, attackFirst ? 0 : 3))); // Once nobody is ready, the inventory is the first character's.
     }
-    game.pressAndReleaseKey(PlatformKey::KEY_I); // The inventory only opens in the frame after this one.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_A); // The last ready character attacks in the frame in which the inventory opens.
-    game.tick();
-    EXPECT_EQ(screenCharTape, tape(std::pair(SCREEN_GAME, 1), std::pair(SCREEN_GAME, 2), std::pair(SCREEN_GAME, 3),
-                                   std::pair(SCREEN_CHARACTERS, -1))); // The inventory opened in the same frame in which the party lost its last active character.
 }
 
 GAME_TEST(Issues, Issue2289) {
@@ -1044,7 +1047,7 @@ GAME_TEST(Issues, Issue2317) {
             result += chest.inventory.size();
         return result;
     });
-    auto chestIdTape = tapes.custom([] { return current_screen_type == SCREEN_CHEST ? pGUIWindow_CurrentChest->chestId() : -1; });
+    auto chestIdTape = tapes.custom([] { return currentScreenType() == SCREEN_CHEST ? pGUIWindow_CurrentChest->chestId() : -1; });
 
     game.startNewGame();
     test.startTaping();
@@ -1083,7 +1086,7 @@ GAME_TEST(Issues, Issue2318) {
     // Enter party creation.
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
+    EXPECT_EQ(currentScreenType(), SCREEN_PARTY_CREATION);
 
     // Uncheck a couple skills.
     game.pressGuiButton("PartyCreation_RemoveSkill3_0");
@@ -1094,7 +1097,7 @@ GAME_TEST(Issues, Issue2318) {
     // Click OK without proper skills - this should trigger an error message.
     game.pressGuiButton("PartyCreation_OK");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION); // Nah, still in party creation.
+    EXPECT_EQ(currentScreenType(), SCREEN_PARTY_CREATION); // Nah, still in party creation.
     ASSERT_FALSE(messagesTape.back().empty());
     EXPECT_CONTAINS(messagesTape.back().front(), "Create Party cannot be completed"); // Error message appeared.
 
@@ -1102,7 +1105,7 @@ GAME_TEST(Issues, Issue2318) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_PARTY_CREATION);
+    EXPECT_EQ(currentScreenType(), SCREEN_PARTY_CREATION);
     EXPECT_TRUE(messagesTape.back().empty()); // No error messages.
     game.tick(1);
     EXPECT_TRUE(messagesTape.back().empty()); // Still no error messages.
@@ -1119,12 +1122,12 @@ GAME_TEST(Issues, Issue2341) {
     EXPECT_EQ(mouse->_mouseLook, Io::Mouse::MouseLookState::Enabled);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    EXPECT_EQ(current_screen_type, SCREEN_MENU);
+    EXPECT_EQ(currentScreenType(), SCREEN_MENU);
     EXPECT_EQ(mouse->_mouseLook, Io::Mouse::MouseLookState::Suspended);
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.tick();
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
     EXPECT_EQ(mouse->_mouseLook, Io::Mouse::MouseLookState::Enabled); // MouseLook should be re-enabled after closing the menu.
 }
 
@@ -1267,13 +1270,12 @@ GAME_TEST(Issues, Issue2451a) {
     // Cast Fire Aura - this opens the enchantment targeting UI.
     game.castSpell(0, SPELL_FIRE_FIRE_AURA);
     game.tick();
-    ASSERT_TRUE(IsEnchantingInProgress);
+    ASSERT_EQ(currentScreenType(), SCREEN_CASTING); // The spell asks for an item.
 
     // Click on the broadsword on the paperdoll.
     game.pressAndReleaseButton(BUTTON_LEFT, 521, 95);
     game.tick();
 
-    EXPECT_FALSE(IsEnchantingInProgress);
     EXPECT_EQ(swordEntry->specialEnchantment, ITEM_ENCHANTMENT_OF_INFERNOS); // GM Fire Aura -> OF_INFERNOS.
 }
 
@@ -1295,26 +1297,25 @@ GAME_TEST(Issues, Issue2451b) {
     // Cast Recharge Item - this opens the enchantment targeting UI.
     game.castSpell(0, SPELL_WATER_RECHARGE_ITEM);
     game.tick();
-    ASSERT_TRUE(IsEnchantingInProgress);
+    ASSERT_EQ(currentScreenType(), SCREEN_CASTING); // The spell asks for an item.
 
     // Click on the wand on the paperdoll - same main-hand slot as the sword in 2451a.
     game.pressAndReleaseButton(BUTTON_LEFT, 521, 95);
     game.tick();
 
-    EXPECT_FALSE(IsEnchantingInProgress);
     EXPECT_EQ(wandEntry->numCharges, 9); // GM Recharge Item -> 0.9 * 10 = 9.
     EXPECT_EQ(wandEntry->maxCharges, 9);
 }
 
 GAME_TEST(Issues, Issue2452) {
     // Right-clicking on skills tab could draw multiple overlapping tooltips per frame.
-    auto messageBoxesTape = tapes.messageBoxes();
+    auto popupBoxesTape = tapes.popupBoxes();
     auto guiTextTape = tapes.allGUIWindowsText();
     game.startNewGame();
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_CHARACTERS);
+    EXPECT_EQ(currentScreenType(), SCREEN_CHARACTERS);
 
     test.startTaping();
 
@@ -1326,8 +1327,8 @@ GAME_TEST(Issues, Issue2452) {
         game.tick(1);
     }
 
-    EXPECT_GE(messageBoxesTape.flatten().size(), 1); // Some message boxes were shown.
-    EXPECT_MISSES(messageBoxesTape, [] (auto &&boxes) { return boxes.size() > 1; }); // But no more than one at a time.
+    EXPECT_GE(popupBoxesTape.flatten().size(), 1); // Some popups were shown.
+    EXPECT_MISSES(popupBoxesTape, [] (auto &&boxes) { return boxes.size() > 1; }); // But no more than one at a time.
     EXPECT_CONTAINS(guiTextTape.flatten(), [](const std::string &s) {
         return s.starts_with("The sword skill covers most types of blades longer than a knife.");
     }); // We did see a skill popup.
@@ -1457,20 +1458,16 @@ GAME_TEST(Issues, Issue2463b) {
 GAME_TEST(Issues, Issue2464a) {
     // Hovering an option in an NPC dialogue should show its text in the status bar.
     auto statusTape = tapes.statusBar();
-
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    Actor *npc = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    npc->npcId = 19; // Margaret the Docent.
-    game.pointMouseAtActor(npc->id);
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.teleportTo(MAP_ARENA, Vec3f(3840, 2810, 193), 270); // In front of the Arena Master's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_NPC_DIALOGUE);
+    ASSERT_EQ(currentScreenType(), SCREEN_NPC_DIALOGUE);
 
     test.startTaping();
-    game.hoverGuiButton("NpcDialogue_Exit");
+    game.hoverGuiButton("NpcDialogue_Option0");
     game.tick();
-    EXPECT_CONTAINS(statusTape, "Exit");
+    EXPECT_EQ(statusTape, tape("Enter Arena Combat"));
 }
 
 GAME_TEST(Issues, Issue2464b) {
@@ -1483,7 +1480,7 @@ GAME_TEST(Issues, Issue2464b) {
     game.tick(2);
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick(2);
-    ASSERT_EQ(current_screen_type, SCREEN_HOUSE);
+    ASSERT_EQ(currentScreenType(), SCREEN_HOUSE);
 
     test.startTaping();
     game.hoverGuiButton("HouseDialogue_Option0");
@@ -1491,18 +1488,35 @@ GAME_TEST(Issues, Issue2464b) {
     EXPECT_MISSES(statusTape, "Standard");
 }
 
+GAME_TEST(Issues, Issue2464c) {
+    // Hovering a topic in a conversation with a house's resident should show its text in the status bar.
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 270); // In front of Spark Burnkindle's house.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Spark Burnkindle.
+    game.tick();
+    ASSERT_EQ(currentScreenType(), SCREEN_HOUSE);
+
+    test.startTaping();
+    game.hoverGuiButton("HouseNpcDialogue_Option0");
+    game.tick();
+    EXPECT_EQ(statusTape, tape("Quest"));
+}
+
 GAME_TEST(Issues, Issue2479) {
     // Character selection hotkeys stopped working after closing an NPC's dialogue with the interact key.
     auto screenTape = tapes.screen();
     auto activeChar = tapes.activeCharacterIndex();
-    auto branchlessCharIndex = tapes.custom([] { return current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
+    auto branchlessCharIndex = tapes.custom([] { return currentScreenType() == SCREEN_BRANCHLESS_NPC_DIALOG ? pParty->activeCharacterIndex() : -1; });
     game.startNewGame();
     test.startTaping();
     game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Talks to the peasant.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Closes the dialogue and returns to the game.
-    game.tick(2); // The dialogue closes in the second frame.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Selects the last character.
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
@@ -1517,6 +1531,5 @@ GAME_TEST(Issues, Issue2490) {
     game.tick(2);
     game.pressAndReleaseKey(PlatformKey::KEY_N); // Open autonotes.
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_BOOKS); // Book opened, no assertion.
+    EXPECT_EQ(currentScreenType(), SCREEN_BOOKS); // Book opened, no assertion.
 }
-

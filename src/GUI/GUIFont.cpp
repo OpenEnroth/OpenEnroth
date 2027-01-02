@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "Engine/Engine.h"
+#include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Resources/ResourceManager.h"
@@ -51,43 +52,60 @@ std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
     return result;
 }
 
+void GUIFont::notifyTextDrawn(std::string_view text) {
+    if (engine->callObserver)
+        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
+}
+
 // TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?
-void GUIFont::CreateFontTex() {
-    ReleaseFontTex();
-
+/**
+ * @param font                          Font to put into an atlas.
+ * @param[out] layout                   Layout of the atlas, 16 by 16 cells with at least a pixel free after the glyph,
+ *                                      which are on whole pixels at any scale that's a multiple of a quarter.
+ * @return                              The atlas texture, see `Renderer::BeginTextNew()`.
+ */
+static std::unique_ptr<GraphicsImage> buildAtlas(const Font &font, AtlasLayout *layout) {
     int fontWidth = 0;
-    for (int i = 0; i < _font.size(); i++)
-        fontWidth = std::max(fontWidth, _font.metrics(i).width);
-    _layout = AtlasLayout({16, 16}, {fontWidth, _font.height()});
+    for (int i = 0; i < font.size(); i++)
+        fontWidth = std::max(fontWidth, font.metrics(i).width);
+    // The free pixels keep scaled glyphs from sampling their neighbors.
+    *layout = AtlasLayout({16, 16}, {(fontWidth + 4) / 4 * 4, (font.height() + 4) / 4 * 4});
 
-    RgbaImage pixels = RgbaImage::solid(Color(), _layout.geometry().size());
+    RgbaImage pixels = RgbaImage::solid(Color(), layout->geometry().size());
 
-    // Pack per-channel color weights: R is for text, G is for shadow, B & A are reserved for multi-color fonts
-    // (MM3 fonts use 3 colors plus the background, and we will import them eventually).
-    for (int i = 0; i < _font.size(); i++) {
-        Recti cell = _layout[i];
-        GrayscaleImageView image = _font.image(i);
+    // R is for text, G is for shadow. B and the rest of A are for multi-color fonts, MM3 fonts use 3 colors plus the
+    // background, and we will import them eventually.
+    for (int i = 0; i < font.size(); i++) {
+        Recti cell = (*layout)[i];
+        GrayscaleImageView image = font.image(i);
 
         for (int y = 0; y < image.height(); y++)
             for (int x = 0; x < image.width(); x++)
                 if (uint8_t pixel = image[y][x])
-                    pixels[cell.y + y][cell.x + x] = pixel == 1 ? Color(255, 0, 0, 0) : Color(0, 255, 0, 0);
+                    pixels[cell.y + y][cell.x + x] = pixel == 1 ? Color(255, 0, 0) : Color(0, 255, 0);
     }
 
-    _texture = GraphicsImage::Create(std::move(pixels));
+    return GraphicsImage::Create(std::move(pixels));
+}
+
+void GUIFont::CreateFontTex() {
+    ReleaseFontTex();
+    _texture = buildAtlas(_font, &_layout);
 }
 
 void GUIFont::ReleaseFontTex() {
     _texture.reset();
 }
 
-int GUIFont::GetHeight() const {
-    return _font.height();
+void GUIFont::drawGlyph(int index, const ArtScale &art, Pointi position, const TextColors &colors) {
+    render->BeginTextNew(_texture, art.factor);
+    Recti cell = _layout[index];
+    Recti srcRect(cell.x, cell.y, _font.metrics(index).width, _font.height());
+    render->DrawTextNew(srcRect, art.point(position), colors);
 }
 
-int GUIFont::AlignText_Center(int width, std::string_view str) {
-    int position = (width - GetLineWidth(str)) / 2;
-    return (position < 0) ? 0 : position;
+int GUIFont::GetHeight() const {
+    return _font.height();
 }
 
 int GUIFont::GetLineWidth(std::string_view str) {
@@ -100,72 +118,46 @@ int GUIFont::GetLineWidth(std::u32string_view str) {
     return resultWidth;
 }
 
-
-int GUIFont::CalcTextHeight(std::string_view str, int width, int x) {
-    if (str.empty())
-        return 0;
-
-    int height = _font.height() - 6;
-    std::u32string wrappedStr = FitTwoFontStringInWindow(txt::encodedToUtf32(str, TEXT_ENCODING), nullptr, width, x);
-    for (int i = 0, len = wrappedStr.length(); i < len; ++i) {
-        switch (wrappedStr[i]) {
+int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth) {
+    int len = str.length();
+    resultWidth = 0;
+    for (int i = 0; i < len; ++i) {
+        char32_t c = str[i];
+        switch (c) {
         case '\n': // New line.
-            height += _font.height() - 3;
-            break;
+        case '\t': // Move to next cell, offset from the left border.
+        case '\r': // Right-justify, offset from the right border.
+            return i;
         case '\f': // Color tag.
             i += 5;
             break;
-        case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Right-justify, offset from the right border.
-            i += 3;
-            break;
         default:
-            break;
+            const GlyphMetrics &metrics = _font.metrics(glyphIndex(c));
+            if (i > 0)
+                resultWidth += metrics.leftSpacing;
+            resultWidth += metrics.width;
+            if (i < len - 1)
+                resultWidth += metrics.rightSpacing;
+
+            if (resultWidth > maxWidth)
+                return i;
         }
     }
-
-    return height;
+    return len;
 }
 
-std::string GUIFont::GetPageText(std::string_view str, Sizei pageSize, int x, int page) {
-    if (str.empty())
-        return {};
-
-    int height = 0;
-    std::string wrappedText = WrapText(str, pageSize.w, x);
-    for (int i = 0, len = wrappedText.length(); i < len; ++i) {
-        switch (wrappedText[i]) {
-        case '\n': // New line.
-            height += _font.height() - 3;
-            if (height >= page * (pageSize.h - (_font.height() - 3)))
-                return wrappedText.substr(i);
-            break;
-        case '\f': // Color tag.
-            i += 5;
-            break;
-        case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Right-justify, offset from the right border.
-            i += 3;
-            break;
-        default:
-            break;
-        }
-        if (height >= page * pageSize.h)
-            break;
-    }
-    return wrappedText;
+std::string GUIFont::truncateText(std::string_view text, int maxWidth) {
+    std::u32string chars = txt::encodedToUtf32(text, TEXT_ENCODING);
+    int resultWidth = 0;
+    chars.resize(GetTextLenLimitedByWidth(chars, maxWidth, resultWidth));
+    return txt::utf32ToEncoded(chars, TEXT_ENCODING);
 }
 
-Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position) {
+Color GUIFont::drawLine(std::string_view text, const ArtScale &art, Color startColor, Color defaultColor, Color shadowColor) {
     assert(startColor.a > 0);
 
-    if (text.empty())
-        return startColor;
-
-    render->BeginTextNew(_texture);
-
     Color color = startColor;
-    int x = position.x;
+    int x = 0;
     std::u32string chars = txt::encodedToUtf32(text, TEXT_ENCODING);
     for (int i = 0, len = chars.size(); i < len; ++i) {
         char32_t c = chars[i];
@@ -182,17 +174,12 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
         default:
             int index = glyphIndex(c);
             const GlyphMetrics &metrics = _font.metrics(index);
-            int charWidth = metrics.width;
             if (i > 0)
                 x += metrics.leftSpacing;
 
-            Recti cell = _layout[index];
-            Recti srcRect(cell.x, cell.y, charWidth, _font.height());
-            Recti dstRect(x, position.y, charWidth, _font.height());
+            drawGlyph(index, art, {x, 0}, {color, shadowColor});
 
-            render->DrawTextNew(srcRect, dstRect, {color, colorTable.Black});
-
-            x += charWidth;
+            x += metrics.width;
             if (i < len - 1)
                 x += metrics.rightSpacing;
         }
@@ -200,92 +187,26 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
     return color;
 }
 
-void DrawCharToBuff(Color *draw_buff, const uint8_t *pCharPixels, int uCharWidth, int uCharHeight,
-                    Color draw_color, Color shadowColor, int line_width) {
-    assert(draw_color.a > 0);
-
-    const uint8_t *pPixels = pCharPixels;
-    for (int y = 0; y < uCharHeight; ++y) {
-        for (int x = 0; x < uCharWidth; ++x) {
-            uint8_t char_pxl = *pPixels++;
-            if (char_pxl) {
-                if (char_pxl == 2) {
-                    *draw_buff = shadowColor;
-                } else {
-                    *draw_buff = draw_color;
-                }
-            }
-            ++draw_buff;
-        }
-        draw_buff += line_width - uCharWidth;
-    }
-}
-
-void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width) {
-    assert(startColor.a > 0);
-
-    if (chars.empty())
-        return;
-
-    Color color = startColor;
-    Color *uX_pos = uX_buff_pos;
-    for (int i = 0, len = chars.size(); i < len; ++i) {
-        char32_t c = chars[i];
-        switch (c) {
-        case '\n': // New line.
-            return;
-        case '\f': // Color tag.
-            color = parseColorTag(chars.substr(i + 1, 5), startColor);
-            i += 5;
-            break;
-        case '\t': // Move to next cell, offset from the left border.
-        case '_': // Use alternative font.
-            break;
-        default:
-            int index = glyphIndex(c);
-            const GlyphMetrics &metrics = _font.metrics(index);
-            int charWidth = metrics.width;
-            if (i > 0)
-                uX_pos += metrics.leftSpacing;
-
-            const uint8_t *pCharPixels = _font.image(index).pixels().data();
-            DrawCharToBuff(uX_pos, pCharPixels, charWidth, _font.height(), color, shadowColor, line_width);
-            uX_pos += charWidth;
-
-            if (i < len - 1)
-                uX_pos += metrics.rightSpacing;
-        }
-    }
-}
-
 std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
-    std::u32string chars = txt::encodedToUtf32(inString, TEXT_ENCODING);
-    return txt::utf32ToEncoded(FitTwoFontStringInWindow(chars, nullptr, width, uX), TEXT_ENCODING);
+    return FitTwoFontStringInWindow(inString, nullptr, width, uX);
 }
 
-void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
-    DrawText(rect, position, defaultColor, txt::encodedToUtf32(text, TEXT_ENCODING), maxY, shadowColor);
-}
-
-void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view chars, int maxY, Color shadowColor) {
+void GUIFont::DrawText(const ArtScale &art, const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor) {
+    notifyTextDrawn(text);
     assert(defaultColor.a > 0);
 
     int left_margin = 0;
-    if (chars.empty())
+    if (text.empty())
         return;
-    if (chars == U"null")
+    if (text == "null")
         return;
-
-    render->BeginTextNew(_texture);
 
     if (!position.x)
         position.x = 12;
 
-    std::u32string wrapped;
-    if (maxY == 0) {
-        wrapped = FitTwoFontStringInWindow(chars, nullptr, rect.w, position.x);
-        chars = wrapped;
-    }
+    std::u32string chars = txt::encodedToUtf32(text, TEXT_ENCODING);
+    if (maxY == 0)
+        chars = FitTwoFontStringInWindow(chars, nullptr, rect.w, position.x);
 
     int out_x = position.x + rect.x;
     int out_y = position.y + rect.y;
@@ -331,11 +252,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             if (i > 0)
                 out_x += metrics.leftSpacing;
 
-            Recti cell = _layout[index];
-            Recti srcRect(cell.x, cell.y, metrics.width, _font.height());
-            Recti dstRect(out_x, out_y, metrics.width, _font.height());
-
-            render->DrawTextNew(srcRect, dstRect, {draw_color, shadowColor});
+            drawGlyph(index, art, {out_x, out_y}, {draw_color, shadowColor});
 
             out_x += metrics.width;
             if (i < len - 1)
@@ -343,53 +260,11 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             break;
         }
     }
-    // render->EndTextNew();
 }
 
-int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text) {
-    assert(color.a > 0);
-
-    if (text.empty())
-        return 0;
-
-    std::u32string chars = txt::encodedToUtf32(text, TEXT_ENCODING);
-    unsigned int pLineWidth = GetLineWidth(chars);
-    if (pLineWidth < rect_width) {
-        DrawText(rect, position, color, chars, 0, colorTable.Black);
-        return pLineWidth;
-    } else {
-        int resultWidth = 0;
-        chars.resize(GetTextLenLimitedByWidth(chars, rect_width, resultWidth));
-        DrawText(rect, position, color, chars, 0, colorTable.Black);
-        return rect_width;
-    }
-}
-
-void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, unsigned int w, unsigned int h,
-                               Color firstColor, Color secondColor, Color shadowColor, std::string_view pString,
-                               RgbaImage *image) {
-    std::u32string work_string = FitTwoFontStringInWindow(txt::encodedToUtf32(pString, TEXT_ENCODING), pSecondFont, w, 0);
-
-    Color *pPixels = image->pixels().data();
-    Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
-    int half_frameX = uFrameX >> 1;
-    for (auto part : std::views::split(work_string, '\n')) {
-        std::u32string_view line(part);
-        GUIFont *currentFont = this;
-        int start_str_pos = 0;
-        Color currentColor = firstColor;
-        if (line.starts_with('_')) {
-            currentFont = pSecondFont;
-            currentColor = secondColor;
-            start_str_pos = 1;
-        }
-        int line_w = (int)(w - currentFont->GetLineWidth(line.substr(start_str_pos))) / 2;
-        if (line_w < 0)
-            line_w = 0;
-        currentFont->DrawTextLineToBuff(currentColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
-            line, image->width());
-        curr_pixel_pos += image->width() * (currentFont->GetHeight() - 3);
-    }
+std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x) {
+    std::u32string chars = txt::encodedToUtf32(inString, TEXT_ENCODING);
+    return txt::utf32ToEncoded(FitTwoFontStringInWindow(chars, pFontSecond, width, x), TEXT_ENCODING);
 }
 
 std::u32string GUIFont::FitTwoFontStringInWindow(std::u32string_view inString, GUIFont *pFontSecond, int width, int x) {
@@ -493,34 +368,6 @@ int GUIFont::GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view
     }
 
     return uAllHeght;
-}
-
-int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth) {
-    int len = str.length();
-    resultWidth = 0;
-    for (int i = 0; i < len; ++i) {
-        char32_t c = str[i];
-        switch (c) {
-        case '\n': // New line.
-        case '\t': // Move to next cell, offset from the left border.
-        case '\r': // Right-justify, offset from the right border.
-            return i;
-        case '\f': // Color tag.
-            i += 5;
-            break;
-        default:
-            const GlyphMetrics &metrics = _font.metrics(glyphIndex(c));
-            if (i > 0)
-                resultWidth += metrics.leftSpacing;
-            resultWidth += metrics.width;
-            if (i < len - 1)
-                resultWidth += metrics.rightSpacing;
-
-            if (resultWidth > maxWidth)
-                return i;
-        }
-    }
-    return len;
 }
 
 int GUIFont::glyphIndex(char32_t c) const {

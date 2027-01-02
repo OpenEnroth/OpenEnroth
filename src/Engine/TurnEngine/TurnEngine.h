@@ -80,6 +80,12 @@ struct stru262_TurnBased {
     bool ActorMove(signed int a2);
     void ActorAIChooseNewTargets();
 
+    /**
+     * @return                          Whether it's up to the monsters to act, in their own phase or when one of them
+     *                                  is next. No character can act then. Always false outside turn-based mode.
+     */
+    [[nodiscard]] bool isMonstersTurn() const;
+
     int turns_count = 0;
     TurnEngineStep turn_stage; // if = 2 - action
     Duration ai_turn_timer;

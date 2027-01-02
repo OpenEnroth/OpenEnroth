@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(ENGINE_SOURCES
+        Alchemy.cpp
         AssetsManager.cpp
         AttackList.cpp
         Conditions.cpp
@@ -26,6 +27,7 @@ set(ENGINE_SOURCES
 set(ENGINE_HEADERS
         ArenaEnumFunctions.h
         ArenaEnums.h
+        Alchemy.h
         AssetsManager.h
         AttackList.h
         Conditions.h

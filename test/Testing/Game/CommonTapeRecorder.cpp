@@ -10,14 +10,19 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Indoor.h"
 
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/BookScreen.h"
+#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Utility/String/Ascii.h"
 
@@ -93,6 +98,10 @@ TestTape<bool> CommonTapeRecorder::hasItem(ItemId itemId) {
     return custom([itemId] { return pParty->hasItem(itemId); });
 }
 
+TestTape<ItemId> CommonTapeRecorder::heldItem() {
+    return custom([] { return pParty->pPickedItem.itemId; });
+}
+
 TestTape<int> CommonTapeRecorder::gold() {
     return custom([] { return pParty->GetGold(); });
 }
@@ -114,7 +123,15 @@ TestTape<MapId> CommonTapeRecorder::map() {
 }
 
 TestTape<ScreenType> CommonTapeRecorder::screen() {
-    return custom([] { return current_screen_type; });
+    return custom([] { return currentScreenType(); });
+}
+
+TestTape<BookType> CommonTapeRecorder::book() {
+    return custom([] { return currentBook(); });
+}
+
+TestTape<CharacterPage> CommonTapeRecorder::characterScreenPage() {
+    return custom([] { return characterScreen() ? characterScreen()->shownPage() : CHARACTER_PAGE_NONE; });
 }
 
 TestTape<std::string> CommonTapeRecorder::statusBar() {
@@ -123,9 +140,9 @@ TestTape<std::string> CommonTapeRecorder::statusBar() {
 
 TestTape<DialogueId> CommonTapeRecorder::dialogueType() {
     return custom([] {
-        if (GUIWindow_Dialogue *dlg = dynamic_cast<GUIWindow_Dialogue*>(pDialogueWindow.get())) {
+        if (DialogueScreen *dlg = dynamic_cast<DialogueScreen*>(pDialogueWindow.get())) {
             return dlg->displayedDialogueType();
-        } else if (GUIWindow_House *dlg = dynamic_cast<GUIWindow_House*>(window_SpeakInHouse.get())) {
+        } else if (HouseScreen *dlg = dynamic_cast<HouseScreen*>(window_SpeakInHouse.get())) {
             return dlg->currentDialogue();
         } else {
             return DIALOGUE_NULL;
@@ -210,14 +227,14 @@ TestMultiTape<std::string> CommonTapeRecorder::messageBoxes() {
     return _controller->recordFunctionTape<std::string>(CALL_DRAW_MESSAGE_BOX);
 }
 
+TestMultiTape<Recti> CommonTapeRecorder::popupBoxes() {
+    return _controller->recordFunctionTape<Recti>(CALL_DRAW_POPUP_BOX);
+}
+
 TestMultiTape<std::string> CommonTapeRecorder::allGUIWindowsText() {
     return _controller->recordFunctionTape<std::string>(CALL_GUIWINDOW_DRAWTEXT);
 }
 
 TestMultiTape<MonsterSpecialAttack> CommonTapeRecorder::specialAttacks() {
     return _controller->recordFunctionTape<MonsterSpecialAttack>(CALL_SPECIAL_ATTACK);
-}
-
-TestMultiTape<UIMessageType> CommonTapeRecorder::uiMessages() {
-    return _controller->recordFunctionTape<UIMessageType>(CALL_PROCESS_UIMSG);
 }

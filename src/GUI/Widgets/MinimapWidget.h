@@ -1,18 +1,26 @@
 #pragma once
 
-#include <string>
+#include <optional>
 
+#include "GUI/Toolkit/Widget.h"
+
+#include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
 
-/**
- * @param rect                          Screen rect to draw the minimap at.
- * @param zoom                          The number of screen pixels a location map should take. Default outdoor zoom
- *                                      level is 512, so that means that an outdoor location map would take 512x512
- *                                      pixels on screen if not cropped. For indoor locations, this is the number of
- *                                      screen pixels an indoor location the size of a regular outdoor location would
- *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
- * @offset 0x441D38
- */
-void GameUI_DrawMinimap(const Recti &rect, int zoom);
+#include "PopupSource.h"
 
-std::string GameUI_GetMinimapHintText();
+/**
+ * The map of the minimap, with the party's arrow and the dots of what's around it. Its margins are where the frame goes
+ * around the map. A right press opens a popup with the hint of what's there, on the margins too.
+ */
+class MinimapWidget : public Widget, public PopupSource {
+ public:
+    [[nodiscard]] virtual std::optional<PopupSubject> popupSubjectAt(Pointi point) override;
+    virtual void paint(Renderer *renderer) override;
+
+ private:
+    /**
+     * @return                          Rectangle of the map in window pixels.
+     */
+    [[nodiscard]] Recti mapRect() const;
+};

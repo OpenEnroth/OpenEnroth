@@ -17,6 +17,7 @@ class ProxyWindow : public ProxyBase<PlatformWindow> {
     virtual void setIcon(RgbaImageView image) override;
     virtual void resize(const Sizei &size) override;
     virtual Sizei size() const override;
+    virtual Sizei sizeInPixels() const override;
     virtual void setPosition(const Pointi &pos) override;
     virtual Pointi position() const override;
     virtual void setVisible(bool visible) override;

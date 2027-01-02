@@ -14,11 +14,11 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Random/Random.h"
 #include "Engine/mm7_data.h"
+#include "GUI/Screens/OpenScreens.h"
+
 #include "Library/Logger/Logger.h"
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/Audio/SoundList.h"
-
-#include "GUI/GUIWindow.h"
 
 #include "Utility/Exception.h"
 
@@ -64,9 +64,6 @@ sol::table GameBindings::createBindingTable(sol::state_view &solState) const {
 void GameBindings::_registerMiscBindings(sol::state_view &solState, sol::table &table) const {
     //TODO(Gerark) We shouldn't have a misc table but it will disappear soon
     table["misc"] = solState.create_table_with(
-        "goToScreen", sol::as_function([](int screenIndex) {
-        SetCurrentMenuID(MenuType(screenIndex));
-    }),
         "canClassLearn", sol::as_function([](Class classType, Skill skillType) {
         return skillMaxMasteryPerClass[classType][skillType] > MASTERY_NONE;
     })

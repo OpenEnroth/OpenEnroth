@@ -1,71 +1,94 @@
-#include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/Graphics/Weather.h"
+
+#include <cstdint>
+#include <utility>
 
 #include "Engine/Engine.h"
-
-#include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Weather.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Random/Random.h"
 
 Weather *pWeather = new Weather;
 
-void Weather::DrawSnow() {
-    for (unsigned int i = 0; i < Screen_Coord.size(); ++i) {
-        int size = 1;
-        int base = 3;
-        if (i >= 950) {
-            size = 4;
-            base = 10;
-        } else if (i >= 700) {
-            size = 2;
-            base = 5;
-        }
+static constexpr int FLAKES_PER_VANILLA_VIEW = 1000;
 
-        Screen_Coord[i].x += vrng->random(base) - base / 2;
-        Screen_Coord[i].y += vrng->random(size) + size;
-        if (Screen_Coord[i].x < pViewport.x) {
-            Screen_Coord[i].x = pViewport.x + vrng->random(base);
-        } else if (Screen_Coord[i].x >= (pViewport.x + pViewport.w - 1 - size)) {
-            Screen_Coord[i].x = pViewport.x + pViewport.w - 1 - vrng->random(base);
-        }
-        if (Screen_Coord[i].y >= (pViewport.y + pViewport.h - 1 - size)) {
-            Screen_Coord[i].y = pViewport.y;
-            Screen_Coord[i].x = pViewport.x + vrng->random(pViewport.w - 1 - size);
-        }
-
-        render->FillRect(Recti(Screen_Coord[i].x, Screen_Coord[i].y, size, size), colorTable.White);
-    }
+/**
+ * @param index                         Index of a snowflake.
+ * @return                              Its size in art pixels, and how many pixels wide the range is that a step to
+ *                                      the side is picked from.
+ */
+static std::pair<int, int> flakeSizeAndDrift(int index) {
+    int kind = index % FLAKES_PER_VANILLA_VIEW;
+    if (kind >= 950)
+        return {4, 10};
+    if (kind >= 700)
+        return {2, 5};
+    return {1, 3};
 }
 
 void Weather::Initialize() {
-    int width = pViewport.w - 1;
-    int height = pViewport.h - 1;
+    std::int64_t area = std::int64_t(_size.w) * _size.h;
+    Screen_Coord.resize(FLAKES_PER_VANILLA_VIEW * area / (VIEW_OPENING_SIZE.w * VIEW_OPENING_SIZE.h));
     for (Pointi &point : Screen_Coord) {
-        point.x = pViewport.x + vrng->random(width);
-        point.y = pViewport.y + vrng->random(height);
+        point.x = vrng->random(_size.w);
+        point.y = vrng->random(_size.h);
     }
 }
 
-void Weather::Draw() {
-    if (bRenderSnow && engine->config->graphics.Snow.value())
-        DrawSnow();
+void Weather::setSize(Sizei size) {
+    if (_size == size)
+        return;
+    _size = size;
+    Initialize();
+}
+
+void Weather::update() {
+    if (!isSnowing())
+        return;
+
+    for (int i = 0; i < Screen_Coord.size(); ++i) {
+        auto [size, base] = flakeSizeAndDrift(i);
+        Screen_Coord[i].x += vrng->random(base) - base / 2;
+        Screen_Coord[i].y += vrng->random(size) + size;
+        if (Screen_Coord[i].x < 0) {
+            Screen_Coord[i].x = vrng->random(base);
+        } else if (Screen_Coord[i].x >= _size.w - size) {
+            Screen_Coord[i].x = _size.w - vrng->random(base);
+        }
+        if (Screen_Coord[i].y >= _size.h - size) {
+            Screen_Coord[i].y = 0;
+            Screen_Coord[i].x = vrng->random(_size.w - size);
+        }
+    }
+}
+
+void Weather::Draw(const ArtScale &art) const {
+    if (!isSnowing())
+        return;
+
+    for (int i = 0; i < Screen_Coord.size(); ++i) {
+        int size = flakeSizeAndDrift(i).first;
+        render->FillRect(art.rect(Screen_Coord[i], Sizei(size, size)), colorTable.White);
+    }
 }
 
 bool Weather::OnPlayerTurn(int dangle) {
     if (!bRenderSnow)
         return false;
 
-    unsigned int screen_width = pViewport.w - 1;
-
     for (Pointi &point : Screen_Coord) {
         point.x += dangle;
-        if (point.x < pViewport.x + pViewport.w - 1) {
-            if (point.x >= pViewport.x)
+        if (point.x < _size.w) {
+            if (point.x >= 0)
                 continue;
-            point.x += screen_width;
+            point.x += _size.w;
         } else {
-            point.x -= screen_width;
+            point.x -= _size.w;
         }
     }
 
     return true;
+}
+
+bool Weather::isSnowing() const {
+    return bRenderSnow && engine->config->graphics.Snow.value();
 }

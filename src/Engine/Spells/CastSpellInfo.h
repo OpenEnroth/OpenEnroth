@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
 
 #include "Engine/Objects/CombinedSkillValue.h"
 #include "Engine/Pid.h"
@@ -10,7 +9,6 @@
 
 #include "SpellEnums.h"
 
-class TargetedSpellUI;
 
 namespace CastSpellInfoHelpers {
 /**
@@ -32,8 +30,6 @@ void cancelSpellCastInProgress();
  */
 void clearSpellQueue();
 }; // namespace CastSpellInfoHelpers
-
-class GUIWindow;
 
 // flags
 enum class SpellCastFlag : uint16_t {
@@ -66,8 +62,6 @@ static const CombinedSkillValue SCROLL_OR_NPC_SPELL_SKILL_VALUE(5, MASTERY_MASTE
 static const CombinedSkillValue WANDS_SKILL_VALUE(8, MASTERY_NOVICE);
 
 struct CastSpellInfo {
-    std::unique_ptr<TargetedSpellUI> GetCastSpellInInventoryWindow();
-
     SpellId uSpellID = SPELL_NONE; // Spell being cast.
     int casterCharacterIndex = -1; // 0-based index of the character who cast the spell.
     int targetCharacterIndex = -1; // 0-based index of the target character, if any.
@@ -127,6 +121,25 @@ void pushNPCSpell(SpellId spell);
  * @param casterIndex                   0-based index of the character casting the spell.
  */
 void pushScrollSpell(SpellId spell, int casterIndex);
+
+/**
+ * Registers a spell cast as `pushSpellOrRangedAttack()` does, unless the party moves in turn-based mode.
+ *
+ * @param spell                         Spell id.
+ * @param casterIndex                   0-based index of the character casting the spell.
+ * @param skill                         Skill value that the spell is cast with.
+ * @param flags                         Spell flags.
+ */
+void pushSpellUnlessPartyMoves(SpellId spell, int casterIndex, CombinedSkillValue skill, SpellCastFlags flags);
+
+/**
+ * Registers the active character's quick spell. Shows an error underwater, and does nothing without an active
+ * character or while it recovers.
+ *
+ * @param target                        Actor to cast at, or an empty pid for the spell to find its own target or
+ *                                      ask for one.
+ */
+void castQuickSpell(Pid target);
 
 /**
  * @param school                        Magic school of the spell.

@@ -19,7 +19,7 @@
 #include "Engine/Evt/EvtInterpreter.h"
 #include "Engine/Party.h"
 
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -192,12 +192,12 @@ void onMapLoad() {
     timerGuard = pParty->GetPlayingTime();
 
     for (EventTrigger &triggers : onMapLoadTriggers)
-        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), /* duringMapLoad = */ true), triggers.eventStep + 1);
+        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), EVT_MOMENT_MAP_LOAD), triggers.eventStep + 1);
 }
 
 void onMapLeave() {
     for (EventTrigger &triggers : onMapLeaveTriggers)
-        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId), triggers.eventStep + 1);
+        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), EVT_MOMENT_MAP_LEAVE), triggers.eventStep + 1);
 
     // Cleanup timers to avoid firing while map transition is in process
     mapTimers.clear();

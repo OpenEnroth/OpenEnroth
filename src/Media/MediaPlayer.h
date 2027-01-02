@@ -17,6 +17,7 @@
 
 class VideoList;
 class FFmpegLogProxy;
+class GraphicsImage;
 
 class MPlayer {
  public:
@@ -26,14 +27,26 @@ class MPlayer {
     void Initialize();
     void Unload();
 
-    // TODO(Gerark) Remove this method once we move all the Video to be played in the Fsm
-    void PlayFullscreenMovie(std::string_view pMovieName);
-
     void OpenHouseMovie(std::string_view pMovieName);
+
+    /**
+     * Decodes the house movie's next frame, restarting the movie when it ends.
+     */
     void HouseMovieLoop();
 
+    /**
+     * @return                          Last decoded frame of the house movie, or null when no house movie plays.
+     */
+    [[nodiscard]] GraphicsImage *houseMovieFrame() const;
+
+    /**
+     * @return                          A still of the house movie, or null when no house movie plays. It's the frame
+     *                                  decoded last at the first call after `OpenHouseMovie()`, the same one while that
+     *                                  movie plays.
+     */
+    [[nodiscard]] std::shared_ptr<GraphicsImage> houseMovieStill();
+
     bool IsMoviePlaying() const;
-    bool StopMovie();
 
     std::unique_ptr<IMovie> loadFullScreenMovie(std::string_view pFilename);
 
@@ -42,9 +55,12 @@ class MPlayer {
     VidReader might_list;
     VidReader magic_list;
     std::string sInHouseMovie;
+    Blob _houseMovieBuffer;
+    std::unique_ptr<GraphicsImage> _houseMovieFrame;
+    std::shared_ptr<GraphicsImage> _houseMovieStill;
 
     Blob LoadMovie(std::string_view video_name);
 };
 
+extern PMovie pMovie_Track; // Of the house or the entrance shown now.
 extern std::unique_ptr<MPlayer> pMediaPlayer;
-extern PMovie pMovie_Track;

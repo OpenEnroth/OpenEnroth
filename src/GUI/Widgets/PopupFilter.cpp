@@ -1,0 +1,145 @@
+#include "PopupFilter.h"
+
+#include <algorithm>
+#include <cassert>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <utility>
+
+#include "GUI/Toolkit/Gui.h"
+
+#include "Io/Mouse.h"
+
+#include "Popup.h"
+
+static constexpr int MOUSE_DISTANCE = 30; // From the mouse to a popup beside or below it.
+static constexpr int CORNER_DISTANCE = 5; // From the mouse to the corner of a popup at it.
+static constexpr int TOP_DISTANCE = 32; // From the top of the view to a popup beside the mouse.
+
+/**
+ * @param placement                     Where the popup goes.
+ * @param popup                         Size of the popup.
+ * @param window                        Size of the interface.
+ * @param view                          What popups go over, in art pixels.
+ * @param mousePos                      Mouse position.
+ * @return                              Top left corner of the popup. A popup that isn't in the interface there is moved
+ *                                      into it, see `FloatingLayout`.
+ */
+static Pointi placePopup(PopupPlacement placement, Sizei popup, Sizei window, const Recti &view, Pointi mousePos) {
+    int below = mousePos.y + MOUSE_DISTANCE;
+    if (below + popup.h > window.h)
+        below = mousePos.y - MOUSE_DISTANCE - popup.h;
+
+    switch (placement) {
+    case POPUP_BESIDE_MOUSE: {
+        int x = mousePos.x <= window.w / 2 ? mousePos.x + MOUSE_DISTANCE : mousePos.x - MOUSE_DISTANCE - popup.w;
+        bool fits = x >= 0 && x + popup.w <= window.w;
+        return Pointi(x, fits ? view.y + TOP_DISTANCE : below);
+    }
+    case POPUP_BELOW_MOUSE:
+        return Pointi((window.w - popup.w) / 2, below);
+    case POPUP_AT_MOUSE:
+        return mousePos + Pointi(CORNER_DISTANCE, CORNER_DISTANCE);
+    case POPUP_OVER_VIEW:
+        return Pointi(view.center().x - popup.w / 2, std::clamp(mousePos.y - popup.h / 2, view.y, std::max(view.y, view.y + view.h - popup.h)));
+    }
+    assert(false);
+    return Pointi();
+}
+
+PopupFilter::PopupFilter(Gui *gui, std::function<const Widget *()> view) :
+    PlatformEventFilter({EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_MOVE, EVENT_MOUSE_BUTTON_RELEASE, EVENT_WINDOW_DEACTIVATE}),
+    _gui(gui),
+    _view(std::move(view)) {
+    _page.setTransparentForMouseEvents(true);
+    _gui->hoverChanged().connect(this, &PopupFilter::closeStalePopup);
+    _gui->updating().connect(this, &PopupFilter::closeStalePopup);
+}
+
+PopupFilter::~PopupFilter() = default;
+
+void PopupFilter::show(std::unique_ptr<Popup> popup) {
+    closePopup();
+
+    _popup = std::move(popup);
+    Pointi mousePos = _gui->root()->art().toArt(mouse->position());
+    _page.addChild(_popup.get(), [this, placement = _popup->placement(), mousePos](Sizei popup, Sizei window) {
+        const Widget *view = _view();
+        return placePopup(placement, popup, window, Recti(_gui->root()->art().toArt(view->rect().topLeft()), view->artSize()), mousePos);
+    });
+    _gui->root()->addChild(&_page);
+}
+
+void PopupFilter::closePopup() {
+    if (!_popup)
+        return;
+
+    _subjectName.clear(); // First, because removing the page can call `closeStalePopup()`, which would close the popup again.
+    _gui->root()->removeChild(&_page);
+    _popup = nullptr;
+}
+
+bool PopupFilter::mousePressEvent(const PlatformMouseEvent *event) {
+    if (event->button != BUTTON_RIGHT)
+        return false;
+
+    _isHeld = true;
+    openPopupAt(event->pos);
+    return true;
+}
+
+bool PopupFilter::mouseMoveEvent(const PlatformMouseEvent *event) {
+    if (_isHeld && !(event->buttons & BUTTON_RIGHT))
+        endHold(); // The button is up already, so its release got lost.
+    if (!_isHeld)
+        return false;
+
+    openPopupAt(event->pos);
+    return true;
+}
+
+bool PopupFilter::mouseReleaseEvent(const PlatformMouseEvent *event) {
+    if (_isHeld && event->button != BUTTON_RIGHT)
+        return false;
+
+    endHold();
+    return false;
+}
+
+bool PopupFilter::activationEvent(const PlatformWindowEvent *event) {
+    endHold(); // The release goes to another window.
+    return false;
+}
+
+std::optional<PopupSubject> PopupFilter::subjectAt(Pointi point) const {
+    for (Widget *widget = _gui->hoverWidget(); widget; widget = widget->parent())
+        if (auto *source = dynamic_cast<PopupSource *>(widget))
+            if (std::optional<PopupSubject> result = source->popupSubjectAt(point))
+                return result;
+    return std::nullopt;
+}
+
+void PopupFilter::openPopupAt(Pointi point) {
+    std::optional<PopupSubject> subject = subjectAt(point);
+    if (!subject) {
+        closePopup();
+    } else if (subject->name != _subjectName) {
+        show(subject->open());
+        _subjectName = std::move(subject->name);
+    }
+}
+
+void PopupFilter::closeStalePopup() {
+    if (_subjectName.empty())
+        return;
+
+    std::optional<PopupSubject> subject = subjectAt(mouse->position());
+    if (!subject || subject->name != _subjectName)
+        closePopup();
+}
+
+void PopupFilter::endHold() {
+    closePopup();
+    _isHeld = false;
+}

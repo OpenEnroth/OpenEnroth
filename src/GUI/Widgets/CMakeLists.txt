@@ -1,18 +1,158 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_WIDGETS_SOURCES
+        AnyKeyButton.cpp
+        AwardsPageWidget.cpp
+        CertificateWidget.cpp
+        CharacterButton.cpp
+        CharacterPageWidget.cpp
+        CharacterPopup.cpp
+        CharacterPortraitWidget.cpp
+        CharacterWidget.cpp
+        ColumnPageWidget.cpp
+        CreditsWidget.cpp
+        DialogueTextWidget.cpp
+        FoodAndGoldWidget.cpp
+        FullScreenImageWidget.cpp
+        FullScreenLoadingBar.cpp
+        GameBandWidget.cpp
+        GameColumnWidget.cpp
+        GameText.cpp
+        HirelingButton.cpp
+        HirelingPopup.cpp
+        HirelingsWidget.cpp
+        HouseMovieWidget.cpp
+        HousePageWidget.cpp
+        HouseSpeakersWidget.cpp
+        InterfaceArt.cpp
+        InterfaceColors.cpp
+        InventoryGridWidget.cpp
+        InventoryWidget.cpp
+        ItemGrid.cpp
+        ItemPopup.cpp
+        KeyBindingButton.cpp
+        LoadingBar.cpp
         MapBookWidget.cpp
+        MessagePopup.cpp
+        MinimapCompassWidget.cpp
+        MinimapIconsWidget.cpp
         MinimapWidget.cpp
+        MonsterDollWidget.cpp
         MonsterHealthBar.cpp
-        PaperdollWidget.cpp)
+        MonsterPopup.cpp
+        MovieSkipWidget.cpp
+        NpcPortraitWidget.cpp
+        PaintingPlacement.cpp
+        PaperdollClickWidget.cpp
+        PaperdollWidget.cpp
+        PartyBuffsWidget.cpp
+        PartySpellsPopup.cpp
+        PartyStatsWidget.cpp
+        Popup.cpp
+        PopupBorder.cpp
+        PopupFilter.cpp
+        PressSound.cpp
+        RightColumnWidget.cpp
+        SaveSlotListWidget.cpp
+        ScrollingSkyWidget.cpp
+        ShopShelvesWidget.cpp
+        SkillPopup.cpp
+        SkillsPageWidget.cpp
+        SpellPopup.cpp
+        SpellRows.cpp
+        SpellbookWidget.cpp
+        StatPopup.cpp
+        StatAreaWidget.cpp
+        StatsPageWidget.cpp
+        StatusBar.cpp
+        TextPopup.cpp
+        TopicListWidget.cpp
+        ViewFrameWidget.cpp
+        ViewPanelWidget.cpp
+        ViewportClickWidget.cpp
+        ViewportIconsWidget.cpp
+        ViewportWidget.cpp
+        WorldShortcuts.cpp
+        YesNoWidget.cpp)
 
 set(GUI_WIDGETS_HEADERS
+        AnyKeyButton.h
+        AwardsPageWidget.h
+        CertificateWidget.h
+        CharacterButton.h
+        CharacterPageWidget.h
+        CharacterPopup.h
+        CharacterPortraitWidget.h
+        CharacterWidget.h
+        ColumnPageWidget.h
+        CreditsWidget.h
+        DialogueTextWidget.h
+        FoodAndGoldWidget.h
+        FullScreenImageWidget.h
+        FullScreenLoadingBar.h
+        GameBandWidget.h
+        GameColumnWidget.h
+        GameText.h
+        HirelingButton.h
+        HirelingPopup.h
+        HirelingsWidget.h
+        HouseMovieWidget.h
+        HousePageWidget.h
+        HouseSpeakersWidget.h
+        InterfaceArt.h
+        InterfaceColors.h
+        InventoryGridWidget.h
+        InventoryWidget.h
+        ItemGrid.h
+        ItemPopup.h
+        KeyBindingButton.h
+        LoadingBar.h
         MapBookWidget.h
+        MessagePopup.h
+        MinimapCompassWidget.h
+        MinimapIconsWidget.h
         MinimapWidget.h
+        MonsterDollWidget.h
         MonsterHealthBar.h
-        PaperdollWidget.h)
+        MonsterPopup.h
+        MovieSkipWidget.h
+        NpcPortraitWidget.h
+        PaintingPlacement.h
+        PaperdollClickWidget.h
+        PaperdollWidget.h
+        PartyBuffsWidget.h
+        PartySpellsPopup.h
+        PartyStatsWidget.h
+        Popup.h
+        PopupBorder.h
+        PopupButton.h
+        PopupFilter.h
+        PopupSource.h
+        PressSound.h
+        RightColumnWidget.h
+        SaveSlotListWidget.h
+        ScrollingSkyWidget.h
+        ShopShelvesWidget.h
+        SkillPopup.h
+        SkillsPageWidget.h
+        SpellPopup.h
+        SpellRows.h
+        SpellbookWidget.h
+        StatPopup.h
+        StatAreaWidget.h
+        StatsPageWidget.h
+        StatusBar.h
+        TextPopup.h
+        TopicListWidget.h
+        ViewFrameWidget.h
+        ViewPanelWidget.h
+        ViewportClickWidget.h
+        ViewportIconsWidget.h
+        ViewportWidget.h
+        WorldShortcuts.h
+        YesNoWidget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)
 
-target_link_libraries(gui_widgets PUBLIC engine utility)
+target_link_libraries(gui_widgets PUBLIC gui_toolkit core_serialization engine engine_graphics engine_spells media library_config utility)

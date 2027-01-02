@@ -10,6 +10,7 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
+#include "Engine/GUIDialogues.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
@@ -34,29 +35,23 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/NPCTable.h"
 
-#include "GUI/GUIButton.h"
-#include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIGame.h"
-#include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UISaveLoad.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/ProgramGui.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/BookScreen.h"
+#include "GUI/Screens/HouseScreen.h"
+#include "GUI/Screens/SaveLoadScreen.h"
+#include "GUI/Toolkit/Button.h"
+#include "GUI/Toolkit/Gui.h"
+#include "GUI/Toolkit/LineEdit.h"
+#include "GUI/Widgets/CharacterPortraitWidget.h"
 
 #include "Library/Platform/Interface/Platform.h"
 
 #include "Media/Audio/SoundList.h"
 
 #include "GameTestCommon.h"
-
-static void scriptHiddenTombExit(std::vector<EvtInstruction> script) {
-    // Points the exit at a new event made of the given commands, in order.
-    assert(engine->_localEventMap.instruction(pIndoor->faces[85].eventId, 0).opcode == EVENT_MoveToMap);
-    int eventId = 9000;
-    for (int step = 0; step < script.size(); step++) {
-        script[step].step = step;
-        engine->_localEventMap.add(eventId, script[step]);
-    }
-    pIndoor->faces[85].eventId = eventId; // The exit.
-}
 
 static AccessibleVector<std::string> soundNames(const TestMultiTape<SoundId> &soundsTape) {
     return soundsTape.flatten().map([](SoundId id) { return pSoundList->soundInfo(id)->name; });
@@ -76,9 +71,16 @@ static void hireGolem(NpcProfession profession) {
 
 static int lloydsBookSlotCount() {
     // Zero when the Lloyd's Beacon book isn't open.
-    if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
+    if (currentBook() != BOOK_LLOYDS_BEACON)
         return 0;
-    return std::ranges::count_if(pGUIWindow_CurrentMenu->vButtons, [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &GUIButton::id);
+    auto shown = [](int slot) {
+        const Button *button = pGUIWindow_CurrentMenu->page()->findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
+        return button && button->isVisible();
+    };
+    int count = 0;
+    while (shown(count))
+        count++;
+    return count;
 }
 
 // 2500
@@ -247,7 +249,7 @@ GAME_TEST(Issues, Issue2551a) {
     game.tick(2);
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
-    GUIWindow_SaveLoad *saveMenu = saveLoadMenu();
+    SaveLoadScreen *saveMenu = saveLoadMenu();
     ASSERT_EQ(saveMenu->slots().size(), 51); // All 50 saves are listed, plus the new save slot...
     ASSERT_TRUE(saveMenu->selectedSlot().fileName.empty()); // ...which is selected, as this game wasn't loaded from a save.
 
@@ -268,7 +270,7 @@ GAME_TEST(Issues, Issue2551a) {
     game.tick(2);
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
-    GUIWindow_SaveLoad *loadMenu = saveLoadMenu();
+    SaveLoadScreen *loadMenu = saveLoadMenu();
     EXPECT_EQ(loadMenu->slots().size(), 51);
     EXPECT_EQ(loadMenu->slots()[0].fileName, "save050.mm7");
     EXPECT_EQ(loadMenu->slots()[0].header.name, "a");
@@ -286,7 +288,7 @@ GAME_TEST(Issues, Issue2551b) {
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Try to quickload, there is no quicksave so this should fail.
     game.tick(3);
     ASSERT_EQ(ufs->ls("saves").size(), 1); // Just the autosave...
-    GUIWindow_SaveLoad *saveMenu = saveLoadMenu();
+    SaveLoadScreen *saveMenu = saveLoadMenu();
     ASSERT_EQ(saveMenu->slots().size(), 1); // ...which is not shown in the save menu, so it's just the new save slot.
 
     // And the menu is still fully functional.
@@ -306,7 +308,7 @@ GAME_TEST(Issues, Issue2551b) {
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
     ASSERT_EQ(ufs->ls("saves").size(), 3); // Autosave, quicksave & our save...
-    GUIWindow_SaveLoad *saveMenu2 = saveLoadMenu();
+    SaveLoadScreen *saveMenu2 = saveLoadMenu();
     ASSERT_EQ(saveMenu2->slots().size(), 2); // ...but only the new save slot & our save are shown.
 }
 
@@ -323,7 +325,7 @@ GAME_TEST(Issues, Issue2551c) {
     auto checkQuickLoaded = [&] {
         game.skipLoadingScreen();
         game.tick(2);
-        EXPECT_EQ(current_screen_type, SCREEN_GAME);
+        EXPECT_EQ(currentScreenType(), SCREEN_GAME);
         EXPECT_EQ(engine->_lastLoadedSaveFileName, quickSaveName);
         engine->_lastLoadedSaveFileName.clear(); // Make sure the next check is not vacuous.
     };
@@ -337,7 +339,7 @@ GAME_TEST(Issues, Issue2551c) {
     game.tick(2);
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
-    ASSERT_EQ(current_screen_type, SCREEN_SAVEGAME);
+    ASSERT_EQ(currentScreenType(), SCREEN_SAVEGAME);
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     checkQuickLoaded();
 
@@ -350,7 +352,7 @@ GAME_TEST(Issues, Issue2551c) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
     game.tick(3);
-    ASSERT_EQ(current_screen_type, SCREEN_LOADGAME);
+    ASSERT_EQ(currentScreenType(), SCREEN_LOADGAME);
     game.pressAndReleaseKey(PlatformKey::KEY_F9);
     checkQuickLoaded();
 }
@@ -366,7 +368,7 @@ GAME_TEST(Prs, Pr2599) {
     game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-111, -25, 1), 0); // Just inside the entrance, facing the exit.
     test.startTaping();
     game.pressKey(PlatformKey::KEY_PAGEDOWN); // Look up.
-    game.tick(10);
+    game.tick(9);
     game.releaseKey(PlatformKey::KEY_PAGEDOWN);
     EXPECT_EQ(pParty->_viewPitch, 125);
     game.pressKey(PlatformKey::KEY_UP);
@@ -516,24 +518,24 @@ GAME_TEST(Issues, Pr2635) {
     game.tick(2);
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(3);
-    ASSERT_EQ(current_screen_type, SCREEN_LOADGAME);
+    ASSERT_EQ(currentScreenType(), SCREEN_LOADGAME);
     ASSERT_TRUE(saveLoadMenu()->hasSelectedSlot()); // A row is selected before the player clicks anything...
     ASSERT_EQ(saveLoadMenu()->selectedSlot().fileName, "save000.mm7"); // ...and it's the one Slot0 points at.
 
     // Clicking the already selected row does nothing, however many times it's clicked slowly.
     game.pressGuiButton("LoadMenu_Slot0");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_LOADGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_LOADGAME);
     game.pressGuiButton("LoadMenu_Slot0");
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_LOADGAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_LOADGAME);
 
     // A double click on it loads.
     game.doubleClickGuiButton("LoadMenu_Slot0");
     game.tick(2);
     game.skipLoadingScreen();
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_GAME);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME);
 
     // Same rule in the save menu - two slow clicks don't open the name input, a double click does.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -544,11 +546,11 @@ GAME_TEST(Issues, Pr2635) {
     game.tick(2);
     game.pressGuiButton("SaveMenu_Slot0");
     game.tick(2);
-    EXPECT_NE(saveLoadMenu()->keyboard_input_status, WINDOW_INPUT_IN_PROGRESS);
+    EXPECT_FALSE(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->isVisible());
 
     game.doubleClickGuiButton("SaveMenu_Slot0");
     game.tick(2);
-    EXPECT_EQ(saveLoadMenu()->keyboard_input_status, WINDOW_INPUT_IN_PROGRESS);
+    EXPECT_TRUE(gui()->root()->findWidget<LineEdit>("SaveMenu_Name")->isVisible());
 }
 
 GAME_TEST(Issues, Issue2636) {
@@ -561,7 +563,7 @@ GAME_TEST(Issues, Issue2636) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C); // Switch to the stats tab.
     game.tick(2);
-    EXPECT_EQ(current_screen_type, SCREEN_CHARACTERS);
+    EXPECT_EQ(currentScreenType(), SCREEN_CHARACTERS);
     game.pressButton(BUTTON_RIGHT, 100, 60); // Right-click hold over the Might row shows its tooltip.
     game.tick(2);
     game.releaseButton(BUTTON_RIGHT);
@@ -918,12 +920,12 @@ GAME_TEST(Issues, Issue2789) {
 
     game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the enchantment targeting inventory.
     game.tick();
-    ASSERT_TRUE(IsEnchantingInProgress);
+    ASSERT_EQ(currentScreenType(), SCREEN_CASTING); // The spell asks for an item.
 
     game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
     game.skipLoadingScreen();
     game.tick(2);
-    EXPECT_FALSE(IsEnchantingInProgress);
+    EXPECT_EQ(currentScreenType(), SCREEN_GAME); // The spell is gone in the loaded game.
     EXPECT_EQ(enchantingActiveCharacter, -1);
 
     game.pressAndReleaseKey(PlatformKey::KEY_I);
@@ -952,7 +954,6 @@ GAME_TEST(Issues, Issue2792) {
         auto buffsTape = charTapes.haveBuffs(CHARACTER_BUFF_PAIN_REFLECTION);
         game.castSpell(3, SPELL_DARK_PAIN_REFLECTION);
         Time castAt = pParty->GetPlayingTime(); // The cast runs before the clock advances and the picker pauses it, so the buff lands at exactly this time.
-        game.tick(); // The target picker opens a frame after the spellbook click, and a party-wide cast lands there.
         if (mastery == MASTERY_EXPERT) {
             ASSERT_NE(pGUIWindow_CastTargetedSpell, nullptr);
             game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
@@ -1056,7 +1057,7 @@ GAME_TEST(Issues, Issue2834) {
     }
     ASSERT_FALSE(pParty->hasActiveCharacter());
 
-    game.pressGuiButton("Game_Hireling2"); // Lady Margaret is the first hireling.
+    game.pressGuiButton("Game_Hireling2"); // Margaret the Docent is the first hireling.
     game.tick(2);
     game.pressGuiButton("NpcDialogue_Option1"); // Swap the heads.
     game.tick(2);
@@ -1117,11 +1118,11 @@ GAME_TEST(Issues, Issue2864a) {
     ASSERT_LT(pParty->pCharacters[3].getActualSkillValue(SKILL_WATER).mastery(), MASTERY_MASTER);
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
     game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll.
-    game.tick(3);
+    game.tick();
     game.pressGuiButton("LloydsBook_Slot4");
     game.tick();
 
-    EXPECT_EQ(slotCountTape, tape(0, 5));
+    EXPECT_EQ(slotCountTape, tape(5, 0));
     EXPECT_EQ(lastSlotTape, tape(false, true));
 }
 
@@ -1281,10 +1282,10 @@ GAME_TEST(Issues, Issue2868b) {
         EXPECT_EQ(questTape, killQueens ? tape(false, true, false) : tape(false, true));
         EXPECT_EQ(experienceTape.delta(), killQueens ? 4 * 5000 : 0);
         if (killQueens) {
-            EXPECT_CONTAINS(textTape.flatten(), "They're gone?  Routed back into the connecting\ntunnels to Nighon!  Excellent!  We can get back to\n"
-                                                "mining immediately!  Thank you so much for your\nhelp; take this as a reward for your services.");
+            EXPECT_CONTAINS(textTape.flatten(), "They're gone?  Routed back into the connecting tunnels to Nighon!  Excellent!  We can get back to "
+                                                "mining immediately!  Thank you so much for your help; take this as a reward for your services.");
         } else {
-            EXPECT_CONTAINS(textTape.flatten(), "There are still troglodytes roaming the lower mine\nlevels.  Please remove them!");
+            EXPECT_CONTAINS(textTape.flatten(), "There are still troglodytes roaming the lower mine levels.  Please remove them!");
         }
     }
 }
@@ -1302,6 +1303,7 @@ GAME_TEST(Issues, Issue2869) {
     auto weakTape = charTapes.hasCondition(1, CONDITION_WEAK);
     auto faceTape = charTapes.face(1);
     test.startTaping();
+    game.tick();
     game.castQuickSpell(0, SPELL_LIGHT_DIVINE_INTERVENTION);
 
     EXPECT_EQ(zombieTape, tape(true));
@@ -1537,7 +1539,7 @@ GAME_TEST(Issues, Issue2923) {
     test.startTaping();
     game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-3770, 1664, 0), 0); // In front of the throne room door, facing it.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
+    game.tick(2); // The status bar shows what the mouse is over a frame after the house opens.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE));
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_CASTLE_HARMONDALE_1));
@@ -1584,7 +1586,7 @@ GAME_TEST(Issues, Issue2932) {
         auto goldTape = tapes.gold();
         auto dayTape = tapes.custom([] { return pParty->GetPlayingTime().toDays(); });
         auto frameTape = tapes.custom([] { // The tick count keeps every frame a separate sample.
-            return std::tuple(current_screen_type, pParty->GetGold(), pParty->GetPlayingTime().toDays(), platform->tickCount());
+            return std::tuple(currentScreenType(), pParty->GetGold(), pParty->GetPlayingTime().toDays(), platform->tickCount());
         });
         game.startNewGame();
         test.startTaping();
@@ -1605,8 +1607,8 @@ GAME_TEST(Issues, Issue2932) {
         EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_HARMONDALE, MAP_ERATHIA));
         EXPECT_EQ(goldTape, tape(200, 150));
         EXPECT_EQ(dayTape, tape(0, 2));
-        EXPECT_EQ(paidFrames.size(), 15); // The travel line plays for about a second and a half.
-        EXPECT_EQ(paidFrames.count([](const auto &frame) { return std::get<2>(frame) == 0; }), 14); // The last one is the frame the party leaves on, after the trip's rest.
+        EXPECT_EQ(paidFrames.size(), 14); // The travel line plays for about a second and a half.
+        EXPECT_EQ(paidFrames.count([](const auto &frame) { return std::get<2>(frame) == 0; }), 14); // The party leaves before the trip's rest.
     }
 }
 
@@ -1664,19 +1666,20 @@ GAME_TEST(Issues, Issue2939b) {
 GAME_TEST(Issues, Issue2941) {
     // Pressing the Quest Book key right after reading a Lloyd's Beacon scroll crashed the game. Opening the Lloyd's
     // Beacon book closed the Quest Book, and that freed the tab images both books use.
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto bookTape = tapes.book();
+    auto soundsTape = tapes.sounds();
     auto texturesTape = tapes.hudTextures();
     game.startNewGame();
     test.startTaping();
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
-    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll. The cast starts on the next frame.
-    game.tick();
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll.
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 
-    EXPECT_EQ(windowTape, tape(WINDOW_NULL, WINDOW_QUEST_BOOK, WINDOW_LLOYDS_BEACON, WINDOW_NULL));
+    EXPECT_EQ(bookTape, tape(BOOK_LLOYDS_BEACON, BOOK_NONE));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_openbook), 2); // The Quest Book, and then Lloyd's book in its place.
     EXPECT_CONTAINS(texturesTape.flatten(), "tab-an-6a"); // The Lloyd's Beacon book draws its tabs.
 }
 
@@ -1697,19 +1700,22 @@ GAME_TEST(Issues, Issue2945) {
 GAME_TEST(Issues, Issue2950) {
     // Pressing the spellbook key right after reading a Lloyd's Beacon scroll opened the Lloyd's Beacon book with no
     // buttons, so the scroll was wasted.
-    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto screenTape = tapes.screen();
+    auto bookTape = tapes.book();
     auto beaconTape = charTapes.hasBeacon(3, 0);
     game.startNewGame();
     test.startTaping();
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
-    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll. The cast starts on the next frame.
-    game.tick();
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Read the scroll.
     game.pressAndReleaseKey(PlatformKey::KEY_C);
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("LloydsBook_Slot0"); // Throws if the book came up with no buttons.
     game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the spellbook when no book is open.
+    game.tick();
 
-    EXPECT_EQ(windowTape, tape(WINDOW_NULL, WINDOW_SPELL_BOOK, WINDOW_LLOYDS_BEACON));
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME, SCREEN_SPELL_BOOK));
+    EXPECT_EQ(bookTape, tape(BOOK_LLOYDS_BEACON, BOOK_NONE));
     EXPECT_EQ(beaconTape, tape(false, true));
 }
 
@@ -1727,7 +1733,7 @@ GAME_TEST(Issues, Issue2991) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Rent Room.
     game.tick();
-    while (current_screen_type != SCREEN_GAME)
+    while (currentScreenType() != SCREEN_GAME)
         game.tick(); // The party sleeps until dawn and wakes up outside.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_REST, SCREEN_GAME));

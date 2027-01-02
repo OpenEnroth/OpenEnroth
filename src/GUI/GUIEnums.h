@@ -1,215 +1,5 @@
 #pragma once
 
-#include <cstdint>
-
-#include "Library/Serialization/SerializationFwd.h"
-
-enum UIMessageType : uint32_t {
-    UIMSG_0 = 0,
-
-    UIMSG_ChangeGameState = 5,
-
-    UIMSG_MouseLeftClickInGame = 10,
-
-    UIMSG_CHEST_ClickItem = 12,
-
-    UIMSG_MouseLeftClickInScreen = 14,
-
-    UIMSG_OpenInventory = 20,
-
-    UIMSG_Attack = 23,
-
-    UIMSG_CastQuickSpell = 25,
-
-    UIMSG_STEALFROMACTOR = 27,
-
-    UIMSG_PlayArcomage = 29,
-
-    UIMSG_SpellBook_PressTab = 51,
-
-    UIMSG_MainMenu_ShowPartyCreationWnd = 54,
-    UIMSG_MainMenu_ShowLoadWindow = 55,
-    UIMSG_ShowCredits = 56,
-    UIMSG_ExitToWindows = 57,
-
-    UIMSG_PlayerCreationChangeName = 60,
-
-    UIMSG_PlayerCreationClickPlus = 62,
-    UIMSG_PlayerCreationClickMinus = 63,
-    UIMSG_PlayerCreationSelectActiveSkill = 64,
-    UIMSG_PlayerCreationSelectClass = 65,
-    UIMSG_PlayerCreationClickOK = 66,
-    UIMSG_PlayerCreationClickReset = 67,
-
-    UIMSG_CastSpell_TargetCharacter = 69,
-    UIMSG_CastSpell_TargetActor = 70,
-    UIMSG_ClickBooksBtn = 71,
-    UIMSG_48 = 72, // fixed skill 1
-    UIMSG_49 = 73, // fixed skill 2
-    UIMSG_PlayerCreationRemoveUpSkill = 74, // choice skill 1
-    UIMSG_PlayerCreationRemoveDownSkill = 75, // choice skill 2
-
-    UIMSG_HintSelectRemoveQuickSpellBtn = 78,
-    UIMSG_Spellbook_ShowHightlightedSpellInfo = 79,
-
-    UIMSG_HouseScreenClick = 81,
-    UIMSG_LoadGame = 82,
-    UIMSG_SaveGame = 83,
-
-    UIMSG_ChangeDetaliz = 85,
-    UIMSG_SelectSpell = 86,
-    UIMSG_OpenSpellbookPage = 87,
-    UIMSG_ClickInstallRemoveQuickSpellBtn = 88,
-
-    UIMSG_OnTravelByFoot = 90,
-    UIMSG_CancelTravelByFoot = 91,
-    UIMSG_ShowStatus_DateTime = 92,
-    UIMSG_ShowStatus_ManaHP = 93,
-    UIMSG_ShowStatus_Player = 94,
-    UIMSG_Wait5Minutes = 95,
-    UIMSG_Wait1Hour = 96,
-    UIMSG_Rest8Hour = 97,
-
-    UIMSG_ShowStatus_Food = 100,
-    UIMSG_ShowStatus_Funds = 101,
-
-    UIMSG_RestWindow = 104,
-    UIMSG_SpellBookWindow = 105,
-    UIMSG_QuickReference = 106,
-    UIMSG_GameMenuButton = 107,
-
-    UIMSG_WaitTillDawn = 109,
-    UIMSG_SelectCharacter = 110,
-    UIMSG_ChangeSoundVolume = 111,
-    UIMSG_ChangeMusicVolume = 112,
-    UIMSG_Escape = 113,
-    UIMSG_ClickSkillsBtn = 114,
-    UIMSG_ClickStatsBtn = 115,
-    UIMSG_ClickInventoryBtn = 116,
-    UIMSG_ClickAwardsBtn = 117,
-    UIMSG_PlayerCreation_SelectAttribute = 118,
-
-    UIMSG_InventoryLeftClick = 120,
-    UIMSG_SkillUp = 121,
-
-    UIMSG_GameMenu_ReturnToGame = 123,
-    UIMSG_StartNewGame = 124,
-    UIMSG_Game_OpenLoadGameDialog = 125,
-    UIMSG_Game_OpenSaveGameDialog = 126,
-    UIMSG_Game_OpenOptionsDialog = 127,
-
-    UIMSG_Quit = 132,
-    UIMSG_ClickPaperdoll = 133,
-    UIMSG_StartHireling1Dialogue = 134,
-    UIMSG_StartHireling2Dialogue = 135,
-    UIMSG_SelectNPCDialogueOption = 136,
-    UIMSG_CloseDialogueWindow = 137, // OE addition
-
-    UIMSG_CastSpell_TargetActorBuff = 140,
-    //UIMSG_CastSpell_TargetCharacter = 141, // semantics duplicates UIMSG 69
-    UIMSG_CastSpellFromBook = 142,
-    UIMSG_CastSpell_Hireling = 143,
-    UIMSG_PlayerCreation_VoicePrev = 144,
-    UIMSG_PlayerCreation_VoiceNext = 145,
-    UIMSG_SpellScrollUse = 146,
-
-    UIMSG_StartNPCDialogue = 161,
-    UIMSG_ArrowUp = 162,
-    UIMSG_DownArrow = 163,
-    UIMSG_SaveLoadBtn = 164,
-    UIMSG_SelectLoadSlot = 165,
-    UIMSG_Cancel = 166,
-    UIMSG_ExitRest = 167,
-    UIMSG_ClickExitCharacterWindowBtn = 168,
-    UIMSG_ClickAwardsUpBtn = 169,
-    UIMSG_ClickAwardsDownBtn = 170,
-    UIMSG_PlayerCreation_FacePrev = 171,
-    UIMSG_PlayerCreation_FaceNext = 172,
-
-    UIMSG_SelectHouseNPCDialogueOption = 175,
-    UIMSG_CycleCharacters = 176,
-    UIMSG_OnCastLloydsBeacon = 177,
-    UIMSG_LloydBookFlipButton = 178,
-    UIMSG_InstallOrRecallBeacon = 179,
-    UIMSG_HintBeaconSlot = 180,
-    UIMSG_CloseAfterInstallBeacon = 181,
-    UIMSG_HintTownPortal = 182,
-    UIMSG_ClickTownInTP = 183,
-    UIMSG_SetTurnSpeed = 184,
-    UIMSG_ToggleWalkSound = 185,
-    UIMSG_ChangeVoiceVolume = 186,
-    UIMSG_ToggleShowDamage = 187,
-    UIMSG_ScrollNPCPanel = 188,
-
-    UIMSG_CastSpell_Telekinesis = 190,
-    UIMSG_HouseTransitionConfirmation = 191,
-    UIMSG_ClickAwardScrollBar = 192,
-
-    UIMSG_OnCastTownPortal = 195,
-    UIMSG_OnGameOverWindowClose = 196,
-    UIMSG_ShowGameOverWindow = 197,
-
-    UIMSG_OpenQuestBook = 200,
-    UIMSG_OpenAutonotes = 201,
-    UIMSG_OpenMapBook = 202,
-    UIMSG_OpenCalendar = 203,
-
-    UIMSG_OpenHistoryBook = 224,
-    UIMSG_ToggleAlwaysRun = 225,
-    UIMSG_ToggleFlipOnExit = 226,
-
-    UIMSG_ClickZoomOutBtn = 367,
-    UIMSG_ClickZoomInBtn = 368,
-
-    UIMSG_Game_Action = 404,
-    UIMSG_SelectProprietorDialogueOption = 405,
-
-    UIMSG_RentRoom = 409,
-    UIMSG_ClickHouseNPCPortrait = 410,
-    UIMSG_OnIndoorEntryExit = 411,
-    UIMSG_CancelIndoorEntryExit = 412,
-
-    UIMSG_OpenKeyMappingOptions = 415,
-    UIMSG_SelectKeyPage1 = 416,
-    UIMSG_SelectKeyPage2 = 417,
-    UIMSG_ResetKeyMapping = 418,
-    UIMSG_ChangeKeyButton = 419,
-
-    UIMSG_OpenVideoOptions = 421,
-    UIMSG_ToggleBloodsplats = 422,
-    UIMSG_ToggleColoredLights = 423,
-    UIMSG_ToggleTint = 424,
-    UIMSG_ChangeGammaLevel = 425,
-
-    UIMSG_SaveLoadScroll = 970,
-
-    // OE-specific UIMSG values.
-    UIMSG_QuickSave = 2000,
-    UIMSG_QuickLoad = 2001,
-    UIMSG_CreditsFinished = 2002,
-    UIMSG_CastQuickSpellAtActor = 2003, // Shift-click on an actor, param is its id. No picker opens.
-
-    UIMSG_Invalid = 0xffffffff
-};
-
-enum class MenuType {
-    MENU_MAIN = 0,
-    MENU_NEWGAME = 1,
-    MENU_CREDITS = 2,
-    MENU_SAVELOAD = 3,
-    MENU_EXIT_GAME = 4,
-    MENU_5 = 5,
-    MENU_CREATEPARTY = 6,
-    MENU_NAMEPANELESC = 7,
-    MENU_CREDITSPROC = 8,
-    MENU_LoadingProcInMainMenu = 9,
-    MENU_DebugBLVLevel = 10, // Was used to open a debug blv level in vanilla, not used in OE.
-    MENU_CREDITSCLOSE = 11,
-    MENU_MMT_MAIN_MENU = 12,
-    MENU_NONE = -1,
-};
-using enum MenuType;
-
 // TODO(captainurist): check against this:
 //  https://github.com/GrayFace/MMExtension/blob/4d6600f164315f38157591d7f0307a86594c22ef/Scripts/Core/ConstAndBits.lua#L875
 enum class ScreenType {
@@ -229,7 +19,7 @@ enum class ScreenType {
     SCREEN_HOUSE = 13,
     SCREEN_SHOP_INVENTORY = 14,
     SCREEN_CHEST_INVENTORY = 15,
-    SCREEN_VIDEO = 16,
+    SCREEN_VIDEO = 16,          // Vanilla MM7 uses it for the main menu too.
     SCREEN_CHANGE_LOCATION = 17,
     SCREEN_INPUT_BLV = 18,
     SCREEN_BRANCHLESS_NPC_DIALOG = 19,
@@ -249,68 +39,43 @@ enum class ScreenType {
     SCREEN_QUICK_REFERENCE = 0x68,
 
     SCREEN_DEBUG = 999,
+    SCREEN_MAIN_MENU = 1000,    // Vanilla MM7 uses 16.
 };
 using enum ScreenType;
 
-enum class WindowType {
-    WINDOW_NULL = 0,
-    WINDOW_MAIN_MENU = 1,
-    WINDOW_GAME_MENU = 3,
-    WINDOW_CHARACTER_RECORD = 4,
-    WINDOW_OPTIONS = 6,
-    WINDOW_BOOK = 9,
-    WINDOW_DIALOGUE = 10,
-    WINDOW_QUICK_REFERENCE = 12,
-    WINDOW_REST = 16,
-    WINDOW_TRAVEL = 17,
-    WINDOW_SPELL_BOOK = 18,
-    WINDOW_GREETING_NPC = 19,
-    WINDOW_CHEST = 20,
-    WINDOW_SAVE = 23,
-    WINDOW_LOAD = 24,
-    WINDOW_HOUSE_INTERIOR = 25,
-    WINDOW_INDOOR_ENTRY_EXIT = 26,
-    WINDOW_CAST_SPELL = 27,
-    WINDOW_SCROLL = 30,
-    WINDOW_CAST_SPELL_IN_INVENTORY = 31,
-    WINDOW_GAME_OVER = 70,
-    WINDOW_PRESSED_BUTTON = 90,
-    WINDOW_CHARACTERS_PRESSED_BUTTON = 91,
-    WINDOW_PRESSED_BUTTON_TRANSPARENT = 92,
-    WINDOW_SAVE_LOAD_BUTTON = 94,
-    WINDOW_LOAD_GAME_CANCEL_BUTTON = 95,
-    WINDOW_GENERIC_CANCEL = 96,
-    WINDOW_EXIT_CHARACTER_WINDOW = 97,
-    WINDOW_BOOKS_BUTTON_OVERLAY = 99,
-    WINDOW_CHARACTER_STATS = 100,
-    WINDOW_CHARACTER_SKILLS = 101,
-    WINDOW_CHARACTER_AWARDS = 102,
-    WINDOW_CHARACTER_INVENTORY = 103,
-    WINDOW_GAME_OPTIONS = 104,
-    WINDOW_KEY_MAPPING_OPTIONS = 105,
-    WINDOW_VIDEO_OPTIONS = 106,
-    WINDOW_LLOYDS_BEACON = 177,
-    WINDOW_TOWN_PORTAL = 195,
-    WINDOW_QUEST_BOOK = 200,
-    WINDOW_AUTONOTES_BOOK = 201,
-    WINDOW_MAPS_BOOK = 202,
-    WINDOW_CALENDAR_BOOK = 203,
-    WINDOW_JOURNAL_BOOK = 224,
-    WINDOW_WINNER_CERTIFICATE, // Vanilla MM7 uses 1.
-    WINDOW_PARTY_CREATION,     // Vanilla MM7 uses 1.
-    WINDOW_GAME_UI,            // Vanilla MM7 uses 1.
-    WINDOW_CREDITS,            // Vanilla MM7 uses 1.
+/**
+ * The books over the 3D view, see `BookScreen`.
+ */
+enum class BookType {
+    BOOK_NONE,
+    BOOK_QUESTS,
+    BOOK_AUTONOTES,
+    BOOK_MAPS,
+    BOOK_CALENDAR,
+    BOOK_JOURNAL,
+    BOOK_TOWN_PORTAL,
+    BOOK_LLOYDS_BEACON,
 };
-using enum WindowType;
+using enum BookType;
 
-MM_DECLARE_SERIALIZATION_FUNCTIONS(WindowType)
-
-enum class ShopScreen {
-    SHOP_SCREEN_INVALID = 0,
-    SHOP_SCREEN_BUY = 2,
-    SHOP_SCREEN_SELL = 3,
-    SHOP_SCREEN_IDENTIFY = 4,
-    SHOP_SCREEN_REPAIR = 5,
-    SHOP_SCREEN_SELL_FOR_CHEAP = 6, // Sell for half the price, was used in MM6 general store, not used in MM7.
+enum class ShopAction {
+    SHOP_ACTION_INVALID = 0,
+    SHOP_ACTION_BUY = 2,
+    SHOP_ACTION_SELL = 3,
+    SHOP_ACTION_IDENTIFY = 4,
+    SHOP_ACTION_REPAIR = 5,
+    SHOP_ACTION_SELL_FOR_CHEAP = 6, // Sell for half the price, was used in MM6 general store, not used in MM7.
 };
-using enum ShopScreen;
+using enum ShopAction;
+
+/**
+ * Pages of the character screen, see `CharacterScreen`.
+ */
+enum class CharacterPage {
+    CHARACTER_PAGE_NONE,
+    CHARACTER_PAGE_STATS,
+    CHARACTER_PAGE_SKILLS,
+    CHARACTER_PAGE_INVENTORY,
+    CHARACTER_PAGE_AWARDS,
+};
+using enum CharacterPage;

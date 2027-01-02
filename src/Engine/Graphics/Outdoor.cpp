@@ -48,13 +48,13 @@
 #include "Engine/Seasons.h"
 #include "Engine/Data/TileEnumFunctions.h"
 
-#include "GUI/GUIProgressBar.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIRest.h"
-#include "GUI/UI/UITransition.h"
+#include "GUI/Screens/GUIProgressBar.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Screens/TravelScreen.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Library/Color/ColorTable.h"
 #include "Library/Logger/Logger.h"
 #include "Library/LodFormats/LodFormats.h"
 
@@ -205,7 +205,6 @@ void OutdoorLocation::Draw() {
     pOutdoor->ExecDraw();
 
     engine->DrawParticles();
-    // pWeather->Draw(); // Engine::DrawGUI already calls this once a frame, a second call doubles the snow speed.
     trail_particle_generator.UpdateParticles();
 }
 
@@ -899,18 +898,11 @@ void ODM_UpdateUserInputAndOther() {
             pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
             pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
         } else {
-            pDialogueWindow = std::make_unique<GUIWindow_Travel>(); // TravelUI_Load();
+            pDialogueWindow = std::make_unique<TravelScreen>(); // TravelUI_Load();
         }
     }
 
     UpdateActors_ODM();
-}
-//----- (0041F54A) --------------------------------------------------------
-void OutdoorLocation::LoadActualSkyFrame() {
-    assets->evict(std::move(rest_ui_sky_frame_current));
-
-    rest_ui_sky_frame_current = assets->getIcon(
-        fmt::format("TERRA{:03}", pParty->uCurrentMinute / 6 + 10 * pParty->uCurrentHour));
 }
 
 OutdoorLocation::OutdoorLocation() {

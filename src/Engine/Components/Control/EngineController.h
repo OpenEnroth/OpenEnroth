@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 #include <memory>
 
@@ -10,6 +11,7 @@
 #include "Engine/TurnEngine/TurnEngineEnums.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 
@@ -18,7 +20,6 @@
 
 #include "EngineControlStateHandle.h"
 
-class GUIButton;
 class PlatformEvent;
 class Actor;
 
@@ -67,9 +68,38 @@ class EngineController {
     void releaseButton(PlatformMouseButton button, Pointi point);
     void releaseButton(PlatformMouseButton button);
     void moveMouse(int x, int y);
-    void moveMouse(Pointi point);
+    void moveMouse(Pointi point, Pointi rel = {});
+
+    /**
+     * @param notches                   Notches to turn the mouse wheel by, positive away from the player.
+     */
+    void turnWheel(int notches);
+
+    /**
+     * Starts a swipe on a touchpad, which counts as a notch of the wheel too.
+     *
+     * @param pixels                    How far it scrolls at first, in window pixels, positive away from the player.
+     */
+    void startSwipe(int pixels);
+
+    /**
+     * Goes on with the last swipe, by the fingers or while it coasts.
+     *
+     * @param pixels                    How far it scrolls, in window pixels, positive away from the player.
+     */
+    void continueSwipe(int pixels);
 
     void pressAndReleaseKey(PlatformKey key, PlatformModifiers mods = {});
+
+    void pressAndReleaseGamepadKey(PlatformKey key);
+
+    /**
+     * @param axis                      Axis of a stick or a trigger of the gamepad, e.g. `KEY_GAMEPAD_LEFTSTICK_DOWN`
+     *                                  for the vertical one of the left stick.
+     * @param value                     Where the axis goes, from -1 to 1. It stays there until the next call.
+     */
+    void moveGamepadAxis(PlatformKey axis, float value);
+
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
@@ -84,29 +114,37 @@ class EngineController {
     void spamKey(PlatformKey key, int count);
 
     /**
-     * Presses a GUI button identified by the provided id by sending a mouse press and release event.
+     * Presses a GUI widget identified by the provided id by sending a mouse press and release event at its center.
      *
-     * @param buttonId                  Button id.
+     * @param widgetId                  Id of the widget to press.
      * @param button                    Mouse button to press with.
-     * @throws Exception                If the button with the provided id doesn't exist.
+     * @throws Exception                See `guiWidgetRect()`.
      */
-    void pressGuiButton(std::string_view buttonId, PlatformMouseButton button = BUTTON_LEFT);
+    void pressGuiButton(std::string_view widgetId, PlatformMouseButton button = BUTTON_LEFT);
 
     /**
-     * Clicks a GUI button twice, the second click carrying the double click flag the platform would set.
+     * Clicks a GUI widget twice, the second click carrying the double click flag the platform would set.
      *
-     * @param buttonId                  Id of the button to click.
-     * @throws Exception                If the button with the provided id doesn't exist.
+     * @param widgetId                  Id of the widget to click.
+     * @throws Exception                See `guiWidgetRect()`.
      */
-    void doubleClickGuiButton(std::string_view buttonId);
+    void doubleClickGuiButton(std::string_view widgetId);
 
     /**
-     * Moves the mouse over a GUI button identified by the provided id.
+     * Moves the mouse over a GUI widget identified by the provided id.
      *
-     * @param buttonId                  Button id.
-     * @throws Exception                If the button with the provided id doesn't exist.
+     * @param widgetId                  Id of the widget to hover.
+     * @throws Exception                See `guiWidgetRect()`.
      */
-    void hoverGuiButton(std::string_view buttonId);
+    void hoverGuiButton(std::string_view widgetId);
+
+    /**
+     * @param widgetId                  Id of a widget of one of the open screens, see `Widget::findWidget()`.
+     * @return                          Rectangle of the widget in window pixels.
+     * @throws Exception                If there's no such widget, if it's hidden, or if something else would get a
+     *                                  press at its center.
+     */
+    Recti guiWidgetRect(std::string_view widgetId);
 
     /**
      * Closes all menus and goes to the game screen. Will fail if main menu is currently open.
@@ -259,10 +297,11 @@ class EngineController {
     void pressOrReleaseKey(PlatformEventType type, PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
     void pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y, bool isDoubleClick);
 
-    GUIButton *existingButton(std::string_view buttonId);
-
     void pointMouseAt(Pid target);
+
+    void postWheelEvent(int angle, int pixels, bool isSwipeStart);
 
  private:
     EngineControlStateHandle _state;
+    PlatformMouseButtons _heldButtons; // Pressed with `pressButton()` and not released yet.
 };

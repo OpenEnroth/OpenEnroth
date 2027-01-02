@@ -1,0 +1,27 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+#include "Engine/GUIDialogues.h"
+#include "Engine/Data/HouseEnums.h"
+
+#include "HouseScreen.h"
+
+class BankScreen : public HouseScreen {
+ public:
+    explicit BankScreen(HouseId houseId) : HouseScreen(houseId) {}
+    virtual ~BankScreen() {}
+
+ protected:
+    virtual void buildPage(HousePageWidget *page) override;
+    [[nodiscard]] virtual std::optional<HouseNotice> proprietorNotice(const HousePageWidget &page) const override {
+        return std::nullopt;
+    }
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
+    virtual void playHouseGoodbyeSpeech() override;
+
+ private:
+    void deposit(int amount);
+    void withdraw(int amount);
+};

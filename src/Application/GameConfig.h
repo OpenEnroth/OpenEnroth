@@ -391,8 +391,7 @@ class GameConfig : public Config {
         Key NewGame = {this, INPUT_ACTION_NEW_GAME, "new_game", PlatformKey::KEY_GAMEPAD_A, "New Game menu key."};
         Key SaveGame = {this, INPUT_ACTION_SAVE_GAME, "save_game", PlatformKey::KEY_GAMEPAD_Y, "Save Game menu key."};
         Key LoadGame = {this, INPUT_ACTION_LOAD_GAME, "load_game", PlatformKey::KEY_GAMEPAD_X, "Load Game menu key."};
-        Key ExitGame = {this, INPUT_ACTION_EXIT_GAME, "exit_game", PlatformKey::KEY_GAMEPAD_B, "Exit Game key."};
-        Key ReturnToGame = {this, INPUT_ACTION_BACK_TO_GAME, "return_to_game", PlatformKey::KEY_GAMEPAD_B, "Return to Game mode key."};
+        Key ExitGame = {this, INPUT_ACTION_EXIT_GAME, "exit_game", PlatformKey::KEY_GAMEPAD_BACK, "Exit Game key."};
         Key Controls = {this, INPUT_ACTION_OPEN_CONTROLS, "controls", PlatformKey::KEY_GAMEPAD_L1, "Controls change menu key."};
         Key Options = {this, INPUT_ACTION_OPEN_OPTIONS, "options", PlatformKey::KEY_GAMEPAD_R1, "Options menu key."};
         Key Credits = {this, INPUT_ACTION_SHOW_CREDITS, "credits", PlatformKey::KEY_GAMEPAD_Y, "Credits menu key."};
@@ -401,7 +400,6 @@ class GameConfig : public Config {
         Key Minus = {this, INPUT_ACTION_PARTY_CREATION_DEC, "minus", PlatformKey::KEY_GAMEPAD_L1, "Minus button in New Party Creation menu."};
         Key Plus = {this, INPUT_ACTION_PARTY_CREATION_INC, "plus", PlatformKey::KEY_GAMEPAD_R1, "Plus button in New Party Creation menu."};
         Key Yes = {this, INPUT_ACTION_TRANSITION_YES, "yes", PlatformKey::KEY_GAMEPAD_A, "Yes answer key."};
-        Key No = {this, INPUT_ACTION_TRANSITION_NO, "no", PlatformKey::KEY_GAMEPAD_B, "No answer key."};
         Key Rest8Hours = {this, INPUT_ACTION_REST_HEAL, "rest_8_hours", PlatformKey::KEY_GAMEPAD_BACK, "Rest for 8 hours key in Rest menu."};
         Key WaitTillDawn = {this, INPUT_ACTION_REST_WAIT_TILL_DAWN, "wait_till_dawn", PlatformKey::KEY_GAMEPAD_Y, "Wait till dawn key in Rest menu."};
         Key WaitHour = {this, INPUT_ACTION_REST_WAIT_1_HOUR, "wait_hour", PlatformKey::KEY_GAMEPAD_X, "Wait one hour key in Rest menu."};
@@ -452,12 +450,6 @@ class GameConfig : public Config {
 
         Int Gamma = {this, "gamma", 4, &ValidateGamma, "Gamma level, can be used to adjust brightness."};
 
-        Int HouseMovieX1 = {this, "house_movie_x1", 8, "Viewport top-left offset for in-house movies."};
-        Int HouseMovieY1 = {this, "house_movie_y1", 8, "Viewport top-left offset for in-house movies."};
-
-        Int HouseMovieX2 = {this, "house_movie_x2", 172, "Viewport bottom-right offset for in-house movies."};
-        Int HouseMovieY2 = {this, "house_movie_y2", 128, "Viewport bottom-right offset for in-house movies."};
-
         Int MaxVisibleSectors = {this, "maxvisiblesectors", 10, &ValidateMaxSectors, "Max number of BSP sectors to display."};
 
         Bool SeasonsChange = {this, "seasons_change", true,
@@ -477,20 +469,6 @@ class GameConfig : public Config {
                                  "Torchlight lighting flicker effect distance. Use 0 to disable flicker."};
 
         Bool VSync = {this, "vsync", false, "Enable synchronization of framerate with monitor vertical refresh rate."};
-
-        Int ViewPortX1 = {this, "viewport_x1", 8, "Viewport top-left offset."};
-        Int ViewPortY1 = {this, "viewport_y1", 8, "Viewport top-left offset."};
-
-        Int ViewPortX2 = {this, "viewport_x2", 172, "Viewport bottom-right offset."};
-        Int ViewPortY2 = {this, "viewport_y2", 128, "Viewport bottom-right offset."};
-
-        Int RenderWidth = {this, "render_width", 640, &ValidateRenderWidth, "Internal rendered resolution width"};
-        Int RenderHeight = {this, "render_height", 480, &ValidateRenderHeight, "Internal rendered resolution height"};
-
-        // TODO(captainurist): #enum, will need to support cycleIncrement for enums entries.
-        Int RenderFilter = {this, "render_filter", 2, &ValidateRenderFilter,
-                            "Filtering method when scaling rendered framebuffer to window dimensions if they differ."
-                            " 0 - disabled (render dimensions will always match window dimensions), 1 - linear filter, 2 - nearest filter"};
 
         Float Saturation = {this, "saturation", 0.65f, "Colour saturation multiplier for textures and palettes"};
         Float Lightness = {this, "lightness", 1.1f, "Colour lightness multiplier for textures and palettes"};
@@ -517,21 +495,6 @@ class GameConfig : public Config {
                 return 0;
 
             return distance;
-        }
-        static int ValidateRenderWidth(int dimension) {
-            if (dimension < 640)
-                return 640;
-
-            return dimension;
-        }
-        static int ValidateRenderHeight(int dimension) {
-            if (dimension < 480)
-                return 480;
-
-            return dimension;
-        }
-        static int ValidateRenderFilter(int filter) {
-            return std::clamp(filter, 0, 2);
         }
     };
 

@@ -36,8 +36,21 @@ class PlatformWindow {
     virtual void setIcon(RgbaImageView image) = 0;
     // No getter, sorry.
 
+    /**
+     * @param size                      New size in units of the desktop, see `size()`.
+     */
     virtual void resize(const Sizei &size) = 0;
+
+    /**
+     * @return                          Size in the units that the desktop places windows in. On a macOS Retina display
+     *                                  a unit is two pixels, and on Wayland it can be more than one pixel too.
+     */
     virtual Sizei size() const = 0;
+
+    /**
+     * @return                          Size in pixels of the screen, which is what the window is drawn with.
+     */
+    virtual Sizei sizeInPixels() const = 0;
 
     virtual void setPosition(const Pointi &pos) = 0;
     virtual Pointi position() const = 0;
@@ -83,7 +96,8 @@ class PlatformWindow {
      *
      * Also note that this call might generate an `EVENT_MOUSE_MOVE` event.
      *
-     * @param position                  Position in window coordinates to move mouse pointer to.
+     * @param position                  Position to move the mouse pointer to, in pixels from the window's top left
+     *                                  corner, as in the mouse events.
      */
     virtual void warpMouse(Pointi position) = 0;
 

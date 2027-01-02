@@ -1,28 +1,100 @@
 #pragma once
 
-#include <array>
-#include <memory>
+#include <string_view>
 
 #include "Engine/HitMap.h"
+#include "Engine/Objects/Inventory.h"
+#include "Engine/Objects/ItemEnums.h"
+
+#include "GUI/Toolkit/CanvasWidget.h"
+
+#include "Library/Signals/Signal.h"
+
+#include "PaperdollClickWidget.h"
 
 class Character;
 class GraphicsImage;
 
-extern HitMap<int> equipmentHitMap;
-
-extern int bRingsShownInCharScreen; // 5118E0
-
-extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
-
 /**
- * @offset 0x43CC7C
+ * A character's paperdoll, which is the doll in its equipment, or the ring view, the close-up of its hands with the
+ * rings, the amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the
+ * way it was last drawn. The mouse goes to a `PaperdollClickWidget` over it, and left clicks come out of
+ * `leftClicked()`.
  */
-void CharacterUI_DrawPaperdoll(Character *player);
+class PaperdollWidget : public Widget {
+ public:
+    PaperdollWidget();
+    virtual ~PaperdollWidget() override;
 
-/**
- * @offset 0x43E825
- */
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player);
+    /**
+     * Puts the paperdoll under the frame of a screen's right column, and its click area over the frame. Call after
+     * `CharacterUI_LoadPaperdollTextures()`.
+     *
+     * @param columnWindow              The screen's container under the column's frame.
+     * @param columnTop                 The screen's container over the column's frame.
+     * @param clickId                   Id of the click area, for tests.
+     */
+    void addTo(CanvasWidget *columnWindow, CanvasWidget *columnTop, std::string_view clickId);
+
+    /**
+     * @return                          Signal of a left click on the click area, with the mouse position in art pixels
+     *                                  from the widget's top left corner, the slot at it, and whether the ring view
+     *                                  shows. The slot is that of the equipped item drawn there. On the close-up of the
+     *                                  hands it's that of the ring, amulet or gauntlets cell, empty or not. It's
+     *                                  `ITEM_SLOT_INVALID` when there's none.
+     */
+    [[nodiscard]] Signal<Pointi, ItemSlot, bool> &leftClicked() {
+        return _leftClicked;
+    }
+
+    void setCharacter(Character *character) {
+        _character = character;
+    }
+
+    /**
+     * @param shown                     Whether to show the ring view, the close-up of the hands.
+     */
+    void setRingViewShown(bool shown) {
+        _ringViewShown = shown;
+    }
+    [[nodiscard]] bool isRingViewShown() const {
+        return _ringViewShown;
+    }
+
+    /**
+     * @param point                     Point in art pixels from the widget's top left corner.
+     * @return                          Whether the point is over the doll's left hand, where a dagger or a sword
+     *                                  dropped on the doll goes into the off hand.
+     */
+    [[nodiscard]] static bool isOverOffHand(Pointi point);
+
+    /**
+     * @param point                     Point in window pixels.
+     * @return                          The equipped item at the point, if any.
+     */
+    [[nodiscard]] InventoryEntry entryAt(Pointi point) const;
+
+    virtual void paint(Renderer *renderer) override;
+
+ private:
+    /**
+     * @return                          Mouse position in art pixels from the widget's top left corner.
+     */
+    [[nodiscard]] Pointi mousePoint() const;
+
+    /**
+     * @param point                     Point in art pixels from the widget's top left corner.
+     * @return                          Slot at the point, see `leftClicked()`.
+     */
+    [[nodiscard]] ItemSlot slotAt(Pointi point) const;
+
+ private:
+    Character *_character = nullptr;
+    bool _ringViewShown = false;
+    HitMap<int> _hitMap; // Inventory indices of the items on the doll, in art pixels from the widget's top left corner.
+    PaperdollClickWidget _clickArea{this};
+    Signal<Pointi, ItemSlot, bool> _leftClicked;
+};
 
 /**
  * @offset 0x43BCA7
@@ -44,5 +116,3 @@ void WetsuitOn(int characterIndex);
  * @offset 0x43F0BD
  */
 void WetsuitOff(int characterIndex);
-
-bool ringscreenactive();

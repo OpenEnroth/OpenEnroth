@@ -9,29 +9,24 @@
 using Io::Mouse;
 
 class Engine;
-struct DecalBuilder;
 class PlatformApplication;
 class Platform;
-class Menu;
 
 class Game {
  public:
-    Game(PlatformApplication *application, std::shared_ptr<GameConfig> config);
+    explicit Game(PlatformApplication *application);
     ~Game();
 
+    /**
+     * Runs the program. The main menu, the movies and the game are states of a state machine, see `GameFsmBuilder`, and
+     * this is the one loop that gives them the input and the frames. A frame handles the events first, then the timers
+     * and the update of the state, then the layout and the painting. Returns when the player exits or closes the
+     * window.
+     *
+     * @return                          Exit code.
+     */
     int run();
 
  private:
-    bool loop();
-    void processQueuedMessages();
-    void gameLoop();
-    void onPressSpace();
-
- private:
     PlatformApplication *_application = nullptr;
-    std::shared_ptr<GameConfig> _config;
-    std::unique_ptr<Menu> _menu;
-    DecalBuilder *_decalBuilder = nullptr;
 };
-
-extern std::unique_ptr<GraphicsImage> gamma_preview_image; // 506E40

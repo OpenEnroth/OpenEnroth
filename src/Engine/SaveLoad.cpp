@@ -14,6 +14,7 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
 #include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Timer.h"
@@ -30,11 +31,11 @@
 
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/GUIMessageQueue.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UIDialogue.h"
-#include "GUI/UI/UIGame.h"
-#include "GUI/UI/UIStatusBar.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/Screens/CharacterScreen.h"
+#include "GUI/Screens/DialogueScreen.h"
+#include "GUI/Screens/OpenScreens.h"
+#include "GUI/Widgets/StatusBar.h"
 
 #include "Io/Mouse.h"
 
@@ -49,31 +50,22 @@
 
 std::unordered_map<std::string, Blob> pMapDeltas;
 
-bool loadGame(std::string_view fileName) {
-    SaveGame state;
-    try {
-        // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
-        deserialize(Blob::copy(ufs->read(fmt::format("saves/{}", fileName))), &state, tags::via<SaveGame_MM7>);
-        if (!pGames_LOD->exists(state.header.locationName))
-            throw Exception("Map '{}' doesn't exist", state.header.locationName);
-    } catch (const std::exception &e) {
-        pAudioPlayer->playUISound(SOUND_error);
-        MM_ERROR("Couldn't load savegame '{}': {}", fileName, e.what());
-        return false;
-    }
+void loadGame(std::string_view fileName) {
     engine->_lastLoadedSaveFileName = fileName;
 
-    // What's left was meant for the old game.
-    engine->_messageQueue->clearAll();
-    CastSpellInfoHelpers::clearSpellQueue();
+    CastSpellInfoHelpers::clearSpellQueue(); // What's left was meant for the old game.
 
     // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
-    current_character_screen_window = WINDOW_CHARACTER_STATS;
+    setCharacterScreenPage(CHARACTER_PAGE_STATS);
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
         pParty->bTurnBasedModeOn = false;
     }
     mouse->pickedItemOffset = {}; // A save doesn't say where the held item is grabbed.
+
+    // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
+    SaveGame state;
+    deserialize(Blob::copy(ufs->read(fmt::format("saves/{}", fileName))), &state, tags::via<SaveGame_MM7>);
 
     // Move loaded state to global variables.
     *pParty = std::move(state.party);
@@ -129,7 +121,6 @@ bool loadGame(std::string_view fileName) {
         }
     }
 */
-    current_screen_type = SCREEN_GAME;
     speakingNpcId = 0;
     npcIdToDismissAfterDialogue = 0;
 
@@ -148,10 +139,9 @@ bool loadGame(std::string_view fileName) {
     bFlashQuestBook = false;
     bFlashAutonotesBook = false;
     bFlashHistoryBook = false;
-    return true;
 }
 
-std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title) {
+Blob createSaveData(bool resetWorld, std::string_view title) {
     std::string currentMapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
 
     // Populate SaveGameState from global variables.
@@ -207,36 +197,43 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     // Update pMapDeltas global with new state.
     pMapDeltas = std::move(state.mapDeltas);
 
-    return {state.header, std::move(blob)};
+    return blob;
 }
 
-SaveGameHeader saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::string_view title) {
-    assert(isAutoSave || !title.empty());
-    assert(engine->_currentLoadedMapId != MAP_ARENA || isAutoSave); // No manual saves in Arena.
+/**
+ * Saves the game. If the file can't be written, plays the error sound and says so in the status bar.
+ *
+ * @param resetWorld                    Whether to save all maps in their initial state, for a new game.
+ * @param path                          Path of the file to save into, e.g. "saves/save000.mm7".
+ * @param title                         Save title to display in the save list in-game.
+ * @return                              Whether the file was written.
+ */
+static bool saveGame(bool resetWorld, std::string_view path, std::string_view title) {
+    assert(!title.empty());
+    assert(engine->_currentLoadedMapId != MAP_ARENA);
 
-    if (engine->_currentLoadedMapId == MAP_ARENA)
-        return {};
-
-    auto [header, blob] = createSaveData(resetWorld, title);
+    Blob blob = createSaveData(resetWorld, title);
 
     try {
         ufs->write(path, blob);
     } catch (const std::exception &e) {
-        if (isAutoSave) {
-            MM_WARNING("saveGame: failed to write autosave: {}", e.what());
-            return {};
-        }
-        throw;
+        pAudioPlayer->playUISound(SOUND_error);
+        engine->_statusBar->setEvent(LSTR_COULDNT_SAVE_THE_GAME);
+        MM_ERROR("Couldn't save the game: {}", e.what());
+        return false;
     }
 
-    return header;
+    return true;
 }
 
 void autoSave() {
-    saveGame(true, false, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
+    if (engine->_currentLoadedMapId == MAP_ARENA)
+        return; // There's no saving in the Arena.
+
+    saveGame(false, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
 }
 
-void doSavegame(std::string fileName, std::string_view title) {
+bool doSavegame(std::string fileName, std::string_view title) {
     assert(engine->_currentLoadedMapId != MAP_ARENA); // Not Arena.
 
     if (fileName.empty()) {
@@ -247,14 +244,10 @@ void doSavegame(std::string fileName, std::string_view title) {
         }
     }
 
-    saveGame(false, false, fmt::format("saves/{}", fileName), title);
-
-    GUI_UpdateWindows();
-    pGUIWindow_CurrentMenu = nullptr;
-    current_screen_type = SCREEN_GAME;
-
-    gameTimer->setPaused(false);
+    if (!saveGame(false, fmt::format("saves/{}", fileName), title))
+        return false;
     engine->_statusBar->setEvent(LSTR_GAME_SAVED);
+    return true;
 }
 
 void saveNewGame() {
@@ -269,26 +262,53 @@ void saveNewGame() {
     pParty->_viewPitch = 0;
     pParty->_viewYaw = 512;
 
-    saveGame(true, true, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
+    saveGame(true, fmt::format("saves/{}", autosaveFileName), localization->str(LSTR_AUTOSAVE));
 }
 
 void quickSaveGame() {
     assert(engine->_currentLoadedMapId != MAP_ARENA); // Not Arena.
 
+    // TODO(captainurist): Count the quicksave only once it's written. For that the name of the next quicksave has to be
+    //                     known before `QuickSavesCount` changes, but `getCurrentQuickSave()` takes it from there.
+    int lastQuickSave = engine->config->gameplay.QuickSavesCount.value();
     engine->config->gameplay.QuickSavesCount.cycleIncrement();
-    saveGame(false, false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE));
+    if (!saveGame(false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE))) {
+        engine->config->gameplay.QuickSavesCount.setValue(lastQuickSave); // A quick load still loads the last quicksave.
+        return;
+    }
     engine->_statusBar->setEvent(LSTR_GAME_SAVED);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-void quickLoadGame() {
-    if (!loadGame(getCurrentQuickSave())) {
+void requestLoad(std::string_view fileName) {
+    engine->_pendingLoadFileName = fileName;
+    uGameState = GAME_STATE_LOADING_GAME;
+}
+
+bool canLoadGame(std::string_view fileName) {
+    SaveGame state;
+    try {
+        deserialize(ufs->read(fmt::format("saves/{}", fileName)), &state, tags::via<SaveGame_MM7>);
+        if (!pGames_LOD->exists(state.header.locationName))
+            throw Exception("Map '{}' doesn't exist", state.header.locationName);
+    } catch (const std::exception &e) {
+        MM_ERROR("Couldn't load savegame '{}': {}", fileName, e.what());
+        return false;
+    }
+    return true;
+}
+
+bool quickLoadGame() {
+    std::string fileName = getCurrentQuickSave();
+    if (!canLoadGame(fileName)) {
         engine->_statusBar->setEvent(LSTR_COULDNT_LOAD_THE_QUICKSAVE);
-        return;
+        pAudioPlayer->playUISound(SOUND_error);
+        return false;
     }
 
-    uGameState = GAME_STATE_LOADING_GAME;
+    requestLoad(fileName);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    return true;
 }
 
 std::string getCurrentQuickSave() {

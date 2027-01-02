@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <map>
+#include <tuple>
 #include <vector>
 
 #include <glad/gl.h> // NOLINT: this is not a C system include.
@@ -40,7 +41,7 @@ class OpenGLRenderer : public BaseRenderer {
 
     virtual void BeginLines2D() override;
     virtual void EndLines2D() override;
-    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) override;
+    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor, int width) override;
 
     virtual void BeginScene3D() override;
 
@@ -54,26 +55,25 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void BeginScene2D() override;
     virtual void ScreenFade(Color color, float t) override;
 
-    virtual void SetUIClipRect(const Recti &rect) override;
-    virtual void ResetUIClipRect() override;
-
     using Renderer::DrawQuad2D;
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
+    virtual void blurRect(const Recti &rect, float sigma) override;
 
-    virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
+    virtual void BlendTextures(const Recti &dstRect, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;
 
-    virtual void BeginTextNew(Ptr<GraphicsImage> texture) override;
+    virtual void BeginTextNew(Ptr<GraphicsImage> texture, float scale) override;
     virtual void EndTextNew() override;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) override;
+    virtual void DrawTextNew(const Recti &srcRect, Pointi dstPoint, const TextColors &colors) override;
 
     virtual void DrawOutdoorBuildings() override;
 
     virtual void DrawOutdoorSky() override;
     virtual void DrawOutdoorTerrain() override;
 
-    virtual RgbaImage MakeViewportScreenshot(const int width, const int height) override;
+    virtual RgbaImage MakeViewportScreenshot(int width, int height) override;
     virtual RgbaImage MakeFullScreenshot() override;
 
     virtual void BeginDecals() override;
@@ -91,7 +91,7 @@ class OpenGLRenderer : public BaseRenderer {
     virtual bool Reinitialize(bool firstInit) override;
     virtual bool ReloadShaders() override;
 
-    virtual void flushAndScale() override;
+    virtual void flush2D() override;
     virtual void swapBuffers() override;
 
     virtual bool initOverlays() override;
@@ -119,9 +119,72 @@ class OpenGLRenderer : public BaseRenderer {
     void _set_3d_projection_matrix();
     void _set_3d_modelview_matrix();
     void _set_ortho_projection(bool gameviewport = false);
+    void clearFrame();
+
+    /**
+     * Frees the upscaled textures that weren't drawn for `UNUSED_UPSCALED_FRAMES` frames, and counts the frame.
+     */
+    void freeUnusedUpscaledTextures();
+
+    /**
+     * Adds a quad to the batch that `DrawTwodVerts()` draws.
+     *
+     * @param rect                      Where the quad goes, in window pixels.
+     * @param texRect                   What it shows, in texture coordinates.
+     * @param color                     Color the texture is multiplied with.
+     * @param texture                   Texture to draw.
+     * @param paletteId                 Palette of a texture of palette indices, or 0.
+     * @param filter                    `GL_NEAREST` or `GL_LINEAR`.
+     */
+    void pushQuad2D(const Rectf &rect, const Rectf &texRect, Color color, GLuint texture, int paletteId, GLint filter);
+
+    struct UpscaledTexture {
+        GLuint id = 0;
+        int lastUsedFrame = 0;
+    };
+
+    static constexpr int UNUSED_UPSCALED_FRAMES = 60; // Upscaled textures not drawn for longer are freed.
+
+    /**
+     * @param texture                   Texture to upscale.
+     * @param sourceRect                Part of the texture to upscale, xBR doesn't look outside it.
+     * @param size                      Size to upscale it to, at least the size of the part.
+     * @return                          Texture of that size with the part upscaled by xBR, made on first use.
+     */
+    GLuint upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Sizei size);
+
+    /**
+     * Draws a single triangle that covers the viewport, for shaders that do all their work per fragment.
+     */
+    void drawViewportTriangle();
+
+    /**
+     * Makes the frame's framebuffers the size of the window if they aren't, and binds the one that's drawn into. Every
+     * frame is drawn into it, see `presentFrame()`. It's multisampled with the window's sample count, which a driver
+     * can force, and resolved into `_frameTexture` before anything reads the frame.
+     */
+    void bindFrameFramebuffer();
+
+    /**
+     * @return                          The framebuffer that the frame is drawn into.
+     */
+    [[nodiscard]] GLuint frameDrawFramebuffer() const {
+        return _frameMultisampledFramebuffer ? _frameMultisampledFramebuffer : _frameFramebuffer;
+    }
+
+    /**
+     * Resolves a multisampled frame into `_frameFramebuffer`, which reads then see. Does nothing for a single-sampled
+     * frame.
+     */
+    void resolveFrame();
+
+    /**
+     * Copies the frame to the window, texel for pixel. The window's framebuffer may be of another format.
+     */
+    void presentFrame();
     void _set_ortho_modelview();
 
-    Recti clipRect;
+    virtual void setClipRect(const Recti &rect) override;
 
     OpenGLShader terrainshader;
     OpenGLShader outbuildshader;
@@ -132,6 +195,31 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader billbshader;
     OpenGLShader decalshader;
     OpenGLShader forcepershader;
+    OpenGLShader xbrshader;
+    OpenGLShader paintingshader;
+    OpenGLShader blurshader;
+    OpenGLShader copyshader;
+
+    GLuint _emptyVertexArray = 0;
+    GLuint _upscaleFramebuffer = 0;
+    static constexpr int BLUR_LEVELS = 4; // The copy of a blurred rectangle, then each halving of it, see `blurRect()`.
+    std::array<GLuint, BLUR_LEVELS> _blurTextures = {}; // Up to the level the blur runs at, the others are 0.
+    std::array<GLuint, BLUR_LEVELS> _blurFramebuffers = {};
+    GLuint _blurPassTexture = 0; // The blur's first pass, at the size of the level it runs at.
+    GLuint _blurPassFramebuffer = 0;
+    Sizei _blurSize; // Size in pixels of the rectangle the blur's textures are made for.
+    int _blurLevel = -1; // Level the blur's textures are made for.
+    GLuint _frameTexture = 0;
+    GLuint _frameDepthStencil = 0;
+    GLuint _frameFramebuffer = 0;
+    GLuint _frameMultisampledColor = 0;
+    GLuint _frameMultisampledDepthStencil = 0;
+    GLuint _frameMultisampledFramebuffer = 0; // Drawn into when the window is multisampled, 0 otherwise.
+    GLint _frameSamples = -1; // Samples of the window's framebuffer, -1 until asked.
+    Sizei _frameSize; // Size of the frame's framebuffers, the window's.
+    std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and size.
+    std::vector<LineVertex> _lineQuadVertices; // 2D lines wider than a pixel, drawn as quads.
+    int _frameNumber = 0;
 
     // terrain shader
     OpenGLVertexBuffer<ShaderVertex> _terrainBuffer;
@@ -173,12 +261,14 @@ class OpenGLRenderer : public BaseRenderer {
     // two d shader
     OpenGLVertexBuffer<TwoDVertex> _twodBuffer;
     std::vector<TwoDVertex> _twodVertices;
+    std::vector<GLint> _twodFilters; // For each quad in `_twodVertices`.
 
     // text shader
     OpenGLVertexBuffer<TextVertex> _textBuffer;
     std::vector<TextVertex> _textVertices;
     GLuint _textTexture{};
-    Sizei _textAtlasSize;
+    Sizei _textAtlasSize; // In atlas pixels.
+    float _textScale = 1.0f;
 
     // billboards shader
     OpenGLVertexBuffer<BillboardVertex> _billboardBuffer;

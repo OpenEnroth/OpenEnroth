@@ -27,6 +27,10 @@ Sizei ProxyWindow::size() const {
     return nonNullBase()->size();
 }
 
+Sizei ProxyWindow::sizeInPixels() const {
+    return nonNullBase()->sizeInPixels();
+}
+
 void ProxyWindow::setPosition(const Pointi &pos) {
     nonNullBase()->setPosition(pos);
 }

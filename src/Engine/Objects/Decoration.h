@@ -25,7 +25,7 @@ MM_DECLARE_OPERATORS_FOR_FLAGS(LevelDecorationFlags)
 struct LevelDecoration {
     LevelDecoration();
     int GetGlobalEvent();
-    bool IsInteractive();
+    bool IsInteractive() const;
     bool IsObeliskChestActive();
 
     DecorationId uDecorationDescID = DECORATION_NULL;

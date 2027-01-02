@@ -50,10 +50,20 @@ class Renderer {
 
     virtual void BeginLines2D() = 0;
     virtual void EndLines2D() = 0;
-    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) = 0;
 
-    void RasterLine2D(Pointi a, Pointi b, Color color) {
-        RasterLine2D(a, b, color, color);
+    /**
+     * Draws a line from one square of `width` by `width` window pixels up to another, without the last one.
+     *
+     * @param a                         Top left corner of the first square, in window pixels.
+     * @param b                         Top left corner of the last square, in window pixels.
+     * @param acolor                    Color at the start.
+     * @param bcolor                    Color at the end.
+     * @param width                     Width of the line in window pixels.
+     */
+    virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor, int width = 1) = 0;
+
+    void RasterLine2D(Pointi a, Pointi b, Color color, int width = 1) {
+        RasterLine2D(a, b, color, color, width);
     }
 
     virtual void BeginScene3D() = 0;
@@ -74,32 +84,96 @@ class Renderer {
     virtual void BeginScene2D() = 0;
     virtual void ScreenFade(Color color, float t) = 0;
 
-    virtual void SetUIClipRect(const Recti &rect) = 0;
-    virtual void ResetUIClipRect() = 0;
+    /**
+     * Clips 2D drawing, except for `DrawPainting()`, until the matching `popClipRect()`. Lines are clipped when
+     * `EndLines2D()` draws them.
+     *
+     * @param rect                      Rectangle in window pixels to draw in. Inside another clip rectangle only the
+     *                                  part that's in both counts.
+     */
+    virtual void pushClipRect(const Recti &rect) = 0;
+    virtual void popClipRect() = 0;
 
     /**
-     * Core 2D quad drawing function. All other 2D texture drawing functions (except `DrawImage`) delegate to this one.
+     * Core 2D quad drawing function. All other 2D texture drawing functions (except `DrawImage`
+     * and `DrawPainting`) delegate to this one.
+     *
+     * A part that's enlarged a whole number of times keeps its pixels as squares. One that's enlarged by a fraction
+     * goes through xBR, and one that's made smaller is smoothed.
      *
      * @param texture                   The texture to draw.
      * @param srcRect                   Source rectangle in texture pixel coordinates.
-     * @param dstRect                   Destination rectangle in screen pixels.
+     * @param dstRect                   Destination rectangle in window pixels.
      * @param color                     Multiplicative color mask applied to the texture. Use `colorTable.White` for no
      *                                  tinting. RGB components scale the texture colors, alpha controls transparency.
      */
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White) = 0;
-    void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi dstPoint, Color color = colorTable.White);
-    void DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color color = colorTable.White);
 
+    /**
+     * Draws a whole texture, see the overload above.
+     *
+     * @param texture                   The texture to draw.
+     * @param dstRect                   Destination rectangle in window pixels.
+     * @param color                     Multiplicative color mask applied to the texture.
+     */
+    void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &dstRect, Color color = colorTable.White);
+
+    /**
+     * @param rect                      Rectangle to fill, in window pixels.
+     * @param color                     Color to blend over it.
+     */
     void FillRect(const Recti &rect, Color color);
+
+    /**
+     * Draws a part of an image smoothly scaled into a rectangle of the window and blended by the image's alpha, for a
+     * painting or a part of one at whatever factor fits. Unlike `DrawQuad2D()`, this one draws right away.
+     *
+     * @param image                     Image to draw.
+     * @param pixelRect                 Rectangle in window pixels.
+     * @param sourceRect                Part of the image in its pixels.
+     */
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) = 0;
+
+    /**
+     * Draws a whole image smoothly scaled into a rectangle of the window, see the overload above.
+     *
+     * @param image                     Image to draw.
+     * @param pixelRect                 Rectangle in window pixels.
+     */
+    void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
+
+    /**
+     * Blurs what's drawn so far in a rectangle, in place, with a gaussian.
+     *
+     * @param rect                      Rectangle in window pixels.
+     * @param sigma                     Standard deviation of the gaussian in window pixels.
+     */
+    virtual void blurRect(const Recti &rect, float sigma) = 0;
 
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;
 
-    virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t, int start_opacity, int end_opacity) = 0;
+    virtual void BlendTextures(const Recti &dstRect, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t, int start_opacity, int end_opacity) = 0;
 
-    virtual void BeginTextNew(Ptr<GraphicsImage> texture) = 0;
+    /**
+     * Sets the font that `DrawTextNew()` draws with.
+     *
+     * @param texture                   Font atlas. Each channel is the weight of a color of the text, and the fourth
+     *                                  color's weight is what the others leave of the alpha.
+     * @param scale                     Window pixels that a pixel of the atlas takes.
+     */
+    virtual void BeginTextNew(Ptr<GraphicsImage> texture, float scale) = 0;
     virtual void EndTextNew() = 0;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) = 0;
+
+    /**
+     * Draws a glyph from a font atlas at the scale passed to `BeginTextNew()`.
+     *
+     * @param srcRect                   Glyph in the atlas, in atlas pixels. Its corner has to be on a whole pixel at
+     *                                  the scale.
+     * @param dstPoint                  Window pixel where the glyph's top left corner goes.
+     * @param colors                    Colors of the text and of its shadow.
+     */
+    virtual void DrawTextNew(const Recti &srcRect, Pointi dstPoint, const TextColors &colors) = 0;
 
     virtual void DrawOutdoorBuildings() = 0;
 
@@ -108,11 +182,12 @@ class Renderer {
     virtual void DrawOutdoorTerrain() = 0;
 
     /**
-     * Takes a screenshot of the game viewport, w/o the UI elements.
+     * Takes a screenshot of the game viewport, w/o the UI elements. A viewport with other proportions than vanilla's is
+     * cropped to its middle part with vanilla's proportions.
      *
-     * @param width                         Required width
-     * @param height                        Required height.
-     * @return                              Taken screenshot image.
+     * @param width                     Required width.
+     * @param height                    Required height.
+     * @return                          Taken screenshot image.
      */
     virtual RgbaImage MakeViewportScreenshot(int width, int height) = 0;
 
@@ -129,16 +204,16 @@ class Renderer {
 
     virtual void DrawTwodVerts() = 0;
 
-    virtual Sizei GetRenderDimensions() = 0;
+    /**
+     * @return                          Window size in pixels.
+     */
     virtual Sizei GetPresentDimensions() = 0;
-    virtual Pointi MapToRender(Pointi position) = 0;
-    virtual Pointi MapToPresent(Pointi position) = 0;
 
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;
     virtual void DoRenderBillboards_D3D() = 0;
 
-    virtual void flushAndScale() = 0;
+    virtual void flush2D() = 0;
     virtual void swapBuffers() = 0;
 
     virtual bool initOverlays() = 0;

@@ -4,12 +4,12 @@
 #include <memory>
 #include <string>
 
-#include "Engine/Graphics/FrameLimiter.h"
+#include "ArcomageScreen.h"
+
+#include "GUI/Screens/ScreenDeleter.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
-
-#include "Library/Platform/Interface/PlatformEnums.h"
 
 class GraphicsImage;
 
@@ -135,51 +135,88 @@ struct ArcomagePlayer {
     Pointi card_shift[10] {};
 };
 
-enum class ArcomageMessageType {
-    ARCO_MSG_NULL,
-
-    ARCO_MSG_ESCAPE,
-    ARCO_MSG_PLAYCARD,
-    ARCO_MSG_DISCARD,
-    ARCO_MSG_LEFT,
-    ARCO_MSG_RIGHT,
+/**
+ * Where a game of Arcomage is. The phase decides what a step of the game does, and what a click or a key in it does.
+ */
+enum class ArcomagePhase {
+    ARCOMAGE_PLAYER_TURN,   // The player's turn with no card moving, a click or a key plays or discards a card.
+    ARCOMAGE_ANIMATION,     // The player's turn while a card is dealt, played or discarded.
+    ARCOMAGE_OPPONENT_TURN, // The opponent plays or discards, and its cards move.
+    ARCOMAGE_MOVE_OVER,     // The last card of a move has landed or the game was resigned, the next step goes on from it.
+    ARCOMAGE_GAME_OVER,     // The loser's buildings fall and fireworks go off until a click or a key.
+    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, the next step closes its screen.
 };
-using enum ArcomageMessageType;
-
-struct ArcomageGame_InputMSG {
-    ArcomageMessageType am_input_type{ ARCO_MSG_NULL };
-    PlatformKey am_input_key{ PlatformKey::KEY_NONE };
-};
+using enum ArcomagePhase;
 
 class GUIFont;
 
 struct ArcomageGame {
     ArcomageGame() {}
 
+    /**
+     * What the play key and the left button do. They play the lit card on the player's turn, or discard it while the
+     * hand is over the limit, or leave the game over screen.
+     */
+    static void playLitCard();
+
+    /**
+     * What the discard key and the right button do. They discard the lit card on the player's turn, or leave the game
+     * over screen.
+     */
+    static void discardLitCard();
+
+    /**
+     * What Escape does. It asks whether to resign, resigns when asked already, or leaves the game over screen.
+     */
+    static void escapeGame();
+
+    /**
+     * Gives the choice of the card to the mouse, and lights the card under it.
+     *
+     * @param position                  Where the mouse is, on the 640x480 board or outside of it.
+     */
+    static void moveMouse(Pointi position);
+
+    static void selectCardToLeft();
+    static void selectCardToRight();
+
     static bool LoadSprites();
-    static bool MsgLoop(int a1, ArcomageGame_InputMSG *a2);
     static void playSound(int event_id);
-    static void onKeyPress(PlatformKey key);
-    static void OnMouseClick(char right_left, bool bDown);
-    static void OnMouseMove(const Pointi& pos);
+
     static void GetCardRect(int uCardID, Recti *pCardRect);
-    static void PrepareArcomage();
-    static void Loop();
 
-    // TODO(captainurist): advance the Arcomage animations with time, they advance once per frame now, so the
-    //                     frame rate decides how fast the game plays.
-    FrameLimiter _frameLimiter;
-    // TODO(captainurist): drop this, fps_limit in config should be the only target fps.
-    int _targetFPS = 32;
+    static void startGame();
 
-    ArcomageGame_InputMSG _amMsg;
-    Pointi _mousePos;
+    /**
+     * Frees the explosions that `startGame()` made, for when the board closes.
+     */
+    static void freeExplosions();
+
+    /**
+     * Plays a step of the game. Moves the cards, lets the opponent play, and closes the screen when the game is over.
+     */
+    static void step();
+
+    /**
+     * @param art                       Where the board of 640x480 goes.
+     */
+    static void drawBoard(const ArtScale &art);
+
+    [[nodiscard]] bool isInProgress() const {
+        return _screen != nullptr;
+    }
+
+    ArcomagePhase _phase = ARCOMAGE_FINISHED;
+    int _gameOverSteps = 0; // Steps of the game over screen since the loser's buildings last fell. They fall on every 8th.
+    Pointi _mousePos; // On the 640x480 board, also outside of it.
 
     GUIFont *pfntComic = nullptr; // ptr_48;
     GUIFont *pfntArrus = nullptr; // ptr_4C;
 
     std::shared_ptr<GraphicsImage> pGameBackground;
     std::shared_ptr<GraphicsImage> pSprites;
+
+    ScreenPtr<ArcomageScreen> _screen; // While a game is in progress.
 
     int _gameWinner = 0; // 0 = none, 1 = player, 2 = enemy
     int _victoryType = 0;
@@ -189,11 +226,13 @@ struct ArcomageGame {
     bool _forceExit = false;
     bool _gameOver = false;
     bool _checkExit = false;
-    bool _gameInProgress = false;
 };
 
 extern ArcomageGame *pArcomageGame;
 extern ArcomageCard pCards[87];
+extern std::array<ArcomagePlayer, 2> am_Players;
+extern int current_card_slot_index; // Slot of the lit card in the player's hand, or -1.
+extern bool mouseControl; // Whether the card under the mouse is lit, and not the one the keys picked.
 
 struct spark_point_struct {
     int spark_remaining_life = 0;

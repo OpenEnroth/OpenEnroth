@@ -194,7 +194,7 @@ class Character {
     void resetTempBonuses();
     Color GetStatColor(Attribute uStat) const;
     bool DiscardConditionIfLastsLongerThan(Condition uCondition, Time time);
-    MerchantPhrase SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopScreen ShopMenuType);
+    MerchantPhrase SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopAction shopAction);
     int GetBodybuilding() const;
     int GetMeditation() const;
     bool CanIdentify(const Item &item) const;
@@ -211,6 +211,14 @@ class Character {
 
     bool HasSkill(Skill skill) const;
     bool CanAct() const;
+
+    /**
+     * This doesn't say whose turn it is in turn-based mode, `Party::readyCharacter()` does.
+     *
+     * @return                          Whether the character can act and isn't recovering.
+     */
+    bool isReadyToAct() const;
+
     bool CanSteal() const;
     bool CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const;
 
@@ -280,7 +288,12 @@ class Character {
      */
     bool hasUnderwaterSuitEquipped() const;
 
-    void OnInventoryLeftClick();
+    /**
+     * Picks up, puts down or swaps an item in the inventory, or targets it with the spell being cast.
+     *
+     * @param gridPoint                 Mouse position relative to the top left corner of the inventory's first cell.
+     */
+    void OnInventoryLeftClick(Pointi gridPoint);
 
     bool characterHitOrMiss(Actor *pActor, int distancemod, int skillmod);
 
