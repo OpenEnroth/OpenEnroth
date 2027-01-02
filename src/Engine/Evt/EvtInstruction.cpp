@@ -7,6 +7,7 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -188,6 +189,24 @@ static std::string toLua(const T &value) {
     }
 }
 
+template<class T>
+static void addFlagConstants(std::vector<EvtFlagConstant> *result) {
+    std::string name;
+    for (size_t bit = 0; bit < 8 * sizeof(T); bit++) {
+        T flag = static_cast<T>(std::underlying_type_t<T>(1) << bit);
+        if (trySerialize(flag, &name))
+            result->push_back({luaConstTable<T>(), name, static_cast<uint32_t>(std::to_underlying(flag))});
+    }
+}
+
+std::vector<EvtFlagConstant> evtFlagConstants() {
+    std::vector<EvtFlagConstant> result;
+    addFlagConstants<FaceAttribute>(&result);
+    addFlagConstants<ActorAttribute>(&result);
+    addFlagConstants<ChestFlag>(&result);
+    return result;
+}
+
 /**
  * @param ir                            Instruction to look at.
  * @param source                        Evt file the instruction comes from, which picks the table its texts come from.
@@ -218,7 +237,7 @@ std::string EvtInstruction::toString(EvtSource source) const {
         name = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
 
     std::string fields;
-    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&) {
+    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&) {
         if constexpr (!std::is_void_v<Member>)
             fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(*member));
     });
@@ -241,8 +260,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     ir.step = step;
     ir.opcode = static_cast<EvtOpcode>(opcode);
 
-    // TODO(captainurist): verify enum ranges here.
-    bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&convert) {
+    bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&convert, auto &&) {
         if constexpr (std::is_same_v<Wire, std::string>) {
             deserialize(stream, member, tags::nullTerminated);
             return;
@@ -250,13 +268,8 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
 
         Wire stored = {};
         deserialize(stream, &stored);
-
-        if constexpr (std::is_enum_v<Member>)
-            if (!std::in_range<std::underlying_type_t<Member>>(stored)) // The cast below would cut the value down to the enum's size.
-                throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
-
         if constexpr (!std::is_void_v<Member>)
-            *member = static_cast<Member>(convert(stored));
+            assignEvtField<Wire>(member, convert(stored), name);
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));

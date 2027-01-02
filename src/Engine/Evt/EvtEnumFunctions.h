@@ -7,6 +7,15 @@
 
 #include "Core/Time/Duration.h"
 
+// TODO(captainurist): MM8 numbers its targets differently, 4 is the fifth character there and 7 the active one.
+/**
+ * @param who                           Characters that a command applies to, as an evt file or a script gives them.
+ * @return                              Whether the number stands for anyone.
+ */
+inline bool isKnownTarget(EvtTargetCharacter who) {
+    return who >= CHOOSE_PLAYER1 && who <= CHOOSE_RANDOM;
+}
+
 /**
  * @param who                           Characters that a command applies to.
  * @return                              Whether it's one character, picked by their place in the party.

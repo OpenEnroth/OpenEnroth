@@ -29,13 +29,17 @@ EvtProgram EvtProgram::load(const Blob &rawData) {
     while (pos < end) {
         size_t size = *pos + 1; // +1 because we also count the size byte.
         if (size < 5)
-            throw Exception("Invalid evt record size: expected at least {}, got {}", 5, size);
+            throw Exception("Invalid evt record size in '{}': expected at least {}, got {}", rawData.displayPath(), 5, size);
         if (pos + size > end)
-            throw Exception("Encountered corrupted evt binary data");
+            throw Exception("Encountered corrupted evt binary data in '{}'", rawData.displayPath());
         MemoryInputStream stream(pos + 1, size - 1); // offset is 1 because we are skipping the `size` byte - it was already read
         uint16_t eventId = 0;
         deserialize(stream, &eventId);
-        result.add(eventId, EvtInstruction::parse(stream));
+        try {
+            result.add(eventId, EvtInstruction::parse(stream));
+        } catch (const std::exception &e) {
+            throw Exception("Can't read step {} of event {} in '{}': {}", pos[3], eventId, rawData.displayPath(), e.what());
+        }
         pos += size;
     }
 
@@ -55,6 +59,10 @@ void EvtProgram::add(int eventId, EvtInstruction ir) {
         auto pos = std::ranges::upper_bound(event.instructions, ir.step, {}, &EvtInstruction::step); // After those with the same step, lookups by step take the first.
         event.instructions.insert(pos, std::move(ir));
     }
+}
+
+void EvtProgram::remove(int eventId) {
+    _eventsById.erase(eventId);
 }
 
 void EvtProgram::clear() {

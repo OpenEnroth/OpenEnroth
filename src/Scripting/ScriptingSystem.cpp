@@ -1,6 +1,9 @@
 #include "ScriptingSystem.h"
 
+#include <algorithm>
+#include <initializer_list>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <memory>
 #include <utility>
@@ -20,6 +23,21 @@
 
 LogCategory ScriptingSystem::ScriptingLogCategory("script");
 
+/**
+ * Removes everything from a Lua library except for the given names.
+ *
+ * @param library                       Library table to remove from.
+ * @param names                         Names to keep.
+ */
+static void keepOnly(sol::table library, std::initializer_list<std::string_view> names) {
+    std::vector<std::string> removed;
+    for (const auto &[key, _] : library)
+        if (std::string name = key.as<std::string>(); !std::ranges::contains(names, name))
+            removed.push_back(std::move(name));
+    for (const std::string &name : removed)
+        library[name] = sol::lua_nil;
+}
+
 ScriptingSystem::ScriptingSystem(std::string_view scriptFolder, std::string_view entryPointFile, PlatformApplication &platformApplication, DistLogSink &distLogSink)
     : _scriptFolder(scriptFolder), _entryPointFile(entryPointFile), _platformApplication(platformApplication), _distLogSink(distLogSink) {
     _solState = std::make_unique<sol::state>();
@@ -38,23 +56,39 @@ ScriptingSystem::~ScriptingSystem() {
 }
 
 void ScriptingSystem::executeEntryPoint() {
-    // This will throw if we have script errors.
-    _solState->script(dfs->read(fmt::format("{}/{}", _scriptFolder, _entryPointFile)).str());
+    std::string path = fmt::format("{}/{}", _scriptFolder, _entryPointFile);
+    _solState->script(dfs->read(path).str(), path, sol::load_mode::text); // Throws if we have script errors.
 }
 
 void ScriptingSystem::_initBaseLibraries() {
+    // These libraries give scripts nothing that reaches files, other programs or raw memory.
     _solState->open_libraries(
         sol::lib::base,
-        sol::lib::io,
-        sol::lib::os,
         sol::lib::package,
         sol::lib::table,
         sol::lib::math,
         sol::lib::string,
         sol::lib::debug,
         sol::lib::bit32,
-        sol::lib::jit
+        sol::lib::jit, // Turns the compiler on.
+        sol::lib::ffi
     );
+
+    // `ffi` calls any C function. LuaJIT opens it by itself for a number like `1LL` and leaves it in `package.loaded`,
+    // but only if it's not open yet. Such numbers still use the library's data, so it can't be collected.
+    _solState->registry()["OpenEnroth.ffi"] = (*_solState)["ffi"];
+    (*_solState)["ffi"] = sol::lua_nil;
+    keepOnly((*_solState)["package"]["loaded"], {}); // `require` returns what it finds here, `jit.opt` for example.
+    keepOnly((*_solState)["package"], {}); // The default loaders of `require` load files from the working directory and native libraries.
+    keepOnly((*_solState)["debug"], {"traceback"});
+    keepOnly((*_solState)["jit"], {});
+
+    // LuaJIT doesn't verify bytecode, and a crafted chunk can write anywhere in memory.
+    _solState->script(R"(
+        local load = load
+        function _G.load(chunk, name, _, environment) return load(chunk, name, "t", environment) end
+        loadstring, loadfile, dofile = _G.load, nil, nil
+    )");
 }
 
 void ScriptingSystem::_initPackageTable() {
@@ -79,7 +113,7 @@ void ScriptingSystem::_initPackageTable() {
     _solState->add_package_loader(sol::as_function([this](const std::string &module) {
         std::string path = fmt::format("{}/{}.lua", _scriptFolder, replaceAll(module, '.', '/'));
         if (dfs->exists(path)) {
-            return _solState->load(dfs->read(path).str(), module).get<sol::object>();
+            return _solState->load(dfs->read(path).str(), module, sol::load_mode::text).get<sol::object>();
         } else {
             return sol::make_object(*_solState, fmt::format("\n\tno file '{}'", dfs->displayPath(path)));
         }

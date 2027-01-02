@@ -1,7 +1,10 @@
 #include <algorithm>
+#include <expected>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <tl/generator.hpp>
@@ -19,17 +22,23 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Monsters.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Engine.h"
+#include "Engine/Tables/HouseTable.h"
 #include "Engine/Tables/MapTable.h"
+#include "Engine/Tables/NPCTable.h"
+#include "Engine/Tables/PortraitFrameTable.h"
+#include "Engine/mm7_data.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
 #include "Utility/Math/TrigLut.h"
+#include "Utility/String/Ascii.h"
 #include "Utility/String/Transformations.h"
 
 #include "GUI/GUIProgressBar.h"
@@ -132,6 +141,31 @@ static tl::generator<Character &> iterateCharacters(EvtTargetCharacter who, EvtV
 }
 
 /**
+ * @param name                          Name of a `MoveToMap` instruction.
+ * @return                              Whether it names a map. An empty name and "0" stand for the current map.
+ */
+static bool namesMap(std::string_view name) {
+    return !name.empty() && !name.starts_with('0');
+}
+
+/**
+ * @param ir                            Instruction to look at.
+ * @return                              Whether it asks the player something and pauses the event until the answer.
+ */
+static bool asksPlayer(const EvtInstruction &ir) {
+    const auto &move = ir.data.move_map_descr;
+    return ir.opcode == EVENT_PressAnyKey || (ir.opcode == EVENT_MoveToMap && (move.house_id != HOUSE_INVALID || move.exit_pic_id));
+}
+
+/**
+ * @return                              Whether a dialogue is open that an event waits on. Any other dialogue would
+ *                                      replace it, and the event would never go on.
+ */
+static bool isEventWaiting() {
+    return pGUIWindow_BranchlessDialogue || (pDialogueWindow && pDialogueWindow->eWindowType == WINDOW_INDOOR_ENTRY_EXIT);
+}
+
+/**
  * @param ir                            MoveToMap instruction.
  * @return                              Where it sends the party. An all-zero position means the script isn't placing
  *                                      the party itself - on the current map it stays put, which is how the MM6
@@ -142,7 +176,7 @@ static tl::generator<Character &> iterateCharacters(EvtTargetCharacter who, EvtV
 static MapDestination moveToMapDestination(const EvtInstruction &ir) {
     const auto &descr = ir.data.move_map_descr;
 
-    MapId map = !ir.str.starts_with('0') && !ir.str.empty() ? pMapTable->GetMapInfo(ir.str) : MAP_INVALID;
+    MapId map = namesMap(ir.str) ? pMapTable->GetMapInfo(ir.str) : MAP_INVALID;
     if (descr.x || descr.y || descr.z)
         return MapDestination(map, PartyPlacement(Vec3f(descr.x, descr.y, descr.z),
                                                   descr.yaw != -1 ? (descr.yaw & TrigLUT.uDoublePiMask) : -1, descr.pitch, descr.zspeed));
@@ -161,6 +195,12 @@ void EvtInterpreter::prepare(EvtContext context) {
     _instructions.clear();
     if (_isValid)
         _instructions = program.function(context.eventId);
+}
+
+void EvtInterpreter::prepareHandler(EvtContext context) {
+    assert(context.scriptFrame != 0);
+    _context = context;
+    _instructions.clear();
 }
 
 EvtTransition EvtInterpreter::execute(int startStep) {
@@ -194,8 +234,14 @@ bool EvtInterpreter::isValid() {
     return _isValid;
 }
 
+std::expected<EvtFlow, std::string> EvtInterpreter::executeInstruction(const EvtInstruction &ir) {
+    if (std::expected<void, std::string> check = checkInstruction(ir); !check)
+        return std::unexpected(std::move(check.error()));
+    return runCheckedInstruction(ir);
+}
+
 // TODO(captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.
-EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
+EvtFlow EvtInterpreter::runCheckedInstruction(EvtInstruction ir) {
     switch (ir.opcode) {
         case EVENT_Exit:
             return {EVT_FLOW_STOP};
@@ -218,7 +264,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         case EVENT_MoveToMap:
         {
-            if (ir.data.move_map_descr.house_id != HOUSE_INVALID || ir.data.move_map_descr.exit_pic_id) {
+            if (asksPlayer(ir)) {
                 // TODO(pskelton): Fix #1890 this should be a data mod
                 if (engine->_indoor->filename == "d20.blv" && _context.eventId == 501)
                     ir.data.move_map_descr.z = 3088;
@@ -227,15 +273,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                                                                              moveToMapDestination(ir), ir.str, continuation(ir.step + 1));
                 return {EVT_FLOW_YIELD};
             }
-
-            // TODO(pskelton): Fix #2117 this should be a data mod
-            if (engine->_indoor->filename == "d25.blv" && _context.eventId == 451 && ir.step == 1)
-                ir.str = "out06.odm";
-
-            // TODO(pskelton): Fix #2117 this should be a data mod - the RandomGoTo targets fall through into each
-            //                 other, only the first one should run.
-            if (engine->_indoor->filename == "d25.blv" && _context.eventId == 451 && engine->_pendingTransition)
-                break;
 
             MapDestination destination = moveToMapDestination(ir);
             if (destination.map() == MAP_INVALID) { // teleport within map
@@ -325,8 +362,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             setDecorationSprite(ir.data.sprite_texture_descr.cog, ir.data.sprite_texture_descr.is_visible, ir.str);
             break;
         case EVENT_Compare:
-            if (!validateVariableValue(ir))
-                break;
             for (Character &character : iterateCharacters(_who, ir.data.variable_descr.type, grng))
                 if (compareEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value))
                     return {EVT_FLOW_JUMP, ir.target_step};
@@ -335,20 +370,10 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             switchDoorAnimation(ir.data.door_descr.door_id, ir.data.door_descr.door_action);
             break;
         case EVENT_Add:
-            if (!validateVariableValue(ir))
-                break;
-            // TODO(captainurist): move this workaround into patched event data, and add the OnMapReload step from
-            //                     GrayFace's d27.evt that re-applies the empty cage sprite once the quest bit is set.
-            //                     The sprite isn't saved, so after a reload the cage shows Roland until the next click.
-            if (engine->_currentLoadedMapId == MAP_COLONY_ZOD && _context.eventId == 376 &&
-                ir.data.variable_descr.type == VAR_PlayerItemInHands && pParty->_questBits[QBIT_TALKED_TO_ROLAND])
-                break; // Roland's cage script adds the key on every click, it never checks the quest bit.
             for (Character &character : iterateCharacters(_who, ir.data.variable_descr.type, grng))
                 addEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value);
             break;
         case EVENT_Subtract: {
-            if (!validateVariableValue(ir))
-                break;
             bool isShort = false; // The party had less than the script asked for, e.g. gold.
             // We had a couple issues with quest items not being removed from inventory, and the reason was that the
             // character target wasn't properly set in the script. Thus, we don't even check `_who` here and just try
@@ -372,25 +397,11 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         }
         case EVENT_Set:
-            if (!validateVariableValue(ir))
-                break;
             for (Character &character : iterateCharacters(_who, ir.data.variable_descr.type, grng))
                 setEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value);
             break;
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
-            if (summon.encounter < 1 || summon.encounter > 3) { // TODO(captainurist): Move to the evt parser.
-                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {}, expected 1 to 3",
-                         ir.step, _context.eventId, summon.encounter);
-                break;
-            }
-
-            if (summon.tier > MONSTER_TIER_LAST) { // TODO(captainurist): Move to the evt parser once it verifies enum ranges.
-                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has tier {}, expected 0 to 3",
-                         ir.step, _context.eventId, std::to_underlying(summon.tier));
-                break;
-            }
-
             int countOverride = summon.count > 0 ? summon.count : -1;
             spawnMonsters(summon.encounter - 1, summon.tier, countOverride, Vec3f(summon.x, summon.y, summon.z),
                           summon.group, summon.uniqueNameIndex);
@@ -437,8 +448,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             return {EVT_FLOW_STOP};
         case EVENT_StatusText:
             if (_context.source == EVT_SOURCE_GLOBAL) {
-                // TODO(captainurist): log an error on an out of range topic id here and in ShowMessage, the pNPCTopics
-                //                     lookups don't check at all.
                 if (!_context.objectPid) // An NPC topic.
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
                 if (!_context.duringMapLoad)
@@ -532,18 +541,8 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_ChangeEvent:
         {
             // The operand is the absolute id of the global event to run on the next click, and the byte in decorVars
-            // stores it relative to the dispatch base of 380. The -124 is -380 folded through the mod-256 store, so
-            // the round trip only works for ids in [380, 635], and all shipped MM6 and MM7 records fit - every
-            // non-zero operand in both games' evt files is in [383, 443]. MM8 data doesn't fit. Its global.evt uses
-            // ids 268-289 and 531-570, and its engine maps them piecewise - states 0-21 are events 268-289, states
-            // 23-62 are events 531-570, everything else passes through unchanged. Read out of the PS2 SLPS_250.31
-            // binary at 0xa33e0 and 0xa3418, the PC MM8.exe is presumed to match.
-            // TODO(captainurist): make the state<->event mapping per-game before feeding MM8 data through here, and
-            //                     spell the MM7 store as -380 while at it.
-            if (_context.objectPid.type() != OBJECT_Decoration) {
-                MM_ERROR("Skipping step {} of evt event {}, ChangeEvent ran without a decoration", ir.step, _context.eventId);
-                break;
-            }
+            // stores it relative to the dispatch base of 380. The -124 is -380 folded through the mod-256 store.
+            // TODO(captainurist): spell it as -380.
             LevelDecoration &decoration = pLevelDecorations[_context.objectPid.id()];
             if (ir.data.event_id) {
                 engine->_persistentVariables.decorVars[decoration.eventVarId] = ir.data.event_id - 124;
@@ -655,13 +654,18 @@ int EvtInterpreter::executeStep(int step) {
     if (!ir)
         return -1;
 
-    EvtFlow flow = executeInstruction(*ir);
-    switch (flow.type) {
+    std::expected<EvtFlow, std::string> flow = executeInstruction(*ir);
+    if (!flow) {
+        logSkipped(*ir, flow.error());
+        return asksPlayer(*ir) ? -1 : step + 1; // What follows a question is for a player who said yes.
+    }
+
+    switch (flow->type) {
     default: assert(false); [[fallthrough]];
     case EVT_FLOW_STOP:
     case EVT_FLOW_YIELD: return -1; // The dialogue the instruction opened holds the rest of the event.
     case EVT_FLOW_NEXT: return step + 1;
-    case EVT_FLOW_JUMP: return flow.target;
+    case EVT_FLOW_JUMP: return flow->target;
     }
 }
 
@@ -675,8 +679,10 @@ int EvtInterpreter::checkTopicStep(int step) {
     case EVENT_EndCanShowDialogItem:
         return -1;
     case EVENT_OnCanShowDialogItemCmp:
-        if (!validateVariableValue(*ir))
+        if (std::expected<void, std::string> check = checkInstruction(*ir); !check) {
+            logSkipped(*ir, check.error());
             break;
+        }
         for (Character &player : pParty->pCharacters)
             if (compareEvtVariable(player, ir->data.variable_descr.type, ir->data.variable_descr.value))
                 return ir->target_step;
@@ -698,19 +704,100 @@ int EvtInterpreter::checkTopicStep(int step) {
     return step + 1;
 }
 
-EvtContinuation EvtInterpreter::continuation(int step) const {
-    EvtContext context = _context;
-    context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
-    return EvtContinuation(context, step);
+EvtContinuation EvtInterpreter::continuation(int step) {
+    _context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
+    return EvtContinuation(_context, step);
 }
 
-bool EvtInterpreter::validateVariableValue(const EvtInstruction &ir) const {
-    if (isEvtVariableValueValid(ir.opcode, ir.data.variable_descr.type, ir.data.variable_descr.value))
-        return true;
+std::expected<void, std::string> EvtInterpreter::checkInstruction(const EvtInstruction &ir) const {
+    auto isIndex = [](int index, const auto &table) { return index >= 0 && index < std::ssize(table); };
+    auto known = [](bool isKnown, std::string_view what, const auto &value) -> std::expected<void, std::string> {
+        if (isKnown)
+            return {};
+        return std::unexpected(fmt::format("there is no {} {}", what, value));
+    };
+    auto checkNpc = [&](int npc) { return known(isIndex(npc, pNPCStats->pNPCData), "NPC", npc); };
+    auto checkChest = [&](int chest) { return known(isIndex(chest, vChests), "chest", chest); };
 
-    MM_ERROR("Skipping step {} of evt event {}, value {} is out of range for evt variable {}",
-             ir.step, _context.eventId, ir.data.variable_descr.value, std::to_underlying(ir.data.variable_descr.type));
-    return false;
+    if (!isKnownTarget(ir.who))
+        return known(false, "player", std::to_underlying(ir.who));
+    if (isEventWaiting() && (asksPlayer(ir) || ir.opcode == EVENT_SpeakNPC || ir.opcode == EVENT_SpeakInHouse))
+        return std::unexpected("another event is waiting for the player's answer");
+
+    const auto &data = ir.data;
+    switch (ir.opcode) {
+    case EVENT_SpeakInHouse: {
+        bool isEnding = data.house_id == HOUSE_THRONEROOM_WIN_GOOD || data.house_id == HOUSE_THRONEROOM_WIN_EVIL;
+        return known(isEnding || houseTable.indices().contains(data.house_id), "house", std::to_underlying(data.house_id));
+    }
+    case EVENT_MoveToMap:
+        if (namesMap(ir.str) && std::ranges::find(pMapTable->pInfos, ascii::toLower(ir.str), &MapData::fileName) == pMapTable->pInfos.end())
+            return std::unexpected(fmt::format("there is no map '{}'", ir.str));
+        return known(isIndex(data.move_map_descr.exit_pic_id, pHouse_ExitPictures), "exit picture", data.move_map_descr.exit_pic_id);
+    case EVENT_OpenChest:
+        return checkChest(data.chest_id);
+    case EVENT_ToggleChestFlag:
+        return checkChest(data.chest_flag_descr.chest_id);
+    case EVENT_ShowFace:
+        return known(pPortraitFrameTable->animationDuration(data.portrait_id) != 0_ticks, "face animation", std::to_underlying(data.portrait_id));
+    case EVENT_SummonMonsters:
+        return known(isIndex(data.monster_descr.uniqueNameIndex, pMonsterStats->uniqueNames), "unique name", data.monster_descr.uniqueNameIndex);
+    case EVENT_IsActorKilled:
+        if (data.actor_descr.policy != KILL_CHECK_ACTORID)
+            return {};
+        return known(isIndex(data.actor_descr.param, pActors), "actor", data.actor_descr.param);
+    case EVENT_SpeakNPC:
+        return checkNpc(data.npc_descr.npc_id);
+    case EVENT_MoveNPC:
+        return checkNpc(data.npc_move_descr.npc_id);
+    case EVENT_SetNPCGreeting:
+        return checkNpc(data.npc_descr.npc_id).and_then([&] {
+            return known(isIndex(data.npc_descr.greeting, pNPCStats->pNPCGreetings), "greeting", data.npc_descr.greeting);
+        });
+    case EVENT_SetNPCTopic:
+        return checkNpc(data.npc_topic_descr.npc_id).and_then([&] {
+            return known(isIndex(data.npc_topic_descr.event_id, pNPCTopics), "topic", data.npc_topic_descr.event_id);
+        });
+    case EVENT_SetNPCGroupNews:
+        return known(isIndex(data.npc_groups_descr.groups_id, pNPCStats->pGroups), "NPC group", data.npc_groups_descr.groups_id).and_then([&] {
+            return known(isIndex(data.npc_groups_descr.group, pNPCStats->pCatchPhrases), "news", data.npc_groups_descr.group);
+        });
+    case EVENT_ChangeEvent:
+        if (_context.objectPid.type() != OBJECT_Decoration || pLevelDecorations[_context.objectPid.id()].uEventID ||
+            !pLevelDecorations[_context.objectPid.id()].IsInteractive()) // The others have no byte in `decorVars`.
+            return std::unexpected("only a decoration without an event of the map can change its event");
+
+        // A byte holds the ids from 380 to 635, and 380 would be the 0 of a decoration that is gone. The non-zero ids
+        // of MM6 and MM7 are in [383, 443]. MM8 uses 268-289 and 531-570, and its engine maps them piecewise - states
+        // 0-21 are events 268-289, states 23-62 are events 531-570, everything else passes through unchanged. Read out
+        // of the PS2 SLPS_250.31 binary at 0xa33e0 and 0xa3418, the PC MM8.exe is presumed to match.
+        // TODO(captainurist): make the state<->event mapping per-game before feeding MM8 data through here.
+        return known(!data.event_id || (data.event_id >= 381 && data.event_id <= 635), "decoration event", data.event_id);
+    case EVENT_StatusText:
+    case EVENT_ShowMessage:
+        if (_context.source != EVT_SOURCE_GLOBAL)
+            return {};
+        return known(isIndex(data.text_id - 1, pNPCTopics), "topic text", data.text_id);
+    case EVENT_CheckSkill:
+        if (_who == CHOOSE_PARTY)
+            return std::unexpected("a skill check takes one player, not the whole party");
+        return {};
+    case EVENT_Compare:
+    case EVENT_OnCanShowDialogItemCmp:
+    case EVENT_Set:
+    case EVENT_Add:
+    case EVENT_Subtract:
+        if (isEvtVariableValueValid(ir.opcode, data.variable_descr.type, data.variable_descr.value))
+            return {};
+        return std::unexpected(fmt::format("value {} is out of range for evt variable {}", data.variable_descr.value,
+                                           std::to_underlying(data.variable_descr.type)));
+    default:
+        return {};
+    }
+}
+
+void EvtInterpreter::logSkipped(const EvtInstruction &ir, std::string_view reason) const {
+    MM_ERROR("Skipping step {} of evt event {}, {}", ir.step, _context.eventId, reason);
 }
 
 const EvtInstruction *EvtInterpreter::instructionAt(int step) const {

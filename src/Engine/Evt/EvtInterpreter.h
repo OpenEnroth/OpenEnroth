@@ -1,5 +1,9 @@
 #pragma once
 
+#include <expected>
+#include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "Engine/Evt/EvtContext.h"
@@ -40,6 +44,13 @@ class EvtInterpreter {
      void prepare(EvtContext context);
 
      /**
+      * Prepares to run the instructions of a scripted handler, one `executeInstruction` call at a time.
+      *
+      * @param context                  Event the handler runs as, with `scriptFrame` set.
+      */
+     void prepareHandler(EvtContext context);
+
+     /**
       * @param startStep                Step to start from.
       * @return                         Whether the event started a map transition. If it did, the caller has to
       *                                 run the map's leave events.
@@ -60,12 +71,39 @@ class EvtInterpreter {
      [[nodiscard]] bool isValid();
 
      /**
+      * Runs an instruction, unless it can't run in the loaded game, for example because it names an NPC, a chest or a
+      * map that doesn't exist.
+      *
       * @param ir                       Instruction to run.
-      * @return                         Where the event goes after this instruction.
+      * @return                         Where the event goes after this instruction, or why it didn't run.
       */
-     [[nodiscard]] EvtFlow executeInstruction(EvtInstruction ir);
+     [[nodiscard]] std::expected<EvtFlow, std::string> executeInstruction(const EvtInstruction &ir);
+
+     [[nodiscard]] const EvtContext &context() const {
+         return _context;
+     }
+
+     /**
+      * @param who                      Characters that the instructions that follow apply to, as `ForPartyMember` sets.
+      */
+     void setTargetCharacter(EvtTargetCharacter who) {
+         _who = who;
+     }
+
+     /**
+      * @return                         Whether the instructions run since the last call started a map transition.
+      */
+     [[nodiscard]] EvtTransition takeTransition() {
+         return std::exchange(_transition, EVT_TRANSITION_NONE);
+     }
 
  private:
+     /**
+      * @param ir                       Instruction to run. Has to pass `checkInstruction()`.
+      * @return                         Where the event goes after this instruction.
+      */
+     [[nodiscard]] EvtFlow runCheckedInstruction(EvtInstruction ir);
+
      /**
       * @param step                     Step to run.
       * @return                         Step to run next, or -1 when the event is done.
@@ -79,18 +117,28 @@ class EvtInterpreter {
      [[nodiscard]] int checkTopicStep(int step);
 
      /**
+      * Clears `duringMapLoad` for the rest of the event.
+      *
       * @param step                     Step to resume from.
       * @return                         Continuation for the dialogue the current instruction opens.
       */
-     [[nodiscard]] EvtContinuation continuation(int step) const;
+     [[nodiscard]] EvtContinuation continuation(int step);
 
      /**
-      * Logs an error naming the event and step when the command's value is out of range for its variable.
+      * Checks whether an instruction can run in the loaded game, for the event and the target character that are set.
       *
-      * @param ir                       A compare, set, add or subtract command.
-      * @return                         Whether the value is in range.
+      * @param ir                       Instruction to check.
+      * @return                         Nothing if it can run, or why it can't.
       */
-     [[nodiscard]] bool validateVariableValue(const EvtInstruction &ir) const;
+     [[nodiscard]] std::expected<void, std::string> checkInstruction(const EvtInstruction &ir) const;
+
+     /**
+      * Logs that the event goes on without an instruction.
+      *
+      * @param ir                       Instruction that can't run.
+      * @param reason                   Why it can't.
+      */
+     void logSkipped(const EvtInstruction &ir, std::string_view reason) const;
 
      /**
       * @param step                     Step to look up.

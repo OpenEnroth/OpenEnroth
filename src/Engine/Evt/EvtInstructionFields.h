@@ -4,21 +4,112 @@
 #include <functional>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include "Engine/Evt/EvtInstruction.h"
+#include "Engine/Objects/ItemEnumFunctions.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Overload.h"
 
 /**
+ * @param value                         Value of an evt field that holds an enum.
+ * @return                              Whether the field can hold it. An enum without a fixed range can hold every
+ *                                      value of its underlying type.
+ */
+template<class T>
+bool isEvtFieldValue(T value) {
+    if constexpr (std::is_same_v<T, Mastery>) {
+        return value == MASTERY_NONE || (value >= MASTERY_FIRST && value <= MASTERY_LAST);
+    } else if constexpr (std::is_same_v<T, Skill>) {
+        return value >= SKILL_FIRST && value <= SKILL_LAST;
+    } else if constexpr (std::is_same_v<T, SpeechId>) {
+        return value >= SPEECH_FIRST && value <= SPEECH_LAST;
+    } else if constexpr (std::is_same_v<T, Season>) {
+        return value >= SEASON_SPRING && value <= SEASON_WINTER;
+    } else if constexpr (std::is_same_v<T, MonsterTier>) {
+        return value == MONSTER_TIER_INVALID || (value >= MONSTER_TIER_FIRST && value <= MONSTER_TIER_LAST);
+    } else if constexpr (std::is_same_v<T, ItemTreasureLevel>) {
+        return isRandomTreasureLevel(value);
+    } else if constexpr (std::is_same_v<T, RandomItemType>) {
+        return value == RANDOM_ITEM_ANY || allSpawnableRandomItemTypes().contains(value);
+    } else if constexpr (std::is_same_v<T, ItemId>) {
+        return value >= ITEM_NULL && value <= ITEM_LAST_VALID;
+    } else {
+        return true; // Houses too, MM6 has some past MM7's last and MM7 moves an NPC to house 999. Players too, MM8 has a 7.
+    }
+}
+
+/**
+ * @param value                         Value of an evt field, a number or an enum.
+ * @return                              The value as a number.
+ */
+template<class T>
+constexpr auto evtFieldNumber(T value) {
+    if constexpr (std::is_enum_v<T>) {
+        return std::to_underlying(value);
+    } else {
+        return value;
+    }
+}
+
+/**
+ * Checks a number or an enum value for an evt field.
+ *
+ * @tparam Wire                         What an evt record stores for the field.
+ * @tparam Member                       Type of the field's member, a number or an enum.
+ * @param value                         Value to check.
+ * @param name                          MMExtension's name of the field.
+ * @return                              The value as the member's type.
+ * @throws Exception                    If an evt record can't store the value, or the member can't hold it.
+ */
+template<class Wire, class Member, class Value>
+Member checkedEvtField(const Value &value, const char *name) {
+    auto raw = evtFieldNumber(value);
+
+    bool fits = false;
+    if constexpr (std::is_enum_v<Member>) {
+        fits = std::in_range<Wire>(raw) && std::in_range<std::underlying_type_t<Member>>(raw) && isEvtFieldValue(static_cast<Member>(raw));
+    } else {
+        // A record stores a signed member, such as a coordinate, in an unsigned field of the same width.
+        fits = std::in_range<Wire>(raw) || (sizeof(Wire) == sizeof(Member) && std::in_range<Member>(raw));
+    }
+    if (!fits)
+        throw Exception("Value '{}' is out of range for evt field '{}'", raw, name);
+    return static_cast<Member>(raw);
+}
+
+/**
+ * Checks a value for an evt field and puts it into the field's member.
+ *
+ * @tparam Wire                         What an evt record stores for the field.
+ * @param[out] member                   Member of the field.
+ * @param value                         Value for the member.
+ * @param name                          MMExtension's name of the field.
+ * @throws Exception                    If an evt record can't store the value, or the member can't hold it.
+ */
+template<class Wire, class Member, class Value>
+void assignEvtField(Member *member, const Value &value, const char *name) {
+    if constexpr (std::is_same_v<Member, std::string> || std::is_same_v<Member, bool>) {
+        *member = static_cast<Member>(value);
+    } else {
+        *member = checkedEvtField<Wire, Member>(value, name);
+    }
+}
+
+/**
  * Walks the fields of an instruction in the order that an evt record stores them, after the step and the opcode, and
- * calls `visitor(type, name, member, convert)` for each field:
+ * calls `visitor(type, name, member, convert, fromScript)` for each field:
  * - `type` is a `std::type_identity` of what the record stores. A string ends with a zero there.
  * - `name` is MMExtension's name of the field, as a `const char *`.
  * - `member` is a pointer to the member that holds the field.
  * - `convert` takes what the record stores and returns what goes into the member. It's `std::identity` for most
  *   fields.
+ * - `fromScript` takes what a script passes for the field, as the member's type, and returns what goes into the
+ *   member. It's `std::identity` for most fields too. Both throw an `Exception` for a value out of the field's range.
  *
- * A field that OpenEnroth doesn't keep is padding. Its name is `nullptr` and its member is a null `void *`.
+ * A field that OpenEnroth doesn't keep is padding. Its member is a null `void *`, and its name is `nullptr` unless
+ * MMExtension has one for it.
  *
  * @param ir                            Instruction to walk, with its opcode set. Can be const.
  * @param visitor                       Visitor to call.
@@ -33,15 +124,31 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
 
     auto fld = overload(
         [&](auto type, const char *name, auto *member) {
-            visitor(type, name, member, std::identity());
+            visitor(type, name, member, std::identity(), std::identity());
         },
         [&](auto type, const char *name, auto *member, auto &&convert) {
-            visitor(type, name, member, convert);
+            visitor(type, name, member, convert, std::identity());
+        },
+        [&](auto type, const char *name, auto *member, auto &&convert, auto &&fromScript) {
+            visitor(type, name, member, convert, fromScript);
         }
     );
-    auto pad = [&](auto type) {
-        visitor(type, static_cast<const char *>(nullptr), static_cast<void *>(nullptr), std::identity());
+    auto rangedFld = [&](auto type, const char *name, auto *member, auto first, auto last, auto &&convert) {
+        auto check = [name, first, last](auto value) {
+            if (value < first || value > last)
+                throw Exception("Value '{}' is out of range for evt field '{}'", evtFieldNumber(value), name);
+            return value;
+        };
+        visitor(type, name, member, [&](auto stored) { return check(convert(stored)); }, check);
     };
+    auto pad = overload(
+        [&](auto type) {
+            visitor(type, static_cast<const char *>(nullptr), static_cast<void *>(nullptr), std::identity(), std::identity());
+        },
+        [&](auto type, const char *name) {
+            visitor(type, name, static_cast<void *>(nullptr), std::identity(), std::identity());
+        }
+    );
 
     auto &data = ir.data;
 
@@ -96,7 +203,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_ShowMovie:
-        pad(u8); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
+        pad(u8, "DoubleSize"); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
         // TODO(captainurist): rename movie_unknown_field to exit_current_screen.
         fld(u8, "ExitCurrentScreen", &data.movie_unknown_field);
         fld(str, "Name", &ir.str);
@@ -123,18 +230,18 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Value", &data.variable_descr.value);
         return true;
     case EVENT_SummonMonsters:
-        fld(u8, "TypeIndexInMapStats", &data.monster_descr.encounter);
+        rangedFld(u8, "TypeIndexInMapStats", &data.monster_descr.encounter, 1, 3, std::identity());
         fld(u8, "Level", &data.monster_descr.tier);
         fld(u8, "Count", &data.monster_descr.count);
         fld(u32, "X", &data.monster_descr.x);
         fld(u32, "Y", &data.monster_descr.y);
         fld(u32, "Z", &data.monster_descr.z);
         fld(u32, "NPCGroup", &data.monster_descr.group);
-        fld(u32, "unk", &data.monster_descr.uniqueNameIndex); // TODO(captainurist): Unchecked, an index outside `MonsterStats::uniqueNames` is read out of bounds.
+        fld(u32, "unk", &data.monster_descr.uniqueNameIndex);
         return true;
     case EVENT_CastSpell:
         fld(u8, "Spell", &data.spell_descr.spell_id);
-        fld(u8, "Mastery", &data.spell_descr.spell_mastery, [](uint8_t mastery) {
+        rangedFld(u8, "Mastery", &data.spell_descr.spell_mastery, MASTERY_FIRST, MASTERY_LAST, [](uint8_t mastery) {
             return static_cast<Mastery>(mastery + 1); // 0 to 3 are novice to grandmaster.
         });
         fld(u8, "Skill", &data.spell_descr.spell_level);
@@ -232,6 +339,8 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "Skill", &data.check_skill_descr.skill_type);
         fld(u8, "Mastery", &data.check_skill_descr.skill_mastery, [](uint8_t mastery) {
             return mastery == 0 ? MASTERY_NONE : static_cast<Mastery>(mastery + 1); // 0 is any mastery, 1 to 3 are expert to grandmaster.
+        }, [](Mastery mastery) {
+            return mastery == MASTERY_NOVICE ? MASTERY_NONE : mastery; // A script passes novice for any mastery.
         });
         fld(u32, "Level", &data.check_skill_descr.skill_level);
         fld(u8, "jump", &ir.target_step);
@@ -258,14 +367,16 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Greeting", &data.npc_descr.greeting);
         return true;
     case EVENT_IsActorKilled:
-    case EVENT_CanShowTopic_IsActorKilled: // TODO(yoctozepto): not present in used MM7 data
+    case EVENT_CanShowTopic_IsActorKilled: { // TODO(yoctozepto): not present in used MM7 data
         fld(u8, "CheckType", &data.actor_descr.policy);
-        fld(u32, "Id", &data.actor_descr.param, [&](uint32_t id) -> int {
-            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id; // Evt scripts count monster ids from 0.
-        });
+        auto monsterId = [&](int id) { // Evt files and scripts count monster ids from 0.
+            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id;
+        };
+        fld(u32, "Id", &data.actor_descr.param, monsterId, monsterId);
         fld(u8, "Count", &data.actor_descr.num);
         fld(u8, "jump", &ir.target_step);
         return true;
+    }
     case EVENT_CheckSeason:
         fld(u8, "Season", &data.season);
         fld(u8, "jump", &ir.target_step);

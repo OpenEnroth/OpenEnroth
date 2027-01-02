@@ -10,6 +10,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/Evt/Processor.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
@@ -104,6 +105,8 @@ bool loadGame(std::string_view fileName) {
 
     pParty->setActiveCharacterIndex(-1);
     pParty->setActiveToFirstCanAct();
+
+    onGameLoad();
 
 /*
     for (int i = 0; i < 4; ++i) {
