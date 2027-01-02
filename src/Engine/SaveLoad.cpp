@@ -283,6 +283,8 @@ void saveNewGame() {
 void quickSaveGame() {
     assert(engine->_currentLoadedMapId != MAP_ARENA); // Not Arena.
 
+    // TODO(captainurist): Count the quicksave only once it's written. For that the name of the next quicksave has to be
+    //                     known before `QuickSavesCount` changes, but `getCurrentQuickSave()` takes it from there.
     int lastQuickSave = engine->config->gameplay.QuickSavesCount.value();
     engine->config->gameplay.QuickSavesCount.cycleIncrement();
     if (!saveGame(false, fmt::format("saves/{}", getCurrentQuickSave()), localization->str(LSTR_QUICKSAVE))) {
