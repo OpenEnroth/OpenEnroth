@@ -2286,10 +2286,12 @@ GAME_TEST(Issues, Issue3485a) {
     // menu.
     auto screenTape = tapes.screen();
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_F10); // Turns mouse look on, where the right stick turns the camera.
     game.tick();
+
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
     game.tick(30); // Three seconds.
     game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT, 0.4f); // Stays there until the end of the test.
@@ -2303,10 +2305,12 @@ GAME_TEST(Issues, Issue3485a) {
 GAME_TEST(Issues, Issue3485b) {
     // A quick load with a gamepad's right stick held used to turn the party by all the time that the load took.
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_F10); // Turns mouse look on, where the right stick turns the camera.
     game.tick();
+
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
     game.tick(30); // Three seconds, which shouldn't count either.
     game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_RIGHT, 0.4f); // Stays there until the end of the test.
