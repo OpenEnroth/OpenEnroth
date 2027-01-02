@@ -1481,7 +1481,6 @@ void OpenGLRenderer::DrawOutdoorSky() {
 
 
 
-//----- (004A2DA3) --------------------------------------------------------
 void OpenGLRenderer::DrawOutdoorSkyPolygon(int numVertices, Ptr<GraphicsImage> texture, int dimmingLevel) {
     auto texid = texture->renderId().value();
 
@@ -1694,7 +1693,6 @@ void OpenGLRenderer::SetFogParametersGL() {
     }
 }
 
-//----- (004A1C1E) --------------------------------------------------------
 void OpenGLRenderer::DoRenderBillboards_D3D() {
     BaseRenderer::DoRenderBillboards_D3D();
 

@@ -62,22 +62,89 @@ struct stru262_TurnBased {
     void updateTurnOrder();
 
  public:
+    /**
+     * @offset 0x40471C
+     */
     void ApplyPlayerAction();
+
+    /**
+     * @offset 0x4059DB
+     */
     void Start();
+
+    /**
+     * @offset 0x405CFF
+     */
     void End(bool bPlaySound);
+
+    /**
+     * @offset 0x405E14
+     */
     void AITurnBasedAction();
+
+    /**
+     * @offset 0x406051
+     */
     void StartTurn();
+
+    /**
+     * @offset 0x4061CA
+     */
     void NextTurn();
+
+    /**
+     * @offset 0x4063A1
+     */
     bool StepTurnQueue();
+
+    /**
+     * @offset 0x406457
+     */
     void _406457(int a2);
+
+    /**
+     * @offset 0x40652A
+     */
     void SetAIRecoveryTimes();
+
+    /**
+     * @offset 0x4065B0
+     */
     void _4065B0();
+
+    /**
+     * @offset 0x406648
+     */
     void AIAttacks(unsigned int queue_index);
+
+    /**
+     * @offset 0x40680F
+     */
     void AI_Action_(int queue_index);
+
+    /**
+     * @offset 0x406A63
+     */
     void ActorAISetMovementDecision();
+
+    /**
+     * @offset 0x406AFE
+     */
     void ActorAIStopMovement();
+
+    /**
+     * @offset 0x406B9F
+     */
     void ActorAIDoAdditionalMove();
+
+    /**
+     * @offset 0x406D10
+     */
     bool ActorMove(signed int a2);
+
+    /**
+     * @offset 0x406FA8
+     */
     void ActorAIChooseNewTargets();
 
     int turns_count = 0;

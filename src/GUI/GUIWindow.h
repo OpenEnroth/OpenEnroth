@@ -75,13 +75,28 @@ class GUIWindow {
 
     bool Contains(unsigned int x, unsigned int y);
 
+    /**
+     * @offset 0x44CB4F
+     */
     int DrawTextInRect(GUIFont *font, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text);
 
     static void InitializeGUI();
+
+    /**
+     * @offset 0x44CE08
+     */
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
     static void drawCenteredText(GUIFont *font, Recti rect, Color color, std::string_view text, Color shadowColor = colorTable.Black);
+
+    /**
+     * @offset 0x44D406
+     */
     static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
     static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
+
+    /**
+     * @offset 0x4B1854
+     */
     static void DrawShops_next_generation_time_string(Duration time, Recti frameRect);
     // TODO(pskelton): string_view or ref?
     static void DrawMessageBox(Recti& frameRect, std::string hint);
@@ -217,6 +232,9 @@ class WindowManager {
 
 extern WindowManager windowManager;
 
+/**
+ * @offset 0x41A556
+ */
 void draw_leather();
 
 // main menu ui
@@ -224,18 +242,62 @@ void MainMenuUI_LoadFontsAndSomeStuff();
 void UI_Create();
 
 // game ui
+
+/**
+ * @offset 0x41B3B6
+ */
 void GameUI_DrawRightPanel();
+
+/**
+ * @offset 0x41B3E2
+ */
 void GameUI_DrawRightPanelFrames();
+
+/**
+ * @offset 0x41AD6E
+ */
 void GameUI_DrawRightPanelItems();
+
+/**
+ * @offset 0x41AEBB
+ */
 void GameUI_DrawFoodAndGold();
+
+/**
+ * @offset 0x41B0C9
+ */
 void GameUI_DrawLifeManaBars();
+
+/**
+ * @offset 0x491F87
+ */
 void GameUI_DrawHiredNPCs();
+
+/**
+ * @offset 0x4921C1
+ */
 void GameUI_DrawPortraits();
+
+/**
+ * @offset 0x44162D
+ */
 void GameUI_DrawPartySpells();
+
+/**
+ * @offset 0x441498
+ */
 void GameUI_DrawTorchlightAndWizardEye();
+
+/**
+ * @offset 0x44158F
+ */
 void GameUI_DrawCharacterSelectionFrame();
 
 // character ui
+
+/**
+ * @offset 0x41A2D1
+ */
 void CharacterUI_InventoryTab_Draw(Character *player, bool a2);
 void CharacterUI_DrawPickedItemUnderlay(Vec2i offset);
 
@@ -244,18 +306,41 @@ void CharacterUI_DrawPickedItemUnderlay(Vec2i offset);
  */
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
+/**
+ * @offset 0x4156F0
+ */
 void GUI_UpdateWindows();
 bool PauseGameDrawing();
+
+/**
+ * @offset 0x417939
+ */
 Color GetConditionDrawColor(Condition uConditionIdx);
+
+/**
+ * @offset 0x4178FE
+ */
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
+
+/**
+ * @offset 0x41A2C1
+ */
 int GetSizeInInventorySlots(int uNumPixels);
 GUIButton *GUI_HandleHotkey(PlatformKey hotkey);
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void DrawBuff_remaining_time_string(int uY, Recti window,
                                     Duration remaining_time, GUIFont *Font);
+
+/**
+ * @offset 0x4226EF
+ */
 void SetUserInterface(PartyAlignment alignment);
 void CreateMsgScrollWindow(ItemId mscroll_id);
 void CreateScrollWindow();
+
+/**
+ * @offset 0x468F8A
+ */
 void OnPaperdollLeftClick();
 void DialogueEnding();
 

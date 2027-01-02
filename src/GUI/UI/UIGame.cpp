@@ -202,12 +202,9 @@ GUIWindow_GameMenu::GUIWindow_GameMenu()
 }
 
 void GUIWindow_GameMenu::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
     render->DrawQuad2D(game_ui_menu_options, pViewport.topLeft());
 }
 
-//----- (00491CB5) --------------------------------------------------------
 void GameUI_LoadPlayerPortraitsAndVoices() {
     for (unsigned i = 0; i < 4; ++i) {
         for (unsigned j = 0; j < 56; ++j) {
@@ -232,7 +229,6 @@ void GameUI_LoadPlayerPortraitsAndVoices() {
     */
 }
 
-//----- (00491DE7) --------------------------------------------------------
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id) { // the transition from the zombies to the normal state
     for (unsigned i = 0; i <= 55; ++i) {
         auto filename =
@@ -242,7 +238,9 @@ void GameUI_ReloadPlayerPortraits(int player_id, int face_id) { // the transitio
     }
 }
 
-//----- (00414D24) --------------------------------------------------------
+/**
+ * @offset 0x414D24
+ */
 static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
     if (currently_selected_action_for_binding == action) {
         // TODO(pskelton): #time check tickcount usage here
@@ -310,7 +308,6 @@ GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
     currently_selected_action_for_binding = INPUT_ACTION_INVALID;
 }
 
-//----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
     if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         InputAction action = currently_selected_action_for_binding;
@@ -407,10 +404,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions()
     gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 }
 
-//----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
     int gammalevel = engine->config->graphics.Gamma.value();
 
     render->DrawQuad2D(game_ui_menu_options_video_background, {8, 8}); // draw base texture
@@ -614,7 +608,6 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     }
 }
 
-//----- (0041AD6E) --------------------------------------------------------
 void GameUI_DrawRightPanelItems() {
     if (bookFlashTimer > pParty->GetPlayingTime())
         bookFlashTimer = {};
@@ -653,7 +646,6 @@ static std::string toCompactString(int value) {
     return result;
 }
 
-//----- (0041AEBB) --------------------------------------------------------
 void GameUI_DrawFoodAndGold() {
     int text_y;
 
@@ -667,7 +659,6 @@ void GameUI_DrawFoodAndGold() {
     }
 }
 
-//----- (0041B0C9) --------------------------------------------------------
 void GameUI_DrawLifeManaBars() {
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (pParty->pCharacters[i].health > 0) {
@@ -712,12 +703,10 @@ void GameUI_DrawLifeManaBars() {
     }
 }
 
-//----- (0041B3B6) --------------------------------------------------------
 void GameUI_DrawRightPanel() {
     render->DrawQuad2D(game_ui_right_panel_frame, {pViewport.x + pViewport.w - 1, 0});
 }
 
-//----- (0041B3E2) --------------------------------------------------------
 void GameUI_DrawRightPanelFrames() {
     render->DrawQuad2D(game_ui_topframe, {0, 0});
     render->DrawQuad2D(game_ui_leftframe, {0, 8});
@@ -1043,14 +1032,12 @@ void GameUI_WritePointedObjectStatusString() {
     uLastPointedObjectID = Pid();
 }
 
-//----- (0044158F) --------------------------------------------------------
 void GameUI_DrawCharacterSelectionFrame() {
     if (pParty->hasActiveCharacter())
         render->DrawQuad2D(game_ui_player_selection_frame,
             {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pParty->activeCharacterIndex()] - 9, 380});
 }
 
-//----- (0044162D) --------------------------------------------------------
 void GameUI_DrawPartySpells() {
     for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
         if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
@@ -1098,7 +1085,6 @@ void GameUI_DrawPartySpells() {
     }
 }
 
-//----- (004921C1) --------------------------------------------------------
 void GameUI_DrawPortraits() {
     std::shared_ptr<GraphicsImage> pPortrait;
 
@@ -1178,7 +1164,6 @@ void GameUI_DrawPortraits() {
     }
 }
 
-//----- (00441498) --------------------------------------------------------
 void GameUI_DrawTorchlightAndWizardEye() {
     if (current_screen_type == SCREEN_GAME ||
         current_screen_type == SCREEN_MENU ||
@@ -1199,7 +1184,6 @@ void GameUI_DrawTorchlightAndWizardEye() {
     }
 }
 
-//----- (00491F87) --------------------------------------------------------
 void GameUI_DrawHiredNPCs() {
     signed int uFrameID;
 
@@ -1223,7 +1207,6 @@ void GameUI_DrawHiredNPCs() {
     }
 }
 
-//----- (004178FE) --------------------------------------------------------
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int actual_value,
                                                           int base_value) {
     uint16_t R, G, B;
@@ -1243,7 +1226,6 @@ Color UI_GetHealthManaAndOtherQualitiesStringColor(int actual_value,
     return Color(R, G, B);
 }
 
-//----- (00417939) --------------------------------------------------------
 Color GetConditionDrawColor(Condition uConditionIdx) {
     switch (uConditionIdx) {
         case CONDITION_ZOMBIE:
@@ -1278,7 +1260,6 @@ Color GetConditionDrawColor(Condition uConditionIdx) {
     }
 }
 
-//----- (00495430) --------------------------------------------------------
 std::string GetReputationString(int reputation) {
     if (reputation >= 25) {
         return localization->str(LSTR_REPUTATION_HATED);

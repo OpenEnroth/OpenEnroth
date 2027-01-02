@@ -33,16 +33,24 @@ struct LightStack<T>
 */
 
 struct LightsStack_StationaryLight_ {
-    //----- (004AD385) --------------------------------------------------------
+    /**
+     * @offset 0x4AD385
+     */
     LightsStack_StationaryLight_();
 
-    //----- (004AD395) --------------------------------------------------------
+    /**
+     * @offset 0x4AD3C1
+     */
     virtual ~LightsStack_StationaryLight_() { uNumLightsActive = 0; }
 
-    //----- (004AD39D) --------------------------------------------------------
+    /**
+     * @offset 0x4AD39D
+     */
     inline unsigned int GetNumLights() { return uNumLightsActive; }
 
-    //----- (004AD3C8) --------------------------------------------------------
+    /**
+     * @offset 0x4AD3C8
+     */
     bool AddLight(const Vec3f &pos, int sectorId, int16_t radius, Color color, char uLightType);
 
     std::array<StationaryLight, 400> pLights;
@@ -50,12 +58,19 @@ struct LightsStack_StationaryLight_ {
 };
 
 struct LightsStack_MobileLight_ {
-    //----- (00467D45) --------------------------------------------------------
+    /**
+     * @offset 0x467D45
+     */
     LightsStack_MobileLight_();
 
-    //----- (00467D55) --------------------------------------------------------
+    /**
+     * @offset 0x467D81
+     */
     virtual ~LightsStack_MobileLight_() { this->uNumLightsActive = 0; }
 
+    /**
+     * @offset 0x467D88
+     */
     bool AddLight(const Vec3f &pos, int uSectorID, int uRadius, Color color, char uLightType);
 
     std::array<MobileLight, 400> pLights;

@@ -13,10 +13,8 @@
 std::vector<LevelDecoration> pLevelDecorations;
 std::vector<int> decorationsWithSound;
 
-//----- (004583B0) --------------------------------------------------------
 LevelDecoration::LevelDecoration() { memset(this, 0, sizeof(*this)); }
 
-//----- (00450929) --------------------------------------------------------
 int LevelDecoration::GetGlobalEvent() {
     switch (uDecorationDescID) {
         case DECORATION_NULL:
@@ -299,7 +297,6 @@ int LevelDecoration::GetGlobalEvent() {
     }
 }
 
-//----- (0047A825) --------------------------------------------------------
 bool LevelDecoration::IsObeliskChestActive() {
     static constexpr std::array<QuestBit, 14> aObeliskQuests = {{
         QBIT_OBELISK_IN_HARMONDALE_FOUND,
@@ -329,7 +326,6 @@ bool LevelDecoration::IsObeliskChestActive() {
     return false;
 }
 
-//----- (0044C2F4) --------------------------------------------------------
 bool LevelDecoration::IsInteractive() {
     switch (uDecorationDescID) {
     case DECORATION_TRASH_HEAP_4:  // trash pile

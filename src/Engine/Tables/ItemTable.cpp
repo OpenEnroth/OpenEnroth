@@ -230,7 +230,6 @@ void ItemTable::LoadRandomItems(const Blob &rnditems) {
     }
 }
 
-//----- (00456D84) --------------------------------------------------------
 void ItemTable::Initialize(ResourceManager *resourceManager) {
     LoadPotions(resourceManager->eventsText("potion.txt"));
     LoadPotionNotes(resourceManager->eventsText("potnotes.txt"));
@@ -247,7 +246,6 @@ void ItemTable::Initialize(ResourceManager *resourceManager) {
     items[ITEM_QUEST_WETSUIT].type = ITEM_TYPE_ARMOUR;
 }
 
-//----- (00453B3C) --------------------------------------------------------
 void ItemTable::LoadPotions(const Blob &potions) {
     // potion.txt table structure: item index | name (localized) | unidentified name (localized) | effect (not localized) | mixing matrix...
     // First rows are reagents, then real potions follow. Reagents don't have the mixing matrix values.
@@ -275,7 +273,6 @@ void ItemTable::LoadPotions(const Blob &potions) {
     }
 }
 
-//----- (00453CE5) --------------------------------------------------------
 void ItemTable::LoadPotionNotes(const Blob &notes) {
     // potnotes.txt has the same layout as potion.txt, but the mixing matrix contains autonote bit indices
     // (for recipe discovery) instead of resulting item IDs.

@@ -85,16 +85,31 @@ struct NPCGreeting {
 };
 
 struct NPCStats {
+    /**
+     * @offset 0x47702F
+     */
     void Initialize(ResourceManager *resourceManager);
     void InitializeNPCNames(const Blob &npcNames);
     void InitializeNPCProfs(const Blob &npcProfs);
+
+    /**
+     * @offset 0x476977
+     */
     void InitializeNPCText(const Blob &npcText);
     void InitializeNPCTopics(const Blob &npcTopics);
     void InitializeNPCDist(const Blob &npcDist);
+
+    /**
+     * @offset 0x476CB5
+     */
     void InitializeNPCData(const Blob &npcData);
     void InitializeNPCGreets(const Blob &npcGreets);
     void InitializeNPCGroups(const Blob &npcGroups);
     void InitializeNPCNews(const Blob &npcNews);
+
+    /**
+     * @offset 0x47732C
+     */
     void InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid,
                                   HouseId uLocation2D, MapId uMapId);
     /**

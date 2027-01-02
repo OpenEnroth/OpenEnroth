@@ -10,6 +10,9 @@ class Timer {
  public: // NOLINT: Linter, why???
     Timer() = default;
 
+    /**
+     * @offset 0x4263B7
+     */
     void tick();
 
     bool isPaused() const {
@@ -38,6 +41,9 @@ class Timer {
     friend void reconstruct(const Timer_MM7 &src, Timer *dst); // In EntitySnapshots.cpp.
 
  private:
+    /**
+     * @offset 0x426317
+     */
     Duration platformTime();
 
  private:

@@ -10,7 +10,6 @@
 BspRenderer *pBspRenderer = new BspRenderer();
 
 
-//----- (004B0EA8) --------------------------------------------------------
 void BspRenderer::AddFace(const int node_id, const int uFaceID) {
     assert(uFaceID > -1 && uFaceID < pIndoor->faces.size() && "please report with a nearby save file");
 
@@ -185,7 +184,6 @@ void BspRenderer::Clear() {
 }
 
 
-//----- (0043F953) --------------------------------------------------------
 void BspRenderer::Render() {
     Clear();
 
@@ -203,7 +201,6 @@ void BspRenderer::Render() {
 }
 
 
-//----- (00440639) --------------------------------------------------------
 void BspRenderer::AddNode() {
     const int node_id = num_nodes;
     num_nodes++;
@@ -218,7 +215,6 @@ void BspRenderer::AddNode() {
 }
 
 
-//----- (004406BC) --------------------------------------------------------
 void BspRenderer::AddBSPFaces(const int node_id, const int initialBSPNodeId) {
     BLVSector *pSector;
     BSPNode *bspNode;

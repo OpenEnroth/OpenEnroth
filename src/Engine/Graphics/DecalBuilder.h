@@ -42,6 +42,9 @@ struct Bloodsplat {
 
 // store for all the bloodsplats to be applied
 struct BloodsplatContainer {
+    /**
+     * @offset 0x43B6EF
+     */
     void AddBloodsplat(const Vec3f &pos, float radius, Color color);
 
     std::array<Bloodsplat, 64> pBloodsplats_to_apply;
@@ -50,11 +53,18 @@ struct BloodsplatContainer {
 
 // decal is the created geometry to display
 struct Decal {
+    /**
+     * @offset 0x40E4C2
+     */
     void Decal_base_ctor();
     inline Decal() {
         Decal_base_ctor();
         decal_flags = DecalFlagsNone;
     }
+
+    /**
+     * @offset 0x43B570
+     */
     float Fade_by_time();
 
     virtual ~Decal() {}
@@ -76,14 +86,33 @@ struct DecalBuilder {
     DecalBuilder();
     virtual ~DecalBuilder() {}
 
+    /**
+     * @offset 0x49B490
+     */
     void AddBloodsplat(const Vec3f &pos, Color color, float radius);
+
+    /**
+     * @offset 0x49B525
+     */
     void Reset(bool bPreserveBloodsplats);
+
+    /**
+     * @offset 0x49B540
+     */
     char BuildAndApplyDecals(int light_level, LocationFlags locationFlags, const Planef &FacePlane, int NumFaceVerts,
                              RenderVertexSoft *FaceVerts, char ClipFlags, int uSectorID);
+
+    /**
+     * @offset 0x49B790
+     */
     bool Build_Decal_Geometry(
         int LightLevel, LocationFlags locationFlags, Bloodsplat *blood, float DecalRadius,
         Color uColorMultiplier, float DecalDotDist, stru314 *FacetNormals, int numfaceverts,
         RenderVertexSoft *faceverts, char uClipFlags);
+
+    /**
+     * @offset 0x49BBBD
+     */
     bool ApplyBloodsplatDecalsToFace(BLVFace *pFace);
 
     /**
@@ -101,8 +130,20 @@ struct DecalBuilder {
      */
     bool ApplyBloodSplatToTerrain(bool fading, const Vec3f &terrnorm, float *tridotdist,
                                   RenderVertexSoft *triverts, const int whichsplat);
+
+    /**
+     * @offset 0x49C2CD
+     */
     void DrawDecals(float z_bias);
+
+    /**
+     * @offset 0x49C304
+     */
     void DrawBloodsplats();
+
+    /**
+     * @offset 0x49C550
+     */
     void DrawDecalDebugOutlines();
 
     std::array<Decal, 1024> Decals; // actual decal geom store

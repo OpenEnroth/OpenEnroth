@@ -78,7 +78,14 @@ struct MonsterInfo {
 };
 
 struct MonsterStats {
+    /**
+     * @offset 0x45501E
+     */
     void Initialize(const Blob &monsters);
+
+    /**
+     * @offset 0x454F4E
+     */
     void InitializePlacements(const Blob &placements);
 
     IndexedArray<MonsterInfo, MONSTER_FIRST, MONSTER_LAST> infos;

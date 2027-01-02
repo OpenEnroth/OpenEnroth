@@ -13,7 +13,6 @@
 
 #include "Lighting.h"
 
-//----- (0043B570) --------------------------------------------------------
 float Decal::Fade_by_time() {
     // splats dont fade
     if (!(decal_flags & DecalFlagsFade)) return 1.0f;
@@ -26,7 +25,6 @@ float Decal::Fade_by_time() {
     return result;
 }
 
-//----- (0043B6EF) --------------------------------------------------------
 void BloodsplatContainer::AddBloodsplat(const Vec3f &pos, float radius, Color color) {
     // this adds to store of bloodsplats to apply
     Bloodsplat &splat = pBloodsplats_to_apply[uNumBloodsplats];
@@ -45,19 +43,16 @@ DecalBuilder::DecalBuilder() {
 }
 
 
-//----- (0049B490) --------------------------------------------------------
 void DecalBuilder::AddBloodsplat(const Vec3f &pos, Color color, float radius) {
     bloodsplat_container->AddBloodsplat(pos, radius, color);
 }
 
-//----- (0049B525) --------------------------------------------------------
 void DecalBuilder::Reset(bool bPreserveBloodsplats) {
     if (!bPreserveBloodsplats)
         bloodsplat_container->uNumBloodsplats = 0;
     DecalsCount = 0;
 }
 
-//----- (0049B540) --------------------------------------------------------
 char DecalBuilder::BuildAndApplyDecals(int light_level, LocationFlags locationFlags, const Planef &FacePlane, int NumFaceVerts,
                                        RenderVertexSoft *FaceVerts, char ClipFlags, int uSectorID) {
     if (!NumFaceVerts) return 0;
@@ -90,7 +85,6 @@ char DecalBuilder::BuildAndApplyDecals(int light_level, LocationFlags locationFl
     return 1;
 }
 
-//----- (0049B790) --------------------------------------------------------
 bool DecalBuilder::Build_Decal_Geometry(
     int LightLevel, LocationFlags locationFlags, Bloodsplat *blood, float DecalRadius,
     Color uColorMultiplier, float DecalDotDist, stru314 *FacetNormals, signed int numfaceverts,
@@ -182,7 +176,6 @@ bool DecalBuilder::Build_Decal_Geometry(
     return result;
 }
 
-//----- (0049BBBD) --------------------------------------------------------
 bool DecalBuilder::ApplyBloodsplatDecalsToFace(BLVFace* pFace) {
     // reset splat count
     uNumSplatsThisFace = 0;
@@ -200,7 +193,6 @@ bool DecalBuilder::ApplyBloodsplatDecalsToFace(BLVFace* pFace) {
     return true;
 }
 
-//----- (0049BE8A) --------------------------------------------------------
 // apply outdoor blodsplats - check to see if bloodsplat hits terrain triangle
 bool DecalBuilder::ApplyBloodSplatToTerrain(bool fading, const Vec3f &terrnorm, float *tridotdist,
                                             RenderVertexSoft *triverts, const int whichsplat) {
@@ -238,13 +230,11 @@ bool DecalBuilder::ApplyBloodSplatToTerrain(bool fading, const Vec3f &terrnorm, 
     return true;
 }
 
-//----- (0049C2CD) --------------------------------------------------------
 void DecalBuilder::DrawDecals(float z_bias) {
     for (unsigned i = 0; i < DecalsCount; ++i)
         render->DrawDecal(&Decals[i], z_bias);
 }
 
-//----- (0049C304) --------------------------------------------------------
 void DecalBuilder::DrawBloodsplats() {
     if (!DecalsCount) return;
 
@@ -253,13 +243,11 @@ void DecalBuilder::DrawBloodsplats() {
     render->EndDecals();
 }
 
-//----- (0049C550) --------------------------------------------------------
 void DecalBuilder::DrawDecalDebugOutlines() {
     for (int i = 0; i < DecalsCount; i++)
         pCamera3D->debug_outline_sw(Decals[i].pVertices.data(), Decals[i].uNumVertices, colorTable.Tawny, 0.0f);
 }
 
-//----- (0040E4C2) --------------------------------------------------------
 void Decal::Decal_base_ctor() {
     uNumVertices = -1;
     for (unsigned i = 0; i < 64; ++i) pVertices[i].flt_2C = 0.0f;

@@ -315,7 +315,6 @@ static SoundId speechSound(int variant, int voiceId, int subvariant) {
     return static_cast<SoundId>(subvariant + 2 * (variant + 50 * voiceId) + 4998);
 }
 
-//----- (00490913) --------------------------------------------------------
 int CharacterCreation_GetUnspentAttributePointCount() {
     int CurrentStatValue = 50;
     int RemainingStatPoints = 50;
@@ -346,7 +345,6 @@ int CharacterCreation_GetUnspentAttributePointCount() {
     return RemainingStatPoints;
 }
 
-//----- (00427730) --------------------------------------------------------
 bool Character::CanCastSpell(int uRequiredMana) {
     if (engine->config->debug.AllMagic.value())
         return true;
@@ -376,7 +374,6 @@ void Character::SpendMana(int uRequiredMana) {
     mana -= uRequiredMana; // remove mana required for spell
 }
 
-//----- (004BE2DD) --------------------------------------------------------
 void Character::SalesProcess(InventoryEntry entry, HouseId houseId) {
     float shop_mult = houseTable[houseId].fPriceMultiplier;
     int sell_price = PriceCalculator::itemSellingPriceForPlayer(this, *entry, shop_mult);
@@ -386,7 +383,6 @@ void Character::SalesProcess(InventoryEntry entry, HouseId houseId) {
     pParty->AddGold(sell_price);
 }
 
-//----- (0043EEF3) --------------------------------------------------------
 bool Character::NothingOrJustBlastersEquipped() const {
     for (InventoryConstEntry entry : inventory.equipment())
         if (!isAncientWeapon(entry->itemId))
@@ -394,7 +390,6 @@ bool Character::NothingOrJustBlastersEquipped() const {
     return true; // nothing or just blaster equipped
 }
 
-//----- (004B8040) --------------------------------------------------------
 int Character::GetConditionDaysPassed(Condition condition) const {
     // PS - CHECK ?? is this the intedned behavior - RETURN
     // NUMBER OF DAYS CONDITION HAS BEEN ACTIVE FOR
@@ -409,7 +404,6 @@ int Character::GetConditionDaysPassed(Condition condition) const {
     return diff.days() + 1;
 }
 
-//----- (004160CA) --------------------------------------------------------
 void Character::ItemsPotionDmgBreak(int count) {
     std::vector<InventoryEntry> entries;
     for (InventoryEntry entry : inventory.entries())
@@ -432,7 +426,6 @@ void Character::ItemsPotionDmgBreak(int count) {
     }
 }
 
-//----- (00492C0B) --------------------------------------------------------
 bool Character::CanAct() const {
     if (this->IsAsleep() || this->IsParalyzed() || this->IsUnconcious() ||
         this->IsDead() || this->IsPetrified() || this->IsEradicated()) {
@@ -442,12 +435,10 @@ bool Character::CanAct() const {
     }
 }
 
-//----- (00492C40) --------------------------------------------------------
 bool Character::CanSteal() const {
     return getActualSkillValue(SKILL_STEALING).level() != 0;
 }
 
-//----- (00492C4E) --------------------------------------------------------
 bool Character::CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const {
     switch (uItemID) {
         case ITEM_RELIC_ETHRICS_STAFF:
@@ -495,7 +486,6 @@ bool Character::CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const {
     }
 }
 
-//----- (00492D65) --------------------------------------------------------
 void Character::SetCondition(Condition condition, int blockable) {
     if (conditions.has(condition)) // cant get the same condition twice
         return;
@@ -629,7 +619,6 @@ void Character::resetAllConditions() {
         resetCondition(condition);
 }
 
-//----- (00492700) --------------------------------------------------------
 bool Character::HasSkill(Skill skill) const {
     if (this->pActiveSkills[skill]) {
         return true;
@@ -640,7 +629,6 @@ bool Character::HasSkill(Skill skill) const {
     }
 }
 
-//----- (0049107D) --------------------------------------------------------
 int Character::GetBodybuilding() const {
     int multiplier =
         GetMultiplierForSkillLevel(SKILL_BODYBUILDING, 1, 2, 3, 5);
@@ -648,7 +636,6 @@ int Character::GetBodybuilding() const {
     return multiplier * getActualSkillValue(SKILL_BODYBUILDING).level();
 }
 
-//----- (004910A8) --------------------------------------------------------
 int Character::GetMeditation() const {
     int multiplier =
         GetMultiplierForSkillLevel(SKILL_MEDITATION, 1, 2, 3, 5);
@@ -656,7 +643,6 @@ int Character::GetMeditation() const {
     return multiplier * getActualSkillValue(SKILL_MEDITATION).level();
 }
 
-//----- (004910D3) --------------------------------------------------------
 bool Character::CanIdentify(const Item &item) const {
     CombinedSkillValue val = getActualSkillValue(SKILL_ITEM_ID);
     int multiplier =
@@ -672,7 +658,6 @@ bool Character::CanIdentify(const Item &item) const {
     return result;
 }
 
-//----- (00491151) --------------------------------------------------------
 bool Character::CanRepair(const Item &item) const {
     CombinedSkillValue val = getActualSkillValue(SKILL_REPAIR);
     int multiplier = GetMultiplierForSkillLevel(SKILL_REPAIR, 1, 2, 3, 5);
@@ -693,7 +678,6 @@ bool Character::CanRepair(const Item &item) const {
     return result;
 }
 
-//----- (0049125A) --------------------------------------------------------
 int Character::GetPerception() const {
     CombinedSkillValue val = getActualSkillValue(SKILL_PERCEPTION);
     int multiplier =
@@ -705,7 +689,6 @@ int Character::GetPerception() const {
     return multiplier * val.level();
 }
 
-//----- (004912B0) --------------------------------------------------------
 int Character::GetDisarmTrap() const {
     CombinedSkillValue val = getActualSkillValue(SKILL_TRAP_DISARM);
     int multiplier =
@@ -738,37 +721,30 @@ int Character::learningPercent() const {
     return bonus;
 }
 
-//----- (0048C855) --------------------------------------------------------
 int Character::GetBaseMight() const {
     return GetBaseStat(ATTRIBUTE_MIGHT);
 }
 
-//----- (0048C86C) --------------------------------------------------------
 int Character::GetBaseIntelligence() const {
     return GetBaseStat(ATTRIBUTE_INTELLIGENCE);
 }
 
-//----- (0048C883) --------------------------------------------------------
 int Character::GetBasePersonality() const {
     return GetBaseStat(ATTRIBUTE_PERSONALITY);
 }
 
-//----- (0048C89A) --------------------------------------------------------
 int Character::GetBaseEndurance() const {
     return GetBaseStat(ATTRIBUTE_ENDURANCE);
 }
 
-//----- (0048C8B1) --------------------------------------------------------
 int Character::GetBaseAccuracy() const {
     return GetBaseStat(ATTRIBUTE_ACCURACY);
 }
 
-//----- (0048C8C8) --------------------------------------------------------
 int Character::GetBaseSpeed() const {
     return GetBaseStat(ATTRIBUTE_SPEED);
 }
 
-//----- (0048C8DF) --------------------------------------------------------
 int Character::GetBaseLuck() const {
     return GetBaseStat(ATTRIBUTE_LUCK);
 }
@@ -777,54 +753,44 @@ int Character::GetBaseStat(Attribute stat) const {
     return this->_stats[stat] + GetItemsBonus(stat);
 }
 
-//----- (0048C8F6) --------------------------------------------------------
 int Character::GetBaseLevel() const {
     return this->uLevel + GetItemsBonus(ATTRIBUTE_LEVEL);
 }
 
-//----- (0048C90D) --------------------------------------------------------
 int Character::GetActualLevel() const {
     return uLevel + sLevelModifier +
            GetMagicalBonus(ATTRIBUTE_LEVEL) +
            GetItemsBonus(ATTRIBUTE_LEVEL);
 }
 
-//----- (0048C93C) --------------------------------------------------------
 int Character::GetActualMight() const {
     return GetActualStat(ATTRIBUTE_MIGHT);
 }
 
-//----- (0048C9C2) --------------------------------------------------------
 int Character::GetActualIntelligence() const {
     return GetActualStat(ATTRIBUTE_INTELLIGENCE);
 }
 
-//----- (0048CA3F) --------------------------------------------------------
 int Character::GetActualPersonality() const {
     return GetActualStat(ATTRIBUTE_PERSONALITY);
 }
 
-//----- (0048CABC) --------------------------------------------------------
 int Character::GetActualEndurance() const {
     return GetActualStat(ATTRIBUTE_ENDURANCE);
 }
 
-//----- (0048CB39) --------------------------------------------------------
 int Character::GetActualAccuracy() const {
     return GetActualStat(ATTRIBUTE_ACCURACY);
 }
 
-//----- (0048CBB6) --------------------------------------------------------
 int Character::GetActualSpeed() const {
     return GetActualStat(ATTRIBUTE_SPEED);
 }
 
-//----- (0048CC33) --------------------------------------------------------
 int Character::GetActualLuck() const {
     return GetActualStat(ATTRIBUTE_LUCK);
 }
 
-//----- (new function) --------------------------------------------------------
 int Character::GetActualStat(Attribute stat) const {
     int attrValue = _stats[stat];
     int attrBonus = _statBonuses[stat];
@@ -864,7 +830,6 @@ int Character::GetActualStat(Attribute stat) const {
            magicBonus + itemBonus + attrBonus + npcBonus;
 }
 
-//----- (0048CCF5) --------------------------------------------------------
 int Character::GetActualAttack(bool onlyMainHandDmg) const {
     int parbonus = GetParameterBonus(
         GetActualAccuracy()); // bonus points for steps of accuracy level
@@ -878,7 +843,6 @@ int Character::GetActualAttack(bool onlyMainHandDmg) const {
            this->_some_attack_bonus;
 }
 
-//----- (0048CD45) --------------------------------------------------------
 int Character::GetMeleeDamageMinimal() const {
     int parbonus = GetParameterBonus(GetActualMight());
     int weapbonus = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN) + parbonus;
@@ -894,7 +858,6 @@ int Character::GetMeleeDamageMinimal() const {
     return result;
 }
 
-//----- (0048CD90) --------------------------------------------------------
 int Character::GetMeleeDamageMaximal() const {
     int parbonus = GetParameterBonus(GetActualMight());
     int weapbonus = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MAX) + parbonus;
@@ -910,7 +873,6 @@ int Character::GetMeleeDamageMaximal() const {
     return result;
 }
 
-//----- (0048CDDB) --------------------------------------------------------
 int Character::CalculateMeleeDamageTo(bool ignoreSkillBonus, bool ignoreOffhand,
                                       MonsterId uTargetActorID) {
     int mainWpnDmg = 0;
@@ -1010,7 +972,6 @@ int Character::visibleSkillCount() const {
     return result;
 }
 
-//----- (0048D0B9) --------------------------------------------------------
 int Character::GetRangedAttack() {
     InventoryConstEntry mainHandItem = inventory.entry(ITEM_SLOT_MAIN_HAND);
 
@@ -1024,7 +985,6 @@ int Character::GetRangedAttack() {
     }
 }
 
-//----- (0048D124) --------------------------------------------------------
 int Character::GetRangedDamageMin() {
     int weapbonus = GetItemsBonus(ATTRIBUTE_RANGED_DMG_MIN);
     int skillbonus =
@@ -1039,7 +999,6 @@ int Character::GetRangedDamageMin() {
     return result;
 }
 
-//----- (0048D191) --------------------------------------------------------
 int Character::GetRangedDamageMax() {
     int weapbonus = GetItemsBonus(ATTRIBUTE_RANGED_DMG_MAX);
     int skillbonus =
@@ -1053,7 +1012,6 @@ int Character::GetRangedDamageMax() {
     return result;
 }
 
-//----- (0048D1FE) --------------------------------------------------------
 int Character::CalculateRangedDamageTo(MonsterId uMonsterInfoID) {
     InventoryEntry bow = inventory.functionalEntry(ITEM_SLOT_BOW);
     if (!bow)
@@ -1092,7 +1050,6 @@ int Character::CalculateRangedDamageTo(MonsterId uMonsterInfoID) {
     return damage + this->GetSkillBonus(ATTRIBUTE_RANGED_DMG_BONUS);
 }
 
-//----- (0048D2EA) --------------------------------------------------------
 std::string Character::GetMeleeDamageString() {
     int min_damage;
     int max_damage;
@@ -1116,7 +1073,6 @@ std::string Character::GetMeleeDamageString() {
     }
 }
 
-//----- (0048D396) --------------------------------------------------------
 std::string Character::GetRangedDamageString() {
     int min_damage;
     int max_damage;
@@ -1144,14 +1100,12 @@ std::string Character::GetRangedDamageString() {
     }
 }
 
-//----- (0048D45A) --------------------------------------------------------
 bool Character::CanTrainToNextLevel() {
     int lvl = this->uLevel + 1;
     int neededExp = ((lvl * (lvl - 1)) / 2 * 1000);
     return this->experience >= neededExp;
 }
 
-//----- (0048D498) --------------------------------------------------------
 Color Character::GetExperienceDisplayColor() {
     if (CanTrainToNextLevel()) {
         return ui_character_bonus_text_color;
@@ -1160,7 +1114,6 @@ Color Character::GetExperienceDisplayColor() {
     }
 }
 
-//----- (0048D4B3) --------------------------------------------------------
 int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
     if (isImmuneTo(dmg_type))
         return 0;
@@ -1198,14 +1151,12 @@ int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
     return dmg;
 }
 
-//----- (0048D676) --------------------------------------------------------
 bool Character::IsUnarmed() const {
     InventoryConstEntry mainHandItem = inventory.functionalEntry(ITEM_SLOT_MAIN_HAND);
     InventoryConstEntry offHandItem = inventory.functionalEntry(ITEM_SLOT_OFF_HAND);
     return !mainHandItem && (!offHandItem || offHandItem->isShield());
 }
 
-//----- (0048D6D0) --------------------------------------------------------
 bool Character::wearsEnchantedItem(ItemEnchantment enchantment) const {
     assert(enchantment != ITEM_ENCHANTMENT_NULL);
     for (InventoryConstEntry entry : inventory.functionalEquipment())
@@ -1214,7 +1165,6 @@ bool Character::wearsEnchantedItem(ItemEnchantment enchantment) const {
     return false;
 }
 
-//----- (0048D709) --------------------------------------------------------
 bool Character::wearsItem(ItemId itemId) const {
     assert(itemId != ITEM_NULL);
     for (ItemSlot slot : itemSlotsForItemType(pItemTable->items[itemId].type))
@@ -1256,7 +1206,6 @@ StealResult Character::StealFromShop(Item *itemToSteal, int extraStealDifficulty
     }
 }
 
-//----- (0048D88B) --------------------------------------------------------
 StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputation) {
     // TODO(captainurist): returns not used - should luck attribute affect?
 
@@ -1341,7 +1290,6 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
     }
 }
 
-//----- (0048DBB9) --------------------------------------------------------
 void Character::Heal(int amount) {
     if (!IsEradicated() && !IsDead()) { // cant heal
         int max_health = GetMaxHealth();
@@ -1386,7 +1334,6 @@ int Character::receiveDamage(signed int amount, DamageType dmg_type) {
     return recieved_dmg;
 }
 
-//----- (0048DCF6) --------------------------------------------------------
 int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *pActor) { // long function - consider breaking into two??
     if (engine->callObserver)
         engine->callObserver->notify(CALL_SPECIAL_ATTACK, attType);
@@ -1686,7 +1633,6 @@ int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *p
     }
 }
 
-//----- (0048E1B5) --------------------------------------------------------
 Duration Character::GetAttackRecoveryTime(bool attackUsesBow) const {
     InventoryConstEntry weapon;
     Duration weapon_recovery = base_recovery_times_per_weapon_type[SKILL_STAFF];
@@ -1803,7 +1749,6 @@ Duration Character::GetAttackRecoveryTime(bool attackUsesBow) const {
     return recovery;
 }
 
-//----- new --------------------------------------------------------
 float Character::GetArmorRecoveryMultiplierFromSkillLevel(Skill armour_skill_type, float mult1, float mult2, float mult3, float mult4) const {
     Mastery skillMastery = getSkillValue(armour_skill_type).mastery();
 
@@ -1822,7 +1767,6 @@ float Character::GetArmorRecoveryMultiplierFromSkillLevel(Skill armour_skill_typ
     }
 }
 
-//----- (0048E4F8) --------------------------------------------------------
 int Character::GetMaxHealth() const {
     int endbonus = GetParameterBonus(GetActualEndurance());
     int healthbylevel =
@@ -1837,7 +1781,6 @@ int Character::GetMaxHealth() const {
     return maxhealth;
 }
 
-//----- (0048E565) --------------------------------------------------------
 int Character::GetMaxMana() const {
     int mainmanastat;
     int statbonus;
@@ -1907,7 +1850,6 @@ int Character::GetMaxMana() const {
     return maxmana;
 }
 
-//----- (0048E656) --------------------------------------------------------
 int Character::GetBaseAC() const {
     int spd = GetActualSpeed();
     int spdbonus = GetParameterBonus(spd);
@@ -1920,7 +1862,6 @@ int Character::GetBaseAC() const {
     return skillbonus;
 }
 
-//----- (0048E68F) --------------------------------------------------------
 int Character::GetActualAC() const {
     int spd = GetActualSpeed();
     int spdbonus = GetParameterBonus(spd);
@@ -1935,17 +1876,14 @@ int Character::GetActualAC() const {
     return result;
 }
 
-//----- (0048E6DC) --------------------------------------------------------
 int Character::GetBaseAge() const {
     return pParty->GetPlayingTime().toYears() - this->uBirthYear + gameStartingYear;
 }
 
-//----- (0048E72C) --------------------------------------------------------
 int Character::GetActualAge() const {
     return this->sAgeModifier + GetBaseAge();
 }
 
-//----- (0048E73F) --------------------------------------------------------
 int Character::GetBaseResistance(Attribute a2) const {
     int v7;
     int racialBonus = 0;
@@ -1989,7 +1927,6 @@ int Character::GetBaseResistance(Attribute a2) const {
     return result;
 }
 
-//----- (0048E7D0) --------------------------------------------------------
 int Character::GetActualResistance(Attribute resistance) const {
     signed int v10 = 0;
     const int16_t *resStat;
@@ -2045,7 +1982,6 @@ bool Character::isImmuneTo(DamageType damageType) const {
     return classType == CLASS_LICH && (damageType == DAMAGE_MIND || damageType == DAMAGE_BODY || damageType == DAMAGE_SPIRIT);
 }
 
-//----- (0048E8F5) --------------------------------------------------------
 bool Character::Recover(Duration dt) {
     Duration timepassed =
         dt * (100 + GetSpecialItemBonus(ITEM_ENCHANTMENT_OF_RECOVERY)) / 100;
@@ -2063,7 +1999,6 @@ bool Character::Recover(Duration dt) {
     }
 }
 
-//----- (0048E96A) --------------------------------------------------------
 void Character::SetRecoveryTime(Duration rec) {
     // to avoid switching characters if endurance eliminates hit recovery
     if (rec <= 0_ticks) return;
@@ -2075,13 +2010,11 @@ void Character::SetRecoveryTime(Duration rec) {
         pParty->switchToNextActiveCharacter();
 }
 
-//----- (0048E9B7) --------------------------------------------------------
 void Character::RandomizeName() {
     if (!portraitTimePassed)
         name = grng->randomSample(pNPCStats->pNPCNames[uSex]);
 }
 
-//----- (0048E9F4) --------------------------------------------------------
 Condition Character::GetMajorConditionIdx() const {
     for (Condition condition : conditionImportancyTable())
         if (conditions.has(condition))
@@ -2089,7 +2022,6 @@ Condition Character::GetMajorConditionIdx() const {
     return CONDITION_GOOD; // condition good
 }
 
-//----- (0048EA1B) --------------------------------------------------------
 int Character::GetParameterBonus(int player_parameter) const {
     int i;
     i = 0;
@@ -2100,7 +2032,6 @@ int Character::GetParameterBonus(int player_parameter) const {
     return parameter_to_bonus_value[i];
 }
 
-//----- (0048EA46) --------------------------------------------------------
 int Character::GetSpecialItemBonus(ItemEnchantment enchantment) const {
     for (InventoryConstEntry entry : inventory.functionalEquipment()) {
         if (enchantment == ITEM_ENCHANTMENT_OF_RECOVERY && (entry->specialEnchantment == ITEM_ENCHANTMENT_OF_RECOVERY || entry->itemId == ITEM_ARTIFACT_ELVEN_CHAINMAIL))
@@ -2112,7 +2043,6 @@ int Character::GetSpecialItemBonus(ItemEnchantment enchantment) const {
     return 0;
 }
 
-//----- (0048EAAE) --------------------------------------------------------
 int Character::GetItemsBonus(Attribute attr, bool getOnlyMainHandDmg /*= false*/) const {
     int v5;
     int v14;
@@ -2357,7 +2287,6 @@ int Character::GetItemsBonus(Attribute attr, bool getOnlyMainHandDmg /*= false*/
     }
 }
 
-//----- (0048F73C) --------------------------------------------------------
 int Character::GetMagicalBonus(Attribute a2) const {
     int v3 = 0;
     int v4 = 0;
@@ -2434,7 +2363,6 @@ int Character::GetMagicalBonus(Attribute a2) const {
     return v3 + v4;
 }
 
-//----- (0048F882) --------------------------------------------------------
 int Character::actualSkillLevel(Skill skill) const {
     if (skill == SKILL_CLUB && engine->config->gameplay.TreatClubAsMace.value())
         skill = SKILL_MACE; // Some items are loaded as clubs.
@@ -2610,7 +2538,6 @@ CombinedSkillValue Character::getActualSkillValue(Skill skill) const {
     return CombinedSkillValue(level, mastery);
 }
 
-//----- (0048FC00) --------------------------------------------------------
 int Character::GetSkillBonus(Attribute inSkill) const {
                     // TODO(_): move the individual implementations to attribute
                     // classes once possible ?? check
@@ -2813,7 +2740,6 @@ int Character::GetMultiplierForSkillLevel(Skill uSkillType, int mult1, int mult2
     }
 }
 
-//----- (00490109) --------------------------------------------------------
 // faces are:  0  1  2  3   human males
 //             4  5  6  7   human females
 //                   8  9   elf males
@@ -2853,7 +2779,6 @@ std::string Character::GetRaceName() const {
     }
 }
 
-//----- (00490141) --------------------------------------------------------
 Sex Character::GetSexByVoice() const {
     switch (this->uVoiceID) {
         case 0u:
@@ -2897,14 +2822,12 @@ BodyType Character::bodyType() const {
     return isMale ? BODY_TYPE_HUMAN_MALE : BODY_TYPE_HUMAN_FEMALE;
 }
 
-//----- (00490188) --------------------------------------------------------
 void Character::SetInitialStats() {
     Race race = GetRace();
     for (Attribute stat : allStatAttributes())
         _stats[stat] = StatTable[race][stat].uBaseValue;
 }
 
-//----- (004901FC) --------------------------------------------------------
 void Character::SetSexByVoice() {
     switch (this->uVoiceID) {
         case 0:
@@ -2941,7 +2864,6 @@ void Character::SetSexByVoice() {
     }
 }
 
-//----- (0049024A) --------------------------------------------------------
 void Character::ChangeClass(Class cls) {
     classType = cls;
     uLevel = 1;
@@ -2960,7 +2882,6 @@ void Character::ChangeClass(Class cls) {
     mana = GetMaxMana();
 }
 
-//----- (004903C9) --------------------------------------------------------
 Skill Character::GetSkillIdxByOrder(signed int order) {
     int counter;
     bool canBeInactive;
@@ -2994,7 +2915,6 @@ Skill Character::GetSkillIdxByOrder(signed int order) {
     return SKILL_INVALID;
 }
 
-//----- (0049048D) --------------------------------------------------------
 // uint16_t PartyCreation_BtnMinusClick(Character *_this, int eAttribute)
 void Character::DecreaseAttribute(Attribute eAttribute) {
     int pBaseValue;
@@ -3012,7 +2932,6 @@ void Character::DecreaseAttribute(Attribute eAttribute) {
     if (*AttrToChange - pStep >= uMinValue) *AttrToChange -= pStep;
 }
 
-//----- (004905F5) --------------------------------------------------------
 // signed int  PartyCreation_BtnPlusClick(Character *this, int eAttribute)
 void Character::IncreaseAttribute(Attribute eAttribute) {
     int maxValue;
@@ -3039,7 +2958,6 @@ void Character::IncreaseAttribute(Attribute eAttribute) {
         *statToChange += baseStep;
 }
 
-//----- (0049070F) --------------------------------------------------------
 void Character::resetTempBonuses() {
     // this is also used during party rest and heal so only buffs and bonuses are reset
     this->sLevelModifier = 0;
@@ -3067,7 +2985,6 @@ void Character::resetTempBonuses() {
     this->uFullHealthBonus = 0;
 }
 
-//----- (004907E7) --------------------------------------------------------
 Color Character::GetStatColor(Attribute uStat) const {
     int base_attribute_value = StatTable[GetRace()][uStat].uBaseValue;
 
@@ -3081,7 +2998,6 @@ Color Character::GetStatColor(Attribute uStat) const {
     }
 }
 
-//----- (004908A8) --------------------------------------------------------
 bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
                                                   Time time) {
     if (conditions.has(uCondition) && time < conditions.get(uCondition)) {
@@ -3703,7 +3619,6 @@ void Character::giveAutonote(int autonote) {
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound() {
     //int playerIndex = characterIndex();
     //int v25 = Pid(OBJECT_Character, playerIndex + 48);
@@ -3711,40 +3626,34 @@ void Character::PlayAwardSound() {
     pAudioPlayer->playUISound(SOUND_quest);
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(BECOME_MAGIC_GUILD_MEMBER, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim_Face(SpeechId speech) {
     this->playReaction(speech);
     PlayAwardSound_Anim();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::SetSkillReaction() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(BECOME_MAGIC_GUILD_MEMBER, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim97() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_Anim97_Face(SpeechId speech) {
     this->playReaction(speech);
     PlayAwardSound_Anim97();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::AddSkillByEvent(Skill skill, int level, Mastery mastery) {
     int newLevel = std::min(pActiveSkills[skill].level() + level, skills_max_level[skill]);
     Mastery newMastery = std::max(pActiveSkills[skill].mastery(), mastery);
@@ -3754,20 +3663,17 @@ void Character::AddSkillByEvent(Skill skill, int level, Mastery mastery) {
     pActiveSkills[skill] = CombinedSkillValue(newLevel, newMastery);
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_AnimSubtract() {
     int playerIndex = characterIndex();
     spell_fx_renderer->SetPlayerBuffAnim(SPELL_STAT_DECREASE, playerIndex);
     PlayAwardSound();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::PlayAwardSound_AnimSubtract_Face(SpeechId speech) {
     this->playReaction(speech);
     PlayAwardSound_AnimSubtract();
 }
 
-//----- (new function) --------------------------------------------------------
 void Character::SubtractSkillByEvent(Skill skill, int level) {
     if (pActiveSkills[skill] == CombinedSkillValue::none())
         return; // Already at zero!
@@ -3801,12 +3707,10 @@ bool Character::hasUnderwaterSuitEquipped() const {
     return armor && armor->itemId == ITEM_QUEST_WETSUIT;
 }
 
-//----- (0043EDB9) --------------------------------------------------------
 bool isBodyTypeInParty(BodyType bodyType) {
     return std::ranges::contains(pParty->pCharacters, bodyType, &Character::bodyType);
 }
 
-//----- (0043ED6F) --------------------------------------------------------
 bool IsDwarfPresentInParty(bool a1) {
     for (Character &character : pParty->pCharacters) {
         Race race = character.GetRace();
@@ -3820,7 +3724,6 @@ bool IsDwarfPresentInParty(bool a1) {
     return false;
 }
 
-//----- (00439FCB) --------------------------------------------------------
 void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int targetchar) {
     // target character? if any
 
@@ -4283,7 +4186,6 @@ int Character::characterIndex() {
     return pParty->getCharacterIdInParty(this);
 }
 
-//----- (004272F5) --------------------------------------------------------
 bool Character::characterHitOrMiss(Actor *pActor, int distancemod, int skillmod) { // PS - RETURN IF ATTACK WILL HIT
     int naturalArmor = pActor->monsterInfo.ac; // actor usual armour
     int armorBuff = 0;
@@ -4324,7 +4226,6 @@ bool Character::characterHitOrMiss(Actor *pActor, int distancemod, int skillmod)
     return (attPositiveMod > attNegativeMod); // do the pos outweight the negs
 }
 
-//----- (0042ECB5) --------------------------------------------------------
 void Character::_42ECB5_CharacterAttacksActor() {
     Character *character = &pParty->activeCharacter();
     if (!character->CanAct()) return;
@@ -4464,7 +4365,6 @@ void Character::_42ECB5_CharacterAttacksActor() {
     }
 }
 
-//----- (0042FA66) --------------------------------------------------------
 void Character::_42FA66_do_explosive_impact(Vec3f pos, int a4, int16_t a5, int actchar) {
     assert(actchar >= 0 && actchar < std::ssize(pParty->pCharacters));
 
@@ -4630,7 +4530,6 @@ bool Character::isClass(Class class_type, bool check_honorary) const {
     }
 }
 
-//----- (00490EEE) --------------------------------------------------------
 MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopScreen ShopMenuType) {
     // TODO(_): probably move this somewhere else, not really Character:: stuff
     ItemId idemId;
@@ -4709,7 +4608,6 @@ MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType buildi
     }
 }
 
-//----- (0048C6AF) --------------------------------------------------------
 Character::Character() {
     Zero();
 }

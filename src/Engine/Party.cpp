@@ -44,7 +44,6 @@ Party *pParty = nullptr;
 
 ActionQueue *pPartyActionQueue = new ActionQueue;
 
-//----- (0044A56A) --------------------------------------------------------
 int Party::CountHirelings() { // non hired followers
     cNonHireFollowers = 0;
 
@@ -57,8 +56,6 @@ int Party::CountHirelings() { // non hired followers
     return cNonHireFollowers;
 }
 
-// inlined
-//----- (mm6c::004858D0) --------------------------------------------------
 void Party::Zero() {
     height = engine->config->gameplay.PartyHeight.value();
     eyeLevel = engine->config->gameplay.PartyEyeLevel.value();
@@ -155,11 +152,8 @@ void Party::Zero() {
     playerAlreadyPicked.fill(false);
 }
 
-// inlined
-//----- (mm6c::0045BE90) --------------------------------------------------
 void ActionQueue::Reset() { uNumActions = 0; }
 
-//----- (004760C1) --------------------------------------------------------
 void ActionQueue::Add(PartyAction action) {
     if (uNumActions < 30) pActions[uNumActions++] = action;
 }
@@ -212,7 +206,6 @@ void Party::setActiveToFirstCanAct() { // added to fix some nzi problems enterin
     assert(false); // should not get here
 }
 
-//----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act
     if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
@@ -270,7 +263,6 @@ bool Party::hasItem(ItemId uItemID) {
     return false;
 }
 
-//----- (00492AD5) --------------------------------------------------------
 void Party::SetFood(int amount) {
     if (amount > 65535) {
         amount = 65535;
@@ -283,12 +275,10 @@ void Party::SetFood(int amount) {
     // pAudioPlayer->PlaySound(SOUND_eat, 0, 0, -1, 0, 0);
 }
 
-//----- (00492B03) --------------------------------------------------------
 void Party::TakeFood(int amount) {
     SetFood(GetFood() - amount);
 }
 
-//----- (00492B42) --------------------------------------------------------
 void Party::GiveFood(int amount) {
     SetFood(GetFood() + amount);
 }
@@ -307,7 +297,6 @@ int Party::GetGold() const {
     return uNumGold;
 }
 
-//----- (00492B70) --------------------------------------------------------
 void Party::SetGold(int amount, bool silent) {
     if (amount < 0)
         amount = 0;
@@ -322,7 +311,6 @@ void Party::AddGold(int amount) {
     SetGold(GetGold() + amount);
 }
 
-//----- (00492BB6) --------------------------------------------------------
 void Party::TakeGold(int amount, bool silent) {
     SetGold(GetGold() - amount, silent);
 }
@@ -365,7 +353,6 @@ void Party::TakeFine(int amount) {
     SetFine(GetFine() - amount);
 }
 
-//----- (0049135E) --------------------------------------------------------
 unsigned int Party::fame() {
     uint64_t total_exp = 0;
     for (Character &player : this->pCharacters)
@@ -468,7 +455,6 @@ void Party::createDefaultParty() {
     }
 }
 
-//----- (004917CE) --------------------------------------------------------
 void Party::Reset() {
     Zero();
 
@@ -570,7 +556,6 @@ void Party::yell() {
     }
 }
 
-//----- (00491BF9) --------------------------------------------------------
 void Party::ResetPosMiscAndSpellBuffs() {
     this->pos = Vec3f();
     this->velocity = Vec3f();
@@ -806,7 +791,6 @@ bool TestPartyQuestBit(QuestBit bit) {
     return pParty->_questBits[bit];
 }
 
-//----- (0047752B) --------------------------------------------------------
 int Party::GetPartyReputation() {
     LocationInfo *ddm_dlv = &currentLocationInfo();
 
@@ -819,7 +803,6 @@ int Party::GetPartyReputation() {
     return npcRep + ddm_dlv->reputation;
 }
 
-//----- (004269A2) --------------------------------------------------------
 void Party::GivePartyExp(int pEXPNum) {
     if (pEXPNum > 0) {
         // Count active characters
@@ -984,7 +967,6 @@ int getTravelTime() {
 }
 // 6BD07C: using guessed type int uDefaultTravelTime_ByFoot;
 
-//----- (004760D5) --------------------------------------------------------
 PartyAction ActionQueue::Next() {
     if (!uNumActions) return PARTY_INVALID;
 

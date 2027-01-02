@@ -64,6 +64,9 @@ struct RegenData {
 
 class Character {
  public:
+    /**
+     * @offset 0x48C6AF
+     */
     Character();
     void Zero();
 
@@ -85,44 +88,169 @@ class Character {
      */
     void giveAutonote(int autonote);
 
+    /**
+     * @offset 0x48C855
+     */
     int GetBaseMight() const;
+
+    /**
+     * @offset 0x48C86C
+     */
     int GetBaseIntelligence() const;
+
+    /**
+     * @offset 0x48C883
+     */
     int GetBasePersonality() const;
+
+    /**
+     * @offset 0x48C89A
+     */
     int GetBaseEndurance() const;
+
+    /**
+     * @offset 0x48C8B1
+     */
     int GetBaseAccuracy() const;
+
+    /**
+     * @offset 0x48C8C8
+     */
     int GetBaseSpeed() const;
+
+    /**
+     * @offset 0x48C8DF
+     */
     int GetBaseLuck() const;
     int GetBaseStat(Attribute stat) const;
 
+    /**
+     * @offset 0x48C8F6
+     */
     int GetBaseLevel() const;
+
+    /**
+     * @offset 0x48C90D
+     */
     int GetActualLevel() const;
 
+    /**
+     * @offset 0x48C93C
+     */
     int GetActualMight() const;
+
+    /**
+     * @offset 0x48C9C2
+     */
     int GetActualIntelligence() const;
+
+    /**
+     * @offset 0x48CA3F
+     */
     int GetActualPersonality() const;
+
+    /**
+     * @offset 0x48CABC
+     */
     int GetActualEndurance() const;
+
+    /**
+     * @offset 0x48CB39
+     */
     int GetActualAccuracy() const;
+
+    /**
+     * @offset 0x48CBB6
+     */
     int GetActualSpeed() const;
+
+    /**
+     * @offset 0x48CC33
+     */
     int GetActualLuck() const;
     int GetActualStat(Attribute stat) const;
 
+    /**
+     * @offset 0x48CCF5
+     */
     int GetActualAttack(bool onlyMainHandDmg) const;
+
+    /**
+     * @offset 0x48CD45
+     */
     int GetMeleeDamageMinimal() const;
+
+    /**
+     * @offset 0x48CD90
+     */
     int GetMeleeDamageMaximal() const;
+
+    /**
+     * @offset 0x48CDDB
+     */
     int CalculateMeleeDamageTo(bool ignoreSkillBonus, bool ignoreOffhand,
                                MonsterId uTargetActorID);
+
+    /**
+     * @offset 0x48D0B9
+     */
     int GetRangedAttack();
+
     [[nodiscard]] int visibleSkillCount() const;
+
+    /**
+     * @offset 0x48D124
+     */
     int GetRangedDamageMin();
+
+    /**
+     * @offset 0x48D191
+     */
     int GetRangedDamageMax();
+
+    /**
+     * @offset 0x48D1FE
+     */
     int CalculateRangedDamageTo(MonsterId uMonsterInfoID);
+
+    /**
+     * @offset 0x48D2EA
+     */
     std::string GetMeleeDamageString();
+
+    /**
+     * @offset 0x48D396
+     */
     std::string GetRangedDamageString();
+
+    /**
+     * @offset 0x48D45A
+     */
     bool CanTrainToNextLevel();
+
+    /**
+     * @offset 0x48D498
+     */
     Color GetExperienceDisplayColor();
+
+    /**
+     * @offset 0x48D4B3
+     */
     int CalculateIncommingDamage(DamageType dmg_type, int amount);
+
+    /**
+     * @offset 0x48D676
+     */
     bool IsUnarmed() const;
+
+    /**
+     * @offset 0x48D6D0
+     */
     bool wearsEnchantedItem(ItemEnchantment enchantment) const;
+
+    /**
+     * @offset 0x48D709
+     */
     bool wearsItem(ItemId itemId) const;
 
     /**
@@ -139,7 +267,15 @@ class Character {
      */
     StealResult StealFromShop(Item *itemToSteal, int extraStealDifficulty, int reputation, bool extraStealFine,
                               int *fineIfCaught);
+
+    /**
+     * @offset 0x48D88B
+     */
     StealResult StealFromActor(int uActorID, int _steal_perm, int reputation);
+
+    /**
+     * @offset 0x48DBB9
+     */
     void Heal(int amount);
 
     /**
@@ -155,51 +291,197 @@ class Character {
      * @offset 0x48DC1E
      */
     int receiveDamage(signed int amount, DamageType dmg_type);
+
+    /**
+     * @offset 0x48DCF6
+     */
     int ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *pActor);
 
+    /**
+     * @offset 0x48E1B5
+     */
     Duration GetAttackRecoveryTime(bool attackUsesBow) const;
 
     int GetHealth() const { return this->health; }
+
+    /**
+     * @offset 0x48E4F8
+     */
     int GetMaxHealth() const;
     int GetMana() const { return this->mana; }
+
+    /**
+     * @offset 0x48E565
+     */
     int GetMaxMana() const;
 
+    /**
+     * @offset 0x48E656
+     */
     int GetBaseAC() const;
+
+    /**
+     * @offset 0x48E68F
+     */
     int GetActualAC() const;
+
+    /**
+     * @offset 0x48E6DC
+     */
     int GetBaseAge() const;
+
+    /**
+     * @offset 0x48E72C
+     */
     int GetActualAge() const;
+
+    /**
+     * @offset 0x48E73F
+     */
     int GetBaseResistance(Attribute a2) const;
+
+    /**
+     * @offset 0x48E7D0
+     */
     int GetActualResistance(Attribute resistance) const;
     bool isImmuneTo(DamageType damageType) const;
+
+    /**
+     * @offset 0x48E96A
+     */
     void SetRecoveryTime(Duration sRecoveryTime);
+
+    /**
+     * @offset 0x48E9B7
+     */
     void RandomizeName();
+
+    /**
+     * @offset 0x48E9F4
+     */
     Condition GetMajorConditionIdx() const;
+
+    /**
+     * @offset 0x48EA1B
+     */
     int GetParameterBonus(int character_parameter) const;
+
+    /**
+     * @offset 0x48EA46
+     */
     int GetSpecialItemBonus(ItemEnchantment enchantment) const;
+
+    /**
+     * @offset 0x48EAAE
+     */
     int GetItemsBonus(Attribute attr, bool getOnlyMainHandDmg = false) const;
+
+    /**
+     * @offset 0x48F73C
+     */
     int GetMagicalBonus(Attribute a2) const;
+
+    /**
+     * @offset 0x48F882
+     */
     int actualSkillLevel(Skill skill) const;
     CombinedSkillValue getActualSkillValue(Skill skill) const;
+
+    /**
+     * @offset 0x48FC00
+     */
     int GetSkillBonus(Attribute a2) const;
+
+    /**
+     * @offset 0x490109
+     */
     Race GetRace() const;
     std::string GetRaceName() const;
+
+    /**
+     * @offset 0x490141
+     */
     Sex GetSexByVoice() const;
     BodyType bodyType() const;
+
+    /**
+     * @offset 0x490188
+     */
     void SetInitialStats();
+
+    /**
+     * @offset 0x4901FC
+     */
     void SetSexByVoice();
+
+    /**
+     * @offset 0x49024A
+     */
     void ChangeClass(Class classType);
+
+    /**
+     * @offset 0x4903C9
+     */
     Skill GetSkillIdxByOrder(signed int order);
+
+    /**
+     * @offset 0x49048D
+     */
     void DecreaseAttribute(Attribute eAttribute);
+
+    /**
+     * @offset 0x4905F5
+     */
     void IncreaseAttribute(Attribute eAttribute);
+
+    /**
+     * @offset 0x49070F
+     */
     void resetTempBonuses();
+
+    /**
+     * @offset 0x4907E7
+     */
     Color GetStatColor(Attribute uStat) const;
+
+    /**
+     * @offset 0x4908A8
+     */
     bool DiscardConditionIfLastsLongerThan(Condition uCondition, Time time);
+
+    /**
+     * @offset 0x490EEE
+     */
     MerchantPhrase SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopScreen ShopMenuType);
+
+    /**
+     * @offset 0x49107D
+     */
     int GetBodybuilding() const;
+
+    /**
+     * @offset 0x4910A8
+     */
     int GetMeditation() const;
+
+    /**
+     * @offset 0x4910D3
+     */
     bool CanIdentify(const Item &item) const;
+
+    /**
+     * @offset 0x491151
+     */
     bool CanRepair(const Item &item) const;
+
+    /**
+     * @offset 0x49125A
+     */
     int GetPerception() const;
+
+    /**
+     * @offset 0x4912B0
+     */
     int GetDisarmTrap() const;
 
     /**
@@ -209,9 +491,24 @@ class Character {
      */
     int learningPercent() const;
 
+    /**
+     * @offset 0x492700
+     */
     bool HasSkill(Skill skill) const;
+
+    /**
+     * @offset 0x492C0B
+     */
     bool CanAct() const;
+
+    /**
+     * @offset 0x492C40
+     */
     bool CanSteal() const;
+
+    /**
+     * @offset 0x492C4E
+     */
     bool CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const;
 
     // TODO(captainurist): make `blockable` a bool, which is what callers already pass as 0 and 1. The
@@ -222,6 +519,7 @@ class Character {
      *
      * @param condition                 Condition to set.
      * @param blockable                 Whether Protection from Magic and worn items can block the condition.
+     * @offset 0x492D65
      */
     void SetCondition(Condition condition, int blockable);
 
@@ -260,11 +558,35 @@ class Character {
      * @offset 0x494A25
      */
     void playEmotion(PortraitId newPortrait, Duration duration);
+
+    /**
+     * @offset 0x4160CA
+     */
     void ItemsPotionDmgBreak(int count);
+
+    /**
+     * @offset 0x4B8040
+     */
     int GetConditionDaysPassed(Condition condition) const;
+
+    /**
+     * @offset 0x43EEF3
+     */
     bool NothingOrJustBlastersEquipped() const;
-    void SalesProcess(InventoryEntry entry, HouseId houseId); // 0x4BE2DD
+
+    /**
+     * @offset 0x4BE2DD
+     */
+    void SalesProcess(InventoryEntry entry, HouseId houseId);
+
+    /**
+     * @offset 0x48E8F5
+     */
     bool Recover(Duration dt);
+
+    /**
+     * @offset 0x427730
+     */
     bool CanCastSpell(int uRequiredMana);
 
     /**
@@ -282,6 +604,9 @@ class Character {
 
     void OnInventoryLeftClick();
 
+    /**
+     * @offset 0x4272F5
+     */
     bool characterHitOrMiss(Actor *pActor, int distancemod, int skillmod);
 
     int GetMultiplierForSkillLevel(Skill uSkillType, int mult1, int mult2, int mult3, int mult4) const;
@@ -342,7 +667,14 @@ class Character {
      */
     int characterIndex();
 
+    /**
+     * @offset 0x42ECB5
+     */
     static void _42ECB5_CharacterAttacksActor();
+
+    /**
+     * @offset 0x42FA66
+     */
     static void _42FA66_do_explosive_impact(Vec3f pos, int a4, int16_t a5, int actchar);
     void cleanupBeacons();
     bool setBeacon(int index, Duration duration);
@@ -432,9 +764,24 @@ class Character {
     char uNumFireSpikeCasts = 0;
 };
 
+/**
+ * @offset 0x439FCB
+ */
 void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int a4);
+
+/**
+ * @offset 0x43ED6F
+ */
 bool IsDwarfPresentInParty(bool b);
+
+/**
+ * @offset 0x43EDB9
+ */
 bool isBodyTypeInParty(BodyType bodyType);
+
+/**
+ * @offset 0x490913
+ */
 int CharacterCreation_GetUnspentAttributePointCount();
 
 /**

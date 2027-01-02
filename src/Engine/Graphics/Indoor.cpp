@@ -147,7 +147,6 @@ void updateVisibleSectors() {
     pBspRenderer->Render();
 }
 
-//----- (0043F39E) --------------------------------------------------------
 void PrepareDrawLists_BLV() {
     updateVisibleSectors();
     uNumBillboardsToDraw = 0;
@@ -167,7 +166,6 @@ void PrepareDrawLists_BLV() {
 }
 
 
-//----- (004407D9) --------------------------------------------------------
 void BLVRenderParams::Reset() {
     this->uPartySectorID = pIndoor->GetSector(pParty->pos);
     this->uPartyEyeSectorID = pIndoor->GetSector(pParty->pos + Vec3f(0, 0, pParty->eyeLevel));
@@ -182,14 +180,12 @@ void BLVRenderParams::Reset() {
 }
 
 
-//----- (00440B44) --------------------------------------------------------
 void IndoorLocation::DrawIndoorFaces() {
     render->DrawIndoorFaces();
 }
 
 
 
-//----- (00441BD4) --------------------------------------------------------
 void IndoorLocation::Draw() {
     PrepareDrawLists_BLV();
     if (pBLVRenderParams->uPartySectorID)
@@ -199,7 +195,6 @@ void IndoorLocation::Draw() {
     trail_particle_generator.UpdateParticles();
 }
 
-//----- (004AE5BA) --------------------------------------------------------
 const std::shared_ptr<GraphicsImage> &BLVFace::GetTexture() const {
     if (this->IsAnimated()) {
         return pTextureFrameTable->animationFrame(this->animationId, animTimer->time());
@@ -223,7 +218,6 @@ void BLVFace::SetTexture(std::string_view filename) {
     this->texunit = -1;
 }
 
-//----- (00498B15) --------------------------------------------------------
 void IndoorLocation::Release() {
     this->doorsData.clear();
     this->sectorData.clear();
@@ -253,7 +247,6 @@ void IndoorLocation::toggleLight(signed int sLightID, unsigned int bToggle) {
     }
 }
 
-//----- (00498E0A) --------------------------------------------------------
 void IndoorLocation::Load(std::string_view filename, int num_days_played, int respawn_interval_days, bool *indoor_was_respawned) {
     decal_builder->Reset(0);
     engine->particle_engine->ResetParticles();
@@ -338,7 +331,6 @@ void IndoorLocation::Load(std::string_view filename, int num_days_played, int re
         dlv.respawnCount++;
 }
 
-//----- (0049AC17) --------------------------------------------------------
 int IndoorLocation::GetSector(float sX, float sY, float sZ) {
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR)
         return 0;
@@ -438,7 +430,6 @@ int IndoorLocation::GetSector(float sX, float sY, float sZ) {
     return pSectorID;
 }
 
-//----- (00498A41) --------------------------------------------------------
 std::pair<Vec3f, Vec3f> BLVFace::textureUV() const {
     // TODO(captainurist): code looks very similar to stru314::computeBasis
     Vec3f u;
@@ -770,7 +761,6 @@ void switchDoorAnimation(unsigned int uDoorID, DoorAction action) {
     }
 }
 
-//----- (0046F90C) --------------------------------------------------------
 void BLV_UpdateActors() {
     if (engine->config->debug.NoActors.value())
         return;
@@ -994,7 +984,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     }
 }
 
-//----- (0046CEC3) --------------------------------------------------------
 float BLV_GetFloorLevel(const Vec3f &pos, int uSectorID, int *pFaceID) {
     // stores faces and floor z levels
     int FacesFound = 0;
@@ -1085,7 +1074,6 @@ float BLV_GetFloorLevel(const Vec3f &pos, int uSectorID, int *pFaceID) {
     return result;
 }
 
-//----- (0043FA33) --------------------------------------------------------
 void IndoorLocation::PrepareDecorationsRenderList_BLV(unsigned int uDecorationID, int uSectorID) {
     unsigned int v8;
     int v9;
@@ -1124,7 +1112,6 @@ void IndoorLocation::PrepareDecorationsRenderList_BLV(unsigned int uDecorationID
     render->AddBillboardIfVisible(v11->sprites[v9], v11->paletteId, pLevelDecorations[uDecorationID].vPosition, {v11->scale, v11->scale}, v30, Pid(OBJECT_Decoration, uDecorationID), uSectorID);
 }
 
-//----- (00407A1C) --------------------------------------------------------
 bool Check_LineOfSight(const Vec3f &target, const Vec3f &from) { // target from - true on clear
     int AngleToTarget = TrigLUT.atan2(from.x - target.x, from.y - target.y);
     bool LOS_Obscurred = false;
@@ -1285,14 +1272,12 @@ bool Check_LOS_Obscurred_Outdoors_Bmodels(const Vec3f &target, const Vec3f &from
     return false;
 }
 
-//----- (0046BDF1) --------------------------------------------------------
 void BLV_UpdateUserInputAndOther() {
     BLV_ProcessPartyActions();
     BLV_UpdateActors();
     BLV_UpdateDoors();
 }
 
-//----- (00472866) --------------------------------------------------------
 void BLV_ProcessPartyActions() { // could this be combined with odm process actions?
     int faceEvent = 0;
     Pid faceEventPid;
@@ -1578,7 +1563,6 @@ void BLV_ProcessPartyActions() { // could this be combined with odm process acti
         runEvent(EvtContext(EVT_SOURCE_MAP, faceEvent, faceEventPid));
 }
 
-//----- (004088E9) --------------------------------------------------------
 int CalcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
     // calculates distance from point x3y3 to line x1y1->x2y2
 
@@ -1665,7 +1649,6 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     return true;
 }
 
-//----- (00450521) --------------------------------------------------------
 int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, uint16_t facing) {
     SpriteObject a1;
     pItemTable->generateItem(trs_level, trs_type, &a1.containing_item);
@@ -1728,7 +1711,6 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
     spawnedObject.Create(0, 0, 0, 0);
 }
 
-//----- (0043F515) --------------------------------------------------------
 void FindBillboardsLightLevels_BLV() {
     for (unsigned i = 0; i < uNumBillboardsToDraw; ++i) {
         if (pBillboardRenderList[i].flags & BILLBOARD_LIT ||
@@ -1759,7 +1741,6 @@ float GetIndoorFloorZ(const Vec3f &pos, int *pSectorID, int *pFaceID) {
     return BLV_GetFloorLevel(pos, *pSectorID, pFaceID);
 }
 
-//----- (0047272C) --------------------------------------------------------
 float GetApproximateIndoorFloorZ(const Vec3f &pos, int *pSectorID, int *pFaceID) {
     std::array<Vec3f, 5> attempts = {{
         pos + Vec3f(-2, 0, 40),

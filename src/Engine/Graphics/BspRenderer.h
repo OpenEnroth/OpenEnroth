@@ -30,6 +30,10 @@ struct BspFace {
 struct BspRenderer {
  public:
     void Clear();
+
+    /**
+     * @offset 0x43F953
+     */
     void Render();
 
     /**
@@ -51,8 +55,19 @@ struct BspRenderer {
     std::vector<int> visibleSectorIds; // The camera's sector first, at most `MaxVisibleSectors` of them.
 
  private:
+    /**
+     * @offset 0x4B0EA8
+     */
     void AddFace(const int node_id, const int uFaceID);
+
+    /**
+     * @offset 0x440639
+     */
     void AddNode();
+
+    /**
+     * @offset 0x4406BC
+     */
     void AddBSPFaces(const int node_id, const int bspNodeId);
 };
 

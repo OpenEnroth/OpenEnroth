@@ -35,5 +35,6 @@ extern void pushAoeAttack(Pid pid, float aoeDistance, Vec3f pos, ActorAbility ab
  * @param pid                           `Pid` of attacker.
  * @param pos                           Position of an attacker.
  * @param ability                       ???
+ * @offset 0x40261D
  */
 extern void pushMeleeAttack(Pid pid, Vec3f pos, ActorAbility ability);

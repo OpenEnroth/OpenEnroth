@@ -11,7 +11,6 @@
 
 HistoryTable *pHistoryTable;
 
-//----- (00453E6D) --------------------------------------------------------
 void HistoryTable::Initialize(const Blob &history) {
     // history.txt table structure: index | text (localized) | notes (localized, not used) | page title (localized).
     historyLines[0].pText = "";

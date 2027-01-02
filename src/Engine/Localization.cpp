@@ -42,7 +42,6 @@ std::string Localization::skillValueShortString(CombinedSkillValue skillValue) c
     return fmt::sprintf(this->_skillValueShortTemplates[skillValue.mastery()], skillValue.level()); // NOLINT: not std::sprintf.
 }
 
-//----- (00452C49) --------------------------------------------------------
 bool Localization::initialize() {
     Blob globalBlob = engine->resources()->eventsText("global.txt");
 
@@ -396,7 +395,6 @@ void Localization::initializeClassNames() {
     }
 }
 
-//----- (00452B95) --------------------------------------------------------
 void Localization::initializeMm6ItemCategories() {
     this->_mm6ItemCategories[0] = this->_localizationStrings[LSTR_CLUB];
     this->_mm6ItemCategories[1] = this->_localizationStrings[LSTR_STAFF];
@@ -414,7 +412,6 @@ void Localization::initializeMm6ItemCategories() {
     this->_mm6ItemCategories[13] = this->_localizationStrings[LSTR_MISC];
 }
 
-//----- (00413FF1) --------------------------------------------------------
 void Localization::initializeMonthNames() {
     this->_monthNames[0] = this->_localizationStrings[LSTR_JANUARY];
     this->_monthNames[1] = this->_localizationStrings[LSTR_FEBRUARY];
@@ -430,7 +427,6 @@ void Localization::initializeMonthNames() {
     this->_monthNames[11] = this->_localizationStrings[LSTR_DECEMBER];
 }
 
-//----- (0041406F) --------------------------------------------------------
 void Localization::initializeDayNames() {
     this->_dayNames[0] = this->_localizationStrings[LSTR_MONDAY];
     this->_dayNames[1] = this->_localizationStrings[LSTR_TUESDAY];
@@ -441,7 +437,6 @@ void Localization::initializeDayNames() {
     this->_dayNames[6] = this->_localizationStrings[LSTR_SUNDAY];
 }
 
-//----- (004140BB) --------------------------------------------------------
 void Localization::initializeSpellSchoolNames() {
     this->_spellSchoolNames[MAGIC_SCHOOL_FIRE]   = this->_localizationStrings[LSTR_FIRE];
     this->_spellSchoolNames[MAGIC_SCHOOL_AIR]    = this->_localizationStrings[LSTR_AIR];
@@ -454,7 +449,6 @@ void Localization::initializeSpellSchoolNames() {
     this->_spellSchoolNames[MAGIC_SCHOOL_DARK]   = this->_localizationStrings[LSTR_DARK];
 }
 
-//----- (0041411B) --------------------------------------------------------
 void Localization::initializeAttributeNames() {
     this->_attributeNames[ATTRIBUTE_MIGHT]        = this->_localizationStrings[LSTR_MIGHT];
     this->_attributeNames[ATTRIBUTE_INTELLIGENCE] = this->_localizationStrings[LSTR_INTELLECT];
@@ -494,7 +488,6 @@ void Localization::initializeAttributeNames() {
     _skillPointsDescription = statsDescs[25];
 }
 
-//----- (00410AF5) --------------------------------------------------------
 void Localization::initializeMoonPhaseNames() {
     this->_moonPhaseNames[0] = this->_localizationStrings[LSTR_NEW];
     this->_moonPhaseNames[1] = this->_localizationStrings[LSTR_QUARTER];

@@ -69,8 +69,11 @@ static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER
     {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // TODO(captainurist): Vanilla MM7 clamps difficulty to 4, so its difficulty 5 encounters roll the row above.
 };
 
-//----- (0042FB5C) --------------------------------------------------------
-// True if monster should play attack animation when casting this spell.
+/**
+ * @param spell_id                      Spell that the monster casts.
+ * @return                              Whether the monster plays its attack animation for this spell.
+ * @offset 0x42FB5C
+ */
 bool ShouldMonsterPlayAttackAnim(SpellId spell_id) {
     switch (spell_id) {
         case SPELL_FIRE_HASTE:
@@ -131,7 +134,6 @@ void Actor::giveItem(signed int uActorID, ItemId uItemID, unsigned int bGive) {
     }
 }
 
-//----- (0040894B) --------------------------------------------------------
 bool Actor::CanAct() const {
     bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
     bool paralyzed = this->buffs[ACTOR_BUFF_PARALYZED].Active();
@@ -147,7 +149,6 @@ bool Actor::CanBeDamaged() const {
              this->aiState == Removed || this->aiState == Materializing || this->aiState == Disabled);
 }
 
-//----- (004089C7) --------------------------------------------------------
 bool Actor::IsNotAlive() {
     bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
     return (stoned || (aiState == Dying) || (aiState == Dead) ||
@@ -155,7 +156,6 @@ bool Actor::IsNotAlive() {
             (aiState == Disabled));
 }
 
-//----- (004086E9) --------------------------------------------------------
 void Actor::SetRandomGoldIfTheresNoItem() {
     int v2;
 
@@ -174,7 +174,6 @@ void Actor::SetRandomGoldIfTheresNoItem() {
     this->attributes |= ACTOR_HAS_ITEM;
 }
 
-//----- (00404AC7) --------------------------------------------------------
 void Actor::AI_SpellAttack(unsigned int uActorID, AIDirection *pDir,
                            SpellId uSpellID, ActorAbility a4, CombinedSkillValue uSkillMastery) {
     Duration spellLength;
@@ -657,7 +656,6 @@ bool Actor::ArePeasantsOfSameFaction(Actor *a1, Actor *a2) {
     }
 }
 
-//----- (0043AC45) --------------------------------------------------------
 void Actor::AggroSurroundingPeasants(unsigned int uActorID, int a2) {
     Actor *victim = &pActors[uActorID];
     if (a2 == 1) victim->attributes |= ACTOR_AGGRESSOR;
@@ -679,7 +677,6 @@ void Actor::AggroSurroundingPeasants(unsigned int uActorID, int a2) {
     }
 }
 
-//----- (00404874) --------------------------------------------------------
 void Actor::AI_RangedAttack(unsigned int uActorID, AIDirection *pDir,
                             MonsterProjectile type, ActorAbility a4) {
     if (type == MONSTER_PROJECTILE_NONE)
@@ -742,7 +739,6 @@ void Actor::AI_RangedAttack(unsigned int uActorID, AIDirection *pDir,
     return;
 }
 
-//----- (00404736) --------------------------------------------------------
 void Actor::Explode(unsigned int uActorID) { // death explosion for some actors eg gogs
     SpriteObject a1;
     a1.spriteId = SPRITE_OBJECT_EXPLODE;
@@ -789,7 +785,6 @@ void Actor::GetDirectionInfo(Vec3f p1, Vec3f p2, AIDirection* pOut) {
     }
 }
 
-//----- (004040E9) --------------------------------------------------------
 // // Get direction vector from object1 to object2,
 // // distance from object1 to object2 and Euler angles of the direction vector
 // //
@@ -888,7 +883,6 @@ void Actor::GetDirectionInfo(Pid uObj1ID, Pid uObj2ID,
     GetDirectionInfo(out1, out2, pOut);
 }
 
-//----- (00404030) --------------------------------------------------------
 void Actor::AI_FaceObject(unsigned int uActorID, Pid uObjID,
                           AIDirection *Dir_In) {
     AIDirection *Dir_Out;
@@ -916,7 +910,6 @@ void Actor::AI_FaceObject(unsigned int uActorID, Pid uObjID,
     }
 }
 
-//----- (00403F58) --------------------------------------------------------
 void Actor::AI_StandOrBored(unsigned int uActorID, Pid uObjID,
                             Duration uActionLength, AIDirection *a4) {
     if (grng->random(2)) { // 0 or 1
@@ -926,7 +919,6 @@ void Actor::AI_StandOrBored(unsigned int uActorID, Pid uObjID,
     }
 }
 
-//----- (00403EB6) --------------------------------------------------------
 void Actor::AI_Stand(unsigned int uActorID, Pid object_to_face_pid,
                      Duration uActionLength, AIDirection *a4) {
     assert(uActorID < pActors.size());
@@ -954,7 +946,6 @@ void Actor::AI_Stand(unsigned int uActorID, Pid object_to_face_pid,
     pActors[uActorID].UpdateAnimation();
 }
 
-//----- (00403E61) --------------------------------------------------------
 void Actor::StandAwhile(unsigned int uActorID) {
     pActors[uActorID].currentActionLength = Duration::randomRealtimeSeconds(grng, 1, 2);
     pActors[uActorID].currentActionTime = 0_ticks;
@@ -965,7 +956,6 @@ void Actor::StandAwhile(unsigned int uActorID) {
     pActors[uActorID].UpdateAnimation();
 }
 
-//----- (00403C6C) --------------------------------------------------------
 void Actor::AI_MeleeAttack(unsigned int uActorID, Pid sTargetPid,
                            AIDirection *arg0) {
     int v6;
@@ -1037,7 +1027,6 @@ void Actor::AI_MeleeAttack(unsigned int uActorID, Pid sTargetPid,
     }
 }
 
-//----- (00438CF3) --------------------------------------------------------
 void Actor::ApplyFineForKillingPeasant(unsigned int uActorID) {
     if (engine->_currentLoadedMapId == MAP_INVALID || !pActors[uActorID].IsPeasant())
         return;
@@ -1065,7 +1054,6 @@ void Actor::ApplyFineForKillingPeasant(unsigned int uActorID) {
                 character._achievedAwardsBits.set(AWARD_FINE);
 }
 
-//----- (0043AE80) --------------------------------------------------------
 void Actor::AddOnDamageOverlay(unsigned int uActorID, int overlayType, signed int damage) {
     Pid actorPID = Pid(OBJECT_Actor, uActorID);
     switch (overlayType) {
@@ -1113,7 +1101,6 @@ void Actor::AddOnDamageOverlay(unsigned int uActorID, int overlayType, signed in
     return;
 }
 
-//----- (0043B3E0) --------------------------------------------------------
 int Actor::_43B3E0_CalcDamage(ActorAbility dmgSource) {
     int damageDiceRolls;
     int damageDiceSides;
@@ -1170,12 +1157,10 @@ int Actor::_43B3E0_CalcDamage(ActorAbility dmgSource) {
     return damage + damageBonus + spellPower;
 }
 
-//----- (00438B9B) --------------------------------------------------------
 bool Actor::IsPeasant() {
     return isPeasant(this->hostilityGroup);
 }
 
-//----- (0042EBEE) --------------------------------------------------------
 void Actor::StealFrom(unsigned int uActorID) {
     Character *pPlayer;
     int v4 = 0;
@@ -1197,7 +1182,6 @@ void Actor::StealFrom(unsigned int uActorID) {
     }
 }
 
-//----- (00403A60) --------------------------------------------------------
 void Actor::AI_SpellAttack2(unsigned int uActorID, Pid edx0,
                             AIDirection *pDir) {
     Actor *v3;
@@ -1271,7 +1255,6 @@ void Actor::AI_SpellAttack2(unsigned int uActorID, Pid edx0,
     }
 }
 
-//----- (00403854) --------------------------------------------------------
 void Actor::AI_SpellAttack1(unsigned int uActorID, Pid sTargetPid,
                             AIDirection *pDir) {
     Actor *v3;
@@ -1347,7 +1330,6 @@ void Actor::AI_SpellAttack1(unsigned int uActorID, Pid sTargetPid,
     }
 }
 
-//----- (0040368B) --------------------------------------------------------
 void Actor::AI_MissileAttack2(unsigned int uActorID, Pid sTargetPid,
                               AIDirection *pDir) {
     Actor *v3;
@@ -1412,7 +1394,6 @@ void Actor::AI_MissileAttack2(unsigned int uActorID, Pid sTargetPid,
     }
 }
 
-//----- (00403476) --------------------------------------------------------
 void Actor::AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
                               AIDirection *pDir) {
     Actor *v3;
@@ -1477,7 +1458,6 @@ void Actor::AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
     }
 }
 
-//----- (004032B2) --------------------------------------------------------
 void Actor::AI_RandomMove(unsigned int uActor_id, Pid uTarget_id,
                           int radius, Duration uActionLength) {
     int x;
@@ -1538,7 +1518,6 @@ void Actor::AI_RandomMove(unsigned int uActor_id, Pid uTarget_id,
     pActors[uActor_id].UpdateAnimation();
 }
 
-//----- (004031C1) --------------------------------------------------------
 char Actor::_4031C1_update_job_never_gets_called(
     unsigned int uActorID, signed int a2,
     int a3) { // attempted to implement something like jobs for actors, but
@@ -1599,7 +1578,6 @@ char Actor::_4031C1_update_job_never_gets_called(
     return (char)v5;*/
 }
 
-//----- (004030AD) --------------------------------------------------------
 void Actor::AI_Pain(unsigned int uActorID, Pid edx0,
                     int painRegardlessOfState) {
     Duration v7;
@@ -1636,7 +1614,6 @@ void Actor::AI_Pain(unsigned int uActorID, Pid edx0,
     }
 }
 
-//----- (00402F87) --------------------------------------------------------
 void Actor::AI_Bored(unsigned int uActorID, Pid uObjID,
                      AIDirection *a4) {
     unsigned int v7;
@@ -1673,7 +1650,6 @@ void Actor::AI_Bored(unsigned int uActorID, Pid uObjID,
     }
 }
 
-//----- (00402F27) --------------------------------------------------------
 void Actor::resurrect(unsigned int uActorID) {
     assert(uActorID < pActors.size());
     Actor *pActor = &pActors[uActorID];
@@ -1702,7 +1678,6 @@ void Actor::resurrect(unsigned int uActorID) {
     pActor->buffs[ACTOR_BUFF_ENSLAVED].Reset();
 }
 
-//----- (00402D6E) --------------------------------------------------------
 void Actor::Die(unsigned int uActorID) {
     Actor *actor = &pActors[uActorID];
 
@@ -1764,7 +1739,6 @@ void Actor::playSound(unsigned int uActorID, ActorSound uSoundID) {
     }
 }
 
-//----- (00402AD7) --------------------------------------------------------
 void Actor::AI_Pursue1(unsigned int uActorID, Pid a2, signed int arg0,
                        Duration uActionLength, AIDirection *pDir) {
     Actor *v7;
@@ -1822,7 +1796,6 @@ void Actor::AI_Pursue1(unsigned int uActorID, Pid a2, signed int arg0,
     v7->UpdateAnimation();
 }
 
-//----- (00402968) --------------------------------------------------------
 void Actor::AI_Flee(unsigned int uActorID, Pid sTargetPid,
                     Duration uActionLength, AIDirection *a4) {
     Actor *v5;
@@ -1865,7 +1838,6 @@ void Actor::AI_Flee(unsigned int uActorID, Pid sTargetPid,
     }
 }
 
-//----- (0040281C) --------------------------------------------------------
 void Actor::AI_Pursue2(unsigned int uActorID, Pid a2,
                        Duration uActionLength, AIDirection *pDir, int a5) {
     int v6;
@@ -1923,7 +1895,6 @@ void Actor::AI_Pursue2(unsigned int uActorID, Pid a2,
     v7->UpdateAnimation();
 }
 
-//----- (00402686) --------------------------------------------------------
 void Actor::AI_Pursue3(unsigned int uActorID, Pid a2,
                        Duration uActionLength, AIDirection *a4) {
     int v5;
@@ -1985,7 +1956,6 @@ void Actor::AI_Pursue3(unsigned int uActorID, Pid a2,
     v6->UpdateAnimation();
 }
 
-//----- (00401221) --------------------------------------------------------
 void Actor::_SelectTarget(unsigned int uActorID, Pid *OutTargetPID,
                           bool can_target_party) {
     int v5;
@@ -2070,7 +2040,6 @@ void Actor::_SelectTarget(unsigned int uActorID, Pid *OutTargetPID,
     }
 }
 
-//----- (0040104C) --------------------------------------------------------
 MonsterHostility Actor::GetActorsRelation(Actor *otherActPtr) {
     MonsterType thisGroup;
     MonsterType otherGroup;
@@ -2118,7 +2087,6 @@ MonsterHostility Actor::GetActorsRelation(Actor *otherActPtr) {
     }
 }
 
-//----- (0045976D) --------------------------------------------------------
 void Actor::UpdateAnimation() {
     ResetAnimation();
     switch (aiState) {
@@ -2186,14 +2154,12 @@ void Actor::UpdateAnimation() {
     }
 }
 
-//----- (00459671) --------------------------------------------------------
 void Actor::Reset() {
     int id = this->id;
     *this = Actor();
     this->id = id;
 }
 
-//----- (0045959A) --------------------------------------------------------
 void Actor::PrepareSprites(char load_sounds_if_bit1_set) {
     MonsterData *v3;
     MonsterInfo *v9;
@@ -2209,10 +2175,8 @@ void Actor::PrepareSprites(char load_sounds_if_bit1_set) {
         soundSampleIds = v3->soundSampleIds;
 }
 
-//----- (00459667) --------------------------------------------------------
 void Actor::Remove() { this->aiState = Removed; }
 
-//----- (0043B1B0) --------------------------------------------------------
 void Actor::ActorDamageFromMonster(Pid attacker_id,
                                    unsigned int actor_id, const Vec3f &pVelocity,
                                    ActorAbility a4) {
@@ -2305,7 +2269,6 @@ std::string Actor::GetDisplayName() const {
     return pMonsterStats->infos[monsterInfo.id].name;
 }
 
-//----- (0044FD29) --------------------------------------------------------
 void Actor::SummonMinion(int summonerId) {
     uint8_t extraSummonLevel;
     MonsterId summonMonsterId;
@@ -2411,7 +2374,6 @@ void Actor::updateBuffs(Time now) {
             buff.Reset();
 }
 
-//----- (00401A91) --------------------------------------------------------
 void Actor::UpdateActorAI() {
     double v42;
     double v43;
@@ -2825,7 +2787,6 @@ int Actor::searchDeadActors(int *pTotalActors) {
     return result;
 }
 
-//----- (00408768) --------------------------------------------------------
 void Actor::InitializeActors() {
     bool bCelestia = false;
     bool bPit = false;
@@ -2866,7 +2827,7 @@ void Actor::InitializeActors() {
                                                         1);
     }
 }
-//----- (00439474) --------------------------------------------------------
+
 int Actor::DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity) {
     SpriteObject *projectileSprite;
     Actor *pMonster;
@@ -3125,7 +3086,6 @@ int Actor::DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const V
     return uDamageAmount;
 }
 
-//----- (004BBF61) --------------------------------------------------------
 void Actor::Arena_summon_actor(MonsterId monster_id, Vec3f pos) {
     Actor *actor = AllocateActor();
     if (!actor)
@@ -3168,7 +3128,6 @@ void Actor::Arena_summon_actor(MonsterId monster_id, Vec3f pos) {
     //    while ( v13 );
 }
 
-//----- (00426E10) --------------------------------------------------------
 int stru319::which_player_to_attack(Actor *pActor) {
     std::array<int, 60> victims;
     signed int victimCount = 0;
@@ -3198,7 +3157,6 @@ int stru319::which_player_to_attack(Actor *pActor) {
     }
 }
 
-//----- (00427546) --------------------------------------------------------
 int stru319::_427546(int a2) {
     int result;
 
@@ -3213,7 +3171,7 @@ int stru319::_427546(int a2) {
     }
     return result;
 }
-//----- (0042F184) --------------------------------------------------------
+
 Pid stru319::FindClosestActor(int pick_depth, int a3 /*Relates to targeting/not targeting allies?*/, int target_undead) {
     int v4;
     stru319 *v5;
@@ -3343,7 +3301,6 @@ Pid stru319::FindClosestActor(int pick_depth, int a3 /*Relates to targeting/not 
     return 0;*/
 }
 
-//----- (0042F4DA) --------------------------------------------------------
 bool CheckActors_proximity() {
     int distance;
     int for_x;
@@ -3374,7 +3331,6 @@ void StatusBarItemFound(int num_gold_found, std::string_view item_unidentified_n
 }
 
 
-//----- (00426A5A) --------------------------------------------------------
 void Actor::LootActor() {
     Item Dst;
     bool itemFound;
@@ -3464,7 +3420,6 @@ void Actor::LootActor() {
         this->Remove();
 }
 
-//----- (00427102) --------------------------------------------------------
 bool Actor::_427102_IsOkToCastSpell(SpellId spell) {
     switch (spell) {
         case SPELL_BODY_POWER_CURE: { // TODO(pskelton): Only cure below half health?
@@ -3510,7 +3465,6 @@ bool Actor::_427102_IsOkToCastSpell(SpellId spell) {
     }
 }
 
-//----- (0042704B) --------------------------------------------------------
 ActorAbility Actor::special_ability_use_check(int a2) {
     if (this->monsterInfo.specialAbilityType == MONSTER_SPECIAL_ABILITY_SUMMON && this->monsterInfo.specialAbilityDamageDiceBonus < 3 && grng->random(100) < 5)
         this->SummonMinion(a2);
@@ -3526,7 +3480,6 @@ ActorAbility Actor::special_ability_use_check(int a2) {
     return ABILITY_ATTACK1;
 }
 
-//----- (004273BB) --------------------------------------------------------
 bool Actor::_4273BB_DoesHitOtherActor(Actor *defender, int a3, int a4) {
     signed int v6;
     signed int v7;
@@ -3557,7 +3510,6 @@ bool Actor::_4273BB_DoesHitOtherActor(Actor *defender, int a3, int a4) {
            armorSum + 5;
 }
 
-//----- (004274AD) --------------------------------------------------------
 bool Actor::ActorHitOrMiss(Character *pPlayer) {
     signed int v3;
     signed int v4;
@@ -3578,7 +3530,6 @@ bool Actor::ActorHitOrMiss(Character *pPlayer) {
     return (v3 + v5 > pPlayer->GetActualAC() + 5);
 }
 
-//----- (0042756B) --------------------------------------------------------
 int Actor::CalcMagicalDamageToActor(DamageType dmgType,
                                     signed int incomingDmg) {
     int v4;
@@ -3645,7 +3596,6 @@ int Actor::CalcMagicalDamageToActor(DamageType dmgType,
     return result;
 }
 
-//----- (00427662) --------------------------------------------------------
 bool Actor::DoesDmgTypeDoDamage(DamageType uType) {
     signed int resist;
 
@@ -3690,7 +3640,6 @@ bool Actor::DoesDmgTypeDoDamage(DamageType uType) {
     }
 }
 
-//----- (00448A98) --------------------------------------------------------
 void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
                           bool bValue) {
     if (uGroupID) {
@@ -3716,7 +3665,9 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
     }
 }
 
-//----- (004014E6) --------------------------------------------------------
+/**
+ * @offset 0x4014E6
+ */
 static void makeActorAIListODM() {
     std::vector<std::pair<int, int>> activeActorsDistances; // pair<id, distance>
 
@@ -3767,7 +3718,9 @@ static void makeActorAIListODM() {
     ai_arrays_size = std::min(configLimit, (int)activeActorsDistances.size());
 }
 
-//----- (004016FA) --------------------------------------------------------
+/**
+ * @offset 0x4016FA
+ */
 static void makeActorAIListBLV() {
     std::vector<std::pair<int, int>> activeActorsDistances; // pair<id, distance>
     std::vector<int> pickedActorIds;
@@ -3862,7 +3815,6 @@ void Actor::makeActorAIList() {
     }
 }
 
-//----- (004070EF) --------------------------------------------------------
 bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID) {
     // get object 1 info
     int obj1_pid = uObjID.id();
@@ -4012,7 +3964,6 @@ bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID) {
     return 1;
 }
 
-//----- (0044FA4C) --------------------------------------------------------
 void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration) {
     const char *cMonsterName;
     if (caster_skill_mastery == MASTERY_GRANDMASTER) {
@@ -4340,7 +4291,6 @@ void evaluateAoeDamage() {
     attackList.clear();
 }
 
-//----- (0043AE12) --------------------------------------------------------
 double sub_43AE12(signed int a1) {
     signed int v2;
     double v3;
@@ -4365,7 +4315,6 @@ double sub_43AE12(signed int a1) {
     return result;
 }
 
-//----- (0043B057) --------------------------------------------------------
 void ItemDamageFromActor(Pid uObjID, unsigned int uActorID, const Vec3f &pVelocity) {
      if (!pActors[uActorID].IsNotAlive()) {
         if (uObjID.type() == OBJECT_Sprite) {

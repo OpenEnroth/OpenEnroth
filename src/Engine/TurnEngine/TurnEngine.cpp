@@ -81,13 +81,11 @@ void stru262_TurnBased::updateTurnOrder() {
     updateCharacterRecoveryTimes();
 }
 
-//----- (0040471C) --------------------------------------------------------
 void stru262_TurnBased::ApplyPlayerAction() {
     if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_ATTACK)
         _406457(0);
 }
 
-//----- (004059DB) --------------------------------------------------------
 void stru262_TurnBased::Start() {
     int v17;
     AIDirection v30;
@@ -191,7 +189,6 @@ void stru262_TurnBased::Start() {
     this->updateTurnOrder();
 }
 
-//----- (00405CFF) --------------------------------------------------------
 void stru262_TurnBased::End(bool bPlaySound) {
     ObjectType objType;
     int objID;
@@ -223,7 +220,6 @@ void stru262_TurnBased::End(bool bPlaySound) {
 // 50C994: using guessed type int dword_50C994;
 // 50C998: using guessed type int dword_50C998_turnbased_icon_1A;
 
-//----- (00405E14) --------------------------------------------------------
 void stru262_TurnBased::AITurnBasedAction() {
     AIDirection v6;
     AIDirection a3;
@@ -293,7 +289,6 @@ void stru262_TurnBased::AITurnBasedAction() {
     }
 }
 
-//----- (00406051) --------------------------------------------------------
 void stru262_TurnBased::StartTurn() {
     int player_num, actor_num, i, j;
 
@@ -338,7 +333,6 @@ void stru262_TurnBased::StartTurn() {
 }
 // 4F75D8: using guessed type int ai_arrays_size;
 
-//----- (004061CA) --------------------------------------------------------
 void stru262_TurnBased::NextTurn() {
     int v13;
     int monster_id;
@@ -415,7 +409,6 @@ void stru262_TurnBased::NextTurn() {
     uActionPointsLeft = 130;
 }
 
-//----- (004063A1) --------------------------------------------------------
 bool stru262_TurnBased::StepTurnQueue() {
     AIState v9;
     int j;
@@ -453,7 +446,6 @@ bool stru262_TurnBased::StepTurnQueue() {
     return false;
 }
 
-//----- (00406457) --------------------------------------------------------
 void stru262_TurnBased::_406457(int a2) {
     signed int v4;
     Duration v6;
@@ -490,7 +482,6 @@ void stru262_TurnBased::_406457(int a2) {
     }
 }
 
-//----- (0040652A) --------------------------------------------------------
 void stru262_TurnBased::SetAIRecoveryTimes() {
     int i;
     AIState monster_ai_state;
@@ -513,7 +504,6 @@ void stru262_TurnBased::SetAIRecoveryTimes() {
     }
 }
 
-//----- (004065B0) --------------------------------------------------------
 void stru262_TurnBased::_4065B0() {
     updateTurnOrder();
     if (pQueue.empty())
@@ -540,7 +530,6 @@ void stru262_TurnBased::_4065B0() {
         AIAttacks(i);
 }
 
-//----- (00406648) --------------------------------------------------------
 void stru262_TurnBased::AIAttacks(unsigned int queue_index) {
     unsigned int actor_id;
     ActorAbility v19;
@@ -602,7 +591,6 @@ void stru262_TurnBased::AIAttacks(unsigned int queue_index) {
     }
 }
 
-//----- (0040680F) --------------------------------------------------------
 void stru262_TurnBased::AI_Action_(int queue_index) {
     unsigned int actor_id;
     AIDirection v7;
@@ -721,7 +709,6 @@ void stru262_TurnBased::AI_Action_(int queue_index) {
     }
 }
 
-//----- (00406A63) --------------------------------------------------------
 void stru262_TurnBased::ActorAISetMovementDecision() {
     AIDirection a3;
     AIDirection v7;
@@ -742,7 +729,6 @@ void stru262_TurnBased::ActorAISetMovementDecision() {
 }
 // 50C994: using guessed type int dword_50C994;
 
-//----- (00406AFE) --------------------------------------------------------
 void stru262_TurnBased::ActorAIStopMovement() {
     AIDirection a3;
     AIDirection v7;
@@ -763,7 +749,6 @@ void stru262_TurnBased::ActorAIStopMovement() {
     ai_turn_timer = 100_ticks;
 }
 
-//----- (00406B9F) --------------------------------------------------------
 void stru262_TurnBased::ActorAIDoAdditionalMove() {
     AIDirection a3;
     AIDirection v9;
@@ -806,7 +791,6 @@ void stru262_TurnBased::ActorAIDoAdditionalMove() {
     }
 }
 
-//----- (00406D10) --------------------------------------------------------
 bool stru262_TurnBased::ActorMove(signed int queue_position) {
     AIDirection v9;
     int v11;
@@ -949,7 +933,6 @@ bool stru262_TurnBased::ActorMove(signed int queue_position) {
     return true;
 }
 
-//----- (00406FA8) --------------------------------------------------------
 void stru262_TurnBased::ActorAIChooseNewTargets() {
     Actor *curr_acror;
     AIDirection a3;

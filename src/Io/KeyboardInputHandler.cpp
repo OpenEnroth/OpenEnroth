@@ -354,7 +354,6 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
     }
 }
 
-//----- (0042FC4E) --------------------------------------------------------
 void Io::KeyboardInputHandler::GenerateInputActions() {
     if (!engine->config->settings.AlwaysRun.value()) {
         if (IsRunKeyToggled()) {
@@ -373,7 +372,6 @@ void Io::KeyboardInputHandler::GenerateInputActions() {
     GenerateActions(gameTimer->isPaused());
 }
 
-//----- (00459E5A) --------------------------------------------------------
 void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string_len, GUIWindow *window) {
     pPressedKeysBuffer.clear();
     inputType = type;
@@ -400,14 +398,12 @@ void Io::KeyboardInputHandler::EndTextInput(GUIWindow *window) {
         EndTextInput();
 }
 
-//----- (00459ED1) --------------------------------------------------------
 void Io::KeyboardInputHandler::SetWindowInputStatus(WindowInputStatus status) {
     inputType = TEXT_INPUT_NONE;
     if (window)
         window->keyboard_input_status = status;
 }
 
-//----- (00459F10) --------------------------------------------------------
 bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
     if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
         if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)

@@ -70,7 +70,6 @@ void DecorationInteraction(int id, Pid pid) {
     }
 }
 
-//----- (0046A334) --------------------------------------------------------
 void DoInteractionWithTopmostZObject(Pid pid) {
     auto id = pid.id();
     auto type = pid.type();

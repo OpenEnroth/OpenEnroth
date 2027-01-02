@@ -66,7 +66,14 @@ struct PersistentVariables {
 
 class Engine {
  public:
+    /**
+     * @offset 0x44E4B7
+     */
     explicit Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem);
+
+    /**
+     * @offset 0x44E7F3
+     */
     virtual ~Engine();
 
     static void LogEngineBuildInfo();
@@ -78,9 +85,17 @@ class Engine {
     bool isOverlayOpen() const;
 
     void Initialize();
+
     // TODO(captainurist): take a Pointi instead of two coordinates.
+    /**
+     * @offset 0x44EA5E
+     */
     Vis_PIDAndDepth PickMouse(float fPickDepth, int uMouseX, int uMouseY,
                               Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
+
+    /**
+     * @offset 0x44EB12
+     */
     Vis_PIDAndDepth PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
 
     /**
@@ -105,9 +120,21 @@ class Engine {
      * @offset 0x42213C
      */
     void onGameViewportClick();
+
+    /**
+     * @offset 0x44EE7C
+     */
     bool draw_debug_outlines();
     void StackPartyTorchLight();
+
+    /**
+     * @offset 0x47A815
+     */
     void DrawParticles();
+
+    /**
+     * @offset 0x44103C
+     */
     void Draw();
 
     /**
@@ -118,9 +145,25 @@ class Engine {
     void drawHUD();
     void drawOverlay();
     void DrawGUI();
+
+    /**
+     * @offset 0x464479
+     */
     void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
+
+    /**
+     * @offset 0x465D0B
+     */
     void SecondaryInitialization();
+
+    /**
+     * @offset 0x461103
+     */
     void _461103_load_level_sub();
+
+    /**
+     * @offset 0x4651F4
+     */
     void MM7_Initialize();
 
     inline bool IsUnderwater() const { return is_underwater; }
@@ -175,17 +218,45 @@ extern Engine *engine;
  * @offset 0x42FC15
  */
 void PlayButtonClickSound();
+
+/**
+ * @offset 0x4356FF
+ */
 void back_to_game();
 
+/**
+ * @offset 0x46BDC0
+ */
 void UpdateUserInput_and_MapSpecificStuff();
+
+/**
+ * @offset 0x4646F0
+ */
 void PrepareWorld(int _0_box_loading_1_fullscreen);
+
+/**
+ * @offset 0x464866
+ */
 void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box);
 
+/**
+ * @offset 0x4647AB
+ */
 void FinalInitialization();
 
+/**
+ * @offset 0x466082
+ */
 void MM6_Initialize();
 
+/**
+ * @offset 0x42F3D6
+ */
 void InitializeTurnBasedAnimations(void *);
+
+/**
+ * @offset 0x46BDA8
+ */
 int GetGravityStrength();
 
 /**
@@ -202,6 +273,10 @@ void setFacesBit(int sCogNumber, FaceAttribute bit, int on);
  * @offset 0x44882F
  */
 void setDecorationSprite(uint16_t uCog, bool isVisible, std::string_view pFileName);
+
+/**
+ * @offset 0x494035
+ */
 void _494035_timed_effects__water_walking_damage__etc(Duration dt);
 void maybeWakeSoloSurvivor();
 void updatePartyDeathState();
@@ -213,6 +288,10 @@ void dropFocusFromIncapacitatedCharacter();
  * @offset 0x493938.
  */
 void RegeneratePartyHealthMana();
+
+/**
+ * @offset 0x495430
+ */
 std::string GetReputationString(int reputation);
 
 /**
@@ -232,6 +311,10 @@ void initLevelStrings(const Blob &blob);
 std::string levelString(int index);
 
 void loadMapEventsAndStrings(MapId mapid);
+
+/**
+ * @offset 0x44100D
+ */
 bool _44100D_should_alter_right_panel();
 
 /**
@@ -244,5 +327,8 @@ bool _44100D_should_alter_right_panel();
  */
 void startMapTransition(const MapDestination &destination);
 
+/**
+ * @offset 0x44C28F
+ */
 void TeleportToNWCDungeon();
 

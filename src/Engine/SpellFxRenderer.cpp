@@ -157,7 +157,9 @@ static constexpr std::array<int32_t, 128 * 3> sphereVertInd = { // indicies for 
      0x00000026, 0x00000028, 0x00000041, 0x00000028, 0x00000031, 0x00000041,
      0x00000028, 0x0000000B, 0x00000031, 0x00000031, 0x0000002D, 0x00000041}};
 
-//----- (004A7063) --------------------------------------------------------
+/**
+ * @offset 0x4A7063
+ */
 Color ModulateColor(Color diffuse, float multiplier) {
     float alpha = multiplier * diffuse.a;
     int a = (int)floorf(alpha + 0.5f);
@@ -178,7 +180,6 @@ Color ModulateColor(Color diffuse, float multiplier) {
     return Color(r, g, b, a);
 }
 
-//----- (0042620A) --------------------------------------------------------
 /**
  * Clips a projectile (represented by two vertices) to the camera's view plane.
  *
@@ -197,6 +198,8 @@ Color ModulateColor(Color diffuse, float multiplier) {
  * - If one endpoint is behind, the function interpolates the position of the endpoint to the view plane.
  * - Uses linear interpolation to calculate the intersection point with the view plane.
  * - Modifies the endpoint positions in-place.
+ *
+ * @offset 0x42620A
  */
 bool ClipProjectileToViewPlane(RenderVertexSoft *p) { // maybe near clipping on projectiles
     // Calculate if the first endpoint is behind the view plane
@@ -240,7 +243,6 @@ bool ClipProjectileToViewPlane(RenderVertexSoft *p) { // maybe near clipping on 
     return true;
 }
 
-//----- (004775C4) --------------------------------------------------------
 SpellFX_Billboard::~SpellFX_Billboard() {}
 
 void SpellFX_Billboard::drawSphere(Vec3f center, float radius, Color color) {
@@ -262,7 +264,6 @@ void SpellFX_Billboard::drawSphere(Vec3f center, float radius, Color color) {
     }
 }
 
-//----- (004A71FE) --------------------------------------------------------
 void SpellFxRenderer::DoAddProjectile(float srcX, float srcY, float srcZ,
                                       float dstX, float dstY, float dstZ,
                                       Ptr<GraphicsImage> texture) {
@@ -278,7 +279,6 @@ void SpellFxRenderer::DoAddProjectile(float srcX, float srcY, float srcZ,
     }
 }
 
-//----- (004A7298) --------------------------------------------------------
 void SpellFxRenderer::DrawProjectiles() {
     float srcWidthScale;   // width scaling factor for source point
     float dstWidthScale;   // width scaling factor for destination point
@@ -463,7 +463,6 @@ void SpellFxRenderer::addSpriteImpactParticles(SpriteObject *object) {
     }
 }
 
-//----- (004A7A27) --------------------------------------------------------
 bool SpellFxRenderer::AddMobileLight(SpriteObject *a1, Color uDiffuse,
                                      int uRadius) {
     return pMobileLightsStack->AddLight(a1->vPosition, a1->uSectorID,
@@ -582,7 +581,6 @@ void SpellFxRenderer::addStunParticles(SpriteObject *object) {
     }
 }
 
-//----- (004A7E05) --------------------------------------------------------
 void SpellFxRenderer::AddProjectile(SpriteObject *a2, int a3,
                                     Ptr<GraphicsImage> texture) {
     if (a2->field_54) {
@@ -1048,7 +1046,6 @@ bool SpellFxRenderer::drawEffects(SpriteObject *object) {
     }
 }
 
-//----- (004A89BD) --------------------------------------------------------
 void SpellFxRenderer::SetPlayerBuffAnim(SpellId uSpellID,
                                         uint16_t uPlayerID) {
     PlayerBuffAnim *pBuffAnim = &pCharacterBuffs[uPlayerID];
@@ -1187,7 +1184,6 @@ static void DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) {
     render->DrawImage(texture, targetrect, palette, colorTable.MediumGrey);
 }
 
-//----- (004A8C27) --------------------------------------------------------
 void SpellFxRenderer::RenderSpecialEffects() {
     double fadeProgress;
     double fadeAmount;
@@ -1224,7 +1220,6 @@ void SpellFxRenderer::resetPlayerBuffAnims() {
     pCharacterBuffs.fill(PlayerBuffAnim());
 }
 
-//----- (004A902A) --------------------------------------------------------
 void SpellFxRenderer::DrawPlayerBuffAnims() {
     for (unsigned i = 0; i < 4; ++i) {
         PlayerBuffAnim *buff = &pCharacterBuffs[i];
@@ -1241,14 +1236,12 @@ void SpellFxRenderer::DrawPlayerBuffAnims() {
     }
 }
 
-//----- (004A90A0) --------------------------------------------------------
 void SpellFxRenderer::loadEffectBitmaps() {
     effpar01 = assets->getBitmap("effpar01");
     effpar02 = assets->getBitmap("effpar02");
     effpar03 = assets->getBitmap("effpar03");
 }
 
-//----- (004775ED) --------------------------------------------------------
 int SpellFX_Billboard::SpellFXNearClipAdjust(float NearClip) { // near clip adjust - needs diffuse sorting properly??
     if (!uNumVertices) return 0;
 
@@ -1300,7 +1293,6 @@ int SpellFX_Billboard::SpellFXNearClipAdjust(float NearClip) { // near clip adju
     return this->uNumVertices = ProducedVerts;
 }
 
-//----- (00477927) --------------------------------------------------------
 int SpellFX_Billboard::SpellFXFarClipAdjust(float farclip) { // far clip adjust - needs diffuse sorting properly??
     // refactored but not tested
     // assert(false);
@@ -1354,7 +1346,6 @@ int SpellFX_Billboard::SpellFXFarClipAdjust(float farclip) { // far clip adjust 
     return this->uNumVertices = ProducedVerts;
 }
 
-//----- (00477C61) --------------------------------------------------------
 int SpellFX_Billboard::SpellFXViewTransform() {
     if (this->uNumVertices > 0) {
         for (int v2 = 0; v2 < this->uNumVertices; ++v2) {
@@ -1367,7 +1358,6 @@ int SpellFX_Billboard::SpellFXViewTransform() {
     return 1;
 }
 
-//----- (00477F63) --------------------------------------------------------
 bool SpellFX_Billboard::SpellFXViewClip() {
     bool NeedNearClip = 0;
     bool NeedFarClip = 0;
@@ -1409,7 +1399,6 @@ bool SpellFX_Billboard::SpellFXViewClip() {
     return this->uNumVertices != 0;
 }
 
-//----- (0047802A) --------------------------------------------------------
 int SpellFX_Billboard::SpellFXProject() { // project to billboard coords
     int Result = 0;
 

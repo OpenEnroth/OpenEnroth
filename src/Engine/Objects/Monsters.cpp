@@ -26,7 +26,9 @@ void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
 MonsterProjectile ParseMissleAttackType(std::string_view missle_attack_str);
 MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str);
 
-//----- (004548E2) --------------------------------------------------------
+/**
+ * @offset 0x4548E2
+ */
 SpellId ParseSpellType(std::string_view name) {
     static const std::map<std::string, SpellId, ascii::NoCaseLess> monsterSpellMap = {
         {"Acid Burst",        SPELL_WATER_ACID_BURST},
@@ -89,7 +91,9 @@ CombinedSkillValue ParseSkillValue(std::string_view skillString, std::string_vie
     return CombinedSkillValue(skill, mastery);
 }
 
-//----- (00454CB4) --------------------------------------------------------
+/**
+ * @offset 0x454CB4
+ */
 static DamageType ParseAttackType(std::string_view damage_type_str) {
     // Match the abbreviated names used in monsters.txt (e.g. "Phys", "Ener").
     static const std::map<std::string, DamageType, ascii::NoCaseLess> damageTypeMap = {
@@ -111,8 +115,15 @@ static DamageType ParseAttackType(std::string_view damage_type_str) {
     return valueOr(damageTypeMap, damage_type_str, DAMAGE_PHYSICAL);
 }
 
-//----- (00454D7D) --------------------------------------------------------
-// Damage cell format: "<rolls>D<sides>[+<bonus>]" or just "<value>" (treated as rolls=value, sides=1).
+/**
+ * Damage cell format: `<rolls>D<sides>[+<bonus>]` or just `<value>` (treated as rolls=value, sides=1).
+ *
+ * @param damage_str                    Damage in the format above, or an empty string for no damage.
+ * @param[out] dice_rolls               Number of dice.
+ * @param[out] dice_sides               Number of sides per die.
+ * @param[out] dmg_bonus                Flat bonus.
+ * @offset 0x454D7D
+ */
 void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
                  uint8_t *dice_sides, uint8_t *dmg_bonus) {
     *dice_rolls = 0;
@@ -142,7 +153,9 @@ void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
     }
 }
 
-//----- (00454E3A) --------------------------------------------------------
+/**
+ * @offset 0x454E3A
+ */
 MonsterProjectile ParseMissleAttackType(std::string_view missle_attack_str) {
     // TODO(captainurist): this is broken, we get "FireAr" for flaming arrow here.
 
@@ -233,7 +246,6 @@ MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str) {
     return SPECIAL_ATTACK_NONE;
 }
 
-//----- (00454F4E) --------------------------------------------------------
 void MonsterStats::InitializePlacements(const Blob &placements) {
     // placemon.txt table structure: index | name (localized).
     for (std::string_view line : split(placements.str()).by("\r\n").drop(1).skip("")) {
@@ -244,7 +256,6 @@ void MonsterStats::InitializePlacements(const Blob &placements) {
 }
 
 // TODO(captainurist): move to Engine/Tables?
-//----- (0045501E) --------------------------------------------------------
 void MonsterStats::Initialize(const Blob &monsters) {
     // monsters.txt table structure: id | name (localized) | internal name | level | hp | ac | exp | treasure |
     //                               blood splat | flying | movement | ai | hostility | speed | recovery |

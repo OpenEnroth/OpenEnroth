@@ -100,9 +100,16 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void endOverlays() override;
 
  protected:
+    /**
+     * @offset 0x4A1C1E
+     */
     virtual void DoRenderBillboards_D3D() override;
 
     void DrawIndoorSky(int uFaceID);
+
+    /**
+     * @offset 0x4A2DA3
+     */
     void DrawOutdoorSkyPolygon(int numVertices, Ptr<GraphicsImage> texture, int dimmingLevel);
     void DrawIndoorSkyPolygon(int uNumVertices, Ptr<GraphicsImage> texture, int dimmingLevel);
     void DrawForcePerVerts();

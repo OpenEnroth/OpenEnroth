@@ -70,7 +70,6 @@ int _49CE9E_sub0_z(RenderVertexSoft *pVertices, unsigned int uNumVertices,
     return idx;
 }
 
-//----- (0049CE9E) --------------------------------------------------------
 void _49CE9E(const BLVFace *pFace, RenderVertexSoft *pVertices,
                      unsigned int uNumVertices, RenderVertexSoft *pOutLimits) {
     assert(sizeof(RenderVertexSoft) == 0x30);
@@ -96,7 +95,6 @@ void _49CE9E(const BLVFace *pFace, RenderVertexSoft *pVertices,
     }
 }
 
-//----- (0049D379) --------------------------------------------------------
 void CalcPolygonLimits(const BLVFace *pFace, RenderVertexSoft *pOutVertices) {
     FlatFace points;
     pFace->Flatten(&points, MODEL_INDOOR);
@@ -158,7 +156,6 @@ void CalcPolygonLimits(const BLVFace *pFace, RenderVertexSoft *pOutVertices) {
     pOutVertices[3] = v4;
 }
 
-//----- (0049C9E3) --------------------------------------------------------
 bool CalcFaceBounding(const BLVFace *pFace, RenderVertexSoft *pFaceLimits,
                               unsigned int uNumVertices,
                               RenderVertexSoft *pOutBounding) {
@@ -342,7 +339,6 @@ bool CalcFaceBounding(const BLVFace *pFace, RenderVertexSoft *pFaceLimits,
     return true;
 }
 
-//----- (0049C5DA) --------------------------------------------------------
 bool CalcPortalShapePoly(const BLVFace *pFace, RenderVertexSoft *pVertices,
                          unsigned int *pNumVertices, Planef *pOutFrustum) {
     // calc poly limits
@@ -371,7 +367,6 @@ bool CalcPortalShapePoly(const BLVFace *pFace, RenderVertexSoft *pVertices,
     return CalcPortalFrustum(bounding, pOutFrustum);
 }
 
-//----- (0049C720) --------------------------------------------------------
 bool CalcPortalFrustum(RenderVertexSoft *pFaceBounding, Planef *pPortalDataFrustum) {
     Vec3f pRayStart;
     pRayStart.x = pCamera3D->vCameraPos.x;
@@ -388,7 +383,6 @@ bool CalcPortalFrustum(RenderVertexSoft *pFaceBounding, Planef *pPortalDataFrust
     return false;
 }
 
-//----- (0049C7C5) --------------------------------------------------------
 bool CalcPortalFrustumPlane(RenderVertexSoft *pFaceBounding1,
                                     RenderVertexSoft *pFaceBounding2,
                                     Vec3f *pRayStart,

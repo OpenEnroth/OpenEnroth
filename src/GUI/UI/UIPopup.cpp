@@ -262,7 +262,6 @@ static void CharacterUI_DrawTooltip(std::string_view title, std::string_view con
     GUIWindow::DrawText(assets->pFontSmallnum.get(), {1, assets->pFontLucida->GetHeight()}, colorTable.White, content, popup_window); // popup_window.uFrameY + popup_window.uFrameHeight
 }
 
-//----- (004151D9) --------------------------------------------------------
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
     if (!parchment) return;
 
@@ -318,7 +317,9 @@ void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
     render->ResetUIClipRect();
 }
 
-//----- (0041D895) --------------------------------------------------------
+/**
+ * @offset 0x41D895
+ */
 void GameUI_DrawItemInfo(Item *inspect_item) {
     unsigned int frameXpos;
     int v34;
@@ -1101,7 +1102,9 @@ void CharacterUI_SkillsTab_ShowHint() {
     }
 }
 
-//----- (00418083) --------------------------------------------------------
+/**
+ * @offset 0x418083
+ */
 void CharacterUI_StatsTab_ShowHint() {
     int pStringNum;
     Color pTextColor;
@@ -1277,7 +1280,9 @@ void CharacterUI_StatsTab_ShowHint() {
     }
 }
 
-//----- (00410B28) --------------------------------------------------------
+/**
+ * @offset 0x410B28
+ */
 void DrawSpellDescriptionPopup(SpellId spell_id) {
     SpellInfo *spell;
     unsigned int v3;
@@ -1443,7 +1448,6 @@ void showSpellbookInfo(ItemId spellbook) {
     GUIWindow::DrawTitleText(assets->pFontComic.get(), 0xCu, popup.h - assets->pFontComic->GetHeight() - 16, colorTable.White, str, 3, popup);
 }
 
-//----- new function
 void ShowPopupShopSkills() {
     Pointi mousePos = mouse->position();
     int pX = mousePos.x;
@@ -1468,7 +1472,9 @@ void ShowPopupShopSkills() {
 }
 
 
-//----- (004B1A2D) --------------------------------------------------------
+/**
+ * @offset 0x4B1A2D
+ */
 void ShowPopupShopItem() {
     // TODO(pskelton): Extract common item picking code
     Item *item;
@@ -1631,7 +1637,9 @@ void ShowPopupShopItem() {
     }
 }
 
-//----- (0041D3B7) --------------------------------------------------------
+/**
+ * @offset 0x41D3B7
+ */
 void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
     std::shared_ptr<GraphicsImage> v13;
     std::string spellName;
@@ -1748,7 +1756,6 @@ void GameUI_DrawNPCPopup(int _this) { // PopupWindowForBenefitAndJoinText
     }
 }
 
-//----- (00416D62) --------------------------------------------------------
 void UI_OnMouseRightClick(Pointi mousePos) {
     unsigned int pX = mousePos.x;
     unsigned int pY = mousePos.y;
@@ -1968,7 +1975,9 @@ void UI_OnMouseRightClick(Pointi mousePos) {
     }
 }
 
-//----- (00416196) --------------------------------------------------------
+/**
+ * @offset 0x416196
+ */
 void Inventory_ItemPopupAndAlchemy() {
     if (rightClickItemActionPerformed)
         return; // Forbid doing anything until the right click has been released.
@@ -2289,7 +2298,9 @@ void Inventory_ItemPopupAndAlchemy() {
     GameUI_DrawItemInfo(entry.get());
 }
 
-//----- (0045828B) --------------------------------------------------------
+/**
+ * @offset 0x45828B
+ */
 Color GetSpellColor(SpellId spellId) {
     if (spellId == SPELL_NONE)
         return colorTable.White;
@@ -2310,7 +2321,9 @@ Color GetSpellColor(SpellId spellId) {
     }
 }
 
-//----- (004B46F8) --------------------------------------------------------
+/**
+ * @offset 0x4B46F8
+ */
 uint64_t GetExperienceRequiredForLevel(int level) {
     int effectiveLevel = 0;
     for (int i = 0; i < level; ++i)

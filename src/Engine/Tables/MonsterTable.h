@@ -8,6 +8,9 @@
 #include "Utility/IndexedArray.h"
 
 struct MonsterTable {
+    /**
+     * @offset 0x44FA08
+     */
     MonsterId GetMonsterIDByName(std::string_view name) const;
 
     /**

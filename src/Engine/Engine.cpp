@@ -186,7 +186,6 @@ void Engine::drawHUD() {
     mouse->DrawCursor();
 }
 
-//----- (0044103C) --------------------------------------------------------
 void Engine::Draw() {
     drawWorld();
     drawHUD();
@@ -296,7 +295,6 @@ void Engine::DrawGUI() {
     }
 }
 
-//----- (0047A815) --------------------------------------------------------
 void Engine::DrawParticles() {
     particle_engine->Draw();
 }
@@ -346,7 +344,6 @@ void Engine::StackPartyTorchLight() {
     }
 }
 
-//----- (0044EE7C) --------------------------------------------------------
 static void drawDebugCylinder(Vec3f center_lo, float radius, float height, Color color) {
     static constexpr int SEGMENTS = 12;
     RenderVertexSoft prev_lo, prev_hi, cur_lo, cur_hi;
@@ -395,7 +392,6 @@ bool Engine::draw_debug_outlines() {
     return true;
 }
 
-//----- (0044E4B7) --------------------------------------------------------
 Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem) : _overlaySystem(overlaySystem) {
     this->config = config;
     this->bloodsplat_container = EngineIocContainer::ResolveBloodsplatContainer();
@@ -415,7 +411,6 @@ Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem)
     _resourceManager = std::make_unique<ResourceManager>();
 }
 
-//----- (0044E7F3) --------------------------------------------------------
 Engine::~Engine() {
     pPrimaryWindow.reset(); // Still alive if Game::run was never called.
     delete gameTimer;
@@ -429,7 +424,6 @@ void Engine::LogEngineBuildInfo() {
     MM_INFO("Extra build information: {}/{}/{} {}", OE_BUILD_PLATFORM, OE_BUILD_ARCHITECTURE, OE_BUILD_COMPILER, PROJECT_VERSION);
 }
 
-//----- (0044EA5E) --------------------------------------------------------
 Vis_PIDAndDepth Engine::PickMouse(float fPickDepth, int uMouseX, int uMouseY,
                                   Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter) {
     if (pViewport.contains(Pointi(uMouseX, uMouseY))) {
@@ -439,7 +433,6 @@ Vis_PIDAndDepth Engine::PickMouse(float fPickDepth, int uMouseX, int uMouseY,
     }
 }
 
-//----- (0044EB12) --------------------------------------------------------
 Vis_PIDAndDepth Engine::PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter) {
     if (current_screen_type == SCREEN_GAME) {
         return vis->PickKeyboard(pick_depth, sprite_filter, face_filter);
@@ -628,7 +621,6 @@ void PlayButtonClickSound() {
     pAudioPlayer->playNonResetableSound(SOUND_StartMainChoice02);
 }
 
-//----- (0046BDC0) --------------------------------------------------------
 void UpdateUserInput_and_MapSpecificStuff() {
     if (engineFlags & ENGINE_SKIP_NEXT_USER_INPUT) {
         engineFlags &= ~ENGINE_SKIP_NEXT_USER_INPUT;
@@ -647,7 +639,6 @@ void UpdateUserInput_and_MapSpecificStuff() {
     evaluateAoeDamage();
 }
 
-//----- (004646F0) --------------------------------------------------------
 void PrepareWorld(int _0_box_loading_1_fullscreen) {
     Vis *vis = EngineIocContainer::ResolveVis();
 
@@ -750,7 +741,6 @@ static std::unordered_set<std::string> levelSpriteNames() {
     return result;
 }
 
-//----- (00464866) --------------------------------------------------------
 void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
     pGameLoadingUI_ProgressBar->Initialize(_1_fullscreen_loading_2_box == 1 ? GUIProgressBar::TYPE_Fullscreen : GUIProgressBar::TYPE_Box);
@@ -836,7 +826,6 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
 }
 
-//----- (004647AB) --------------------------------------------------------
 void FinalInitialization() {
     InitializeTurnBasedAnimations(&stru_50C198);
 }
@@ -851,7 +840,6 @@ void MM7_LoadLods() {
     // Implement proper user-facing error reporting!
 }
 
-//----- (004651F4) --------------------------------------------------------
 void Engine::MM7_Initialize() {
     grng->seed(platform->tickCount());
     vrng->seed(platform->tickCount());
@@ -918,7 +906,6 @@ void Engine::MM7_Initialize() {
     engineFlags |= ENGINE_ESCAPE_ENABLED;
 }
 
-//----- (00465D0B) --------------------------------------------------------
 void Engine::SecondaryInitialization() {
     mouse->Initialize();
 
@@ -993,13 +980,11 @@ void Engine::Initialize() {
     GUIWindow::InitializeGUI();
 }
 
-//----- (00466082) --------------------------------------------------------
 void MM6_Initialize() {
     viewparams = std::make_unique<ViewingParams>();
     pAudioPlayer = std::make_unique<AudioPlayer>();
 }
 
-//----- (00464479) --------------------------------------------------------
 void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     if (mouse)
         mouse->SetCursorImage("MICON1");
@@ -1027,7 +1012,6 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     equipmentHitMap.clear();
 }
 
-//----- (00461103) --------------------------------------------------------
 void Engine::_461103_load_level_sub() {
     if (engine->config->debug.NoActors.value()) {
         pActors.clear();
@@ -1083,14 +1067,12 @@ void Engine::_461103_load_level_sub() {
         mouse->SetCursorBitmapFromItemID(pParty->pPickedItem.itemId);
 }
 
-//----- (0042F3D6) --------------------------------------------------------
 void InitializeTurnBasedAnimations(void *_this) {
     uSpriteID_Spell11 = pSpriteFrameTable->FastFindSprite("spell11");
 
     turnBasedOverlay.loadIcons();
 }
 
-//----- (0046BDA8) --------------------------------------------------------
 int GetGravityStrength() {
     return engine->config->gameplay.Gravity.value();
 }
@@ -1162,7 +1144,6 @@ void setDecorationSprite(uint16_t uCog, bool isVisible, std::string_view pFileNa
     }
 }
 
-//----- (004356FF) --------------------------------------------------------
 void back_to_game() {
     holdingMouseRightButton = false;
     rightClickItemActionPerformed = false;
@@ -1175,7 +1156,6 @@ void back_to_game() {
         gameTimer->setPaused(false);
 }
 
-//----- (00494035) --------------------------------------------------------
 void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     Time oldTime = pParty->GetPlayingTime();
     Time newTime = oldTime + dt;
@@ -1628,7 +1608,6 @@ void startMapTransition(const MapDestination &destination) {
     engine->_pendingTransition = destination;
 }
 
-//----- (0044C28F) --------------------------------------------------------
 void TeleportToNWCDungeon() {
     // start tranistion to dungeon
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);

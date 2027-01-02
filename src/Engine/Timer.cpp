@@ -7,12 +7,10 @@
 Timer *animTimer = new Timer;
 Timer *gameTimer;
 
-//----- (00426317) --------------------------------------------------------
 Duration Timer::platformTime() {
     return Duration::fromRealtimeMilliseconds(platform->tickCount());
 }
 
-//----- (004263B7) --------------------------------------------------------
 void Timer::tick() {
     Duration newTime = platformTime();
 

@@ -5,6 +5,9 @@
 
 #include "Library/Geometry/Point.h"
 
+/**
+ * @offset 0x4151D9
+ */
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
 
 /**

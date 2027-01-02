@@ -30,6 +30,10 @@ class GUIWindow_CharacterRecord : public GUIWindow {
 
  protected:
     void CharacterUI_StatsTab_Draw(Character *);
+
+    /**
+     * @offset 0x419719
+     */
     void CharacterUI_SkillsTab_Draw(Character *);
 
     /**

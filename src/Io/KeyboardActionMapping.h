@@ -19,6 +19,9 @@ using Keybindings = std::unordered_map<InputAction, PlatformKey>;
 
 class KeyboardActionMapping {
  public:
+    /**
+     * @offset 0x459C8D
+     */
     explicit KeyboardActionMapping(std::shared_ptr<GameConfig> config);
 
     [[nodiscard]] PlatformKey keyFor(InputAction action) const;

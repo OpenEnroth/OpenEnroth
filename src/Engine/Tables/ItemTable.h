@@ -16,12 +16,23 @@ class ResourceManager;
 class Blob;
 
 struct ItemTable {
+    /**
+     * @offset 0x456D84
+     */
     void Initialize(ResourceManager *resourceManager);
     void LoadStandardEnchantments(const Blob &stditems);
     void LoadSpecialEnchantments(const Blob &spcitems);
     void LoadItems(const Blob &items);
     void LoadRandomItems(const Blob &rnditems);
+
+    /**
+     * @offset 0x453B3C
+     */
     void LoadPotions(const Blob &potions);
+
+    /**
+     * @offset 0x453CE5
+     */
     void LoadPotionNotes(const Blob &notes);
     void LoadItemSizes();
 

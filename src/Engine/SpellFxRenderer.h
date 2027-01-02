@@ -32,10 +32,29 @@ struct SpellFX_Billboard {
      */
     virtual ~SpellFX_Billboard();
 
+    /**
+     * @offset 0x4775ED
+     */
     int SpellFXNearClipAdjust(float a2);
+
+    /**
+     * @offset 0x477927
+     */
     int SpellFXFarClipAdjust(float a2);
+
+    /**
+     * @offset 0x477C61
+     */
     int SpellFXViewTransform();
+
+    /**
+     * @offset 0x477F63
+     */
     bool SpellFXViewClip();
+
+    /**
+     * @offset 0x47802A
+     */
     int SpellFXProject();
 
     /**
@@ -102,8 +121,15 @@ struct SpellFxRenderer {
         _spellFXSphereInstance = nullptr;
     }
 
+    /**
+     * @offset 0x4A71FE
+     */
     void DoAddProjectile(float srcX, float srcY, float srcZ, float dstX,
                          float dstY, float dstZ, Ptr<GraphicsImage>);
+
+    /**
+     * @offset 0x4A7298
+     */
     void DrawProjectiles();
 
     /**
@@ -150,6 +176,10 @@ struct SpellFxRenderer {
      * @offset 0x4A7948
      */
     void addSpriteImpactParticles(SpriteObject *object);
+
+    /**
+     * @offset 0x4A7A27
+     */
     bool AddMobileLight(SpriteObject *a1, Color uDiffuse,
                         int uRadius);
 
@@ -171,6 +201,10 @@ struct SpellFxRenderer {
      * @offset 0x4A7C07
      */
     void addStunParticles(SpriteObject *object);
+
+    /**
+     * @offset 0x4A7E05
+     */
     void AddProjectile(SpriteObject *a2, int a3, Ptr<GraphicsImage>);
     void resetProjectiles();
     /**
@@ -206,6 +240,9 @@ struct SpellFxRenderer {
      */
     bool drawEffects(SpriteObject *object);
 
+    /**
+     * @offset 0x4A89BD
+     */
     void SetPlayerBuffAnim(SpellId uSpellID, uint16_t uPlayerID);
     void resetPlayerBuffAnims();
     void SetPartyBuffAnim(SpellId uSpellID);
@@ -225,8 +262,20 @@ struct SpellFxRenderer {
      * @offset 0x4A8BFC
      */
     void startPrismaticLight();
+
+    /**
+     * @offset 0x4A8C27
+     */
     void RenderSpecialEffects();
+
+    /**
+     * @offset 0x4A902A
+     */
     void DrawPlayerBuffAnims();
+
+    /**
+     * @offset 0x4A90A0
+     */
     void loadEffectBitmaps();
 
     int field_0 = 0; // count of have many stored in array_4

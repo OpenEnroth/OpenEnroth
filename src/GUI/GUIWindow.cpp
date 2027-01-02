@@ -292,7 +292,6 @@ std::string MakeDateTimeString(Duration time) {
     return str;
 }
 
-//----- (004B1854) --------------------------------------------------------
 void GUIWindow::DrawShops_next_generation_time_string(Duration time, Recti frameRect) {
     auto str = MakeDateTimeString(time);
     DrawTitleText(assets->pFontArrus.get(), 0,
@@ -300,7 +299,6 @@ void GUIWindow::DrawShops_next_generation_time_string(Duration time, Recti frame
                   localization->str(LSTR_PLEASE_TRY_BACK_IN) + str, 3, frameRect);
 }
 
-//----- (0044D406) --------------------------------------------------------
 void GUIWindow::DrawTitleText(GUIFont *pFont, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
@@ -338,7 +336,6 @@ void GUIWindow::DrawDialoguePanel(std::string_view text) {
     DrawText(font, {indent, 354 - textHeight}, colorTable.White, font->WrapText(text, frameWidth, indent), frameRect);
 }
 
-//----- (0044CE08) --------------------------------------------------------
 void GUIWindow::DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
@@ -350,7 +347,6 @@ void GUIWindow::drawCenteredText(GUIFont *font, Recti rect, Color color, std::st
     DrawText(font, position, color, text, Recti(Pointi(), render->GetRenderDimensions()), 0, shadowColor);
 }
 
-//----- (0044CB4F) --------------------------------------------------------
 int GUIWindow::DrawTextInRect(GUIFont *pFont, Pointi position,
                               Color uColor, std::string_view text, int rect_width,
                               int reverse_text) {
@@ -557,7 +553,6 @@ void GUI_UpdateWindows() {
     }
 }
 
-//----- (004226EF) --------------------------------------------------------
 void SetUserInterface(PartyAlignment align) {
     // TODO(captainurist): function-local static, the applied alignment should live next to the UI skin it caches.
     static std::optional<PartyAlignment> intAlign;

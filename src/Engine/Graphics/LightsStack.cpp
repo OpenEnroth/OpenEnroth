@@ -10,7 +10,6 @@ LightsStack_MobileLight_::LightsStack_MobileLight_() {
     this->uNumLightsActive = 0;
 }
 
-//----- (00467D88) --------------------------------------------------------
 bool LightsStack_MobileLight_::AddLight(const Vec3f &pos, int uSectorID, int uRadius, Color color, char uLightType) {
     if (uNumLightsActive >= 400) {
         MM_WARNING("Too many mobile lights!");

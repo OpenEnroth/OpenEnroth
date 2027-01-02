@@ -33,6 +33,8 @@ struct SpriteFrameTable {
     /**
      * Drops the sprites of every frame. Frames load them again when `GetFrame()` or `GetFrameReversed()` next returns
      * them.
+     *
+     * @offset 0x44D4F6
      */
     void resetLoadedSprites();
 
@@ -42,6 +44,7 @@ struct SpriteFrameTable {
      *
      * @param spriteId                  Index of the animation's first frame in `pSpriteSFrames`. An index that's
      *                                  outside of the table is ignored.
+     * @offset 0x44D513
      */
     void InitializeSprite(int spriteId);
 
@@ -56,9 +59,18 @@ struct SpriteFrameTable {
      * @param pSpriteName               Name of the sprite to find. Names are case-insensitive.
      * @return                          Index in `pSpriteSFrames` for the sprite, or 0 if sprite wasn't found.
      *                                  Conveniently, sprite 0 is a dummy sprite that actually exists.
+     * @offset 0x44D813
      */
     int FastFindSprite(std::string_view pSpriteName);
+
+    /**
+     * @offset 0x44D8D0
+     */
     SpriteFrame *GetFrame(int uSpriteID, Duration uTime);
+
+    /**
+     * @offset 0x44D91F
+     */
     SpriteFrame *GetFrameReversed(int uSpriteID, Duration time);
 
     std::vector<SpriteFrame> pSpriteSFrames;

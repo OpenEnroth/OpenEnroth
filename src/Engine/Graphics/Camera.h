@@ -17,11 +17,19 @@ constexpr int FRUSTUM_PLANE_COUNT = 4; // Left, right, top and bottom. Near and 
 
 struct Camera3D {
     Vec3f ViewTransform(const Vec3f* pos) const;
+
+    /**
+     * @offset 0x436523
+     */
     void ViewTransform(RenderVertexSoft *vertex, int uNumVertices) const;
 
     bool ViewClip(const Vec3f& pos, Vec3f* outPos) const;
 
     Vec2f Project(const Vec3f& pos) const;
+
+    /**
+     * @offset 0x436BB7
+     */
     void Project(RenderVertexSoft *pVertices, unsigned int uNumVertices,
                  bool fit_into_viewport = false);
     Vec2f FitToViewport(const Vec2f& projPos) const;
@@ -53,22 +61,42 @@ struct Camera3D {
                            RenderVertexSoft *pVertices,
                            const Planef *CameraFrustrum);
 
+    /**
+     * @offset 0x4374E8
+     */
     void BuildViewFrustum();
+
+    /**
+     * @offset 0x4376E7
+     */
     void CreateViewMatrixAndProjectionScale();
 
+    /**
+     * @offset 0x4379EE
+     */
     void debug_outline_sw(RenderVertexSoft *a2,
                           unsigned int uNumVertices, Color uDiffuse32,
                           float a5);
 
+    /**
+     * @offset 0x437AB5
+     */
     void do_draw_debug_line_sw(RenderVertexSoft *pLineBegin,
                                Color sStartDiffuse32,
                                RenderVertexSoft *pLineEnd,
                                Color sEndDiffuse32, float z_stuff);
+
+    /**
+     * @offset 0x438258
+     */
     bool is_face_faced_to_camera(BLVFace *pFace);
 
     void CullByNearClip(RenderVertexSoft *pverts, unsigned int *unumverts);
     void CullByFarClip(RenderVertexSoft *pverts, unsigned int *unumverts);
 
+    /**
+     * @offset 0x43643E
+     */
     float GetMouseInfoDepth();
 
     glm::mat3x3 ViewMatrix = {};

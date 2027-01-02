@@ -49,13 +49,40 @@ struct Item {
     inline bool IsStolen() const { return flags & ITEM_STOLEN; }
     inline void SetStolen() { flags |= ITEM_STOLEN; }
 
+    /**
+     * @offset 0x4505CC
+     */
     [[nodiscard]] bool GenerateArtifact();
     void generateGold(ItemTreasureLevel treasureLevel);
+
+    /**
+     * @offset 0x456442
+     */
     int GetValue() const;
+
+    /**
+     * @offset 0x456499
+     */
     std::string GetDisplayName() const;
+
+    /**
+     * @offset 0x4564B3
+     */
     std::string GetIdentifiedName() const;
+
+    /**
+     * @offset 0x458260
+     */
     void UpdateTempBonus(Time time);
+
+    /**
+     * @offset 0x402F07
+     */
     void Reset();
+
+    /**
+     * @offset 0x439DF3
+     */
     int _439DF3_get_additional_damage(DamageType *a2, bool *vampiyr);
 
     /**
@@ -69,6 +96,10 @@ struct Item {
     uint8_t GetDamageRoll() const;
     uint8_t GetDamageMod() const;
     int GetReagentPower() const;
+
+    /**
+     * @offset 0x4BDAAF
+     */
     bool canSellRepairIdentifyAt(HouseId houseId);
 
     bool isGold() const {
@@ -151,6 +182,9 @@ struct Item {
                                     // special temporary enchantments.
 };
 
+/**
+ * @offset 0x43C91D
+ */
 std::string GetItemTextureFilename(ItemId item_id, int index, int shoulder);
 
 Segment<ItemTreasureLevel> RemapTreasureLevel(ItemTreasureLevel itemTreasureLevel, MapTreasureLevel mapTreasureLevel);

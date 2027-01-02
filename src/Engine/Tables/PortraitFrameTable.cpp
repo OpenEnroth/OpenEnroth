@@ -4,7 +4,6 @@
 
 PortraitFrameTable *pPortraitFrameTable = nullptr;
 
-//----- (00494AED) --------------------------------------------------------
 int PortraitFrameTable::animationId(PortraitId portrait) {
     for (size_t i = 0; i < this->pFrames.size(); i++)
         if (this->pFrames[i].portrait == portrait)
@@ -19,7 +18,6 @@ Duration PortraitFrameTable::animationDuration(PortraitId portrait) {
     return this->pFrames[index].animationLength;
 }
 
-//----- (00494B10) --------------------------------------------------------
 int PortraitFrameTable::animationFrameIndex(int animationId, Duration frameTime) {
     if (this->pFrames[animationId].flags & FRAME_HAS_MORE && this->pFrames[animationId].animationLength) {
         // Processing animated character expressions - e.g., PORTRAIT_YES & PORTRAIT_NO.

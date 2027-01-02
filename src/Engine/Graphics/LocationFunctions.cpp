@@ -7,7 +7,6 @@
 
 LevelType uCurrentlyLoadedLevelType = LEVEL_NULL;
 
-//----- (00450DA3) --------------------------------------------------------
 bool GetAlertStatus() {
     int result;
 

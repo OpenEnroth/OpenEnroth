@@ -92,10 +92,15 @@ struct BLVFaceExtra {
 struct BLVFace {
     /**
      * @return                          Texture U and V axes for this face.
+     * @offset 0x498A41
      */
     [[nodiscard]] std::pair<Vec3f, Vec3f> textureUV() const;
 
     void SetTexture(std::string_view filename);
+
+    /**
+     * @offset 0x4AE5BA
+     */
     const std::shared_ptr<GraphicsImage> &GetTexture() const;
 
     inline bool Invisible() const {
@@ -202,7 +207,9 @@ struct BLVSector {
 };
 
 struct IndoorLocation {
-    //----- (00462592) --------------------------------------------------------
+    /**
+     * @offset 0x46259C
+     */
     inline IndoorLocation() {
         this->decal_builder = EngineIocContainer::ResolveDecalBuilder();
         this->spell_fx_renderer = EngineIocContainer::ResolveSpellFxRenderer();
@@ -213,14 +220,26 @@ struct IndoorLocation {
      * @param sY                        Y coordinate.
      * @param sZ                        Z coordinate.
      * @return                          Sector id at (X,Y,Z), or zero if (X,Y,Z) is outside the level bounds.
+     * @offset 0x49AC17
      */
     int GetSector(float sX, float sY, float sZ);
     int GetSector(const Vec3f &pos) {
         return GetSector(pos.x, pos.y, pos.z);
     }
 
+    /**
+     * @offset 0x498B15
+     */
     void Release();
+
+    /**
+     * @offset 0x498E0A
+     */
     void Load(std::string_view filename, int num_days_played, int respawn_interval_days, bool *indoor_was_respawned);
+
+    /**
+     * @offset 0x441BD4
+     */
     void Draw();
 
     /**
@@ -228,7 +247,14 @@ struct IndoorLocation {
      */
     void toggleLight(signed int uLightID, unsigned int bToggle);
 
+    /**
+     * @offset 0x440B44
+     */
     void DrawIndoorFaces();
+
+    /**
+     * @offset 0x43FA33
+     */
     void PrepareDecorationsRenderList_BLV(unsigned int uDecorationID, int uSectorID);
 
     std::string filename;
@@ -256,6 +282,9 @@ struct IndoorLocation {
 extern IndoorLocation *pIndoor;
 
 struct BLVRenderParams {
+    /**
+     * @offset 0x4407D9
+     */
     void Reset();
 
     // TODO(pskelton): move to party?
@@ -268,6 +297,10 @@ struct BLVRenderParams {
 extern BLVRenderParams *pBLVRenderParams;
 
 // int sub_4AAEA6_transform(RenderVertexSoft *a1);
+
+/**
+ * @offset 0x46BDF1
+ */
 void BLV_UpdateUserInputAndOther();
 
 /**
@@ -278,6 +311,7 @@ void BLV_UpdateUserInputAndOther();
  * @return                              Float Z coordinate of the floor/ceiling face for the given position.
  *                                      If wrong sector is supplied or actor is out of bounds, `-30000` is
  *                                      returned. If vertically transitioning between sectors '-29000' is returned.
+ * @offset 0x46CEC3
  */
 float BLV_GetFloorLevel(const Vec3f &pos, int uSectorID, int *pFaceID = nullptr);
 
@@ -299,13 +333,24 @@ void BLV_UpdateDoors();
  */
 void BLV_UpdateDoorGeometry(BLVDoor *door, int distance);
 
+/**
+ * @offset 0x46F90C
+ */
 void BLV_UpdateActors();
+
+/**
+ * @offset 0x472866
+ */
 void BLV_ProcessPartyActions();
 
 /**
  * @offset 0x449A49
  */
 void switchDoorAnimation(unsigned int uDoorID, DoorAction a2);
+
+/**
+ * @offset 0x4088E9
+ */
 int CalcDistPointToLine(int a1, int a2, int a3, int a4, int a5, int a6);
 
 /**
@@ -314,6 +359,10 @@ int CalcDistPointToLine(int a1, int a2, int a3, int a4, int a5, int a6);
  * them from then on. The party has to be inside the level.
  */
 void updateVisibleSectors();
+
+/**
+ * @offset 0x43F39E
+ */
 void PrepareDrawLists_BLV();
 
 /**
@@ -334,6 +383,9 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading);
 bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex);
 
 // TODO(captainurist): Rename to dropTreasureAt.
+/**
+ * @offset 0x450521
+ */
 int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, uint16_t facing);
 
 // TODO(captainurist): Rename to spawnTreasureAt.
@@ -347,6 +399,9 @@ int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f p
  */
 void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn);
 
+/**
+ * @offset 0x43F515
+ */
 void FindBillboardsLightLevels_BLV();
 
 /**
@@ -380,6 +435,7 @@ float GetApproximateIndoorFloorZ(const Vec3f &pos, int *pSectorID, int *pFaceID 
  * @param from                           Vec3f of position to check line of sight from
  *
  * @return                              True if line of sight clear to target
+ * @offset 0x407A1C
  */
 bool Check_LineOfSight(const Vec3f &target, const Vec3f &from);
 
