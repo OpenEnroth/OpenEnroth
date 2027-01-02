@@ -70,18 +70,18 @@ UNIT_TEST(Binary, EmptyVectorAtStreamEnd) {
 }
 
 UNIT_TEST(Binary, NullTerminatedStrings) {
-    // Null-terminated strings should deserialize up to their terminator, and throw if it's missing. A garbage vector
-    // size shouldn't be filled up with empty strings.
+    // Null-terminated strings should deserialize up to their terminator, and throw if it's missing. Reading a vector of
+    // them should throw at the end of the stream, whatever its size says.
     std::string_view src("ab\0\0cd", 6);
     std::vector<std::string> dst;
 
-    MemoryInputStream terminated(src.data(), 4);
+    UnsizedInputStream terminated(src.data(), 4, 1); // One byte at a time, so that the strings span several buffers.
     deserialize(terminated, &dst, tags::presized(2), tags::each, tags::nullTerminated);
     EXPECT_EQ(dst, (std::vector<std::string>{"ab", ""}));
 
     MemoryInputStream unterminated(src.data(), src.size());
     EXPECT_THROW_MESSAGE(deserialize(unterminated, &dst, tags::presized(3), tags::each, tags::nullTerminated), "expected 3 bytes, got only 2");
 
-    MemoryInputStream garbage(src.data(), 4);
-    EXPECT_THROW_MESSAGE(deserialize(garbage, &dst, tags::presized(1'000'000), tags::each, tags::nullTerminated), "expected 1 bytes, got only 0");
+    MemoryInputStream tooShort(src.data(), 4);
+    EXPECT_THROW_MESSAGE(deserialize(tooShort, &dst, tags::presized(1'000'000), tags::each, tags::nullTerminated), "expected 1 bytes, got only 0");
 }
