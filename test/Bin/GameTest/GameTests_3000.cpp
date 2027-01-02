@@ -1088,7 +1088,6 @@ GAME_TEST(Issues, Issue3275a) {
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
         EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find."); // With the bug the second conversation didn't show this text.
-
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
     }
@@ -1116,7 +1115,6 @@ GAME_TEST(Issues, Issue3275b) {
         game.pressGuiButton("NpcDialogue_Option0"); // More Information.
         game.tick();
         EXPECT_CONTAINS(textTape.back(), explanation); // With the bug the second click on More Information didn't bring the explanation back.
-
         game.pressGuiButton("NpcDialogue_Option2"); // Cook.
         game.tick();
         EXPECT_CONTAINS(textTape.back(), "Back to stale bread and water, eh?  <grumble>\nfine by me."); // In the place of the explanation.
