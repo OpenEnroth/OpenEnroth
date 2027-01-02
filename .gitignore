@@ -36,7 +36,7 @@ bazel-*
 tmp
 
 # Doxygen
-docs
+docs/html
 
 # Release
 dist
