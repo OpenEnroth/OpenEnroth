@@ -25,7 +25,7 @@ Comments on functions should explain the interface, not the implementation. It w
 
 Your comments tend to be overly verbose, so tone them down. If the comment just explains what's obvious from the line of code or the code block you're commenting on, then it's not needed. Comment only on things that are not obvious.
 
-A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. The only exception is tests, see the game tests section. Your comments should be understandable by a person who doesn't have your context.
+A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. Your comments should be understandable by a person who doesn't have your context.
 
 In general, every comment sentence should say something the code, the names and the previous sentences didn't say. DRY, don't repeat yourself.
 
@@ -36,6 +36,8 @@ Sometimes when you think some code needs a comment it's actually the code that n
 Use your best judgement in cases like this. If you are not sure – ask the human for his opinion.
 
 Your comments tend to refer to things that are outside the scope of the code that the comment is sitting on, or refer to things in the scope in inscrutable ways. Both are bad because they are extremely confusing for the human reading the comment, and they make the code harder to understand, thus failing their primary function. E.g. you tend to write sentences with three "it"s in them, each "it" referring to different things. If you are not 100% sure that it's clear from the sentence what a pronoun is referring to – explicitly name the thing it refers to.
+
+Game tests have some comment rules of their own, see the game tests section. Where the two differ, the game tests section wins.
 
 
 
@@ -50,7 +52,7 @@ The milestone follows the [milestone descriptions](https://github.com/OpenEnroth
 * `v0.2` takes minor bugs that vanilla MM7 has too, and improvements on top of vanilla.
 * `v0.3`, `v1.0` and `v1.1` take work specific to MM6, MM8 and modding.
 
-When it's not clear whether vanilla MM7 has the bug, check the original MM7.exe before choosing between `v0.1` and `v0.2`.
+When it's not clear whether vanilla MM7 has the bug, check the original MM7.exe from Buka before choosing between `v0.1` and `v0.2`. If you can't find it – ask the user to help you locate it.
 
 
 
@@ -70,7 +72,7 @@ Put the name of your session in place of `$name`. To look it up, run `claude age
 
 # Agentic code review
 
-Every pull request you open should be reviewed by subagents. Start the first review as soon as the PR is open and holds the whole change. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call – see the workflow section.
+Every pull request you open should be reviewed by subagents, see the workflow section on when to do it. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call.
 
 Run these side by side:
 * The `code-review` skill on the PR, at `xhigh`. For a big diff, 2000 or more lines added and removed in total, use `max` instead. If a PR only moved code, use `xhigh`, no matter the size.
@@ -112,7 +114,9 @@ The full test suite consists of:
 
 Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it satisfies the guidelines in the comments section of this document. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
 
-Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet. When a PR branch falls behind master or conflicts, rebase it onto master and push with `--force-with-lease`, *NEVER* merge master into it.
+Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet.
+
+When a PR branch conflicts with master, rebase it onto master. When it only falls behind, don't rebase it right away. Arm a timer, and rebase all of your PRs that are behind once a day, at 00:00 UTC. This does not apply to PRs that are waiting for other PRs to be merged, such PRs should only be rebased when these other PRs are merged. Push with `--force-with-lease`. *NEVER* merge master into a PR branch.
 
 *NEVER* merge or commit into master. Merging is the human's job.
 
@@ -156,7 +160,7 @@ When writing a game test:
 * After the last input, a few extra ticks are fine. They catch an effect that a later change to the game might delay by a few frames. Say in a comment what the test is waiting for, like "wait for the spell to go off".
 * Pin the behavior exactly if this is what the test is about, but don't pin the values that will need to be re-pinned every time a random number sequence changes. If the test is about a range – the range. If the test is about taking damage – just pin that the damage taken is non-zero. In general, prefer `EXPECT_EQ` if you are not dealing with randomness.
 * Use `ASSERT_*` when the checks after it would be meaningless on failure.
-* When the same check has to hold for a case that should work and a case that shouldn't, write a two-iteration loop over both in one test.
+* If the behavior depends on a condition, test both sides of it. E.g. if it depends on a config setting, test it with the setting on and with the setting off. If a spell should work on one monster and not on another, test both monsters.
 * When several cases need the same setup and differ only in a few values, write one test that loops over the cases. It's OK to run different checks under an `if` block in this case.
 * For two separate concerns, write two tests with letter suffixes, like `Issue1262a` and `Issue1262b`.
 * For complex scenarios it's generally a good idea to tape several observable engine states together into a tuple with `tapes.custom`, e.g. current screen, current turn engine state, and current active character. Then check the full tape with `EXPECT_EQ`, with a trailing comment on each value inside the tape to explain what's happening there.
