@@ -1195,6 +1195,36 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
 }
 
+GAME_TEST(Issues, Issue3277) {
+    // With Flip on Exit turned on, a quick load inside a house used to turn the party around. The party should face
+    // where it did when the game was saved, and leaving the house should still turn it around.
+    for (auto [loads, expectedYawTape] : {std::pair(false, tape(1536, 512)), std::pair(true, tape(1536))}) {
+        SCOPED_TRACE(fmt::format("loads={}", loads));
+        test.prepareForNextTest();
+        auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+        auto screenTape = tapes.screen();
+
+        engine->config->settings.FlipOnExit.setValue(true);
+        game.startNewGame();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        if (loads) {
+            game.pressAndReleaseKey(PlatformKey::KEY_F9);
+            game.skipLoadingScreen();
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        }
+        game.tick();
+
+        EXPECT_EQ(yawTape, expectedYawTape); // 1536 faces the tavern, and 512 faces away from it. With the bug the quick load turned the party around too.
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // Both ways led out of the tavern.
+    }
+}
+
 GAME_TEST(Issues, Issue3285a) {
     // Finishing the Crusader quest by talking to Sir Charles Quixote through his portrait crashed the game. He should
     // stay until the conversation ends, and then leave the party.

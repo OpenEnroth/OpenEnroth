@@ -9,6 +9,7 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Graphics/Camera.h"
@@ -1062,7 +1063,8 @@ GUIWindow_House::~GUIWindow_House() {
 
     houseNpcs.clear();
 
-    if (engine->config->settings.FlipOnExit.value()) {
+    bool isLoading = engineFlags & ENGINE_LOADING_SAVEGAME; // The load has set the party's direction already.
+    if (engine->config->settings.FlipOnExit.value() && !isLoading) {
         pParty->_viewYaw = (TrigLUT.uIntegerDoublePi - 1) & (TrigLUT.uIntegerPi + pParty->_viewYaw);
         pCamera3D->_viewYaw = pParty->_viewYaw;
     }
