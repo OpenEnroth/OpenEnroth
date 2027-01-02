@@ -999,7 +999,7 @@ GAME_TEST(Issues, Issue3219) {
 }
 
 GAME_TEST(Issues, Issue3249) {
-    // An armor shop with nothing but its last two items left said to come back later, and didn't show their prices.
+    // An armor shop used to say to come back later when only its last two items were left, and hid their prices.
     auto houseTape = tapes.house();
     auto itemsTape = tapes.totalItemCount();
     auto textTape = tapes.allGUIWindowsText();
