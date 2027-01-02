@@ -57,7 +57,7 @@ class GUIWindow_GameVideoOptions : public GUIWindow {
     virtual ~GUIWindow_GameVideoOptions() {}
 
     /**
-     * @offset 0x414D9A, 0x4156F0 (part of `GUI_UpdateWindows`)
+     * @offset 0x414D9A
      */
     virtual void Update() override;
 };

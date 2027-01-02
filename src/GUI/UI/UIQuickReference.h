@@ -11,7 +11,7 @@ class GUIWindow_QuickReference : public GUIWindow {
     virtual ~GUIWindow_QuickReference() {}
 
     /**
-     * @offset 0x41A57E, 0x4156F0 (part of `GUI_UpdateWindows`)
+     * @offset 0x41A57E
      */
     virtual void Update() override;
 };

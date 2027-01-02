@@ -306,6 +306,9 @@ void CharacterUI_DrawPickedItemUnderlay(Vec2i offset);
  */
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
+/**
+ * @offset 0x4156F0
+ */
 void GUI_UpdateWindows();
 bool PauseGameDrawing();
 
