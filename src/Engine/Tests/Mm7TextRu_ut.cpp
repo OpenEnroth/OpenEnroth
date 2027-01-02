@@ -58,19 +58,14 @@ UNIT_TEST(Mm7TextRu, SpecialNames) {
 }
 
 UNIT_TEST(Mm7TextRu, NumberIndexing) {
-    // Explicit ^L<n> indices address the n-th recorded number. This is an actual string from the Buka global.txt, "Buy
-    // food for %d days for %d gold".
-    EXPECT_EQ(sprintfex("Купить еды на ^I[3] д^L1[ень;ня;ней] за ^I[22] золот^L2[ой;ых;ых]"),
-              "Купить еды на 3 дня за 22 золотых");
-
-    // Without an index it's the first recorded number.
-    EXPECT_EQ(sprintfex("^I[5] ^I[1] ^L[a;b;c]"), "5 1 c");
+    // Explicit ^L<n> indices address the n-th recorded number, and without an index it's the first one.
+    EXPECT_EQ(sprintfex("^I[5] ^I[1] ^L[a;b;c] ^L2[a;b;c]"), "5 1 c a");
 
     // An index past the recorded numbers means zero, not the last recorded number.
     EXPECT_EQ(sprintfex("^I[1] д^L2[ень;ня;ней]"), "1 дней");
 
     // An unparsable ^I doesn't occupy a slot, so later explicit indices shift.
-    EXPECT_EQ(sprintfex("^I[x]^I[3] ^L1[a;b;c] ^L2[a;b;c]"), "x3 b c");
+    EXPECT_EQ(sprintfex("^I[x]^I[3] ^L1[a;b;c]"), "x3 b");
 }
 
 UNIT_TEST(Mm7TextRu, GenderState) {
@@ -85,7 +80,7 @@ UNIT_TEST(Mm7TextRu, GenderState) {
     EXPECT_EQ(sprintfex("Скелет наносит удар ^Pd[Гоблин], отбирая 5 ед. здоровья"),
               "Скелет наносит удар Гоблин, отбирая 5 ед. здоровья");
 
-    // Empty contents are not an error.
+    // Empty numbers, forms and names are not an error.
     EXPECT_EQ(sprintfex("^I[]"), "");
     EXPECT_EQ(sprintfex("^R[;;]"), "");
     EXPECT_EQ(sprintfex("^Pi[]: ^R[он;она;оно]"), ": он");
@@ -94,6 +89,10 @@ UNIT_TEST(Mm7TextRu, GenderState) {
 UNIT_TEST(Mm7TextRu, RealData) {
     // String 302 of the Buka global.txt, all four token kinds in one string.
     EXPECT_EQ(sprintfex("^Pi[Анна] украл^R[;а;] ^I[41] золот^L[ой;ых;ых]!"), "Анна украла 41 золотой!");
+
+    // An actual string from the Buka global.txt, "Buy food for %d days for %d gold".
+    EXPECT_EQ(sprintfex("Купить еды на ^I[3] д^L1[ень;ня;ней] за ^I[22] золот^L2[ой;ых;ых]"),
+              "Купить еды на 3 дня за 22 золотых");
 }
 
 UNIT_TEST(Mm7TextRu, Malformed) {
