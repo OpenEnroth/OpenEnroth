@@ -1101,10 +1101,12 @@ GAME_TEST(Issues, Issue3278) {
     auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
     auto pauseTape = tapes.custom([] { return std::pair(current_screen_type, gameTimer->isPaused()); });
     auto animTape = tapes.custom([] { return animTimer->isPaused(); });
+
     game.startNewGame();
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK)); // Nobody can play Arcomage without one.
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
     test.startTaping();
+
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
