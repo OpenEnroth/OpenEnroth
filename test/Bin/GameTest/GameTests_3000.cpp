@@ -1171,6 +1171,59 @@ GAME_TEST(Issues, Issue3273) {
     }
 }
 
+GAME_TEST(Issues, Issue3275a) {
+    // If a hireling's conversation ended with the text of More Information on the screen, the first click on More
+    // Information in the next conversation used to do nothing.
+    auto textTape = tapes.allGUIWindowsText();
+
+    game.startNewGame();
+    test.startTaping();
+    NPCData &healer = pParty->pHirelings[0];
+    healer.name = "Healer";
+    healer.profession = NPC_PROFESSION_HEALER;
+    healer.flags = NPC_HIRED;
+    healer.canJoin = true;
+
+    for (int i = 0; i < 2; i++) {
+        SCOPED_TRACE(fmt::format("conversation={}", i));
+        game.pressGuiButton("Game_Hireling1");
+        game.tick();
+        game.pressGuiButton("NpcDialogue_Option0"); // More Information.
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), "Cures all party hit points once a day.  Healer\ntakes 5 percent of all gold you find."); // With the bug the second conversation didn't show this text.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
+}
+
+GAME_TEST(Issues, Issue3275b) {
+    // More Information used to do nothing on the first click after another topic had replaced its text. A cook can't
+    // cook for a party whose packs are full, so the conversation goes on.
+    auto textTape = tapes.allGUIWindowsText();
+
+    game.startNewGame();
+    test.startTaping();
+    pParty->SetFood(14);
+    NPCData &cook = pParty->pHirelings[0];
+    cook.name = "Cook";
+    cook.profession = NPC_PROFESSION_COOK;
+    cook.flags = NPC_HIRED;
+    cook.canJoin = true;
+
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    std::string explanation = "Makes one day of food per day (maximum of 14\ndays).  Cook takes 3 percent of all gold you find.";
+    for (int i = 0; i < 2; i++) {
+        SCOPED_TRACE(fmt::format("click={}", i));
+        game.pressGuiButton("NpcDialogue_Option0"); // More Information.
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), explanation); // With the bug the second click on More Information didn't bring the explanation back.
+        game.pressGuiButton("NpcDialogue_Option2"); // Cook.
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), "Back to stale bread and water, eh?  <grumble>\nfine by me."); // In the place of the explanation.
+    }
+}
+
 GAME_TEST(Issues, Issue3276) {
     // Ctrl-clicking a peasant twice in one frame crashed the game when the first character could steal and the next one
     // couldn't. The first one should steal, and the next one should do nothing.
