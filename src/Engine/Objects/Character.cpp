@@ -4545,6 +4545,10 @@ void Character::playReaction(SpeechId speech, int a3) {
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
                 pickedSoundID = speechSound(pickedVariant, uVoiceID, vrng->random(numberOfSubvariants));
+                // TODO(captainurist): Decide what to do about overlapping voices, like when the mouse slides on to
+                //                     the next item or monster before a comment ends. A comment makes no sound while
+                //                     an earlier one of the same character still plays, and comments of different
+                //                     characters play over each other. Should a later one cut off the earlier one?
                 pAudioPlayer->playSound(pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
             }
         }

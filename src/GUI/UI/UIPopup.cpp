@@ -64,7 +64,7 @@ std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 bool holdingMouseRightButton = false;
 bool rightClickItemActionPerformed = false;
 bool identifyOrRepairReactionPlayed = false;
-bool monsterIdReactionPlayed = false;
+std::pair<Pid, int> lastMonsterInspection;
 
 struct stat_coord {
     int16_t x;
@@ -765,9 +765,10 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
             }
         }
 
-        // Only play reaction once per right click.
-        if (pActors[uActorID].aiState != Dead && pActors[uActorID].aiState != Dying &&
-            !monsterIdReactionPlayed && skill_mastery != MASTERY_NONE) {
+        std::pair<Pid, int> inspection(Pid(OBJECT_Actor, uActorID), pParty->activeCharacterIndex());
+        bool isNewInspection = std::exchange(lastMonsterInspection, inspection) != inspection;
+        if (isNewInspection && pActors[uActorID].aiState != Dead && pActors[uActorID].aiState != Dying &&
+            skill_mastery != MASTERY_NONE) {
             SpeechId speech;
             if (normal_level || expert_level || master_level || grandmaster_level) {
                 if (monsterInfo.level >= pParty->activeCharacter().uLevel - 5) {
@@ -779,7 +780,6 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
                 speech = SPEECH_ID_MONSTER_FAIL;
             }
             pParty->activeCharacter().playReaction(speech);
-            monsterIdReactionPlayed = true;
         }
     }
 

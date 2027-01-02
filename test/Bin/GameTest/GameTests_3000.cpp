@@ -21,6 +21,7 @@
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
@@ -2133,6 +2134,48 @@ GAME_TEST(Issues, Issue3384) {
     ASSERT_EQ(actorsTape, tape(1));
     ASSERT_EQ(firstSpriteTape, tape(Pid::actor(0))); // The bug hid only the first sprite in the list, so it has to be the peasant.
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
+}
+
+GAME_TEST(Prs, Pr3387a) {
+    // When the mouse slides from one monster to another with the right button held, the character should comment on
+    // each of them once.
+    auto commentTape = tapes.custom([] { return std::pair(engine->PickMouseForInfo().pid, pParty->pCharacters[0].portrait == PORTRAIT_47); }); // The face that goes with the comment.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue::novice());
+    int leftId = game.spawnMonster(pParty->pos + Vec3f(-150, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    int rightId = game.spawnMonster(pParty->pos + Vec3f(150, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    game.pointMouseAtActor(leftId);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the left goblin.
+    game.tick(21); // The comment on the left goblin ends.
+    game.pointMouseAtActor(rightId); // Slides on to the right goblin.
+    game.tick(21); // The comment on the right goblin ends.
+
+    EXPECT_EQ(commentTape, tape(std::pair(Pid::actor(leftId), true), std::pair(Pid::actor(leftId), false), std::pair(Pid::actor(rightId), true), std::pair(Pid::actor(rightId), false)));
+}
+
+GAME_TEST(Prs, Pr3387b) {
+    // While the right button is held over a monster, a digit key should let another character comment on it too.
+    auto commentTape = tapes.custom([] {
+        const auto &characters = pParty->pCharacters;
+        return std::tuple(pParty->activeCharacterIndex(), characters[0].portrait == PORTRAIT_47, characters[1].portrait == PORTRAIT_47); // The face that goes with the comment.
+    });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    pParty->pCharacters[0].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue::novice());
+    pParty->pCharacters[1].setSkillValue(SKILL_MONSTER_ID, CombinedSkillValue::novice());
+    int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
+    game.pointMouseAtActor(goblinId);
+    test.startTaping();
+    game.pressButton(BUTTON_RIGHT); // Opens the popup of the goblin.
+    game.tick(21); // The first character's comment ends.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Selects the second character, with the popup still open.
+    game.tick(21); // The second character's comment ends.
+
+    EXPECT_EQ(commentTape, tape(std::tuple(0, true, false), std::tuple(0, false, false), std::tuple(1, false, true), std::tuple(1, false, false)));
 }
 
 // 3400
