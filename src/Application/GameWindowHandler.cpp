@@ -293,7 +293,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
         OnToggleWindowMode();
         return;
     } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
-        if (current_screen_type == SCREEN_GAME)
+        if (current_screen_type == SCREEN_GAME && GetCurrentMenuID() == MENU_NONE) // The main menu has the game's screen type.
             mouse->ToggleMouseLook();
         return;
     }
