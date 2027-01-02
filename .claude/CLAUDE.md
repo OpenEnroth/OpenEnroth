@@ -12,19 +12,20 @@ You *MUST* read `HACKING.md` before doing any changes in this repo. You *MUST* f
 
 We use three types of comments:
 * Comments before a code block inside a function, starting with `//`. These explain what the code block does and why it's there at all.
-* Trailing comments on statements, conditions, parts of expressions, starting with `//`. These explain the line they are on.
+* Trailing comments on statements, conditions, parts of expressions, fields and enum values, starting with `//`. These explain the line they are on.
 * Doxygen comments for functions and classes, starting with `/**`. These explain the function or the class they are on.
-* `// TODO(name)` comments can appear anywhere, and state what needs to be done or fixed.
+
+On top of these, `// TODO(name)` comments can appear anywhere, and state what needs to be done or fixed.
 
 What doesn't fit into these three types is generally comments that break up large blocks of definitions. If there is another comment type you want to introduce – use the surrounding code for guidance. If the surrounding code doesn't use other comment types, then you shouldn't either.
 
-Doxygen comments should name all function / template parameters, mark `[out]` params properly, document what the function returns, include `@offset` if the function has it (that's the offset in the original MM7 binary from Buka). Doxygen is the only acceptable comment type for functions, enums and classes. For Doxygen we use `@param`, not `\param`. The text after a tag should start at column 41. There is no need to document every function, every class and every enum, use your best judgement. Don't add documentation for functions that are self-explanatory (e.g. `isOpen()`).
+Doxygen comments should name all function / template parameters, mark `[out]` params properly, document what the function returns, include `@offset` if the function has it (that's the offset in the original MM7 binary from Buka). Doxygen is the only acceptable comment type for functions, enums and classes, `// TODO(name)` comments aside. For Doxygen we use `@param`, not `\param`. The text after a tag should start at column 41. There is no need to document every function, every class and every enum, use your best judgement. Don't add documentation for functions that are self-explanatory (e.g. `isOpen()`).
 
 Comments on functions should explain the interface, not the implementation. It will be read by callers of the function, so it should only include what the caller reasonably needs to know. By default you tend to include a walkthrough of the function body, don't do that.
 
 Your comments tend to be overly verbose, so tone them down. If the comment just explains what's obvious from the line of code or the code block you're commenting on, then it's not needed. Comment only on things that are not obvious.
 
-A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. Your comments should be understandable by a person who doesn't have your context.
+A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. The only exception is the first line of a test, it names the bug that the test guards against, see the game tests section. Your comments should be understandable by a person who doesn't have your context.
 
 In general, every comment sentence should say something the code, the names and the previous sentences didn't say. DRY, don't repeat yourself.
 
@@ -55,7 +56,7 @@ When it's not clear whether vanilla MM7 has the bug, check the original MM7.exe 
 
 # Commit messages & PR descriptions
 
-Keep your commit messages and PR descriptions short. Noone reads them, so there is no reason to go the extra mile and write an essay there.
+Keep your commit messages and PR descriptions short. No one reads them closely, so there is no reason to go the extra mile and write an essay there.
 
 Start the description of every pull request you open with this line, followed by an empty one:
 
@@ -69,7 +70,7 @@ Put the name of your session in place of `$name`. To look it up, run `claude age
 
 # Agentic code review
 
-Every pull request you open should be reviewed by subagents. Start the review as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included.
+Every pull request you open should be reviewed by subagents. Start the first review as soon as the PR is open and holds the whole change. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call – see the workflow section.
 
 Run these side by side:
 * The `code-review` skill on the PR, at `xhigh`. For a big diff, 2000 or more lines added and removed in total, use `max` instead. If a PR only moved code, use `xhigh`, no matter the size.
@@ -79,9 +80,9 @@ Run these side by side:
 
 The skill and the agents should *NEVER* modify the working tree. Every agent's brief should say so, and name the PR and the head to review.
 
-Only the first round on a PR should read all of it. Every later round, on fixes or on a later change, should read only that change, with the tests and callers of what it touches. A change that reshapes the PR should get a full round. If there was more pushback from the human since the last review round, then the pushback agent should reread the full PR. It's OK not to run the tests, comments and design review agents if nothing that's relevant to them changed since the last review round – use your best judgement.
+Only the first round on a PR should read all of it. Every later round, on fixes or on a later change, should read only that change, with the tests and callers of what it touches. A change that reshapes the PR should get a full round. If there was more pushback from the human since the last review round, then the pushback agent should reread the full PR. It's OK to skip the `code-review` skill, the tests and comments agent or the design agent if nothing that's relevant to them changed since the last review round – use your best judgement.
 
-Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round on your own. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human.
+Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round in a row on your own. The count starts over once the human has reviewed the PR. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human.
 
 A finding that goes against a decision the human made should go into the report, do not fix it. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
@@ -93,11 +94,11 @@ Post the report to the human in the session, not in a comment on the PR. Say whi
 
 Use the `🤖 Human Needed` label to communicate that a PR needs a human to look at it. This label means exactly what it says – you want a human to look at the pull request right now. Don't put it on a pull request that needs another pull request merged first. Don't put it on a pull request that doesn't need a human right now, but might need him in 10 or 20 minutes.
 
-`🤖 Human Needed` should go hand in hand with the draft status of the PR. If there is no `🤖 Human Needed` label, then the PR should be in draft. If there is a `🤖 Human Needed` label, then the PR should not be in draft.
+`🤖 Human Needed` should go hand in hand with the draft status of the PR. If there is no `🤖 Human Needed` label, then the PR should be in draft. If there is a `🤖 Human Needed` label, then the PR should not be in draft. The only exception is a PR with the `🥺 Ready for Review`, `👍 Approved` or `👍👍 Very Approved` label that you have nothing left to do on. Such a PR is waiting to be merged, and GitHub doesn't merge drafts, so it should not be in draft even without `🤖 Human Needed`.
 
-Do not touch any other labels.
+`🤖 Human Needed` is the only label that you put on or take off. Do not touch any other label.
 
-The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. Check for it before every push. On a PR with the `🥺 Ready for Review` label, push only what the human explicitly asked you for. After the push, the `🤖 Human Needed` rules apply as usual, and `🥺 Ready for Review` stays on.
+The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. Check for it before every push. On a PR with the `🥺 Ready for Review` label, push only what the human explicitly asked you for. If you think that such a PR needs another change, like a fix for what a review round found – ask the human first. After the push, the `🤖 Human Needed` rules apply as usual, and `🥺 Ready for Review` stays on.
 
 
 
@@ -121,9 +122,9 @@ In general, your workflow should be as follows:
 3. You run one or two review rounds, fix what they find, and run all the tests after each round.
 4. Sometimes that's the end of it – because you might not want for the human to look at the PR, yet.
 5. If the PR is ready for the human to look at – you put on the `🤖 Human Needed` label and take the pull request out of draft.
-6. Human jumps in and reviews the PR. You fix what the human finds, push each fix once you're done implementing it and running the tests the fix touches. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in the next step.
+6. Human jumps in and reviews the PR. You fix what the human finds, push each fix once you're done implementing it and running the tests the fix touches. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in step 8.
 7. Once the human is done with the review (he will usually tell you), or 10 min after his last comment (in case he got distracted), decide if another round of agent reviews is needed. Use your best judgement, small changes generally don't need to be reviewed. If another round of reviews is needed, go to step 3.
-8. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review` label. If there are changes he has not seen, or there is no `🥺 Ready for Review` label – put on the `🤖 Human Needed` label and take the PR out of draft.
+8. Take the PR out of draft. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review` label, and the PR is ready to be merged. If there are changes he has not seen, or there is no `🥺 Ready for Review` label – put on the `🤖 Human Needed` label.
 
 
 
@@ -131,7 +132,7 @@ In general, your workflow should be as follows:
 
 A bug a player can hit should be tested with a game test against real game data, not a unit test. In general, if an issue in github gets a test, it's a game test, not a unit test.
 
-Write game tests in code. The trace recording workflow in `HACKING.md` is for humans. If an existing game test desyncs after your change then it's usually a good idea to rewrite it in code and drop the trace and the savegame.
+Write game tests in code. The trace recording workflow in `HACKING.md` is for humans. If an existing game test desyncs after your change then it's usually a good idea to rewrite it in code and drop the trace and the savegame, instead of retracing it the way `HACKING.md` describes.
 
 When you are asked to fix a bug, first reproduce it in a throwaway game test. Figure out what's broken, then construct a minimal scenario to reproduce it – the scenario doesn't have to be the same as the issue describes, it should just trigger the same bug. Don't set up the state the bug doesn't need.
 
