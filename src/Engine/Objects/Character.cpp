@@ -1264,7 +1264,7 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
     actroPtr = &pActors[uActorID];
 
     if (!actroPtr || !CanAct()) // no actor to steal from or character cant act
-        return STEAL_BUSTED;
+        return STEAL_NOTHING;
 
     if (!actroPtr->ActorHasItem()) // if actor does not have an item
         actroPtr->SetRandomGoldIfTheresNoItem(); // add some gold
