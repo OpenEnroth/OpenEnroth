@@ -1166,7 +1166,7 @@ void setDecorationSprite(uint16_t uCog, bool isVisible, std::string_view pFileNa
 void back_to_game() {
     holdingMouseRightButton = false;
     rightClickItemActionPerformed = false;
-    identifyOrRepairReactionPlayed = false;
+    lastInspection = {};
     monsterIdReactionPlayed = false;
 
     pGUIWindow_ScrollWindow = nullptr;

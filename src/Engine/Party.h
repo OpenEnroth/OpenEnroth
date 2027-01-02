@@ -395,6 +395,16 @@ struct Party {
         return pCharacters[_activeCharacterIndex];
     }
 
+    /**
+     * Has the party look at an item, for its popup. The active character identifies and repairs it if their skills are
+     * up to it, and comments on how that went. The status bar says so when their skills aren't up to it. An item that
+     * needs no skill is identified even when nobody is active. With an active character, a temporary enchantment that
+     * has run out is removed too.
+     *
+     * @param item                      The item.
+     */
+    void inspectItem(Item *item);
+
  private:
     int _activeCharacterIndex = -1;
 };

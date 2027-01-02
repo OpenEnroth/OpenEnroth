@@ -63,7 +63,7 @@ std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 
 bool holdingMouseRightButton = false;
 bool rightClickItemActionPerformed = false;
-bool identifyOrRepairReactionPlayed = false;
+std::pair<const Item *, int> lastInspection;
 bool monsterIdReactionPlayed = false;
 
 struct stat_coord {
@@ -351,47 +351,15 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     // added so window is correct size with broken items
     iteminfo_window.h = inspect_item_image->height() + itemYspacing + 54;
 
-    if (!pItemTable->items[inspect_item->itemId].identifyAndRepairDifficulty)
-        inspect_item->SetIdentified();
+    std::pair<const Item *, int> inspection(inspect_item, pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1);
+    if (inspection != lastInspection) {
+        lastInspection = inspection;
+        pParty->inspectItem(inspect_item);
+    }
 
     int GoldAmount = 0;
     if (inspect_item->isGold())
         GoldAmount = inspect_item->goldAmount;
-
-    if (pParty->hasActiveCharacter()) {
-        SpeechId speech = SPEECH_NONE;
-
-        // try to identify
-        if (!inspect_item->IsIdentified()) {
-            if (pParty->activeCharacter().CanIdentify(*inspect_item) == 1)
-                inspect_item->SetIdentified();
-            speech = SPEECH_ID_ITEM_FAIL;
-            if (!inspect_item->IsIdentified()) {
-                engine->_statusBar->setEvent(LSTR_IDENTIFY_FAILED);
-            } else {
-                speech = SPEECH_ID_ITEM_STRONG;
-                if (inspect_item->GetValue() < 100 * (pParty->activeCharacter().uLevel + 5))
-                    speech = SPEECH_ID_ITEM_WEAK;
-            }
-        }
-        inspect_item->UpdateTempBonus(pParty->GetPlayingTime());
-        if (inspect_item->IsBroken()) {
-            if (pParty->activeCharacter().CanRepair(*inspect_item) == 1)
-                inspect_item->SetRepaired();
-            if (!inspect_item->IsBroken()) { // Repair success outranks any identification speech, repair failure yields to it.
-                speech = SPEECH_REPAIR_SUCCESS;
-            } else {
-                engine->_statusBar->setEvent(LSTR_REPAIR_FAILED);
-                if (speech == SPEECH_NONE)
-                    speech = SPEECH_REPAIR_FAIL;
-            }
-        }
-        // TODO(pskelton): replace identifyOrRepairReactionPlayed with a check that the character is already reacting.
-        if (speech != SPEECH_NONE && !identifyOrRepairReactionPlayed) {
-            pParty->activeCharacter().playReaction(speech);
-            identifyOrRepairReactionPlayed = true;
-        }
-    }
 
     if (inspect_item->IsBroken()) {
         GUIWindow::DrawMessageBox(iteminfo_window, "");

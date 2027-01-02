@@ -1021,3 +1021,36 @@ void Party::giveFallDamage(int distance) {
         }
     }
 }
+
+void Party::inspectItem(Item *item) {
+    if (!pItemTable->items[item->itemId].identifyAndRepairDifficulty)
+        item->SetIdentified();
+    if (!hasActiveCharacter())
+        return;
+
+    Character &character = activeCharacter();
+    SpeechId speech = SPEECH_NONE;
+    if (!item->IsIdentified()) {
+        if (character.CanIdentify(*item)) {
+            item->SetIdentified();
+            speech = item->GetValue() < 100 * (character.uLevel + 5) ? SPEECH_ID_ITEM_WEAK : SPEECH_ID_ITEM_STRONG;
+        } else {
+            engine->_statusBar->setEvent(LSTR_IDENTIFY_FAILED);
+            speech = SPEECH_ID_ITEM_FAIL;
+        }
+    }
+
+    item->UpdateTempBonus(GetPlayingTime());
+    if (item->IsBroken()) {
+        if (character.CanRepair(*item)) {
+            item->SetRepaired();
+            speech = SPEECH_REPAIR_SUCCESS; // Outranks what's said about identifying it. A failure doesn't.
+        } else {
+            engine->_statusBar->setEvent(LSTR_REPAIR_FAILED);
+            if (speech == SPEECH_NONE)
+                speech = SPEECH_REPAIR_FAIL;
+        }
+    }
+    if (speech != SPEECH_NONE)
+        character.playReaction(speech);
+}

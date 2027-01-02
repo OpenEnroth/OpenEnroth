@@ -2,8 +2,11 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "Library/Geometry/Point.h"
+
+struct Item;
 
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
 
@@ -42,5 +45,5 @@ extern std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 
 extern bool holdingMouseRightButton;
 extern bool rightClickItemActionPerformed;
-extern bool identifyOrRepairReactionPlayed;
+extern std::pair<const Item *, int> lastInspection; // Item and active character. The popup is drawn on every frame, but inspects only when these change.
 extern bool monsterIdReactionPlayed;
