@@ -113,21 +113,16 @@ static const PCXHeader *decodeHeader(const Blob &data) {
     if (header->version < PCX_VERSION_2_5 || header->version == PCX_VERSION_NOT_VALID || header->version > PCX_VERSION_3_0)
         throw Exception("Invalid PCX version '{}' in '{}'", header->version, data.displayPath());
 
-    Sizei size = headerSize(header);
-    unsigned int bytes_per_scanline = header->nplanes * header->bytes_per_row;
-
-    //corruption check
-    // TODO(captainurist): broken headers still get through. In a compressed image, negative or huge sizes can overflow
-    //                     buffers in `decode`, assert in `Image`, or make us allocate up to 8.6 GB. In an uncompressed
-    //                     image, a zero height divides by zero right here. Check that the sizes are positive, and that
-    //                     the height fits the size of the data.
-    if (bytes_per_scanline < (size.w * header->bpp * header->nplanes + 7) / 8 ||
-        (!header->compression && bytes_per_scanline > (data.size() - sizeof(PCXHeader)) / size.h)) {
-        throw Exception("PCX header corrupted in '{}'", data.displayPath());
-    }
-
     if ((header->nplanes != 3 && header->nplanes != 1) || header->bpp != 8)
         throw Exception("Unsupported PCX format in '{}', only 8-bit and 24-bit PCX images are supported", data.displayPath());
+
+    Sizei size = headerSize(header);
+    int64_t imageBytes = static_cast<int64_t>(header->nplanes) * header->bytes_per_row * size.h;
+    int64_t dataBytes = data.size() - sizeof(PCXHeader);
+    int64_t maxImageBytes = header->compression ? dataBytes * 63 / 2 : dataBytes; // RLE packs at most 63 bytes into 2.
+
+    if (size.w <= 0 || size.h <= 0 || header->bytes_per_row < size.w || imageBytes > maxImageBytes)
+        throw Exception("PCX header corrupted in '{}'", data.displayPath());
 
     return header;
 }
