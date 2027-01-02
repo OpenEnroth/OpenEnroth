@@ -1013,7 +1013,6 @@ GAME_TEST(Issues, Issue3249) {
     game.startNewGame();
     pParty->SetGold(100000);
     test.startTaping();
-
     game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -1024,7 +1023,6 @@ GAME_TEST(Issues, Issue3249) {
         game.tick();
         EXPECT_CONTAINS(textTape.back(), isPrice); // With the bug the last two items had no price.
         EXPECT_MISSES(textTape.back(), isTryBack); // With the bug the shopkeeper said to come back later when two items were left.
-
         game.pressAndReleaseButton(BUTTON_LEFT, itemPos); // Buy the item.
         game.tick();
         EXPECT_MISSES(textTape.back(), isPrice); // The item is gone.
