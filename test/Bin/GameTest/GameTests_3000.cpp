@@ -2365,6 +2365,7 @@ GAME_TEST(Issues, Issue3464c) {
     game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
     ufs->remove("saves/autosave.mm7");
     ufs->write("saves/autosave.mm7/file.txt", Blob()); // A folder in the place of the autosave, so it can't be written.
+    game.moveMouse(240, 180); // Away from the Cancel button that appears at the entrance, its hint would show in the status bar.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
     game.tick();
@@ -2373,7 +2374,7 @@ GAME_TEST(Issues, Issue3464c) {
     game.tick();
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
-    EXPECT_EQ(statusTape, tape("Cancel", "Couldn't save the game!")); // At first it's the hint of the button under the mouse. The text is still there in the cave.
+    EXPECT_EQ(statusTape, tape("Enter Wromthrax's Cave", "Couldn't save the game!")); // First at the entrance, then the message, which is still there in the cave.
 }
 
 GAME_TEST(Issues, Issue3478a) {
