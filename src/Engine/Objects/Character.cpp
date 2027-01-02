@@ -3170,7 +3170,6 @@ static void usePotion(int targetCharacter) {
         return;
     }
 
-    // TODO(Nik-RE-dev): no CanAct check for the drinker?
     int potionStrength = pParty->pPickedItem.potionPower;
     Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
     switch (pParty->pPickedItem.itemId) {
