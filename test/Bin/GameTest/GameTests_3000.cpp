@@ -1080,10 +1080,12 @@ GAME_TEST(Issues, Issue3274) {
         });
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto soundsTape = tapes.sounds();
+
         game.startNewGame();
         pParty->pCharacters[0].inventory.clear();
         pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
         test.startTaping();
+
         for (ItemId potionId : {ITEM_POTION_FLAMING, ITEM_POTION_FREEZING}) {
             if (potionId == ITEM_POTION_FREEZING && wornOff) {
                 game.pressAndReleaseKey(PlatformKey::KEY_R);
