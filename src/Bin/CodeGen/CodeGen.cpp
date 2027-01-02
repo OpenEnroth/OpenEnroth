@@ -555,15 +555,12 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
             enumName += std::isupper(text[0]) ? "_CAPITALIZED" : "_LOWERCASE";
         }
 
+        std::erase_if(text, [] (char c) { return static_cast<unsigned char>(c) >= 0x80; });
         if (text.size() > 80) {
             auto pos = text.find_last_of(",. ", 80);
             if (pos != std::string_view::npos)
                 text = text.substr(0, pos) + "...";
         }
-
-        for (char &c : text)
-            if (c < '\0' || c > '\x7f')
-                c = ' ';
 
         map.insert(id, enumName, "\"" + text + "\"");
     }
