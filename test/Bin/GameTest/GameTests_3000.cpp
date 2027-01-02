@@ -1473,10 +1473,10 @@ GAME_TEST(Issues, Issue3318) {
             game.tick();
             EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap); // With the map there is a trip today.
             if (isKeyboard) {
-                game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first trip to the last one, Evenmorn Island.
+                game.pressAndReleaseKey(PlatformKey::KEY_UP); // With the bug this went from the first trip to the last one, Evenmorn Island.
                 game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
             } else if (hasMap) {
-                game.pressGuiButton("HouseDialogue_Option3"); // Evenmorn Island.
+                game.pressGuiButton("HouseDialogue_Option0"); // Evenmorn Island, the only trip today.
             } else {
                 game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Below the text, where the trip to Evenmorn Island could still be clicked with the bug.
             }
@@ -1489,11 +1489,7 @@ GAME_TEST(Issues, Issue3318) {
                 EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT)); // The party didn't travel. With the bug it went to Evenmorn Island for 250 gold.
                 EXPECT_EQ(goldTape, tape(1000)); // The party paid nothing.
                 EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
-                if (isKeyboard) {
-                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_TRANSPORT_SCHEDULE_4, DIALOGUE_MAIN)); // The Enter key picks the trip to Evenmorn Island, but the ship stays.
-                } else {
-                    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // The click did nothing.
-                }
+                EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // Neither the click nor the keys picked a trip.
             }
         }
     }

@@ -98,6 +98,10 @@ static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_L
     {HOUSE_73,                      { 255, 255, 255, 255 }}
 };
 
+static int routeForOption(HouseId houseId, DialogueId option) {
+    return transportRoutes[houseId][std::to_underlying(option) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1)];
+}
+
 static bool isRouteOpen(int routeId) {
     if (routeId == 255)
         return false; // No route.
@@ -119,30 +123,21 @@ void GUIWindow_Transport::mainDialogue() {
     int price = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     std::string travelCost = localization->format(LSTR_TRAVEL_COST_D_GOLD, price);
     int startingOffset = assets->pFontArrus->CalcTextHeight(travelCost, travel_window.w, 0) + (assets->pFontArrus->GetHeight() - 3) + 146;
-    int lastsched = 255;
-    bool hasActiveRoute = false;
 
-    for (int schedule_id : transportRoutes[houseId()]) {
-        bool isRepeated = schedule_id == lastsched;
-        lastsched = schedule_id;
-
-        if (!isRepeated && isRouteOpen(schedule_id)) {
-            int travel_time = getTravelTimeTransportDays(schedule_id);
-            optionsText.push_back(localization->format(LSTR_D_DAYS_TO_S, travel_time, pMapTable->pInfos[transportSchedule[schedule_id].uMapInfoID].name));
-            hasActiveRoute = true;
-        } else {
-            optionsText.push_back("");
-        }
+    for (DialogueId option : listDialogueOptions()) {
+        int routeId = routeForOption(houseId(), option);
+        int travel_time = getTravelTimeTransportDays(routeId);
+        optionsText.push_back(localization->format(LSTR_D_DAYS_TO_S, travel_time, pMapTable->pInfos[transportSchedule[routeId].uMapInfoID].name));
     }
 
-    if (hasActiveRoute) {
+    if (!optionsText.empty()) {
         DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.White, travelCost, 3, travel_window);
+        drawOptions(optionsText, colorTable.PaleCanary, startingOffset, true);
     } else {
         int textHeight = assets->pFontArrus->CalcTextHeight(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), travel_window.w, 0);
         int vertMargin = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - textHeight) / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET;
         DrawTitleText(assets->pFontArrus.get(), 0, vertMargin, colorTable.White, localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), 3, travel_window);
     }
-    drawOptions(optionsText, colorTable.PaleCanary, startingOffset, true); // The buttons of the closed routes get no place on the screen here.
 }
 
 void GUIWindow_Transport::transportDialogue() {
@@ -164,8 +159,7 @@ void GUIWindow_Transport::transportDialogue() {
         return;
     }
 
-    int choice_id = std::to_underlying(_currentDialogue) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
-    int routeId = transportRoutes[houseId()][choice_id];
+    int routeId = routeForOption(houseId(), _currentDialogue);
     const TransportInfo *pTravel = &transportSchedule[routeId];
 
     if (isRouteOpen(routeId)) {
@@ -240,8 +234,17 @@ void GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
 
 std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {
     switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
-        return {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4};
+      case DIALOGUE_MAIN: {
+        std::vector<DialogueId> result;
+        int lastRouteId = 255;
+        for (DialogueId option : {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4}) {
+            int routeId = routeForOption(houseId(), option);
+            if (routeId != lastRouteId && isRouteOpen(routeId)) // Some houses have the same route several times in a row.
+                result.push_back(option);
+            lastRouteId = routeId;
+        }
+        return result;
+      }
       default:
         return {};
     }
