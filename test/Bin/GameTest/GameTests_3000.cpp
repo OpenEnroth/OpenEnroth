@@ -1544,6 +1544,61 @@ GAME_TEST(Issues, Issue3316) {
     }
 }
 
+GAME_TEST(Issues, Issue3318) {
+    // A party without the map of Evenmorn Island used to be able to sail there from a dock that had no other trip that
+    // day. The dock said to come back another day, but a click on the empty page or the Up and Enter keys still took
+    // the party there. With the map the trip should be on the page.
+    for (bool isKeyboard : {false, true}) {
+        for (bool hasMap : {false, true}) {
+            SCOPED_TRACE(fmt::format("isKeyboard={}, hasMap={}", isKeyboard, hasMap));
+            test.prepareForNextTest();
+            auto mapTape = tapes.map();
+            auto houseTape = tapes.house();
+            auto dialogueTape = tapes.dialogueType();
+            auto textsTape = tapes.allGUIWindowsText();
+            auto goldTape = tapes.gold();
+
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            pParty->SetGold(1000);
+            pParty->_questBits.set(QBIT_EVENMORN_MAP_GIVEN, hasMap);
+            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(20396, -21248, 192), 180); // In front of Enchantress, the ship.
+            test.startTaping();
+            game.pressAndReleaseKey(PlatformKey::KEY_R);
+            game.tick();
+            game.pressGuiButton("Rest_WaitTillDawn");
+            game.tick(32); // The next day begins at 5am.
+            game.pressGuiButton("Rest_Wait1Hour");
+            game.tick(2); // The dock opens.
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap); // With the map there is a trip today.
+            if (isKeyboard) {
+                if (!hasMap)
+                    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Nowhere to go. With the bug this went to the last trip, Evenmorn Island.
+                game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Takes the only trip, if there is one. With the bug this picked a closed trip.
+            } else if (hasMap) {
+                game.pressGuiButton("HouseDialogue_Option0"); // Evenmorn Island, the only trip today.
+            } else {
+                game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Below the text, where the trip to Evenmorn Island could still be clicked with the bug.
+            }
+            game.tick(60); // With the map, the captain has his say and the ship leaves.
+
+            if (hasMap) {
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_EVENMORN_ISLAND)); // The ship took the party there.
+                EXPECT_EQ(goldTape, tape(1000, 750)); // The trip costs 250 gold.
+            } else {
+                EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT)); // The party didn't travel. With the bug it went to Evenmorn Island for 250 gold.
+                EXPECT_EQ(goldTape, tape(1000)); // The party paid nothing.
+                EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_BOAT_BRACADA_DESERT)); // Still at the dock.
+                EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN)); // Neither the click nor the keys picked a trip.
+            }
+        }
+    }
+}
+
 GAME_TEST(Issues, Issue3324) {
     // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
     // keys should do nothing there.

@@ -564,7 +564,7 @@ GAME_TEST(Issues, Issue331) {
     game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-2638, -6646, 1152), 312); // In front of Hu's Stallions.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick(2);
-    game.pressGuiButton("HouseDialogue_Option2"); // Two days to Harmondale.
+    game.pressGuiButton("HouseDialogue_Option0"); // Two days to Harmondale, the only trip today.
     game.skipLoadingScreen();
 
     EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST, MAP_HARMONDALE));
