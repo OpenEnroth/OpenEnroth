@@ -98,7 +98,7 @@ Use the `🤖 Human Needed` label to communicate that a PR needs a human to look
 
 `🤖 Human Needed` is the only label that you put on or take off. Do not touch any other label.
 
-The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. `👍 Approved` and `👍👍 Very Approved` mean that it was approved on top of that. Check for these labels before every push. On a PR with any of them, push only what the human explicitly asked you for. If you think that such a PR needs another change, like a fix for what a review round found – ask the human first. If such a PR conflicts with master, you can rebase it without asking when only tests conflict. If code conflicts too, ask the human first. After the push, the `🤖 Human Needed` rules apply as usual, and the other labels stay on.
+The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. `👍 Approved` and `👍👍 Very Approved` mean that it was approved on top of that. Check for these labels before every push. On a PR with any of them, push only what the human explicitly asked you for. If you think that such a PR needs another change, like a fix for what a review round found – ask the human first. You can rebase such a PR without asking, as long as nothing but tests conflicts. After the push, the `🤖 Human Needed` rules apply as usual, and the other labels stay on.
 
 All of this is only about your own pull requests, the ones that you opened or took over. Don't touch the others.
 
@@ -112,7 +112,7 @@ The full test suite consists of:
 
 Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it satisfies the guidelines in the comments section of this document. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
 
-Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet. When a PR branch conflicts with master, rebase it onto master and push with `--force-with-lease`, *NEVER* merge master into it.
+Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet. When a PR branch falls behind master or conflicts, rebase it onto master and push with `--force-with-lease`, *NEVER* merge master into it.
 
 *NEVER* merge or commit into master. Merging is the human's job.
 
@@ -140,18 +140,19 @@ When you are asked to fix a bug, first reproduce it in a throwaway game test. Fi
 
 Name the test after the issue it guards, `Issues.Issue1342`, or after the PR when there's no issue, `Prs.Pr2599`. Put it into the `GameTests_*.cpp` file whose range holds its number, sorted by number. Put the static helpers at the top of the file, after the includes.
 
-Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behavior is not obvious from that comment alone, then spell out the desired behavior explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behavior that was never broken, then it gets only the "should" comment. A comment on a check can also say what happened there with the bug. Note that the other rules in the comment section apply here.
+Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behavior is not obvious from that comment alone, then spell out the desired behavior explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behavior that was never broken, then it gets only the "should" comment. Note that the other rules in the comment section apply here.
 
 When writing a game test:
 * Read `ExpectExtensions.h` and the interfaces of `AccessibleVector`, `ActorTapeRecorder`, `CharacterTapeRecorder`, `CommonTapeRecorder`, `EngineController` and `TestController` before writing any game test.
 * Observe through tapes. Create them from `tapes`, `actorTapes` and `charTapes`. Don't save a value into a local before the action and compare after. Call `test.startTaping()` at a point in the test where you want to start taping.
 * If you need a tape that doesn't exist yet and that is generic enough – add it to an existing tape recorder.
 * Check tapes with `EXPECT_EQ`, `EXPECT_CONTAINS`, `EXPECT_MISSES` and other checkers from `ExpectExtensions.h`.
-* Tape everything the scenario touches, not only the value the fix changes. The other tapes are what tell the right fix from a wrong one.
+* Put a trailing comment on every check at the end of a test, even if it states the obvious. Together these comments narrate what's happening. A comment can also say what happened there with the bug, e.g. "The sword stopped glowing. With the bug it glowed forever."
+* Tape what the test is about, and everything else that a wrong fix could change. These other tapes are what tell the right fix from a wrong one.
 * Act through input. Reach a house by teleporting in front of its door and pressing Space. Select a character with a digit key. Aim with the `pointMouseAt*` helpers.
 * Reach directly into engine internals when acting through input would make the test unreasonably long w/o contributing anything to the test scenario. E.g. it's OK to kill monsters on a map with `Actor::Die` if the way they die has nothing to do with what's being tested. It's OK to set quest bits directly, give items directly, etc.
 * Let the time pass with `game.tick()`, *NEVER* write to the party's playing time. By default, a frame is 100 ms and game time runs 30 times faster, so `tick(100)` is five game minutes.
-* Between inputs, tick the minimal number of times. Tick once after an input, run the test, and tick more only if it actually needs more. *NEVER* write `tick(2)` because two ticks feel like enough. If it's a long wait – add a comment saying what the game does during it, e.g. "the swordmasters walk up and strike".
+* Between inputs, tick the minimal number of times. Tick once after an input, run the test, and tick more only if it actually needs more. *NEVER* write `tick(2)` because two ticks feel like enough. If it's a long wait – add a comment saying what the game does during it, e.g. "the swordmasters walk up and strike". If the exact length of a long wait doesn't matter for the test – add some slack, e.g. write `tick(30)` when 24 ticks are enough.
 * After the last input, a few extra ticks are fine. They catch an effect that a later change to the game might delay by a few frames. Say in a comment what the test is waiting for, like "wait for the spell to go off".
 * Pin the behavior exactly if this is what the test is about, but don't pin the values that will need to be re-pinned every time a random number sequence changes. If the test is about a range – the range. If the test is about taking damage – just pin that the damage taken is non-zero. In general, prefer `EXPECT_EQ` if you are not dealing with randomness.
 * Use `ASSERT_*` when the checks after it would be meaningless on failure.
