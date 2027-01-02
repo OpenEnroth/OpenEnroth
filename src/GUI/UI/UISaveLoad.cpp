@@ -84,9 +84,6 @@ static std::vector<SavegameSlot> loadMenuSlots() {
 
         try {
             slot.thumbnail = GraphicsImage::Create(pcx::decode(save.thumbnail)); // TODO(captainurist): lazy-load.
-
-            if (slot.thumbnail->width() == 0)
-                slot.thumbnail = nullptr;
         } catch (const Exception &e) {
             MM_DEBUG("Savegame thumbnail exception: {}", e.what()); // swallow it - bad pcx thumbnail is fine
             slot.thumbnail = nullptr;
