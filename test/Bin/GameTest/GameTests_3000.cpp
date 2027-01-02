@@ -1414,6 +1414,41 @@ GAME_TEST(Issues, Issue3298b) {
 
 // 3300
 
+GAME_TEST(Issues, Issue3311) {
+    // A click on a worn wetsuit while a spell was waiting for an item used to draw the character without the suit,
+    // though it was still on. Only a click without a spell should take it off.
+    for (bool isSpellWaiting : {false, true}) {
+        SCOPED_TRACE(isSpellWaiting ? "with a waiting spell" : "without a spell");
+        test.prepareForNextTest();
+        auto suitTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].hasUnderwaterSuitEquipped(), pParty->pPickedItem.itemId); });
+        auto statusTape = tapes.statusBar();
+        auto texturesTape = tapes.hudTextures();
+        game.startNewGame();
+        pParty->pCharacters[0].inventory.equip(ITEM_SLOT_ARMOUR, Item(ITEM_QUEST_WETSUIT));
+        if (isSpellWaiting) {
+            engine->config->debug.AllMagic.setValue(true);
+            game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory and waits for an item.
+        } else {
+            game.goToInventory(0);
+        }
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 560, 200); // Click the suit on the paperdoll. A waiting Fire Aura fails, because it only works on weapons.
+        game.tick();
+
+        EXPECT_CONTAINS(texturesTape.front(), "pc23v1bod"); // The body in the suit.
+        if (isSpellWaiting) {
+            EXPECT_CONTAINS(texturesTape.back(), "pc23v1bod"); // The body in the suit.
+            EXPECT_EQ(suitTape, tape(std::pair(true, ITEM_NULL)));
+            EXPECT_EQ(statusTape, tape<std::string>("Select Target", "Spell failed"));
+        } else {
+            EXPECT_CONTAINS(texturesTape.back(), "pc18bod"); // The body without it.
+            EXPECT_EQ(suitTape, tape(std::pair(true, ITEM_NULL), std::pair(false, ITEM_QUEST_WETSUIT)));
+            EXPECT_EQ(statusTape, tape<std::string>(""));
+        }
+    }
+}
+
 GAME_TEST(Issues, Issue3316) {
     // Loading a save whose map data is damaged ended the program. The map should be reset to its initial state instead.
     for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-5692, 11137, 1)), std::pair(MAP_TEMPLE_OF_THE_MOON, Vec3f(-1208, -4225, 366))}) {
