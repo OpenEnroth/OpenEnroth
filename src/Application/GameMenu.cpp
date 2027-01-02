@@ -116,11 +116,13 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
+                new OnButtonClick({350, 302}, {106, 42}, pBtnCancel);
+                engine->_messageQueue->addMessageNextFrame(UIMSG_Escape);
                 continue;
 
             case UIMSG_SaveLoadBtn:
-                new OnSaveLoad({241, 302}, {106, 42}, pBtnLoadSlot);
+                new OnButtonClick({241, 302}, {106, 42}, pBtnLoadSlot);
+                engine->_messageQueue->addMessageNextFrame(current_screen_type == SCREEN_SAVEGAME ? UIMSG_SaveGame : UIMSG_LoadGame);
                 continue;
             case UIMSG_SelectLoadSlot:
                 saveLoadMenu()->slotClicked(param, param2);
@@ -361,6 +363,8 @@ void Menu::EventLoop() {
                 break;
         }
     }
+
+    engine->_messageQueue->swapFrames();
 }
 
 void Menu::MenuLoop() {

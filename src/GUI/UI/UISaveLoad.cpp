@@ -386,7 +386,8 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
 }
 
 void GUIWindow_Load::loadButtonPressed() {
-    new OnSaveLoad({ frameRect.x + 241, frameRect.y + 302 }, { 61, 28 }, pBtnLoadSlot);
+    new OnButtonClick({ frameRect.x + 241, frameRect.y + 302 }, { 61, 28 }, pBtnLoadSlot);
+    engine->_messageQueue->addMessageNextFrame(UIMSG_LoadGame);
 }
 
 void GUIWindow_Load::downArrowPressed() {
@@ -400,7 +401,8 @@ void GUIWindow_Load::upArrowPressed() {
 }
 
 void GUIWindow_Load::cancelButtonPressed() {
-    new OnCancel3({ frameRect.x + 350, frameRect.y + 302 }, { 61, 28 }, pBtnCancel);
+    new OnButtonClick({ frameRect.x + 350, frameRect.y + 302 }, { 61, 28 }, pBtnCancel);
+    engine->_messageQueue->addMessageNextFrame(UIMSG_Escape);
 }
 
 void GUIWindow_Load::quickLoad() {

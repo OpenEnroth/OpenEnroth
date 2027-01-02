@@ -72,6 +72,8 @@ FsmAction LoadSlotState::update() {
         }
     }
 
+    engine->_messageQueue->swapFrames();
+
     return FsmAction::none();
 }
 
