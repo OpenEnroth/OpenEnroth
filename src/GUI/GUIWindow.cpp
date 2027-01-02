@@ -362,7 +362,7 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
                                    unsigned int msg_param, InputAction action,
                                    std::string_view label,
                                    std::vector<std::shared_ptr<GraphicsImage>> textures,
-                                   std::string_view text) {
+                                   std::string_view text, SoundId sound) {
     GUIButton *pButton = new GUIButton();
 
     pButton->pParent = this;
@@ -379,6 +379,7 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     pButton->label = label;
     pButton->vTextures = std::move(textures);
     pButton->text = text;
+    pButton->sound = sound;
 
     vButtons.push_back(pButton);
 
@@ -387,8 +388,8 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
 
 GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                         UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label,
-                        std::vector<std::shared_ptr<GraphicsImage>> textures, std::string_view text) {
-    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures), text);
+                        std::vector<std::shared_ptr<GraphicsImage>> textures, std::string_view text, SoundId sound) {
+    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures), text, sound);
     result->id = std::move(id);
     return result;
 }
@@ -472,8 +473,7 @@ void onEscape() {
 }
 
 void OnButtonClick::Update() {
-    if (_playSound)
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(_button->sound);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -481,8 +481,7 @@ void OnButtonClick::Update() {
 }
 
 void OnButtonClick3::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
+    pAudioPlayer->playUISound(_button->sound);
     render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -490,7 +489,7 @@ void OnButtonClick3::Update() {
 }
 
 void OnSaveLoad::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(_button->sound);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -504,7 +503,7 @@ void OnSaveLoad::Update() {
 }
 
 void OnCancel::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(_button->sound);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -514,7 +513,7 @@ void OnCancel::Update() {
 }
 
 void OnCancel2::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pAudioPlayer->playUISound(_button->sound);
     render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
     _button->drawText(colorTable.White);
 
@@ -524,8 +523,7 @@ void OnCancel2::Update() {
 }
 
 void OnCancel3::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
+    pAudioPlayer->playUISound(_button->sound);
     render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
     _button->drawText(colorTable.White);
 

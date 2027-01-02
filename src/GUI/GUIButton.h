@@ -5,9 +5,11 @@
 #include <string>
 #include <memory>
 
-#include "Library/Geometry/Rect.h"
+#include "Engine/Data/SoundEnums.h"
 
 #include "GUI/GUIWindow.h"
+
+#include "Library/Geometry/Rect.h"
 
 class GraphicsImage;
 
@@ -44,6 +46,7 @@ class GUIButton {
     GUIWindow *pParent = nullptr;
     std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
+    SoundId sound = SOUND_Invalid; // Played by `OnButtonClick` and the other windows that show the button as pressed.
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string text; // Shown on the button, see `drawText()`.
     std::string field_75 = "";

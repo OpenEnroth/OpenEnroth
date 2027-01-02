@@ -453,8 +453,6 @@ void Game::processQueuedMessages() {
 
                 if (current_screen_type == SCREEN_GAME) {
                     if (!pGUIWindow_CastTargetedSpell) { // Draw Menu
-                        new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings, std::string(), false);
-
                         engine->_messageQueue->clear();
                         _menu->MenuLoop();
                     } else {
