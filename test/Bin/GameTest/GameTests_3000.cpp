@@ -2398,14 +2398,14 @@ GAME_TEST(Issues, Issue3478d) {
 
 GAME_TEST(Issues, Issue3497) {
     // Opening the load menu used to crash when there was a save with broken sizes in its thumbnail.
-    std::vector<std::tuple<std::string, size_t, int16_t>> testCases = { // Offsets are in the PCX header.
-        {"Negative bytes per row", 66, -1},
-        {"Zero width", 8, -1}, // The last column is -1, and the first one is 0.
-        {"Zero height", 10, -1}, // The last row is -1, and the first one is 0.
-        {"Negative height", 10, -100}
+    std::vector<std::pair<size_t, int16_t>> testCases = { // Offsets in the PCX header, and the values to write there.
+        {66, -1},  // Negative bytes per row.
+        {8, -1},   // Zero width, the last column is -1 and the first one is 0.
+        {10, -1},  // Zero height, the last row is -1 and the first one is 0.
+        {10, -100} // Negative height.
     };
-    for (const auto &[name, offset, value] : testCases) {
-        SCOPED_TRACE(name);
+    for (auto [offset, value] : testCases) {
+        SCOPED_TRACE(fmt::format("offset={}, value={}", offset, value));
         test.prepareForNextTest();
         auto slotTape = tapes.custom([] {
             auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
