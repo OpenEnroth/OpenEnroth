@@ -1544,6 +1544,30 @@ GAME_TEST(Issues, Issue3316) {
     }
 }
 
+GAME_TEST(Issues, Issue3320) {
+    // After a click on the exit button of the page that asks for an amount in a bank, the number keys used to go on
+    // typing into the amount. Neither the keys nor the portraits selected a character.
+    auto dialogueTape = tapes.dialogueType();
+    auto activeTape = tapes.activeCharacterIndex();
+
+    game.startNewGame();
+    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of Nature's Stockpile.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    game.pressGuiButton("House_Exit"); // End Conversation.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    game.pressGuiButton("Game_Character3");
+    game.tick();
+
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN)); // End Conversation led back to the first page of the bank.
+    EXPECT_EQ(activeTape, tape(0, 1, 2)); // The key selected the second character, and the portrait the third one. With the bug the first one stayed selected.
+}
+
 GAME_TEST(Issues, Issue3324) {
     // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
     // keys should do nothing there.
