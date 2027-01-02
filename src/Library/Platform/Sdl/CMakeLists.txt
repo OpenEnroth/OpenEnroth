@@ -39,3 +39,15 @@ target_link_libraries(library_platform_sdl PUBLIC utility library_logger PRIVATE
 # to have two. So we're keeping the old mechanism with an additional library_platform_implementation library.
 add_library(library_platform_implementation INTERFACE)
 target_link_libraries(library_platform_implementation INTERFACE library_platform_sdl)
+
+if(OE_BUILD_TESTS)
+    set(TEST_LIBRARY_PLATFORM_SDL_SOURCES
+            Tests/SdlEventLoop_ut.cpp)
+
+    add_library(test_library_platform_sdl OBJECT ${TEST_LIBRARY_PLATFORM_SDL_SOURCES})
+    target_link_libraries(test_library_platform_sdl PUBLIC testing_unit library_platform_sdl library_platform_interface SDL3::SDL3OE)
+
+    target_check_style(test_library_platform_sdl)
+
+    target_link_libraries(OpenEnroth_UnitTest PUBLIC test_library_platform_sdl)
+endif()
