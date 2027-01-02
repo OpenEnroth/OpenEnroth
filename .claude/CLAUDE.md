@@ -6,6 +6,8 @@ You *MUST* read `HACKING.md` before doing any changes in this repo. You *MUST* f
 
 *NEVER* claim anything about game data or runtime behavior that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, go read it first.
 
+An item in your report inside a session has to make sense without your full context. The same goes for the questions you ask.
+
 
 
 # Comments
@@ -21,7 +23,7 @@ What doesn't fit into these three types is generally comments that break up larg
 
 Doxygen comments should name all function / template parameters, mark `[out]` params properly, document what the function returns, include `@offset` if the function has it (that's the offset in the original MM7 binary from Buka). Doxygen is the only acceptable comment type for functions, enums and classes, `// TODO(name)` comments aside. For Doxygen we use `@param`, not `\param`. The text after a tag should start at column 41. There is no need to document every function, every class and every enum, use your best judgement. Don't add documentation for functions that are self-explanatory (e.g. `isOpen()`).
 
-Comments on functions should explain the interface, not the implementation. It will be read by callers of the function, so it should only include what the caller reasonably needs to know. By default you tend to include a walkthrough of the function body, don't do that.
+Comments on functions should explain the interface, not the implementation. They will be read by callers of the function, so they should only include what the caller reasonably needs to know. By default you tend to include a walkthrough of the function body, don't do that.
 
 Your comments tend to be overly verbose, so tone them down. If the comment just explains what's obvious from the line of code or the code block you're commenting on, then it's not needed. Comment only on things that are not obvious.
 
@@ -116,7 +118,7 @@ Before every commit, do a deletion pass over the comments in the diff, as a sepa
 
 Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet.
 
-When a PR branch conflicts with master, rebase it onto master. When it only falls behind, don't rebase it right away. Arm a timer, and rebase all of your PRs that are behind once a day, at 00:00 UTC. This does not apply to PRs that are waiting for other PRs to be merged, such PRs should only be rebased when these other PRs are merged. Push with `--force-with-lease`. *NEVER* merge master into a PR branch.
+When a PR branch conflicts with master, rebase it onto master. When it only falls behind, don't rebase it right away. Arm a timer, and rebase all of your PRs that are behind once a day, at 00:00 UTC. Neither rule applies to PRs that are waiting for other PRs to be merged. Don't rebase such a PR, even when it conflicts with master, until these other PRs are merged. Push with `--force-with-lease`. *NEVER* merge master into a PR branch.
 
 *NEVER* merge or commit into master. Merging is the human's job.
 
@@ -126,11 +128,11 @@ In general, your workflow should be as follows:
 1. You implement the change and open a pull request as a draft.
 2. You run all the tests.
 3. You run one or two review rounds, fix what they find, and run all the tests after each round.
-4. Sometimes that's the end of it – because you might not want for the human to look at the PR, yet.
+4. Sometimes that's the end of it – because you might not want the human to look at the PR yet.
 5. If the PR is ready for the human to look at – you put on the `🤖 Human Needed` label and take the pull request out of draft.
 6. Human jumps in and reviews the PR. You fix what the human finds, push each fix once you're done implementing it and running the tests the fix touches. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in step 8.
 7. Once the human is done with the review (he will usually tell you), or 10 min after his last comment (in case he got distracted), decide if another round of agent reviews is needed. Use your best judgement, small changes generally don't need to be reviewed. If another round of reviews is needed, go to step 3.
-8. Take the PR out of draft. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review` label, and the PR is ready to be merged. If there are changes he has not seen, or there is no `🥺 Ready for Review` label – put on the `🤖 Human Needed` label.
+8. Take the PR out of draft. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review`, `👍 Approved` or `👍👍 Very Approved` label, and the PR is ready to be merged. If there are changes he has not seen, or the PR has none of these three labels – put on the `🤖 Human Needed` label. When you put the label on, say which changes no agent review has read.
 
 
 
@@ -154,7 +156,7 @@ When writing a game test:
 * Put a trailing comment on every check at the end of a test, even if it states the obvious. Together these comments narrate what's happening. A comment can also say what happened there with the bug, e.g. "The sword stopped glowing. With the bug it glowed forever."
 * Tape what the test is about, and everything else that a wrong fix could change. These other tapes are what tell the right fix from a wrong one.
 * Act through input. Reach a house by teleporting in front of its door and pressing Space. Select a character with a digit key. Aim with the `pointMouseAt*` helpers.
-* Reach directly into engine internals when acting through input would make the test unreasonably long w/o contributing anything to the test scenario. E.g. it's OK to kill monsters on a map with `Actor::Die` if the way they die has nothing to do with what's being tested. It's OK to set quest bits directly, give items directly, etc.
+* Reach directly into engine internals when acting through input would make the test unreasonably long without contributing anything to the test scenario. E.g. it's OK to kill monsters on a map with `Actor::Die` if the way they die has nothing to do with what's being tested. It's OK to set quest bits directly, give items directly, etc.
 * Let the time pass with `game.tick()`, *NEVER* write to the party's playing time. By default, a frame is 100 ms and game time runs 30 times faster, so `tick(100)` is five game minutes.
 * Between inputs, tick the minimal number of times. Tick once after an input, run the test, and tick more only if it actually needs more. *NEVER* write `tick(2)` because two ticks feel like enough. If it's a long wait – add a comment saying what the game does during it, e.g. "the swordmasters walk up and strike". If the exact length of a long wait doesn't matter for the test – add some slack, e.g. write `tick(30)` when 24 ticks are enough.
 * After the last input, a few extra ticks are fine. They catch an effect that a later change to the game might delay by a few frames. Say in a comment what the test is waiting for, like "wait for the spell to go off".
