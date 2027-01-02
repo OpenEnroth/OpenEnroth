@@ -45,6 +45,25 @@ void stru262_TurnBased::removeIncapacitated() {
     });
 }
 
+void stru262_TurnBased::queueMissingCharacters() {
+    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
+        Pid pid = Pid::character(i);
+        if (pParty->pCharacters[i].CanAct() && !std::ranges::contains(pQueue, pid, &TurnBased_QueueElem::uPackedID)) {
+            TurnBased_QueueElem &element = pQueue.emplace_back();
+            element.uPackedID = pid;
+            element.actor_initiative = 100; // The length of a turn.
+        }
+    }
+}
+
+void stru262_TurnBased::handleEmptyQueue() {
+    assert(pQueue.empty());
+
+    maybeWakeSoloSurvivor();
+    updatePartyDeathState(); // The next frame would still read `pQueue[0]`, even without any input.
+    queueMissingCharacters(); // `StartTurn()` would add them, but a turn never ends on an empty queue.
+}
+
 void stru262_TurnBased::sortQueue() {
     std::ranges::sort(pQueue, {}, [](const TurnBased_QueueElem &element) {
         int typeOrder = element.uPackedID.type() == OBJECT_Character ? 0 : 1; // On a tie characters go before monsters.
@@ -77,10 +96,12 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 
 void stru262_TurnBased::updateTurnOrder() {
     removeIncapacitated();
-    sortQueue();
+    if (pQueue.empty())
+        handleEmptyQueue();
     if (pQueue.empty())
         return;
 
+    sortQueue();
     updateActiveCharacter();
     updateCharacterRecoveryTimes();
 }
@@ -227,6 +248,12 @@ void stru262_TurnBased::End(bool bPlaySound) {
 // 50C994: using guessed type int dword_50C994;
 // 50C998: using guessed type int dword_50C998_turnbased_icon_1A;
 
+void stru262_TurnBased::removeMonsters() {
+    std::erase_if(pQueue, [](const TurnBased_QueueElem &element) { return element.uPackedID.type() == OBJECT_Actor; });
+    if (pParty->bTurnBasedModeOn)
+        queueMissingCharacters();
+}
+
 //----- (00405E14) --------------------------------------------------------
 void stru262_TurnBased::AITurnBasedAction() {
     AIDirection v6;
@@ -299,21 +326,9 @@ void stru262_TurnBased::AITurnBasedAction() {
 
 //----- (00406051) --------------------------------------------------------
 void stru262_TurnBased::StartTurn() {
-    int player_num, actor_num, i, j;
+    int actor_num, i, j;
 
-    // add player to queue if he can act
-    for (player_num = 0; player_num < 4; ++player_num) {
-        for (j = 0; j < this->pQueue.size(); ++j)
-            if (pQueue[j].uPackedID.type() == OBJECT_Character && pParty->pCharacters[pQueue[j].uPackedID.id()].CanAct() && player_num == pQueue[j].uPackedID.id())
-                break;
-        if (j == this->pQueue.size()) {
-            TurnBased_QueueElem &element = this->pQueue.emplace_back();
-            element.uPackedID = Pid(OBJECT_Character, player_num);
-            element.actor_initiative = 100;
-            element.uActionLength = 0_ticks;
-            element.AI_action_type = TE_AI_STAND;
-        }
-    }
+    queueMissingCharacters();
     // add new arrived actors
     for (actor_num = 0; actor_num < ai_arrays_size; ++actor_num) {
         for (j = 0; j < this->pQueue.size(); ++j)
@@ -348,11 +363,9 @@ void stru262_TurnBased::NextTurn() {
     int monster_id;
 
     updateTurnOrder();
-    if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-        pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
-    } else {
-        pParty->setActiveCharacterIndex(-1);
-    }
+
+    if (pQueue.empty())
+        return;
 
     if (std::ranges::any_of(pSpriteObjects, [](const SpriteObject &object) { return object.uObjectDescID && (object.uAttributes & SPRITE_HALT_TURN_BASED); })) {
         pTurnEngine->flags |= TE_HAVE_PENDING_ACTIONS;
@@ -480,11 +493,10 @@ void stru262_TurnBased::_406457(int a2) {
 
     pQueue[a2].actor_initiative = v6.ticks();
     updateTurnOrder();
-    if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-        pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
-    } else {
-        pParty->setActiveCharacterIndex(-1);
-    }
+
+    if (pQueue.empty())
+        return;
+
     while ((pQueue[0].actor_initiative > 0) && (turn_initiative > 0)) {
         for (i = 0; i < this->pQueue.size(); ++i) {
             --pQueue[i].actor_initiative;
@@ -534,11 +546,6 @@ void stru262_TurnBased::_4065B0() {
         }
     } else {
         StepTurnQueue();
-        if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-            pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
-        } else {
-            pParty->setActiveCharacterIndex(-1);
-        }
     }
     for (int i = 0; i < this->pQueue.size(); ++i)
         AIAttacks(i);

@@ -37,6 +37,17 @@ struct stru262_TurnBased {
     void removeIncapacitated();
 
     /**
+     * Adds characters who can act but aren't in the queue yet, with a whole turn to wait. Doesn't sort the queue.
+     */
+    void queueMissingCharacters();
+
+    /**
+     * Queues the characters who got up during the turn, like a sleeper woken by a hit. If nobody can act, wakes up a
+     * sleeping character first. If there is none, starts the party's death and leaves the queue empty.
+     */
+    void handleEmptyQueue();
+
+    /**
      * Sorts the queue by who acts first. On a tie characters go before monsters, and lower ids before higher ones.
      */
     void sortQueue();
@@ -54,8 +65,10 @@ struct stru262_TurnBased {
 
     /**
      * Removes everyone who can't act from the queue, sorts the rest, and updates the active character and the
-     * characters' recovery times to match. If nobody can act, the queue ends up empty, and the active character and the
-     * recovery times stay as they were. Also updates `ACTOR_STAND_IN_QUEUE` on the monsters that were in the queue.
+     * characters' recovery times to match. If nobody is left, first queues whoever can act, waking the last sleeper if
+     * needed, or starts the party's death. The queue is only empty afterwards if the death has started, so callers have
+     * to check for that before reading `pQueue[0]`. Also updates `ACTOR_STAND_IN_QUEUE` on the monsters that were in
+     * the queue.
      *
      * @offset 0x00404544
      */
@@ -65,6 +78,13 @@ struct stru262_TurnBased {
     void ApplyPlayerAction();
     void Start();
     void End(bool bPlaySound);
+
+    /**
+     * Removes all monsters from the queue, for a map change. In turn-based mode also queues the characters who got up
+     * during the turn, so that the queue isn't empty if only monsters were in it.
+     */
+    void removeMonsters();
+
     void AITurnBasedAction();
     void StartTurn();
     void NextTurn();

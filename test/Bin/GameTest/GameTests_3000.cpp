@@ -143,6 +143,16 @@ static Blob damageMapsInSave(Blob save) {
     return result;
 }
 
+static void castArmageddonInTurnBasedMode(EngineController &game) {
+    Character &caster = pParty->pCharacters[0];
+    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
+    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+    caster.mana = 100;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -1017,6 +1027,108 @@ GAME_TEST(Issues, Issue3189) {
 }
 
 // 3200
+
+GAME_TEST(Issues, Issue3200a) {
+    // Armageddon knocking out the party in turn-based mode crashed the game.
+    for (bool othersPass : {false, true}) {
+        SCOPED_TRACE(fmt::format("othersPass={}", othersPass));
+        test.prepareForNextTest();
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto deathsTape = tapes.deaths();
+        auto recoveringTape = charTapes.areRecovering();
+        engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
+        game.startNewGame();
+        test.startTaping();
+
+        castArmageddonInTurnBasedMode(game);
+        game.tick(17); // Armageddon strikes two seconds after the cast, this stops just short of it.
+        for (int i = 0; i < 3; i++) {
+            if (othersPass)
+                game.pressAndReleaseKey(PlatformKey::KEY_B); // The others pass, so the turn ends as Armageddon strikes.
+            game.tick();
+        }
+
+        EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // Whoever cast or passed is recovering.
+        EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
+        EXPECT_EQ(deathsTape, tape(0, 1)); // With the bug the game crashed before the party could die.
+    }
+}
+
+GAME_TEST(Issues, Issue3200b) {
+    // Armageddon waking a sleeper and knocking out everyone else in turn-based mode crashed the game. It crashed right
+    // away with no monster near, and with one near when Enter was pressed on the next map.
+    for (bool nearTitan : {false, true}) {
+        SCOPED_TRACE(fmt::format("nearTitan={}", nearTitan));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto queuedCharactersTape = tapes.custom([] {
+            return std::ranges::count(pTurnEngine->pQueue, OBJECT_Character, [](const auto &element) { return element.uPackedID.type(); });
+        });
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto activeCharTape = tapes.activeCharacterIndex();
+        game.startNewGame();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+        if (nearTitan)
+            game.spawnMonster(pParty->pos - Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY); // Survives Armageddon.
+        test.startTaping();
+
+        pParty->pCharacters[3].health = 1000; // Survives Armageddon and the titan.
+        pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, 0);
+        castArmageddonInTurnBasedMode(game);
+        game.tick(45); // Armageddon strikes after two seconds, the titan attacks, and the turn ends.
+        game.pressKey(PlatformKey::KEY_UP);
+        game.tick(5); // The party walks off the edge and the travel window opens.
+        game.releaseKey(PlatformKey::KEY_UP);
+        game.pressGuiButton("Transition_Yes");
+        game.tick();
+        game.skipLoadingScreen();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(40); // Turn-based mode ends, and the characters recover from a full turn in 3.5 seconds.
+
+        EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+        EXPECT_EQ(queuedCharactersTape, tape(3, nearTitan ? 0 : 1, 4, 0)); // Only the woken character or only the titan was left, then the journey healed everyone.
+        EXPECT_EQ(turnBasedTape, tape(true, false)); // Enter ended it. With the bug the game crashed by then.
+        EXPECT_NE(activeCharTape.back(), -1); // Somebody can act on the new map.
+    }
+}
+
+GAME_TEST(Issues, Issue3200c) {
+    // Setting off a trap with Telekinesis in turn-based mode crashed the game if it knocked out the only character who
+    // could act. A sleeping character should wake up then, and with nobody left the party should die.
+    for (bool oneAsleep : {false, true}) {
+        SCOPED_TRACE(fmt::format("oneAsleep={}", oneAsleep));
+        test.prepareForNextTest();
+        auto conditionsTape = charTapes.conditions();
+        auto deathsTape = tapes.deaths();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        engine->config->debug.AllMagic.setValue(true);
+        engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
+        game.startNewGame();
+        game.teleportTo(MAP_SCHOOL_OF_SORCERY, Vec3f(0, -824, -165), 90); // Facing a door with a trap.
+        test.startTaping();
+
+        pParty->pCharacters[0].health = 1;
+        pParty->pCharacters[1].SetCondition(CONDITION_DEAD, 0);
+        pParty->pCharacters[2].SetCondition(CONDITION_DEAD, 0);
+        pParty->pCharacters[3].SetCondition(oneAsleep ? CONDITION_SLEEP : CONDITION_DEAD, 0);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first character's turn comes up.
+        game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+        game.pointMouseAtFace(1495); // The door.
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+
+        if (oneAsleep) {
+            EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_SLEEP},
+                                           {CONDITION_UNCONSCIOUS, CONDITION_DEAD, CONDITION_DEAD, CONDITION_GOOD})); // The sleeper woke up.
+            EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // With the bug the game crashed mid-turn.
+            EXPECT_EQ(deathsTape, tape(0)); // The woken character keeps the party alive.
+        } else {
+            EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_NONE)); // The party's death ended turn-based mode.
+            EXPECT_EQ(deathsTape, tape(0, 1)); // With the bug the game crashed before the party could die.
+        }
+    }
+}
 
 GAME_TEST(Issues, Issue3212) {
     // Using Temple in a Bottle inside the Strange Temple did nothing and said nothing. The status bar should say the

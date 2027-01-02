@@ -1145,21 +1145,19 @@ void GameUI_DrawPortraits() {
     }
     if (pParty->bTurnBasedModeOn) {
         if (pTurnEngine->turn_stage != TE_WAIT) {
-            if (pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
-                for (unsigned i = 0; i < pTurnEngine->pQueue.size(); ++i) {
-                    if (pTurnEngine->pQueue[i].uPackedID.type() != OBJECT_Character)
-                        break;
+            for (unsigned i = 0; i < pTurnEngine->pQueue.size(); ++i) {
+                if (pTurnEngine->pQueue[i].uPackedID.type() != OBJECT_Character)
+                    break;
 
-                    std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
-                    if (pParty->GetRedAlert()) {
-                        alert_texture = game_ui_player_alert_red;
-                    } else if (pParty->GetYellowAlert()) {
-                        alert_texture = game_ui_player_alert_yellow;
-                    }
-
-                    render->DrawQuad2D(alert_texture,
-                        {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pTurnEngine->pQueue[i].uPackedID.id()] - 4, 384}); // was 385
+                std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
+                if (pParty->GetRedAlert()) {
+                    alert_texture = game_ui_player_alert_red;
+                } else if (pParty->GetYellowAlert()) {
+                    alert_texture = game_ui_player_alert_yellow;
                 }
+
+                render->DrawQuad2D(alert_texture,
+                    {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pTurnEngine->pQueue[i].uPackedID.id()] - 4, 384}); // was 385
             }
         }
     } else {
