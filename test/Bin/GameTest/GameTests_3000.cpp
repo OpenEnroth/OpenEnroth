@@ -2400,8 +2400,8 @@ GAME_TEST(Issues, Issue3497) {
     // Opening the load menu used to crash when there was a save with broken sizes in its thumbnail.
     std::vector<std::pair<size_t, int16_t>> testCases = { // Offsets in the PCX header, and the values to write there.
         {66, -1},  // Negative bytes per row.
-        {8, -1},   // Zero width, the last column is -1 and the first one is 0.
-        {10, -1},  // Zero height, the last row is -1 and the first one is 0.
+        {8, -1},   // Zero width, the header stores `width - 1`.
+        {10, -1},  // Zero height, the header stores `height - 1`.
         {10, -100} // Negative height.
     };
     for (auto [offset, value] : testCases) {
