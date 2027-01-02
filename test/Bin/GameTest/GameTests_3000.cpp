@@ -2282,7 +2282,8 @@ GAME_TEST(Issues, Issue3478d) {
 }
 
 GAME_TEST(Issues, Issue3485a) {
-    // Holding a gamepad's right stick while the game menu closed turned the party by all the time spent in the menu.
+    // Holding a gamepad's right stick while the game menu closed used to turn the party by all the time spent in the
+    // menu.
     auto screenTape = tapes.screen();
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
     game.startNewGame();
@@ -2300,7 +2301,7 @@ GAME_TEST(Issues, Issue3485a) {
 }
 
 GAME_TEST(Issues, Issue3485b) {
-    // A quick load with a gamepad's right stick held turned the party by all the time that the load took.
+    // A quick load with a gamepad's right stick held used to turn the party by all the time that the load took.
     auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
     game.startNewGame();
     test.startTaping();
