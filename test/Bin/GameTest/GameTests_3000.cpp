@@ -1442,8 +1442,8 @@ GAME_TEST(Issues, Issue3316) {
 }
 
 GAME_TEST(Issues, Issue3320) {
-    // After a click on the exit button of the page that asks for an amount in a bank, the number keys and the portraits
-    // didn't select a character. The digits still went into the amount.
+    // After a click on the exit button of the page that asks for an amount in a bank, the number keys used to go on
+    // typing into the amount. Neither the keys nor the portraits selected a character.
     auto dialogueTape = tapes.dialogueType();
     auto activeTape = tapes.activeCharacterIndex();
     game.startNewGame();
