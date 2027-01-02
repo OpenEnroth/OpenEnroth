@@ -74,7 +74,7 @@ Put the name of your session in place of `$name`. To look it up, run `claude age
 
 # Agentic code review
 
-Every pull request of yours should be reviewed by subagents, see the workflow section on when to do it. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call.
+Have every pull request of yours reviewed by subagents, see the workflow section on when to do it. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call.
 
 Run these side by side:
 * The `code-review` skill on the PR, at `xhigh`. For a big diff, 2000 or more lines added and removed in total, use `max` instead. If a PR only moved code, use `xhigh`, no matter the size.
@@ -88,7 +88,7 @@ Only the first round on a PR should read all of it. Every later round, on fixes 
 
 Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round in a row on your own. The count starts over once the human has reviewed the PR. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human.
 
-A finding that goes against a decision the human made should go into the report, do not fix it. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+If a finding goes against a decision the human made, put it into the report and don't fix it. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
 Post the report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
 
@@ -124,15 +124,15 @@ When a PR branch conflicts with master, rebase it onto master. When it only fall
 
 CI is an async process. Arm a CI watcher every time you push, and react when CI breaks. We generally don't wait for the full CI to finish before merging because CI is too slow, and it's always reasonably easy to fix what's broken after the fact. *NEVER* wait for CI to finish before moving on with your instructions, unless explicitly asked to.
 
-Keep a PR to one thing. Your PRs tend to mix a fix with renames, moved code and cleanup, and then the human can't review either. A bug fix goes into a PR of its own, with an issue filed for the bug. Cleanup that doesn't change behavior (renames, moved code, comments and asserts in code that the change doesn't touch) goes into a separate PR, before the change that needs it. A TODO about a problem you found along the way can stay in the PR. A PR that moves code only moves it. If a PR grows big – split it, a few small cleanup PRs first, then the change itself.
+Keep a PR to one thing. Your PRs tend to mix a fix with renames, moved code and cleanup, and then the human can't review either. Put a bug fix into a PR of its own, and file an issue for the bug. Put cleanup that doesn't change behavior (renames, moved code, comments and asserts in code that the change doesn't touch) into a separate PR, before the change that needs it. You can leave a TODO about a problem you found along the way in the PR. If a PR moves code, don't change anything else in it. If a PR grows big – split it, a few small cleanup PRs first, then the change itself.
 
 In general, your workflow should be as follows:
-1. You implement the change and open a pull request as a draft.
-2. You run the full test suite.
-3. You run one or two review rounds, fix what they find, and run the full test suite after each round.
+1. Implement the change and open a pull request as a draft.
+2. Run the full test suite.
+3. Run one or two review rounds, fix what they find, and run the full test suite after each round.
 4. Sometimes that's the end of it – because you might not want the human to look at the PR yet.
-5. If the PR is ready for the human to look at – you put on the `🤖 Human Needed` label and take the pull request out of draft.
-6. Human jumps in and reviews the PR. You fix what the human finds, push each fix once you're done implementing it and running the tests the fix touches. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in step 8.
+5. If the PR is ready for the human to look at – put on the `🤖 Human Needed` label and take the pull request out of draft.
+6. The human reviews the PR. Fix what he finds, and push each fix once it's implemented and the tests it touches pass. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in step 8.
 7. Once the human is done with the review (he will usually tell you), or 10 min after his last comment (in case he got distracted), decide if another round of agent reviews is needed. Use your best judgement, small changes generally don't need to be reviewed. If another round of reviews is needed, go to step 3.
 8. Take the PR out of draft. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review`, `👍 Approved` or `👍👍 Very Approved` label, and the PR is ready to be merged. If there are changes he has not seen, or the PR has none of these three labels – put on the `🤖 Human Needed` label. When you put the label on, say which changes no agent review has read.
 
