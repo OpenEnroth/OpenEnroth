@@ -1005,11 +1005,13 @@ GAME_TEST(Issues, Issue3248a) {
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto itemsTape = tapes.totalItemCount();
+
     engine->config->debug.NoMargaret.setValue(true);
     game.startNewGame();
     pParty->SetGold(10000);
     pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
     test.startTaping();
+
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -1017,6 +1019,7 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the main page.
     game.tick();
+
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
 
@@ -1029,6 +1032,7 @@ GAME_TEST(Issues, Issue3248a) {
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // The same place, the shelf is open now.
     game.tick();
+
     EXPECT_EQ(itemsTape.delta(), 1); // On the shelf the click buys the book.
     EXPECT_EQ(goldTape, tape(10000, 9800)); // Paid once.
 }
@@ -1040,10 +1044,12 @@ GAME_TEST(Issues, Issue3248b) {
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto itemsTape = tapes.totalItemCount();
+
     engine->config->debug.NoMargaret.setValue(true);
     game.startNewGame();
     pParty->SetGold(10000);
     pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -1053,13 +1059,16 @@ GAME_TEST(Issues, Issue3248b) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the guild.
     game.tick();
+
     game.loadGame(game.saveGame());
     shop_ui_items_in_store.fill(nullptr); // A load keeps the icons, but a program that has just started has none.
     test.startTaping();
+
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 120, 120); // Where the second book stands.
     game.tick();
+
     EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND)); // The party is in the guild again.
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN)); // The shelf was never opened after the load.
     EXPECT_EQ(goldTape, tape(10000)); // Nothing was paid. With the bug the click crashed the game.
