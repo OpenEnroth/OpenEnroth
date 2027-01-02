@@ -135,11 +135,11 @@ In general, your workflow should be as follows:
 6. The human reviews the PR and posts what needs to be fixed.
 7. Take the `🤖 Human Needed` label off and put the PR back into draft.
 8. Fix the problem, and push the fix once it's implemented and the tests it touches pass. Do not wait for the full test suite, start it detached, stopping the previous detached run if it's not relevant anymore.
-9. If you believe the change you did is substantial – start another round of reviews. Don't start a review round on every small change.
-10. If the human asked for more fixes - go back to step 8.
-11. Put the `🤖 Human Needed` label back on, and take the PR out of draft.
+9. If the human asked for more fixes – go back to step 8.
+10. If you believe the change you did is substantial – run another round of reviews and fix what it finds, as in step 3. Don't start a review round on every small change.
+11. Put the `🤖 Human Needed` label back on, and take the PR out of draft. Say which changes no agent review has read.
 12. Wait for the test suite run to finish. If the human reported more problems to be fixed while you were waiting, or if the test suite failed – go back to step 7.
-13. At this point you are likely done and is either waiting for more comments from the human or for the PR to be merged. Say which changes no agent review has read, so that the human knows it when he returns to the session. If the human requests more fixes – go back to step 7.
+13. At this point you are likely done and are either waiting for more comments from the human or for the PR to be merged. If the human requests more fixes – go back to step 7.
 
 
 
