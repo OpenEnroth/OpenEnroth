@@ -4,7 +4,7 @@ You *MUST* read `HACKING.md` before doing any changes in this repo. You *MUST* f
 
 *NEVER* use semicolons in prose - in comments, commit messages, PR descriptions or documentation. Write two sentences instead.
 
-*NEVER* claim anything about game data or runtime behavior that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, go read it first.
+*NEVER* claim anything about game data or runtime behaviour that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, go read it first.
 
 An item in your report inside a session has to make sense without your full context. The same goes for the questions you ask.
 
@@ -74,7 +74,7 @@ Put the name of your session in place of `$name`. To look it up, run `claude age
 
 # Agentic code review
 
-Every pull request you open should be reviewed by subagents, see the workflow section on when to do it. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call.
+Every pull request of yours should be reviewed by subagents, see the workflow section on when to do it. Whether a later change to the PR needs another review, a rebase that needed edits included, is your call.
 
 Run these side by side:
 * The `code-review` skill on the PR, at `xhigh`. For a big diff, 2000 or more lines added and removed in total, use `max` instead. If a PR only moved code, use `xhigh`, no matter the size.
@@ -124,10 +124,12 @@ When a PR branch conflicts with master, rebase it onto master. When it only fall
 
 CI is an async process. Arm a CI watcher every time you push, and react when CI breaks. We generally don't wait for the full CI to finish before merging because CI is too slow, and it's always reasonably easy to fix what's broken after the fact. *NEVER* wait for CI to finish before moving on with your instructions, unless explicitly asked to.
 
+Keep a PR to one thing. Your PRs tend to mix a fix with renames, moved code and cleanup, and then the human can't review either. A bug fix goes into a PR of its own, with an issue filed for the bug. Cleanup that doesn't change behaviour (renames, comments, TODOs, asserts) goes into a separate PR, before the change that needs it. A PR that moves code only moves it. If a PR grows big – split it, a few small cleanup PRs first, then the change itself.
+
 In general, your workflow should be as follows:
 1. You implement the change and open a pull request as a draft.
-2. You run all the tests.
-3. You run one or two review rounds, fix what they find, and run all the tests after each round.
+2. You run the full test suite.
+3. You run one or two review rounds, fix what they find, and run the full test suite after each round.
 4. Sometimes that's the end of it – because you might not want the human to look at the PR yet.
 5. If the PR is ready for the human to look at – you put on the `🤖 Human Needed` label and take the pull request out of draft.
 6. Human jumps in and reviews the PR. You fix what the human finds, push each fix once you're done implementing it and running the tests the fix touches. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in step 8.
@@ -138,7 +140,7 @@ In general, your workflow should be as follows:
 
 # Game tests
 
-A bug a player can hit should be tested with a game test against real game data, not a unit test. In general, if an issue in github gets a test, it's a game test, not a unit test.
+A bug a player can hit should be tested with a game test against real game data, not a unit test. In general, if an issue in GitHub gets a test, it's a game test, not a unit test.
 
 Write game tests in code. The trace recording workflow in `HACKING.md` is for humans. If an existing game test desyncs after your change then it's usually a good idea to rewrite it in code and drop the trace and the savegame, instead of retracing it the way `HACKING.md` describes.
 
@@ -146,7 +148,7 @@ When you are asked to fix a bug, first reproduce it in a throwaway game test. Fi
 
 Name the test after the issue it guards, `Issues.Issue1342`, or after the PR when there's no issue, `Prs.Pr2599`. Put it into the `GameTests_*.cpp` file whose range holds its number, sorted by number. Put the static helpers at the top of the file, after the includes.
 
-Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behavior is not obvious from that comment alone, then spell out the desired behavior explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behavior that was never broken, then it gets only the "should" comment. Note that the other rules in the comment section apply here.
+Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behaviour is not obvious from that comment alone, then spell out the desired behaviour explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behaviour that was never broken, then it gets only the "should" comment. Note that the other rules in the comment section apply here.
 
 When writing a game test:
 * Read `ExpectExtensions.h` and the interfaces of `AccessibleVector`, `ActorTapeRecorder`, `CharacterTapeRecorder`, `CommonTapeRecorder`, `EngineController` and `TestController` before writing any game test.
@@ -160,9 +162,9 @@ When writing a game test:
 * Let the time pass with `game.tick()`, *NEVER* write to the party's playing time. By default, a frame is 100 ms and game time runs 30 times faster, so `tick(100)` is five game minutes.
 * Between inputs, tick the minimal number of times. Tick once after an input, run the test, and tick more only if it actually needs more. *NEVER* write `tick(2)` because two ticks feel like enough. If it's a long wait – add a comment saying what the game does during it, e.g. "the swordmasters walk up and strike". If the exact length of a long wait doesn't matter for the test – add some slack, e.g. write `tick(30)` when 24 ticks are enough.
 * After the last input, a few extra ticks are fine. They catch an effect that a later change to the game might delay by a few frames. Say in a comment what the test is waiting for, like "wait for the spell to go off".
-* Pin the behavior exactly if this is what the test is about, but don't pin the values that will need to be re-pinned every time a random number sequence changes. If the test is about a range – the range. If the test is about taking damage – just pin that the damage taken is non-zero. In general, prefer `EXPECT_EQ` if you are not dealing with randomness.
+* Pin the behaviour exactly if this is what the test is about, but don't pin the values that will need to be re-pinned every time a random number sequence changes. If the test is about a range – the range. If the test is about taking damage – just pin that the damage taken is non-zero. In general, prefer `EXPECT_EQ` if you are not dealing with randomness.
 * Use `ASSERT_*` when the checks after it would be meaningless on failure.
-* If the behavior depends on a condition, test both sides of it. E.g. if it depends on a config setting, test it with the setting on and with the setting off. If a spell should work on one monster and not on another, test both monsters.
+* If the behaviour depends on a condition, test both sides of it. E.g. if it depends on a config setting, test it with the setting on and with the setting off. If a spell should work on one monster and not on another, test both monsters.
 * When several cases need the same setup and differ only in a few values, write one test that loops over the cases. It's OK to run different checks under an `if` block in this case.
 * For two separate concerns, write two tests with letter suffixes, like `Issue1262a` and `Issue1262b`.
 * For complex scenarios it's generally a good idea to tape several observable engine states together into a tuple with `tapes.custom`, e.g. current screen, current turn engine state, and current active character. Then check the full tape with `EXPECT_EQ`, with a trailing comment on each value inside the tape to explain what's happening there.
