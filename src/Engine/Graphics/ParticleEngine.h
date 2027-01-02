@@ -161,6 +161,11 @@ struct TrailParticle {
     char field_17 = 0;
 };
 
+// TODO(captainurist): #mm6 Nothing draws these particles. No object in MM7 or MM8 data adds any, but in MM6 data
+//                     Fireball, Meteor Shower and Starburst do where they hit. Add them to `ParticleEngine` instead and
+//                     drop this class, which drifts them along x and not along z, and asserts on the 100th one. The
+//                     trails in flight already go there, see `createSpriteTrailParticle`, but in random colors, and MM6
+//                     uses `uParticleTrailColor`.
 struct TrailParticleGenerator { // stru167_wrap
  public:
     inline TrailParticleGenerator() { num_particles = 0; }
