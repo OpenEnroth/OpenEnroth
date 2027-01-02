@@ -1009,9 +1009,11 @@ GAME_TEST(Issues, Issue3249) {
         {86, 90}, {191, 90}, {296, 90}, {401, 90},
         {90, 135}, {195, 135}, {300, 135}, {405, 135}
     };
+
     game.startNewGame();
     pParty->SetGold(100000);
     test.startTaping();
+
     game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
