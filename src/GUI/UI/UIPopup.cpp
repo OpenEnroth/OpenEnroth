@@ -1448,7 +1448,6 @@ void showSpellbookInfo(ItemId spellbook) {
     GUIWindow::DrawTitleText(assets->pFontComic.get(), 0xCu, popup.h - assets->pFontComic->GetHeight() - 16, colorTable.White, str, 3, popup);
 }
 
-//----- new function
 void ShowPopupShopSkills() {
     Pointi mousePos = mouse->position();
     int pX = mousePos.x;

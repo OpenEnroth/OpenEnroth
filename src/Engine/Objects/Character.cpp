@@ -1749,7 +1749,6 @@ Duration Character::GetAttackRecoveryTime(bool attackUsesBow) const {
     return recovery;
 }
 
-//----- new --------------------------------------------------------
 float Character::GetArmorRecoveryMultiplierFromSkillLevel(Skill armour_skill_type, float mult1, float mult2, float mult3, float mult4) const {
     Mastery skillMastery = getSkillValue(armour_skill_type).mastery();
 

@@ -70,8 +70,8 @@ static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER
 };
 
 /**
- * True if monster should play attack animation when casting this spell.
- *
+ * @param spell_id                      Spell that the monster casts.
+ * @return                              Whether the monster plays its attack animation for this spell.
  * @offset 0x42FB5C
  */
 bool ShouldMonsterPlayAttackAnim(SpellId spell_id) {

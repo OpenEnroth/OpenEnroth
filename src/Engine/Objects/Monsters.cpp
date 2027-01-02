@@ -118,6 +118,10 @@ static DamageType ParseAttackType(std::string_view damage_type_str) {
 /**
  * Damage cell format: `<rolls>D<sides>[+<bonus>]` or just `<value>` (treated as rolls=value, sides=1).
  *
+ * @param damage_str                    Damage cell.
+ * @param[out] dice_rolls               Number of dice.
+ * @param[out] dice_sides               Number of sides per die.
+ * @param[out] dmg_bonus                Flat bonus.
  * @offset 0x454D7D
  */
 void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,

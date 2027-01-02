@@ -198,6 +198,7 @@ Color ModulateColor(Color diffuse, float multiplier) {
  * - If one endpoint is behind, the function interpolates the position of the endpoint to the view plane.
  * - Uses linear interpolation to calculate the intersection point with the view plane.
  * - Modifies the endpoint positions in-place.
+ *
  * @offset 0x42620A
  */
 bool ClipProjectileToViewPlane(RenderVertexSoft *p) { // maybe near clipping on projectiles
