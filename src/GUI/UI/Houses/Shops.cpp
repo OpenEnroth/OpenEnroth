@@ -438,7 +438,7 @@ void GUIWindow_ArmorShop::shopWaresDialogue(bool isSpecial) {
     render->DrawQuad2D(_shopBackground, {8, 8});
     int item_x = 0;
 
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < itemAmountInShop[buildingType()]; ++i) {
         bool itemPresent = (isSpecial ? pParty->specialItemsInShops[houseId()][i].itemId : pParty->standartItemsInShops[houseId()][i].itemId) != ITEM_NULL;
 
         if (itemPresent) {
@@ -456,7 +456,7 @@ void GUIWindow_ArmorShop::shopWaresDialogue(bool isSpecial) {
 
     if (checkIfPlayerCanInteract()) {
         int pItemCount = 0;
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
             pItemCount += (isSpecial ? pParty->specialItemsInShops[houseId()][i].itemId : pParty->standartItemsInShops[houseId()][i].itemId) != ITEM_NULL;
 
         if (isStealingModeActive()) {

@@ -1101,6 +1101,41 @@ GAME_TEST(Issues, Issue3219) {
     EXPECT_EQ(armorCellTape, tape(Pointi(1, 1), Pointi(-1, -1), Pointi(1, 1)));
 }
 
+GAME_TEST(Issues, Issue3249) {
+    // An armor shop used to say to come back later when only its last two items were left, and hid their prices.
+    auto houseTape = tapes.house();
+    auto itemsTape = tapes.totalItemCount();
+    auto textTape = tapes.allGUIWindowsText();
+    auto isTryBack = [](const std::string &text) { return text.starts_with("Please try back in"); };
+    auto isPrice = [](const std::string &text) { return text.starts_with("An excellent choice!"); };
+    std::vector<Pointi> itemPositions = { // Two rows of four items.
+        {86, 90}, {191, 90}, {296, 90}, {401, 90},
+        {90, 135}, {195, 135}, {300, 135}, {405, 135}
+    };
+
+    game.startNewGame();
+    pParty->SetGold(100000);
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    for (Pointi itemPos : itemPositions) {
+        game.moveMouse(itemPos);
+        game.tick();
+        EXPECT_CONTAINS(textTape.back(), isPrice); // With the bug the last two items had no price.
+        EXPECT_MISSES(textTape.back(), isTryBack); // With the bug the shopkeeper said to come back later when two items were left.
+        game.pressAndReleaseButton(BUTTON_LEFT, itemPos); // Buy the item.
+        game.tick();
+        EXPECT_MISSES(textTape.back(), isPrice); // The item is gone.
+    }
+
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA)); // Went into the armor shop.
+    EXPECT_EQ(itemsTape.delta(), 8); // All eight items were bought.
+    EXPECT_CONTAINS(textTape.back(), isTryBack); // Now the shop is empty.
+}
+
 GAME_TEST(Issues, Issue3250) {
     // Clicking the bottom of the sixth row in the save menu picked the save in the seventh row. The click areas were
     // closer together than the names, so the seventh area reached into the sixth row. The load menu's areas were right.
