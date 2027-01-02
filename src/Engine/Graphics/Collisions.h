@@ -98,7 +98,9 @@ bool CollideIndoorWithPortals();
  */
 bool CollideWithActor(int actor_idx, int override_radius);
 
-
+/**
+ * @offset 0x46ED8A
+ */
 void _46ED8A_collide_against_sprite_objects(Pid pid);
 
 /**

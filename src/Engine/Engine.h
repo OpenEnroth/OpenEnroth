@@ -311,6 +311,10 @@ void initLevelStrings(const Blob &blob);
 std::string levelString(int index);
 
 void loadMapEventsAndStrings(MapId mapid);
+
+/**
+ * @offset 0x44100D
+ */
 bool _44100D_should_alter_right_panel();
 
 /**
