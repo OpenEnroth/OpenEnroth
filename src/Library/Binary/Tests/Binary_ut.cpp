@@ -70,8 +70,8 @@ UNIT_TEST(Binary, EmptyVectorAtStreamEnd) {
 }
 
 UNIT_TEST(Binary, NullTerminatedStrings) {
-    // Null-terminated strings should deserialize up to their terminator, and throw if it's missing. Reading a vector of
-    // them should throw at the end of the stream, whatever its size says.
+    // Null-terminated strings should deserialize up to their terminator, and throw if it's missing. Reading more
+    // strings than the stream holds should throw too, no matter how many were asked for.
     std::string_view src("ab\0\0cd", 6);
     std::vector<std::string> dst;
 
