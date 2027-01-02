@@ -1446,9 +1446,11 @@ GAME_TEST(Issues, Issue3320) {
     // typing into the amount. Neither the keys nor the portraits selected a character.
     auto dialogueTape = tapes.dialogueType();
     auto activeTape = tapes.activeCharacterIndex();
+
     game.startNewGame();
     game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of Nature's Stockpile.
     test.startTaping();
+
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
