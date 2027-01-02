@@ -4,6 +4,10 @@
 #include <optional>
 #include <string>
 
+#include "Core/Licenses/Licenses.h"
+
+#include "Testing/Extensions/GoogleTestHelp.h"
+
 #include "Library/Cli/CliApp.h"
 
 RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
@@ -27,19 +31,20 @@ RetraceTestOptions RetraceTestOptions::parse(int argc, char **argv) {
         "Run in headless mode.")->group(otherOptions);
     app->add_option(
         "--log-level", result.logLevel,
-        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL");
+        "Log level, one of 'none', 'trace', 'debug', 'info', 'warning', 'error', 'critical'.")->option_text("LOG_LEVEL")->group(otherOptions);
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
-        "Set log level to 'trace'.");
-    app->set_help_flag("-h,--help", "Print help and exit.")->group(otherOptions);
+        "Set log level to 'trace'.")->group(otherOptions);
+    addLicenseFlag(app.get())->group(otherOptions);
+    addGoogleTestHelpFlag(app.get())->group(otherOptions);
     app->add_flag(
         "--gtest_list_tests", result.listRequested,
         "List the names of all tests instead of running them.")->group(""); // group("") hides the option. It's shown in gtest's help.
     app->allow_extras();
 
-    app->parse(argc, argv, result.helpPrinted);
+    app->parse(argc, argv, &result.exitRequested);
 
-    if (!result.listRequested && !result.helpPrinted && !testPath)
+    if (!result.listRequested && !result.exitRequested && !testPath)
         throw CLI::RequiredError(testPathOption->get_name());
     result.testPath = Path(testPath.value_or(""));
 

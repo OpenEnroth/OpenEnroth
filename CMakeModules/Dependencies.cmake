@@ -70,6 +70,8 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
             endif()
         endif()
 
+        file(COPY "${PREBUILT_DEPS_DIR}/share/licenses/" DESTINATION "${OE_LICENSES_DIR}")
+
         # Android sets CMAKE_FIND_ROOT_PATH and this breaks find_package for us. So we hack.
         if(CMAKE_FIND_ROOT_PATH)
             list(APPEND CMAKE_FIND_ROOT_PATH "${PREBUILT_DEPS_DIR}")

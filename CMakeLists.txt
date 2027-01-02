@@ -21,6 +21,7 @@ include(ExternalProject)
 include(CppLint)
 include(ClangTidy)
 include(LlsLint)
+include(Licenses)
 include(Dependencies)
 include(CheckLinkerFlag)
 include(Assertions)
@@ -213,6 +214,9 @@ endif()
 init_check_style()
 init_check_tidy()
 init_check_lua_style()
+
+add_license(OpenEnroth LICENSE)
+
 resolve_dependencies()
 
 add_subdirectory(thirdparty)

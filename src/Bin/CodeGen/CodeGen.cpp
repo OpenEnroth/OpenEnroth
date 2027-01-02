@@ -577,7 +577,7 @@ int platformMain(int argc, char **argv) {
     try {
         UnicodeCrt _(argc, argv);
         CodeGenOptions options = CodeGenOptions::parse(argc, argv);
-        if (options.helpPrinted)
+        if (options.exitRequested)
             return 0;
 
         GameStarter starter(options);

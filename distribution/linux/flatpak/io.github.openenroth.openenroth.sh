@@ -7,6 +7,8 @@ export OPENENROTH_MM6_PATH="$XDG_DATA_HOME/mm6/data"
 export OPENENROTH_MM7_PATH="$XDG_DATA_HOME/mm7/data"
 export OPENENROTH_MM8_PATH="$XDG_DATA_HOME/mm8/data"
 
+if [[ "$1" == "--license" ]]; then exec OpenEnroth --license; fi # Needs no game data.
+
 if [[ ! $(find "$OPENENROTH_MM7_PATH" -iname $DATAFILE) ]]; then
     # Create game data/save paths if needed to take at least that step off the user
     if [[ ! -d "$OPENENROTH_MM7_PATH" ]]; then mkdir -p "$OPENENROTH_MM7_PATH"; fi
