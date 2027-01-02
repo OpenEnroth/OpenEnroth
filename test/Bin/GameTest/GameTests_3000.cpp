@@ -143,6 +143,18 @@ static Blob damageMapsInSave(Blob save) {
     return result;
 }
 
+static void holdKey(EngineController &game, PlatformKey key, int frames, int systemDelay = 1) {
+    // The system repeats the key too, in every frame once its delay is over.
+    game.pressKey(key);
+    game.tick();
+    for (int i = 1; i < frames; i++) {
+        if (i >= systemDelay)
+            game.pressAutoRepeatedKey(key);
+        game.tick();
+    }
+    game.releaseKey(key);
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -2239,6 +2251,23 @@ GAME_TEST(Issues, Issue3415) {
     EXPECT_EQ(pitchTape, tape(0, 25, 50, 75, 100)); // With the bug looking up skipped the frame of the first attack.
 }
 
+GAME_TEST(Issues, Issue3417) {
+    // Holding Space at a peasant opened and closed the greeting over and over. The system's repeats of the key counted
+    // as typed characters, and any typed character closes it.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY)->group = 1; // Peasants of this group have a greeting.
+    holdKey(game, PlatformKey::KEY_SPACE, 18);
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+    game.tick();
+    holdKey(game, PlatformKey::KEY_SPACE, 18); // Closes the greeting, and talks to the peasant again after half a second.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+    game.tick();
+    holdKey(game, PlatformKey::KEY_SPACE, 18, 6); // The same with a system that waits longer than the game before it repeats a key.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+}
+
 GAME_TEST(Issues, Issue3432) {
     // In turn-based mode, opening a book during a spell on an item kept the spell from taking the caster's turn. When
     // the item was already picked and still glowed from the spell, the caster could go on and cast any number of
@@ -2302,6 +2331,153 @@ GAME_TEST(Issues, Issue3438b) {
     game.castQuickSpell(3, SPELL_AIR_IMPLOSION); // Hits its target right away and never misses.
     EXPECT_EQ(statusTape.back(), "Spell failed"); // It found no target.
     EXPECT_EQ(hpTape.delta(), 0);
+}
+
+GAME_TEST(Prs, Pr3450a) {
+    // A held key pressed its button again whenever the player's system repeated the key. It should repeat on the game's
+    // own clock, for the first time after half a second and then 16 times a second.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames short enough to tell the repeats apart.
+    auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_SUBTRACT); // Lowers might by 2.
+    game.tick();
+    for (int i = 0; i < 19; i++) {
+        game.pressAutoRepeatedKey(PlatformKey::KEY_SUBTRACT);
+        game.tick();
+    }
+    EXPECT_EQ(mightTape, tape(30, 28));
+    for (int i = 0; i < 9; i++) { // Half a second is over in the first of these frames.
+        game.pressAutoRepeatedKey(PlatformKey::KEY_SUBTRACT);
+        game.tick();
+    }
+    game.releaseKey(PlatformKey::KEY_SUBTRACT);
+    EXPECT_EQ(mightTape, tape(30, 28, 26, 24, 22, 20));
+}
+
+GAME_TEST(Prs, Pr3450b) {
+    // Holding C while typing a name should type more letters, at the pace of the player's system. It shouldn't press
+    // the Clear button, which has the same key.
+    auto textTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SUBTRACT); // Clear would undo this.
+    game.tick();
+    game.pressGuiButton("PartyCreation_NameButton0");
+    game.tick();
+    game.pressKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressAutoRepeatedKey(PlatformKey::KEY_C);
+    game.tick(5); // C is held for half a second, when a button would repeat.
+    game.releaseKey(PlatformKey::KEY_C);
+
+    EXPECT_EQ(textTape, tape("", "c", "cc"));
+    EXPECT_EQ(mightTape, tape(30, 28));
+}
+
+GAME_TEST(Prs, Pr3450c) {
+    // Holding Enter after typing a name started the game, because its repeats pressed the OK button. The press only
+    // confirmed the name, so holding the key should do nothing more.
+    auto screenTape = tapes.screen();
+    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.pressGuiButton("PartyCreation_NameButton0");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    holdKey(game, PlatformKey::KEY_RETURN, 6); // A button's key repeats for the first time in the last of these frames.
+    game.tick();
+
+    EXPECT_EQ(nameTape, tape("Zoltan", "c"));
+    EXPECT_EQ(screenTape, tape(SCREEN_PARTY_CREATION));
+}
+
+GAME_TEST(Prs, Pr3450d) {
+    // A key that's held while the map book opens shouldn't scroll or zoom the map, although it's also the key of a
+    // button in the book. Its press did something else, so its repeats should do nothing there.
+    for (PlatformKey key : {PlatformKey::KEY_LEFT, PlatformKey::KEY_ADD}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto gameTape = tapes.custom([] { return std::pair(pParty->_viewYaw, viewparams->uMinimapZoom); });
+        auto mapTape = tapes.custom([] { return std::pair(viewparams->sViewCenterX, viewparams->uMapBookMapZoom); });
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ADD); // Zooms in, the whole map has nowhere to scroll.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick(2);
+        test.startTaping();
+        game.tick();
+        game.pressKey(key);
+        game.tick(3);
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick(3); // The key has been held for half a second in the last of these frames.
+        game.releaseKey(key);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS));
+        EXPECT_GT(gameTape.size(), 1); // The party turned left, or the minimap zoomed in.
+        EXPECT_EQ(mapTape.size(), 1);
+    }
+}
+
+GAME_TEST(Prs, Pr3450e) {
+    // Holding a button of the gamepad pressed a button in a menu only once. It should repeat, the way a held key does.
+    auto mightTape = charTapes.stat(0, ATTRIBUTE_MIGHT);
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    test.startTaping();
+    game.tick();
+    game.pressGamepadKey(PlatformKey::KEY_GAMEPAD_L1); // Lowers might by 2.
+    game.tick(6); // It repeats for the first time in the last of these frames.
+    game.releaseGamepadKey(PlatformKey::KEY_GAMEPAD_L1);
+
+    EXPECT_EQ(mightTape, tape(30, 28, 26));
+}
+
+GAME_TEST(Prs, Pr3450f) {
+    // The time that a map takes to load shouldn't count as holding a key, or the key acts as soon as the party arrives.
+    auto mapTape = tapes.map();
+    auto recoveringTape = charTapes.isRecovering(0);
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-111, -25, 1), 0); // Just inside the entrance, facing the exit.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_A); // Nobody attacks while the game asks whether to leave.
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(3);
+    EXPECT_EQ(mapTape, tape(MAP_HIDDEN_TOMB, MAP_ERATHIA));
+    EXPECT_EQ(recoveringTape, tape(false));
+    game.tick(); // A has been held for half a second without the load.
+    game.releaseKey(PlatformKey::KEY_A);
+    EXPECT_EQ(recoveringTape, tape(false, true));
+}
+
+GAME_TEST(Prs, Pr3450g) {
+    // The right stick only turns the camera in mouse look. A button that it pressed before shouldn't repeat there.
+    auto zoomTape = tapes.custom([] { return viewparams->uMinimapZoom; });
+    engine->config->gamepad.ZoomIn.setValue(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_UP);
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN, -1);
+    game.tick();
+    game.pressGamepadKey(PlatformKey::KEY_GAMEPAD_R3); // Turns mouse look on.
+    game.releaseGamepadKey(PlatformKey::KEY_GAMEPAD_R3);
+    game.tick(6);
+    game.moveGamepadAxis(PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN, 0);
+    EXPECT_EQ(zoomTape, tape(512, 1024));
 }
 
 GAME_TEST(Issues, Issue3478a) {

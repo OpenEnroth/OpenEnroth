@@ -18,12 +18,6 @@
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
 
-// Delayed keyrepeat registers after 500ms.
-static constexpr Duration DELAY_TOGGLE_TIME_FIRST = Duration::fromRealtimeMilliseconds(500);
-
-// Further keyrepeats happen every 1/15th of a second.
-static constexpr Duration DELAY_TOGGLE_TIME_PERIOD = Duration::fromRealtimeMilliseconds(67);
-
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
 extern InputAction currently_selected_action_for_binding; // 506E68
@@ -81,14 +75,10 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
     }
 
     for (InputAction action : allInputActions()) {
-        Duration &repeatTimer = _repeatTimers[action];
-        bool resetTimer = true;
         bool isTriggered = false;
-
         for (PlatformKey key : {actionMapping->keyFor(action), actionMapping->gamepadKeyFor(action)}) {
-            if (mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
-                key >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && key <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
-                continue; // The right stick turns the camera in mouse look.
+            if (mouse->turnsCamera(key))
+                continue;
 
             switch (triggerModeForInputAction(action)) {
             default: assert(false); [[fallthrough]];
@@ -99,29 +89,12 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                 isTriggered = inputTracker->isKeyDownThisFrame(key);
                 break;
             case TRIGGER_WITH_KEYREPEAT:
-                if (inputTracker->isKeyDownThisFrame(key)) {
-                    if (inputTracker->isKeyPressedThisFrame(key)) {
-                        isTriggered = true;
-                    } else {
-                        resetTimer = false;
-                    }
-                    // Big delay after first press, then small delay for repeat.
-                    if (repeatTimer >= DELAY_TOGGLE_TIME_FIRST) {
-                        isTriggered = true;
-                        repeatTimer -= DELAY_TOGGLE_TIME_PERIOD;
-                    }
-                }
+                isTriggered = inputTracker->isKeyPressedThisFrame(key) || inputTracker->isKeyRepeatedThisFrame(key);
                 break;
             }
 
             if (isTriggered)
                 break;
-        }
-
-        if (resetTimer) {
-            repeatTimer = gameTimer->dt();
-        } else if (repeatTimer < DELAY_TOGGLE_TIME_FIRST) {
-            repeatTimer += gameTimer->dt();
         }
 
         if (isTriggered) {
@@ -409,10 +382,10 @@ void Io::KeyboardInputHandler::SetWindowInputStatus(WindowInputStatus status) {
 
 //----- (00459F10) --------------------------------------------------------
 bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
-    if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
-        if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
-            return false;
+    if (!isTextInputActive())
+        return false;
 
+    if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
         if (key == PlatformKey::KEY_BACKSPACE) {
             if (!pPressedKeysBuffer.empty())
                 pPressedKeysBuffer.pop_back();
@@ -442,6 +415,10 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
     return true;
 }
 
+bool Io::KeyboardInputHandler::isTextInputActive() const {
+    return currently_selected_action_for_binding != INPUT_ACTION_INVALID ||
+           inputType == TEXT_INPUT_TEXT || inputType == TEXT_INPUT_NUMBER;
+}
 
 const std::string &Io::KeyboardInputHandler::GetTextInput() const {
     return pPressedKeysBuffer;

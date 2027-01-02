@@ -249,7 +249,15 @@ bool PauseGameDrawing();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey);
+
+/**
+ * @param hotkey                        Key to look for.
+ * @return                              Button that the key presses in the windows that are open now, `nullptr` if
+ *                                      there's none.
+ */
+GUIButton *buttonForHotkey(PlatformKey hotkey);
+void pressButton(const GUIButton *button);
+
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void DrawBuff_remaining_time_string(int uY, Recti window,
                                     Duration remaining_time, GUIFont *Font);

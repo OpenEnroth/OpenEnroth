@@ -4,11 +4,16 @@
 #include <tuple>
 #include <vector>
 
+#include "GUI/GUIEnums.h"
+
 #include "Library/Fsm/FsmEventHandler.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Platform/Filters/PlatformEventFilter.h"
 #include "Library/Platform/Application/PlatformApplicationAware.h"
+#include "Library/Platform/Proxy/ProxyEventLoop.h"
 #include "Library/Geometry/Size.h"
+
+#include "Utility/IndexedArray.h"
 
 namespace Io {
 class Mouse;
@@ -16,7 +21,7 @@ class Mouse;
 
 class GameConfig;
 
-class GameWindowHandler : public PlatformEventFilter, private PlatformApplicationAware {
+class GameWindowHandler : public PlatformEventFilter, public ProxyEventLoop, private PlatformApplicationAware {
  public:
     GameWindowHandler();
     virtual ~GameWindowHandler();
@@ -39,7 +44,6 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnMouseMove(Pointi position, Pointf relative, bool left_button, bool right_button);
     void OnScreenshot();
     void OnKey(PlatformKey key);
-    bool OnChar(PlatformKey key, int c);
     void OnFocus();
     void OnFocusLost();
     void OnPaint();
@@ -47,8 +51,19 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnDeactivated();
     void OnToggleWindowMode();
 
-    void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
+    /**
+     * Types a key into a text field, or sets a key binding to it.
+     *
+     * @param key                       Key to type.
+     * @param mods                      Keyboard modifiers.
+     * @return                          Whether there was a text field or a key binding waiting for a key.
+     */
+    bool typeKey(PlatformKey key, PlatformModifiers mods);
+
+    void handleKeyPress(PlatformKey key, PlatformModifiers mods);
     void handleKeyRelease(PlatformKey key);
+
+    virtual void processMessages(PlatformEventHandler *eventHandler) override;
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;
@@ -66,6 +81,19 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     virtual bool gamepadAxisEvent(const PlatformGamepadAxisEvent *event) override;
 
  private:
+    /**
+     * What a key did when it was pressed. Its repeats do the same, the system's repeats if it was typed, and the ones
+     * of `InputTracker` if it pressed a button. Once the text field or the button is gone, they do nothing.
+     */
+    struct KeyPress {
+        bool isTyped = false;
+        bool isButtonPressed = false;
+        UIMessageType buttonMsg = UIMSG_0;
+        unsigned buttonMsgParam = 0;
+    };
+
     std::shared_ptr<Io::Mouse> mouse = nullptr;
     bool _closing = false;
+
+    IndexedArray<KeyPress, PlatformKey::KEY_FIRST, PlatformKey::KEY_LAST> _lastPresses;
 };
