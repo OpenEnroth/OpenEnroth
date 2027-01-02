@@ -25,6 +25,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/NPC.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
@@ -49,6 +50,7 @@
 #include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
+#include "Media/MediaPlayer.h"
 
 #include "Utility/ScopedRollback.h"
 #include "Utility/Memory/Blob.h"
@@ -1567,6 +1569,81 @@ GAME_TEST(Issues, Issue3324) {
     game.tick();
     EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_WATER));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
+}
+
+GAME_TEST(Issues, Issue3330a) {
+    // A book opened from the character screen in a shop closed the shop, but the shop's movie went on and hid the
+    // world. The keys of the books and of the quick reference should do nothing there, like in the shop itself.
+    for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenAndMovieTape = tapes.custom([] { return std::pair(current_screen_type, pMediaPlayer->IsMoviePlaying()); });
+        game.startNewGame();
+        engine->config->debug.NoVideo.setValue(false);
+        game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy, an armor shop.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the shop.
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // The active character's portrait opens the character screen.
+        game.tick();
+        game.pressAndReleaseKey(key); // Does nothing.
+        game.tick();
+        game.spamKey(PlatformKey::KEY_ESCAPE, 3); // Back to the wares, to the topics and to the street.
+
+        EXPECT_EQ(screenAndMovieTape, tape(std::pair(SCREEN_HOUSE, true), // The shop, with its movie.
+                                           std::pair(SCREEN_SHOP_INVENTORY, true), // The key opened nothing over the character screen.
+                                           std::pair(SCREEN_HOUSE, true), // Back in the shop.
+                                           std::pair(SCREEN_GAME, false))); // With the bug the movie still played on the game screen.
+    }
+}
+
+GAME_TEST(Issues, Issue3330b) {
+    // The map book opened over the winner's certificate. No key should open a book there.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_LIGHT_PATH); // Castle Lambent locks its throne room for everyone else.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_OSCILLATION_OVERTHRUSTER));
+    NPCData &resurectra = pNPCStats->pNPCData[80];
+    resurectra.house = HOUSE_CASTLE_LAMBENT_THRONE_ROOM;
+    resurectra.dialogue_2_evt_id = 170; // Final Task.
+    game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3456, 12650, 1121), 90); // In front of the throne room's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the throne room.
+    game.tick();
+    game.pressGuiButton("House_Npc1"); // Resurectra. Gavin Magnus comes first.
+    game.tick();
+    test.startTaping();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Final Task, which wins the game and shows the winner's certificate.
+    game.tick(2); // The certificate takes a frame of its own to draw.
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book's key does nothing.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAMEOVER_WINDOW)); // The certificate stayed, and no book opened over it.
+}
+
+GAME_TEST(Issues, Issue3333) {
+    // During a rest the key of the spellbook crashed the game, and the keys of the quest book and of the quick
+    // reference cut the rest short and left characters asleep on the game screen. The rest should go on.
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_Q, PlatformKey::KEY_Z}) {
+        SCOPED_TRACE(fmt::format("key={}", std::to_underlying(key)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto hourTape = tapes.custom([] { return pParty->GetPlayingTime().toCivilTime().hour; });
+        auto sleepTape = charTapes.haveConditions(CONDITION_SLEEP);
+        game.startNewGame();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_R); // Opens the rest screen.
+        game.tick();
+        game.pressGuiButton("Rest_RestAndHeal");
+        game.tick();
+        game.pressAndReleaseKey(key); // Does nothing.
+        game.tick(13); // The rest ends and everybody wakes up.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME)); // The key opened nothing.
+        EXPECT_EQ(hourTape, tape(9, 10, 11, 12, 13, 14, 15, 16, 17)); // The rest took its full eight hours.
+        EXPECT_EQ(sleepTape, tape({false, false, false, false}, {true, true, true, true}, {false, false, false, false})); // Everybody slept and woke up.
+    }
 }
 
 GAME_TEST(Issues, Issue3334a) {

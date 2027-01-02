@@ -255,13 +255,24 @@ void Game_StartHirelingDialogue(int hireling_id) {
     }
 }
 
-bool IsWindowSwitchable() {
-    if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
-        || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION
-        || current_screen_type == SCREEN_CASTING) {
+/**
+ * @param screen                        Screen that's open.
+ * @return                              Whether a book may replace it. The spellbook and the quick reference count as
+ *                                      books here.
+ */
+static bool canOpenBook(ScreenType screen) {
+    switch (screen) {
+    case SCREEN_GAME:
+    case SCREEN_BOOKS:
+    case SCREEN_CHARACTERS:
+    case SCREEN_SPELL_BOOK:
+    case SCREEN_CHEST:
+    case SCREEN_CHEST_INVENTORY:
+    case SCREEN_QUICK_REFERENCE:
+        return true;
+    default:
         return false;
     }
-    return true;
 }
 
 void Game::processQueuedMessages() {
@@ -330,8 +341,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -349,8 +359,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -368,8 +377,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -387,8 +395,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -406,8 +413,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
@@ -966,8 +972,7 @@ void Game::processQueuedMessages() {
                                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                                 continue;
                             }
-                            // cant open screen - talking or in shop or map transition
-                            if (!IsWindowSwitchable()) {
+                            if (!canOpenBook(current_screen_type)) {
                                 continue;
                             } else {
                                 // close out current window
@@ -990,8 +995,7 @@ void Game::processQueuedMessages() {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                     continue;
                 }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
+                if (!canOpenBook(current_screen_type)) {
                     continue;
                 } else {
                     // close out current window
