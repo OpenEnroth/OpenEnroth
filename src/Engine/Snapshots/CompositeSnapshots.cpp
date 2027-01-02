@@ -186,7 +186,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
         j += vertexCount + 1;
 
         if (j > faceData.size())
-            throw Exception("BLV face data overflow: offset {} exceeds size {}", j, faceData.size());
+            throw Exception("BLV face data overflow in '{}': offset {} exceeds size {}", *mapFileName, j, faceData.size());
     }
 
     for (BLVFace &face : dst->faces)
@@ -267,7 +267,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
         j += srcSector.numMarkers; // Markers not used in OE, skip.
 
         if (j > dst->sectorData.size())
-            throw Exception("BLV sector data overflow: offset {} exceeds size {}", j, dst->sectorData.size());
+            throw Exception("BLV sector data overflow in '{}': offset {} exceeds size {}", *mapFileName, j, dst->sectorData.size());
     }
 
     reconstruct(src.sectorLightData, &dst->sectorLightData);
@@ -280,7 +280,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<
         j += srcSector.numLights;
 
         if (j > dst->sectorLightData.size())
-            throw Exception("BLV sector light data overflow: offset {} exceeds size {}", j, dst->sectorLightData.size());
+            throw Exception("BLV sector light data overflow in '{}': offset {} exceeds size {}", *mapFileName, j, dst->sectorLightData.size());
     }
 
     reconstruct(src.decorations, &pLevelDecorations);
@@ -415,7 +415,7 @@ void reconstruct(const IndoorDelta_MM7 &src, IndoorLocation *dst) {
         j += pDoor->numOffsets;
 
         if (j > dst->doorsData.size())
-            throw Exception("BLV door data overflow: offset {} exceeds size {}", j, dst->doorsData.size());
+            throw Exception("BLV door data overflow in '{}': offset {} exceeds size {}", dst->filename, j, dst->doorsData.size());
 
         pDoor->offsets.resize(pDoor->numOffsets);
         for (size_t k = 0; k < pDoor->numOffsets; ++k)
