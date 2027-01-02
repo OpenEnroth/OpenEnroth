@@ -161,12 +161,10 @@ struct TrailParticle {
     char field_17 = 0;
 };
 
-// TODO(captainurist): #mm6 Nothing draws these particles, and no object in MM7 or MM8 data makes them appear. In MM6
-//                     they are the trails of flying objects that have `OBJECT_DESC_TRAIL_PARTICLE`. Here they are only
-//                     added when such an object hits something, so adding them in flight and drawing them is missing.
-//                     `UpdateParticles` also adds the `+ 4` drift to x, the original adds it to z. `AddParticle`
-//                     asserts at 100 particles, the original goes back to the first one. With MM6 data that assert
-//                     fails after 10 to 20 hits of a fireball or a starburst.
+// TODO(captainurist): #mm6 Nothing draws these particles. No object in MM7 or MM8 data adds any, but in MM6 data
+//                     Fireball, Meteor Shower and Starburst do where they hit. Add them to `ParticleEngine` instead and
+//                     drop this class, which drifts them along x and not along z, and asserts on the 100th one. The
+//                     trails in flight already go there, see `createSpriteTrailParticle`.
 struct TrailParticleGenerator { // stru167_wrap
  public:
     inline TrailParticleGenerator() { num_particles = 0; }
