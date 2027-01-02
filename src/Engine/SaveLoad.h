@@ -4,7 +4,6 @@
 #include <unordered_map>
 #include <string>
 #include <string_view>
-#include <utility>
 
 #include "Engine/Graphics/Overlays.h"
 #include "Engine/Party.h"
@@ -55,12 +54,11 @@ extern std::unordered_map<std::string, Blob> pMapDeltas;
  */
 bool loadGame(std::string_view fileName);
 
-std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title);
-SaveGameHeader saveGame(bool isAutoSave, bool resetWorld, std::string_view path, std::string_view title = {});
+Blob createSaveData(bool resetWorld, std::string_view title);
 void autoSave();
 
 /**
- * Saves the game.
+ * Saves the game and closes the save menu. The menu stays open if the file can't be written.
  *
  * @param fileName                  Name of the file to save into, e.g. "save000.mm7". Pass an empty string to save
  *                                  into the first free `saveNNN.mm7`.

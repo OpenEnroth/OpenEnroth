@@ -2304,6 +2304,80 @@ GAME_TEST(Issues, Issue3438b) {
     EXPECT_EQ(hpTape.delta(), 0);
 }
 
+GAME_TEST(Issues, Issue3464a) {
+    // The game ended when a quicksave couldn't be written. It should go on and say so, and a quick load should still
+    // load the quicksave before that.
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    auto goldTape = tapes.gold();
+    engine->config->gameplay.QuickSavesCount.setValue(4); // The next quicksaves are number 0 and number 1.
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave with 200 gold.
+    game.tick();
+    ufs->write("saves/quicksave1.mm7/file.txt", Blob()); // A folder in the place of the next quicksave, so it can't be written.
+    pParty->SetGold(1);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // This quicksave fails.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload.
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(statusTape, tape("Couldn't save the game!"));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_error), 1); // For the failed quicksave.
+    EXPECT_EQ(goldTape, tape(1, 200)); // The quick load brought the gold of the first quicksave back.
+}
+
+GAME_TEST(Issues, Issue3464b) {
+    // The game ended when it couldn't save over a file in the save menu. The menu should stay open and say so, and the
+    // player should be able to save into another slot.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    ufs->write("saves/save000.mm7", Blob::copy(ufs->read("saves/autosave.mm7")));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.moveMouse(240, 180); // Away from the button, its hint would stay in the status bar.
+    game.tick(2);
+    ufs->remove("saves/save000.mm7");
+    ufs->write("saves/save000.mm7/file.txt", Blob()); // A folder in the place of the save, so it can't be written.
+    test.startTaping();
+    game.pressGuiButton("SaveMenu_Slot1"); // The save, the slot above it is for a new one.
+    game.tick();
+    game.pressGuiButton("SaveMenu_Save"); // This save fails.
+    game.tick(3);
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Starts to type the name of a new save.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // The menu closed in the end.
+    EXPECT_EQ(statusTape, tape("", "Couldn't save the game!", "Game Saved!")); // The first save failed, the second one worked.
+}
+
+GAME_TEST(Issues, Issue3464c) {
+    // Only the log said that an autosave couldn't be written. The status bar should say it too.
+    auto mapTape = tapes.map();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.teleportTo(MAP_TATALIA, Vec3f(-966, 21055, 2657), 45); // In front of Wromthrax's Cave.
+    ufs->remove("saves/autosave.mm7");
+    ufs->write("saves/autosave.mm7/file.txt", Blob()); // A folder in the place of the autosave, so it can't be written.
+    game.moveMouse(240, 180); // Away from the Cancel button that appears at the entrance, its hint would show in the status bar.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Asks whether to enter.
+    game.tick();
+    game.pressGuiButton("Transition_Yes"); // Autosaves and enters the cave.
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_WROMTHRAXS_CAVE));
+    EXPECT_EQ(statusTape, tape("Enter Wromthrax's Cave", "Couldn't save the game!")); // First at the entrance, then the message, which is still there in the cave.
+}
+
 GAME_TEST(Issues, Issue3478a) {
     // The Exit buttons of the character screen and of the rest screen made no sound.
     for (auto [key, screen, button] : {std::tuple(PlatformKey::KEY_I, SCREEN_CHARACTERS, "CharacterScreen_Exit"),
