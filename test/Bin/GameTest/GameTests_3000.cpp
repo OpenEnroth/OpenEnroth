@@ -1072,6 +1072,7 @@ GAME_TEST(Issues, Issue3275a) {
     // If a hireling's conversation ended with the text of More Information on the screen, the first click on More
     // Information in the next conversation used to do nothing.
     auto textTape = tapes.allGUIWindowsText();
+
     game.startNewGame();
     test.startTaping();
     NPCData &healer = pParty->pHirelings[0];
@@ -1079,6 +1080,7 @@ GAME_TEST(Issues, Issue3275a) {
     healer.profession = NPC_PROFESSION_HEALER;
     healer.flags = NPC_HIRED;
     healer.canJoin = true;
+
     for (int i = 0; i < 2; i++) {
         SCOPED_TRACE(fmt::format("conversation={}", i));
         game.pressGuiButton("Game_Hireling1");
@@ -1096,6 +1098,7 @@ GAME_TEST(Issues, Issue3275b) {
     // More Information used to do nothing on the first click after another topic had replaced its text. A cook can't
     // cook for a party whose packs are full, so the conversation goes on.
     auto textTape = tapes.allGUIWindowsText();
+
     game.startNewGame();
     test.startTaping();
     pParty->SetFood(14);
@@ -1104,6 +1107,7 @@ GAME_TEST(Issues, Issue3275b) {
     cook.profession = NPC_PROFESSION_COOK;
     cook.flags = NPC_HIRED;
     cook.canJoin = true;
+
     game.pressGuiButton("Game_Hireling1");
     game.tick();
     std::string explanation = "Makes one day of food per day (maximum of 14\ndays).  Cook takes 3 percent of all gold you find.";
