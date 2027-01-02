@@ -348,13 +348,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             }
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)) {
-            int v17 = win->pStartingPosActiveItem;
-            int v18 = win->pCurrentPosActiveItem;
-            if (v18 >= win->pNumPresenceButton + v17 - 1) {
-                win->pCurrentPosActiveItem = v17;
-            } else {
-                win->pCurrentPosActiveItem = v18 + 1;
-            }
+            win->stepCurrentItem(1);
             if (win->_msgOnKeyboardSelect) {
                 GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
@@ -380,14 +374,7 @@ bool UI_OnKeyDown(PlatformKey key) {
             }
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key)) {
-            int v22 = win->pCurrentPosActiveItem;
-            int v23 = win->pStartingPosActiveItem;
-            if (v22 <= v23) {
-                win->pCurrentPosActiveItem =
-                    win->pNumPresenceButton + v23 - 1;
-            } else {
-                win->pCurrentPosActiveItem = v22 - 1;
-            }
+            win->stepCurrentItem(-1);
             if (win->_msgOnKeyboardSelect) {
                 GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
                 engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
@@ -395,7 +382,8 @@ bool UI_OnKeyDown(PlatformKey key) {
             return true;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
             GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-            engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
+            if (pButton->isShown()) // A menu can have no topic to show, like "Learn Skills" for a character who can't learn anything there.
+                engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
         } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
             if (!win->_msgOnKeyboardSelect) {
                 Pointi mousePos = EngineIocContainer::ResolveMouse()->position();

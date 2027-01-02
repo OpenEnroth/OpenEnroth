@@ -271,9 +271,12 @@ void GUIWindow_Dialogue::Update() {
         GUIButton *pButton = pDialogueWindow->GetControl(i);
         if (!pButton)
             break;
-        all_text_height += assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
+        int textHeight = assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
+        pButton->rect.h = pButton->label.empty() ? 0 : textHeight + 1;
+        all_text_height += textHeight;
         index++;
     }
+    pDialogueWindow->leaveHiddenItem();
 
     if (index) {
         int v45 = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - all_text_height) / index;
@@ -286,7 +289,6 @@ void GUIWindow_Dialogue::Update() {
                 break;
             pButton->rect.y = v45 + v42;
             int pTextHeight = assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
-            pButton->rect.h = pTextHeight + 1;
             v42 = pButton->rect.y + pTextHeight - 1;
             Color pTextColor = ui_game_dialogue_option_normal_color;
             if (pDialogueWindow->pCurrentPosActiveItem == i)

@@ -814,11 +814,16 @@ void GUIWindow_House::drawOptions(std::vector<std::string> &optionsText, Color s
     int allTextHeight = 0;
     int activeOptions = 0;
     for (int i = 0; i < optionsText.size(); ++i) {
+        GUIButton *button = pDialogueWindow->GetControl(i + pDialogueWindow->pStartingPosActiveItem);
+        button->rect.h = 0;
         if (!optionsText[i].empty()) {
-            allTextHeight += assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
+            int textHeight = assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
+            button->rect.h = textHeight + 6;
+            allTextHeight += textHeight;
             activeOptions++;
         }
     }
+    pDialogueWindow->leaveHiddenItem();
 
     int spacing = 0;
     int offset = topOptionShift;
@@ -837,7 +842,6 @@ void GUIWindow_House::drawOptions(std::vector<std::string> &optionsText, Color s
             Color textColor = (pDialogueWindow->pCurrentPosActiveItem == buttonIndex) ? selectColor : colorTable.White;
             int textHeight = assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
             button->rect.y = spacing + offset;
-            button->rect.h = textHeight + 6;
             button->label = optionsText[i];
             if (denseSpacing) {
                 offset += assets->pFontArrus->GetHeight() - 3 + textHeight;
@@ -845,9 +849,8 @@ void GUIWindow_House::drawOptions(std::vector<std::string> &optionsText, Color s
                 offset = button->rect.y + textHeight - 1 + 6;
             }
             DrawTitleText(assets->pFontArrus.get(), 0, button->rect.y, textColor, optionsText[i], 3, window);
-        } else if (button) {
+        } else {
             button->rect.y = 0;
-            button->rect.h = 0;
             button->label.clear();
         }
     }

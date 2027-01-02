@@ -101,6 +101,19 @@ class GUIWindow {
      */
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
 
+    /**
+     * Makes the next or the previous shown item the current one, going around at the ends of the list. The current
+     * item stays if no other one is shown.
+     *
+     * @param step                      1 for the next item, -1 for the previous one.
+     */
+    void stepCurrentItem(int step);
+
+    /**
+     * Makes the next shown item the current one if the current one is hidden.
+     */
+    void leaveHiddenItem();
+
     // TODO(captainurist): This draws the window, rename it to `draw()`. Some windows also do other work here, like
     //                     resting in `GUIWindow_Rest`, move that out.
     virtual void Update() {}

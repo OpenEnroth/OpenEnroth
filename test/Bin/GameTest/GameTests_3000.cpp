@@ -1441,6 +1441,68 @@ GAME_TEST(Issues, Issue3316) {
     }
 }
 
+GAME_TEST(Issues, Issue3319a) {
+    // A temple opened on its topic for healing even when the character was healthy and the topic was hidden, and Enter
+    // opened an empty page. The menu should open on the first topic it shows, and the arrow keys should skip the hidden
+    // one.
+    auto dialogueTape = tapes.dialogueType();
+    auto statusTape = tapes.statusBar();
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the temple.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
+    game.tick(2); // The donation is taken, and the menu is back.
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Learn Skills.
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // From the last topic past the hidden one to Donate.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate again.
+    game.tick(2);
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_TEMPLE_DONATE, DIALOGUE_MAIN, DIALOGUE_TEMPLE_DONATE, DIALOGUE_MAIN));
+    EXPECT_EQ(goldTape, tape(200, 160, 120));
+    EXPECT_EQ(statusTape.back(), "Thank You!");
+}
+
+GAME_TEST(Issues, Issue3319b) {
+    // The arrow keys stopped on a blank topic below the ones of a follower who can help the party.
+    auto foodTape = tapes.food();
+    game.startNewGame();
+    NPCData &cook = pParty->pHirelings[0];
+    cook.name = "Cook";
+    cook.profession = NPC_PROFESSION_COOK;
+    cook.flags = NPC_HIRED;
+    cook.canJoin = true; // Every NPC a player can hire has it.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_5); // Talk to the cook.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first topic to the last one, Make Food.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Make food.
+    game.tick();
+    EXPECT_EQ(foodTape.delta(), 1);
+}
+
+GAME_TEST(Issues, Issue3319c) {
+    // When another character became active in a temple and didn't need healing, no topic was highlighted anymore, and
+    // Enter opened an empty page. The next topic should get the highlight.
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].health = 1;
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Enter the temple. The first character can be healed there.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // The second character is healthy.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Donate.
+    game.tick(2);
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_TEMPLE_DONATE, DIALOGUE_MAIN));
+    EXPECT_EQ(goldTape, tape(200, 160));
+}
+
 GAME_TEST(Issues, Issue3324) {
     // The Up key crashed the game on a page of the spellbook without spells, after a page with many of them. The arrow
     // keys should do nothing there.

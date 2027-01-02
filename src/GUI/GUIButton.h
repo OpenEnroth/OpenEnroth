@@ -31,6 +31,14 @@ class GUIButton {
     // TODO(captainurist): Drop this once the button presses are reworked.
     void drawText(Color color, Color shadowColor = colorTable.Black) const;
 
+    /**
+     * @return                          Whether the button takes any room. A hidden topic of a menu loses its height
+     *                                  when the topics are laid out, and counts as shown until then.
+     */
+    [[nodiscard]] bool isShown() const {
+        return rect.h > 0;
+    }
+
     void Release();
 
     std::string id = {}; // Button id, so that buttons can be referenced from tests.
