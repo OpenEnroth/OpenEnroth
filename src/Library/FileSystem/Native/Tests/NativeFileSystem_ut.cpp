@@ -136,3 +136,34 @@ UNIT_TEST(NativeFileSystem, DisplayPathOfRoot) {
 
     EXPECT_EQ(fs.displayPath("") + "/1.txt", fs.displayPath("1.txt"));
 }
+
+UNIT_TEST(NativeFileSystem, Rename) {
+    // Renaming a file should create the missing directories, and replace a file that's already there.
+    ScopedTestFolder dir("tmp_native_rename");
+    NativeFileSystem fs("tmp_native_rename");
+    fs.write("1.txt", Blob::view("old"));
+    fs.rename("1.txt", "a/b.txt");
+    EXPECT_FALSE(fs.exists("1.txt"));
+    EXPECT_EQ(fs.read("a/b.txt").str(), "old");
+
+    fs.write("2.txt", Blob::view("new"));
+    fs.rename("2.txt", "a/b.txt");
+    EXPECT_FALSE(fs.exists("2.txt"));
+    EXPECT_EQ(fs.read("a/b.txt").str(), "new");
+}
+
+UNIT_TEST(NativeFileSystem, RenameErrors) {
+    // A rename that fails should leave everything as it was.
+    ScopedTestFolder dir("tmp_native_rename_errors");
+    NativeFileSystem fs("tmp_native_rename_errors");
+    fs.write("1.txt", Blob::view("new"));
+    fs.write("dir/2.txt", Blob());
+
+    EXPECT_ANY_THROW(fs.rename("3.txt", "new/3.txt")); // Missing file.
+    EXPECT_FALSE(fs.exists("new"));
+    EXPECT_ANY_THROW(fs.rename("dir", "dir2"));
+    EXPECT_ANY_THROW(fs.rename("1.txt", "dir"));
+
+    EXPECT_EQ(fs.read("1.txt").str(), "new");
+    EXPECT_TRUE(fs.exists("dir/2.txt"));
+}

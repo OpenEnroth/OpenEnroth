@@ -35,6 +35,9 @@ static std::string formatMessage(const FileSystem *fs, FileSystemError error, No
     case FS_WRITE_FAILED_PATH_NOT_ACCESSIBLE:
         return fmt::format("Could not write to '{}' because the provided path is not accessible in '{}'.", displayPath, fs->displayPath(NormalPathView()));
 
+    case FS_RENAME_FAILED_NOT_ATOMIC:
+        return fmt::format("Could not rename a file to '{}' because the rename would not be atomic.", displayPath);
+
     case FS_REMOVE_FAILED_PATH_NOT_WRITEABLE:
         return fmt::format("Could not remove '{}' because the provided path is not writeable.", displayPath);
     case FS_REMOVE_FAILED_PATH_NOT_ACCESSIBLE:

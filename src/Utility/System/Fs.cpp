@@ -1,10 +1,16 @@
 #include "Fs.h"
 
+#ifdef _WINDOWS
+#   define WIN32_LEAN_AND_MEAN
+#   include <Windows.h>
+#endif
+
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -21,6 +27,10 @@
 
 [[noreturn]] static void throwEmptyPathError(std::string_view action) {
     throwError(action, PathView(), std::make_error_code(std::errc::invalid_argument));
+}
+
+[[noreturn]] static void throwRenameError(PathView srcPath, PathView dstPath, std::error_code ec) {
+    Exception::throwFromErrorCode(ec, fmt::format("Couldn't rename '{}' to '{}'", srcPath.displayString(), dstPath.displayString()));
 }
 
 static std::filesystem::path toStdPath(PathView path) {
@@ -44,6 +54,20 @@ static std::expected<Blob, std::error_code> readAll(FileHandle *file) {
         if (*bytesRead < chunk.size())
             return scratchpad.finish(bytesTotal);
     }
+}
+
+static std::error_code renameAtomically(PathView srcPath, PathView dstPath) {
+    std::error_code ec;
+#ifdef _WINDOWS
+    if (dstPath.name().empty() && fs::stat(srcPath).type == FILE_REGULAR) // `MoveFileExW` ignores the trailing slash.
+        return std::make_error_code(std::errc::not_a_directory);
+
+    if (!MoveFileExW(srcPath.native().c_str(), dstPath.native().c_str(), MOVEFILE_REPLACE_EXISTING)) // `std::filesystem::rename` copies a file to another drive.
+        ec.assign(static_cast<int>(GetLastError()), std::system_category());
+#else
+    std::filesystem::rename(toStdPath(srcPath), toStdPath(dstPath), ec);
+#endif
+    return ec;
 }
 
 bool fs::exists(PathView path) noexcept {
@@ -185,6 +209,40 @@ void fs::write(PathView path, const Blob &data) {
         throwError("write", path, result.error());
     if (auto result = file.close(); !result)
         throwError("write", path, result.error());
+}
+
+void fs::rename(PathView srcPath, PathView dstPath) {
+    if (srcPath.isEmpty() || dstPath.isEmpty())
+        throwRenameError(srcPath, dstPath, std::make_error_code(std::errc::invalid_argument));
+
+    // If `dstPath` has a trailing slash, then its parent is the target itself. The target must not be created here,
+    // because on Windows a directory can't replace another one.
+    PathView dstDir = dstPath.parent();
+    if (dstPath.name().empty())
+        dstDir = dstDir.parent();
+
+    PathView missingDirs;
+    (void) fs::walk(dstDir, &missingDirs);
+
+    std::error_code ec;
+    std::vector<std::filesystem::path> createdDirs;
+    for (std::string_view segment : missingDirs.split()) {
+        std::filesystem::path dir = toStdPath(dstDir.headAt(segment));
+        if (std::filesystem::create_directory(dir, ec))
+            createdDirs.push_back(dir);
+        if (ec)
+            break;
+    }
+
+    if (!ec)
+        ec = renameAtomically(srcPath, dstPath);
+    if (!ec)
+        return;
+
+    std::error_code ignored;
+    for (const std::filesystem::path &dir : createdDirs | std::views::reverse)
+        std::filesystem::remove(dir, ignored);
+    throwRenameError(srcPath, dstPath, ec);
 }
 
 bool fs::remove(PathView path) {

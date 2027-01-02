@@ -61,6 +61,7 @@ class LowercaseFileSystem : public FileSystem {
     virtual void _write(NormalPathView path, const Blob &data) override;
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
     virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) override;
+    virtual void _rename(NormalPathView srcPath, NormalPathView dstPath) override;
     virtual bool _remove(NormalPathView path) override;
     virtual std::string _displayPath(NormalPathView path) const noexcept override;
 
@@ -73,7 +74,7 @@ class LowercaseFileSystem : public FileSystem {
     void cacheRemove(Node *node) const;
     void cacheInsert(Node *node, NormalPathView tail, FileType type) const;
 
-    NormalPath locateForReading(NormalPathView path) const;
+    std::tuple<NormalPath, Node *> locateForReading(NormalPathView path) const;
     std::tuple<NormalPath, Node *, NormalPathView> locateForWriting(NormalPathView path);
 
  private:

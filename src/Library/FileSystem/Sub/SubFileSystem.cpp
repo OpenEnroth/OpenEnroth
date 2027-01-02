@@ -42,6 +42,10 @@ std::unique_ptr<OutputStream> SubFileSystem::_openForWriting(NormalPathView path
     return _base->openForWriting(makeBasePath(path));
 }
 
+void SubFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    _base->rename(makeBasePath(srcPath), makeBasePath(dstPath));
+}
+
 bool SubFileSystem::_remove(NormalPathView path) {
     return _base->remove(makeBasePath(path));
 }

@@ -84,6 +84,17 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 void write(PathView path, const Blob &data);
 
 /**
+ * Atomically renames the file or directory at `srcPath`, like the OS does it. Fails if it can't be renamed atomically,
+ * like when `dstPath` is on another drive. A file that's already at `dstPath` is replaced. On POSIX a write-protected
+ * file is replaced too, and a directory can replace an empty one.
+ *
+ * @param srcPath                       Path to rename.
+ * @param dstPath                       New path. Missing parent directories are created.
+ * @throws Exception                    On errors, and for an empty path.
+ */
+void rename(PathView srcPath, PathView dstPath);
+
+/**
  * Removes the file or directory at `path`. A directory is removed with everything that's in it.
  *
  * @param path                          Path to remove.

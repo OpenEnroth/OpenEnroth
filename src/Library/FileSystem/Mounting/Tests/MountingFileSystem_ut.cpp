@@ -143,6 +143,24 @@ UNIT_TEST(MountingFileSystem, Remove) {
     EXPECT_FALSE(fs.remove("a/a"));
 }
 
+UNIT_TEST(MountingFileSystem, Rename) {
+    // Renaming should work inside of a mounted file system, but not from one into another.
+    MemoryFileSystem mfs1("");
+    MemoryFileSystem mfs2("");
+    MountingFileSystem fs("");
+    fs.mount("1", &mfs1);
+    fs.mount("2", &mfs2);
+    mfs1.write("a", Blob::fromString("123"));
+
+    fs.rename("1/a", "1/b");
+    EXPECT_FALSE(mfs1.exists("a"));
+    EXPECT_EQ(mfs1.read("b").str(), "123");
+
+    EXPECT_THROW_MESSAGE(fs.rename("1/b", "2/b"), "the rename would not be atomic");
+    EXPECT_EQ(mfs1.read("b").str(), "123");
+    EXPECT_FALSE(mfs2.exists("b"));
+}
+
 UNIT_TEST(MountingFileSystem, Binary) {
     MountingFileSystem fs("");
     fs.mount("0", &fs);

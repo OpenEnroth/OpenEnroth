@@ -57,7 +57,8 @@ void LowercaseFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *
 }
 
 Blob LowercaseFileSystem::_read(NormalPathView path) const {
-    return _base->read(locateForReading(path));
+    const auto [basePath, _] = locateForReading(path);
+    return _base->read(basePath);
 }
 
 void LowercaseFileSystem::_write(NormalPathView path, const Blob &data) {
@@ -67,7 +68,8 @@ void LowercaseFileSystem::_write(NormalPathView path, const Blob &data) {
 }
 
 std::unique_ptr<InputStream> LowercaseFileSystem::_openForReading(NormalPathView path) const {
-    return _base->openForReading(locateForReading(path));
+    const auto [basePath, _] = locateForReading(path);
+    return _base->openForReading(basePath);
 }
 
 std::unique_ptr<OutputStream> LowercaseFileSystem::_openForWriting(NormalPathView path) {
@@ -75,6 +77,14 @@ std::unique_ptr<OutputStream> LowercaseFileSystem::_openForWriting(NormalPathVie
     std::unique_ptr<OutputStream> result = _base->openForWriting(basePath);
     cacheInsert(node, tail, FILE_REGULAR);
     return result;
+}
+
+void LowercaseFileSystem::_rename(NormalPathView srcPath, NormalPathView dstPath) {
+    const auto [srcBasePath, srcNode] = locateForReading(srcPath);
+    const auto [dstBasePath, dstNode, dstTail] = locateForWriting(dstPath);
+    _base->rename(srcBasePath, dstBasePath);
+    cacheInsert(dstNode, dstTail, FILE_REGULAR);
+    cacheRemove(srcNode);
 }
 
 bool LowercaseFileSystem::_remove(NormalPathView path) {
@@ -206,7 +216,7 @@ void LowercaseFileSystem::cacheInsert(Node *node, NormalPathView tail, FileType 
                          detail::LowercaseFileData(nodeType, std::string(firstSegment)));
 }
 
-NormalPath LowercaseFileSystem::locateForReading(NormalPathView path) const {
+std::tuple<NormalPath, LowercaseFileSystem::Node *> LowercaseFileSystem::locateForReading(NormalPathView path) const {
     auto [basePath, node, tail] = walk(path);
     if (!tail.isEmpty())
         FileSystemException::raise(this, FS_READ_FAILED_PATH_DOESNT_EXIST, path);
@@ -214,7 +224,7 @@ NormalPath LowercaseFileSystem::locateForReading(NormalPathView path) const {
         FileSystemException::raise(this, FS_READ_FAILED_PATH_IS_DIR, path);
     if (node->value().conflicting)
         FileSystemException::raise(this, FS_READ_FAILED_PATH_NOT_READABLE, path);
-    return std::move(basePath);
+    return {std::move(basePath), node};
 }
 
 std::tuple<NormalPath, LowercaseFileSystem::Node *, NormalPathView> LowercaseFileSystem::locateForWriting(NormalPathView path) {

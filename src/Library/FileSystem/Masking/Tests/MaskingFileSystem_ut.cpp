@@ -49,6 +49,23 @@ UNIT_TEST(MaskingFileSystem, PersistentMasking) {
     EXPECT_TRUE(fs0.exists("a"));
 }
 
+UNIT_TEST(MaskingFileSystem, Rename) {
+    // A masked file should neither be renamed nor replaced.
+    MemoryFileSystem fs0("");
+    fs0.write("a", Blob::fromString("123"));
+    fs0.write("b", Blob::fromString("456"));
+    MaskingFileSystem fs(&fs0);
+    fs.mask("b");
+
+    EXPECT_ANY_THROW(fs.rename("b", "c"));
+    EXPECT_ANY_THROW(fs.rename("a", "b"));
+    EXPECT_EQ(fs0.read("a").str(), "123");
+    EXPECT_EQ(fs0.read("b").str(), "456");
+
+    fs.rename("a", "c");
+    EXPECT_EQ(fs0.read("c").str(), "123");
+}
+
 UNIT_TEST(MaskingFileSystem, UnmaskInaccessiblePath) {
     // Unmasking "/a" leaves "a" masked.
     MemoryFileSystem fs0("");
