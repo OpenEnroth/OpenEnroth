@@ -4,7 +4,7 @@ You *MUST* read `HACKING.md` before doing any changes in this repo. You *MUST* f
 
 *NEVER* use semicolons in prose - in comments, commit messages, PR descriptions or documentation. Write two sentences instead.
 
-*NEVER* claim anything about game data or runtime behaviour that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, go read it first.
+*NEVER* claim anything about game data or runtime behavior that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, go read it first.
 
 
 
@@ -25,11 +25,11 @@ Comments on functions should explain the interface, not the implementation. It w
 
 Your comments tend to be overly verbose, so tone them down. If the comment just explains what's obvious from the line of code or the code block you're commenting on, then it's not needed. Comment only on things that are not obvious.
 
-A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. The only exception is the first line of a test, it names the bug that the test guards against, see the game tests section. Your comments should be understandable by a person who doesn't have your context.
+A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. The only exception is tests, see the game tests section. Your comments should be understandable by a person who doesn't have your context.
 
 In general, every comment sentence should say something the code, the names and the previous sentences didn't say. DRY, don't repeat yourself.
 
-Sometimes when you think a code needs a comment it's actually the code that needs to be changed:
+Sometimes when you think some code needs a comment it's actually the code that needs to be changed:
 * Sometimes you need to add an assert to explicitly check the invariant that you're stating in a comment.
 * Sometimes a function parameter needs to be made into an `enum` so that it's obvious at the call site what's being passed in.
 * Sometimes a class or a function needs to be renamed so that it's obvious what it's doing.
@@ -98,7 +98,9 @@ Use the `🤖 Human Needed` label to communicate that a PR needs a human to look
 
 `🤖 Human Needed` is the only label that you put on or take off. Do not touch any other label.
 
-The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. Check for it before every push. On a PR with the `🥺 Ready for Review` label, push only what the human explicitly asked you for. If you think that such a PR needs another change, like a fix for what a review round found – ask the human first. After the push, the `🤖 Human Needed` rules apply as usual, and `🥺 Ready for Review` stays on.
+The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. `👍 Approved` and `👍👍 Very Approved` mean that it was approved on top of that. Check for these labels before every push. On a PR with any of them, push only what the human explicitly asked you for. If you think that such a PR needs another change, like a fix for what a review round found – ask the human first. If such a PR conflicts with master, you can rebase it without asking when only tests conflict. If code conflicts too, ask the human first. After the push, the `🤖 Human Needed` rules apply as usual, and the other labels stay on.
+
+All of this is only about your own pull requests, the ones that you opened or took over. Don't touch the others.
 
 
 
@@ -110,7 +112,7 @@ The full test suite consists of:
 
 Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it satisfies the guidelines in the comments section of this document. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
 
-Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet. When a PR branch falls behind master or conflicts, rebase it onto master and push with `--force-with-lease`, *NEVER* merge master into it.
+Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet. When a PR branch conflicts with master, rebase it onto master and push with `--force-with-lease`, *NEVER* merge master into it.
 
 *NEVER* merge or commit into master. Merging is the human's job.
 
@@ -138,7 +140,7 @@ When you are asked to fix a bug, first reproduce it in a throwaway game test. Fi
 
 Name the test after the issue it guards, `Issues.Issue1342`, or after the PR when there's no issue, `Prs.Pr2599`. Put it into the `GameTests_*.cpp` file whose range holds its number, sorted by number. Put the static helpers at the top of the file, after the includes.
 
-Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behavior is not obvious from that comment alone, then spell out the desired behavior explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behavior that was never broken, then it gets only the "should" comment. Note that the other rules in the comment section apply here.
+Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behavior is not obvious from that comment alone, then spell out the desired behavior explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behavior that was never broken, then it gets only the "should" comment. A comment on a check can also say what happened there with the bug. Note that the other rules in the comment section apply here.
 
 When writing a game test:
 * Read `ExpectExtensions.h` and the interfaces of `AccessibleVector`, `ActorTapeRecorder`, `CharacterTapeRecorder`, `CommonTapeRecorder`, `EngineController` and `TestController` before writing any game test.
@@ -154,7 +156,8 @@ When writing a game test:
 * Pin the behavior exactly if this is what the test is about, but don't pin the values that will need to be re-pinned every time a random number sequence changes. If the test is about a range – the range. If the test is about taking damage – just pin that the damage taken is non-zero. In general, prefer `EXPECT_EQ` if you are not dealing with randomness.
 * Use `ASSERT_*` when the checks after it would be meaningless on failure.
 * When the same check has to hold for a case that should work and a case that shouldn't, write a two-iteration loop over both in one test.
-* For two separate concerns, or two code paths, write two tests with letter suffixes, like `Issue1262a` and `Issue1262b`.
+* When several cases need the same setup and differ only in a few values, write one test that loops over the cases. It's OK to run different checks under an `if` block in this case.
+* For two separate concerns, write two tests with letter suffixes, like `Issue1262a` and `Issue1262b`.
 * For complex scenarios it's generally a good idea to tape several observable engine states together into a tuple with `tapes.custom`, e.g. current screen, current turn engine state, and current active character. Then check the full tape with `EXPECT_EQ`, with a trailing comment on each value inside the tape to explain what's happening there.
 
 Before you push, revert the fix and watch the test fail, then restore it. Asserts are enabled in release builds too, so a test that only fails through an assert is still a good test. Say in the PR description that you did this.
