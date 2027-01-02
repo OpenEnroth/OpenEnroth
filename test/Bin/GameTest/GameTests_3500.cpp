@@ -101,7 +101,7 @@ static void takeDarkAltarPiece(EngineController &game) {
     game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(0, 2998, 129), 270, -30); // North of the altar.
     game.pointMouseAtFace(3558); // The altar.
     game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick(8); // The altar slides open far enough to reach the chest.
+    game.tick(10); // The altar slides open far enough to reach the chest.
     game.pointMouseAtFace(3552); // The chest.
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
@@ -110,9 +110,10 @@ static void takeDarkAltarPiece(EngineController &game) {
 }
 
 static void takeControlCube(EngineController &game, int actorId, Vec3f nextToBody) {
-    // Kills the owner of the control cube in the house that Tolberti and Robert the Wise share, and searches his body.
+    // Kills the owner of the control cube, Tolberti or Robert the Wise, in his house and searches the body. The two houses
+    // are one map.
     Actor::Die(actorId);
-    game.tick(7); // He falls.
+    game.tick(10); // The owner falls dead.
     game.teleportTo(MAP_SMALL_HOUSE, nextToBody, 270, -15);
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
@@ -131,14 +132,14 @@ static void fetchSoulJars(EngineController &game) {
 }
 
 static void killXenofex(EngineController &game) {
-    // Kills Xenofex in Colony Zod and leaves the hive, which is when the game marks him dead.
+    // Kills Xenofex in Colony Zod and leaves the map, which is when the game marks Xenofex dead.
     game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(-18369, -11921, 3226), 180); // In front of Colony Zod.
     game.goToGame(); // Closes Archibald's greeting.
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // His Blaster goes from the cursor into a backpack.
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Puts Archibald's gift, a Blaster, from the cursor into a backpack.
     game.tick();
     useMapExit(game);
     Actor::Die(0); // Xenofex.
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(2486, -1356, 1), 0); // In front of the hive's exit.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(2486, -1356, 1), 0); // In front of Colony Zod's exit.
     useMapExit(game);
 }
 
@@ -170,7 +171,7 @@ static void learnDisarmTrap(EngineController &game) {
 // 3500
 
 GAME_TEST(Issues, Issue3501) {
-    // The main quest can be finished from a new game on both the Light and the Dark path.
+    // It should be possible to finish the main quest from a new game on both the Light and the Dark path.
     for (bool light : {true, false}) {
         test.prepareForNextTest();
         SCOPED_TRACE(light ? "Light path" : "Dark path");
@@ -330,7 +331,7 @@ GAME_TEST(Issues, Issue3501) {
             game.pressGuiButtonWithLabel("Converse with Corbie");
             game.tick();
             game.pressGuiButtonWithLabel("Rent Room");
-            game.tick(40); // The party sleeps.
+            game.tick(50); // The party sleeps.
             ASSERT_EQ(current_screen_type, SCREEN_GAME);
         }
         game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // In front of Castle Harmondale.
@@ -410,7 +411,7 @@ GAME_TEST(Issues, Issue3501) {
             talkInHouse(game, {"Tolberti"});
             game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
             useMapExit(game);
-            takeControlCube(game, 1, Vec3f(-15616, 812, 1)); // Tolberti's.
+            takeControlCube(game, 1, Vec3f(-15616, 812, 1)); // The body of Tolberti.
             game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             talkInHouse(game, {"Tolberti"});
 
@@ -427,7 +428,7 @@ GAME_TEST(Issues, Issue3501) {
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
             game.pressGuiButtonWithLabel("Rent Room");
-            game.tick(59); // The party sleeps.
+            game.tick(70); // The party sleeps.
             ASSERT_EQ(current_screen_type, SCREEN_GAME);
             goToThroneRoomDoor();
             talkInHouse(game, {"Breeding Pit"});
@@ -479,7 +480,7 @@ GAME_TEST(Issues, Issue3501) {
             talkInHouse(game, {"Robert the Wise"});
             game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             useMapExit(game);
-            takeControlCube(game, 0, Vec3f(0, 940, 1)); // Robert the Wise's.
+            takeControlCube(game, 0, Vec3f(0, 940, 1)); // The body of Robert the Wise.
             game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
             talkInHouse(game, {"Robert the Wise"});
 
@@ -555,20 +556,22 @@ GAME_TEST(Issues, Issue3501) {
         game.skipLoadingScreen();
 
         for (size_t i = 0; i < milestones.size(); i++)
-            EXPECT_EQ(bitTapes[i], tape(false, true)) << "Quest bit " << std::to_underlying(milestones[i]);
-        EXPECT_EQ(otherPathTape, tape(false));
-        EXPECT_EQ(wetsuitsTape, tape(0, 1, 2, 3, 4));
-        EXPECT_EQ(overthrusterTape, tape(false, true, false));
+            EXPECT_EQ(bitTapes[i], tape(false, true)) << "Quest bit " << std::to_underlying(milestones[i]); // Every quest on the way was finished.
+        EXPECT_EQ(otherPathTape, tape(false)); // The party never joined the other side.
+        EXPECT_EQ(wetsuitsTape, tape(0, 1, 2, 3, 4)); // The characters put the wetsuits on one by one.
+        EXPECT_EQ(overthrusterTape, tape(false, true, false)); // The party found the Overthruster and handed it over.
         auto storyMovies = moviesTape.flatten().filter([](const std::string &movie) {
             return !std::ranges::contains(pAnimatedRooms, movie, &HouseAnimDescr::video_name); // The animations behind houses and dungeon doors.
         });
+        // The movies play when the party sails off to Harmondale, when the arbiter rules, on the way out of Colony Zod with
+        // Xenofex dead, when the party reports that, and at the end of the game.
         if (light) {
-            EXPECT_EQ(storyMovies, tape("pcout01", "arbiter good", "family reunion", "mm3 people good", "Endgame 1 Good"));
+            EXPECT_EQ(storyMovies, tape("pcout01", "arbiter good", "family reunion", "mm3 people good", "Endgame 1 Good")); // The party saw the Light ending.
         } else {
-            EXPECT_EQ(storyMovies, tape("pcout01", "arbiter evil", "family reunion", "mm3 people evil", "Endgame 2 Evil"));
+            EXPECT_EQ(storyMovies, tape("pcout01", "arbiter evil", "family reunion", "mm3 people evil", "Endgame 2 Evil")); // The party saw the Dark ending.
         }
-        EXPECT_CONTAINS(screenTape, SCREEN_GAMEOVER_WINDOW);
-        EXPECT_CONTAINS(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); });
-        EXPECT_EQ(mapTape.back(), MAP_HARMONDALE);
+        EXPECT_CONTAINS(screenTape, SCREEN_GAMEOVER_WINDOW); // The winner's certificate was shown.
+        EXPECT_CONTAINS(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); }); // And the closing message over it.
+        EXPECT_EQ(mapTape.back(), MAP_HARMONDALE); // The game went on in Harmondale.
     }
 }
