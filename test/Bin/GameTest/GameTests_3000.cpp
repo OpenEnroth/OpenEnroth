@@ -1473,14 +1473,15 @@ GAME_TEST(Issues, Issue3318) {
             game.tick();
             EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap); // With the map there is a trip today.
             if (isKeyboard) {
-                game.pressAndReleaseKey(PlatformKey::KEY_UP); // With the bug this went from the first trip to the last one, Evenmorn Island.
-                game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+                if (!hasMap)
+                    game.pressAndReleaseKey(PlatformKey::KEY_UP); // Nowhere to go. With the bug this went to the last trip, Evenmorn Island.
+                game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Takes the only trip, if there is one. With the bug this picked a closed trip.
             } else if (hasMap) {
                 game.pressGuiButton("HouseDialogue_Option0"); // Evenmorn Island, the only trip today.
             } else {
                 game.pressAndReleaseButton(BUTTON_LEFT, 550, 250); // Below the text, where the trip to Evenmorn Island could still be clicked with the bug.
             }
-            game.tick(60); // The captain has his say, and the ship leaves.
+            game.tick(60); // With the map, the captain has his say and the ship leaves.
 
             if (hasMap) {
                 EXPECT_EQ(mapTape, tape(MAP_BRACADA_DESERT, MAP_EVENMORN_ISLAND)); // The ship took the party there.
