@@ -2400,8 +2400,8 @@ GAME_TEST(Issues, Issue3497) {
     // Opening the load menu used to crash when there was a save with broken sizes in its thumbnail.
     std::vector<std::tuple<std::string, size_t, int16_t>> testCases = { // Offsets are in the PCX header.
         {"Negative bytes per row", 66, -1},
-        {"Zero width", 8, -1}, // This is the last column, and the first one is 0.
-        {"Zero height", 10, -1}, // Same for the last row.
+        {"Zero width", 8, -1}, // The last column is -1, and the first one is 0.
+        {"Zero height", 10, -1}, // The last row is -1, and the first one is 0.
         {"Negative height", 10, -100}
     };
     for (const auto &[name, offset, value] : testCases) {
@@ -2421,7 +2421,7 @@ GAME_TEST(Issues, Issue3497) {
         ufs->write(savePath, breakThumbnailInSave(ufs->read(savePath), offset, value));
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
         game.tick();
-        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu. With the bug the game crashed here.
+        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
         game.tick(3);
         test.startTaping();
         game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
