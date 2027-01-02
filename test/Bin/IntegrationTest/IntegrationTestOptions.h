@@ -4,8 +4,7 @@
 
 struct IntegrationTestOptions {
     Path binaryPath;
-    bool helpPrinted = false;
-    bool listRequested = false;
+    bool exitRequested = false;
 
     static IntegrationTestOptions parse(int argc, char **argv);
 };

@@ -112,7 +112,7 @@ int openEnrothMain(int argc, char **argv) {
 #endif
         UnicodeCrt _(argc, argv);
         OpenEnrothOptions options = OpenEnrothOptions::parse(argc, argv);
-        if (options.helpPrinted)
+        if (options.exitRequested)
             return 0;
 
         switch (options.subcommand) {

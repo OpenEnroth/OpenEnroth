@@ -1,9 +1,12 @@
 #pragma once
 
+#include "Library/Cli/CliApp.h"
+
 /**
- * Prints an empty line, then Google Test's own command line help. For test binaries that have just printed their
- * CLI11 help.
+ * Adds a `-h,--help` flag for test binaries. It prints the help of the app and then Google Test's own, and makes
+ * `CliApp::parse` request an exit.
  *
- * @param app                           Name of the executable, `argv[0]`.
+ * @param app                           App to add the flag to.
+ * @return                              The added flag.
  */
-void printGoogleTestHelp(char *app);
+CLI::Option *addGoogleTestHelpFlag(CliApp *app);

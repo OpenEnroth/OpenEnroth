@@ -15,7 +15,6 @@ CodeGenOptions CodeGenOptions::parse(int argc, char **argv) {
 
     app->add_option("--data-path", result.dataPath,
                     "Path to game data dir")->check(CLI::ExistingDirectory)->option_text("PATH");
-    app->set_help_flag("-h,--help", "Print help and exit.");
     app->require_subcommand();
 
     app->add_subcommand("items", "Generate item ids enum.", result.subcommand, SUBCOMMAND_ITEM_ID)->fallthrough();
@@ -30,6 +29,6 @@ CodeGenOptions CodeGenOptions::parse(int argc, char **argv) {
     app->add_subcommand("speech_portraits", "Generate speech / portraits table.", result.subcommand, SUBCOMMAND_SPEECH_PORTRAITS)->fallthrough();
     app->add_subcommand("localization_strings", "Generate localization strings enum.", result.subcommand, SUBCOMMAND_LSTR_ID)->fallthrough();
 
-    app->parse(argc, argv, result.helpPrinted);
+    app->parse(argc, argv, &result.exitRequested);
     return result;
 }

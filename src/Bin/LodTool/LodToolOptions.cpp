@@ -11,7 +11,6 @@ LodToolOptions LodToolOptions::parse(int argc, char **argv) {
         "\n"
         "Paths can point into archives, as in 'data/games.lod/d.odm'.\n");
 
-    app->set_help_flag("-h,--help", "Print help and exit.");
     app->require_subcommand();
 
     CLI::App *ls = app->add_subcommand("ls", "List an archive.", result.subcommand, SUBCOMMAND_LS)->fallthrough();
@@ -35,6 +34,6 @@ LodToolOptions LodToolOptions::parse(int argc, char **argv) {
     CLI::App *magic = app->add_subcommand("magic", "Print the format of a file.", result.subcommand, SUBCOMMAND_MAGIC)->fallthrough();
     magic->add_option("PATH", result.path, "Path to a file.")->required()->option_text(" ");
 
-    app->parse(argc, argv, result.helpPrinted);
+    app->parse(argc, argv, &result.exitRequested);
     return result;
 }

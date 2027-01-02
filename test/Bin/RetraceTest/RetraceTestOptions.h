@@ -6,8 +6,7 @@
 
 struct RetraceTestOptions : GameStarterOptions {
     Path testPath;
-    bool helpPrinted = false;
-    bool listRequested = false;
+    bool exitRequested = false;
 
     static RetraceTestOptions parse(int argc, char **argv);
 };

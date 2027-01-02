@@ -7,7 +7,6 @@
 
 #include "Engine/Components/Control/EngineController.h"
 
-#include "Testing/Extensions/GoogleTestHelp.h"
 #include "Testing/Game/GameTest.h"
 #include "Testing/Game/TestController.h"
 
@@ -26,13 +25,11 @@ int platformMain(int argc, char **argv) {
         StackTraceOnCrash st(nullptr, STACK_TRACE_LOAD_SYMBOLS_ON_CRASH);
         UnicodeCrt _(argc, argv);
         GameTestOptions opts = GameTestOptions::parse(argc, argv);
-        if (opts.helpPrinted) {
-            printGoogleTestHelp(argv[0]);
+        if (opts.exitRequested)
             return 0;
-        }
 
         testing::InitGoogleTest(&argc, argv);
-        if (opts.listRequested)
+        if (GTEST_FLAG_GET(list_tests))
             return RUN_ALL_TESTS();
 
         GameStarter starter(opts);

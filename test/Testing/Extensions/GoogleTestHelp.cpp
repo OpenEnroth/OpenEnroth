@@ -2,13 +2,22 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 #include "Utility/String/Format.h"
 
-void printGoogleTestHelp(char *app) {
-    fmt::print(stdout, "\n");
+CLI::Option *addGoogleTestHelpFlag(CliApp *app) {
+    return app->add_flag_callback(
+        "-h,--help",
+        [app] {
+            fmt::print("{}\n", app->help());
 
-    int argc = 2;
-    char help[] = "--help";
-    char *argv[] = { app, help, nullptr };
-    testing::InitGoogleTest(&argc, argv);
+            int argc = 2;
+            std::string name = app->get_name();
+            char help[] = "--help";
+            char *argv[] = { name.data(), help, nullptr };
+            testing::InitGoogleTest(&argc, argv); // Prints Google Test's help when it gets --help.
+            throw CLI::Success();
+        },
+        "Print help and exit.");
 }
