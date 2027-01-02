@@ -1,3 +1,5 @@
+#include <cstdint>
+#include <cstring>
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
@@ -114,11 +116,11 @@ static Blob moveSaveToUnknownMap(Blob save) {
     return save;
 }
 
-static Blob breakThumbnailInSave(Blob save) {
+static Blob breakThumbnailInSave(Blob save, size_t offset, int16_t value) {
     auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
     deserialize(save, state.get(), tags::via<SaveGame_MM7>);
     std::string thumbnail(state->thumbnail.str());
-    thumbnail.replace(66, 2, "\xFF\xFF"); // Bytes per row in the PCX header, now -1.
+    std::memcpy(thumbnail.data() + offset, &value, sizeof(value));
     state->thumbnail = Blob::fromString(std::move(thumbnail));
     serialize(*state, &save, tags::via<SaveGame_MM7>);
     return save;
@@ -2396,21 +2398,36 @@ GAME_TEST(Issues, Issue3478d) {
 
 GAME_TEST(Issues, Issue3497) {
     // Opening the load menu used to crash when there was a save with broken sizes in its thumbnail.
-    auto textTape = tapes.allGUIWindowsText();
-    auto screenTape = tapes.screen();
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
-    game.tick();
-    std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
-    ufs->write(savePath, breakThumbnailInSave(ufs->read(savePath)));
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
-    game.tick();
-    test.startTaping();
-    game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu.
-    game.tick(3);
-    game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
-    game.tick(2); // The menu shows the selected save a frame after the click.
+    std::vector<std::tuple<std::string, size_t, int16_t>> testCases = { // Offsets are in the PCX header.
+        {"Negative bytes per row", 66, -1},
+        {"Zero width", 8, -1}, // This is the last column, and the first one is 0.
+        {"Zero height", 10, -1}, // Same for the last row.
+        {"Negative height", 10, -100}
+    };
+    for (const auto &[name, offset, value] : testCases) {
+        SCOPED_TRACE(name);
+        test.prepareForNextTest();
+        auto slotTape = tapes.custom([] {
+            auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+            if (!menu || !menu->hasSelectedSlot())
+                return std::tuple(std::string(), false, false);
+            const SavegameSlot &slot = menu->selectedSlot();
+            return std::tuple(slot.header.name, slot.isCorrupted, slot.thumbnail != nullptr);
+        });
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave.
+        game.tick();
+        std::string savePath = fmt::format("saves/{}", getCurrentQuickSave());
+        ufs->write(savePath, breakThumbnailInSave(ufs->read(savePath), offset, value));
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the game menu.
+        game.tick();
+        game.pressGuiButton("GameMenu_LoadGame"); // Opens the load menu. With the bug the game crashed here.
+        game.tick(3);
+        test.startTaping();
+        game.pressGuiButton("LoadMenu_Slot1"); // The quick save, under the autosave.
+        game.tick(2); // The menu shows the selected save a frame after the click.
 
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME)); // The load menu opened. With the bug the game crashed here.
-    EXPECT_CONTAINS(textTape.back(), "Emerald Island"); // Only the picture is broken, so the menu doesn't call the save corrupted.
+        EXPECT_EQ(slotTape, tape(std::tuple("Autosave", false, true), // Nothing is wrong with the autosave, it has its picture.
+                                 std::tuple("Quicksave", false, false))); // The quick save has no picture, but isn't called corrupted.
+    }
 }
