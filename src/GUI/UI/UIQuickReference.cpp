@@ -19,7 +19,6 @@
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
 GUIWindow_QuickReference::GUIWindow_QuickReference() : GUIWindow(WINDOW_QUICK_REFERENCE, {0, 0}, render->GetRenderDimensions()) {
-    // 004304E7 Game_EventLoop --- part
     gameTimer->setPaused(true);
     current_screen_type = SCREEN_QUICK_REFERENCE;
 
@@ -33,15 +32,6 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GUIWindow(WINDOW_QUICK_RE
 }
 
 void GUIWindow_QuickReference::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
-    // {
-    //     GameUI_QuickRef_Draw();
-    // }
-
-    //----- (0041A57E) --------------------------------------------------------
-    // void GameUI_QuickRef_Draw()
-
     Color pTextColor;
     int pFontHeight = assets->pFontArrus->GetHeight() + 1;
 

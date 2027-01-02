@@ -5,7 +5,14 @@
 
 #include "GUI/GUIWindow.h"
 
+/**
+ * @offset 0x491CB5
+ */
 void GameUI_LoadPlayerPortraitsAndVoices();
+
+/**
+ * @offset 0x491DE7
+ */
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
 void GameUI_WritePointedObjectStatusString();
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
@@ -17,6 +24,9 @@ class GUIWindow_GameMenu : public GUIWindow {
     GUIWindow_GameMenu();
     virtual ~GUIWindow_GameMenu() {}
 
+    /**
+     * @offset 0x4156F0 (part of `GUI_UpdateWindows`)
+     */
     virtual void Update() override;
 };
 
@@ -33,6 +43,9 @@ class GUIWindow_GameKeyBindings : public GUIWindow {
     GUIWindow_GameKeyBindings();
     virtual ~GUIWindow_GameKeyBindings();
 
+    /**
+     * @offset 0x4142D3
+     */
     void Update() override;
 };
 
@@ -43,6 +56,9 @@ class GUIWindow_GameVideoOptions : public GUIWindow {
     GUIWindow_GameVideoOptions();
     virtual ~GUIWindow_GameVideoOptions() {}
 
+    /**
+     * @offset 0x414D9A, 0x4156F0 (part of `GUI_UpdateWindows`)
+     */
     virtual void Update() override;
 };
 

@@ -14,7 +14,6 @@
 
 std::unique_ptr<Camera3D> pCamera3D;
 
-//----- (0043643E) --------------------------------------------------------
 float Camera3D::GetMouseInfoDepth() {
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         return engine->config->gameplay.MouseInfoDepthOutdoor.value();
@@ -41,7 +40,6 @@ bool Camera3D::ViewClip(const Vec3f& pos, Vec3f* outPos) const {
     return outPos->x >= this->GetNearClip() && outPos->x <= this->GetFarClip();
 }
 
-//----- (00436523) --------------------------------------------------------
 void Camera3D::ViewTransform(RenderVertexSoft *vertex, int uNumVertices) const {
     for (unsigned i = 0; i < uNumVertices; ++i) {
         RenderVertexSoft *a1 = &vertex[i];
@@ -61,7 +59,6 @@ Vec3f Camera3D::ViewTransform(const Vec3f* pos) const {
     return Vec3f(camtovert.x, camtovert.y, camtovert.z);
 }
 
-//----- (00438258) --------------------------------------------------------
 bool Camera3D::is_face_faced_to_camera(BLVFace *pFace) {
     return pFace->facePlane.dist +
         pCamera3D->vCameraPos.z * pFace->facePlane.normal.z +
@@ -70,7 +67,6 @@ bool Camera3D::is_face_faced_to_camera(BLVFace *pFace) {
         0.0f;
 }
 
-//----- (00437AB5) --------------------------------------------------------
 void Camera3D::do_draw_debug_line_sw(RenderVertexSoft *pLineBegin,
                                             Color sStartDiffuse32,
                                             RenderVertexSoft *pLineEnd,
@@ -91,7 +87,6 @@ void Camera3D::do_draw_debug_line_sw(RenderVertexSoft *pLineBegin,
     }
 }
 
-//----- (004379EE) --------------------------------------------------------
 void Camera3D::debug_outline_sw(RenderVertexSoft *a2,
                                        unsigned int uNumVertices,
                                        Color uDiffuse32, float a5) {
@@ -103,7 +98,6 @@ void Camera3D::debug_outline_sw(RenderVertexSoft *a2,
     do_draw_debug_line_sw(&a2[uNumVertices - 1], uDiffuse32, a2, uDiffuse32, a5);
 }
 
-//----- (004376E7) --------------------------------------------------------
 void Camera3D::CreateViewMatrixAndProjectionScale() {
     // set up view transform matrix (NB orig game has y rotation direction reversed)
     float cos_y1 = _pitchRotationCosine, sin_y1 = _pitchRotationSine;
@@ -136,7 +130,6 @@ void Camera3D::CreateViewMatrixAndProjectionScale() {
     aspect = float(pViewport.w / float(pViewport.h));
 }
 
-//----- (004374E8) --------------------------------------------------------
 void Camera3D::BuildViewFrustum() {
     float HalfAngleX = (M_PI / 2.0) - (odm_fov_rad / 2.0);
     float HalfAngleY = (M_PI / 2.0) - (std::atan((pViewport.h / 2.0) / pCamera3D->ViewPlaneDistPixels));
@@ -309,7 +302,6 @@ Vec2f Camera3D::FitToViewport(const Vec2f& projPos) const {
     return { std::clamp(projPos.x, minX, maxX), std::clamp(projPos.y, minY, maxY) };
 }
 
-//----- (00436BB7) --------------------------------------------------------
 void Camera3D::Project(RenderVertexSoft *pVertices, unsigned int uNumVertices, bool fit_into_viewport) {
     for (unsigned i = 0; i < uNumVertices; ++i) {
         auto v = pVertices + i;

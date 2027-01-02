@@ -24,8 +24,19 @@ struct SpawnPoint;
 struct MapData;
 
 struct stru319 {
+    /**
+     * @offset 0x426E10
+     */
     int which_player_to_attack(Actor *pActor);
+
+    /**
+     * @offset 0x427546
+     */
     int _427546(int a2);
+
+    /**
+     * @offset 0x42F184
+     */
     Pid FindClosestActor(int pick_depth, int a3, int target_undead);
 };
 
@@ -54,10 +65,30 @@ class Actor {
     explicit Actor(int id): id(id) {}
 
     [[nodiscard]] std::string GetDisplayName() const;
+
+    /**
+     * @offset 0x44FD29
+     */
     void SummonMinion(int summonerId);
+
+    /**
+     * @offset 0x459671
+     */
     void Reset();
+
+    /**
+     * @offset 0x459667
+     */
     void Remove();
+
+    /**
+     * @offset 0x45959A
+     */
     void PrepareSprites(char load_sounds_if_bit1_set);
+
+    /**
+     * @offset 0x45976D
+     */
     void UpdateAnimation();
 
     /**
@@ -80,12 +111,29 @@ class Actor {
      *
      * @param otherActPtr               Other actor, or null to check hostility against the party.
      * @return                          Hostility level (aggro range) between the two.
+     * @offset 0x40104C
      */
     MonsterHostility GetActorsRelation(Actor *otherActPtr);
+
+    /**
+     * @offset 0x4086E9
+     */
     void SetRandomGoldIfTheresNoItem();
+
+    /**
+     * @offset 0x40894B
+     */
     bool CanAct() const;
     bool CanBeDamaged() const;
+
+    /**
+     * @offset 0x4089C7
+     */
     bool IsNotAlive();
+
+    /**
+     * @offset 0x438B9B
+     */
     bool IsPeasant();
 
     inline void ResetAnimation() { attributes &= ~ACTOR_ANIMATION; }
@@ -108,15 +156,34 @@ class Actor {
         return attributes & ACTOR_NEARBY;
     }
 
+    /**
+     * @offset 0x401221
+     */
     static void _SelectTarget(unsigned int uActorID, Pid *OutTargetPID,
                               bool can_target_party);
+
+    /**
+     * @offset 0x402686
+     */
     static void AI_Pursue3(unsigned int uActorID, Pid a2,
                            Duration uActionLength, AIDirection *a4);
+
+    /**
+     * @offset 0x40281C
+     */
     static void AI_Pursue2(unsigned int uActorID, Pid a2,
                            Duration uActionLength, AIDirection *pDir,
                            int a5);
+
+    /**
+     * @offset 0x402968
+     */
     static void AI_Flee(unsigned int uActorID, Pid edx0,
                         Duration uActionLength, AIDirection *a4);
+
+    /**
+     * @offset 0x402AD7
+     */
     static void AI_Pursue1(unsigned int uActorID, Pid a2,
                            signed int arg0, Duration uActionLength,
                            AIDirection *pDir);
@@ -124,30 +191,90 @@ class Actor {
      * @offset 0x402CED
      */
     static void playSound(unsigned int uActorID, ActorSound uSoundID);
+
+    /**
+     * @offset 0x402D6E
+     */
     static void Die(unsigned int uActorID);
+
+    /**
+     * @offset 0x402F27
+     */
     static void resurrect(unsigned int uActorID);
+
+    /**
+     * @offset 0x402F87
+     */
     static void AI_Bored(unsigned int uActorID, Pid uObjID,
                          AIDirection *a4);
+
+    /**
+     * @offset 0x4030AD
+     */
     static void AI_Pain(unsigned int uActorID, Pid edx0, int arg0);
+
+    /**
+     * @offset 0x4031C1
+     */
     static char _4031C1_update_job_never_gets_called(unsigned int uActorID,
                                                      signed int a2, int a3);
+
+    /**
+     * @offset 0x4032B2
+     */
     static void AI_RandomMove(unsigned int uActor_id, Pid uTarget_id,
                               int radius, Duration uActionLength);
+
+    /**
+     * @offset 0x403476
+     */
     static void AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
                                   AIDirection *pDir);
+
+    /**
+     * @offset 0x40368B
+     */
     static void AI_MissileAttack2(unsigned int uActorID, Pid sTargetPid,
                                   AIDirection *pDir);
+
+    /**
+     * @offset 0x403854
+     */
     static void AI_SpellAttack1(unsigned int uActorID, Pid sTargetPid,
                                 AIDirection *pDir);
+
+    /**
+     * @offset 0x403A60
+     */
     static void AI_SpellAttack2(unsigned int uActorID, Pid sTargetPid,
                                 AIDirection *pDir);
+
+    /**
+     * @offset 0x403C6C
+     */
     static void AI_MeleeAttack(unsigned int uActorID, Pid sTargetPid,
                                AIDirection *arg0);
+
+    /**
+     * @offset 0x403E61
+     */
     static void StandAwhile(unsigned int uActorID);
+
+    /**
+     * @offset 0x403EB6
+     */
     static void AI_Stand(unsigned int uActorID, Pid object_to_face_pid,
                          Duration uActionLength, AIDirection *a4);
+
+    /**
+     * @offset 0x403F58
+     */
     static void AI_StandOrBored(unsigned int uActorID, Pid uObjID,
                                 Duration uActionLength, AIDirection *a4);
+
+    /**
+     * @offset 0x404030
+     */
     static void AI_FaceObject(unsigned int uActorID, Pid uObjID, AIDirection *Dir_In);
 
     /**
@@ -156,20 +283,47 @@ class Actor {
     * @param[out] pOut                     AIDirection from p1 to p2.
     */
     static void GetDirectionInfo(Vec3f p1, Vec3f p2, AIDirection* pOut);
+
+    /**
+     * @offset 0x4040E9
+     */
     static void GetDirectionInfo(Pid uObj1ID, Pid uObj2ID,
                                  AIDirection *pOut, int PreferedZ);
+
+    /**
+     * @offset 0x404736
+     */
     static void Explode(unsigned int uActorID);
+
+    /**
+     * @offset 0x404874
+     */
     static void AI_RangedAttack(unsigned int uActorID, AIDirection *a2,
                                 MonsterProjectile type, ActorAbility a4);
+
+    /**
+     * @offset 0x404AC7
+     */
     static void AI_SpellAttack(unsigned int uActorID, AIDirection *pDir,
                                SpellId uSpellID, ActorAbility a4, CombinedSkillValue uSkill);
+
+    /**
+     * @offset 0x43B1B0
+     */
     static void ActorDamageFromMonster(Pid attacker_id, unsigned int actor_id,
                                        const Vec3f &pVelocity, ActorAbility a4);
 
     static unsigned short GetObjDescId(SpellId spellId);
 
+    /**
+     * @offset 0x43AC45
+     */
     static void AggroSurroundingPeasants(unsigned int uActorID, int a2);
     static bool ArePeasantsOfSameFaction(Actor *a1, Actor *a2);
+
+    /**
+     * @offset 0x42EBEE
+     */
     static void StealFrom(unsigned int uActorID);
 
     /**
@@ -181,11 +335,30 @@ class Actor {
      * @offset 0x448A40
      */
     static void toggleFlag(signed int uActorID, ActorAttribute uFlag, bool bToggle);
+
+    /**
+     * @offset 0x438CF3
+     */
     static void ApplyFineForKillingPeasant(unsigned int uActorID);
+
+    /**
+     * @offset 0x43B3E0
+     */
     int _43B3E0_CalcDamage(ActorAbility dmgSource);
+
+    /**
+     * @offset 0x43AE80
+     */
     static void AddOnDamageOverlay(unsigned int uActorID, int overlayType, int damage);
 
+    /**
+     * @offset 0x4BBF61
+     */
     static void Arena_summon_actor(MonsterId monster_id, Vec3f pos);
+
+    /**
+     * @offset 0x439474
+     */
     static int DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity);
 
     /**
@@ -196,7 +369,15 @@ class Actor {
      * Indoors, `pBLVRenderParams` must already hold the party's sectors.
      */
     static void makeActorAIList();
+
+    /**
+     * @offset 0x401A91
+     */
     static void UpdateActorAI();
+
+    /**
+     * @offset 0x408768
+     */
     static void InitializeActors();
 
     /**
@@ -228,12 +409,39 @@ class Actor {
      */
     static int searchDeadActorsByID(int *pTotalActors, int id);
 
+    /**
+     * @offset 0x426A5A
+     */
     void LootActor();
+
+    /**
+     * @offset 0x427102
+     */
     bool _427102_IsOkToCastSpell(SpellId spell);
+
+    /**
+     * @offset 0x42704B
+     */
     ActorAbility special_ability_use_check(int a2);
+
+    /**
+     * @offset 0x4273BB
+     */
     bool _4273BB_DoesHitOtherActor(Actor *defender, int a3, int a4);
+
+    /**
+     * @offset 0x4274AD
+     */
     bool ActorHitOrMiss(Character *pPlayer);
+
+    /**
+     * @offset 0x42756B
+     */
     int CalcMagicalDamageToActor(DamageType dmgType, int incomingDmg);
+
+    /**
+     * @offset 0x427662
+     */
     bool DoesDmgTypeDoDamage(DamageType uType);
 
     int id = -1; // Actor index in pActors array.
@@ -280,6 +488,9 @@ extern std::deque<Actor> pActors;
 // TODO(captainurist): wrap pActors and this variable into an ActorList class.
 extern size_t nextActorReuseScanStart; // Sweeping scan position for slot reuse in AllocateActor.
 
+/**
+ * @offset 0x42F4DA
+ */
 bool CheckActors_proximity();
 
 /**
@@ -291,9 +502,16 @@ void npcSetItem(int npc, ItemId item, int a3);
  * @offset 0x448A98
  */
 void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag, bool bValue);
+
+/**
+ * @offset 0x4070EF
+ */
 bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID);
 
 // TODO(captainurist): Rename to spawnLightElemental.
+/**
+ * @offset 0x44FA4C
+ */
 void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration);
 
 // TODO(captainurist): Rename to spawnEncounterAt.
@@ -324,7 +542,15 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
  * @offset 0x438F8F
  */
 void evaluateAoeDamage();
+
+/**
+ * @offset 0x43AE12
+ */
 double sub_43AE12(signed int a1);
+
+/**
+ * @offset 0x43B057
+ */
 void ItemDamageFromActor(Pid uObjID, unsigned int uActorID, const Vec3f &pVelocity);
 
 /**

@@ -7,6 +7,9 @@
 
 extern LevelType uCurrentlyLoadedLevelType;
 
+/**
+ * @offset 0x450DA3
+ */
 bool GetAlertStatus();
 
 LocationInfo &currentLocationInfo();

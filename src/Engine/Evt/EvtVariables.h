@@ -15,13 +15,24 @@ class Character;
  */
 [[nodiscard]] bool isEvtVariableValueValid(EvtOpcode opcode, EvtVariable var, int value);
 
+/**
+ * @offset 0x44A5CB
+ */
 void setEvtVariable(Character &character, EvtVariable var, signed int a3);
+
+/**
+ * @offset 0x44AFFB
+ */
 void addEvtVariable(Character &character, EvtVariable var, signed int val);
 
 /**
  * @return                          False if the subtraction could not be performed, e.g. the party doesn't have
  *                                  enough gold. A script that hits this is aborted.
+ * @offset 0x44B9C4
  */
 [[nodiscard]] bool subtractEvtVariable(Character &character, EvtVariable VarNum, signed int pValue);
 
+/**
+ * @offset 0x449BB4
+ */
 bool compareEvtVariable(Character &character, EvtVariable VarNum, signed int pValue);

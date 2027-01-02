@@ -153,7 +153,6 @@ static constexpr IndexedArray<FogProbabilityTableEntry, MAP_EMERALD_ISLAND, MAP_
 static constexpr std::array<int, 9> skyTexturesIds1 = {{3, 3, 3, 3, 3, 3, 3, 3, 3}};
 static constexpr std::array<int, 7> skyTexturesIds2 = {{3, 3, 3, 3, 3, 3, 3}};
 
-//----- (0047A59E) --------------------------------------------------------
 void OutdoorLocation::ExecDraw() {
     /*pCamera3D->debug_flags = 0;
     if (viewparams->draw_d3d_outlines)
@@ -200,7 +199,6 @@ void OutdoorLocation::ExecDraw() {
     }
 }
 
-//----- (00441CFF) --------------------------------------------------------
 void OutdoorLocation::Draw() {
     pOutdoor->ExecDraw();
 
@@ -209,7 +207,6 @@ void OutdoorLocation::Draw() {
     trail_particle_generator.UpdateParticles();
 }
 
-//----- (00488E23) --------------------------------------------------------
 double OutdoorLocation::GetFogDensityByTime() {
     if (pParty->uCurrentHour < 5) { // Night.
         pWeather->bNight = true;
@@ -234,7 +231,6 @@ double OutdoorLocation::GetFogDensityByTime() {
     }
 }
 
-//----- (00488F5C) --------------------------------------------------------
 bool OutdoorLocation::Initialize(std::string_view filename, int days_played,
                                  int respawn_interval_days,
                                  bool *outdoors_was_respawned) {
@@ -305,7 +301,6 @@ MapDestination OutdoorLocation::getTravelDestination(int partyX, int partyY) {
     return MapDestination(destinationMap, footTravelArrivalPoints[currentMap][direction]);
 }
 
-//----- (004892E6) --------------------------------------------------------
 void OutdoorLocation::UpdateSunlightVectors() {
     unsigned int minutes;
     double v8;
@@ -327,7 +322,6 @@ void OutdoorLocation::UpdateSunlightVectors() {
     }
 }
 
-//----- (004893C1) --------------------------------------------------------
 void OutdoorLocation::UpdateFog() {
     fFogDensity = GetFogDensityByTime();
 }
@@ -342,7 +336,6 @@ int OutdoorLocation::getNumFoodRequiredToRestInCurrentPos(const Vec3f &pos) {
     return foodRequiredForTileset(pTerrain.tilesetByPos(pos));
 }
 
-//----- (00489487) --------------------------------------------------------
 void OutdoorLocation::SetFog() {
     MapId map_id = engine->_currentLoadedMapId;
     if (map_id == MAP_INVALID || map_id == MAP_CELESTE ||
@@ -377,7 +370,6 @@ void OutdoorLocation::SetFog() {
         SetUnderwaterFog();
 }
 
-//----- (0047CDE2) --------------------------------------------------------
 void OutdoorLocation::CreateDebugLocation() {
     this->pTerrain.createDebugTerrain();
     // Drop model views before clearing their backing storage.
@@ -392,7 +384,6 @@ void OutdoorLocation::CreateDebugLocation() {
     this->sky_texture = assets->getBitmap(this->sky_texture_filename);
 }
 
-//----- (0047CF9C) --------------------------------------------------------
 void OutdoorLocation::Release() {
     this->sky_texture_filename = "sky043";
 
@@ -521,7 +512,6 @@ void OutdoorLocation::Load(std::string_view filename, int days_played, int respa
         pOutdoor->pTerrain.changeSeason(pParty->uCurrentMonth);
 }
 
-//----- (0047EF60) --------------------------------------------------------
 int OutdoorLocation::UpdateDiscoveredArea(Vec2i gridPos) {
     for (int i = -10; i < 10; i++) {
         int currYpos = gridPos.y + i - 20;
@@ -539,7 +529,6 @@ int OutdoorLocation::UpdateDiscoveredArea(Vec2i gridPos) {
     return 1;
 }
 
-//----- (0047F04C) --------------------------------------------------------
 bool OutdoorLocation::IsMapCellFullyRevealed(int x_pos, int y_pos) {
     if (x_pos < 0 || x_pos >= 88 || y_pos < 0 || y_pos >= 88) {
         return false;
@@ -548,7 +537,6 @@ bool OutdoorLocation::IsMapCellFullyRevealed(int x_pos, int y_pos) {
     }
 }
 
-//----- (0047F097) --------------------------------------------------------
 bool OutdoorLocation::IsMapCellPartiallyRevealed(int x_pos, int y_pos) {
     if (x_pos < 0 || x_pos >= 88 || y_pos < 0 || y_pos >= 88) {
         return false;
@@ -557,7 +545,6 @@ bool OutdoorLocation::IsMapCellPartiallyRevealed(int x_pos, int y_pos) {
     }
 }
 
-//----- (0047F138) --------------------------------------------------------
 bool OutdoorLocation::PrepareDecorations() {
     int v1 = 0;
 
@@ -587,7 +574,6 @@ bool OutdoorLocation::PrepareDecorations() {
     return true;
 }
 
-//----- (0047F2D3) --------------------------------------------------------
 bool OutdoorLocation::InitializeActors(MapId a1) {
     bool alert_status;
 
@@ -887,7 +873,6 @@ float ODM_GetFloorLevel(const Vec3f &pos, bool *pIsOnWater, int *faceId) {
     return std::max(odm_floor_level[0], odm_floor_level[current_idx]);
 }
 
-//----- (0046BE0A) --------------------------------------------------------
 void ODM_UpdateUserInputAndOther() {
     ODM_ProcessPartyActions();
 
@@ -905,7 +890,7 @@ void ODM_UpdateUserInputAndOther() {
 
     UpdateActors_ODM();
 }
-//----- (0041F54A) --------------------------------------------------------
+
 void OutdoorLocation::LoadActualSkyFrame() {
     assets->evict(std::move(rest_ui_sky_frame_current));
 
@@ -932,7 +917,6 @@ OutdoorLocation::~OutdoorLocation() {
 // TODO(pskelton): Magic numbers
 // TODO(pskelton): Split function up
 // TODO(pskelton): Pass party as param
-//----- (00473893) --------------------------------------------------------
 void ODM_ProcessPartyActions() {
     bool waterWalkActive = false;
     pParty->uFlags &= ~PARTY_FLAG_STANDING_ON_WATER;
@@ -1572,14 +1556,12 @@ int GetCeilingHeight(int Party_X, signed int Party_Y, int Party_ZHeight, int *pF
     }
 }
 
-//----- (00464851) --------------------------------------------------------
 void OutdoorLocation::SetUnderwaterFog() {
     weather.fogWeakDistance = 50;
     weather.fogStrongDistance = 2000;
     // day_fogrange_3 = 25000;
 }
 
-//----- (004706C6) --------------------------------------------------------
 void UpdateActors_ODM() {
     if (engine->config->debug.NoActors.value())
         return; // uNumActors = 0;
@@ -1831,7 +1813,6 @@ Color GetLevelFogColor() {
     return Color();
 }
 
-//----- (00436A6D) --------------------------------------------------------
 double OutdoorLocation::GetPolygonMinZ(RenderVertexSoft *pVertices, unsigned int unumverts) {
     double result = FLT_MAX;
     for (unsigned i = 0; i < unumverts; i++)
@@ -1840,7 +1821,6 @@ double OutdoorLocation::GetPolygonMinZ(RenderVertexSoft *pVertices, unsigned int
     return result;
 }
 
-//----- (00436A40) --------------------------------------------------------
 double OutdoorLocation::GetPolygonMaxZ(RenderVertexSoft *pVertex, unsigned int unumverts) {
     double result = FLT_MIN;
     for (unsigned i = 0; i < unumverts; i++)

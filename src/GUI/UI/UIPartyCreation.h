@@ -11,9 +11,15 @@ bool PartyCreationUI_Loop();
 
 class GUIWindow_PartyCreation : public GUIWindow {
  public:
+    /**
+     * @offset 0x49695A
+     */
     GUIWindow_PartyCreation();
     virtual ~GUIWindow_PartyCreation();
 
+    /**
+     * @offset 0x495B39
+     */
     virtual void Update() override;
 
  protected:

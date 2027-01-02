@@ -19,6 +19,9 @@
 
 class Localization {
  public:
+    /**
+     * @offset 0x452C49
+     */
     bool initialize();
 
     const std::string &str(LstrId index) const;
@@ -240,16 +243,37 @@ class Localization {
     Localization() = default;
 
  private:
+    /**
+     * @offset 0x452B95
+     */
     void initializeMm6ItemCategories();
 
+    /**
+     * @offset 0x413FF1
+     */
     void initializeMonthNames();
+
+    /**
+     * @offset 0x41406F
+     */
     void initializeDayNames();
+
+    /**
+     * @offset 0x410AF5
+     */
     void initializeMoonPhaseNames();
 
+    /**
+     * @offset 0x4140BB
+     */
     void initializeSpellSchoolNames();
     void initializeSpellNames();
 
     void initializeClassNames();
+
+    /**
+     * @offset 0x41411B
+     */
     void initializeAttributeNames();
     void initializeSkillNames();
     void initializeCharacterConditionNames();

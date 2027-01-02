@@ -95,7 +95,7 @@ We also follow some additional style preferences, as listed below.
 Documentation:
 * Documentation should be in doxydoc format with `@` used for tags, and starting with `/**` comment introducer. Use `@param[out]` for output parameters.
 * Documentation should be written in English.
-* Please leave original function offsets intact. If you have a chance, move them to doxygen comments using `@offset` doxygen tag (e.g. `@offset 0xCAFEBEEF`).
+* Please leave original function offsets intact. They go into doxygen comments under the `@offset` tag (e.g. `@offset 0xCAFEBEEF`).
 
 Naming:
 * Use `MM_` prefix for macro naming. Macro names should be in `SNAKE_CASE_ALL_CAPS`.

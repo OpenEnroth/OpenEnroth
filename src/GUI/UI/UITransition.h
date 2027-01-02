@@ -13,6 +13,10 @@
 class GUIWindow_Transition : public GUIWindow {
  public:
     GUIWindow_Transition(WindowType windowType, ScreenType screenType);
+
+    /**
+     * @offset 0x41C26A (part of `GUIWindow::Release`)
+     */
     virtual ~GUIWindow_Transition();
 
  protected:
@@ -32,6 +36,9 @@ class GUIWindow_Travel : public GUIWindow_Transition {
 
 class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
  public:
+    /**
+     * @offset 0x444839
+     */
     GUIWindow_IndoorEntryExit(HouseId transitionHouse, uint32_t exit_pic_id, const MapDestination &destination, std::string_view locationName,
                               EvtContinuation continuation);
     virtual ~GUIWindow_IndoorEntryExit() {}

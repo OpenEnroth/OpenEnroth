@@ -25,6 +25,10 @@ class Game {
     bool loop();
     void processQueuedMessages();
     void gameLoop();
+
+    /**
+     * @offset 0x46A14B
+     */
     void onPressSpace();
 
  private:

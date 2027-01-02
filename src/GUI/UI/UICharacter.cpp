@@ -446,7 +446,6 @@ static int drawSkillTable(Character *player, int x, int y, const std::initialize
     return y_offset;
 }
 
-//----- (00419719) --------------------------------------------------------
 void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_Draw(Character *player) {
     render->DrawQuad2D(ui_character_skills_background, {8, 8});
 
@@ -575,7 +574,6 @@ void GUIWindow_CharacterRecord::CharacterUI_AwardsTab_Draw(Character *player) {
     render->DrawQuad2D(scrollstop, {439, 65 + stopPos});
 }
 
-//----- (0041A2C1) --------------------------------------------------------
 int GetSizeInInventorySlots(int uNumPixels) {
     if (uNumPixels < 14)
         uNumPixels = 14;
@@ -583,12 +581,10 @@ int GetSizeInInventorySlots(int uNumPixels) {
     return ((uNumPixels - 14) >> 5) + 1;
 }
 
-//----- (0041A556) --------------------------------------------------------
 void draw_leather() {
     render->DrawQuad2D(ui_leather_mm7, {8, 8});
 }
 
-//----- (0041A2D1) --------------------------------------------------------
 void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
     render->DrawQuad2D(ui_character_inventory_background, {8, 8});
 
@@ -864,7 +860,6 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
     }
 }
 
-//----- (00468F8A) --------------------------------------------------------
 void OnPaperdollLeftClick() {
     int mousex = mouse->position().x;
     int mousey = mouse->position().y;

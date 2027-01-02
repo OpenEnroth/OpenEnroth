@@ -24,7 +24,6 @@
 #include "Library/Image/Pcx.h"
 
 
-//----- (004BF91E) --------------------------------------------------------
 void GameOver_Setup() {
     engineFlags &= ~ENGINE_ESCAPE_ENABLED;
     GameOverNoSound = true;

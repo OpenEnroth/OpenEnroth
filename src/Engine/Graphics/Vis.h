@@ -61,8 +61,19 @@ struct Vis_SelectionList {
     enum class PointerCreationType { All = 0, Unique = 1 };
     using enum PointerCreationType;
 
+    /**
+     * @offset 0x4C2551
+     */
     Vis_ObjectInfo *SelectionPointers(VisObjectType pVisObjectType, Pid pid);
+
+    /**
+     * @offset 0x4C2591
+     */
     void create_object_pointers(PointerCreationType type = All);
+
+    /**
+     * @offset 0x4C264A
+     */
     void sort_object_pointers();
 
     inline void AddObject(VisObjectType type, int depth, Pid pid) {
@@ -81,7 +92,14 @@ struct Vis_SelectionList {
 
 class Vis {
  public:
+    /**
+     * @offset 0x4C05CC
+     */
     Vis_PIDAndDepth PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
+
+    /**
+     * @offset 0x4C0646
+     */
     Vis_PIDAndDepth PickMouse(float fDepth, float fMouseX, float fMouseY,
                               Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
 
@@ -95,6 +113,9 @@ class Vis {
      */
     bool isBillboardInSight(float depth, const RenderBillboard &billboard);
 
+    /**
+     * @offset 0x4C1944
+     */
     Pid PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
 
@@ -110,15 +131,30 @@ class Vis {
     std::vector<Actor *> getActorsInViewport(int depth);
 
  private:
+    /**
+     * @offset 0x4C06F8
+     */
     void PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                  Vis_SelectionFilter *filter);
+
+    /**
+     * @offset 0x4C0D32
+     */
     void PickIndoorFaces_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter);
     void PickOutdoorFaces_Keyboard(float pick_depth, Vis_SelectionList *list,
                                    Vis_SelectionFilter *filter);
+
+    /**
+     * @offset 0x4C1542
+     */
     void PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                               Vis_SelectionList *list,
                               Vis_SelectionFilter *filter);
+
+    /**
+     * @offset 0x4C16B4
+     */
     void PickIndoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec3f &rayStep,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter);
@@ -127,10 +163,20 @@ class Vis {
                                 Vis_SelectionFilter *filter,
                                 bool only_reachable);
 
+    /**
+     * @offset 0x4C0791
+     */
     bool isBillboardPartOfSelection(int billboardId, Vis_SelectionFilter *filter);
     bool isFacePartOfSelection(BLVFace *bvlFace, Vis_SelectionFilter *filter);
 
+    /**
+     * @offset 0x4C1026
+     */
     Vis_ObjectInfo *DetermineFacetIntersection(BLVFace *face, Pid pid, float pick_depth);
+
+    /**
+     * @offset 0x4C12C3
+     */
     bool IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
                                       int num_vertices, float x, float y);
     /**
@@ -142,27 +188,75 @@ class Vis {
     * @return                              Whether no level geometery is hit at this location before fTestDepth.
     */
     bool DoesRayMissLevelGeom(float test_x, float test_y, float fDepth, float fTestDepth);
+
+    /**
+     * @offset 0x4C1417
+     */
     void GetPolygonCenter(RenderVertexD3D3 *pVertices,
                           unsigned int uNumVertices, float *pCenterX,
                           float *pCenterY);
+
+    /**
+     * @offset 0x4C1495
+     */
     void GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
                                      int num_vertices, float *out_center_x,
                                      float *out_center_y);
+
+    /**
+     * @offset 0x4C1607
+     */
     bool IsPointInsideD3DBillboard(RenderBillboardD3D *billboard, float x,
                                    float y);
+
+    /**
+     * @offset 0x4C1ABA
+     */
     void SortVectors_x(RenderVertexSoft *pArray, int start, int end);
+
+    /**
+     * @offset 0x4C1BAA
+     */
     Vis_PIDAndDepth get_object_zbuf_val(Vis_ObjectInfo *info);
+
+    /**
+     * @offset 0x4C1C0C
+     */
     bool Intersect_Ray_Face(const Vec3f &origin, const Vec3f &step,
                             RenderVertexSoft *Intersection, BLVFace *pFace,
                             signed int pBModelID);
+
+    /**
+     * @offset 0x4C1D2B
+     */
     bool CheckIntersectFace(BLVFace *pFace, Vec3f IntersectPoint, signed int sModelID);
+
+    /**
+     * @offset 0x4C248E
+     */
     void CastPickRay(float fMouseX, float fMouseY, float fPickDepth, Vec3f *origin, Vec3f *step);
+
+    /**
+     * @offset 0x4C26D0
+     */
     void SortVerticesByX(RenderVertexD3D3 *pArray, unsigned int uStart,
                          unsigned int uEnd);
+
+    /**
+     * @offset 0x4C27AD
+     */
     void SortVerticesByY(RenderVertexD3D3 *pArray, unsigned int uStart,
                          unsigned int uEnd);
+
+    /**
+     * @offset 0x4C288E
+     */
     void SortByScreenSpaceX(RenderVertexSoft *pArray, int start,
                             int end);
+
+    /**
+     * @offset 0x4C297E
+     */
     void SortByScreenSpaceY(RenderVertexSoft *pArray, int start,
                             int end);
 

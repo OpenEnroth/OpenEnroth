@@ -87,7 +87,6 @@ static bool CmpSkillValue(int valToCompare, CombinedSkillValue skillValue) {
     return val >= valToCompare;
 }
 
-//----- (00449BB4) --------------------------------------------------------
 bool compareEvtVariable(Character &character, EvtVariable VarNum, int pValue) {
     signed int v4;
     uint8_t test_bit_value;
@@ -479,7 +478,6 @@ bool compareEvtVariable(Character &character, EvtVariable VarNum, int pValue) {
     }
 }
 
-//----- (0044A5CB) --------------------------------------------------------
 void setEvtVariable(Character &character, EvtVariable var_type, int var_value) {
     int gold = 0, food = 0;
     LocationInfo *ddm;
@@ -1056,7 +1054,6 @@ static void addJoinedSkillValue(Character &character, Skill skill, int joinedVal
     character.AddSkillByEvent(skill, level, mastery);
 }
 
-//----- (0044AFFB) --------------------------------------------------------
 void addEvtVariable(Character &character, EvtVariable var_type, signed int val) {
     int food = 0;
     LocationInfo *ddm;
@@ -1607,7 +1604,6 @@ void addEvtVariable(Character &character, EvtVariable var_type, signed int val) 
     }
 }
 
-//----- (0044B9C4) --------------------------------------------------------
 bool subtractEvtVariable(Character &character, EvtVariable VarNum, signed int pValue) {
     LocationInfo *locationHeader;
     int randGold;

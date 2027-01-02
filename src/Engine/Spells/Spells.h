@@ -84,7 +84,9 @@ bool IsSpellQuickCastableOnShiftClick(SpellId uSpellID);
 
 /**
  * Function for processing spells cast from game scripts.
+ *
+ * @offset 0x448DF8
  */
-void eventCastSpell(SpellId uSpellID, Mastery skillMastery, int skillLevel, Vec3f from, Vec3f to); // sub_448DF8
+void eventCastSpell(SpellId uSpellID, Mastery skillMastery, int skillLevel, Vec3f from, Vec3f to);
 
 void armageddonProgress();

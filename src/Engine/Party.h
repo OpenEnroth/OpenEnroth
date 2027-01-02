@@ -27,8 +27,19 @@ class RandomEngine;
 struct ActionQueue {
     inline ActionQueue() : uNumActions(0) {}
 
+    /**
+     * @offset 0x4760C1
+     */
     void Add(PartyAction action);
+
+    /**
+     * @offset 0x45BE90 (Chinese MM6, inlined in MM7)
+     */
     void Reset();
+
+    /**
+     * @offset 0x4760D5
+     */
     PartyAction Next();
 
     unsigned int uNumActions = 0;
@@ -50,6 +61,9 @@ struct Party {
         Zero();
     }
 
+    /**
+     * @offset 0x4858D0 (Chinese MM6, inlined in MM7)
+     */
     void Zero();
 
     void resetCharacterEmotions();
@@ -73,7 +87,15 @@ struct Party {
      * @offset 0x49137D
      */
     void createDefaultParty();
+
+    /**
+     * @offset 0x4917CE
+     */
     void Reset();
+
+    /**
+     * @offset 0x491BF9
+     */
     void ResetPosMiscAndSpellBuffs();
 
     /**
@@ -98,6 +120,8 @@ struct Party {
     /**
      * Picks the active character for the next action. Keeps the current one if it can act and has recovered,
      * otherwise picks the next character that has, or no one if none has.
+     *
+     * @offset 0x49370F
      */
     void switchToNextActiveCharacter();
 
@@ -120,10 +144,20 @@ struct Party {
      * @offset 0x43AD34
      */
     void yell();
+
+    /**
+     * @offset 0x44A56A
+     */
     int CountHirelings();
 
+    /**
+     * @offset 0x4269A2
+     */
     void GivePartyExp(int pEXPNum);
 
+    /**
+     * @offset 0x47752B
+     */
     int GetPartyReputation();
 
     /**
@@ -134,13 +168,33 @@ struct Party {
     void dropHeldItem();
 
     int GetGold() const;
+
+    /**
+     * @offset 0x492B70
+     */
     void SetGold(int amount, bool silent = false);
     void AddGold(int amount);
+
+    /**
+     * @offset 0x492BB6
+     */
     void TakeGold(int amount, bool silent = false);
 
     int GetFood() const;
+
+    /**
+     * @offset 0x492AD5
+     */
     void SetFood(int amount);
+
+    /**
+     * @offset 0x492B03
+     */
     void TakeFood(int amount);
+
+    /**
+     * @offset 0x492B42
+     */
     void GiveFood(int amount);
 
     int GetBankGold() const;

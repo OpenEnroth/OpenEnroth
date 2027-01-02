@@ -23,7 +23,6 @@ NPCStats *pNPCStats = nullptr;
 int NPCStats::dword_AE336C_LastMispronouncedNameFirstLetter = -1;
 int NPCStats::dword_AE3370_LastMispronouncedNameResult = -1;
 
-//----- (00476977) --------------------------------------------------------
 void NPCStats::InitializeNPCText(const Blob &npcText) {
     // npctext.txt table structure: index | text (localized) | dev notes | npc name (localized, not used).
     for (std::string_view line : split(npcText.str()).by("\r\n").drop(1).skip("")) {
@@ -54,7 +53,6 @@ void NPCStats::InitializeNPCDist(const Blob &npcDist) {
             pProfessionChance[map].total += pProfessionChance[map].chanceByProfession[prof];
 }
 
-//----- (00476CB5) --------------------------------------------------------
 void NPCStats::InitializeNPCData(const Blob &npcData) {
     // npcdata.txt table structure: index | name (localized) | portrait id | groups (not used) | house | profession |
     //                              greeting index | can join (y/n) | event ids 1-6 | dev notes |
@@ -111,7 +109,6 @@ void NPCStats::InitializeNPCNews(const Blob &npcNews) {
     }
 }
 
-//----- (0047702F) --------------------------------------------------------
 void NPCStats::Initialize(ResourceManager *resourceManager) {
     pOriginalNPCData.fill(NPCData());
     InitializeNPCData(resourceManager->eventsText("npcdata.txt"));
@@ -160,7 +157,6 @@ void NPCStats::InitializeNPCProfs(const Blob &npcProfs) {
     uNumNPCProfessions = 59;
 }
 
-//----- (0047732C) --------------------------------------------------------
 void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid,
                                         HouseId uLocation2D, MapId uMapId) {
     int rep_gen;
@@ -279,7 +275,6 @@ void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid
     pNPCDataBuff->dialogue_6_evt_id = 0;
 }
 
-//----- (00495366) --------------------------------------------------------
 const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex gender) {
     int pickedName;
 

@@ -46,10 +46,8 @@ NPCData *getNPCData(int npcId) {
     }
 }
 
-//----- (00476387) --------------------------------------------------------
 bool PartyHasDragon() { return pNPCStats->pNPCData[57].Hired(); }
 
-//----- (00476395) --------------------------------------------------------
 // 0x26 Wizard eye at skill level 2
 bool CheckHiredNPCSpeciality(NpcProfession prof) {
     if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))
@@ -75,7 +73,6 @@ NpcType getNPCType(int npcId) {
     return buf.IsFollower(std::abs(npcId) - 1) ? NPC_TYPE_QUEST : NPC_TYPE_HIREABLE;
 }
 
-//----- (00445308) --------------------------------------------------------
 const std::string &GetProfessionActionText(NpcProfession prof) {
     switch (prof) {
     case NPC_PROFESSION_HEALER:
@@ -99,7 +96,6 @@ const std::string &GetProfessionActionText(NpcProfession prof) {
     }
 }
 
-//----- (004BB756) --------------------------------------------------------
 int UseNPCSkill(NpcProfession profession, int id) {
     switch (profession) {
         case NPC_PROFESSION_HEALER: {

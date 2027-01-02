@@ -2,7 +2,6 @@
 
 #include "Library/Logger/Logger.h"
 
-//----- (00498377) --------------------------------------------------------
 bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding, // test skipping this
                                           unsigned int uNumfrust,
                                           Planef *pfrustnorm,
@@ -237,7 +236,6 @@ bool ClippingFunctions::ClipVertsToFrustumPlane(RenderVertexSoft *pInVertices, s
     return *pOutNumVertices >= 3;
 }
 
-//----- (00498737) --------------------------------------------------------
 void ClippingFunctions::AddVertex(VertexBuffer *pVertexBuffer,
                                   RenderVertexSoft *pVertex) {
     pVertexBuffer->pVertices[pVertexBuffer->uNumVertices].vWorldPosition.x =
@@ -253,7 +251,6 @@ void ClippingFunctions::AddVertex(VertexBuffer *pVertexBuffer,
 
 
 // this adjusts the vert to the face
-//----- (00498774) --------------------------------------------------------
 bool ClippingFunctions::AdjustVertToClipEdge(RenderVertexSoft *a1, RenderVertexSoft *a2,
                                              RenderVertexSoft *a3, Vec3f *a4,
                                              RenderVertexSoft *a5) {
@@ -338,7 +335,6 @@ bool ClippingFunctions::AdjustVertToClipEdge(RenderVertexSoft *a1, RenderVertexS
 }
 // AE3398: using guessed type char static_init_flag__AE3388_bit1__AE3378_bit2;
 
-//----- (0049895A) --------------------------------------------------------
 bool ClippingFunctions::AreVectorsCollinear(RenderVertexSoft *a1,
                                             RenderVertexSoft *a2,
                                             Vec3f *a3) {
@@ -356,7 +352,6 @@ bool ClippingFunctions::AreVectorsCollinear(RenderVertexSoft *a1,
     return false;
 }
 
-//----- (004989E1) --------------------------------------------------------
 bool ClippingFunctions::DoDecalVertsNeedClipping(RenderVertexSoft *a1, RenderVertexSoft *a2,
                                                  RenderVertexSoft *a3, Vec3f *a4) {
     // lightmap/decal first two verts
@@ -379,7 +374,6 @@ bool ClippingFunctions::DoDecalVertsNeedClipping(RenderVertexSoft *a1, RenderVer
 }
 
 // for clipping lightmaps and decals to face
-//----- (004980B9) --------------------------------------------------------
 bool ClippingFunctions::ClipVertsToFace(RenderVertexSoft *a1, unsigned int uNumVertices,
                                         float pNormalX, float pNormalY, float pNormalZ,
                                         RenderVertexSoft *pOutVertices,

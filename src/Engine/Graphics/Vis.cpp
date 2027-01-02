@@ -36,7 +36,6 @@ Vis_SelectionFilter vis_door_filter = {
 Vis_SelectionFilter vis_decoration_noevent_filter = {
     VisObjectType_Sprite, OBJECT_Decoration, -1, 0, ExclusionIfNoEvent}; // 00F93E6C
 
-//----- (004C1026) --------------------------------------------------------
 Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pick_depth) {
     Vec3f rayOrigin, rayStep;
 
@@ -136,7 +135,6 @@ static bool isPickableWithoutPointing(Pid pid) {
     return IsCylinderInFrustum(actor.pos, actor.radius);
 }
 
-//----- (004C12C3) --------------------------------------------------------
 bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
                                        int num_vertices, float x, float y) {
     int v13 = -1;
@@ -188,7 +186,6 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     return true;
 }
 
-//----- (004C1417) --------------------------------------------------------
 void Vis::GetPolygonCenter(RenderVertexD3D3 *pVertices,
                            unsigned int uNumVertices, float *pCenterX,
                            float *pCenterY) {
@@ -208,7 +205,6 @@ void Vis::GetPolygonCenter(RenderVertexD3D3 *pVertices,
         unk_F8EA00[0].pos.y;
 }
 
-//----- (004C1495) --------------------------------------------------------
 void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
                                       int num_vertices, float *out_center_x,
                                       float *out_center_y) {
@@ -231,7 +227,6 @@ void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
         array_F8DDF8[0].vWorldViewProj.y;
 }
 
-//----- (004C1542) --------------------------------------------------------
 void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
@@ -250,7 +245,6 @@ void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
     }
 }
 
-//----- (004C1607) --------------------------------------------------------
 bool Vis::IsPointInsideD3DBillboard(RenderBillboardD3D *billboard, float x, float y) {
     /*Not the original implementation.
     This function is redone to use GrayFace's mouse pick implementation to take
@@ -286,7 +280,6 @@ bool Vis::IsPointInsideD3DBillboard(RenderBillboardD3D *billboard, float x, floa
     return rgba[sy][sx] != Color();
 }
 
-//----- (004C16B4) --------------------------------------------------------
 void Vis::PickIndoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec3f &rayStep,
                                 Vis_SelectionList *list,
                                 Vis_SelectionFilter *filter) {
@@ -394,7 +387,6 @@ void Vis::PickOutdoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec
     }
 }
 
-//----- (004C1944) --------------------------------------------------------
 Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                                      VisSelectFlags select_flags, int not_at_ai_state, int at_ai_state) {
     Vis_SelectionFilter selectionFilter;
@@ -440,7 +432,6 @@ std::vector<Actor *> Vis::getActorsInViewport(int depth) {
 }
 
 // depth sort
-//----- (004C1ABA) --------------------------------------------------------
 void Vis::SortVectors_x(RenderVertexSoft *pArray, int start, int end) {
     auto cmp = [](const RenderVertexSoft &l, const RenderVertexSoft &r) {
         return l.vWorldViewPosition.x < r.vWorldViewPosition.x;
@@ -448,7 +439,6 @@ void Vis::SortVectors_x(RenderVertexSoft *pArray, int start, int end) {
     std::stable_sort(pArray + start, pArray + end + 1, cmp);
 }
 
-//----- (004C1BAA) --------------------------------------------------------
 Vis_PIDAndDepth Vis::get_object_zbuf_val(Vis_ObjectInfo *info) {
     switch (info->object_type) {
         case VisObjectType_Sprite:
@@ -465,7 +455,6 @@ Vis_PIDAndDepth Vis::get_object_zbuf_val(Vis_ObjectInfo *info) {
     }
 }
 
-//----- (004C1C0C) --------------------------------------------------------
 bool Vis::Intersect_Ray_Face(const Vec3f &origin, const Vec3f &step,
                              RenderVertexSoft *Intersection, BLVFace *pFace,
                              signed int pBModelID) {
@@ -496,7 +485,6 @@ bool Vis::Intersect_Ray_Face(const Vec3f &origin, const Vec3f &step,
     return true;
 }
 
-//----- (004C1D2B) --------------------------------------------------------
 bool Vis::CheckIntersectFace(BLVFace *pFace, Vec3f IntersectPoint, signed int sModelID) {
     if (!pFace->boundingBox.contains(IntersectPoint))
         return false;
@@ -578,17 +566,20 @@ bool Vis::CheckIntersectFace(BLVFace *pFace, Vec3f IntersectPoint, signed int sM
     }*/
 }
 
-//----- (0046A0A1) --------------------------------------------------------
+/**
+ * @offset 0x46A0A1
+ */
 int UnprojectX(int x) {
     return TrigLUT.atan2(pCamera3D->ViewPlaneDistPixels, pViewport.center().x - x);
 }
 
-//----- (0046A0F6) --------------------------------------------------------
+/**
+ * @offset 0x46A0F6
+ */
 int UnprojectY(int y) {
     return TrigLUT.atan2(pCamera3D->ViewPlaneDistPixels, pViewport.center().y - y);
 }
 
-//----- (004C248E) --------------------------------------------------------
 void Vis::CastPickRay(float fMouseX, float fMouseY, float fPickDepth, Vec3f *origin, Vec3f *step) {
     origin->z = pCamera3D->vCameraPos.z;
     origin->x = pCamera3D->vCameraPos.x;
@@ -599,7 +590,6 @@ void Vis::CastPickRay(float fMouseX, float fMouseY, float fPickDepth, Vec3f *ori
     *step = Vec3f::fromPolar(fPickDepth, yawAngle, pitchAngle);
 }
 
-//----- (004C2551) --------------------------------------------------------
 Vis_ObjectInfo *Vis_SelectionList::SelectionPointers(VisObjectType pVisObjectType,
                                                      Pid pid) {
     if (this->uSize > 0) {
@@ -610,7 +600,6 @@ Vis_ObjectInfo *Vis_SelectionList::SelectionPointers(VisObjectType pVisObjectTyp
     return nullptr;
 }
 
-//----- (004C2591) --------------------------------------------------------
 void Vis_SelectionList::create_object_pointers(PointerCreationType type) {
     switch (type) {
         case All: {
@@ -641,7 +630,6 @@ void Vis_SelectionList::create_object_pointers(PointerCreationType type) {
     }
 }
 
-//----- (004C264A) --------------------------------------------------------
 void Vis_SelectionList::sort_object_pointers() {
     auto cmp = [](Vis_ObjectInfo *l, Vis_ObjectInfo *r) {
         return l->depth < r->depth;
@@ -649,7 +637,6 @@ void Vis_SelectionList::sort_object_pointers() {
     std::stable_sort(object_pointers.data(), object_pointers.data() + uSize, cmp);
 }
 
-//----- (004C26D0) --------------------------------------------------------
 void Vis::SortVerticesByX(RenderVertexD3D3 *pArray, unsigned int uStart, unsigned int uEnd) {
     auto cmp = [](const RenderVertexD3D3 &l, const RenderVertexD3D3 &r) {
         return l.pos.x < r.pos.x;
@@ -657,7 +644,6 @@ void Vis::SortVerticesByX(RenderVertexD3D3 *pArray, unsigned int uStart, unsigne
     std::stable_sort(pArray + uStart, pArray + uEnd + 1, cmp);
 }
 
-//----- (004C27AD) --------------------------------------------------------
 void Vis::SortVerticesByY(RenderVertexD3D3 *pArray, unsigned int uStart, unsigned int uEnd) {
     auto cmp = [](const RenderVertexD3D3 &l, const RenderVertexD3D3 &r) {
         return l.pos.y < r.pos.y;
@@ -665,7 +651,6 @@ void Vis::SortVerticesByY(RenderVertexD3D3 *pArray, unsigned int uStart, unsigne
     std::stable_sort(pArray + uStart, pArray + uEnd + 1, cmp);
 }
 
-//----- (004C288E) --------------------------------------------------------
 void Vis::SortByScreenSpaceX(RenderVertexSoft *pArray, int start, int end) {
     auto cmp = [](const RenderVertexSoft &l, const RenderVertexSoft &r) {
         return l.vWorldViewProj.x < r.vWorldViewProj.x;
@@ -673,7 +658,6 @@ void Vis::SortByScreenSpaceX(RenderVertexSoft *pArray, int start, int end) {
     std::stable_sort(pArray + start, pArray + end + 1, cmp);
 }
 
-//----- (004C297E) --------------------------------------------------------
 void Vis::SortByScreenSpaceY(RenderVertexSoft *pArray, int start, int end) {
     auto cmp = [](const RenderVertexSoft &l, const RenderVertexSoft &r) {
         return l.vWorldViewProj.y < r.vWorldViewProj.y;
@@ -681,7 +665,6 @@ void Vis::SortByScreenSpaceY(RenderVertexSoft *pArray, int start, int end) {
     std::stable_sort(pArray + start, pArray + end + 1, cmp);
 }
 
-//----- (004C05CC) --------------------------------------------------------
 Vis_PIDAndDepth Vis::PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter) {
     _selectionList.uSize = 0;
 
@@ -702,7 +685,6 @@ Vis_PIDAndDepth Vis::PickKeyboard(float pick_depth, Vis_SelectionFilter *sprite_
     return get_object_zbuf_val(_selectionList.object_pointers[0]);
 }
 
-//----- (004C0646) --------------------------------------------------------
 Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
                                Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter) {
     _selectionList.uSize = 0;
@@ -736,7 +718,6 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
     return get_object_zbuf_val(_selectionList.object_pointers[0]);
 }
 
-//----- (004C06F8) --------------------------------------------------------
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
     for (int i = 0; i < render->numBillboardsD3D; ++i) {
@@ -754,7 +735,6 @@ void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
 
 // tests the object against selection filter to determine whether it can be
 // picked or not
-//----- (004C0791) --------------------------------------------------------
 bool Vis::isBillboardPartOfSelection(int billboardId, Vis_SelectionFilter *filter) {
     if (filter->vis_object_type == VisObjectType_Any)
         return true;
@@ -883,7 +863,6 @@ bool Vis::DoesRayMissLevelGeom(float test_x, float test_y, float fDepth, float f
     return false;
 }
 
-//----- (004C0D32) --------------------------------------------------------
 void Vis::PickIndoorFaces_Keyboard(float pick_depth, Vis_SelectionList *list, Vis_SelectionFilter *filter) {
     for (int i = 0; i < pBspRenderer->num_faces; ++i) {
         int pFaceID = pBspRenderer->faces[i].uFaceID;

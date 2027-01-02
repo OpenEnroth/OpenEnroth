@@ -43,13 +43,23 @@ class KeyboardInputHandler {
     bool IsSpellBackcycleToggled() const;
     bool IsCastOnClickToggled() const;
 
+    /**
+     * @offset 0x42FC4E
+     */
     void GenerateInputActions();
 
     inline PlatformKey LastPressedKey() const {
         return lastKeyPressed;
     }
 
+    /**
+     * @offset 0x459E5A
+     */
     void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
+
+    /**
+     * @offset 0x459F10
+     */
     bool ProcessTextInput(PlatformKey key, int c);
     void EndTextInput();
 
@@ -68,6 +78,9 @@ class KeyboardInputHandler {
     void SetTextInput(std::string_view text);
 
  private:
+    /**
+     * @offset 0x459ED1
+     */
     void SetWindowInputStatus(WindowInputStatus status);
     void GenerateActions(bool isPaused);
     void ProcessPausedAction(InputAction action);

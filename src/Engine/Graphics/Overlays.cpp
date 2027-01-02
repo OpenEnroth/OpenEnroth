@@ -13,13 +13,10 @@
 
 ActiveOverlayList *pActiveOverlayList = new ActiveOverlayList;
 
-// inlined
-//----- (mm6c::0045BD50) --------------------------------------------------
 void ActiveOverlayList::Reset() {
     for (unsigned int i = 0; i < 50; ++i) pOverlays[i].Reset();
 }
 
-//----- (004418B6) --------------------------------------------------------
 int ActiveOverlayList::_4418B6(int uOverlayID, Pid pid, Duration animLength, int fpDamageMod, int16_t projSize) {
     Duration v11;
 
@@ -48,7 +45,6 @@ int ActiveOverlayList::_4418B6(int uOverlayID, Pid pid, Duration animLength, int
     return 0;
 }
 
-//----- (0045855F) --------------------------------------------------------
 void ActiveOverlay::Reset() {
     this->indexToOverlayTable = 0;
     this->spriteFrameTime = 0;
@@ -60,5 +56,4 @@ void ActiveOverlay::Reset() {
     this->fpDamageMod = 65536;
 }
 
-//----- (004584B8) --------------------------------------------------------
 ActiveOverlay::ActiveOverlay() { this->Reset(); }

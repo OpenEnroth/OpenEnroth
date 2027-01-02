@@ -272,7 +272,6 @@ bool PartyCreationUI_Loop() {
     return !PartyCreationUI_LoopInternal();
 }
 
-//----- (00495B39) --------------------------------------------------------
 // void PlayerCreationUI_Draw()
 void GUIWindow_PartyCreation::Update() {
     int pTextCenter;
@@ -564,7 +563,6 @@ void GUIWindow_PartyCreation::Update() {
     render->EndTextNew();
 }
 
-//----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
     engine->_messageQueue->clear();
@@ -697,7 +695,9 @@ GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
     assets->evict(std::move(main_menu_background));
 }
 
-//----- (00497526) --------------------------------------------------------
+/**
+ * @offset 0x497526
+ */
 bool PartyCreationUI_LoopInternal() {
     Item item;
     bool party_not_creation_flag;

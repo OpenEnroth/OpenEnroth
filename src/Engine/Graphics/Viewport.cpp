@@ -10,31 +10,26 @@
 Recti pViewport;
 std::unique_ptr<ViewingParams> viewparams;
 
-//----- (00443219) --------------------------------------------------------
 void ViewingParams::MapViewUp() {
     this->sViewCenterY += 512;
     ClampMapViewPosition();
 }
 
-//----- (00443225) --------------------------------------------------------
 void ViewingParams::MapViewLeft() {
     this->sViewCenterX -= 512;
     ClampMapViewPosition();
 }
 
-//----- (00443231) --------------------------------------------------------
 void ViewingParams::MapViewDown() {
     this->sViewCenterY -= 512;
     ClampMapViewPosition();
 }
 
-//----- (0044323D) --------------------------------------------------------
 void ViewingParams::MapViewRight() {
     this->sViewCenterX += 512;
     ClampMapViewPosition();
 }
 
-//----- (00443249) --------------------------------------------------------
 void ViewingParams::CenterOnPartyZoomOut() {
     this->uMapBookMapZoom /= 2;
     if (this->uMapBookMapZoom < 384) this->uMapBookMapZoom = 384;
@@ -44,7 +39,6 @@ void ViewingParams::CenterOnPartyZoomOut() {
     ClampMapViewPosition();
 }
 
-//----- (00443291) --------------------------------------------------------
 void ViewingParams::CenterOnPartyZoomIn() {
     int MaxZoom;
 
@@ -63,7 +57,6 @@ void ViewingParams::CenterOnPartyZoomIn() {
     ClampMapViewPosition();
 }
 
-//----- (004432E7) --------------------------------------------------------
 void ViewingParams::ClampMapViewPosition() {
     auto [xMin, xMax] = GetMapViewMinMaxX();
     auto [yMin, yMax] = GetMapViewMinMaxY();
@@ -88,12 +81,10 @@ Sizei ViewingParams::GetMapViewMinMaxY() {
     return { this->indoor_center_y + minOffset, this->indoor_center_y + maxOffset };
 }
 
-//----- (00443343) --------------------------------------------------------
 void ViewingParams::InitGrayPalette() {
     pPalette = Palette::grayscale();
 }
 
-//----- (00443365) --------------------------------------------------------
 void ViewingParams::_443365() {
     Vec3f *v3;
     Vec3f *v6;

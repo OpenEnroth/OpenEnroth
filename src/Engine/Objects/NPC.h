@@ -19,14 +19,29 @@ enum class NpcType {
 using enum NpcType;
 
 // TODO(Nik-RE-dev): remove
-//----- (0047730C) --------------------------------------------------------
+/**
+ * @offset 0x47730C
+ */
 inline bool CheckPortretAgainstSex(int a1, Sex) { return true; }
 
+/**
+ * @offset 0x476387
+ */
 bool PartyHasDragon();
+
+/**
+ * @offset 0x476395
+ */
 bool CheckHiredNPCSpeciality(NpcProfession prof);
 
+/**
+ * @offset 0x4BB756
+ */
 int UseNPCSkill(NpcProfession profession, int id);
 
+/**
+ * @offset 0x445308
+ */
 const std::string &GetProfessionActionText(NpcProfession prof);
 
 /**

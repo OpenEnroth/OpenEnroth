@@ -11,7 +11,6 @@ std::shared_ptr<Io::KeyboardActionMapping> keyboardActionMapping = nullptr;
 
 extern std::unordered_set<InputAction> key_map_conflicted; // 506E6C
 
-//----- (00459C8D) --------------------------------------------------------
 Io::KeyboardActionMapping::KeyboardActionMapping(std::shared_ptr<GameConfig> config) : _config(config) {
     auto fill = [] (const ConfigSection &section, auto *mapping) {
         for (AnyConfigEntry *anyEntry : section.entries())

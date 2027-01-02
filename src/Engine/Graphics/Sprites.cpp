@@ -19,7 +19,6 @@
 
 SpriteFrameTable *pSpriteFrameTable;
 
-//----- (0044D4F6) --------------------------------------------------------
 void SpriteFrameTable::resetLoadedSprites() {
     for (SpriteFrame &spriteFrame : pSpriteSFrames) {
         spriteFrame.flags &= ~SPRITE_FRAME_LOADED;
@@ -62,7 +61,6 @@ static void visitImages(std::span<Frame> frames, int spriteId, Visitor &&visitor
     }
 }
 
-//----- (0044D513) --------------------------------------------------------
 void SpriteFrameTable::InitializeSprite(int spriteId) {
     if (spriteId < 0 || spriteId >= std::ssize(pSpriteSFrames))
         return;
@@ -87,7 +85,6 @@ std::vector<std::string> SpriteFrameTable::imageNames(int spriteId) const {
     return result;
 }
 
-//----- (0044D813) --------------------------------------------------------
 int SpriteFrameTable::FastFindSprite(std::string_view pSpriteName) {
     auto cmp = [this] (uint16_t index, std::string_view name) {
         return ascii::noCaseLess(pSpriteSFrames[index].spriteName, name);
@@ -100,7 +97,6 @@ int SpriteFrameTable::FastFindSprite(std::string_view pSpriteName) {
     return ascii::noCaseEquals(pSpriteSFrames[*pos].spriteName, pSpriteName) ? *pos : 0;
 }
 
-//----- (0044D8D0) --------------------------------------------------------
 SpriteFrame *SpriteFrameTable::GetFrame(int uSpriteID, Duration uTime) {
     InitializeSprite(uSpriteID);
     SpriteFrame *first = &pSpriteSFrames[uSpriteID];
@@ -120,7 +116,6 @@ SpriteFrame *SpriteFrameTable::GetFrame(int uSpriteID, Duration uTime) {
     return v4;
 }
 
-//----- (0044D91F) --------------------------------------------------------
 SpriteFrame *SpriteFrameTable::GetFrameReversed(int uSpriteID, Duration time) {
     InitializeSprite(uSpriteID);
     SpriteFrame *sprite = &pSpriteSFrames[uSpriteID];

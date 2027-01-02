@@ -315,7 +315,6 @@ void SpriteObject::updateObjectODM(unsigned int uLayingItemID) {
     }
 }
 
-//----- (0047136C) --------------------------------------------------------
 void SpriteObject::updateObjectBLV(unsigned int uLayingItemID) {
     SpriteObject *pSpriteObject = &pSpriteObjects[uLayingItemID];
     ObjectData *pObject = &pObjectTable->pObjects[pSpriteObject->uObjectDescID];

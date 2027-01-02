@@ -18,7 +18,6 @@ LightsStack_MobileLight_ *pMobileLightsStack = nullptr;
 
 
 // TODO(pskelton): this needs reworking if we want lights to be outlined
-//----- (0045D698) --------------------------------------------------------
 void DrawLightsDebugOutlines(
     char bit_one_for_list1__bit_two_for_list2) {
     //if (bit_one_for_list1__bit_two_for_list2 & 1) {

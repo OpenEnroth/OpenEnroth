@@ -12,7 +12,6 @@
 
 TrailParticleGenerator trail_particle_generator;
 
-//----- (00440DF5) --------------------------------------------------------
 void TrailParticleGenerator::AddParticle(int x, int y, int z, Color color) {
     particles[num_particles].x = x;
     particles[num_particles].y = y;
@@ -25,14 +24,12 @@ void TrailParticleGenerator::AddParticle(int x, int y, int z, Color color) {
     assert(num_particles < 100);
 }
 
-//----- (00440E91) --------------------------------------------------------
 void TrailParticleGenerator::GenerateTrailParticles(int x, int y, int z,
                                                     Color color) {
     for (int i = 0, count = 5 + vrng->random(6); i < count; ++i)
         AddParticle(vrng->random(33) + x - 16, vrng->random(33) + y - 16, vrng->random(33) + z, color);
 }
 
-//----- (00440F07) --------------------------------------------------------
 void TrailParticleGenerator::UpdateParticles() {
     for (unsigned int i = 0; i < 100; ++i) {
         if (particles[i].time_left > 0_ticks) {

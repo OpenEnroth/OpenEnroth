@@ -77,8 +77,6 @@ void GUIWindow_Transition::createButtons(const std::string &okHint, const std::s
 }
 
 GUIWindow_Transition::~GUIWindow_Transition() {
-    // -----------------------------------------
-    // 0041C26A void GUIWindow::Release --- part
     // pVideoPlayer->Unload();
     current_screen_type = prev_screen_type;
 }
@@ -126,7 +124,6 @@ void GUIWindow_Travel::Update() {
     }
 }
 
-//----- (00444839) --------------------------------------------------------
 GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
                                                      EvtContinuation continuation)
     : GUIWindow_Transition(WINDOW_INDOOR_ENTRY_EXIT, SCREEN_INPUT_BLV), _destination(destination), _continuation(continuation) {

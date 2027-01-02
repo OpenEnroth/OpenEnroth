@@ -43,7 +43,6 @@ static std::unordered_map<ItemId, ItemId> itemTextureIdByItemId = {
     { ITEM_SPECIAL_VAMPIRES_CAPE,       ITEM_SCROLL_HEROISM }
 };
 
-//----- (00439DF3) --------------------------------------------------------
 int Item::_439DF3_get_additional_damage(DamageType *damage_type,
                                            bool *draintargetHP) {
     *draintargetHP = false;
@@ -134,12 +133,10 @@ int Item::_439DF3_get_additional_damage(DamageType *damage_type,
     }
 }
 
-//----- (00402F07) --------------------------------------------------------
 void Item::Reset() {
     *this = Item();
 }
 
-//----- (00458260) --------------------------------------------------------
 void Item::UpdateTempBonus(Time time) {
     if (this->flags & ITEM_TEMP_BONUS) {
         if (time > this->enchantmentExpirationTime) {
@@ -150,7 +147,6 @@ void Item::UpdateTempBonus(Time time) {
     }
 }
 
-//----- (00456442) --------------------------------------------------------
 int Item::GetValue() const {
     int uBaseValue = pItemTable->items[this->itemId].baseValue;
     if (flags & ITEM_TEMP_BONUS || rarity() != RARITY_COMMON)
@@ -165,7 +161,6 @@ int Item::GetValue() const {
     return uBaseValue;
 }
 
-//----- (00456499) --------------------------------------------------------
 std::string Item::GetDisplayName() const {
     if (IsIdentified()) {
         return GetIdentifiedName();
@@ -174,7 +169,6 @@ std::string Item::GetDisplayName() const {
     }
 }
 
-//----- (004564B3) --------------------------------------------------------
 std::string Item::GetIdentifiedName() const {
     ItemType equip_type = type();
     if ((equip_type == ITEM_TYPE_REAGENT) || (equip_type == ITEM_TYPE_POTION) || (equip_type == ITEM_TYPE_GOLD))
@@ -227,7 +221,6 @@ std::string Item::GetIdentifiedName() const {
     return pItemTable->items[itemId].name;
 }
 
-//----- (004505CC) --------------------------------------------------------
 bool Item::GenerateArtifact() {
     signed int uNumArtifactsNotGenerated;
     std::array<ItemId, 32> artifacts_list;
@@ -650,7 +643,6 @@ int Item::GetReagentPower() const {
     return pItemTable->items[this->itemId].reagentPower;
 }
 
-//----- (0043C91D) --------------------------------------------------------
 std::string GetItemTextureFilename(ItemId item_id, int index, int shoulder) {
     // For some reason artifact textures are stored using different ids,
     // and textures under original ids simply don't exist.
@@ -676,7 +668,6 @@ std::string GetItemTextureFilename(ItemId item_id, int index, int shoulder) {
     }
 }
 
-//----- (004BDAAF) --------------------------------------------------------
 bool Item::canSellRepairIdentifyAt(HouseId houseId) {
     if (this->IsStolen())
         return false;

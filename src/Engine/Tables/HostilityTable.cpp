@@ -10,7 +10,6 @@
 
 HostilityTable *pHostilityTable;
 
-//----- (004547E4) --------------------------------------------------------
 void HostilityTable::Initialize(const Blob &factions) {
     // hostile.txt table structure: monster name (localized, not used) | hostility values per monster group...
     for (auto &line : relations)

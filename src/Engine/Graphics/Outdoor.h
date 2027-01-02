@@ -33,20 +33,58 @@ struct OutdoorLocation {
     OutdoorLocation();
     ~OutdoorLocation();
     // int New_SKY_NIGHT_ID;
+
+    /**
+     * @offset 0x47A59E
+     */
     void ExecDraw();
     void PrepareDecorationsRenderList_ODM();
     void DrawSpriteObjects();
+
+    /**
+     * @offset 0x47CDE2
+     */
     void CreateDebugLocation();
+
+    /**
+     * @offset 0x47CF9C
+     */
     void Release();
     void Load(std::string_view filename, int days_played, int respawn_interval_days, bool *outdoors_was_respawned);
 
+    /**
+     * @offset 0x47EF60
+     */
     int UpdateDiscoveredArea(Vec2i gridPos);
+
+    /**
+     * @offset 0x47F04C
+     */
     bool IsMapCellFullyRevealed(signed int a2, signed int a3);
+
+    /**
+     * @offset 0x47F097
+     */
     bool IsMapCellPartiallyRevealed(signed int a2, signed int a3);
+
+    /**
+     * @offset 0x47F138
+     */
     bool PrepareDecorations();
+
+    /**
+     * @offset 0x47F2D3
+     */
     bool InitializeActors(MapId a1);
+
+    /**
+     * @offset 0x488E23
+     */
     double GetFogDensityByTime();
 
+    /**
+     * @offset 0x488F5C
+     */
     bool Initialize(std::string_view filename, int days_played,
                     int respawn_interval_days,
                     bool * outdoors_was_respawned);
@@ -63,16 +101,46 @@ struct OutdoorLocation {
     // TODO(captainurist): also sets uDefaultTravelTime_ByFoot and clears party flags as a side effect, and the travel
     //                     dialog calls it every frame just to draw the map name. Split the lookup from the commit.
     MapDestination getTravelDestination(int partyX, int partyY);
+
+    /**
+     * @offset 0x4892E6
+     */
     void UpdateSunlightVectors();
+
+    /**
+     * @offset 0x4893C1
+     */
     void UpdateFog();
     int getNumFoodRequiredToRestInCurrentPos(const Vec3f &pos);
+
+    /**
+     * @offset 0x489487
+     */
     void SetFog();
+
+    /**
+     * @offset 0x464851
+     */
     void SetUnderwaterFog();
+
+    /**
+     * @offset 0x441CFF
+     */
     void Draw();
 
+    /**
+     * @offset 0x436A40
+     */
     double GetPolygonMaxZ(RenderVertexSoft *pVertex, unsigned int unumverts);
+
+    /**
+     * @offset 0x436A6D
+     */
     double GetPolygonMinZ(RenderVertexSoft *pVertices, unsigned int unumverts);
 
+    /**
+     * @offset 0x41F54A
+     */
     static void LoadActualSkyFrame();
 
     BLVFace &face(Pid pid) {
@@ -111,11 +179,22 @@ struct OutdoorLocation {
 
 extern OutdoorLocation *pOutdoor;
 
+/**
+ * @offset 0x46BE0A
+ */
 void ODM_UpdateUserInputAndOther();
 float ODM_GetFloorLevel(const Vec3f &pos, bool *pOnWater, int *faceId);
 int GetCeilingHeight(int Party_X, signed int Party_Y, int Party_ZHeight,
                      int *pFaceID);
+
+/**
+ * @offset 0x4706C6
+ */
 void UpdateActors_ODM();
+
+/**
+ * @offset 0x473893
+ */
 void ODM_ProcessPartyActions();
 
 /**

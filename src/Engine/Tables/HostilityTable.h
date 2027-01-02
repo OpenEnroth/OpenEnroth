@@ -12,6 +12,9 @@ class Blob;
  * is the party's row/column.
  */
 struct HostilityTable {
+    /**
+     * @offset 0x4547E4
+     */
     void Initialize(const Blob &factions);
 
     // Original table was 89x89 elements, in OE it was expanded to include unused monster types.

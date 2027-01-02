@@ -165,10 +165,20 @@ struct TrailParticleGenerator { // stru167_wrap
  public:
     inline TrailParticleGenerator() { num_particles = 0; }
 
+    /**
+     * @offset 0x440E91
+     */
     void GenerateTrailParticles(int x, int y, int z, Color color);
+
+    /**
+     * @offset 0x440F07
+     */
     void UpdateParticles();
 
  protected:
+    /**
+     * @offset 0x440DF5
+     */
     void AddParticle(int x, int y, int z, Color color);
 
     TrailParticle particles[100];

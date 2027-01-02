@@ -228,7 +228,6 @@ void BaseRenderer::MakeParticleBillboardAndPush(const Particle& p) {
     }
 }
 
-//----- (004A4CC9) ---------------------------------------
 void BaseRenderer::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) {
     // fireball / implosion sphere
     // TODO(pskelton): could draw in 3d rather than convert to billboard for ogl

@@ -25,6 +25,9 @@ class BaseRenderer : public Renderer {
 
     virtual void MakeParticleBillboardAndPush(const Particle& p) override;
 
+    /**
+     * @offset 0x4A4CC9
+     */
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) override;
 
     virtual bool Reinitialize(bool firstInit) override;
