@@ -811,23 +811,14 @@ void Game::processQueuedMessages() {
             case UIMSG_STEALFROMACTOR:
                 if (!pParty->hasActiveCharacter() || !pParty->activeCharacter().CanSteal()) continue;
                 if (!pParty->bTurnBasedModeOn) {
-                    if (pActors[uMessageParam].aiState == AIState::Dead) {
-                        pActors[uMessageParam].LootActor();
-                    } else {
-                        Actor::StealFrom(uMessageParam);
-                    }
+                    Actor::StealFrom(uMessageParam);
                     continue;
                 }
                 if (pTurnEngine->turn_stage == TE_WAIT ||
                     pTurnEngine->turn_stage == TE_MOVEMENT)
                     continue;
-                if (!(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS)) {
-                    if (pActors[uMessageParam].aiState == AIState::Dead) {
-                        pActors[uMessageParam].LootActor();
-                    } else {
-                        Actor::StealFrom(uMessageParam);
-                    }
-                }
+                if (!(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS))
+                    Actor::StealFrom(uMessageParam);
                 continue;
 
             case UIMSG_Attack:

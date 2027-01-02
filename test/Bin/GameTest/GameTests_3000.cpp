@@ -2135,6 +2135,89 @@ GAME_TEST(Issues, Issue3384) {
     EXPECT_EQ(statusTape, tape("Peasant")); // The status bar names what's under the cursor, and is empty when the peasant isn't drawn.
 }
 
+GAME_TEST(Issues, Issue3389a) {
+    // In turn-based mode, a click on a monster didn't end the party's movement when Shift was held. With Ctrl held it
+    // ended the movement only when the monster was close and the active character could steal. A friendly target makes
+    // no difference, because these clicks attack and steal.
+    std::vector<std::tuple<PlatformModifiers, CombinedSkillValue, SpawnFlags, int>> cases = {
+        {PlatformModifiers(), CombinedSkillValue::none(), SPAWN_DUMMY, 1000},
+        {MOD_SHIFT, CombinedSkillValue::none(), SPAWN_DUMMY, 1000},
+        {MOD_CTRL, CombinedSkillValue::none(), SPAWN_DUMMY, 1000},
+        {MOD_CTRL, CombinedSkillValue::novice(), SPAWN_DUMMY, 1000}, // Too far to steal from.
+        {MOD_SHIFT, CombinedSkillValue::none(), SPAWN_DUMMY | SPAWN_FRIENDLY, 300},
+        {MOD_CTRL, CombinedSkillValue::novice(), SPAWN_DUMMY | SPAWN_FRIENDLY, 300}
+    };
+    for (const auto &[mods, stealing, spawnFlags, distance] : cases) {
+        SCOPED_TRACE(fmt::format("mods={} stealing={} distance={}", static_cast<uint32_t>(mods), stealing.level(), distance));
+        test.prepareForNextTest();
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        auto reputationTape = tapes.reputation();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        for (Character &character : pParty->pCharacters)
+            character.setSkillValue(SKILL_STEALING, stealing);
+        game.goToTurnBasedStage(TE_MOVEMENT);
+        Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, distance, 0), MONSTER_PEASANT_DWARF_MALE_A_A, spawnFlags);
+        test.startTaping();
+        game.pointMouseAtActor(peasant->id);
+        game.pressAndReleaseButton(BUTTON_LEFT, mods);
+        game.tick();
+
+        EXPECT_EQ(stageTape, tape(TE_MOVEMENT, TE_WAIT)); // The monsters are next.
+        EXPECT_EQ(reputationTape.delta(), 0); // Each attempt to steal makes the reputation one point worse.
+    }
+}
+
+GAME_TEST(Issues, Issue3389b) {
+    // With Ctrl held, a click on a corpse did nothing. When the active character could steal, it ended the party's
+    // movement in turn-based mode instead. It should loot the corpse like any other click, and the movement should go on.
+    std::vector<std::tuple<PlatformModifiers, CombinedSkillValue>> cases = {
+        {PlatformModifiers(), CombinedSkillValue::none()},
+        {MOD_CTRL, CombinedSkillValue::none()},
+        {MOD_CTRL, CombinedSkillValue::novice()}
+    };
+    for (const auto &[mods, stealing] : cases) {
+        SCOPED_TRACE(fmt::format("mods={} stealing={}", static_cast<uint32_t>(mods), stealing.level()));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pTurnEngine->turn_stage, pActors.back().aiState); });
+        auto goldTape = tapes.gold();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        for (Character &character : pParty->pCharacters)
+            character.setSkillValue(SKILL_STEALING, stealing);
+        game.goToTurnBasedStage(TE_MOVEMENT);
+        Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_DUMMY);
+        dwarf->aiState = Dead;
+        dwarf->UpdateAnimation(); // Lies down.
+        test.startTaping();
+        game.pointMouseAtActor(dwarf->id);
+        game.pressAndReleaseButton(BUTTON_LEFT, mods);
+        game.tick();
+
+        EXPECT_EQ(stateTape, tape(std::tuple(TE_MOVEMENT, Dead), // The corpse lies there.
+                                  std::tuple(TE_MOVEMENT, Removed))); // It was looted, and the party can still move.
+        EXPECT_GT(goldTape.delta(), 0); // The dwarf carried gold.
+    }
+}
+
+GAME_TEST(Issues, Issue3389c) {
+    // In turn-based mode, a plain click on a friendly peasant should start a conversation and not end the party's
+    // movement.
+    auto stateTape = tapes.custom([] { return std::tuple(current_screen_type, pTurnEngine->turn_stage); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.goToTurnBasedStage(TE_MOVEMENT);
+    Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY);
+    peasant->npcId = 1; // A spawned peasant has nothing to say otherwise.
+    test.startTaping();
+    game.pointMouseAtActor(peasant->id);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_EQ(stateTape, tape(std::tuple(SCREEN_GAME, TE_MOVEMENT), // The party can move.
+                              std::tuple(SCREEN_NPC_DIALOGUE, TE_MOVEMENT))); // The peasant talks, and the stage goes on.
+}
+
 // 3400
 
 GAME_TEST(Issues, Issue3402) {
