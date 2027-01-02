@@ -1069,8 +1069,8 @@ GAME_TEST(Issues, Issue3273) {
 }
 
 GAME_TEST(Issues, Issue3274) {
-    // A Freezing Potion did nothing to a sword whose Flaming Potion had worn off, as if the sword was still a flaming
-    // one. It should do nothing only while the Flaming Potion still works.
+    // A Freezing Potion used to do nothing to a sword whose Flaming Potion had worn off, as if the sword was still a
+    // flaming one. It should do nothing only while the Flaming Potion still works.
     for (bool wornOff : {false, true}) {
         SCOPED_TRACE(fmt::format("wornOff={}", wornOff));
         test.prepareForNextTest();
