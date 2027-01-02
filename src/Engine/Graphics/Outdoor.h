@@ -41,7 +41,7 @@ struct OutdoorLocation {
     void PrepareDecorationsRenderList_ODM();
 
     /**
-     * Adds billboards and lights for the sprite objects in view, both outdoors and indoors.
+     * Adds billboards, particles and lights for the sprite objects in view, both outdoors and indoors.
      *
      * @offset 0x47AF11, 0x44028F
      */
