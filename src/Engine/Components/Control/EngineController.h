@@ -115,8 +115,8 @@ class EngineController {
      * wins over longer ones that start with it.
      *
      * @param label                     The button's label, or its start.
-     * @throws Exception                If no label starts with the text, or none equals it and two different ones
-     *                                  start with it.
+     * @throws Exception                If no label starts with the text, if none equals it and two different ones
+     *                                  start with it, or if another button covers the one to press.
      */
     void pressGuiButtonWithLabel(std::string_view label);
 

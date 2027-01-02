@@ -75,7 +75,8 @@ static void walkThroughExit(EngineController &game) {
 }
 
 static void enterTemple(EngineController &game, std::string_view temple) {
-    // Enters the temple's building the party faces, and goes into the temple through the building's entrance.
+    // Enters the temple's building the party faces, and goes on into the temple's dungeon. The game lists the dungeon's
+    // entrance among the people in the building, under the temple's name.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButtonWithLabel(fmt::format("Converse with {}", temple));
@@ -95,13 +96,13 @@ static void takeLightAltarPiece(EngineController &game) {
 }
 
 static void takeDarkAltarPiece(EngineController &game) {
-    // Takes the Dark half of the altar key from its chest in the Temple of Dark. Space doesn't reach the altar or the
-    // chest under its hood, so both take a click.
+    // Takes the Dark half of the altar key from its chest in the Temple of Dark. The chest is under the altar, and
+    // Space reaches neither of them, so both take a click.
     ASSERT_EQ(pParty->activeCharacterIndex(), 1); // The thief disarms the chest's trap.
     game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(0, 2998, 129), 270, -30); // North of the altar.
     game.pointMouseAtFace(3558); // The altar.
     game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick(10); // The altar slides open far enough to reach the chest.
+    game.tick(10); // The altar slides far enough off the chest to click it.
     game.pointMouseAtFace(3552); // The chest.
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
@@ -110,8 +111,8 @@ static void takeDarkAltarPiece(EngineController &game) {
 }
 
 static void takeControlCube(EngineController &game, int actorId, Vec3f nextToBody) {
-    // Kills the owner of the control cube, Tolberti or Robert the Wise, in his house and searches the body. The two houses
-    // are one map.
+    // Kills the owner of the control cube, Tolberti or Robert the Wise, in his house and searches the body. The two
+    // houses are one map.
     Actor::Die(actorId);
     game.tick(10); // The owner falls dead.
     game.teleportTo(MAP_SMALL_HOUSE, nextToBody, 270, -15);
@@ -209,7 +210,7 @@ GAME_TEST(Issues, Issue3501) {
             }
         };
 
-        // Margaret's tour would stop the party on every plate it steps on.
+        // Margaret, the party's guide on Emerald Island, would stop the party with a talk at every sight.
         game.pressGuiButton("Game_Hireling1");
         game.tick();
         game.pressGuiButtonWithLabel("Tour Off");
@@ -321,9 +322,9 @@ GAME_TEST(Issues, Issue3501) {
         game.teleportTo(MAP_STONE_CITY, Vec3f(4486, 384, 59), 0); // In front of Hothfarr IX's throne room.
         talkInHouse(game, {"Rescue Dwarves"});
 
-        // Harmondale's first load after the rebuild starts the clock on the arbiter's messenger, who comes 112 days
-        // later. The party spends the nights in the tavern, where a rented room ends each one outside at dawn. The
-        // clock starts after dawn, so the 112th day is over at the dawn after the 113th night.
+        // Harmondale's first load after the rebuild starts a clock, and 112 days later a messenger brings the news that
+        // Judge Grey, the arbiter, is dead. The party waits in the tavern, and is back outside at dawn after every
+        // rented night. The clock starts later in the day than that, so the wait takes 113 nights.
         game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House.
         for (int night = 0; night < 113; night++) {
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -340,7 +341,7 @@ GAME_TEST(Issues, Issue3501) {
         useMapExit(game); // The messenger meets the party on the way out.
         game.goToGame();
 
-        // Judge Grey is dead, and the judge the lords hire for the arbiter's seat decides which side they're on.
+        // The judge that the party picks as the new arbiter decides which side the party is on.
         if (light) {
             game.teleportTo(MAP_BRACADA_DESERT, Vec3f(-13206, 18496, 801), 0); // In front of Familiar Place.
             talkInHouse(game, {"Converse with Judge Fairweather", "I choose you!"});
@@ -392,16 +393,16 @@ GAME_TEST(Issues, Issue3501) {
             enterTemple(game, "Temple of Dark");
             takeDarkAltarPiece(game);
 
-            // Crag Hack only needs the party to come out of the Wine Cellar through the vampires' house.
+            // Crag Hack's task counts as done once the party leaves the Wine Cellar, even if the vampires are alive.
             game.teleportTo(MAP_TATALIA, Vec3f(8310, -10608, 289), 180); // In front of the Wine Cellar.
             useMapExit(game);
-            game.teleportTo(MAP_WINE_CELLAR, Vec3f(490, -512, 1), 0); // In front of the way out through the vampires' house.
+            game.teleportTo(MAP_WINE_CELLAR, Vec3f(490, -512, 1), 0); // In front of the exit.
             useMapExit(game);
 
             // Sir Caneghem's soul jars are in Thunderfist Mountain.
             fetchSoulJars(game);
 
-            // The three advisors take their deliveries, and Robert the Wise sends the party after Tolberti's
+            // The three advisors hear that their tasks are done, and Robert the Wise sends the party after Tolberti's
             // control cube.
             for (auto [door, yaw, topic] : advisors) {
                 game.teleportTo(MAP_CELESTE, door, yaw);
@@ -470,7 +471,7 @@ GAME_TEST(Issues, Issue3501) {
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
 
-            // The three advisors take their deliveries, and Tolberti sends the party after Robert the Wise's
+            // The three advisors hear that their tasks are done, and Tolberti sends the party after Robert the Wise's
             // control cube.
             for (auto [door, yaw, topic] : advisors) {
                 game.teleportTo(MAP_PIT, door, yaw);
@@ -492,8 +493,8 @@ GAME_TEST(Issues, Issue3501) {
             talkInHouse(game, {"Strike the Devils"});
         }
 
-        // The patron's last task is the Oscillation Overthruster from the Lincoln. Two chests in the castle hold two
-        // wetsuits each, and every character takes one and puts it on.
+        // The last task is to bring the Oscillation Overthruster from the Lincoln, which lies in the sea west of Avlee.
+        // Two chests in the castle hold two wetsuits each, and every character takes one and puts it on.
         if (light) {
             talkInHouse(game, {"Converse with Resurectra", "Final Task"});
         } else {
@@ -556,22 +557,22 @@ GAME_TEST(Issues, Issue3501) {
         game.skipLoadingScreen();
 
         for (size_t i = 0; i < milestones.size(); i++)
-            EXPECT_EQ(bitTapes[i], tape(false, true)) << "Quest bit " << std::to_underlying(milestones[i]); // Every quest on the way was finished.
+            EXPECT_EQ(bitTapes[i], tape(false, true)) << "Quest bit " << std::to_underlying(milestones[i]); // Every step of the story was completed, and none was undone.
         EXPECT_EQ(otherPathTape, tape(false)); // The party never joined the other side.
         EXPECT_EQ(wetsuitsTape, tape(0, 1, 2, 3, 4)); // The characters put the wetsuits on one by one.
         EXPECT_EQ(overthrusterTape, tape(false, true, false)); // The party found the Overthruster and handed it over.
         auto storyMovies = moviesTape.flatten().filter([](const std::string &movie) {
             return !std::ranges::contains(pAnimatedRooms, movie, &HouseAnimDescr::video_name); // The animations behind houses and dungeon doors.
         });
-        // The movies play when the party sails off to Harmondale, when the arbiter rules, on the way out of Colony Zod with
-        // Xenofex dead, when the party reports that, and at the end of the game.
+        // The movies play when the party sails off to Harmondale, when the arbiter rules, on the way out of Colony Zod
+        // with Xenofex dead, when the party reports that, and at the end of the game.
         if (light) {
             EXPECT_EQ(storyMovies, tape("pcout01", "arbiter good", "family reunion", "mm3 people good", "Endgame 1 Good")); // The party saw the Light ending.
         } else {
             EXPECT_EQ(storyMovies, tape("pcout01", "arbiter evil", "family reunion", "mm3 people evil", "Endgame 2 Evil")); // The party saw the Dark ending.
         }
         EXPECT_CONTAINS(screenTape, SCREEN_GAMEOVER_WINDOW); // The winner's certificate was shown.
-        EXPECT_CONTAINS(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); }); // And the closing message over it.
+        EXPECT_CONTAINS(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); }); // The closing message was shown.
         EXPECT_EQ(mapTape.back(), MAP_HARMONDALE); // The game went on in Harmondale.
     }
 }
