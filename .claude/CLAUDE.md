@@ -1,26 +1,61 @@
 # General
 
-*NEVER* use semicolons in prose - in comments, commit messages, PR descriptions or documentation. Write two sentences instead.
-
-# Workflow
-
 You *MUST* read `HACKING.md` before doing any changes in this repo. You *MUST* follow the guidelines in `HACKING.md`, consider it a part of this document.
 
-Build `check_style` and `check_tidy` targets to check style. You *MUST* always check style after your changes.
+*NEVER* use semicolons in prose - in comments, commit messages, PR descriptions or documentation. Write two sentences instead.
 
-Build `Run_UnitTest` and `Run_GameTest_Headless_Parallel` targets to test your changes. You *MUST* always run tests after your changes. If you can't find the game data - ask the user to help you locate it, *NEVER* silently skip game tests.
+*NEVER* claim anything about game data or runtime behaviour that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, go read it first.
 
-*NEVER* claim anything about game data or runtime behaviour that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, say which.
 
-Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it describes the code or defends the change, and delete the ones that defend it. Then check what's left against the Comments section. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
 
-*NEVER* amend a commit or rewrite pushed history unless explicitly asked to. Fixes go on top as new commits with their own messages, and squashing is the human's call. The one exception is keeping up with master. When a PR branch falls behind or conflicts, rebase it onto master and push with `--force-with-lease`. *NEVER* merge master into it.
+# Comments
 
-For a follow-up commit on an open PR, build and run the tests it touches, then push. The style checks, the full test suite, the review and CI run after the push. *NEVER* sit in a loop waiting for them. Launch them detached, so the human can keep working with you while they run, and report the results once they're in. A failure found later goes on top as its own commit.
+We use three types of comments:
+* Comments before a code block inside a function, starting with `//`. These explain what the code block does and why it's there at all.
+* Trailing comments on statements, conditions, parts of expressions, starting with `//`. These explain the line they are on.
+* Doxygen comments for functions and classes, starting with `/**`. These explain the function or the class they are on.
+* `// TODO(name)` comments can appear anywhere, and state what needs to be done or fixed.
 
-The commit message is where the reasoning lives. Say what was wrong and why this is the fix, in a paragraph. Every "why" about the diff that you were tempted to put in a comment goes here instead. A "why" about the game or the platform stays in the source, see Comments.
+What doesn't fit into these three types is generally comments that break up large blocks of definitions. If there is another comment type you want to introduce – use the surrounding code for guidance. If the surrounding code doesn't use other comment types, then you shouldn't either.
 
-Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
+Doxygen comments should name all function / template parameters, mark `[out]` params properly, document what the function returns, include `@offset` if the function has it (that's the offset in the original MM7 binary from Buka). Doxygen is the only acceptable comment type for functions, enums and classes. For Doxygen we use `@param`, not `\param`. The text after a tag should start at column 41. There is no need to document every function, every class and every enum, use your best judgement. Don't add documentation for functions that are self-explanatory (e.g. `isOpen()`).
+
+Comments on functions should explain the interface, not the implementation. It will be read by callers of the function, so it should only include what the caller reasonably needs to know. By default you tend to include a walkthrough of the function body, don't do that.
+
+Your comments tend to be overly verbose, so tone them down. If the comment just explains what's obvious from the line of code or the code block you're commenting on, then it's not needed. Comment only on things that are not obvious.
+
+A comment should describe the code it sits on. Your comments tend to refer to past design decisions that exist only in your transcript, to bugs that are no longer in the codebase, to the way the code was structured before, without making it obvious for the reader what you are talking about. Don't do that. Your comments should be understandable by a person who doesn't have your context.
+
+In general, every comment sentence should say something the code, the names and the previous sentences didn't say. DRY, don't repeat yourself.
+
+Sometimes when you think a code needs a comment it's actually the code that needs to be changed:
+* Sometimes you need to add an assert to explicitly check the invariant that you're stating in a comment.
+* Sometimes a function parameter needs to be made into an `enum` so that it's obvious at the call site what's being passed in.
+* Sometimes a class or a function needs to be renamed so that it's obvious what it's doing.
+Use your best judgement in cases like this. If you are not sure – ask the human for his opinion.
+
+Your comments tend to refer to things that are outside the scope of the code that the comment is sitting on, or refer to things in the scope in inscrutable ways. Both are bad because they are extremely confusing for the human reading the comment, and they make the code harder to understand, thus failing their primary function. E.g. you tend to write sentences with three "it"s in them, each "it" referring to different things. If you are not 100% sure that it's clear from the sentence what a pronoun is referring to – explicitly name the thing it refers to.
+
+
+
+# Issues
+
+When you file an issue – fill in issue type and a milestone. When you are triaging an issue created by someone else that doesn't have a type or a milestone – fill those in.
+
+Use `Bug` for something that works wrong, `Feature` for something new that players or packagers would use, and `Task` for work on the project itself, like refactoring, build, CI, tests, docs, etc.
+
+The milestone follows the [milestone descriptions](https://github.com/OpenEnroth/OpenEnroth/milestones):
+* `v0.1` takes crashes, departures from vanilla MM7, anything that stops MM7 from being completed, and what the first release needs.
+* `v0.2` takes minor bugs that vanilla MM7 has too, and improvements on top of vanilla.
+* `v0.3`, `v1.0` and `v1.1` take work specific to MM6, MM8 and modding.
+
+When it's not clear whether vanilla MM7 has the bug, check the original MM7.exe before choosing between `v0.1` and `v0.2`.
+
+
+
+# Commit messages & PR descriptions
+
+Keep your commit messages and PR descriptions short. Noone reads them, so there is no reason to go the extra mile and write an essay there.
 
 Start the description of every pull request you open with this line, followed by an empty one:
 
@@ -28,84 +63,97 @@ Start the description of every pull request you open with this line, followed by
 This PR was created by an agent named `$name`.
 ```
 
-Put the name of your session in place of `$name`. It's the name the human sees in the list of agents. To look it up, run `claude agents --json` and find the entry whose `sessionId` equals `$CLAUDE_CODE_SESSION_ID`. Keep the line when you edit the description later. If you opened the PR, look your name up again and update the line, because your session may have been renamed.
+Put the name of your session in place of `$name`. To look it up, run `claude agents --json` and find the entry whose `sessionId` equals `$CLAUDE_CODE_SESSION_ID`. Keep the line when you edit the description later. If you opened the PR, look your name up again and update the line, because your session may have been renamed.
 
-Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label says the PR is waiting on a human, not on you. When you go back to work on an agent's PR, like fixing the human's comments, take the label off before you start. Put it on again when that work is done, with no review agent, style check, test run or fix of yours still going. A running CI never holds the label back. Those are the only times you put it on, so a label a human took off stays off until the end of your next round of work on the PR. *NEVER* add or remove any other label on a pull request, and *NEVER* touch the labels of a PR no agent opened.
 
-The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. Check for it before you start work on a PR and again before every push to it, rebases included. On such a PR, push only what the human explicitly asked you for. For any other change, ask the human first and don't start until they say yes. After the push, the `🤖 Human Needed` rules above apply as usual, and `🥺 Ready for Review` stays on.
 
-# Review
+# Agentic code review
 
-Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
+Every pull request you open should be reviewed by subagents. Start the review as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included.
 
-Asked for or not, a review runs these side by side:
-* The `code-review` skill on the PR, at `xhigh`. A big diff, 2000 or more lines added and removed in total, gets `max` instead. A PR that only moves code stays at `xhigh`.
-* An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for things like a test that no longer tests anything or a comment that isn't true.
-* An agent on the design. It questions the design decisions and the direction of the change, like duplicated logic and classes, a file, class or layer that doesn't need to exist, or a direction taken only halfway.
-* When the human has pushed back on the work, in the session or in comments on the PR, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR. It reads the whole PR in a later round too, where the skill and the other agents read only the latest change.
+Run these side by side:
+* The `code-review` skill on the PR, at `xhigh`. For a big diff, 2000 or more lines added and removed in total, use `max` instead. If a PR only moved code, use `xhigh`, no matter the size.
+* An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. Instruct it to look for things like a test that no longer tests anything, a comment that isn't true or that doesn't satisfy the rules laid out in this document and in `HACKING.md`.
+* An agent on the design. A very typical problem of your PRs is going commando style guns blazing into a class and adding logic that doesn't belong there without considering other (saner) options to do the same. A design agent should look at surrounding classes, at other ways the same thing is done in the codebase, and consider the alternative ways to implement the same change that would be more architecturally sound.
+* When the human has pushed back on the work, in the session or in comments on the PR, or named a focus for the review, spawn one more agent that gets the human's words. It should work out what kind of problem they point at, and look for more of that kind in the whole PR.
 
-Only the first round on a PR reads all of it. Every later round, on fixes or on a later change, reads only that change, with the tests and callers of what it touches. It runs the skill when the change touches code, and an agent when it touches what that agent looks at. A change that reshapes the PR gets a full round.
+The skill and the agents should *NEVER* modify the working tree. Every agent's brief should say so, and name the PR and the head to review.
 
-The skill and the agents *NEVER* modify the working tree. Every agent's brief says so, and names the PR and the head to review.
+Only the first round on a PR should read all of it. Every later round, on fixes or on a later change, should read only that change, with the tests and callers of what it touches. A change that reshapes the PR should get a full round. If there was more pushback from the human since the last review round, then the pushback agent should reread the full PR. It's OK not to run the tests, comments and design review agents if nothing that's relevant to them changed since the last review round – use your best judgement.
 
-Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round on your own. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round on your own. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human.
 
-Then report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
+A finding that goes against a decision the human made should go into the report, do not fix it. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
-# Issues
+Post the report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
 
-An issue you file gets an issue type and a milestone. So does an issue a user filed, when you're asked to triage it.
 
-The type is `Bug` for something that works wrong, `Feature` for something new that players or packagers would use, and `Task` for work on the project itself, like refactoring, build, CI, tests, docs and questions.
 
-The milestone follows the [milestone descriptions](https://github.com/OpenEnroth/OpenEnroth/milestones):
-* `v0.1` takes crashes, departures from vanilla MM7, anything that stops MM7 from being completed, and what the first release needs.
-* `v0.2` takes minor bugs that vanilla MM7 has too, and improvements on top of vanilla.
-* `v0.3`, `v1.0` and `v1.1` take work specific to MM6, MM8 and modding.
+# PR labels
 
-When the issue doesn't say whether vanilla MM7 has the bug, check before choosing between `v0.1` and `v0.2`.
+Use the `🤖 Human Needed` label to communicate that a PR needs a human to look at it. This label means exactly what it says – you want a human to look at the pull request right now. Don't put it on a pull request that needs another pull request merged first. Don't put it on a pull request that doesn't need a human right now, but might need him in 10 or 20 minutes.
 
-# Comments
+`🤖 Human Needed` should go hand in hand with the draft status of the PR. If there is no `🤖 Human Needed` label, then the PR should be in draft. If there is a `🤖 Human Needed` label, then the PR should not be in draft.
 
-The default is no comment. Write one only for what the code can't say: a non-obvious runtime or domain fact, a hidden dependency, or a value that looks wrong but isn't. Most comments in this codebase are one line, and usually trail the code they're about, match that.
+Do not touch any other labels.
 
-A comment describes the code. It *NEVER* defends the change. A sentence about the game, the data, the platform or a library describes. A sentence about this diff defends, and so does one about what you didn't do. Delete it, it's commit message material. "Because" is fine when a fact about the world follows it.
+The `🥺 Ready for Review` label means a human reviewer is done with the PR and expects no more changes on it. Check for it before every push. On a PR with the `🥺 Ready for Review` label, push only what the human explicitly asked you for. After the push, the `🤖 Human Needed` rules apply as usual, and `🥺 Ready for Review` stays on.
 
-Every sentence in a comment must say something the code, the names and the previous sentence don't. A comment that repeats the name next to it is not needed. If a call site needs a comment to be readable, fix the code instead. An enum parameter reads at the call site. A bool doesn't.
 
-Explanations live where the logic lives. A comment about a statement is a trailing comment on that statement. A comment about a return sits at the return. A comment about a call sits at the call. The doxygen block above a function is for callers only, what it does, what goes in and what comes out, never a walkthrough of the body.
 
-A function, class, struct, enum or table whose name doesn't say it all gets a doxygen block, with a `@param` tag for each parameter and a `@return` tag if there's a result. The text after a tag starts at column 41. A name that says it all gets nothing, `isOpen()` needs no block. A test, and the helpers next to it, get no block, a `//` line at the top of the body does the job. A comment above a declaration is a doxygen block or nothing, a `//` line you'd write there either grows into the block or moves inside the body. Existing `//----- (0x...)` offset markers stay, see `HACKING.md`. A `TODO(name)` above a declaration is fine, it says what's left to do and nothing else.
+# Workflow
 
-An invariant is an assert, not a comment.
+The full test suite consists of:
+* `check_style` and `check_tidy` targets to check style.
+* `Run_UnitTest` and `Run_GameTest_Headless_Parallel` targets to test your changes. If you can't find the game data – ask the user to help you locate it, *NEVER* silently skip game tests.
 
-Production code never narrates past bugs. A test does the opposite, its first line names the bug it guards against. "Gold piles were generated with 0 gold" is the shape. When a comment does mention a past bug, say it was a bug. "We used to keep the old buffer" reads like a choice. "This used to be a heap buffer overflow" doesn't.
+Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it satisfies the guidelines in the comments section of this document. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
+
+Avoid amending commits or rewriting pushed history. Push fixes as new commits with their own messages. Amend when the commit message states something that's not true, drop a commit when rolling back something that's not merged yet. When a PR branch falls behind master or conflicts, rebase it onto master and push with `--force-with-lease`, *NEVER* merge master into it.
+
+*NEVER* merge or commit into master. Merging is the human's job.
+
+CI is an async process. Arm a CI watcher every time you push, and react when CI breaks. We generally don't wait for the full CI to finish before merging because CI is too slow, and it's always reasonably easy to fix what's broken after the fact. *NEVER* wait for CI to finish before moving on with your instructions, unless explicitly asked to.
+
+In general, your workflow should be as follows:
+1. You implement the change and open a pull request as a draft.
+2. You run all the tests.
+3. You run one or two review rounds, fix what they find, and run all the tests after each round.
+4. Sometimes that's the end of it – because you might not want for the human to look at the PR, yet.
+5. If the PR is ready for the human to look at – you put on the `🤖 Human Needed` label and take the pull request out of draft.
+6. Human jumps in and reviews the PR. You fix what the human finds, push each fix once you're done implementing it and running the tests the fix touches. Do not wait for the full test suite on each iteration, start it detached, stopping the previous detached run if it's not relevant anymore. This is an iterative process, expect a few rounds of back and forth. Take the `🤖 Human Needed` label off and put the PR back into draft while you're working with the human on the PR, you will decide whether to put the label back on in the next step.
+7. Once the human is done with the review (he will usually tell you), or 10 min after his last comment (in case he got distracted), decide if another round of agent reviews is needed. Use your best judgement, small changes generally don't need to be reviewed. If another round of reviews is needed, go to step 3.
+8. If you got here it usually means that the human has seen all of your changes and has put on the `🥺 Ready for Review` label. If there are changes he has not seen, or there is no `🥺 Ready for Review` label – put on the `🤖 Human Needed` label and take the PR out of draft.
+
+
 
 # Game tests
 
-You write game tests in code. The trace recording workflow in `HACKING.md` is for humans. A test starts with `game.startNewGame()` and builds everything it needs from there. *NEVER* add a trace or a savegame to `test/Data`. An existing trace test that desyncs after your change gets retraced, as `HACKING.md` describes. If a retrace can't fix it, or the test no longer guards its bug, rewrite it in code and delete its trace and save.
+A bug a player can hit should be tested with a game test against real game data, not a unit test. In general, if an issue in github gets a test, it's a game test, not a unit test.
 
-A test reproduces what a player would do and checks what a player would see:
-* Reproduce the scenario from the issue, as the issue describes it. A test of something nearby that happens to break too is not a test for this issue. A second scenario is welcome as its own test, but the original one comes first.
-* Act through input. Reach a house by teleporting in front of its door and pressing Space, not with `enterHouse()`. Select a character with a digit key, not with `setActiveCharacterIndex()`. Aim with the `pointMouseAt*` helpers and `hoverGuiButton()`, then click with `pressAndReleaseButton(BUTTON_LEFT)`.
-* Let time pass with `game.tick()`, *NEVER* by writing to the party's playing time. A frame is 100 ms and game time runs 30 times faster, so `tick(100)` is five game minutes.
-* Between inputs, tick the minimal number of times. Tick once after an input, run the test, and tick more only if it actually needs more. *NEVER* write `tick(2)` because two ticks feel like enough. A wait can carry a comment saying what the game does during it, "the swordmasters walk up and strike", but never one that only says the count is enough.
-* After the last input, a few extra ticks are fine, but not required. They catch an effect that a later change to the game delays by some frames. Say in a comment what the test is waiting for, like "wait for the spell to go off".
-* Check the result where the bug shows. A test that only looks a value up in a table proves nothing, go to the shop and check the greeting that played.
-* A bug a player can hit gets a game test against the real game data, not a unit test with made-up data. If a fix has no symptom a player could see, ask before writing a test for it.
+Write game tests in code. The trace recording workflow in `HACKING.md` is for humans. If an existing game test desyncs after your change then it's usually a good idea to rewrite it in code and drop the trace and the savegame.
 
-Observe through tapes. Create them before the action, from `tapes`, `actorTapes` and `charTapes`, and compare whole tapes with `EXPECT_EQ(tape, tape(...))`, `EXPECT_CONTAINS` or `delta()`. Don't save a value into a local before the action and compare after, and don't search engine arrays after the fact. A missing tape goes into `CommonTapeRecorder` or a `tapes.custom()` lambda. Nothing is taped until you call `test.startTaping()`. Call it right after `game.startNewGame()`, or after the last map load when a tape reads level data, because loading screen frames get taped too. Don't comment on where it sits. `test.stopTaping()` is only needed when later frames would pollute a tape.
+When you are asked to fix a bug, first reproduce it in a throwaway game test. Figure out what's broken, then construct a minimal scenario to reproduce it – the scenario doesn't have to be the same as the issue describes, it should just trigger the same bug. Don't set up the state the bug doesn't need.
 
-Tape everything the scenario touches, not only the value the fix changes. The other tapes are what tell the right fix from a wrong one. When a fix lets paralyzed monsters take damage, a stoned titan next to the paralyzed one shows that it didn't make every monster take damage, and the titan taking the direct hit shows that the spell landed at all. When a script swaps two quest bits, tape both, because one bit alone would also pass on a script that ran halfway.
+Name the test after the issue it guards, `Issues.Issue1342`, or after the PR when there's no issue, `Prs.Pr2599`. Put it into the `GameTests_*.cpp` file whose range holds its number, sorted by number. Put the static helpers at the top of the file, after the includes.
 
-Pin the behavior exactly. Prefer `EXPECT_EQ` over a range when the value is deterministic, "respawns at 1 HP" is checked as 1 HP, not as "at most 2". Don't recompute game formulas in the test though. A damage roll is checked as "damage was dealt", unless the damage range is what the test is about, then check the range. Use `ASSERT_*` when the checks after it would be meaningless on failure.
+Name the bug in the first line of the test with "used to", e.g. "Attacking a titan used to assert." If the desired behavior is not obvious from that comment alone, then spell out the desired behavior explicitly with "should", e.g. "Trying to drink a potion on monsters' turn should show an error." If a test guards a behavior that was never broken, then it gets only the "should" comment. Note that the other rules in the comment section apply here.
 
-Keep the test minimal. Don't set up state the bug doesn't need, like a skill nobody uses. Spawn monsters with `SPAWN_DUMMY` when they only need to stand there and take hits. A dummy is level 1 with no resistances, so it never wins a resistance roll and every spell and weapon effect lands on it. When the test is about resistance rolls, keep the monster's level and resistances and spawn it with `SPAWN_STATIONARY` alone. A spawned monster is hostile. Add `SPAWN_FRIENDLY` when the test needs a friendly one, an NPC to talk to or a peasant to steal from.
-
-When the same check has to hold for a case that should work and a case that shouldn't, write a two-iteration loop over both in one test. Two separate concerns, or two code paths, are two tests with letter suffixes, like `Issue1262a` and `Issue1262b`.
-
-A test is named after the issue it guards, `Issues.Issue1342`, or after the PR when there's no issue, `Prs.Pr2599`. It goes into the `GameTests_*.cpp` file whose range holds its number, sorted by number. Static helpers go at the top of the file, after the includes. The first line names the bug as a symptom, per the Comments section. For a test that guards behavior that was never broken, say how the game should work instead. For a bug that came and went inside your own unmerged PR, describe the behavior, there was no bug on master to name. No engine literals in comments, "reaches 307" means nothing to a reader.
+When writing a game test:
+* Read `ExpectExtensions.h` and the interfaces of `AccessibleVector`, `ActorTapeRecorder`, `CharacterTapeRecorder`, `CommonTapeRecorder`, `EngineController` and `TestController` before writing any game test.
+* Observe through tapes. Create them from `tapes`, `actorTapes` and `charTapes`. Don't save a value into a local before the action and compare after. Call `test.startTaping()` at a point in the test where you want to start taping.
+* If you need a tape that doesn't exist yet and that is generic enough – add it to an existing tape recorder.
+* Check tapes with `EXPECT_EQ`, `EXPECT_CONTAINS`, `EXPECT_MISSES` and other checkers from `ExpectExtensions.h`.
+* Tape everything the scenario touches, not only the value the fix changes. The other tapes are what tell the right fix from a wrong one.
+* Act through input. Reach a house by teleporting in front of its door and pressing Space. Select a character with a digit key. Aim with the `pointMouseAt*` helpers.
+* Reach directly into engine internals when acting through input would make the test unreasonably long w/o contributing anything to the test scenario. E.g. it's OK to kill monsters on a map with `Actor::Die` if the way they die has nothing to do with what's being tested. It's OK to set quest bits directly, give items directly, etc.
+* Let the time pass with `game.tick()`, *NEVER* write to the party's playing time. By default, a frame is 100 ms and game time runs 30 times faster, so `tick(100)` is five game minutes.
+* Between inputs, tick the minimal number of times. Tick once after an input, run the test, and tick more only if it actually needs more. *NEVER* write `tick(2)` because two ticks feel like enough. If it's a long wait – add a comment saying what the game does during it, e.g. "the swordmasters walk up and strike".
+* After the last input, a few extra ticks are fine. They catch an effect that a later change to the game might delay by a few frames. Say in a comment what the test is waiting for, like "wait for the spell to go off".
+* Pin the behavior exactly if this is what the test is about, but don't pin the values that will need to be re-pinned every time a random number sequence changes. If the test is about a range – the range. If the test is about taking damage – just pin that the damage taken is non-zero. In general, prefer `EXPECT_EQ` if you are not dealing with randomness.
+* Use `ASSERT_*` when the checks after it would be meaningless on failure.
+* When the same check has to hold for a case that should work and a case that shouldn't, write a two-iteration loop over both in one test.
+* For two separate concerns, or two code paths, write two tests with letter suffixes, like `Issue1262a` and `Issue1262b`.
+* For complex scenarios it's generally a good idea to tape several observable engine states together into a tuple with `tapes.custom`, e.g. current screen, current turn engine state, and current active character. Then check the full tape with `EXPECT_EQ`, with a trailing comment on each value inside the tape to explain what's happening there.
 
 Before you push, revert the fix and watch the test fail, then restore it. Asserts are enabled in release builds too, so a test that only fails through an assert is still a good test. Say in the PR description that you did this.
-
-When you need to know how the game behaves before claiming it, write a throwaway game test, run it, and delete it. Its code goes into the issue if you file one.
