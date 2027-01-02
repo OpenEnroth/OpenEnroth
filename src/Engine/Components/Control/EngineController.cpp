@@ -99,6 +99,14 @@ void EngineController::releaseKey(PlatformKey key) {
     pressOrReleaseKey(EVENT_KEY_RELEASE, key, {}, false);
 }
 
+void EngineController::moveGamepadAxis(PlatformKey axis, float value) {
+    std::unique_ptr<PlatformGamepadAxisEvent> event = std::make_unique<PlatformGamepadAxisEvent>();
+    event->type = EVENT_GAMEPAD_AXIS;
+    event->axis = axis;
+    event->value = value;
+    postEvent(std::move(event));
+}
+
 void EngineController::pressButton(PlatformMouseButton button, int x, int y, bool isDoubleClick) {
     pressOrReleaseButton(EVENT_MOUSE_BUTTON_PRESS, button, x, y, isDoubleClick);
 }
