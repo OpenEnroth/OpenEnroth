@@ -1100,10 +1100,12 @@ GAME_TEST(Issues, Issue3277) {
         test.prepareForNextTest();
         auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
         auto screenTape = tapes.screen();
+
         engine->config->settings.FlipOnExit.setValue(true);
         game.startNewGame();
         game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
         test.startTaping();
+
         game.pressAndReleaseKey(PlatformKey::KEY_F5);
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
