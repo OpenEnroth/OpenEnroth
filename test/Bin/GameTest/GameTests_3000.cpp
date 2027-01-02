@@ -1454,12 +1454,14 @@ GAME_TEST(Issues, Issue3318) {
             auto dialogueTape = tapes.dialogueType();
             auto textsTape = tapes.allGUIWindowsText();
             auto goldTape = tapes.gold();
+
             engine->config->debug.NoActors.setValue(true);
             game.startNewGame();
             pParty->SetGold(1000);
             pParty->_questBits.set(QBIT_EVENMORN_MAP_GIVEN, hasMap);
             game.teleportTo(MAP_BRACADA_DESERT, Vec3f(20396, -21248, 192), 180); // In front of Enchantress, the ship.
             test.startTaping();
+
             game.pressAndReleaseKey(PlatformKey::KEY_R);
             game.tick();
             game.pressGuiButton("Rest_WaitTillDawn");
@@ -1470,7 +1472,9 @@ GAME_TEST(Issues, Issue3318) {
             game.tick();
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
+
             EXPECT_EQ(textsTape.back().contains("Sorry, come back another day"), !hasMap); // With the map there is a trip today.
+
             if (isKeyboard) {
                 game.pressAndReleaseKey(PlatformKey::KEY_UP); // From the first trip to the last one, Evenmorn Island.
                 game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
