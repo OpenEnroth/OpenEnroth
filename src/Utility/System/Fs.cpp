@@ -59,6 +59,9 @@ static std::expected<Blob, std::error_code> readAll(FileHandle *file) {
 static std::error_code renameAtomically(PathView srcPath, PathView dstPath) {
     std::error_code ec;
 #ifdef _WINDOWS
+    if (dstPath.name().empty() && fs::stat(srcPath).type == FILE_REGULAR) // `MoveFileExW` ignores the trailing slash.
+        return std::make_error_code(std::errc::not_a_directory);
+
     if (!MoveFileExW(srcPath.native().c_str(), dstPath.native().c_str(), MOVEFILE_REPLACE_EXISTING)) // `std::filesystem::rename` copies a file to another drive.
         ec.assign(static_cast<int>(GetLastError()), std::system_category());
 #else

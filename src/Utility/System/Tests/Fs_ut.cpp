@@ -144,6 +144,7 @@ UNIT_TEST(Fs, TrailingSlash) {
     EXPECT_THROW((void) fs::read("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_THROW(fs::write("tmp_fs_slash/file.txt/", Blob::view("new")), Exception);
     EXPECT_THROW(fs::rename("tmp_fs_slash/file.txt/", "tmp_fs_slash/new.txt"), Exception);
+    EXPECT_THROW(fs::rename("tmp_fs_slash/file.txt", "tmp_fs_slash/new/"), Exception);
     EXPECT_THROW(fs::mkdirs("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_FALSE(fs::remove("tmp_fs_slash/file.txt/"));
     EXPECT_THROW(FileInputStream("tmp_fs_slash/file.txt/"), Exception);
