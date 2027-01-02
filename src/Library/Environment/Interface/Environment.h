@@ -59,13 +59,4 @@ class Environment {
      * @return                          Value of the environment variable. WTF-8 on Windows, byte string on POSIX.
      */
     [[nodiscard]] virtual std::string getenv(const std::string &key) const = 0;
-
-    /**
-     * Same as POSIX `setenv(key, value, 1)`.
-     *
-     * @param key                       Name of the environment variable to set. WTF-8 on Windows, byte string on
-     *                                  POSIX.
-     * @param value                     Value of the environment variable. WTF-8 on Windows, byte string on POSIX.
-     */
-    virtual void setenv(const std::string &key, const std::string &value) const = 0;
 };

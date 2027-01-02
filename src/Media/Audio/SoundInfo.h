@@ -1,11 +1,8 @@
 #pragma once
 
 #include <string>
-#include <memory>
 
 #include "Engine/Data/SoundEnums.h"
-
-#include "Media/AudioDataSource.h"
 
 #include "Utility/Memory/Blob.h"
 
@@ -19,5 +16,4 @@ class SoundInfo {
     SoundType type = SOUND_TYPE_UNKNOWN;
     SoundId soundId = SOUND_Invalid;
     SoundFlags flags;
-    PAudioDataSource dataSource;
 };

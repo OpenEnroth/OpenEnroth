@@ -1,90 +1,101 @@
 #include "AudioSamplePool.h"
 
-SoundPlaybackResult AudioSamplePool::playNew(PAudioSample sample, PAudioDataSource source, bool positional) {
-    update();
-    if (!sample->Open(source))
-        return SOUND_PLAYBACK_FAILED;
-    sample->Play(_looping, positional);
-    _samplePool.push_back(AudioSamplePoolEntry(sample, SOUND_Invalid, Pid()));
-    return SOUND_PLAYBACK_SUCCEEDED;
+#include <algorithm>
+#include <cassert>
+#include <memory>
+#include <utility>
+
+#include "Library/Audio/Interface/AudioBuffer.h"
+#include "Library/Audio/Interface/AudioContext.h"
+#include "Library/Audio/Interface/AudioSource.h"
+
+static constexpr AudioAttenuation SOUND_ATTENUATION = {.referenceDistance = 300.0f, .maxDistance = 60000.0f, .rolloffFactor = 1.5f};
+
+AudioSamplePool::AudioSamplePool(AudioContext *context, bool looping) : _context(context), _looping(looping) {
+    assert(context);
 }
 
-SoundPlaybackResult AudioSamplePool::playUniqueSoundId(PAudioSample sample, PAudioDataSource source, SoundId id, bool positional) {
+AudioSamplePool::~AudioSamplePool() = default;
+
+SoundPlaybackResult AudioSamplePool::playNew(const AudioSample &sample, Pid pid) {
     update();
-    for (AudioSamplePoolEntry &entry : _samplePool)
-        if (entry.id == id)
-            return SOUND_PLAYBACK_SKIPPED;
-    if (!sample->Open(source))
-        return SOUND_PLAYBACK_FAILED;
-    sample->Play(_looping, positional);
-    _samplePool.push_back(AudioSamplePoolEntry(sample, id, Pid()));
-    return SOUND_PLAYBACK_SUCCEEDED;
+    return play(sample, SOUND_Invalid, pid);
 }
 
-SoundPlaybackResult AudioSamplePool::playUniquePid(PAudioSample sample, PAudioDataSource source, Pid pid, bool positional) {
+SoundPlaybackResult AudioSamplePool::playUniqueSoundId(const AudioSample &sample, SoundId id, Pid pid) {
     update();
-    for (AudioSamplePoolEntry &entry : _samplePool)
-        if (entry.pid == pid)
-            return SOUND_PLAYBACK_SKIPPED;
-    if (!sample->Open(source))
-        return SOUND_PLAYBACK_FAILED;
-    sample->Play(_looping, positional);
-    _samplePool.push_back(AudioSamplePoolEntry(sample, SOUND_Invalid, pid));
-    return SOUND_PLAYBACK_SUCCEEDED;
+    if (std::ranges::contains(_samplePool, id, &AudioSamplePoolEntry::id))
+        return SOUND_PLAYBACK_SKIPPED;
+    return play(sample, id, pid);
+}
+
+SoundPlaybackResult AudioSamplePool::playUniquePid(const AudioSample &sample, Pid pid) {
+    if (isPlaying(pid))
+        return SOUND_PLAYBACK_SKIPPED;
+    return play(sample, SOUND_Invalid, pid);
 }
 
 void AudioSamplePool::pause() {
-    update();
     for (AudioSamplePoolEntry &entry : _samplePool)
-        entry.samplePtr->Pause();
+        entry.source->pause();
 }
 
 void AudioSamplePool::resume() {
-    update();
     for (AudioSamplePoolEntry &entry : _samplePool)
-        entry.samplePtr->Resume();
+        entry.source->play();
 }
 
 void AudioSamplePool::stop() {
-    for (AudioSamplePoolEntry &entry : _samplePool)
-        entry.samplePtr->Stop();
     _samplePool.clear();
 }
 
 void AudioSamplePool::stopSoundId(SoundId soundId) {
     assert(soundId != SOUND_Invalid);
-
-    auto it = _samplePool.begin();
-    while (it != _samplePool.end()) {
-        if ((*it).id == soundId) {
-            (*it).samplePtr->Stop();
-            it = _samplePool.erase(it);
-        } else {
-            it++;
-        }
-    }
+    std::erase_if(_samplePool, [&](const AudioSamplePoolEntry &entry) { return entry.id == soundId; });
 }
 
 void AudioSamplePool::stopPid(Pid pid) {
     assert(pid != Pid());
+    std::erase_if(_samplePool, [&](const AudioSamplePoolEntry &entry) { return entry.pid == pid; });
+}
 
-    auto it = _samplePool.begin();
-    while (it != _samplePool.end()) {
-        if ((*it).pid == pid) {
-            (*it).samplePtr->Stop();
-            it = _samplePool.erase(it);
-        } else {
-            it++;
-        }
-    }
+bool AudioSamplePool::isPlaying() {
+    update();
+    return !_samplePool.empty();
+}
+
+bool AudioSamplePool::isPlaying(Pid pid) {
+    update();
+    return std::ranges::contains(_samplePool, pid, &AudioSamplePoolEntry::pid);
 }
 
 void AudioSamplePool::update() {
-    auto it = _samplePool.begin();
-    std::erase_if(_samplePool, [](const AudioSamplePoolEntry& entry) { return entry.samplePtr->IsStopped(); });
+    std::erase_if(_samplePool, [](const AudioSamplePoolEntry &entry) { return entry.source->state() == AUDIO_STOPPED; });
 }
 
 void AudioSamplePool::setVolume(float value) {
     for (AudioSamplePoolEntry &entry : _samplePool)
-        entry.samplePtr->SetVolume(value);
+        entry.source->setVolume(value);
+}
+
+SoundPlaybackResult AudioSamplePool::play(const AudioSample &sample, SoundId id, Pid pid) {
+    if (!sample.buffer)
+        return SOUND_PLAYBACK_FAILED;
+
+    std::unique_ptr<AudioSource> source = _context->createSource();
+    if (!source)
+        return SOUND_PLAYBACK_FAILED;
+
+    source->enqueueBuffer(sample.buffer);
+    source->setVolume(sample.volume);
+    if (sample.position) {
+        source->setPosition(*sample.position);
+        source->setAttenuation(SOUND_ATTENUATION);
+    } else {
+        source->setRelative(true);
+    }
+    source->setLooping(_looping);
+    source->play();
+    _samplePool.push_back({std::move(source), id, pid});
+    return SOUND_PLAYBACK_SUCCEEDED;
 }

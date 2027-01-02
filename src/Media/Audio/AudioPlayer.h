@@ -1,40 +1,44 @@
 #pragma once
 
-#include <string>
 #include <memory>
+#include <unordered_map>
 
 #include "Engine/Data/SoundEnums.h"
 #include "Engine/Pid.h"
 #include "Engine/Spells/SpellEnums.h"
 
-#include "Media/AudioTrack.h"
-
 #include "Library/Snd/SndReader.h"
-
-#include "Utility/Memory/Blob.h"
 
 #include "AudioSamplePool.h"
 #include "SoundInfo.h"
 
+class AudioBuffer;
+class AudioContext;
+class MusicStream;
+
 class AudioPlayer {
  public:
-    AudioPlayer() = default;
+    /**
+     * @param context                   Context to play all sounds and music through, must outlive the player.
+     */
+    explicit AudioPlayer(AudioContext *context);
     virtual ~AudioPlayer();
 
-    void Initialize();
     void UpdateVolumeFromConfig();
-
-    Blob LoadSound(std::string_view pSoundName);
 
     void SetMasterVolume(int level);
     void SetVoiceVolume(int level);
     void SetMusicVolume(int level);
 
     void MusicPlayTrack(MusicId eTrack);
-    void MusicStart();
     void MusicStop();
     void MusicPause();
     void MusicResume();
+
+    /**
+     * Keeps the music going, should be called every frame on every screen.
+     */
+    void updateMusic();
 
     void UpdateSounds();
     void pauseAllSounds();
@@ -44,6 +48,14 @@ class AudioPlayer {
     void stopVoiceSounds();
     void stopWalkingSounds();
     bool isWalkingSoundPlays();
+
+    /**
+     * @param pid                       `Pid` that was passed to `playSound` in `SOUND_MODE_PID`.
+     * @return                          Whether the sound is still playing.
+     */
+    bool isPlaying(Pid pid);
+
+    bool isMusicPlaying() const;
 
     /**
      * Returns length of sound in seconds.
@@ -60,13 +72,6 @@ class AudioPlayer {
      * @param pid                       `Pid` of sound source.
      */
     void playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid = Pid());
-
-    /**
-     * Checks that data source has been populated and if not loads it into SoundInfo. Returns true on success
-     *
-     * @param si                        SoundInfo to be loaded
-     */
-    bool loadSoundDataSource(SoundInfo* si);
 
     /**
      * Play sound of spell casting or spell sprite impact.
@@ -138,18 +143,33 @@ class AudioPlayer {
         playSound(id, isSpeech ? SOUND_MODE_HOUSE_SPEECH : SOUND_MODE_HOUSE_DOOR);
     }
 
- protected:
-    bool bPlayerReady = false;
+ private:
+    struct Sound {
+        std::shared_ptr<AudioBuffer> buffer; // Null if the sound didn't decode.
+        float length = 0; // See `AudioDecoder::duration`.
+    };
+
+    /**
+     * Loads and decodes a sound, or returns the one loaded before.
+     *
+     * @param info                      Sound to load.
+     * @return                          Loaded sound, or `nullptr` if there is no data for it.
+     */
+    const Sound *loadSound(const SoundInfo &info);
+
+ private:
+    AudioContext *_context = nullptr;
     MusicId currentMusicTrack = MUSIC_INVALID;
     float uMasterVolume = 0;
     float uMusicVolume = 0;
     float uVoiceVolume = 0;
-    PAudioTrack pCurrentMusicTrack;
+    std::unique_ptr<MusicStream> _musicStream;
 
-    AudioSamplePool _voiceSoundPool = AudioSamplePool(false);
-    AudioSamplePool _regularSoundPool = AudioSamplePool(false);
-    AudioSamplePool _loopingSoundPool = AudioSamplePool(true);
-    PAudioSample _currentWalkingSample;
+    std::unordered_map<SoundId, Sound> _sounds;
+    AudioSamplePool _voiceSoundPool;
+    AudioSamplePool _regularSoundPool;
+    AudioSamplePool _loopingSoundPool;
+    AudioSamplePool _walkingSoundPool;
     SndReader _sndReader;
 };
 
