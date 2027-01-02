@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <string_view>
 #include <span>
 #include <type_traits>
 #include <deque>
@@ -70,16 +71,20 @@ void reconstruct(const T1 &src, T2 *dst, CastTag<T1, T2>) {
 //
 
 template<size_t N>
-void snapshot(const std::string &src, std::array<char, N> *dst) {
-    memset(dst->data(), 0, N);
-    memcpy(dst->data(), src.data(), std::min(src.size(), N - 1));
+void snapshot(const std::string &src, std::array<char, N> *dst, EncodingTag encoding) {
+    if (*encoding == ENCODING_BYTES) {
+        memset(dst->data(), 0, N);
+        memcpy(dst->data(), src.data(), std::min(src.size(), N - 1));
+    } else {
+        snapshot(txt::utf8ToEncoded(src, *encoding), dst, tags::encoding(ENCODING_BYTES));
+    }
 }
 
 template<size_t N>
-void reconstruct(const std::array<char, N> &src, std::string *dst) {
+void reconstruct(const std::array<char, N> &src, std::string *dst, EncodingTag encoding) {
     const char *end = static_cast<const char *>(memchr(src.data(), 0, N));
-    size_t size = end == nullptr ? N : end - src.data();
-    *dst = std::string(src.data(), size);
+    std::string_view bytes(src.data(), end == nullptr ? N : end - src.data());
+    *dst = *encoding == ENCODING_BYTES ? std::string(bytes) : txt::encodedToUtf8(bytes, *encoding);
 }
 
 

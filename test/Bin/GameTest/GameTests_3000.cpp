@@ -108,9 +108,9 @@ static Blob cutSaveInHalf(Blob save) {
 
 static Blob moveSaveToUnknownMap(Blob save) {
     auto state = std::make_unique<SaveGame>(); // 200 KB, and a test on macOS has 512 KB of stack.
-    deserialize(save, state.get(), tags::via<SaveGame_MM7>);
+    deserialize(save, state.get(), tags::via<SaveGame_MM7>, tags::encoding(ENCODING_BYTES)); // TODO(captainurist): #unicode use the real encoding.
     state->header.locationName = "mod01.odm"; // A map from a mod that isn't there.
-    serialize(*state, &save, tags::via<SaveGame_MM7>);
+    serialize(*state, &save, tags::via<SaveGame_MM7>, tags::encoding(ENCODING_BYTES)); // TODO(captainurist): #unicode use the real encoding.
     return save;
 }
 

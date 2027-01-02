@@ -892,7 +892,7 @@ void Engine::MM7_Initialize() {
     deserialize(engine->resources()->eventsData("dift.bin"), pIconsFrameTable);
 
     pDecorationTable = new DecorationTable;
-    deserialize(engine->resources()->eventsData("ddeclist.bin"), pDecorationTable);
+    deserialize(engine->resources()->eventsData("ddeclist.bin"), pDecorationTable, tags::encoding(ENCODING_BYTES)); // TODO(captainurist): #unicode use the real encoding.
 
     pObjectTable = new ObjectTable;
     deserialize(engine->resources()->eventsData("dobjlist.bin"), pObjectTable);

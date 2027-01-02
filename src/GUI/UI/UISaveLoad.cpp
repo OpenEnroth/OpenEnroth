@@ -62,7 +62,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
 
         SaveGameLite save;
         try {
-            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
+            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>, tags::encoding(ENCODING_BYTES)); // TODO(captainurist): #unicode use the real encoding.
             if (!pGames_LOD->exists(save.header.locationName))
                 throw Exception("Map '{}' doesn't exist", save.header.locationName);
         } catch (const std::exception &e) {
