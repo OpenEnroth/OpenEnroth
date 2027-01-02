@@ -201,15 +201,10 @@ Item Party::takeHoldingItem() {
     return result;
 }
 
-void Party::setActiveToFirstCanAct() { // added to fix some nzi problems entering shops
-    for (int i = 0; i < this->pCharacters.size(); ++i) {
-        if (this->pCharacters[i].CanAct()) {
-            _activeCharacterIndex = i;
-            return;
-        }
-    }
-
-    assert(false); // should not get here
+void Party::setActiveToFirstCanAct() {
+    auto pos = std::ranges::find_if(pCharacters, &Character::CanAct);
+    assert(pos != pCharacters.end());
+    setActiveCharacterIndex(pos - pCharacters.begin());
 }
 
 //----- (0049370F) --------------------------------------------------------
