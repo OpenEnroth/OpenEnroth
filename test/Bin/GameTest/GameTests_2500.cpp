@@ -368,7 +368,7 @@ GAME_TEST(Prs, Pr2599) {
     game.pressKey(PlatformKey::KEY_PAGEDOWN); // Look up.
     game.tick(10);
     game.releaseKey(PlatformKey::KEY_PAGEDOWN);
-    EXPECT_EQ(pParty->_viewPitch, 125);
+    EXPECT_EQ(pParty->_viewPitch, 128);
     game.pressKey(PlatformKey::KEY_UP);
     game.tick(10);
     game.releaseKey(PlatformKey::KEY_UP);

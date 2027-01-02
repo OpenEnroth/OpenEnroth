@@ -61,7 +61,7 @@ class PlatformGamepadEvent: public PlatformEvent {
 
 class PlatformGamepadKeyEvent: public PlatformGamepadEvent {
  public:
-    PlatformKey key = PlatformKey::KEY_NONE; // TODO(captainurist): PlatformGamepadKey
+    PlatformKey key = PlatformKey::KEY_NONE;
 };
 
 class PlatformGamepadAxisEvent: public PlatformGamepadEvent {

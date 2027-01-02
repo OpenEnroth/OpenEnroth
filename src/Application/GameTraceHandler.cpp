@@ -24,7 +24,7 @@ bool GameTraceHandler::keyPressEvent(const PlatformKeyEvent *event) {
         }
     }
 
-    if (isTriggerKeySequence(event)) {
+    if (isTriggerKeySequence(event) && !event->isAutoRepeat) {
         _waitingForKeyRelease = true;
 
         component<EngineControlComponent>()->runControlRoutine([this] (EngineController *game) {

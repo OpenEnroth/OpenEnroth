@@ -21,10 +21,13 @@
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
 
+#include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 
+#include "Io/InputEnumFunctions.h"
 #include "Io/InputEnums.h"
+#include "Io/InputTracker.h"
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
@@ -162,22 +165,13 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-bool GameWindowHandler::OnChar(PlatformKey key, int c) {
-    bool textInputHandled = false;
-
-    if (!keyboardInputHandler)
+bool GameWindowHandler::typeKey(PlatformKey key, PlatformModifiers mods) {
+    if (!keyboardInputHandler || !keyboardInputHandler->ProcessTextInput(key, -1))
         return false;
 
-    // backspace, enter, esc (text input), controls binding
-    textInputHandled |= keyboardInputHandler->ProcessTextInput(key, c);
-
-    // regular text input
-    if (c != -1)
-        textInputHandled |= keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
-
-    if (!textInputHandled)
-        return GUI_HandleHotkey(key); // try other hotkeys
-    return false;
+    if (char c = PlatformKeyToChar(key, mods))
+        keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
+    return true;
 }
 
 void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
@@ -299,8 +293,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
     }
 
     if (currently_selected_action_for_binding != INPUT_ACTION_INVALID) {
-        // we're setting a key binding in options
-        keyboardInputHandler->ProcessTextInput(key, -1);
+        return; // The key has just been bound.
     } else if (pArcomageGame->_gameInProgress) {
         if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
             OnToggleWindowMode();
@@ -428,26 +421,52 @@ void GameWindowHandler::OnToggleWindowMode() {
     render->Reinitialize();
 }
 
-void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
-    bool hotkeyHandled = OnChar(key, -1);
+void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods) {
+    KeyPress &press = _lastPresses[key];
+    press = KeyPress();
+    press.isTyped = typeKey(key, mods);
+    GUIButton *button = press.isTyped ? nullptr : buttonForHotkey(key);
+    if (button) {
+        press.isButtonPressed = true;
+        press.buttonMsg = button->msg;
+        press.buttonMsgParam = button->msg_param;
+        pressButton(button);
+    }
 
-    if (!isAutoRepeat) // Do not use autorepeat for game actions, only for text input.
-        OnKey(key);
-
-    char c = PlatformKeyToChar(key, mods);
-
-    // Skip the char call when a button hotkey already consumed the key, both calls fall through to
-    // GUI_HandleHotkey and the button message would be posted twice.
-    if (c != 0 && !hotkeyHandled)
-        OnChar(key, c);
+    OnKey(key);
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
     (void) key;
 }
 
+void GameWindowHandler::processMessages(PlatformEventHandler *eventHandler) {
+    ProxyEventLoop::processMessages(eventHandler);
+
+    const InputTracker *inputTracker = component<InputTracker>();
+    bool isTyping = keyboardInputHandler && keyboardInputHandler->isTextInputActive();
+    for (PlatformKey key : _lastPresses.indices()) {
+        KeyPress &press = _lastPresses[key];
+        press.isTyped = press.isTyped && isTyping;
+        if (!inputTracker->isKeyRepeatedThisFrame(key) || !press.isButtonPressed)
+            continue;
+
+        GUIButton *button = buttonForHotkey(key);
+        press.isButtonPressed = !mouse->turnsCamera(key) &&
+                                button && button->msg == press.buttonMsg && button->msg_param == press.buttonMsgParam &&
+                                triggerModeForInputAction(button->action) == TRIGGER_WITH_KEYREPEAT;
+        if (press.isButtonPressed)
+            pressButton(button);
+    }
+}
+
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
+    KeyPress &press = _lastPresses[event->key];
+    if (!event->isAutoRepeat) {
+        handleKeyPress(event->key, event->mods);
+    } else if (press.isTyped) {
+        typeKey(event->key, event->mods);
+    }
     return false;
 }
 
@@ -553,7 +572,7 @@ bool GameWindowHandler::gamepadConnectionEvent(const PlatformGamepadEvent *event
 }
 
 bool GameWindowHandler::gamepadKeyPressEvent(const PlatformGamepadKeyEvent *event) {
-    handleKeyPress(event->key, 0, false);
+    handleKeyPress(event->key, 0);
     return false;
 }
 
@@ -563,9 +582,7 @@ bool GameWindowHandler::gamepadKeyReleaseEvent(const PlatformGamepadKeyEvent *ev
 }
 
 bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) {
-    // Mouse-look consumes the right stick as continuous camera input. Don't also interpret it as discrete game actions.
-    if (mouse && mouse->_mouseLook == Io::Mouse::MouseLookState::Enabled &&
-        event->axis >= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_LEFT && event->axis <= PlatformKey::KEY_GAMEPAD_RIGHTSTICK_DOWN)
+    if (mouse && mouse->turnsCamera(event->axis))
         return false;
 
     PlatformKey key = event->axis;
@@ -588,7 +605,7 @@ bool GameWindowHandler::gamepadAxisEvent(const PlatformGamepadAxisEvent *event) 
 
     // TODO: deadzone should be configurable and default should be lowered once we implement proper axis event processing.
     if (value >= 0.5) {
-        handleKeyPress(key, 0, false);
+        handleKeyPress(key, 0);
     } else {
         handleKeyRelease(key);
     }

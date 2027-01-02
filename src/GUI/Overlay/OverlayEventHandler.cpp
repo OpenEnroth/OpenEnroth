@@ -9,18 +9,14 @@ OverlayEventHandler::OverlayEventHandler() : PlatformEventFilter(EVENTS_ALL) {
 }
 
 bool OverlayEventHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    return keyEvent(event->key, event->mods, true);
-}
-
-bool OverlayEventHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
-    return keyEvent(event->key, event->mods, false);
-}
-
-bool OverlayEventHandler::keyEvent(PlatformKey key, PlatformModifiers mods, bool keyPressed) {
-    if (key == engine->config->keybindings.Console.value() || key == engine->config->gamepad.Console.value())
+    if (event->key == engine->config->keybindings.Console.value() || event->key == engine->config->gamepad.Console.value())
         return false; // Pass close console keys to the game to handle.
 
     return ImGui::GetIO().WantCaptureKeyboard;
+}
+
+bool OverlayEventHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
+    return false; // The key might have been pressed before the overlay took the keyboard.
 }
 
 bool OverlayEventHandler::mousePressEvent(const PlatformMouseEvent *event) {

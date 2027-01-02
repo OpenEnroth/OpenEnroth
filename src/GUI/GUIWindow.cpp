@@ -146,14 +146,11 @@ bool PauseGameDrawing() {
     return false;
 }
 
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey) {
+GUIButton *buttonForHotkey(PlatformKey hotkey) {
     for (GUIWindow *pWindow : lWindowList) {
-        for (GUIButton *result : pWindow->vButtons) {
-            if (result->action != INPUT_ACTION_INVALID && keyboardActionMapping->isBound(result->action, hotkey)) {
-                engine->_messageQueue->addMessageCurrentFrame(result->msg, result->msg_param, 0);
+        for (GUIButton *result : pWindow->vButtons)
+            if (result->action != INPUT_ACTION_INVALID && keyboardActionMapping->isBound(result->action, hotkey))
                 return result;
-            }
-        }
 
         int width = render->GetPresentDimensions().w;
         // TODO(captainurist): Sus. Comparing height to width?
@@ -162,7 +159,11 @@ GUIButton *GUI_HandleHotkey(PlatformKey hotkey) {
             break;
         }
     }
-    return 0;
+    return nullptr;
+}
+
+void pressButton(const GUIButton *button) {
+    engine->_messageQueue->addMessageCurrentFrame(button->msg, button->msg_param, 0);
 }
 
 void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition) {
