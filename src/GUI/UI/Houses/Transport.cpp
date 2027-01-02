@@ -1,5 +1,6 @@
 #include "Transport.h"
 
+#include <cassert>
 #include <string>
 #include <array>
 #include <vector>
@@ -21,8 +22,6 @@
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
-
-#include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -75,6 +74,7 @@ static constexpr std::array<TransportInfo, 35> transportSchedule = {{
     { MAP_ARENA,           {0, 0, 0, 0, 0, 0, 1}, 4, { 3844,   2906,  193},  512,  QBIT_INVALID }
 }};
 
+// TODO(captainurist): Replace the repeated routes with 255, then listOpenRouteOptions() doesn't have to skip them.
 static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_LAST_TRANSPORT> transportRoutes = {
     {HOUSE_STABLE_HARMONDALE,       { 0, 1, 1, 34 }},
     {HOUSE_STABLE_ERATHIA,          { 2, 3, 4, 5 }},
@@ -98,7 +98,7 @@ static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_L
     {HOUSE_73,                      { 255, 255, 255, 255 }}
 };
 
-static int routeForOption(HouseId houseId, DialogueId option) {
+static int routeIdForOption(HouseId houseId, DialogueId option) {
     return transportRoutes[houseId][std::to_underlying(option) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1)];
 }
 
@@ -107,6 +107,18 @@ static bool isRouteOpen(int routeId) {
         return false; // No route.
     const TransportInfo &route = transportSchedule[routeId];
     return route.pSchedule[pParty->uCurrentDayOfMonth % 7] && (route.uQuestBit == QBIT_INVALID || pParty->_questBits[route.uQuestBit]);
+}
+
+static std::vector<DialogueId> listOpenRouteOptions(HouseId houseId) {
+    std::vector<DialogueId> result;
+    int lastRouteId = 255;
+    for (DialogueId option : {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4}) {
+        int routeId = routeIdForOption(houseId, option);
+        if (routeId != lastRouteId && isRouteOpen(routeId)) // Some houses have the same route several times in a row.
+            result.push_back(option);
+        lastRouteId = routeId;
+    }
+    return result;
 }
 
 void GUIWindow_Transport::mainDialogue() {
@@ -125,7 +137,7 @@ void GUIWindow_Transport::mainDialogue() {
     int startingOffset = assets->pFontArrus->CalcTextHeight(travelCost, travel_window.w, 0) + (assets->pFontArrus->GetHeight() - 3) + 146;
 
     for (DialogueId option : listDialogueOptions()) {
-        int routeId = routeForOption(houseId(), option);
+        int routeId = routeIdForOption(houseId(), option);
         int travel_time = getTravelTimeTransportDays(routeId);
         optionsText.push_back(localization->format(LSTR_D_DAYS_TO_S, travel_time, pMapTable->pInfos[transportSchedule[routeId].uMapInfoID].name));
     }
@@ -159,31 +171,26 @@ void GUIWindow_Transport::transportDialogue() {
         return;
     }
 
-    int routeId = routeForOption(houseId(), _currentDialogue);
+    int routeId = routeIdForOption(houseId(), _currentDialogue);
+    assert(isRouteOpen(routeId)); // Closed routes have no button.
     const TransportInfo *pTravel = &transportSchedule[routeId];
 
-    if (isRouteOpen(routeId)) {
-        if (engine->_currentLoadedMapId != pTravel->uMapInfoID)
-            autoSave();
+    if (engine->_currentLoadedMapId != pTravel->uMapInfoID)
+        autoSave();
 
-        pParty->TakeGold(pPrice);
-        playHouseSound(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL);
+    pParty->TakeGold(pPrice);
+    playHouseSound(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL);
 
-        SpeechId pSpeech;
-        if (isBoat(houseId())) {
-            pSpeech = SPEECH_TRAVEL_BOAT;
-        } else {
-            pSpeech = SPEECH_TRAVEL_HORSE;
-        }
-
-        pParty->activeCharacter().playReaction(pSpeech);
-        _routeId = routeId;
-        _departureTime = platform->tickCount() + houseSoundLengthMs(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL);
-        return;
+    SpeechId pSpeech;
+    if (isBoat(houseId())) {
+        pSpeech = SPEECH_TRAVEL_BOAT;
+    } else {
+        pSpeech = SPEECH_TRAVEL_HORSE;
     }
 
-    pAudioPlayer->playUISound(SOUND_error);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    pParty->activeCharacter().playReaction(pSpeech);
+    _routeId = routeId;
+    _departureTime = platform->tickCount() + houseSoundLengthMs(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL);
 }
 
 void GUIWindow_Transport::depart() {
@@ -234,17 +241,8 @@ void GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
 
 std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {
     switch (_currentDialogue) {
-      case DIALOGUE_MAIN: {
-        std::vector<DialogueId> result;
-        int lastRouteId = 255;
-        for (DialogueId option : {DIALOGUE_TRANSPORT_SCHEDULE_1, DIALOGUE_TRANSPORT_SCHEDULE_2, DIALOGUE_TRANSPORT_SCHEDULE_3, DIALOGUE_TRANSPORT_SCHEDULE_4}) {
-            int routeId = routeForOption(houseId(), option);
-            if (routeId != lastRouteId && isRouteOpen(routeId)) // Some houses have the same route several times in a row.
-                result.push_back(option);
-            lastRouteId = routeId;
-        }
-        return result;
-      }
+      case DIALOGUE_MAIN:
+        return listOpenRouteOptions(houseId());
       default:
         return {};
     }
@@ -271,8 +269,5 @@ int GUIWindow_Transport::getTravelTimeTransportDays(int schedule_id) {
 }
 
 bool isTravelAvailable(HouseId houseId) {
-    for (int schedule : transportRoutes[houseId])
-        if (isRouteOpen(schedule))
-            return true;
-    return false;
+    return !listOpenRouteOptions(houseId).empty();
 }
