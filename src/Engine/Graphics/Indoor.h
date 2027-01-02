@@ -208,7 +208,7 @@ struct BLVSector {
 
 struct IndoorLocation {
     /**
-     * @offset 0x462592
+     * @offset 0x46259C
      */
     inline IndoorLocation() {
         this->decal_builder = EngineIocContainer::ResolveDecalBuilder();

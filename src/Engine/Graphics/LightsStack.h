@@ -39,7 +39,7 @@ struct LightsStack_StationaryLight_ {
     LightsStack_StationaryLight_();
 
     /**
-     * @offset 0x4AD395
+     * @offset 0x4AD3C1
      */
     virtual ~LightsStack_StationaryLight_() { uNumLightsActive = 0; }
 
@@ -64,7 +64,7 @@ struct LightsStack_MobileLight_ {
     LightsStack_MobileLight_();
 
     /**
-     * @offset 0x467D55
+     * @offset 0x467D81
      */
     virtual ~LightsStack_MobileLight_() { this->uNumLightsActive = 0; }
 

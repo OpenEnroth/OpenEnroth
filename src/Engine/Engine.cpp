@@ -344,9 +344,6 @@ void Engine::StackPartyTorchLight() {
     }
 }
 
-/**
- * @offset 0x44EE7C
- */
 static void drawDebugCylinder(Vec3f center_lo, float radius, float height, Color color) {
     static constexpr int SEGMENTS = 12;
     RenderVertexSoft prev_lo, prev_hi, cur_lo, cur_hi;

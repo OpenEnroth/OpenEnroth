@@ -10,11 +10,12 @@ class GUIWindow_MercenaryGuild : public GUIWindow_House {
     explicit GUIWindow_MercenaryGuild(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_MercenaryGuild() {}
 
+    virtual void houseDialogueOptionSelected(DialogueId option) override;
+
     /**
      * @offset 0x4B6478
      *
      * @brief Mercenary guild in MM6.
      */
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
 };

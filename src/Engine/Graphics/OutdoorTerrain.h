@@ -84,7 +84,7 @@ class OutdoorTerrain {
     /**
      * @param gridPos                   Grid coordinates.
      * @return                          Tile data from the global tile table for the tile at `gridPos`.
-     * @offset 0x47ED08
+     * @offset 0x47ED08, 0x47EDB3
      */
     [[nodiscard]] const TileData &tileDataByGrid(Pointi gridPos) const;
 

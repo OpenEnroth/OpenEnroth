@@ -25,7 +25,7 @@ struct stru314 { // facet normals face / wall / celings
     }
 
     /**
-     * @offset 0x489B96
+     * @offset 0x489BB3
      */
     inline ~stru314() {}
 

@@ -120,6 +120,10 @@ class Engine {
      * @offset 0x42213C
      */
     void onGameViewportClick();
+
+    /**
+     * @offset 0x44EE7C
+     */
     bool draw_debug_outlines();
     void StackPartyTorchLight();
 

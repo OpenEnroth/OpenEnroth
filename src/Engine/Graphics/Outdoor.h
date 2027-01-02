@@ -39,6 +39,10 @@ struct OutdoorLocation {
      */
     void ExecDraw();
     void PrepareDecorationsRenderList_ODM();
+
+    /**
+     * @offset 0x47AF11, 0x44028F
+     */
     void DrawSpriteObjects();
 
     /**

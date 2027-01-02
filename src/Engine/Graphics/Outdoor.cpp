@@ -729,7 +729,6 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
 }
 
 // TODO: Move this to sprites ?
-// combined with IndoorLocation::PrepareItemsRenderList_BLV() (0044028F)
 void OutdoorLocation::DrawSpriteObjects() {
     for (unsigned int i = 0; i < pSpriteObjects.size(); ++i) {
         // exit if we are at max sprites
