@@ -442,6 +442,10 @@ bool Character::CanAct() const {
     }
 }
 
+bool Character::isReadyToAct() const {
+    return CanAct() && !timeToRecovery;
+}
+
 //----- (00492C40) --------------------------------------------------------
 bool Character::CanSteal() const {
     return getActualSkillValue(SKILL_STEALING).level() != 0;

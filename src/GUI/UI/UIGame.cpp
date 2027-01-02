@@ -554,7 +554,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     if (current_screen_type == SCREEN_GAME) {
         if (pParty->hasActiveCharacter()) {
             if (pParty->activeCharacterIndex() != uPlayerID) {
-                if (player->timeToRecovery || !player->CanAct())
+                if (!player->isReadyToAct())
                     return;
 
                 pParty->setActiveCharacterIndex(uPlayerID);
@@ -1166,7 +1166,7 @@ void GameUI_DrawPortraits() {
         }
     } else {
         for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-            if (pParty->pCharacters[i].CanAct() && !pParty->pCharacters[i].timeToRecovery) {
+            if (pParty->pCharacters[i].isReadyToAct()) {
                 std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
                 if (pParty->GetRedAlert()) {
                     alert_texture = game_ui_player_alert_red;
