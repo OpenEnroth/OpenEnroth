@@ -12,12 +12,15 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Arcomage/Arcomage.h"
+
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Timer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -1193,6 +1196,40 @@ GAME_TEST(Issues, Issue3276) {
     EXPECT_EQ(recoveringTape, tape(0, 1));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(reputationTape.delta(), +1); // Each attempt to steal makes the reputation one point worse.
+}
+
+GAME_TEST(Issues, Issue3278) {
+    // Switching to another window during a game of Arcomage used to stop the time when the player switched windows
+    // again later, outside of Arcomage.
+    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
+    auto pauseTape = tapes.custom([] { return std::pair(current_screen_type, gameTimer->isPaused()); });
+    auto animTape = tapes.custom([] { return animTimer->isPaused(); });
+
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK)); // Nobody can play Arcomage without one.
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // The innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick();
+    game.switchToAnotherWindowAndBack();
+    game.tick();
+    game.goToGame(); // Leaves Arcomage and the tavern.
+    game.switchToAnotherWindowAndBack();
+    game.tick();
+
+    EXPECT_EQ(arcomageTape, tape(false, true, false)); // The first window switch was during the game of Arcomage, the second one after it.
+    EXPECT_EQ(pauseTape, tape(
+        std::pair(SCREEN_GAME, false),
+        std::pair(SCREEN_HOUSE, true), // The time stands still in the tavern, also during the game of Arcomage.
+        std::pair(SCREEN_GAME, false))); // With the bug the time stayed stopped after the second window switch.
+    EXPECT_EQ(animTape, tape(false)); // The animations never stopped. With the bug the first window switch stopped them.
 }
 
 GAME_TEST(Issues, Issue3285a) {
