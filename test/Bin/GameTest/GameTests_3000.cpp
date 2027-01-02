@@ -1093,8 +1093,8 @@ GAME_TEST(Issues, Issue3276) {
 }
 
 GAME_TEST(Issues, Issue3277) {
-    // With Flip on Exit turned on, a quick load inside a house turned the party around. The party should face where it
-    // did when the game was saved, and leaving the house should still turn it around.
+    // With Flip on Exit turned on, a quick load inside a house used to turn the party around. The party should face
+    // where it did when the game was saved, and leaving the house should still turn it around.
     for (auto [loads, expectedYawTape] : {std::pair(false, tape(1536, 512)), std::pair(true, tape(1536))}) {
         SCOPED_TRACE(fmt::format("loads={}", loads));
         test.prepareForNextTest();
