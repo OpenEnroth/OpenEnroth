@@ -34,13 +34,13 @@
 #include "Library/Lod/LodReader.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Serialization/EnumSerialization.h"
+#include "Library/Tsv/TsvReader.h"
 
 #include "Utility/String/Ascii.h"
 #include "Utility/String/Format.h"
 #include "Utility/Exception.h"
 #include "Utility/UnicodeCrt.h"
 #include "Utility/String/Transformations.h"
-#include "Utility/String/Split.h"
 
 #include "CodeGenEnums.h"
 #include "CodeGenMap.h"
@@ -265,7 +265,7 @@ int runHouseIdCodeGen(const CodeGenOptions &options, ResourceManager *resourceMa
             std::string houseName = toUpperCaseEnum(desc.name);
             map.insert(i, houseName.empty() ? mapName : fmt::format("{}_{}", mapName, houseName), "");
         } else {
-            map.insert(i, fmt::format("{}_{}", toString(desc.uType), mapName), fmt::format("\"{}\".", trim(desc.name)));
+            map.insert(i, fmt::format("{}_{}", toString(desc.uType), mapName), fmt::format("\"{}\".", desc.name));
         }
     }
 
@@ -315,7 +315,7 @@ int runMonsterIdCodeGen(const CodeGenOptions &options, ResourceManager *resource
         if (comment == "peasant")
             comment = "Peasant";
         if (!comment.empty())
-            comment = fmt::format("\"{}\".", trim(comment));
+            comment = fmt::format("\"{}\".", comment);
 
         map.insert(i, enumName, comment);
     }
@@ -512,19 +512,14 @@ int runSpeechPortraitsCodegen(const CodeGenOptions &options, ResourceManager *re
 int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManager) {
     CodeGenMap map;
 
-    std::string txt = std::string(resourceManager->eventsText("global.txt").str());
+    Blob txt = resourceManager->eventsText("global.txt");
 
-    std::vector<std::string_view> chunks;
-    for (std::string_view line : split(txt).by("\r\n").drop(1)) {
-        if (line.empty())
-            continue;
+    for (TsvLine cells : TsvReader(txt).drop(1).skip(&TsvLine::isBlank)) {
+        if (cells.size() != 2)
+            cells[2].throwParseError(fmt::format("Expected 2 cells, got {}", cells.size()));
 
-        split(line).by('\t').to(&chunks);
-        if (chunks.size() != 2)
-            throw Exception("Invalid localization file");
-
-        int id = fromString<int>(chunks[0]);
-        std::string text = trimRemoveQuotes(chunks[1]);
+        int id = cells[0].as<int>();
+        std::string text = cells[1];
 
         std::string enumName = toUpperCaseEnum(text);
         if (enumName.size() > 40) {
