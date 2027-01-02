@@ -26,11 +26,11 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Vis.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -82,10 +82,10 @@ static void addHireling(NpcProfession profession) {
 }
 
 static std::string actorSpriteName(int actorId) {
-    // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
-    for (int i = 0; i < uNumBillboardsToDraw; i++)
-        if (pBillboardRenderList[i].object_pid == Pid::actor(actorId))
-            return pBillboardRenderList[i].sprite->name();
+    // Empty if the actor has no sprite in the list.
+    for (const RenderBillboard &billboard : engine->_billboardList->sprites())
+        if (billboard.object_pid == Pid::actor(actorId))
+            return billboard.sprite->name();
     return {};
 }
 

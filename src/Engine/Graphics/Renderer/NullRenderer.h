@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 
 #include "BaseRenderer.h"
@@ -20,6 +21,8 @@ class NullRenderer : public BaseRenderer {
     virtual void BeginLines2D() override;
     virtual void EndLines2D() override;
     virtual void RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) override;
+
+    virtual void BeginScene3D() override;
 
     virtual void DrawProjectile(float srcX, float srcY, float a3, float a4,
                                 float dstX, float dstY, float a7, float a8,
@@ -64,6 +67,7 @@ class NullRenderer : public BaseRenderer {
     virtual void DrawTwodVerts() override;
 
     virtual bool ReloadShaders() override;
+    virtual void DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) override;
 
     virtual void flushAndScale() override;
     virtual void swapBuffers() override;

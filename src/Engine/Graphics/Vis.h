@@ -148,7 +148,7 @@ class Vis {
     void GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
                                      int num_vertices, float *out_center_x,
                                      float *out_center_y);
-    bool IsPointInsideD3DBillboard(RenderBillboardD3D *billboard, float x,
+    bool IsPointInsideD3DBillboard(const RenderBillboardD3D *billboard, float x,
                                    float y);
     void SortVectors_x(RenderVertexSoft *pArray, int start, int end);
     Vis_PIDAndDepth get_object_zbuf_val(Vis_ObjectInfo *info);

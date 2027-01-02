@@ -1,6 +1,7 @@
 #include "NullRenderer.h"
 
 #include <cassert>
+#include <span>
 
 #include "Engine/EngineGlobals.h"
 #include "Engine/Engine.h"
@@ -31,6 +32,8 @@ void NullRenderer::Present() {
 void NullRenderer::BeginLines2D() {}
 void NullRenderer::EndLines2D() {}
 void NullRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) {}
+
+void NullRenderer::BeginScene3D() {}
 
 void NullRenderer::DrawProjectile(float srcX, float srcY, float a3, float a4,
                                   float dstX, float dstY, float a7, float a8,
@@ -88,6 +91,7 @@ void NullRenderer::ReleaseBSP() {}
 void NullRenderer::DrawTwodVerts() {}
 
 bool NullRenderer::ReloadShaders() { return true; }
+void NullRenderer::DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) {}
 
 bool NullRenderer::initOverlays() { return false; }
 void NullRenderer::shutdownOverlays() {}

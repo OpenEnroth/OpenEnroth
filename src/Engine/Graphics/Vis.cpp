@@ -5,18 +5,19 @@
 #include <vector>
 #include <optional>
 #include <ranges>
+#include <span>
 #include <utility>
 
 #include "Engine/Engine.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/ActorSprites.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
@@ -142,17 +143,18 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     int v13 = -1;
     // v5 = 0;
 
-    // v6 = render->pBillboardRenderListD3D;
-    for (unsigned i = 0; i < render->numBillboardsD3D; ++i) {
-        RenderBillboardD3D *billboard = render->pSortedBillboardRenderListD3D[i];
+    std::span<const RenderBillboard> sprites = engine->_billboardList->sprites();
+    std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
+    for (int i = billboards.size() - 1; i >= 0; --i) { // Nearest first.
+        const RenderBillboardD3D *billboard = billboards[i];
         if (IsPointInsideD3DBillboard(billboard, x, y)) {
-            if (!isPickableWithoutPointing(pBillboardRenderList[billboard->sParentBillboardID].object_pid))
+            if (!isPickableWithoutPointing(sprites[billboard->sParentBillboardID].object_pid))
                 continue; // Space can't pick this monster, so it shouldn't hide a door from Space either.
 
             if (v13 == -1) {
                 v13 = i;
-            } else if (pBillboardRenderList[billboard->sParentBillboardID].view_space_z <
-                     pBillboardRenderList[render->pSortedBillboardRenderListD3D[v13]->sParentBillboardID].view_space_z) {
+            } else if (sprites[billboard->sParentBillboardID].view_space_z <
+                     sprites[billboards[v13]->sParentBillboardID].view_space_z) {
                 v13 = i;
             }
         }
@@ -179,10 +181,10 @@ bool Vis::IsPolygonOccludedByBillboard(RenderVertexSoft *vertices,
     }
     // //--------------------------------
 
-    if (min_x < render->pSortedBillboardRenderListD3D[v13]->pQuads[0].pos.x ||
-        render->pSortedBillboardRenderListD3D[v13]->pQuads[0].pos.y > min_y ||
-        render->pSortedBillboardRenderListD3D[v13]->pQuads[3].pos.x < max_x ||
-        render->pSortedBillboardRenderListD3D[v13]->pQuads[1].pos.y < max_y)
+    if (min_x < billboards[v13]->pQuads[0].pos.x ||
+        billboards[v13]->pQuads[0].pos.y > min_y ||
+        billboards[v13]->pQuads[3].pos.x < max_x ||
+        billboards[v13]->pQuads[1].pos.y < max_y)
         return false;
 
     return true;
@@ -235,10 +237,11 @@ void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
 void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
                                Vis_SelectionList *list,
                                Vis_SelectionFilter *filter) {
-    for (int i = 0; i < render->numBillboardsD3D; ++i) {
-        RenderBillboardD3D *d3d_billboard = render->pSortedBillboardRenderListD3D[i];
+    std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
+    for (int i = billboards.size() - 1; i >= 0; --i) { // Nearest first.
+        const RenderBillboardD3D *d3d_billboard = billboards[i];
         if (isBillboardPartOfSelection(i, filter) && IsPointInsideD3DBillboard(d3d_billboard, fX, fY)) {
-            RenderBillboard *billboard = &pBillboardRenderList[d3d_billboard->sParentBillboardID];
+            const RenderBillboard *billboard = &engine->_billboardList->sprites()[d3d_billboard->sParentBillboardID];
             if (isBillboardInSight(fPickDepth, *billboard)) {
                 Pid pid = billboard->object_pid;
                 if (pid.type() == OBJECT_Sprite && pSpriteObjects[pid.id()].uObjectDescID == 0)
@@ -251,7 +254,7 @@ void Vis::PickBillboards_Mouse(float fPickDepth, float fX, float fY,
 }
 
 //----- (004C1607) --------------------------------------------------------
-bool Vis::IsPointInsideD3DBillboard(RenderBillboardD3D *billboard, float x, float y) {
+bool Vis::IsPointInsideD3DBillboard(const RenderBillboardD3D *billboard, float x, float y) {
     /*Not the original implementation.
     This function is redone to use GrayFace's mouse pick implementation to take
     only the visible
@@ -739,13 +742,14 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
 //----- (004C06F8) --------------------------------------------------------
 void Vis::PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                   Vis_SelectionFilter *filter) {
-    for (int i = 0; i < render->numBillboardsD3D; ++i) {
-        int billboardId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
+    std::span<const RenderBillboardD3D *const> billboards = engine->_billboardList->billboards();
+    for (int i = billboards.size() - 1; i >= 0; --i) { // Nearest first.
+        int billboardId = billboards[i]->sParentBillboardID;
         if (billboardId == -1)
             continue; // E.g. a spell particle.
 
         if (isBillboardPartOfSelection(i, filter)) {
-            RenderBillboard *billboard = &pBillboardRenderList[billboardId];
+            const RenderBillboard *billboard = &engine->_billboardList->sprites()[billboardId];
             if (isPickableWithoutPointing(billboard->object_pid) && isBillboardInSight(pick_depth, *billboard))
                 list->AddObject(VisObjectType_Sprite, billboard->view_space_z, billboard->object_pid);
         }
@@ -760,14 +764,15 @@ bool Vis::isBillboardPartOfSelection(int billboardId, Vis_SelectionFilter *filte
         return true;
     assert(filter->vis_object_type == VisObjectType_Sprite);
 
-    int parentBillboardId = render->pSortedBillboardRenderListD3D[billboardId]->sParentBillboardID;
+    int parentBillboardId = engine->_billboardList->billboards()[billboardId]->sParentBillboardID;
 
     if (parentBillboardId == -1)
         return false;
 
     // v5 = filter->select_flags;
-    int object_idx = pBillboardRenderList[parentBillboardId].object_pid.id();
-    ObjectType object_type = pBillboardRenderList[parentBillboardId].object_pid.type();
+    Pid pid = engine->_billboardList->sprites()[parentBillboardId].object_pid;
+    int object_idx = pid.id();
+    ObjectType object_type = pid.type();
     if (filter->select_flags & ExcludeType)
         return object_type != filter->object_type;
     if (filter->select_flags & ExclusionIfNoEvent) {

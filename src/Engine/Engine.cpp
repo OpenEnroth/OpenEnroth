@@ -15,6 +15,7 @@
 #include "Engine/AssetsManager.h"
 
 #include "Engine/Evt/Processor.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/DecalBuilder.h"
 #include "Engine/Tables/DecorationTable.h"
@@ -150,6 +151,7 @@ void Engine::drawWorld() {
     updateCamera();
 
     if (!pMovie_Track) {
+        _billboardList->clear();
         render->BeginScene3D();
 
         // if ( !render->pRenderD3D )
@@ -164,7 +166,8 @@ void Engine::drawWorld() {
 
             decal_builder->DrawBloodsplats();
         }
-        render->DoRenderBillboards_D3D();
+        _billboardList->SortBillboards();
+        render->DoRenderBillboards_D3D(_billboardList->billboards());
         draw_debug_outlines();
         spell_fx_renderer->RenderSpecialEffects();
     }
@@ -412,6 +415,7 @@ Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem)
     keyboardInputHandler = ::keyboardInputHandler;
     keyboardActionMapping = ::keyboardActionMapping;
 
+    _billboardList = std::make_unique<BillboardList>();
     _resourceManager = std::make_unique<ResourceManager>();
 }
 
@@ -829,8 +833,6 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     Actor::makeActorAIList(); // Input is handled before the first AI update, and Enter reads this list.
 
     pGameLoadingUI_ProgressBar->Progress();
-    memset(&render->pBillboardRenderListD3D, 0, sizeof(render->pBillboardRenderListD3D));
-    render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
 
     assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
@@ -1005,8 +1007,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
         mouse->SetCursorImage("MICON1");
 
     // Billboards are used in hit tests, and they point at images that the next level load can free.
-    uNumBillboardsToDraw = 0; // Entries used in `pBillboardRenderList`.
-    render->numBillboardsD3D = 0; // Entries used in `pBillboardRenderListD3D`.
+    _billboardList->clear();
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Release();

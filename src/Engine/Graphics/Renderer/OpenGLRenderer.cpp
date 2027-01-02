@@ -8,6 +8,7 @@
 #include <array>
 #include <iterator>
 #include <memory>
+#include <span>
 #include <utility>
 #include <map>
 #include <string>
@@ -24,6 +25,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Lighting.h"
@@ -32,7 +34,6 @@
 #include "Engine/Graphics/LightsStack.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Tables/TextureFrameTable.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Vis.h"
@@ -69,8 +70,6 @@ static constexpr int DEFAULT_AMBIENT_LIGHT_LEVEL = 0;
 
 // globals
 //TODO(pskelton): Combine and contain
-std::array<RenderBillboard, 500> pBillboardRenderList;
-int uNumBillboardsToDraw;
 static RenderVertexSoft array_73D150[20];
 static RenderVertexSoft VertexRenderList[50];
 
@@ -274,8 +273,6 @@ void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor
 }
 
 void OpenGLRenderer::BeginScene3D() {
-    BaseRenderer::BeginScene3D();
-
     // Setup for 3D
 
     if (outputRender != outputPresent) {
@@ -749,13 +746,15 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
 
     engine->updateCamera();
 
+    engine->_billboardList->clear();
     BeginScene3D();
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Draw();
     } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         pOutdoor->Draw();
     }
-    DoRenderBillboards_D3D();
+    engine->_billboardList->SortBillboards();
+    DoRenderBillboards_D3D(engine->_billboardList->billboards());
     engine->draw_debug_outlines();
     spell_fx_renderer->RenderSpecialEffects();
 
@@ -1695,9 +1694,7 @@ void OpenGLRenderer::SetFogParametersGL() {
 }
 
 //----- (004A1C1E) --------------------------------------------------------
-void OpenGLRenderer::DoRenderBillboards_D3D() {
-    BaseRenderer::DoRenderBillboards_D3D();
-
+void OpenGLRenderer::DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) {
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE); // in theory billboards all sorted by depth so dont cull by depth test
     glDisable(GL_CULL_FACE); // some quads are reversed to reuse sprites opposite hand
@@ -1714,10 +1711,7 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
     float oneon = 1.0f / (pCamera3D->GetNearClip() * 2.0f);
     float oneof = 1.0f / (pCamera3D->GetFarClip());
 
-    for (int i = numBillboardsD3D - 1; i >= 0; --i) {
-        RenderBillboardD3D* billboard = pSortedBillboardRenderListD3D[i];
-
-        //int palette{ pBillboardRenderListD3D[i].PaletteID};
+    for (const RenderBillboardD3D *billboard : billboards) {
         int paletteId = billboard->paletteId;
 
         if (billboard->texture) {

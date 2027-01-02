@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <span>
 
 #include "Library/Image/Image.h"
 #include "Library/Color/Color.h"
@@ -11,14 +12,12 @@
 #include "Utility/Ptr.h"
 
 #include "TextureRenderId.h"
-#include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/RenderEntities.h"
 
 class GraphicsImage;
 class GameConfig;
 struct DecalBuilder;
 struct SpellFxRenderer;
-struct SpellFX_Billboard;
 struct Decal;
 struct nk_context;
 
@@ -57,12 +56,6 @@ class Renderer {
     }
 
     virtual void BeginScene3D() = 0;
-
-    virtual void MakeParticleBillboardAndPush(const Particle& p) = 0;
-
-    virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) = 0;
-    virtual void TransformBillboards() = 0;
-    virtual bool AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector = 0) = 0;
 
     virtual void DrawProjectile(float srcX, float srcY, float a3, float a4,
                                 float dstX, float dstY, float a7, float a8,
@@ -136,7 +129,13 @@ class Renderer {
 
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;
-    virtual void DoRenderBillboards_D3D() = 0;
+
+    /**
+     * Draws billboards in the order they are passed, each one over those before it.
+     *
+     * @param billboards                Billboards to draw, farthest first.
+     */
+    virtual void DoRenderBillboards_D3D(std::span<const RenderBillboardD3D *const> billboards) = 0;
 
     virtual void flushAndScale() = 0;
     virtual void swapBuffers() = 0;
@@ -147,12 +146,6 @@ class Renderer {
     virtual void endOverlays() = 0;
 
     std::shared_ptr<GameConfig> config = nullptr;
-
-    static constexpr int MAX_BILLBOARDS_D3D = 5000;
-    RenderBillboardD3D pBillboardRenderListD3D[MAX_BILLBOARDS_D3D];
-    std::array<RenderBillboardD3D*, MAX_BILLBOARDS_D3D> pSortedBillboardRenderListD3D;
-    unsigned int numBillboardsD3D = 0; // TODO(captainurist): this is not properly cleared if BeginScene3D is not called,
-                                       //                     resulting in dangling textures in pBillboardRenderListD3D.
 
     int drawcalls = 0;
 
@@ -172,9 +165,6 @@ class Renderer {
 };
 
 extern Renderer *render;
-
-extern std::array<RenderBillboard, 500> pBillboardRenderList;
-extern int uNumBillboardsToDraw;
 
 struct SkyBillboardStruct {
     void CalcSkyFrustumVec(int a2, int a3, int a4, int a5, int a6, int a7);

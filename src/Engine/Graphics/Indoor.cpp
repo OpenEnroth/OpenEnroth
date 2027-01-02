@@ -14,6 +14,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/ActorSprites.h"
+#include "Engine/Graphics/BillboardList.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Collisions.h"
 #include "Engine/Graphics/DecalBuilder.h"
@@ -150,7 +151,6 @@ void updateVisibleSectors() {
 //----- (0043F39E) --------------------------------------------------------
 void PrepareDrawLists_BLV() {
     updateVisibleSectors();
-    uNumBillboardsToDraw = 0;
 
     pMobileLightsStack->uNumLightsActive = 0;
     //pStationaryLightsStack->uNumLightsActive = 0;
@@ -194,7 +194,7 @@ void IndoorLocation::Draw() {
     PrepareDrawLists_BLV();
     if (pBLVRenderParams->uPartySectorID)
         DrawIndoorFaces();
-    render->TransformBillboards();
+    engine->_billboardList->TransformBillboards();
     engine->DrawParticles();
     trail_particle_generator.UpdateParticles();
 }
@@ -1121,7 +1121,8 @@ void IndoorLocation::PrepareDecorationsRenderList_BLV(unsigned int uDecorationID
 
     v30 = billboardFlagsForSprite(v11->flags, v9);
 
-    render->AddBillboardIfVisible(v11->sprites[v9], v11->paletteId, pLevelDecorations[uDecorationID].vPosition, {v11->scale, v11->scale}, v30, Pid(OBJECT_Decoration, uDecorationID), uSectorID);
+    engine->_billboardList->AddBillboardIfVisible(v11->sprites[v9], v11->paletteId, pLevelDecorations[uDecorationID].vPosition, {v11->scale, v11->scale},
+                                                 v30, Pid(OBJECT_Decoration, uDecorationID), uSectorID);
 }
 
 //----- (00407A1C) --------------------------------------------------------
@@ -1730,14 +1731,11 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
 
 //----- (0043F515) --------------------------------------------------------
 void FindBillboardsLightLevels_BLV() {
-    for (unsigned i = 0; i < uNumBillboardsToDraw; ++i) {
-        if (pBillboardRenderList[i].flags & BILLBOARD_LIT ||
-            uCurrentlyLoadedLevelType == LEVEL_INDOOR &&
-                !pBillboardRenderList[i].uIndoorSectorID) {
-            pBillboardRenderList[i].dimming_level = 0;
+    for (RenderBillboard &sprite : engine->_billboardList->sprites()) {
+        if (sprite.flags & BILLBOARD_LIT || uCurrentlyLoadedLevelType == LEVEL_INDOOR && !sprite.uIndoorSectorID) {
+            sprite.dimming_level = 0;
         } else {
-            pBillboardRenderList[i].dimming_level =
-                _43F55F_get_billboard_light_level(&pBillboardRenderList[i], -1);
+            sprite.dimming_level = _43F55F_get_billboard_light_level(&sprite, -1);
         }
     }
 }
