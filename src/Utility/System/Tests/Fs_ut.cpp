@@ -130,7 +130,8 @@ UNIT_TEST(Fs, EmptyPath) {
 }
 
 UNIT_TEST(Fs, TrailingSlash) {
-    // A folder should work with a trailing slash. A file shouldn't be found, read, written to or removed with one.
+    // A folder should work with a trailing slash. A file shouldn't be found, read, written to, renamed or removed with
+    // one.
     ScopedTestFolder dir("tmp_fs_slash");
     ScopedTestFile file("tmp_fs_slash/file.txt", "lol");
 
@@ -142,6 +143,7 @@ UNIT_TEST(Fs, TrailingSlash) {
     EXPECT_THROW((void) fs::ls("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_THROW((void) fs::read("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_THROW(fs::write("tmp_fs_slash/file.txt/", Blob::view("new")), Exception);
+    EXPECT_THROW(fs::rename("tmp_fs_slash/file.txt/", "tmp_fs_slash/new.txt"), Exception);
     EXPECT_THROW(fs::mkdirs("tmp_fs_slash/file.txt/"), Exception);
     EXPECT_FALSE(fs::remove("tmp_fs_slash/file.txt/"));
     EXPECT_THROW(FileInputStream("tmp_fs_slash/file.txt/"), Exception);
@@ -156,8 +158,10 @@ UNIT_TEST(Fs, TrailingSlash) {
     EXPECT_EQ(fs::absolute("tmp_fs_slash/").name(), ""); // The slash should stay.
     fs::mkdirs("tmp_fs_slash/a/");
     EXPECT_TRUE(fs::exists("tmp_fs_slash/a"));
-    EXPECT_TRUE(fs::remove("tmp_fs_slash/a/"));
+    fs::rename("tmp_fs_slash/a/", "tmp_fs_slash/b/");
     EXPECT_FALSE(fs::exists("tmp_fs_slash/a"));
+    EXPECT_TRUE(fs::remove("tmp_fs_slash/b/"));
+    EXPECT_FALSE(fs::exists("tmp_fs_slash/b"));
 }
 
 UNIT_TEST(Fs, Read) {

@@ -212,7 +212,12 @@ void fs::rename(PathView srcPath, PathView dstPath) {
     if (srcPath.isEmpty() || dstPath.isEmpty())
         throwRenameError(srcPath, dstPath, std::make_error_code(std::errc::invalid_argument));
 
+    // If `dstPath` has a trailing slash, then its parent is the target itself. The target must not be created here,
+    // because on Windows a directory can't replace another one.
     PathView dstDir = dstPath.parent();
+    if (dstPath.name().empty())
+        dstDir = dstDir.parent();
+
     PathView missingDirs;
     (void) fs::walk(dstDir, &missingDirs);
 
