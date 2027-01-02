@@ -2353,7 +2353,7 @@ GAME_TEST(Issues, Issue3464b) {
     game.pressGuiButton("SaveMenu_Save");
     game.tick(3);
 
-    EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // Only the second save closed the menu.
+    EXPECT_EQ(screenTape, tape(SCREEN_SAVEGAME, SCREEN_GAME)); // The menu closed in the end.
     EXPECT_EQ(statusTape, tape("Save Game", "", "Couldn't save the game!", "Game Saved!")); // "Save Game" is the hint of the button that opened the menu.
 }
 
