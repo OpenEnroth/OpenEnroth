@@ -47,6 +47,9 @@ std::unordered_map<InputAction, PlatformKey> curr_key_map;
 /**
  * Shows an arrow of a slider in the options as pressed.
  *
+ * TODO(captainurist): Add an enum for the parts of a slider, here and where the sliders are created and clicked. Now
+ *                     they are magic numbers, 4 for the left arrow, 5 for the right one and 0 for the bar.
+ *
  * @param message                       Message that the slider sends.
  * @param param                         4 for the left arrow, 5 for the right one.
  */
