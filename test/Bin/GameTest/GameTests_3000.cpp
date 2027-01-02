@@ -1416,8 +1416,8 @@ GAME_TEST(Issues, Issue3298b) {
 // 3300
 
 GAME_TEST(Issues, Issue3303) {
-    // The sides of a wide item in a shop didn't react to the mouse. There was no price, and clicks did nothing or bought the
-    // item next to it.
+    // The sides of a wide item in a shop used to ignore the mouse. There was no price, and clicks did nothing or bought
+    // the item next to it.
     struct WideItem {
         ItemId itemId;
         int price;
