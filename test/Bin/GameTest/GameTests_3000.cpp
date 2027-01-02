@@ -1434,6 +1434,31 @@ GAME_TEST(Issues, Issue3288c) {
     }
 }
 
+GAME_TEST(Issues, Issue3290) {
+    // Moving the mouse during a movie turned the party when mouse look was on.
+    auto screenTape = tapes.screen();
+    auto yawTape = tapes.custom([] { return pParty->_viewYaw; });
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(false);
+    pNPCStats->pNPCData[77].flags |= NPC_HIRED; // Judge Fairweather, who arrives with a movie.
+    game.teleportTo(MAP_HARMONDALE, Vec3f(20992, -6586, 672), 90); // In front of the arbiter's house.
+    game.pressAndReleaseKey(PlatformKey::KEY_F10);
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.moveMouse(pViewport.center(), {40, 0});
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Skip the movie, the arbiter's house opens.
+    game.tick();
+    game.goToGame();
+    game.moveMouse(pViewport.center(), {40, 0}); // Mouse look is back.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_VIDEO, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(yawTape, tape(512, 412));
+}
+
 GAME_TEST(Issues, Issue3297) {
     // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
     auto flagsAndChargesTape = tapes.custom([] {
