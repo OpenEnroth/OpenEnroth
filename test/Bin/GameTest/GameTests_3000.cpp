@@ -1415,8 +1415,8 @@ GAME_TEST(Issues, Issue3298b) {
 // 3300
 
 GAME_TEST(Issues, Issue3311) {
-    // A click on a worn wetsuit while a spell was waiting for an item drew the character without the suit, though it was
-    // still on. Only a click without a spell takes it off.
+    // A click on a worn wetsuit while a spell was waiting for an item used to draw the character without the suit,
+    // though it was still on. Only a click without a spell should take it off.
     for (bool isSpellWaiting : {false, true}) {
         SCOPED_TRACE(isSpellWaiting ? "with a waiting spell" : "without a spell");
         test.prepareForNextTest();
