@@ -1070,7 +1070,7 @@ GAME_TEST(Issues, Issue3273) {
 
 GAME_TEST(Issues, Issue3275a) {
     // If a hireling's conversation ended with the text of More Information on the screen, the first click on More
-    // Information in the next conversation did nothing.
+    // Information in the next conversation used to do nothing.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
@@ -1093,8 +1093,8 @@ GAME_TEST(Issues, Issue3275a) {
 }
 
 GAME_TEST(Issues, Issue3275b) {
-    // More Information did nothing on the first click after another topic had replaced its text. A cook can't cook for
-    // a party whose packs are full, so the conversation goes on.
+    // More Information used to do nothing on the first click after another topic had replaced its text. A cook can't
+    // cook for a party whose packs are full, so the conversation goes on.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     test.startTaping();
