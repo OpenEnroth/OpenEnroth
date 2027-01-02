@@ -1450,7 +1450,6 @@ GAME_TEST(Issues, Issue3320) {
     game.startNewGame();
     game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of Nature's Stockpile.
     test.startTaping();
-
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
